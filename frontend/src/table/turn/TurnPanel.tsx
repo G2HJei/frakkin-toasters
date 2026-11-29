@@ -208,9 +208,11 @@ function SkillCheck() {
           <span className="check-figure">
             Difficulty <strong>{check.difficulty}</strong>
           </span>
-          {check.totalStrength !== null && (
+          {/* the engine's sum of the piles from the shuffle on, "so far" while the abilities may still change it */}
+          {check.strength !== null && (
             <span className={`check-figure check-result ${(check.result ?? '').toLowerCase()}`}>
-              Strength <strong>{check.totalStrength}</strong>
+              Strength <strong>{check.strength}</strong>
+              {check.totalStrength === null ? ' so far' : ''}
               {check.result ? ` · ${RESULTS[check.result] ?? constantLabel('SkillCheckResult', check.result)}` : ''}
               {check.passResultReplaced ? ' · its pass is replaced' : ''}
               {check.failResultPrevented ? ' · its fail is prevented' : ''}

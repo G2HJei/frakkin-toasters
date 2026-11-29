@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -28,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.state.view.DeckView;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
+import xyz.zlatanov.frakkintoasters.state.view.SkillCheckView;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -317,10 +319,19 @@ final class GameProjector {
                 check.emergencyDeclared(),
                 check.politicsCountPositive(),
                 check.zeroStrengthColor(),
+                strength(check),
                 check.totalStrength(),
                 check.result(),
                 check.passResultReplaced(),
                 check.failResultPrevented());
+    }
+
+    // The divided cards lie face up, so everyone may see what they add up to before the total does it.
+    private Integer strength(SkillCheckView check) {
+        if (check.totalStrength() != null) {
+            return check.totalStrength();
+        }
+        return check.cardsDivided() ? TotalSkillCheckStrengthEventProcessor.strength(game) : null;
     }
 
     private InputProjection input() {

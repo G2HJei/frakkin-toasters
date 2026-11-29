@@ -86,6 +86,7 @@ const game = {
         nonMatchingPile: [],
         resolvedAbilities: [],
         emergencyDeclared: false,
+        strength: null,
         totalStrength: null,
         result: null,
     },

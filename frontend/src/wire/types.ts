@@ -3490,6 +3490,7 @@ export interface SkillCheckProjection {
   emergencyDeclared: boolean;
   politicsCountPositive: boolean;
   zeroStrengthColor: SkillCardColor | null;
+  strength: number | null;
   totalStrength: number | null;
   result: SkillCheckResult | null;
   passResultReplaced: boolean;

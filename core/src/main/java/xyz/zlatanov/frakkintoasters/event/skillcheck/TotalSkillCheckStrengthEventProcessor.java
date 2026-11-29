@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
 
@@ -16,6 +17,21 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalSkillCheckStrengthEvent> {
 
+    /**
+     * The strength the cards in the matching and non-matching piles add up to now, as the total counts it. The table
+     * shows it from the shuffle on, while the abilities may still change it.
+     */
+    public static int strength(GameView game) {
+        val skillCheck = game.activeSkillCheck();
+        val matchingStrength = skillCheck.matchingPile().cards().stream()
+                .mapToInt(skillCheck::cardValue)
+                .sum();
+        val nonMatchingStrength = skillCheck.nonMatchingPile().cards().stream()
+                .mapToInt(card -> nonMatchingCardStrength(game, card))
+                .sum();
+        return matchingStrength + nonMatchingStrength + allHandsOnDeckBonus(game);
+    }
+
     @Override
     protected boolean isValid() {
         val skillCheck = game.activeSkillCheck();
@@ -25,15 +41,7 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
 
     @Override
     public Followup process() {
-        val skillCheck = game.activeSkillCheck();
-        val matchingStrength = skillCheck.matchingPile().cards().stream()
-                .mapToInt(skillCheck::cardValue)
-                .sum();
-        val nonMatchingStrength = skillCheck.nonMatchingPile().cards().stream()
-                .mapToInt(this::nonMatchingCardStrength)
-                .sum();
-        val totalStrength = matchingStrength + nonMatchingStrength + allHandsOnDeckBonus();
-        ops.skillCheck().totalStrength(totalStrength);
+        ops.skillCheck().totalStrength(strength(game));
         val followups = new ArrayList<Followup>();
         // no offers when nobody could play it (DeclareEmergencyEventProcessor.canPlay)
         if (DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome(game)) {
@@ -44,25 +52,25 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
     }
 
     // a non-matching card subtracts its strength, unless a card played before the check makes it count as positive
-    private int nonMatchingCardStrength(SkillCard card) {
+    private static int nonMatchingCardStrength(GameView game, SkillCard card) {
         val strength = game.activeSkillCheck().cardValue(card);
-        return countsAsPositive(card) ? strength : -strength;
+        return countsAsPositive(game, card) ? strength : -strength;
     }
 
-    private boolean countsAsPositive(SkillCard card) {
-        if (game.activeSkillCheck().cardValue(card) == 1 && inspirationalLeader()) {
+    private static boolean countsAsPositive(GameView game, SkillCard card) {
+        if (game.activeSkillCheck().cardValue(card) == 1 && inspirationalLeader(game)) {
             return true;
         }
         return switch (card.type().color()) {
-            case ENGINEERING -> playedBefore(SCIENTIFIC_RESEARCH);
-            case TREACHERY -> playedBefore(AT_ANY_COST);
+            case ENGINEERING -> playedBefore(game, SCIENTIFIC_RESEARCH);
+            case TREACHERY -> playedBefore(game, AT_ANY_COST);
             case POLITICS -> game.activeSkillCheck().politicsCountPositive();
             default -> false;
         };
     }
 
     // All Hands on Deck: for each skill card in this check with a strength of 0, add 1 to the check's total strength
-    private int allHandsOnDeckBonus() {
+    private static int allHandsOnDeckBonus(GameView game) {
         val skillCheck = game.activeSkillCheck();
         if (!skillCheck.resolvedAbilities().contains(ALL_HANDS_ON_DECK)) {
             return 0;
@@ -74,15 +82,16 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
     }
 
     // "Inspirational Leader": on the check of a Crisis Card William Adama drew, 1 strength cards count positive. He drew
-    // it when he is the current player and acts, which a Cylon at "Caprica" on his turn wouldn't be.
-    private boolean inspirationalLeader() {
+    // it when he is the current player and acts, which a Cylon at "Caprica" on his turn wouldn't be. Nothing in a check
+    // changes who acts, so the strength before the total counts it as the total will.
+    private static boolean inspirationalLeader(GameView game) {
         val acting = game.actingPlayer();
         return game.activeSkillCheck().type().onCrisisCard()
                 && acting.number() == game.turn().currentPlayerNumber()
                 && acting.hasAbility(INSPIRATIONAL_LEADER);
     }
 
-    private boolean playedBefore(SkillCardType type) {
+    private static boolean playedBefore(GameView game, SkillCardType type) {
         return game.activeSkillCheck().playedBeforeSkillCheck().stream()
                 .map(SkillCard::type)
                 .anyMatch(type::equals);

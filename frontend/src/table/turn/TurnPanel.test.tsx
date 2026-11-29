@@ -98,6 +98,7 @@ describe('the turn', () => {
       difficulty: 10,
       playedBefore: [{ player: 2, cards: { count: 1, cards: null } }],
       cards: { count: 3, cards: null },
+      strength: null,
       totalStrength: null,
     };
     const panel = renderPanel({ step: 'CRISIS', currentPlayer: 1, actingPlayer: 1, crisisCards: ['CRIPPLED_RAIDER'] }, { skillCheck });
@@ -136,6 +137,7 @@ describe('the turn', () => {
       difficulty: 7,
       shownCards: [{ player: 2, cards: [{ value: 2, type: 'EXECUTIVE_ORDER' }] }],
       cards: { count: 3, cards: null },
+      strength: null,
       totalStrength: null,
     };
     const panel = renderPanel({ step: 'ACTION', currentPlayer: 1, actingPlayer: 1 }, { skillCheck });
@@ -166,6 +168,7 @@ describe('the turn', () => {
       ],
       playedBeforeRevealed,
       cards: { count: 0, cards: null },
+      strength: null,
       totalStrength: null,
     };
   }
@@ -197,7 +200,7 @@ describe('the turn', () => {
   }
 
   it("shows a location's skill check beside its location at full size, without its name", () => {
-    const skillCheck = { type: 'ADMIRALS_QUARTERS', targetPlayer: 2, difficulty: 7, cards: { count: 0, cards: null }, totalStrength: 8, result: 'PASS' };
+    const skillCheck = { type: 'ADMIRALS_QUARTERS', targetPlayer: 2, difficulty: 7, cards: { count: 0, cards: null }, strength: 8, totalStrength: 8, result: 'PASS' };
     const panel = renderPanel({ step: 'ACTION', currentPlayer: 1, actingPlayer: 1 }, { skillCheck });
     const check = panel.querySelector('section.turn [aria-label="skill check"]')!;
 
@@ -208,8 +211,27 @@ describe('the turn', () => {
     expect([...check.querySelectorAll('.block-text > *')].map((line) => line.textContent)).toEqual(['Targets Laura Roslin', 'Difficulty 7', 'Strength 8 · passes']);
   });
 
+  it('shows the strength of the divided cards before it is totaled, without a result', () => {
+    const skillCheck = {
+      type: 'ADMIRALS_QUARTERS',
+      targetPlayer: 2,
+      difficulty: 7,
+      cards: { count: 0, cards: null },
+      matchingPile: [{ value: 2, type: 'EXECUTIVE_ORDER' }],
+      nonMatchingPile: [{ value: 1, type: 'CONSOLIDATE_POWER' }],
+      strength: 1,
+      totalStrength: null,
+      result: null,
+    };
+    const panel = renderPanel({ step: 'ACTION', currentPlayer: 1, actingPlayer: 1 }, { skillCheck });
+    const check = panel.querySelector('section.turn [aria-label="skill check"]')!;
+
+    expect([...check.querySelectorAll('.block-text > *')].map((line) => line.textContent)).toEqual(['Targets Laura Roslin', 'Difficulty 7', 'Strength 1 so far']);
+    expect([...check.querySelectorAll('.row-name')].map((row) => row.textContent)).toEqual(['Face down', 'Matching', 'Not matching']);
+  });
+
   it("shows a Super Crisis Card's skill check beside the card at full size", () => {
-    const skillCheck = { type: 'CYLON_INTRUDERS', targetPlayer: null, difficulty: 18, cards: { count: 0, cards: null }, totalStrength: null };
+    const skillCheck = { type: 'CYLON_INTRUDERS', targetPlayer: null, difficulty: 18, cards: { count: 0, cards: null }, strength: null, totalStrength: null };
     const panel = renderPanel({ step: 'ACTION', currentPlayer: 1, actingPlayer: 1 }, { skillCheck });
 
     expect(turnCards(panel)).toEqual(['Cylon Intruders']);
@@ -218,14 +240,14 @@ describe('the turn', () => {
   });
 
   it("shows a skill check about none of the turn's Crisis Cards with its card after them", () => {
-    const skillCheck = { type: 'BRIG', targetPlayer: 1, difficulty: 7, cards: { count: 0, cards: null }, totalStrength: null };
+    const skillCheck = { type: 'BRIG', targetPlayer: 1, difficulty: 7, cards: { count: 0, cards: null }, strength: null, totalStrength: null };
     const panel = renderPanel({ step: 'ACTIVATE_CYLON_SHIPS', currentPlayer: 1, actingPlayer: 1, crisisCards: ['CRIPPLED_RAIDER'] }, { skillCheck });
 
     expect(turnCards(panel)).toEqual(['Crippled Raider', 'Brig']);
   });
 
   it('says when the Politics Cards count positive', () => {
-    const skillCheck = { type: 'BRIG', targetPlayer: 1, difficulty: 7, cards: { count: 0, cards: null }, totalStrength: null, politicsCountPositive: true };
+    const skillCheck = { type: 'BRIG', targetPlayer: 1, difficulty: 7, cards: { count: 0, cards: null }, strength: null, totalStrength: null, politicsCountPositive: true };
     const panel = renderPanel({ step: 'ACTION', currentPlayer: 1, actingPlayer: 1 }, { skillCheck });
     const check = panel.querySelector('section.turn [aria-label="skill check"]')!;
 

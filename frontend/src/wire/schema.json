@@ -12041,6 +12041,13 @@
           "name" : "SkillCardColor"
         }
       }, {
+        "name" : "strength",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
+      }, {
         "name" : "totalStrength",
         "type" : {
           "t" : "int",

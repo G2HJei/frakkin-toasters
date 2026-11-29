@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
@@ -183,6 +184,34 @@ class GameProjectionTest extends TestHarness {
         ops.skillCheck().revealPlayedBefore();
 
         assertEquals(List.of(CONSOLIDATE), projection(OBSERVER).skillCheck().playedBefore().getFirst().cards().cards());
+    }
+
+    // The divided cards lie face up: everyone sees their strength as the total will count it, before it does.
+    @Test
+    void theStrengthOfASkillCheckShowsToEveryoneOnceItsCardsAreDivided() {
+        ops.skillCheck().start(SkillCheckType.ADMIRALS_QUARTERS); // leadership and tactics
+        ops.player(1).receiveSkillCard(EXECUTIVE);
+        ops.player(1).receiveSkillCard(CONSOLIDATE);
+        ops.skillCheck().playCards(1, EXECUTIVE, CONSOLIDATE);
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {
+            assertNull(projection(viewer).skillCheck().strength());
+        }
+
+        ops.skillCheck().shuffleAndDivideCards();
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {
+            assertEquals(2 - 1, projection(viewer).skillCheck().strength());
+            assertNull(projection(viewer).skillCheck().totalStrength());
+        }
+
+        // "Assign Chief of Staff": what changes the total changes the strength before it
+        ops.skillCheck().makePoliticsCountPositive();
+        assertEquals(2 + 1, projection(OBSERVER).skillCheck().strength());
+
+        ops.skillCheck().totalStrength(TotalSkillCheckStrengthEventProcessor.strength(game));
+        assertEquals(3, projection(OBSERVER).skillCheck().strength());
+        assertEquals(3, projection(OBSERVER).skillCheck().totalStrength());
     }
 
     @Test

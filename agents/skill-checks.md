@@ -48,6 +48,10 @@ the state at that moment what follows.
   (`SkillCheckView.difficultyAdjustment()`, `SkillCheckFact.DifficultyAdjusted`). Declare Emergency is offered and
   accepted only when it changes the outcome (`declareEmergencyChangesOutcome`): the check passes at 2 less, or Iron
   Will then prevents a fail it wouldn't otherwise.
+- `TotalSkillCheckStrengthEventProcessor.strength(game)` is the strength so far: the matching pile less the
+  non-matching one, the cards that count positive (Scientific Research, At Any Cost, the Chief of Staff, "Inspirational
+  Leader") and All Hands on Deck. The total records it, and the projection shows it to everyone from the shuffle on
+  (`SkillCheckProjection.strength`, the total once it is recorded), so the table never sums the piles itself.
 - The Quorum Cards in play act in a check (see [Quorum Cards](quorum-and-mutiny-cards.md#quorum-cards)): "Accept Prophecy" and the Arbitrator
   (`UseArbitratorEvent`) as the "Admiral's Quarters" is activated, the Chief of Staff (`UseChiefOfStaffEvent`,
   `SkillCheckView.politicsCountPositive()`) before any card goes in, and "Probation" (`UseProbationEvent`, a

@@ -184,6 +184,11 @@ public record GameProjection(
     public record DeckProjection(DeckId deck, int size, int discardSize, Object discardTop, List<?> drawPile) {
     }
 
+    /**
+     * @param strength      the strength of the matching and non-matching piles as the total counts it, from the shuffle
+     *                      on while the abilities may still change it, then the total; {@code null} before the shuffle
+     * @param totalStrength {@code null} until the strength is totaled
+     */
     public record SkillCheckProjection(SkillCheckType type,
                                        Integer targetPlayer,
                                        int difficulty,
@@ -197,6 +202,7 @@ public record GameProjection(
                                        boolean emergencyDeclared,
                                        boolean politicsCountPositive,
                                        SkillCardColor zeroStrengthColor,
+                                       Integer strength,
                                        Integer totalStrength,
                                        SkillCheckResult result,
                                        boolean passResultReplaced,
