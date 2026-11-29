@@ -8,7 +8,7 @@ import {constantLabel, optionEventParts, skillCardLabel, typeLabel, valueLabel} 
 import {partArt, Words} from '../art/Words';
 import {Table, useTable} from '../table/tableContext';
 import {sortedPositions} from '../table/skillCards';
-import {characterType, enumValues, recordNamed, type TypeRef} from '../wire/schema';
+import {characterType, enumValues, lineOfSuccession, recordNamed, type TypeRef} from '../wire/schema';
 import type {Pick, SkillCard} from '../wire/types';
 import {
   type Answer,
@@ -399,23 +399,32 @@ function groupArt(arts: ArtRef[][]): ArtRef[] {
 
 // the pools of character types, as the setup deals them out
 const POOLS = ['MILITARY_LEADER', 'POLITICAL_LEADER', 'PILOT', 'SUPPORT', 'CYLON_LEADER'];
+// the title whose line of succession orders each pool: support leads none, and Cylon Leaders are in none
+const POOL_TITLES: Record<string, string> = {MILITARY_LEADER: 'ADMIRAL', POLITICAL_LEADER: 'PRESIDENT', PILOT: 'CAG'};
 
 /**
  * The characters to choose from at the start and after an execution, by the type their sheets print: the pool's name
- * and the positions of its moves. A choice among the players' characters, e.g. the new President, is rows.
+ * and the positions of its moves, highest in the pool's line of succession first. A choice among the players'
+ * characters, e.g. the new President, is rows.
  */
 function characterPools(group: MoveGroup, varying: string[]): { pool: string; at: number[] }[] | null {
     const component = recordNamed(group.kind ?? '')?.components.find((candidate) => candidate.name === varying[0]);
     if (group.kind !== 'SelectCharacterEvent' || varying.length !== 1 || component?.type.t !== 'enum' || component.type.name !== 'Character') {
         return null;
     }
-    const types = group.moves.map((move) => characterType(move.event?.[varying[0]] as string | null) ?? '');
+    const characters = group.moves.map((move) => (move.event?.[varying[0]] as string | null) ?? '');
+    const types = characters.map((character) => characterType(character) ?? '');
     // a type outside the pools comes last rather than going missing
     return [...new Set([...POOLS, ...types])]
-        .map((type) => ({
-            pool: type ? constantLabel('CharacterType', type) : 'Other',
-            at: types.flatMap((candidate, at) => (candidate === type ? [at] : []))
-        }))
+        .map((type) => {
+            const line = lineOfSuccession(POOL_TITLES[type] ?? '');
+            // the sort is stable: whoever the line misses keeps the order of the answers, after it
+            const rank = (at: number) => (line.includes(characters[at]) ? line.indexOf(characters[at]) : line.length);
+            return {
+                pool: type ? constantLabel('CharacterType', type) : 'Other',
+                at: types.flatMap((candidate, at) => (candidate === type ? [at] : [])).sort((one, other) => rank(one) - rank(other))
+            };
+        })
         .filter(({at}) => at.length > 0);
 }
 

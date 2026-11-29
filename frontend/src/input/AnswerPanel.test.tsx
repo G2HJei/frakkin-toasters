@@ -287,17 +287,20 @@ describe('the answers', () => {
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: events[7] }), events[7]);
   });
 
-  it('group the characters to choose by their pool, in the order of the setup', () => {
+  it('group the characters to choose by their pool, in the order of the setup, each in its line of succession', () => {
     const select = (character: string) => ({ kind: 'SelectCharacterEvent', playerNumber: 1, selectedCharacter: character });
-    const events = ['KARA_STARBUCK_THRACE', 'CAVIL', 'CHIEF_GALEN_TYROL', 'LAURA_ROSLIN', 'SAUL_TIGH', 'WILLIAM_ADAMA'].map(select);
+    const events = [
+      'KARA_STARBUCK_THRACE', 'CAVIL', 'CHIEF_GALEN_TYROL', 'GAIUS_BALTAR', 'LAURA_ROSLIN', 'LEE_APOLLO_ADAMA', 'SAUL_TIGH',
+      'SHERMAN_DOC_COTTLE', 'ANASTASIA_DEE_DUALLA', 'WILLIAM_ADAMA', 'HELENA_CAIN',
+    ].map(select);
     const { onMove, container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'SelectCharacterEvent', constraints: [], answers: { events, shapes: [] } }));
 
     const pools = [...container.querySelectorAll('.pool')].map((pool) => [pool.getAttribute('aria-label'), [...pool.querySelectorAll('button.chip')].map((chip) => chip.getAttribute('aria-label'))]);
     expect(pools).toEqual([
-      ['Military Leader', ['Saul Tigh', 'William Adama']],
-      ['Political Leader', ['Laura Roslin']],
-      ['Pilot', ['Kara "Starbuck" Thrace']],
-      ['Support', ['Chief Galen Tyrol']],
+      ['Military Leader', ['Helena Cain', 'William Adama', 'Saul Tigh']],
+      ['Political Leader', ['Laura Roslin', 'Gaius Baltar']],
+      ['Pilot', ['Lee "Apollo" Adama', 'Kara "Starbuck" Thrace']],
+      ['Support', ['Chief Galen Tyrol', 'Sherman "Doc" Cottle', 'Anastasia "Dee" Dualla']],
       ['Cylon Leader', ['Cavil']],
     ]);
     fireEvent.click(within(screen.getByRole('group', { name: 'Cylon Leader' })).getByRole('button', { name: 'Cavil' }));
