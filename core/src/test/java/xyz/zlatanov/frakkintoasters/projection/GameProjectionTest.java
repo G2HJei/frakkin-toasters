@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -289,8 +290,15 @@ class GameProjectionTest extends TestHarness {
 
         assertEquals(new Decide(1, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, secret.decision()), null),
                 projection(HOLDER, secret).input());
-        assertEquals(new Waiting(), projection(OTHER, secret).input());
-        assertEquals(new Waiting(), projection(OBSERVER, secret).input());
+        assertEquals(new Waiting(null), projection(OTHER, secret).input());
+        assertEquals(new Waiting(null), projection(OBSERVER, secret).input());
+
+        // the window asks each of its players, so it names none of them
+        val window = new OpenInterruptWindowEvent(new BeforeDieRoll());
+        val opened = new ScopeOpened(9, 0, window, 0);
+        val topic = new Topic(OpenInterruptWindowEvent.class, window);
+        assertEquals(new Waiting(topic), projection(OTHER, secret, opened).input());
+        assertEquals(new Waiting(topic), projection(OBSERVER, secret, opened).input());
     }
 
     @Test

@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheck;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
@@ -97,9 +98,13 @@ class ChangeOfPlansEventProcessorTest extends EventTestHarness<ChangeOfPlansEven
         assertInvalid(new ChangeOfPlansEvent(3, declareEmergency));
     }
 
-    // A client may send no card (F-d95b59).
+    // A client may send no card (F-d95b59): he plays none, the pass of a secret offer, and nothing changes.
     @Test
-    void rejectsNoCard() {
-        assertInvalid(new ChangeOfPlansEvent(1, null));
+    void noCardDeclines() {
+        skillCheck.result(PASS);
+
+        execute(ChangeOfPlansEvent.decline(1));
+
+        assertFalse(skillCheck.passResultReplaced());
     }
 }

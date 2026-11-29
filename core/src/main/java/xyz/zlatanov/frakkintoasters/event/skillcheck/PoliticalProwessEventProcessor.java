@@ -14,8 +14,10 @@ public class PoliticalProwessEventProcessor extends EventProcessor<PoliticalProw
     @Override
     protected boolean isValid() {
         val card = event.politicalProwessCard();
-        return card != null
-                && card.type() == POLITICAL_PROWESS
+        if (card == null) {
+            return !event.pass(); // he plays none, and chooses no result
+        }
+        return card.type() == POLITICAL_PROWESS
                 && player.skillCards().cards().contains(card)
                 && canPlay(game);
     }
@@ -34,6 +36,9 @@ public class PoliticalProwessEventProcessor extends EventProcessor<PoliticalProw
 
     @Override
     public Followup process() {
+        if (event.politicalProwessCard() == null) {
+            return Followup.NONE;
+        }
         ops.player(player.number()).discard(event.politicalProwessCard());
         // MakeSkillCheckEvent then skips the check and resolves the result.
         ops.skillCheck().determineResult(event.pass() ? PASS : FAIL);

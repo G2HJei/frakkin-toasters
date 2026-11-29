@@ -10,7 +10,9 @@ the frontend owns the wording.
   ship cargo, face down discard piles (`Disclosure.FACEDOWN_DISCARDS`), cards played before a skill check, an open
   interrupt window's cards (the others count them in the hand), the pending input (backend decision 6) with its
   `Topic` (`GameProjection.of(view, pendingInput, pendingScope, viewer)`: the event that queued it, a `SecretEvent` only
-  to its actor and its fields only when public, as the log shows the scope) and with its legal
+  to its actor and its fields only when public, as the log shows the scope; a secret input is a `Waiting` with its topic
+  and no player, as one event asks every player it asks, or the decision's type when that event is another player's
+  secret too, the offer of "Declare Emergency") and with its legal
   answers (`Decide.answers`, and `Choose.answers`: an `OptionAnswers` per option that asks the chooser a decision at
   once, e.g. the action of the Action step), what a player may do at any pause (`anytime`: an `AnytimeAnswers` per
   player the viewer acts for who can do something, his own, a sandbox's every player's; empty once the game has
@@ -19,7 +21,8 @@ the frontend owns the wording.
   fields when public, the facts, and `automatic` for the only answer the engine took, which only its actor sees: that
   it was his only one can tell what he holds) and the choices (`ChoiceLog`). `LiveUpdateProjector` has an exhaustive switch over every
   fact, so a new fact doesn't compile until it has a rule. A fact the viewer may not see becomes `Hidden` (a count;
-  the log names the color of a draw by the Skill Card deck it came from). A shuffle never shows its order, a draw only a count. The scope of a `SecretEvent` shows only to its actor.
+  the log names the color of a draw by the Skill Card deck it came from). A shuffle never shows its order, a draw only a count. The scope of a `SecretEvent` shows only to its actor until it plays a card face up
+  (`Disclosure.isSecret`): a pass, a card played face down or an ability stays hidden, a "Declare Emergency" shows.
   Followups never show. It reads the whole journal, e.g. for who was President when a Quorum Card was drawn, and for
   the cards played before the active skill check: the `Shown` of `PlayedBeforeRevealed` names them by who played them
   (`revealed`, from the check's `CardsPlayedBefore` facts), so the log can say what the reveal showed.

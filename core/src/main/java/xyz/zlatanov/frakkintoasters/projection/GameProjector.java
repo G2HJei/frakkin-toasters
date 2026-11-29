@@ -8,7 +8,6 @@ import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Event;
-import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -53,8 +52,8 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
  *     <li>the cards played before a skill check: the count per player, until they are revealed. The pile the cards are
  *     played into: the count</li>
  *     <li>the cards in an open interrupt window: the player who played them. The others count them in his hand</li>
- *     <li>the pending input: the player who answers it, with its legal answers. The others learn who is asked, but
- *     not while it is secret</li>
+ *     <li>the pending input: the player who answers it, with its legal answers. The others learn who is asked, and
+ *     while it is secret only what about</li>
  *     <li>what a player may do at any pause ({@code AnytimeEvent}s): only he</li>
  *     <li>everything, once the game has ended, and to the user of a sandbox, who sees the draw piles in order too</li>
  * </ul>
@@ -329,7 +328,7 @@ final class GameProjector {
         }
         return pendingInput.map(input -> {
             if (!answers(input)) {
-                return input.secret() ? new Waiting() : (InputProjection) new WaitingFor(input.player(), topic());
+                return input.secret() ? new Waiting(secretTopic(input)) : (InputProjection) new WaitingFor(input.player(), topic());
             }
             return switch (input) {
                 case AwaitingDecision(var decision) -> new Decide(decision.playerNumber(),
@@ -367,10 +366,20 @@ final class GameProjector {
     // they are public.
     private Topic topic() {
         return asking
-                .filter(scope -> !(scope.event() instanceof SecretEvent) || seesEverything() || viewer.is(scope.actor()))
+                .filter(scope -> !Disclosure.isSecret(scope.event()) || seesEverything() || viewer.is(scope.actor()))
                 .map(scope -> new Topic(eventClass(scope.event().getClass()),
                         seesEverything() || Disclosure.isPublic(scope.event()) ? scope.event() : null))
                 .orElse(null);
+    }
+
+    // What a secret input is about, the same for every player it asks: the event that queued it, or the decision's type
+    // when that event is another player's secret too, e.g. his offer of "Declare Emergency".
+    private Topic secretTopic(PendingInput input) {
+        val topic = topic();
+        if (topic == null && asking.isPresent() && input instanceof AwaitingDecision(var decision)) {
+            return new Topic(eventClass(decision.action()), null);
+        }
+        return topic;
     }
 
     private boolean answers(PendingInput input) {

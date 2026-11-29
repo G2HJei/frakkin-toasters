@@ -20,6 +20,7 @@ import {
   type Part,
 } from '../../labels/describe';
 import { factKind, factSentences, namedCards, repeats, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
+import { isDecline } from '../../labels/declines';
 import { recordNamed } from '../../wire/schema';
 import type { FactProjection, LogEntry, ScopeLog } from '../../wire/types';
 
@@ -212,8 +213,9 @@ const STORY = new Set([
   'InterruptFact.RollAbilityWithdrawn',
 ]);
 
-// The answers to an interrupt window, secret while it is open: its close tells what each player played.
-const SECRET_ANSWERS = new Set(['PlayInterruptCardEvent', 'UseRollAbilityEvent']);
+// The secret answers, told by what reveals them: the close of an interrupt window, and the reveal of the cards played
+// before a skill check, each says what each player played.
+const SECRET_ANSWERS = new Set(['PlayInterruptCardEvent', 'UseRollAbilityEvent', 'PlayCardsBeforeSkillCheckEvent']);
 
 // An interrupt card that goes back to the hand in a tiebreak, told on its own line as the window's other cards are.
 function returnsInterruptCard(one: Sentence): boolean {
@@ -275,7 +277,6 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     }
   }
   const turns: TurnStory[] = [{ turn: 0, player: null, steps: [{ step: null, lines: [] }] }];
-  const state = { cardsBefore: false };
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
   entries.forEach((entry, index) => {
@@ -313,7 +314,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     }
     // a tiebreak with one way to keep the cards asks nobody, and the current player keeps them all the same
     const by = chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
-    for (const line of scopeLines(entry, index, by, scopes, state, context)) {
+    for (const line of scopeLines(entry, index, by, scopes, context)) {
       addLine(turns, line);
     }
     for (const fact of entry.facts ?? []) {
@@ -432,13 +433,10 @@ function addLine(turns: TurnStory[], line: LogLine) {
   }
 }
 
-function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, scopes: Map<number, ScopeLog>, state: { cardsBefore: boolean }, context: FactContext): LogLine[] {
+function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, scopes: Map<number, ScopeLog>, context: FactContext): LogLine[] {
   const kind = entry.event ?? '';
   const details = entry.details as unknown as Record<string, unknown> | null;
   const facts = entry.facts ?? [];
-  if (facts.some((fact) => factKind(fact) === 'SkillCheckFact.SkillCheckStarted')) {
-    state.cardsBefore = false;
-  }
   const sentences = factSentences(facts, context);
   const player = isPlayerEvent(kind);
   const actor = chosenBy ?? (player ? ((details?.playerNumber as number | undefined) ?? entry.actor) : null);
@@ -448,21 +446,23 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
   if (SECRET_ANSWERS.has(kind)) {
     return [];
   }
+  // a player who plays none of the cards he is offered in secret: only he sees it, and it says nothing
+  if (isDecline(kind, details)) {
+    return [];
+  }
   // a player who discards nothing does nothing
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {
     return [];
   }
-  if (kind === 'PlayCardsBeforeSkillCheckEvent' || kind === 'PlayCardsIntoSkillCheckEvent') {
+  if (kind === 'PlayCardsIntoSkillCheckEvent') {
     // nobody needs to read that a player put no card in
     const cards = details ? ((details.skillCards as unknown[] | null) ?? []).length : sentences.length;
     if (cards === 0) {
       return [];
     }
-    if (kind === 'PlayCardsBeforeSkillCheckEvent') {
-      state.cardsBefore = true;
-    }
   }
-  if (kind === 'RevealCardsBeforeSkillCheckEvent' && !state.cardsBefore) {
+  // a reveal of no card: nobody played one before the check
+  if (kind === 'RevealCardsBeforeSkillCheckEvent' && !facts.some((fact) => fact.kind === 'Shown' && (fact.revealed ?? []).some((one) => (one.cards ?? []).length > 0))) {
     return [];
   }
 
@@ -525,8 +525,9 @@ function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic
   return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, facts: [], art: unique(one.facts.flatMap(lineArt)), ships: one.ships };
 }
 
-// The scopes that ask every player in turn whether he plays a card ("Political Prowess" before a location's check,
-// "Declare Emergency" once the strength is totaled, "Change of Plans" after the result), holder or not.
+// The scopes that asked every player in turn whether he plays a card ("Political Prowess" before a location's check,
+// "Declare Emergency" once the strength is totaled, "Change of Plans" after the result), holder or not, in the games
+// from before only the holders were asked in secret (`isDecline`).
 const ASKED_EVERYONE = new Set([
   'OfferPlayOrPassEvent',
   'TotalSkillCheckStrengthEvent',

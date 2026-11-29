@@ -3,16 +3,12 @@ package xyz.zlatanov.frakkintoasters.event.skillcheck;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
-import java.util.Set;
-
-import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 
 public class OfferPlayOrPassEventProcessor extends EventProcessor<OfferPlayOrPassEvent> {
@@ -22,14 +18,12 @@ public class OfferPlayOrPassEventProcessor extends EventProcessor<OfferPlayOrPas
         return game.activeSkillCheck() != null && event.card() != null && eventClass(event.card()) != null;
     }
 
+    // The card's event is secret until it plays the card, and its pass is the card's event without one.
     @Override
     public Followup process() {
-        val pass = single(new NoOpEvent(player.number()));
-        if (canPlay(game, player, event.card())) {
-            return one(single(new PlayerDecisionEvent<>(player.number(), eventClass(event.card()))), pass);
-        }
-        // The pass alone still asks him, so nobody learns he has no card: one(...) would run it without asking.
-        return new Followup.OneOf(Set.of(pass));
+        return canPlay(game, player, event.card())
+                ? single(new PlayerDecisionEvent<>(player.number(), eventClass(event.card())))
+                : Followup.NONE;
     }
 
     public static boolean canPlay(GameView game, PlayerView player, SkillCardType card) {

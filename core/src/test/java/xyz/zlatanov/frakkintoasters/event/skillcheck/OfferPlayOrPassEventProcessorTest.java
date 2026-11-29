@@ -4,14 +4,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheck;
 
-import java.util.Set;
-
-import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
@@ -32,34 +28,35 @@ class OfferPlayOrPassEventProcessorTest extends EventTestHarness<OfferPlayOrPass
         skillCheck = game.startSkillCheck(ADMIRALS_QUARTERS).totalStrength(5);
     }
 
+    // He answers with the card's event, its pass without the card, and the others don't learn he is asked.
     @Test
-    void aHolderMayPlayTheCardOrPass() {
+    void aHolderIsAskedInSecret() {
         player(1).gainSkillCards(DECLARE_EMERGENCY_3);
 
         execute(new OfferPlayOrPassEvent(1, DECLARE_EMERGENCY));
 
-        assertFollowup(one(new PlayerDecisionEvent<>(1, DeclareEmergencyEvent.class), new NoOpEvent(1)));
+        assertFollowup(single(new PlayerDecisionEvent<>(1, DeclareEmergencyEvent.class)));
     }
 
-    // He is asked all the same, so the table doesn't learn that he holds none (F-7c295f).
+    // The offer is secret, so not asking him tells the table nothing (F-7c295f).
     @Test
-    void aPlayerWithoutTheCardIsOfferedOnlyThePass() {
+    void aPlayerWithoutTheCardIsNotAsked() {
         player(2).gainSkillCards(new SkillCard(1, REPAIR));
 
         execute(new OfferPlayOrPassEvent(2, DECLARE_EMERGENCY));
 
-        assertFollowup(new Followup.OneOf(Set.of(single(new NoOpEvent(2)))));
+        assertFollowup(Followup.NONE);
     }
 
-    // The offer is built when he is asked: a "Declare Emergency" another player played first leaves only the pass.
+    // The offer is built when he is asked: a "Declare Emergency" another player played first leaves him nothing to play.
     @Test
-    void aCardThatCanNoLongerBePlayedLeavesOnlyThePass() {
+    void aCardThatCanNoLongerBePlayedIsNotOffered() {
         player(1).gainSkillCards(DECLARE_EMERGENCY_3);
         skillCheck.declareEmergency();
 
         execute(new OfferPlayOrPassEvent(1, DECLARE_EMERGENCY));
 
-        assertFollowup(new Followup.OneOf(Set.of(single(new NoOpEvent(1)))));
+        assertFollowup(Followup.NONE);
     }
 
     @Test

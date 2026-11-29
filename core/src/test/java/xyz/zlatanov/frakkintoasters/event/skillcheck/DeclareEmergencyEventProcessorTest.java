@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheck;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
@@ -70,9 +71,12 @@ class DeclareEmergencyEventProcessorTest extends EventTestHarness<DeclareEmergen
         assertInvalid(new DeclareEmergencyEvent(1, changeOfPlans));
     }
 
-    // A client may send no card (F-ea9336).
+    // A client may send no card (F-ea9336): he plays none, the pass of a secret offer, and nothing changes.
     @Test
-    void rejectsNoCard() {
-        assertInvalid(new DeclareEmergencyEvent(1, null));
+    void noCardDeclines() {
+        execute(DeclareEmergencyEvent.decline(1));
+
+        assertEquals(List.of(DECLARE_EMERGENCY_3), player(1).skillCards().cards());
+        assertFalse(skillCheck.emergencyDeclared());
     }
 }

@@ -74,13 +74,14 @@ function scrollTo(body: HTMLElement, top: number) {
 
 describe('the log', () => {
   it('names the cards played before the skill check once they are revealed, by who played them', () => {
-    const played = (scopeId: number, actor: number) =>
-      ({
-        ...scope(scopeId),
-        actor,
-        event: 'PlayCardsBeforeSkillCheckEvent',
-        facts: [{ kind: 'Hidden', fact: 'SkillCheckFact.CardsPlayedBefore', playerNumber: actor, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, count: 1 }],
-      }) as LogEntry;
+    // the viewer gets only his own answer, secret to the others, and the reveal tells it
+    const committee = { type: 'INVESTIGATIVE_COMMITTEE', value: 3 };
+    const played = {
+      ...scope(2),
+      event: 'PlayCardsBeforeSkillCheckEvent',
+      details: { kind: 'PlayCardsBeforeSkillCheckEvent', playerNumber: 1, skillCards: [committee] },
+      facts: [{ kind: 'Shown', fact: { kind: 'SkillCheckFact.CardsPlayedBefore', playerNumber: 1, cards: [committee] }, revealed: null }],
+    } as LogEntry;
     const revealed = {
       ...scope(4),
       event: 'RevealCardsBeforeSkillCheckEvent',
@@ -89,22 +90,54 @@ describe('the log', () => {
           kind: 'Shown',
           fact: { kind: 'SkillCheckFact.PlayedBeforeRevealed' },
           revealed: [
-            { player: 1, cards: [{ type: 'INVESTIGATIVE_COMMITTEE', value: 3 }] },
+            { player: 1, cards: [committee] },
             { player: 2, cards: [{ type: 'SCIENTIFIC_RESEARCH', value: 2 }, { type: 'DECLARE_EMERGENCY', value: 4 }] },
           ],
         },
       ],
     } as LogEntry;
-    const body = renderLog([played(2, 1), played(3, 2), revealed], [
+    const body = renderLog([played, revealed], [
       { number: 1, character: 'WILLIAM_ADAMA' },
       { number: 2, character: 'LAURA_ROSLIN' },
     ]);
 
-    expect(lines(body).at(-1)).toBe(
+    expect(lines(body)).toEqual([
       "The cards played before the skill check are revealed: William Adama's Investigative Committee 3 and Laura Roslin's Scientific Research 2 and Declare Emergency 4",
-    );
+    ]);
     // each player's portrait in front of his name
     expect(body.querySelectorAll('.lines > li:last-child .event img')).toHaveLength(2);
+  });
+
+  it('tells a card offered in secret once it is played, and nothing of a pass', () => {
+    const emergency = { type: 'DECLARE_EMERGENCY', value: 4 };
+    // the viewer's own pass, which only he gets, then the card another player played
+    const declined = {
+      ...scope(2),
+      event: 'DeclareEmergencyEvent',
+      details: { kind: 'DeclareEmergencyEvent', playerNumber: 1, declareEmergencyCard: null },
+    } as LogEntry;
+    const played = {
+      ...scope(3),
+      actor: 2,
+      event: 'DeclareEmergencyEvent',
+      details: { kind: 'DeclareEmergencyEvent', playerNumber: 2, declareEmergencyCard: emergency },
+    } as LogEntry;
+    const body = renderLog([declined, played], [
+      { number: 1, character: 'WILLIAM_ADAMA' },
+      { number: 2, character: 'LAURA_ROSLIN' },
+    ]);
+
+    expect(rows(body)).toEqual([['Laura Roslin', 'plays Declare Emergency 4']]);
+  });
+
+  it('leaves out the reveal when nobody played a card before the skill check', () => {
+    const revealed = {
+      ...scope(2),
+      event: 'RevealCardsBeforeSkillCheckEvent',
+      facts: [{ kind: 'Shown', fact: { kind: 'SkillCheckFact.PlayedBeforeRevealed' }, revealed: [] }],
+    } as LogEntry;
+
+    expect(lines(renderLog([revealed]))).toEqual([]);
   });
 
   it('has no title and keeps every turn open', () => {

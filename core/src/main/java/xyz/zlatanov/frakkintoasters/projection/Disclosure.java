@@ -25,6 +25,7 @@ import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -169,12 +170,36 @@ public final class Disclosure {
     }
 
     public static boolean isPublic(Event event) {
-        if (event instanceof SecretEvent) {
-            return false;
-        }
+        return !isSecret(event) && cardsArePublic(event);
+    }
+
+    /**
+     * A secret answer that only its player may see, with its scope: a {@code SecretEvent}, until it plays a card face up
+     * (e.g. "Declare Emergency"). A pass, or a card played face down, says nothing of who was asked.
+     */
+    public static boolean isSecret(Event event) {
+        return event instanceof SecretEvent && !(playsACard(event) && cardsArePublic(event));
+    }
+
+    private static boolean cardsArePublic(Event event) {
         return Arrays.stream(event.getClass().getRecordComponents())
                 .filter(Disclosure::holdsCard)
                 .allMatch(component -> CARD_COMPONENTS.getOrDefault(name(component), false));
+    }
+
+    private static boolean playsACard(Event event) {
+        return Arrays.stream(event.getClass().getRecordComponents())
+                .filter(Disclosure::holdsCard)
+                .map(component -> value(event, component))
+                .anyMatch(value -> value != null && !(value instanceof Collection<?> cards && cards.isEmpty()));
+    }
+
+    private static Object value(Event event, RecordComponent component) {
+        try {
+            return component.getAccessor().invoke(event);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static boolean isPublic(Followup option) {

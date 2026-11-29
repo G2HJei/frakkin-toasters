@@ -200,11 +200,11 @@ class SkillCheckAbilitiesTest {
         assertWaitingFor(new AwaitingChoice(2, Set.of(
                 single(new PlayerDecisionEvent<>(2, HumanDelusionEvent.class)), single(new NoOpEvent(2)))));
         play(engine -> engine.choose(2, single(new PlayerDecisionEvent<>(2, HumanDelusionEvent.class))));
+        // nobody holds "Declare Emergency" or "Change of Plans", so the check ends without asking anyone
         play(engine -> engine.submit(2, new HumanDelusionEvent(2, List.of(delusion))));
-        assertTrue(engine.view().activeSkillCheck().dividedCards().contains(delusion));
-        answerTheRoutine();
 
         // 3 + 1 + 4, the Destiny cards cancel out: a pass against 7.
+        assertFalse(engine.view().player(2).skillCards().cards().contains(delusion));
         assertNull(engine.view().activeSkillCheck());
         assertEquals(Optional.of(BRIG), engine.view().locate(FELIX_GAETA));
         assertEquals(0, engine.view().player(2).miracleTokens());
@@ -222,21 +222,10 @@ class SkillCheckAbilitiesTest {
                 } else {
                     return;
                 }
-            } else if (input instanceof AwaitingChoice(var chooser, var options) && isRoutine(chooser, options)) {
-                play(engine -> engine.choose(chooser, single(new NoOpEvent(chooser))));
             } else {
                 return;
             }
         }
-    }
-
-    private static boolean isRoutine(int chooser, Set<Followup> options) {
-        return options.contains(single(new NoOpEvent(chooser))) && options.stream()
-                .filter(option -> !option.equals(single(new NoOpEvent(chooser))))
-                .allMatch(option -> option instanceof Followup.Single(PlayerDecisionEvent<?> decision)
-                        && (decision.action() == PoliticalProwessEvent.class
-                        || decision.action() == DeclareEmergencyEvent.class
-                        || decision.action() == ChangeOfPlansEvent.class));
     }
 
     private boolean choiceIsPending(int chooser, Event option) {

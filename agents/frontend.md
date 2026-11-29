@@ -81,7 +81,9 @@ the player it names ("Choose the top option of Riots").
 - `labels/pause.ts` words what the game waits for: the heading ("Laura Roslin decides", "Waiting for …") and a line from the
   decision and the input's `topic` ("Draw Skill Cards · Receive Skills step", "Crisis: Riots"), led by the card or
   ability the topic comes from when its words don't name it (`unnamedSource`: "Forward Thinker: Lee Adama may activate
-  his location"). A secret input says only that someone may play an interrupt card.
+  his location"). A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
+  an interrupt card or an ability, the cards before a skill check, "Political Prowess", "Change of Plans", "Declare
+  Emergency").
 - `results.ts`: the words of the results (the ending, each `Moment`, the statistics' names).
 - `rules.ts`: see [Reference](frontend-table.md#reference). `board.ts`: the board's section names.
 
@@ -106,7 +108,8 @@ option of a choice, and an option that asks a decision first into one per answer
   opens one, and the anytime panel, which the picks don't narrow, opens it in place (`openInPlace`). The characters to
   choose (`SelectCharacterEvent`) lie by pool, side by side as large as their
   portraits: military leader, political leader, pilot, support, Cylon Leader. The Pass is last with its icon (a
-  `NoOpEvent`, or an answer that names none of what its group's others do, e.g. no interrupt card; its group then names
+  `NoOpEvent`, the answer without the card a player is offered in secret (`labels/declines.ts`), or an answer that
+  names none of what its group's others do, e.g. no interrupt card; its group then names
   the answer left by what told them apart).
 - Every other answer is a row as high as a card, its images in a slot as wide on every row (`ArtSlot`), and every
   answer has one. `input/answerArt.ts` picks them: what the answer names (`recordArt` with a `ValueArt`: a player as

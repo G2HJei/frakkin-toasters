@@ -56,9 +56,9 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   takes every element of its pick (by position, so two equal cards are two ways and he is asked). A search that reported
   a crash or an unsupported class asks. `JournalEntry.OnlyAnswerTaken` comes before the answer's scope, which is logged
   under the decision's player; `AgendaReplayer` counts it as no input, so undo goes back past it. A choice is always
-  asked: `one(...)` collapses a single option, so a choice of one is built to ask (`OfferPlayOrPassEvent`, so nobody
-  learns that he holds no card). It applies from the next input on: the pause it stands at stays, so a restore
-  changes no journal.
+  asked: `one(...)` collapses a single option, so a choice of one is built only to ask. Where taking the only answer
+  would show the table that a player holds no card, the decision is a `SecretEvent` instead, which nobody else sees
+  asked or taken. It applies from the next input on: the pause it stands at stays, so a restore changes no journal.
 - `event/sandbox/` holds the `SandboxEvent` marker and the setup events, plain `Event`s with typed fields (one per kind
   of card): put a Crisis, Destination, Skill or Destiny card on top, give a Skill Card, a Mutiny Card, a Super Crisis
   Card or a Loyalty Card (`GiveLoyaltyCardToPlayerEvent`: from the Loyalty or the "You Are Not a Cylon" deck, or a "You

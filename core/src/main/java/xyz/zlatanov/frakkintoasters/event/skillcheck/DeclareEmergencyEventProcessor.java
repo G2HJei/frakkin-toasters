@@ -12,8 +12,10 @@ public class DeclareEmergencyEventProcessor extends EventProcessor<DeclareEmerge
     @Override
     protected boolean isValid() {
         val card = event.declareEmergencyCard();
-        return card != null
-                && card.type() == DECLARE_EMERGENCY
+        if (card == null) {
+            return true; // he plays none
+        }
+        return card.type() == DECLARE_EMERGENCY
                 && player.skillCards().cards().contains(card)
                 && canPlay(game);
     }
@@ -29,6 +31,9 @@ public class DeclareEmergencyEventProcessor extends EventProcessor<DeclareEmerge
 
     @Override
     public Followup process() {
+        if (event.declareEmergencyCard() == null) {
+            return Followup.NONE;
+        }
         ops.player(player.number()).discard(event.declareEmergencyCard());
         ops.skillCheck().declareEmergency();
         return Followup.NONE;

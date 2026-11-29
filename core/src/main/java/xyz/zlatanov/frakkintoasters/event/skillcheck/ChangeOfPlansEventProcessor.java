@@ -19,8 +19,10 @@ public class ChangeOfPlansEventProcessor extends EventProcessor<ChangeOfPlansEve
     @Override
     protected boolean isValid() {
         val card = event.changeOfPlansCard();
-        return card != null
-                && card.type() == CHANGE_OF_PLANS
+        if (card == null) {
+            return true; // he plays none
+        }
+        return card.type() == CHANGE_OF_PLANS
                 && player.skillCards().cards().contains(card)
                 && canPlay(game);
     }
@@ -32,6 +34,9 @@ public class ChangeOfPlansEventProcessor extends EventProcessor<ChangeOfPlansEve
 
     @Override
     public Followup process() {
+        if (event.changeOfPlansCard() == null) {
+            return Followup.NONE;
+        }
         ops.player(player.number()).discard(event.changeOfPlansCard());
         ops.skillCheck().replacePassResult();
         return all(game.players().stream()

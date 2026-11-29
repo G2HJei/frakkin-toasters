@@ -1,5 +1,5 @@
 // What the game waits for, in words: who is asked, and what about. The topic is the event that queued the input, as the
-// log shows it (`Topic` in the projection); a secret input says only that someone may play a card.
+// log shows it (`Topic` in the projection); a secret input says only that someone may play a card, and what for.
 import { constantLabel, eventParts, partsText, typeLabel, unnamedSource, windowLabel, type LabelContext, type Part } from './describe';
 import type { InputProjection, Topic } from '../wire/types';
 
@@ -18,6 +18,15 @@ const TOPICS: Record<string, string> = {
   RevealCardsBeforeSkillCheckEvent: 'The skill check',
   DamageBattlestarEvent: 'A hit on the battlestars',
   ActivateRaiderAreasEvent: 'The raiders activate one area at a time',
+};
+
+// what a secret input is about: the event that asked everyone it asks, or the card everyone was offered in secret
+const SECRET_TOPICS: Record<string, string> = {
+  OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
+  MakeSkillCheckEvent: 'Someone may play cards before the skill check',
+  PoliticalProwessEvent: 'Someone may play Political Prowess',
+  ChangeOfPlansEvent: 'Someone may play Change of Plans',
+  DeclareEmergencyEvent: 'Someone may play Declare Emergency',
 };
 
 /**
@@ -72,8 +81,8 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
     case 'WaitingFor':
       return { heading: `Waiting for ${context.playerName(input.player)}`, line: topicParts(input.topic, context) };
     case 'Waiting':
-      // only an interrupt window's cards and abilities are secret: who holds one stays unknown
-      return { heading: 'Waiting', line: [{ text: 'Someone may play an interrupt card or use an ability' }] };
+      // who holds a card stays unknown: the topic is the same for everyone asked
+      return { heading: 'Waiting', line: [{ text: SECRET_TOPICS[input.topic?.event ?? ''] ?? 'Someone may play a card' }] };
     default:
       return { heading: 'The game is over', line: null };
   }

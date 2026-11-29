@@ -1,21 +1,27 @@
 package xyz.zlatanov.frakkintoasters.engine;
 
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
-import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 import xyz.zlatanov.frakkintoasters.projection.Viewer.PlayerViewer;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShownCards;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.Topic;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.Waiting;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.WaitingFor;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Shown;
+import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.EngineStatus.Finished;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
@@ -219,10 +225,12 @@ class LocationSkillCheckTest {
                 2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
                 3, List.of(new SkillCard(3, LAUNCH_SCOUT)));
         val committee = new SkillCard(3, INVESTIGATIVE_COMMITTEE);
+        // "Change of Plans" keeps the check waiting for player 3 after the pass, with its cards still in it
         start(all(
                 setUp(),
                 give(cards),
                 single(new GiveSkillCardEvent(2, committee)),
+                single(new GiveSkillCardEvent(3, new SkillCard(5, CHANGE_OF_PLANS))),
                 single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
                 CYLONS_WIN));
 
@@ -243,21 +251,105 @@ class LocationSkillCheckTest {
         assertSkillCheckEnded();
     }
 
-    // Before a skill check triggered by a location, each player may play "Political Prowess".
-    private void passPoliticalProwess() {
-        for (int player = 1; player <= 3; player++) {
-            val p = player;
-            assertWaitingFor(new AwaitingChoice(p, playOrPass(p, POLITICAL_PROWESS, PoliticalProwessEvent.class)));
-            play(engine -> engine.choose(p, single(new NoOpEvent(p))));
+    // The engine passes for a player without a card to play before the check, so being asked would show that he holds
+    // one: the others wait for someone, and learn who played which card at the reveal.
+    @Test
+    void nobodyElseLearnsWhoIsAskedToPlayCardsBeforeTheCheck() {
+        val cards = Map.of(
+                1, List.of(new SkillCard(3, EXECUTIVE_ORDER)),
+                2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                3, List.of(new SkillCard(3, LAUNCH_SCOUT)));
+        val committee = new SkillCard(3, INVESTIGATIVE_COMMITTEE);
+        start(all(
+                setUp(),
+                give(cards),
+                single(new GiveSkillCardEvent(3, committee)),
+                single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
+                CYLONS_WIN));
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+        passPoliticalProwess();
+
+        // player 2 holds no such card, so he passed without being asked
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(3, PlayCardsBeforeSkillCheckEvent.class)));
+        assertEquals(EngineStatus.waiting(), engine.status(1));
+        assertEquals(EngineStatus.waiting(), engine.status(2));
+        val waiting = new Waiting(new Topic(MakeSkillCheckEvent.class, new MakeSkillCheckEvent()));
+        for (val viewer : List.of(Viewer.player(1), Viewer.player(2), Viewer.observer())) {
+            assertEquals(waiting, GameProjection.of(engine.view(), engine.pendingInput(), engine.pendingScope(), viewer).input());
+        }
+
+        play(engine -> engine.submit(3, new PlayCardsBeforeSkillCheckEvent(3, committee)));
+
+        // player 1 passed without being asked too, and the cards are revealed
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(2, PlayCardsIntoSkillCheckEvent.class)));
+        val revealed = new Shown(new SkillCheckFact.PlayedBeforeRevealed(), List.of(new ShownCards(3, List.of(committee))));
+        for (val viewer : List.of(Viewer.player(1), Viewer.player(2), Viewer.player(3), Viewer.observer())) {
+            val log = LiveUpdateProjection.of(engine.journal().entries(), viewer).entries().stream()
+                    .filter(ScopeLog.class::isInstance)
+                    .map(ScopeLog.class::cast)
+                    .toList();
+            assertTrue(log.stream()
+                    .filter(scope -> scope.event() == PlayCardsBeforeSkillCheckEvent.class)
+                    .allMatch(scope -> viewer.is(scope.actor())), viewer.toString());
+            assertTrue(log.stream().anyMatch(scope -> scope.facts().contains(revealed)), viewer.toString());
         }
     }
 
-    // Everyone is asked, and a player who holds the card may play it: the others are offered only the pass.
-    private Set<Followup> playOrPass(int player, SkillCardType card, Class<? extends PlayerEvent> event) {
-        val holds = engine.view().player(player).skillCards().cards().stream().anyMatch(c -> c.type() == card);
-        return holds
-                ? Set.of(single(new PlayerDecisionEvent<>(player, event)), single(new NoOpEvent(player)))
-                : Set.of(single(new NoOpEvent(player)));
+    // "Change of Plans" is offered in secret, to its holders only: the others learn what for, not who, and a pass shows
+    // them nothing. The card shows once it is played.
+    @Test
+    void onlyTheHoldersAreAskedInSecretToPlayChangeOfPlans() {
+        val cards = Map.of(
+                1, List.of(new SkillCard(3, EXECUTIVE_ORDER)),
+                2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                3, List.of(new SkillCard(3, LAUNCH_SCOUT)));
+        val changeOfPlans = new SkillCard(5, CHANGE_OF_PLANS);
+        start(all(
+                setUp(),
+                give(cards),
+                single(new GiveSkillCardEvent(2, changeOfPlans)),
+                single(new GiveSkillCardEvent(3, changeOfPlans)),
+                single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
+                CYLONS_WIN));
+
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+        playNothingBefore();
+        playInto(cards);
+
+        // 8 passes against 7, and player 1 holds no "Change of Plans", so player 2 is the first asked
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(2, ChangeOfPlansEvent.class)));
+        assertEquals(EngineStatus.waiting(), engine.status(1));
+        assertEquals(EngineStatus.waiting(), engine.status(3));
+        val waiting = new Waiting(new Topic(ChangeOfPlansEvent.class, null));
+        for (val viewer : List.of(Viewer.player(1), Viewer.player(3), Viewer.observer())) {
+            assertEquals(waiting, GameProjection.of(engine.view(), engine.pendingInput(), engine.pendingScope(), viewer).input());
+        }
+
+        play(engine -> engine.submit(2, ChangeOfPlansEvent.decline(2)));
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(3, ChangeOfPlansEvent.class)));
+        play(engine -> engine.submit(3, new ChangeOfPlansEvent(3, changeOfPlans)));
+
+        for (val viewer : List.of(Viewer.player(1), Viewer.observer())) {
+            val log = LiveUpdateProjection.of(engine.journal().entries(), viewer).entries().stream()
+                    .filter(ScopeLog.class::isInstance)
+                    .map(ScopeLog.class::cast)
+                    .toList();
+            assertTrue(log.stream().noneMatch(scope -> scope.actor() == 2
+                    && (scope.event() == OfferPlayOrPassEvent.class || scope.event() == ChangeOfPlansEvent.class)), viewer.toString());
+            assertTrue(log.stream().anyMatch(scope -> new ChangeOfPlansEvent(3, changeOfPlans).equals(scope.details())), viewer.toString());
+        }
+        // each human then draws 2 Skill Cards, which the others see the card ask for
+        assertEquals(new WaitingFor(1, new Topic(ChangeOfPlansEvent.class, new ChangeOfPlansEvent(3, changeOfPlans))),
+                GameProjection.of(engine.view(), engine.pendingInput(), engine.pendingScope(), Viewer.observer()).input());
+    }
+
+    // Before a skill check triggered by a location, a player who holds "Political Prowess" may play it. Nobody here
+    // does, so nobody is asked: the cards before the check come next.
+    private void passPoliticalProwess() {
+        assertTrue(engine.pendingInput().orElseThrow() instanceof AwaitingDecision(var decision)
+                && decision.action() == PlayCardsBeforeSkillCheckEvent.class);
     }
 
     // From the player to the left of the current player, ending with the current player.
@@ -284,16 +376,25 @@ class LocationSkillCheckTest {
         play(engine -> engine.choose(1, single(new ResolveSkillCheckAbilityEvent(RED_TAPE))));
     }
 
-    // The strength reaches the difficulty, so nobody is asked to "Declare Emergency", and nobody plays "Change of
-    // Plans" on the pass.
+    // The strength reaches the difficulty, so nobody is asked to "Declare Emergency", and a player who holds "Change of
+    // Plans" doesn't play it on the pass.
     private void finishTheCheck(int totalStrength) {
-        assertEquals(totalStrength, engine.view().activeSkillCheck().totalStrength());
-        assertEquals(PASS, engine.view().activeSkillCheck().result());
-        for (int player = 1; player <= 3; player++) {
-            val p = player;
-            assertWaitingFor(new AwaitingChoice(p, playOrPass(p, CHANGE_OF_PLANS, ChangeOfPlansEvent.class)));
-            play(engine -> engine.choose(p, single(new NoOpEvent(p))));
+        assertEquals(List.of(new SkillCheckFact.TotalStrengthDetermined(totalStrength)), facts(SkillCheckFact.TotalStrengthDetermined.class));
+        assertEquals(List.of(new SkillCheckFact.ResultDetermined(PASS)), facts(SkillCheckFact.ResultDetermined.class));
+        while (engine.pendingInput().orElse(null) instanceof AwaitingDecision(var decision)
+                && decision.action() == ChangeOfPlansEvent.class) {
+            val player = decision.playerNumber();
+            play(engine -> engine.submit(player, ChangeOfPlansEvent.decline(player)));
         }
+    }
+
+    private <T> List<T> facts(Class<T> type) {
+        return engine.journal().entries().stream()
+                .filter(FactRecorded.class::isInstance)
+                .map(entry -> ((FactRecorded) entry).fact())
+                .filter(type::isInstance)
+                .map(type::cast)
+                .toList();
     }
 
     // Gaius Baltar (alt.) at the "Admiral's Quarters", Laura Roslin at the "President's Office", Kara Thrace on the "Hangar

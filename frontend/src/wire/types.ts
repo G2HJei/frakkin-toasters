@@ -3188,7 +3188,7 @@ export interface SecretDestinyEvent {
   card: CrisisCard | null;
 }
 
-export type SecretEvent = PlayInterruptCardEvent | UseRollAbilityEvent;
+export type SecretEvent = ChangeOfPlansEvent | DeclareEmergencyEvent | OfferPlayOrPassEvent | PlayCardsBeforeSkillCheckEvent | PlayInterruptCardEvent | PoliticalProwessEvent | UseRollAbilityEvent;
 
 export type Section = 'TOP' | 'BOTTOM';
 export const Section_VALUES: readonly Section[] = ['TOP', 'BOTTOM'];
@@ -3812,6 +3812,7 @@ export interface VisionsEvent {
 
 export interface Waiting {
   kind: 'Waiting';
+  topic: Topic | null;
 }
 
 export interface WaitingFor {

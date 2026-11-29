@@ -1300,7 +1300,7 @@
     "ChangeOfPlansEvent" : {
       "kind" : "record",
       "tagged" : true,
-      "interfaces" : [ "Event", "PlayerEvent" ],
+      "interfaces" : [ "Event", "PlayerEvent", "SecretEvent" ],
       "components" : [ {
         "name" : "playerNumber",
         "type" : {
@@ -3304,7 +3304,7 @@
     "DeclareEmergencyEvent" : {
       "kind" : "record",
       "tagged" : true,
-      "interfaces" : [ "Event", "PlayerEvent" ],
+      "interfaces" : [ "Event", "PlayerEvent", "SecretEvent" ],
       "components" : [ {
         "name" : "playerNumber",
         "type" : {
@@ -7809,7 +7809,7 @@
     "OfferPlayOrPassEvent" : {
       "kind" : "record",
       "tagged" : true,
-      "interfaces" : [ "Event", "PlayerEvent" ],
+      "interfaces" : [ "Event", "PlayerEvent", "SecretEvent" ],
       "components" : [ {
         "name" : "playerNumber",
         "type" : {
@@ -8419,7 +8419,7 @@
     "PlayCardsBeforeSkillCheckEvent" : {
       "kind" : "record",
       "tagged" : true,
-      "interfaces" : [ "Event", "PlayerEvent" ],
+      "interfaces" : [ "Event", "PlayerEvent", "SecretEvent" ],
       "components" : [ {
         "name" : "playerNumber",
         "type" : {
@@ -9325,7 +9325,7 @@
     "PoliticalProwessEvent" : {
       "kind" : "record",
       "tagged" : true,
-      "interfaces" : [ "Event", "PlayerEvent" ],
+      "interfaces" : [ "Event", "PlayerEvent", "SecretEvent" ],
       "components" : [ {
         "name" : "playerNumber",
         "type" : {
@@ -10987,7 +10987,7 @@
     "SecretEvent" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "PlayInterruptCardEvent", "UseRollAbilityEvent" ]
+      "members" : [ "ChangeOfPlansEvent", "DeclareEmergencyEvent", "OfferPlayOrPassEvent", "PlayCardsBeforeSkillCheckEvent", "PlayInterruptCardEvent", "PoliticalProwessEvent", "UseRollAbilityEvent" ]
     },
     "Section" : {
       "kind" : "enum",
@@ -13199,7 +13199,14 @@
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "InputProjection" ],
-      "components" : [ ]
+      "components" : [ {
+        "name" : "topic",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "Topic"
+        }
+      } ]
     },
     "WaitingFor" : {
       "kind" : "record",

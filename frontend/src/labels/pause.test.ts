@@ -24,9 +24,16 @@ describe('a pause', () => {
     expect(pauseOf({ kind: 'WaitingFor', player: 2, topic: null } as InputProjection, context).line).toBeNull();
   });
 
-  it('names an offer of a card every player is asked about, and nothing of a secret input', () => {
+  it('names an offer of a card every player is asked about, and of a secret input only what it is about', () => {
     expect(topicLabel(topic('OfferPlayOrPassEvent', { kind: 'OfferPlayOrPassEvent', playerNumber: 2, card: 'DECLARE_EMERGENCY' }), context)).toBe('Declare Emergency may be played');
-    expect(text({ kind: 'Waiting' } as InputProjection)).toEqual({ heading: 'Waiting', line: 'Someone may play an interrupt card or use an ability' });
+    const window = topic('OpenInterruptWindowEvent', { kind: 'OpenInterruptWindowEvent', window: { kind: 'BeforeDieRoll' } });
+    expect(text({ kind: 'Waiting', topic: window } as InputProjection)).toEqual({ heading: 'Waiting', line: 'Someone may play an interrupt card or use an ability' });
+    expect(text({ kind: 'Waiting', topic: topic('MakeSkillCheckEvent', { kind: 'MakeSkillCheckEvent' }) } as InputProjection)).toEqual({
+      heading: 'Waiting',
+      line: 'Someone may play cards before the skill check',
+    });
+    expect(text({ kind: 'Waiting', topic: topic('DeclareEmergencyEvent') } as InputProjection)).toEqual({ heading: 'Waiting', line: 'Someone may play Declare Emergency' });
+    expect(text({ kind: 'Waiting', topic: null } as InputProjection)).toEqual({ heading: 'Waiting', line: 'Someone may play a card' });
   });
 
   it('names a topic by its type when its details are hidden', () => {

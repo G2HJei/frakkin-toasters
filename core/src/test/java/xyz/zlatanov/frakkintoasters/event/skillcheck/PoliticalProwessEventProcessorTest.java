@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.FAIL;
@@ -94,9 +95,20 @@ class PoliticalProwessEventProcessorTest extends EventTestHarness<PoliticalProwe
         assertInvalid(new PoliticalProwessEvent(1, consolidatePower, true));
     }
 
-    // A client may send no card (F-db09a4).
+    // A client may send no card (F-db09a4): he plays none, the pass of a secret offer, and chooses no result.
     @Test
-    void rejectsNoCard() {
+    void noCardDeclines() {
+        game.startSkillCheck(ADMIRALS_QUARTERS);
+
+        execute(PoliticalProwessEvent.decline(1));
+
+        assertNull(game.activeSkillCheck().result());
+    }
+
+    @Test
+    void rejectsAResultWithoutTheCard() {
+        game.startSkillCheck(ADMIRALS_QUARTERS);
+
         assertInvalid(new PoliticalProwessEvent(1, null, true));
     }
 }

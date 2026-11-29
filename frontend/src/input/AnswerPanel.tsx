@@ -5,6 +5,7 @@ import {choiceArt, unique} from '../art/refs';
 import {actionArt, isNoOp, moveArt, partValueArt, staysOnEachAnswer} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
 import {constantLabel, optionEventParts, skillCardLabel, typeLabel, valueLabel} from '../labels/describe';
+import {isDecline} from '../labels/declines';
 import {partArt, Words} from '../art/Words';
 import {Table, useTable} from '../table/tableContext';
 import {sortedPositions} from '../table/skillCards';
@@ -270,12 +271,18 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
 }
 
 /**
- * The answers of a group that pass: a `NoOpEvent`, or one that names none of what its group's other answers name, e.g.
- * no interrupt card. A draw's counts and the parts of a product keep theirs, which they pick among.
+ * The answers of a group that pass: a `NoOpEvent`, the answer without the card a player is offered in secret, or one
+ * that names none of what its group's other answers name, e.g. no interrupt card. A draw's counts and the parts of a
+ * product keep theirs, which they pick among.
  */
 function passesOf(group: MoveGroup, table: ReturnType<typeof useTable>): Move[] {
     if (group.kind === 'NoOpEvent') {
         return group.moves;
+    }
+    // a card offered in secret: the answer without it, whatever else it holds (the result "Political Prowess" picks)
+    const declines = group.moves.filter((move) => isDecline(group.kind, move.event));
+    if (declines.length > 0) {
+        return declines;
     }
     const varying = varyingComponents(group);
     const parts = partsOf(group);

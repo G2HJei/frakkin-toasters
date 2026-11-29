@@ -243,8 +243,11 @@ public record GameProjection(
 
     /**
      * Someone answers a secret input: nobody else may know who.
+     *
+     * @param topic what he is asked about, e.g. the interrupt window: one event queues the question of every player it
+     *              asks, so it names none of them
      */
-    public record Waiting() implements InputProjection {
+    public record Waiting(Topic topic) implements InputProjection {
     }
 
     public record Outcome(Team winner, List<Integer> winners) {

@@ -113,7 +113,7 @@ instead, e.g. `FollowupUtils.chooseCharacterForSickbay` (rule 9.3.2).
   where he is, `MakeAdmiralEvent` gives no title to one sent to the "Brig" meanwhile, and `AttackCylonShipResultEvent`
   misses once its fighter or target is gone (queued before the roll, whose cards and abilities can move them). A rule that binds a player's choice goes in the event he answers with, e.g.
   `ChooseCharacterForBrigEvent` (rule 9.2.3, `ChooseCharacterForBrigEventProcessor.offer`). An offer that depends on
-  what the effects before it did is an event that builds it when it runs, e.g. `OfferPlayOrPassEvent`,
+  what the effects before it did is an event that builds it when it runs, e.g. `OfferPlayOrPassEvent` (secret),
   `OfferUnmannedViperActivationEvent` (the CAG's activation after "Review Camera Footage" damaged the "Reserves",
   "Command"'s second), `OfferPilotLaunchEvent` ("Return to Duty"), `DutifulAgainEvent` and
   `ResolveCrisisSectionThenEvent` (the second part of a Crisis Card's

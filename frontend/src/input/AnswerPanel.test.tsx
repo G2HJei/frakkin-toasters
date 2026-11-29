@@ -375,6 +375,28 @@ describe('the answers', () => {
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: pass }), pass);
   });
 
+  it('offer a card asked about in secret with its pass, the card without it', () => {
+    const play = { kind: 'DeclareEmergencyEvent', playerNumber: 1, declareEmergencyCard: card('DECLARE_EMERGENCY', 4) };
+    const decline = { ...play, declareEmergencyCard: null };
+    const { onMove } = renderPanel(game({ kind: 'Decide', player: 1, action: 'DeclareEmergencyEvent', constraints: [], answers: { events: [decline, play], shapes: [] } }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: decline }), decline);
+  });
+
+  it('tell the pass of "Political Prowess" from its choice of result', () => {
+    const prowess = card('POLITICAL_PROWESS', 6);
+    const passes = { kind: 'PoliticalProwessEvent', playerNumber: 1, politicalProwessCard: prowess, pass: true };
+    const fails = { ...passes, pass: false };
+    const decline = { ...fails, politicalProwessCard: null };
+    const { onMove, container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'PoliticalProwessEvent', constraints: [], answers: { events: [decline, passes, fails], shapes: [] } }));
+
+    expect(labels(container)).toHaveLength(3);
+    expect(labels(container).at(-1)).toBe('Pass');
+    fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: decline }), decline);
+  });
+
   it('never take an action that names nothing for a pass, e.g. "Repair" of the location', () => {
     const repair = (viperIds: number[]) => ({ kind: 'RepairEvent', playerNumber: 1, card: card('REPAIR', 1), viperIds });
     const negotiation = { kind: 'NegotiationEvent', playerNumber: 1, card: card('NEGOTIATION', 5) };

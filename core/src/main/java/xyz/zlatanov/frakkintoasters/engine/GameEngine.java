@@ -111,9 +111,10 @@ public class GameEngine {
 
     /**
      * From the next input on, the engine answers a decision that has only one legal answer itself. A choice is always
-     * asked: {@code one(...)} collapses a single option, so a choice of one is built on purpose to ask, e.g. so nobody
-     * learns that a player holds no card to play. The pause the engine stands at stays, so turning it on after a restore
-     * changes no journal.
+     * asked: {@code one(...)} collapses a single option, so a choice of one is built only to ask. Where taking the only
+     * answer would show that a player holds no card to play, the decision is a {@code SecretEvent}, which the others
+     * don't see asked or taken. The pause the engine stands at stays, so turning it on after a restore changes no
+     * journal.
      */
     public GameEngine takeOnlyAnswers() {
         takesOnlyAnswers = true;

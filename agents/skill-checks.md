@@ -11,11 +11,15 @@ the state at that moment what follows.
   use it, a "Political Prowess" offer per player for a location check, then `MakeSkillCheckEvent`. That skips the
   check when one of them decided it, and otherwise asks for the
   cards played before the check, from the player to the left of the current player (`eachPlayerFromTheLeft`).
+  `PlayCardsBeforeSkillCheckEvent` is a `SecretEvent`: the engine passes for a player without such a card, so the
+  others see only that someone decides (`Waiting` with the `MakeSkillCheckEvent` topic), and nothing of the answers
+  until `RevealCardsBeforeSkillCheckEvent` names who played which card.
 - "Political Prowess", "Change of Plans" and "Declare Emergency" are offered to every player in turn
-  (`FollowupUtils.playOrPassDecisions`), each through an `OfferPlayOrPassEvent(n, card)` that builds his choice when it
-  runs, so a card another player played first counts: the play or the pass while he holds the card and the check allows
-  it (`OfferPlayOrPassEventProcessor.canPlay`), otherwise the pass alone. That one option is a `OneOf` built directly, so
-  he is still asked and the table doesn't learn who holds the card.
+  (`FollowupUtils.playOrPassDecisions`), each through an `OfferPlayOrPassEvent(n, card)` that decides when it runs, so a
+  card another player played first counts: a decision on the card's event while he holds the card and the check allows
+  it (`OfferPlayOrPassEventProcessor.canPlay`), otherwise nothing. The offer and the card's events are `SecretEvent`s,
+  and the event without the card is the pass (`DeclareEmergencyEvent.decline(n)`): the others see only that someone may
+  play the card (`Waiting` with the card's event as its topic), and the card once it is played, never a pass.
 - `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
   Chief of Staff, "Fast Learner", the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Quick Fix" and "Human Delusion" once the cards are revealed, the abilities unless

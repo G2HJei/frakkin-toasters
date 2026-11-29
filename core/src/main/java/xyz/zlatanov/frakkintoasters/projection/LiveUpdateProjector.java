@@ -9,7 +9,6 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
-import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.*;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -79,7 +78,7 @@ final class LiveUpdateProjector {
         switch (entry) {
             case ScopeOpened opened -> {
                 openScope = opened;
-                openScopeHidden = opened.event() instanceof SecretEvent && !sees(opened.actor());
+                openScopeHidden = opened.event() != null && Disclosure.isSecret(opened.event()) && !sees(opened.actor());
                 openScopeAutomatic = nextScopeAutomatic && sees(opened.actor());
                 nextScopeAutomatic = false;
                 facts = new ArrayList<>();
