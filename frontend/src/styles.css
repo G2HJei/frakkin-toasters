@@ -2121,8 +2121,10 @@ details[open] > summary::before {
     height: 56px;
 }
 
+/* as wide as its cards, so only they open its popover */
 .table-page .mat .hand {
     display: flex;
+    width: fit-content;
     flex-wrap: wrap;
     gap: 4px;
     margin: 2px 0 8px;

@@ -205,14 +205,16 @@ export type CardSize = 'xs' | 'sm' | 'md' | 'lg' | 'full';
 
 /**
  * A card face up: its image, or its name where it has none. A face-up card is a `tile`, a face-down one a `tile back`.
- * A card at full size has no preview, which would show the same image again, unless the preview shows more parts.
+ * A card at full size has no preview, which would show the same image again, unless the preview shows more parts, nor
+ * a card whose pile shows it (`preview={false}`).
  */
-export function CardTile({ art, label, size = 'sm', className = '', caption }: {
+export function CardTile({ art, label, size = 'sm', className = '', caption, preview = true }: {
   art: ArtRef | null;
   label: string;
   size?: CardSize;
   className?: string;
   caption?: string;
+  preview?: boolean;
 }) {
   if (!art) {
     return (
@@ -224,7 +226,7 @@ export function CardTile({ art, label, size = 'sm', className = '', caption }: {
   }
   return (
     <span className={`tile card-tile size-${size} ${className}`.trim()}>
-      <ArtImg art={art} preview={size !== 'full' || art.preview.length > 1} />
+      <ArtImg art={art} preview={preview && (size !== 'full' || art.preview.length > 1)} />
       {caption && <span className="card-caption">{caption}</span>}
     </span>
   );

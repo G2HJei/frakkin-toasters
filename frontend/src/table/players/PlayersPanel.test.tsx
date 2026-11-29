@@ -92,6 +92,25 @@ describe('the players', () => {
     expect(own?.querySelector('img.avatar')?.getAttribute('alt')).toBe('William Adama');
   });
 
+  it('shows the whole of a face-up hand on hover, without a preview of each card', () => {
+    const panel = render(
+      <Table.Provider value={tableContext(game, false, null)}>
+        <PlayersPanel />
+        <RevealLayer />
+        <ArtPreview />
+      </Table.Provider>,
+    ).container;
+    const hand = panel.querySelector('[data-player="1"] [data-reveal="hand-1"]')!;
+
+    fireEvent.mouseEnter(hand.querySelector('img')!);
+    fireEvent.mouseEnter(hand);
+    expect(document.querySelector('.reveal-pop .reveal-title')?.textContent).toBe('William Adama: Skill Cards');
+    expect(document.querySelector('.reveal-pop .sandbox-only')).toBeNull();
+    expect([...document.querySelectorAll('.reveal-pop ol.pile li img')].map((image) => image.getAttribute('alt'))).toEqual(['Executive Order 2', 'Launch Scout 1']);
+    expect(usePreview.getState().art).toBeNull();
+    useReveal.getState().hide();
+  });
+
   it("shows another player's hand as a single Skill Card back with how many", () => {
     const hand = renderPanel().querySelector('[data-player="2"] .hand');
 
@@ -298,6 +317,7 @@ describe('the players', () => {
       <Table.Provider value={tableContext(game, false, 1)}>
         <AnsweringContext.Provider value={{ offer, onTarget }}>
           <PlayersPanel />
+          <RevealLayer />
           <ArtPreview />
         </AnsweringContext.Provider>
       </Table.Provider>,
@@ -305,15 +325,18 @@ describe('the players', () => {
 
     const playable = container.querySelectorAll('[data-player="1"] button.playable');
     expect([...playable].map((button) => button.querySelector('img')?.getAttribute('alt'))).toEqual(['Executive Order 2']);
-    // on hover, what a click does, over the card's preview
+    // on hover, what a click does, over the hand's popover
+    fireEvent.mouseEnter(container.querySelector('[data-reveal="hand-1"]')!, { clientX: 10, clientY: 10 });
     fireEvent.mouseEnter(playable[0], { clientX: 10, clientY: 10 });
     fireEvent.mouseEnter(playable[0].querySelector('img')!, { clientX: 10, clientY: 10 });
     const popovers = [...document.querySelectorAll('.hover-pop > *')];
-    expect(popovers.map((popover) => popover.className)).toEqual(['target-hint', expect.stringContaining('art-preview')]);
+    expect(popovers.map((popover) => popover.className)).toEqual(['target-hint']);
     expect(popovers[0].textContent).toBe('2 answers');
+    expect(document.querySelector('.reveal-pop')).not.toBeNull();
     fireEvent.mouseLeave(playable[0].querySelector('img')!);
     fireEvent.mouseLeave(playable[0]);
     expect(document.querySelector('.hover-pop')).toBeNull();
+    useReveal.getState().hide();
     fireEvent.click(playable[0]);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'SkillCard', card: { type: 'EXECUTIVE_ORDER', value: 2 } }, expect.anything());
 

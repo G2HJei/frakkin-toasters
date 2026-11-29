@@ -274,26 +274,28 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
     return null;
   }
   const cards = hand.cards ? sortSkillCards(hand.cards) : null;
-  if (faceUp(cards, table.sandbox, table.askedPlayer === owner)) {
+  const open = faceUp(cards, table.sandbox, table.askedPlayer === owner);
+  const id = `hand-${owner}`;
+  const title = `${table.playerName(owner)}: Skill Cards`;
+  const sections: RevealSection[] = [
+    { title: 'Skill Cards', cards: (cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: !open },
+  ];
+  if (open) {
+    // a card that just came slides in, once
+    const drawn = drawnFlags(cards, changes.gained.get(owner) ?? []);
+    // the popover shows the whole hand at once, so a card has no preview of its own
     return (
-      <div className="hand">
-        {(() => {
-          // a card that just came slides in, once
-          const drawn = drawnFlags(cards, changes.gained.get(owner) ?? []);
-          return cards.map((card, index) => (
-            <Playable key={drawn[index] ? `${index}-${version}` : index} target={{ type: 'card', deck: 'SkillCard', card }}>
-              <CardTile art={skillCardArt(card)} label={skillCardLabel(card)} className={`skill-${(card.type ?? '').toLowerCase()}${drawn[index] ? ' drawn' : ''}`} />
-            </Playable>
-          ));
-        })()}
-      </div>
+      <Revealing id={id} title={title} sections={sections} className="hand">
+        {cards.map((card, index) => (
+          <Playable key={drawn[index] ? `${index}-${version}` : index} target={{ type: 'card', deck: 'SkillCard', card }}>
+            <CardTile art={skillCardArt(card)} label={skillCardLabel(card)} className={`skill-${(card.type ?? '').toLowerCase()}${drawn[index] ? ' drawn' : ''}`} preview={false} />
+          </Playable>
+        ))}
+      </Revealing>
     );
   }
-  const sections: RevealSection[] = [
-    { title: 'Skill Cards', cards: (cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: true },
-  ];
   return (
-    <Hidden id={`hand-${owner}`} title={`${table.playerName(owner)}: Skill Cards`} sections={sections} className="hand">
+    <Hidden id={id} title={title} sections={sections} className="hand">
       {(() => {
         // the backs don't show the colors: one back with how many, which slides in when the hand grew
         const drawn = (changes.gainedBacks.get(owner) ?? 0) > 0;
@@ -383,6 +385,15 @@ function Learned({ player }: { player: PlayerProjection }) {
     <Hidden id={`learned-${player.number}`} title={`${table.playerName(player.number)} knows`} sections={sections} className="learned-row">
       <span className="learned muted">knows {seen.length + known.length} hidden thing{seen.length + known.length > 1 ? 's' : ''}</span>
     </Hidden>
+  );
+}
+
+function Revealing({ id, title, sections, className, children }: { id: string; title: string; sections: RevealSection[]; className: string; children: ReactNode }) {
+  const handlers = useRevealHandlers(id, title, sections);
+  return (
+    <div className={className} {...handlers}>
+      {children}
+    </div>
   );
 }
 
