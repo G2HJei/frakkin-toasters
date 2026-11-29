@@ -2287,13 +2287,18 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* rows of at most 860px: 3 Crisis Cards, 4 Skill Cards. A card's name wraps under its image */
+/* rows of at most 860px: 3 Crisis Cards, 4 Skill Cards (a hand 5). A card's name wraps under its image */
 .reveal-pop .pile.cards {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 10px;
     max-width: 860px;
+}
+
+/* 5 Skill Cards, 200px each */
+.reveal-pop .pile.cards.hand {
+    max-width: calc(5 * 200px + 4 * 10px);
 }
 
 .reveal-pop .pile.cards li {

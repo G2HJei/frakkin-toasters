@@ -92,7 +92,7 @@ describe('the players', () => {
     expect(own?.querySelector('img.avatar')?.getAttribute('alt')).toBe('William Adama');
   });
 
-  it('shows the whole of a face-up hand on hover, without a preview of each card', () => {
+  it('shows the whole of a face-up hand on hover, in rows like the mat, without a preview of each card', () => {
     const panel = render(
       <Table.Provider value={tableContext(game, false, null)}>
         <PlayersPanel />
@@ -107,6 +107,7 @@ describe('the players', () => {
     expect(document.querySelector('.reveal-pop .reveal-title')?.textContent).toBe('William Adama: Skill Cards');
     expect(document.querySelector('.reveal-pop .sandbox-only')).toBeNull();
     expect([...document.querySelectorAll('.reveal-pop ol.pile li img')].map((image) => image.getAttribute('alt'))).toEqual(['Executive Order 2', 'Launch Scout 1']);
+    expect(document.querySelector('.reveal-pop ol.pile')?.classList).toContain('hand');
     expect(usePreview.getState().art).toBeNull();
     useReveal.getState().hide();
   });

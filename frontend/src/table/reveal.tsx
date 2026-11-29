@@ -22,6 +22,8 @@ export interface RevealSection {
   cards: RevealCard[];
   // what the players at the table can't see, which only a sandbox shows
   hidden?: boolean;
+  // a player's Skill Cards, in rows of 5 like on his mat
+  hand?: boolean;
 }
 
 interface Open {
@@ -125,7 +127,10 @@ function pileClass(section: RevealSection): string {
   if (section.cards.some((card) => card.icon)) {
     return 'pile icons';
   }
-  return section.cards.some((card) => card.art) ? 'pile cards' : 'pile list';
+  if (section.cards.some((card) => card.art)) {
+    return section.hand ? 'pile cards hand' : 'pile cards';
+  }
+  return 'pile list';
 }
 
 /**

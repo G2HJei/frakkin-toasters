@@ -278,7 +278,7 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
   const id = `hand-${owner}`;
   const title = `${table.playerName(owner)}: Skill Cards`;
   const sections: RevealSection[] = [
-    { title: 'Skill Cards', cards: (cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: !open },
+    { title: 'Skill Cards', cards: (cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: !open, hand: true },
   ];
   if (open) {
     // a card that just came slides in, once

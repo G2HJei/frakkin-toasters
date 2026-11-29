@@ -187,7 +187,7 @@ targets.
 images (no preview of their own) in rows of up to 860px, scrolling when they don't fit the window. The preview of a
 single image (`ArtPreview`) shows it as large as it is, scaled down only by a smaller window; a card back has none, so
 it never covers its pile's popover. A hand face up shows in it whole too, its cards without a preview of their own
-(`CardTile`'s `preview={false}`), and only its cards open it. A lit target's hint is the first popover of the same layer (`.hover-pop`), the
+(`CardTile`'s `preview={false}`), and only its cards open it; a hand's popover lays 5 in a row, like the mat (`hand`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the
 preview a second one under it, placed together by the pointer; inside a lit target the board's images drop their
 `<title>` tooltip (`InTarget`). Neither, nor the reference's grids, puts a name under an image (it stays the
 image's `alt`); a pile keeps a label that says more, e.g. who played the card. The top card of a face-up discard pile shows to everyone, the cards under it to no one.
