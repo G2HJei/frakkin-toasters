@@ -17,7 +17,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   amber (40%) with a red one of only the acting character's name beside it (30%; the titles and the heading's
   `aria-label` say which is which), and the steps in the last 30% (only the step the turn is at is lit, named where the
   steps have 16rem, a container query); the skill check under the turn's Crisis Card. Its bottom is the decision
-  (`InputPanel`) and its prompts. The two are separate boxes drawn as one (`.turn-input` is `display: contents`, each box
+  (`InputPanel`) and its prompts, with the auto-pass toggles' button at the right of its heading
+  ([Answers](frontend.md#answers)) and the pause line under them. The two are separate boxes drawn as one (`.turn-input` is `display: contents`, each box
   cut at its own corners), so each sizes itself in the column, and the whole panel's edge is red while the viewer is
   asked. The decision takes the height its answers need while the log keeps 15vh, and scrolls
   inside its body past that (under its heading and pause line, down to 12rem); the log takes the rest and scrolls inside

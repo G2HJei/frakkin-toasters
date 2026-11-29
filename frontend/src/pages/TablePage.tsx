@@ -4,6 +4,7 @@ import { useMe, useRoom, type Room } from '../api/queries';
 import { AnytimePanel } from '../input/AnytimePanel';
 import { InputPanel } from '../input/InputPanel';
 import { intentDue, moves, plan, type Answer, type Move } from '../input/answers';
+import { useAutoPass, useSkippedPass } from '../input/autoPass';
 import { useSelection } from '../input/selection';
 import type { EventValue } from '../input/eventModel';
 import { GameSocket } from '../live/GameSocket';
@@ -117,7 +118,11 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
   const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, wide);
   const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
   const send = (message: ClientMessage) => socket.current?.send(message);
-  const all = useMemo(() => moves(game?.input), [game]);
+  // the viewer's auto-pass toggles, kept per game and user in this browser
+  useEffect(() => useAutoPass.getState().load(gameId, myId), [gameId, myId]);
+  const skipped = useSkippedPass(game?.input, game?.players?.find((player) => player.number === asked), version);
+  // a pass the toggles send offers nothing on the board
+  const all = useMemo(() => (skipped ? [] : moves(game?.input)), [game, skipped]);
   const picked = useSelection((state) => state.picked);
 
   // a move picks an option, submits an answer, or picks the option and answers the decision it asks next
@@ -174,7 +179,25 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
     }
   }, [version, game]);
 
-  const yourMove = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose';
+  // the pass the toggles skip goes at once, without the viewer's click: once per game (a reconnect's game sends it
+  // again when the first was lost), not while an intent waits, and not as his decision for the log's red line. A "Pass
+  // once" asks again after it
+  useEffect(() => {
+    const store = useGameStore.getState();
+    if (!skipped || useAutoPass.getState().sent?.version === version || store.intent) {
+      return;
+    }
+    const { choose, submit } = plan(skipped.move, skipped.event);
+    const sent = choose !== null ? send(chooseMessage(store.token, choose)) : submit ? send(submitMessage(store.token, submit)) : false;
+    if (sent) {
+      useAutoPass.getState().passed(version, skipped);
+    }
+    // send reads the socket of this table
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skipped, version]);
+
+  // a pass the toggles send isn't the viewer's move: no red edge, no notice
+  const yourMove = (game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose') && !skipped;
   // what the game asks, for the notification while the tab is in the background
   const asks = yourMove ? [pauseOf(game?.input, context).heading, pauseLineText(pauseOf(game?.input, context))].filter(Boolean).join(': ') : null;
   useYourMoveNotice(yourMove, name || 'Frakkin Toasters', asks, gameId, sandbox);

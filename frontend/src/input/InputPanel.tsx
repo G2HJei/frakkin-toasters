@@ -10,6 +10,8 @@ import { useResults } from '../table/results/ResultsDialog';
 import { useTable } from '../table/tableContext';
 import { AnswerPanel } from './AnswerPanel';
 import type { Answer, Move } from './answers';
+import { AutoPassButton } from './AutoPassButton';
+import { toggleLabel, useSkippedPass } from './autoPass';
 
 export interface InputPanelProps {
   onMove(move: Move, event: Answer | null): void;
@@ -28,6 +30,10 @@ export function InputPanel({ onMove }: InputPanelProps) {
 
   // the viewer is asked: a Choose or a Decide only reaches the one who answers
   const yourMove = input?.kind === 'Choose' || input?.kind === 'Decide';
+  // the pass his toggles send for him (TablePage), which shows instead of the answers until the next game
+  const skipped = useSkippedPass(input, table.game?.players?.find((player) => player.number === table.askedPlayer), version);
+  // a player has the toggles, an observer is never asked
+  const answersFor = table.sandbox || table.game?.viewer?.kind === 'PlayerViewer';
   const pause = pauseOf(input, { ...table, artOf: partArt });
   // the game waits for a seat whose user isn't there, or that nobody holds
   const waitingFor = input?.kind === 'WaitingFor' ? input.player : null;
@@ -41,9 +47,12 @@ export function InputPanel({ onMove }: InputPanelProps) {
   }, [version]);
   return (
     // the lower part of the turn's panel, which lights up while the viewer is asked (TablePage)
-    <section className={`panel cf input-panel ${sending ? 'sending' : ''}`.trim()} aria-label="input" aria-busy={sending}>
+    <section className={`panel cf input-panel ${sending ? 'sending' : ''}`.trim()} aria-label="input" aria-busy={sending || skipped !== null}>
       <div className="input-head">
-        <h2>{pause.heading}</h2>
+        <div className="input-title">
+          <h2>{pause.heading}</h2>
+          {answersFor && !outcome && <AutoPassButton />}
+        </div>
         {(pause.line || ruleFor(input)) && (
           <p className="pause-line">
             {pause.line && <Words parts={pause.line} />}
@@ -81,7 +90,13 @@ export function InputPanel({ onMove }: InputPanelProps) {
             ))}
           </div>
         )}
-        {yourMove && <AnswerPanel key={version} onMove={onMove} />}
+        {skipped ? (
+          <p className="auto-passing" role="status">
+            Passing for you: {skipped.toggles.map(toggleLabel).join(', ')}
+          </p>
+        ) : (
+          yourMove && <AnswerPanel key={version} onMove={onMove} />
+        )}
       </div>
       {rejected && (
         <p className="rejected" role="alert">

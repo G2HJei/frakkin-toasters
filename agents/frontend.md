@@ -142,6 +142,19 @@ option of a choice, and an option that asks a decision first into one per answer
   name in full is sent as the engine listed it; a pair in either order is one answer.
 - The asked viewer's board gets a red edge. The board and the mats answer too
   ([Board answers](frontend-table.md#board-answers)).
+- Auto-pass (`input/autoPass.ts`, `AutoPassButton`), which the server never hears of: the "Auto-pass" button at the
+  right of the input's heading (a player's, not an observer's) opens a native popover of toggles, Ask, Pass once or
+  Pass, one per interrupt card (`INTERRUPT_CARDS`) and per card played before a skill check (`BEFORE_CHECK_CARDS`, both
+  copied from `core`; each section by color, as a hand lies), and one per miracle ability of the characters the viewer
+  answers for that is offered rather than taken as an action or a move (`skippableMiracles`). Each section's heading
+  has the same switch for all its options (`setAll`), which shows a mode only while all of them have it. `skippedPass` finds the pass of an input that offers only what
+  toggles skip: a `PlayInterruptCardEvent` without a card, a `PlayCardsBeforeSkillCheckEvent` with none (its shape
+  filled empty, checked by `covers`), or the one other way on beside the answers of a single miracle ability (a
+  `NoOpEvent`, or the event that follows, e.g. the Crisis Card "Secret Destiny" would replace), only while the player
+  has a miracle token. `TablePage` sends it once per game (again after a reconnect), not while an intent waits and not
+  as the viewer's decision for the log's red line, with no red edge or notice; the panel shows "Passing for you"
+  instead of the answers, and a "Pass once" asks again after it (`sent` keeps the pass as that game's answer). Kept in
+  `localStorage` per game and user (`frakkin:autoPass:`), the button amber while a toggle skips.
 
 ## Website
 

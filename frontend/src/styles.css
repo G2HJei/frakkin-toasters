@@ -1909,31 +1909,31 @@ details[open] > summary::before {
 
 /* a type of Skill Cards in its deck's color, lightened to read on the panel; the brown toward a warm light, so it
    stays brown */
-.table-page .log :is(.skill-type-politics, .skill-type-leadership, .skill-type-tactics, .skill-type-piloting, .skill-type-engineering, .skill-type-treachery) {
+.table-page :is(.log, .auto-pass-pop) :is(.skill-type-politics, .skill-type-leadership, .skill-type-tactics, .skill-type-piloting, .skill-type-engineering, .skill-type-treachery) {
     font-weight: 600;
 }
 
-.table-page .log .skill-type-politics {
+.table-page :is(.log, .auto-pass-pop) .skill-type-politics {
     color: color-mix(in srgb, var(--politics) 90%, white);
 }
 
-.table-page .log .skill-type-leadership {
+.table-page :is(.log, .auto-pass-pop) .skill-type-leadership {
     color: color-mix(in srgb, var(--leadership) 75%, white);
 }
 
-.table-page .log .skill-type-tactics {
+.table-page :is(.log, .auto-pass-pop) .skill-type-tactics {
     color: color-mix(in srgb, var(--tactics) 75%, white);
 }
 
-.table-page .log .skill-type-piloting {
+.table-page :is(.log, .auto-pass-pop) .skill-type-piloting {
     color: color-mix(in srgb, var(--piloting) 80%, white);
 }
 
-.table-page .log .skill-type-engineering {
+.table-page :is(.log, .auto-pass-pop) .skill-type-engineering {
     color: color-mix(in srgb, var(--engineering) 70%, white);
 }
 
-.table-page .log .skill-type-treachery {
+.table-page :is(.log, .auto-pass-pop) .skill-type-treachery {
     color: color-mix(in srgb, var(--treachery) 55%, #f0c08a);
 }
 
@@ -2203,6 +2203,7 @@ details[open] > summary::before {
    inside each cut draws it on there. It is a background, which stays in place while the answers popover scrolls */
 .reveal-pop,
 .answer-pop,
+.auto-pass-pop,
 .target-hint {
     --pop-cut: 12px;
     --pop-fill: rgba(9, 18, 34, 0.97);
@@ -2986,14 +2987,148 @@ button.playable.picked .art {
     var(--i) var(--bw), calc(100% - var(--i)) var(--bw), calc(100% - var(--bw)) var(--i), calc(100% - var(--bw)) calc(100% - var(--i)), calc(100% - var(--i)) calc(100% - var(--bw)), var(--i) calc(100% - var(--bw)), var(--bw) calc(100% - var(--i)), var(--bw) var(--i), var(--i) var(--bw));
 }
 
-/* the heading with the pause line beside it, the line under it only when less than 14rem is left */
+/* the heading with the auto-pass button at the right of its line, the pause line under them */
 .input-panel .input-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 12px;
-    row-gap: 2px;
     margin: 0 0 8px;
+}
+
+.input-panel .input-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* a small steel button like the log's switch, amber while a toggle skips something */
+.table-page .auto-pass-open {
+    --c: 5px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
+    flex: none;
+    padding: 5px 9px;
+    border: 0;
+    border-radius: 0;
+    font: 600 11px/1 var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--steel-100);
+    cursor: pointer;
+}
+
+.table-page .auto-pass-open:is(:hover, :focus-visible),
+.table-page .auto-pass-open:has(+ .auto-pass-pop:popover-open) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+    outline: none;
+}
+
+.table-page .auto-pass-open.on {
+    --edge: var(--amber);
+    --fill: #3b2d10;
+    color: var(--amber);
+}
+
+.table-page .auto-pass-open.on:is(:hover, :focus-visible) {
+    filter: brightness(1.3);
+}
+
+/* the toggles, in the top layer under the button (AutoPassButton places it); the popover's own box (centred,
+   bordered) undone, the cut edge as the answers popover's */
+.auto-pass-pop {
+    --pop-edge: rgba(143, 208, 255, 0.55);
+    position: absolute;
+    inset: auto;
+    margin: 0;
+    padding: 10px 12px 12px;
+    overflow: auto;
+    color: var(--steel-100);
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.auto-pass-pop .auto-pass-hint {
+    margin: 0 0 4px;
+    color: var(--steel-300);
+}
+
+.auto-pass-pop h3 {
+    margin: 0;
+    font: 600 11px var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dradis-glow);
+}
+
+/* a section's name with the switch that sets all its options, over a faint line */
+.auto-pass-pop .auto-pass-section-head {
+    margin-top: 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(143, 208, 255, 0.2);
+}
+
+.auto-pass-pop .auto-pass-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 3px 0;
+}
+
+.auto-pass-pop .auto-pass-name {
+    min-width: 0;
+}
+
+/* Ask, Pass once, Pass: one segmented control, the chosen one amber; the radios themselves out of sight */
+.auto-pass-pop .pass-modes {
+    display: flex;
+    flex: none;
+    border: 1px solid var(--steel-500);
+}
+
+.auto-pass-pop .pass-modes label {
+    position: relative;
+    padding: 4px 8px;
+    font: 600 10px/1 var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--steel-300);
+    background: #1a2129;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.auto-pass-pop .pass-modes label + label {
+    border-left: 1px solid var(--steel-500);
+}
+
+.auto-pass-pop .pass-modes input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.auto-pass-pop .pass-modes label:hover {
+    color: var(--dradis-glow);
+    background: #16263a;
+}
+
+.auto-pass-pop .pass-modes label:has(input:focus-visible) {
+    outline: 1px solid var(--dradis-glow);
+    outline-offset: -1px;
+}
+
+.auto-pass-pop .pass-modes label.on {
+    color: var(--amber);
+    background: #3b2d10;
+}
+
+/* in the answers' place while the pass the toggles send is on its way */
+.input-panel .auto-passing {
+    margin: 0;
+    color: var(--steel-300);
 }
 
 .input-panel .input-head h2 {
@@ -3001,9 +3136,7 @@ button.playable.picked .art {
 }
 
 .input-panel .pause-line {
-    flex: 1 1 14rem;
-    min-width: 0;
-    margin: 0;
+    margin: 2px 0 0;
     color: var(--steel-300, var(--muted));
 }
 
