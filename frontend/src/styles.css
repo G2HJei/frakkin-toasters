@@ -4587,6 +4587,7 @@ button.avatar-button {
     color: var(--steel-300);
     font: 700 13px/1 var(--display);
     letter-spacing: 0;
+    cursor: help;
 }
 
 .site .info-tip:not(.link):has(+ .info-tip-pop:popover-open) {
