@@ -692,7 +692,8 @@ function pileCards(cards: unknown[], kind: string | null): RevealCard[] {
   }));
 }
 
-// The draw pile top first, which only a sandbox sees, and the discard pile top first, face up or not.
+// The draw pile top first, which only a sandbox sees, and the top of the discard pile, face up or not: no one sees the
+// cards under it.
 export function deckSections(deck: DeckProjection | undefined): RevealSection[] {
   if (!deck) {
     return [];
@@ -701,7 +702,7 @@ export function deckSections(deck: DeckProjection | undefined): RevealSection[] 
   const name = constantLabel('DeckId', deck.deck);
   return [
     { title: `${name}: draw pile, top first`, cards: pileCards(deck.drawPile ?? [], kind), hidden: true },
-    { title: `${name}: discard pile, top first`, cards: pileCards([...(deck.discarded ?? [])].reverse(), kind), hidden: FACEDOWN_DISCARDS.has(deck.deck ?? '') },
+    { title: `${name}: top of the discard pile`, cards: pileCards(deck.discardTop ?? [], kind), hidden: FACEDOWN_DISCARDS.has(deck.deck ?? '') },
   ];
 }
 
@@ -751,7 +752,7 @@ function Discard({ deck, slot }: { deck: DeckProjection | undefined; slot: Box }
   if (!deck) {
     return null;
   }
-  const top = deck.discarded?.[deck.discarded.length - 1];
+  const top = deck.discardTop?.[0];
   const art = top !== undefined ? deckCardArt(top, deckCards(deck.deck)) : null;
   if (!art) {
     return null;

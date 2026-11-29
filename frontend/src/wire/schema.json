@@ -3288,7 +3288,7 @@
           "role" : "count"
         }
       }, {
-        "name" : "discarded",
+        "name" : "discardTop",
         "type" : {
           "t" : "cards",
           "nullable" : true

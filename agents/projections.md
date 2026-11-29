@@ -7,7 +7,8 @@ the frontend owns the wording.
   count (a face down Skill Card doesn't show its color either, in a hand or in a skill check), and a field holding
   cards is `null` for a viewer who may not see them (`SkillHand`, `HiddenCards<T>`). `GameProjector`'s javadoc lists the rules: hands, Loyalty and other
   player cards, the President's Quorum hand (the Quorum Cards in play are public), looked-at Loyalty Cards and civilian
-  ship cargo, face down discard piles (`Disclosure.FACEDOWN_DISCARDS`), cards played before a skill check, an open
+  ship cargo, face down discard piles (`Disclosure.FACEDOWN_DISCARDS`; of any discard pile only the top card shows,
+  `DeckProjection.discardTop`, to a sandbox and once the game has ended too), cards played before a skill check, an open
   interrupt window's cards (the others count them in the hand), the pending input (backend decision 6) with its
   `Topic` (`GameProjection.of(view, pendingInput, pendingScope, viewer)`: the event that queued it, a `SecretEvent` only
   to its actor and its fields only when public, as the log shows the scope; a secret input is a `Waiting` with its topic

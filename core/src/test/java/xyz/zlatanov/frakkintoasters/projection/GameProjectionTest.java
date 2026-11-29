@@ -147,18 +147,24 @@ class GameProjectionTest extends TestHarness {
     }
 
     @Test
-    void decksShowTheirCountsAndTheCardsOfAFaceupDiscardPile() {
+    void decksShowTheirCountsAndTheTopCardOfAFaceupDiscardPile() {
+        val committee = new SkillCard(4, INVESTIGATIVE_COMMITTEE);
         ops.player(1).receiveSkillCard(CONSOLIDATE);
+        ops.player(1).receiveSkillCard(committee);
         ops.player(1).discard(CONSOLIDATE);
+        ops.player(1).discard(committee);
 
         for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {
             val politics = deck(viewer, DeckId.POLITICS);
-            assertEquals(List.of(CONSOLIDATE), politics.discarded());
-            assertEquals(1, politics.discardSize());
+            assertEquals(List.of(committee), politics.discardTop());
+            assertEquals(2, politics.discardSize());
             assertNull(politics.drawPile());
-            assertNull(deck(viewer, DeckId.LOYALTY).discarded());
+            assertNull(deck(viewer, DeckId.LOYALTY).discardTop());
+            assertEquals(List.of(), deck(viewer, DeckId.LEADERSHIP).discardTop());
             assertEquals(game.decks().deck(DeckId.CRISIS).size(), deck(viewer, DeckId.CRISIS).size());
         }
+        // the sandbox sees the draw piles in order, but of a discard pile only its top too
+        assertEquals(List.of(committee), deck(Viewer.sandbox(), DeckId.POLITICS).discardTop());
     }
 
     @Test

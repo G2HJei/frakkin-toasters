@@ -176,7 +176,12 @@ public record GameProjection(
     public record CylonSupply(int basestars, int raiders, int heavyRaiders, int centurions) {
     }
 
-    public record DeckProjection(DeckId deck, int size, int discardSize, List<?> discarded, List<?> drawPile) {
+    /**
+     * @param discardTop the top card of the discard pile, none while it is empty; {@code null} for a viewer who may
+     *                   not see it. The cards under it show to no one
+     * @param drawPile   the draw pile top first, only to a sandbox
+     */
+    public record DeckProjection(DeckId deck, int size, int discardSize, List<?> discardTop, List<?> drawPile) {
     }
 
     public record SkillCheckProjection(SkillCheckType type,

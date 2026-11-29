@@ -48,7 +48,8 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
  *     ones. The Mutineer card is faceup once someone holds it ("immediately reveal this card")</li>
  *     <li>the President's Quorum Cards: the President sees them, the others the count</li>
  *     <li>the Loyalty Cards a player looked at, and the cargo of the civilian ships he looked at: only he</li>
- *     <li>decks: the counts, and the cards of a discard pile that lies faceup</li>
+ *     <li>decks: the counts, and the top card of a discard pile that lies faceup. The cards under it show to no one,
+ *     not even once the game has ended or in a sandbox</li>
  *     <li>the cards played before a skill check: the count per player, until they are revealed. The pile the cards are
  *     played into: the count</li>
  *     <li>the cards in an open interrupt window: the player who played them. The others count them in his hand</li>
@@ -275,8 +276,9 @@ final class GameProjector {
         for (val id : DeckId.values()) {
             DeckView<Object> deck = game.decks().deck(id);
             val faceUp = seesEverything() || !FACEDOWN_DISCARDS.contains(id);
+            val top = deck.lastDiscarded();
             result.add(new DeckProjection(id, deck.size(), deck.discardSize(),
-                    faceUp ? deck.discardedCards() : null,
+                    faceUp ? (top == null ? List.of() : List.of(top)) : null,
                     viewer instanceof Viewer.Sandbox ? deck.cards() : null));
         }
         return result;

@@ -190,9 +190,9 @@ it never covers its pile's popover. A hand face up shows in it whole too, its ca
 (`CardTile`'s `preview={false}`), and only its cards open it. A lit target's hint is the first popover of the same layer (`.hover-pop`), the
 preview a second one under it, placed together by the pointer; inside a lit target the board's images drop their
 `<title>` tooltip (`InTarget`). Neither, nor the reference's grids, puts a name under an image (it stays the
-image's `alt`); a pile keeps a label that says more, e.g. who played the card. A face-up discard pile shows to everyone.
+image's `alt`); a pile keeps a label that says more, e.g. who played the card. The top card of a face-up discard pile shows to everyone, the cards under it to no one.
 A sandbox looks like a live table, every hand and deck face down, and shows on hover what the players can't see
-(`hidden` sections: hands, Loyalty and other player cards, draw piles, face-down discards, a skill check's cards); the
+(`hidden` sections: hands, Loyalty and other player cards, draw piles, the top of a face-down discard pile, a skill check's cards); the
 cards played before a skill check lie face up there once revealed (`playedBeforeRevealed`).
 
 ## Reference

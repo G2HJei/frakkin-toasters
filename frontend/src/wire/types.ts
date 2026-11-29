@@ -904,7 +904,7 @@ export interface DeckProjection {
   deck: DeckId | null;
   size: number;
   discardSize: number;
-  discarded: DeckCard[] | null;
+  discardTop: DeckCard[] | null;
   drawPile: DeckCard[] | null;
 }
 
