@@ -425,10 +425,17 @@ const PIPS = 15;
 const PIP_WIDTH = 6;
 const PIP_GAP = 3;
 const FIVES_GAP = 4;
+// the amount hangs off the box's bottom left corner, as a deck's count does, and covers no icon: it ends left of where
+// the narrow ones start (the phoenix 19 in) and starts under where the battlestar ends (39 down); growing left, it stays
+// short of the gauge before and its shield
+const AMOUNT_SIZE = 24;
+const AMOUNT_RIGHT = 16;
+const AMOUNT_TOP = 40;
 
 /**
- * A resource as its icon and a pip after it for each of its amount, the red zone's pips red; they glow red while the
- * amount is in it. Hovering anywhere on its box shows its name and amount.
+ * A resource as its icon, a pip after it for each of its amount, the red zone's pips red, and the amount in a chip at its
+ * corner; while the amount is in the red zone the pips glow red and the chip turns red. Hovering anywhere on its box
+ * shows its name and amount.
  */
 function Gauge({ resource, value, box }: { resource: ResourceName; value: number | null; box: Box }) {
   const label = resourceLabel(resource);
@@ -461,6 +468,7 @@ function Gauge({ resource, value, box }: { resource: ResourceName; value: number
           );
         })}
       </g>
+      {value !== null && <Count x={box.x + AMOUNT_RIGHT} y={box.y + AMOUNT_TOP} value={value} size={AMOUNT_SIZE} align="end" className="resource-amount" />}
       <Count x={box.x + box.width / 2} y={box.y - 50} value={`${label} ${value ?? '—'}`} size={26} align="middle" className="resource-tip" />
     </g>
   );

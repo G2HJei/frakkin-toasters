@@ -329,13 +329,25 @@ describe('the board', () => {
         expect(renderBoard(undefined, nobody).querySelector('[data-track="BoardingParty"]')).toBeNull();
     });
 
-    it('shows each resource as its icon and a strip of pips, its name and amount only on hover', () => {
+    it('shows each resource as its icon, a strip of pips and its amount, its name only on hover', () => {
         const board = renderBoard();
         const gauge = (resource: string) => board.querySelector(`[data-gauge="${resource}"]`)!;
 
         expect(['fuel', 'food', 'morale', 'population'].map((resource) => gauge(resource).getAttribute('aria-label'))).toEqual(['Fuel: 8', 'Food: 7', 'Morale: 9', 'Population: 12']);
-        // no amount on the board: the chip that hovering shows names it
-        expect(board.querySelector('.resources text:not(.resource-tip text)')).toBeNull();
+        // the amount in a chip off the box's bottom left corner, as a deck's count: left of where the narrow icons start,
+        // under the middle where the wide one ends, and clear of the gauge before
+        const amount = (resource: string) => gauge(resource).querySelector('.resource-amount')!;
+        expect(['fuel', 'food', 'morale', 'population'].map((resource) => amount(resource).textContent)).toEqual(['8', '7', '9', '12']);
+        const corners = amount('population').querySelector('polygon')!.getAttribute('points')!.split(' ').map((point) => point.split(',').map(Number));
+        const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+        const box = RESOURCES.population;
+        expect(Math.max(...xs)).toBeLessThan(box.x + 19);
+        expect(Math.min(...xs)).toBeGreaterThan(RESOURCES.morale.x + RESOURCES.morale.width + 14);
+        expect(Math.min(...ys)).toBeGreaterThan(box.y + box.height / 2);
+        expect(Math.max(...ys)).toBeGreaterThan(box.y + box.height);
+        // the name only on hover
+        const texts = [...board.querySelectorAll('.resources text')];
+        expect(texts.map((text) => text.closest('.count')!.classList.contains('resource-tip') || text.closest('.count')!.classList.contains('resource-amount'))).toEqual(Array(8).fill(true));
         expect(gauge('population').querySelector('.resource-tip')?.textContent).toBe('Population 12');
         // the icon first, the strip after it, all inside the resource's box, which takes the hover
         const icon = gauge('fuel').querySelector('image')!;
@@ -388,6 +400,7 @@ describe('the board', () => {
         } as GameProjection);
         expect([...low.querySelectorAll('.gauge.red-zone')].map((gauge) => gauge.getAttribute('data-gauge'))).toEqual(['fuel', 'morale']);
         expect(pips('fuel', low)).toHaveLength(0);
+        expect(low.querySelector('[data-gauge="fuel"] .resource-amount')?.textContent).toBe('0');
         expect(low.querySelector('[data-gauge="fuel"] .gauge-hit')).not.toBeNull();
         expect(red('morale', low)).toBe(5);
     });

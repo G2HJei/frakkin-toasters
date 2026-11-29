@@ -1054,11 +1054,11 @@ details[open] > summary::before {
     opacity: 1;
 }
 
-.board-svg .gauge.red-zone .resource-tip polygon {
+.board-svg .gauge.red-zone .count polygon {
     stroke: var(--alert);
 }
 
-.board-svg .gauge.red-zone .resource-tip text {
+.board-svg .gauge.red-zone .count text {
     fill: #ff4f43;
 }
 

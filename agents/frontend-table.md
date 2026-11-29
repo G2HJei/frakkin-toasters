@@ -146,8 +146,9 @@ launch tubes) and adds the free starfield (`SLOTS`).
 - Ships fly in the middle of their space areas, the Cylon ships first, a ship as large in every area of its board, alone
   or piled (the bow's strip is 9 o'clock, the stern's 3 o'clock; the launch tubes stay free).
 - Resources are a row of gauges where nothing is printed (`RESOURCES`, `resources.tsx`): its icon (`icons/`, flat
-  one-colour SVGs) and a pip per unit (up to 15, centred on the jump track's line); the red zone's pips are a muted red
-  that turns bright and glows while the amount is in it; hovering shows name and amount. While "Preventive Policy"
+  one-colour SVGs), a pip per unit (up to 15, centred on the jump track's line) and the amount in a chip off the bottom
+  left corner, like a deck's count, clear of the icons; the red zone's pips are a muted red that turns bright and glows
+  while the amount is in it, and the chip turns red with them; hovering shows name and amount. While "Preventive Policy"
   makes its next loss this turn smaller (`TurnProjection.lossReductions`) a force field surrounds it, explained in the
   popover.
 - Markers sit on the tracks. The Boarding Party track isn't printed: `boarding-party.png`, red only at its end, lies over
