@@ -20,13 +20,14 @@ public class DeclareEmergencyEventProcessor extends EventProcessor<DeclareEmerge
                 && canPlay(game);
     }
 
-    // Limit of 1 "Declare Emergency" card used per skill check.
+    // Limit of 1 "Declare Emergency" card used per skill check, and only when it changes the outcome.
     public static boolean canPlay(GameView game) {
         val skillCheck = game.activeSkillCheck();
         return skillCheck != null
                 && !skillCheck.emergencyDeclared()
                 && skillCheck.totalStrength() != null
-                && skillCheck.result() == null;
+                && skillCheck.result() == null
+                && DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome(game);
     }
 
     @Override

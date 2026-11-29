@@ -6,7 +6,8 @@ different answer changes only the code named. Only the Kobol objective is in sco
 ## Skill and Quorum Cards
 
 - A card is offered and accepted only when its effect can happen, e.g. "Build Nuke" below 3 nukes, "Repair" with
-  something damaged.
+  something damaged. "Declare Emergency" only when it changes the outcome: the check then passes, or "Iron Will" then
+  prevents its fail effect.
 - The cards played before a skill check, "Political Prowess", "Change of Plans" and "Declare Emergency" are asked in
   secret, as an interrupt window is: only a player who can play one is asked, and the others see that someone decides,
   not who. A card shows once played, a pass never does. The pause still shows that somebody holds one, and no pause

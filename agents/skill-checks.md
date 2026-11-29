@@ -45,7 +45,9 @@ the state at that moment what follows.
   before it too, and records `SkillCheckEnded`, which clears `GameView.activeSkillCheck()`.
 - `DetermineSkillCheckResultEventProcessor.difficulty(game)` is the difficulty so far: Declare Emergency, Jury Rigged,
   4 less at the "Airlock" on a character in the "Brig", and what the Quorum Cards in play changed
-  (`SkillCheckView.difficultyAdjustment()`, `SkillCheckFact.DifficultyAdjusted`).
+  (`SkillCheckView.difficultyAdjustment()`, `SkillCheckFact.DifficultyAdjusted`). Declare Emergency is offered and
+  accepted only when it changes the outcome (`declareEmergencyChangesOutcome`): the check passes at 2 less, or Iron
+  Will then prevents a fail it wouldn't otherwise.
 - The Quorum Cards in play act in a check (see [Quorum Cards](quorum-and-mutiny-cards.md#quorum-cards)): "Accept Prophecy" and the Arbitrator
   (`UseArbitratorEvent`) as the "Admiral's Quarters" is activated, the Chief of Staff (`UseChiefOfStaffEvent`,
   `SkillCheckView.politicsCountPositive()`) before any card goes in, and "Probation" (`UseProbationEvent`, a

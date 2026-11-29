@@ -41,6 +41,18 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
                 + skillCheck.difficultyAdjustment();
     }
 
+    /**
+     * Whether "Declare Emergency", not declared yet, changes the outcome: the check passes at 2 less, or Iron Will then
+     * prevents a fail it wouldn't otherwise. It never changes the partial pass number.
+     */
+    public static boolean declareEmergencyChangesOutcome(GameView game) {
+        val strength = game.activeSkillCheck().totalStrength();
+        val difficulty = difficulty(game);
+        val reduced = difficulty - DECLARE_EMERGENCY_REDUCTION;
+        return result(game, strength, reduced) != result(game, strength, difficulty)
+                || failPrevented(game, strength, reduced) != failPrevented(game, strength, difficulty);
+    }
+
     // Airlock: "Reduce the difficulty of this check by 4 if the character is in the "Brig.""
     private static boolean airlockOnPrisoner(GameView game) {
         val skillCheck = game.activeSkillCheck();
@@ -59,20 +71,27 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
     public Followup process() {
         val strength = game.activeSkillCheck().totalStrength();
         val difficulty = difficulty(game);
-        val result = result(strength, difficulty);
+        val result = result(game, strength, difficulty);
         ops.skillCheck().determineResult(result);
-        if (result == FAIL && abilityResolved(IRON_WILL) && strength >= difficulty - IRON_WILL_MARGIN) {
+        if (failPrevented(game, strength, difficulty)) {
             ops.skillCheck().preventFailResult();
         }
         return followup(result, strength);
     }
 
-    private SkillCheckResult result(int strength, int difficulty) {
+    private static SkillCheckResult result(GameView game, int strength, int difficulty) {
         if (strength >= difficulty) {
             return PASS;
         }
         val partialPass = game.activeSkillCheck().type().partialPass();
         return partialPass != null && strength >= partialPass ? PARTIAL_PASS : FAIL;
+    }
+
+    // Iron Will: "If total strength in this skill check is within 4 of the difficulty, do not trigger the fail effect."
+    private static boolean failPrevented(GameView game, int strength, int difficulty) {
+        return result(game, strength, difficulty) == FAIL
+                && game.activeSkillCheck().resolvedAbilities().contains(IRON_WILL)
+                && strength >= difficulty - IRON_WILL_MARGIN;
     }
 
     private Followup followup(SkillCheckResult result, int strength) {

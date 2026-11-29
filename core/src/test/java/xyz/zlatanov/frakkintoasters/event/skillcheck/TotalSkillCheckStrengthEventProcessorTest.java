@@ -37,7 +37,7 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
         execute(new TotalSkillCheckStrengthEvent());
 
         assertEquals(4, skillCheck.totalStrength());
-        assertFollowup(declareEmergencyThenDetermineResult());
+        assertFollowup(new DetermineSkillCheckResultEvent());
     }
 
     @Test
@@ -48,7 +48,7 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
         execute(new TotalSkillCheckStrengthEvent());
 
         assertEquals(-4, skillCheck.totalStrength());
-        assertFollowup(declareEmergencyThenDetermineResult());
+        assertFollowup(new DetermineSkillCheckResultEvent());
     }
 
     @Test
@@ -60,7 +60,7 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
         execute(new TotalSkillCheckStrengthEvent());
 
         assertEquals(4, skillCheck.totalStrength());
-        assertFollowup(declareEmergencyThenDetermineResult());
+        assertFollowup(new DetermineSkillCheckResultEvent());
     }
 
     @Test
@@ -84,7 +84,7 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
         execute(new TotalSkillCheckStrengthEvent());
 
         assertEquals(1, skillCheck.totalStrength());
-        assertFollowup(declareEmergencyThenDetermineResult());
+        assertFollowup(new DetermineSkillCheckResultEvent());
     }
 
     @Test
@@ -97,14 +97,51 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
         execute(new TotalSkillCheckStrengthEvent());
 
         assertEquals(4, skillCheck.totalStrength());
-        assertFollowup(declareEmergencyThenDetermineResult());
+        assertFollowup(new DetermineSkillCheckResultEvent());
     }
 
     @Test
     void shouldLetEachPlayerDeclareEmergencyOrPassBeforeDeterminingResult() {
+        skillCheck.matchingPile().addOnTop(new SkillCard(5, EXECUTIVE_ORDER));
+
         execute(new TotalSkillCheckStrengthEvent());
 
-        assertEquals(0, skillCheck.totalStrength());
+        assertEquals(5, skillCheck.totalStrength());
+        assertFollowup(declareEmergencyThenDetermineResult());
+    }
+
+    // 2 less than 7 still fails: "Declare Emergency" can't change the outcome.
+    @Test
+    void noDeclareEmergencyWhenTheCheckStillFails() {
+        skillCheck.matchingPile().addOnTop(new SkillCard(4, EXECUTIVE_ORDER));
+
+        execute(new TotalSkillCheckStrengthEvent());
+
+        assertEquals(4, skillCheck.totalStrength());
+        assertFollowup(new DetermineSkillCheckResultEvent());
+    }
+
+    // "Jury Rigged" already took 4: 1 passes 7 - 4 - 2.
+    @Test
+    void declareEmergencyAfterJuryRigged() {
+        skillCheck.playedBefore(1, List.of(new SkillCard(1, JURY_RIGGED)));
+        skillCheck.matchingPile().addOnTop(new SkillCard(1, EXECUTIVE_ORDER));
+
+        execute(new TotalSkillCheckStrengthEvent());
+
+        assertEquals(1, skillCheck.totalStrength());
+        assertFollowup(declareEmergencyThenDetermineResult());
+    }
+
+    // "Iron Will": 1 is within 4 of 7 - 2 but not of 7, so "Declare Emergency" prevents the fail effect.
+    @Test
+    void declareEmergencyWhenIronWillThenPreventsTheFail() {
+        skillCheck.resolved(IRON_WILL);
+        skillCheck.matchingPile().addOnTop(new SkillCard(1, EXECUTIVE_ORDER));
+
+        execute(new TotalSkillCheckStrengthEvent());
+
+        assertEquals(1, skillCheck.totalStrength());
         assertFollowup(declareEmergencyThenDetermineResult());
     }
 
@@ -150,7 +187,7 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
         execute(new TotalSkillCheckStrengthEvent());
 
         assertEquals(3 + 1 - 2, skillCheck.totalStrength());
-        assertFollowup(declareEmergencyThenDetermineResult());
+        assertFollowup(new DetermineSkillCheckResultEvent());
     }
 
     // Not on a location's check.
@@ -163,6 +200,6 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
         execute(new TotalSkillCheckStrengthEvent());
 
         assertEquals(2, skillCheck.totalStrength());
-        assertFollowup(declareEmergencyThenDetermineResult());
+        assertFollowup(new DetermineSkillCheckResultEvent());
     }
 }

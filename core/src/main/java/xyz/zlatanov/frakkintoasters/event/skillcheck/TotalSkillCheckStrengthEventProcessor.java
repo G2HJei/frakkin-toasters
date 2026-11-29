@@ -35,8 +35,8 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
         val totalStrength = matchingStrength + nonMatchingStrength + allHandsOnDeckBonus();
         ops.skillCheck().totalStrength(totalStrength);
         val followups = new ArrayList<Followup>();
-        // reducing the difficulty is pointless when the strength already reaches it
-        if (totalStrength < DetermineSkillCheckResultEventProcessor.difficulty(game)) {
+        // no offers when nobody could play it (DeclareEmergencyEventProcessor.canPlay)
+        if (DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome(game)) {
             followups.addAll(playOrPassDecisions(game, DECLARE_EMERGENCY));
         }
         followups.add(single(new DetermineSkillCheckResultEvent()));
