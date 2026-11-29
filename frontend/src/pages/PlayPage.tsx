@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { withTabUser } from '../api/devTab';
 import { useGames, useLobbyAction, type GameSummary } from '../api/queries';
 import { openGameTab } from './gameTab';
+import { InfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 
 export function PlayPage() {
@@ -63,6 +64,12 @@ export function PlayPage() {
           />
           <GameList
             title="My sandboxes"
+            info={
+              <InfoTip label="What is a sandbox?">
+                A game of your own to try things out: you play every seat and see every card, and you can undo moves, set up
+                scenarios and export the journal.
+              </InfoTip>
+            }
             empty="No sandbox yet."
             games={mine.filter((game) => game.mode === 'SANDBOX')}
             action={open}
@@ -107,17 +114,19 @@ export function PlayPage() {
 
 interface GameListProps {
   title: string;
+  info?: ReactNode;
   empty: string;
   games: GameSummary[];
   tools?: ReactNode;
   action?: (game: GameSummary) => ReactNode;
 }
 
-function GameList({ title, empty, games, tools, action }: GameListProps) {
+function GameList({ title, info, empty, games, tools, action }: GameListProps) {
   return (
     <section className="panel cf" aria-label={title}>
       <div className="panel-head">
         <h2>{title}</h2>
+        {info}
         {tools && <div className="panel-tools">{tools}</div>}
       </div>
       {games.length === 0 ? (

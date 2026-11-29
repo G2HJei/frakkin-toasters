@@ -4577,6 +4577,40 @@ button.avatar-button {
     margin-left: auto;
 }
 
+/* a "?" beside a title (InfoTip): a small steel button, lit while its explanation shows */
+.site .info-tip:not(.link) {
+    --c: 5px;
+    width: 22px;
+    height: 22px;
+    margin-left: -8px;
+    padding: 0;
+    color: var(--steel-300);
+    font: 700 13px/1 var(--display);
+    letter-spacing: 0;
+}
+
+.site .info-tip:not(.link):has(+ .info-tip-pop:popover-open) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+}
+
+/* in the top layer, placed under the "?" by InfoTip; the popover's own box (centred, bordered) undone */
+.site .info-tip-pop {
+    --c: 10px;
+    --edge: var(--steel-500);
+    --fill: #141a20;
+    position: absolute;
+    inset: auto;
+    margin: 0;
+    padding: 12px 14px;
+    border: 0;
+    overflow: visible;
+    color: var(--steel-100);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
 .site .field-name {
     min-width: 7rem;
     color: var(--steel-300);
