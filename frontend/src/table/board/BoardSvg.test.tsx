@@ -72,8 +72,8 @@ const game = {
     },
     cylonSupply: {basestars: 2, raiders: 12, heavyRaiders: 4, centurions: 3},
     decks: [
-        {deck: 'CRISIS', size: 70, discardSize: 2, discardTop: ['WATER_SABOTAGED'], drawPile: null},
-        {deck: 'POLITICS', size: 12, discardSize: 1, discardTop: [{type: 'RED_TAPE', value: 0}], drawPile: null},
+        {deck: 'CRISIS', size: 70, discardSize: 2, discardTop: 'WATER_SABOTAGED', drawPile: null},
+        {deck: 'POLITICS', size: 12, discardSize: 1, discardTop: {type: 'RED_TAPE', value: 0}, drawPile: null},
     ],
     skillCheck: {
         type: 'CYLON_SCREENINGS',
@@ -521,7 +521,7 @@ describe('the board', () => {
             deck: 'CIVILIAN_SHIPS',
             size: 1,
             discardSize: 0,
-            discardTop: [],
+            discardTop: null,
             drawPile: [{id: 40, fuelCost: 0, moraleCost: 1, populationCost: 1}]
         }];
         const board = renderBoard(undefined, {
@@ -554,7 +554,7 @@ describe('the board', () => {
             deck,
             size: 5,
             discardSize: 0,
-            discardTop: [],
+            discardTop: null,
             drawPile: null
         }));
         const board = renderBoard(undefined, {...game, decks} as unknown as GameProjection);
@@ -614,7 +614,7 @@ describe('the board', () => {
             deck,
             size: 10,
             discardSize: 0,
-            discardTop: [],
+            discardTop: null,
             drawPile: null
         }));
         const board = renderBoard(undefined, {
@@ -638,6 +638,9 @@ describe('the board', () => {
         const board = renderBoard();
 
         fireEvent.mouseEnter(board.querySelector('[data-reveal="discard-CRISIS"]')!);
+        expect(document.querySelector('.reveal-pop .reveal-title')?.textContent).toBe('Top of discard pile');
+        // the heading counts the whole pile
+        expect([...document.querySelectorAll('.reveal-section-title')].map((title) => title.textContent)).toEqual(['Discarded cards · 2']);
         const cards = [...document.querySelectorAll('.reveal-pop ol.pile li')];
         expect(cards.map((card) => card.querySelector('img')?.getAttribute('alt'))).toEqual(['Water Sabotaged']);
         // no name under the images
@@ -648,7 +651,7 @@ describe('the board', () => {
 
         // the deck shows the top of its discard pile too, and nothing of the draw pile
         fireEvent.mouseEnter(board.querySelector('[data-reveal="deck-CRISIS"]')!);
-        expect([...document.querySelectorAll('.reveal-section-title')].map((title) => title.textContent)).toEqual(['Crisis: top of the discard pile · 1']);
+        expect([...document.querySelectorAll('.reveal-section-title')].map((title) => title.textContent)).toEqual(['Crisis: top of discard pile · 2']);
         expect(document.querySelector('.reveal-pop .sandbox-only')).toBeNull();
     });
 
@@ -660,7 +663,7 @@ describe('the board', () => {
                 deck: 'CRISIS',
                 size: 2,
                 discardSize: 0,
-                discardTop: [],
+                discardTop: null,
                 drawPile: ['RIOTS_NO_JUMP', 'FOOD_SHORTAGE']
             }],
         } as unknown as GameProjection;
@@ -675,7 +678,7 @@ describe('the board', () => {
         const withPile = (drawPile: string[]) => ({
             ...game,
             viewer: {kind: 'Sandbox'},
-            decks: [{deck: 'CRISIS', size: drawPile.length, discardSize: 0, discardTop: [], drawPile}],
+            decks: [{deck: 'CRISIS', size: drawPile.length, discardSize: 0, discardTop: null, drawPile}],
         } as unknown as GameProjection);
         const board = (projection: GameProjection) => (
             <Table.Provider value={tableContext(projection, true, null)}>

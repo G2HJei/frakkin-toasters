@@ -24,6 +24,8 @@ export interface RevealSection {
   hidden?: boolean;
   // a player's Skill Cards, in rows of 5 like on his mat
   hand?: boolean;
+  // what the heading counts when it isn't the cards shown: the size of a pile that shows only its top
+  count?: number;
 }
 
 interface Open {
@@ -162,7 +164,7 @@ export function RevealLayer() {
           <div key={section.title} className={section.hidden ? 'reveal-section hidden-info' : 'reveal-section'}>
             {section.title && (
               <div className="reveal-section-title">
-                {section.title} · {section.cards.length}
+                {section.title} · {section.count ?? section.cards.length}
                 {section.hidden && <span className="sandbox-only">hidden at the table</span>}
               </div>
             )}

@@ -185,7 +185,7 @@ public final class ValueCodec {
 
     public static Type componentType(RecordComponent component, Map<String, Object> siblings) {
         val type = component.getGenericType();
-        if (!isWildcardList(type)) {
+        if (!takesCardType(type)) {
             return type;
         }
         val cardType = siblings.values().stream()
@@ -197,7 +197,12 @@ public final class ValueCodec {
                 .filter(java.util.Objects::nonNull)
                 .findFirst()
                 .orElseThrow(() -> new CodecException("No deck or pile names the cards of " + component));
-        return new Parameterized(List.class, List.of(cardType));
+        return isCard(type) ? cardType : new Parameterized(List.class, List.of(cardType));
+    }
+
+    // A List<?> of cards, or an Object that is one card: both take their type from the deck or pile beside them.
+    public static boolean takesCardType(Type type) {
+        return isWildcardList(type) || isCard(type);
     }
 
     public static boolean isWildcardList(Type type) {
@@ -205,6 +210,10 @@ public final class ValueCodec {
                 && parameterized.getRawType() == List.class
                 && parameterized.getActualTypeArguments()[0] instanceof WildcardType wildcard
                 && wildcard.getUpperBounds()[0] == Object.class;
+    }
+
+    public static boolean isCard(Type type) {
+        return type == Object.class;
     }
 
     public static Class<?> raw(Type type) {
@@ -258,15 +267,15 @@ public final class ValueCodec {
                 throw new CodecException(type.getSimpleName() + " has no " + name);
             }
         });
-        // The lists of cards need the deck or pile beside them, so they come last.
+        // The cards need the deck or pile beside them, so they come last.
         val values = new LinkedHashMap<String, Object>();
         for (val component : components) {
-            if (!isWildcardList(component.getGenericType())) {
+            if (!takesCardType(component.getGenericType())) {
                 values.put(component.getName(), read(node.get(component.getName()), component.getGenericType()));
             }
         }
         for (val component : components) {
-            if (isWildcardList(component.getGenericType())) {
+            if (takesCardType(component.getGenericType())) {
                 values.put(component.getName(), read(node.get(component.getName()), componentType(component, values)));
             }
         }

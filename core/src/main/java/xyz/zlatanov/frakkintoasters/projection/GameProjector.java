@@ -276,9 +276,8 @@ final class GameProjector {
         for (val id : DeckId.values()) {
             DeckView<Object> deck = game.decks().deck(id);
             val faceUp = seesEverything() || !FACEDOWN_DISCARDS.contains(id);
-            val top = deck.lastDiscarded();
             result.add(new DeckProjection(id, deck.size(), deck.discardSize(),
-                    faceUp ? (top == null ? List.of() : List.of(top)) : null,
+                    faceUp ? deck.lastDiscarded() : null,
                     viewer instanceof Viewer.Sandbox ? deck.cards() : null));
         }
         return result;

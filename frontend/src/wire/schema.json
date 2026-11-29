@@ -3290,7 +3290,7 @@
       }, {
         "name" : "discardTop",
         "type" : {
-          "t" : "cards",
+          "t" : "card",
           "nullable" : true
         }
       }, {

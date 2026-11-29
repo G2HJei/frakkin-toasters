@@ -4,7 +4,7 @@
 stores its journal in Postgres and pushes to every viewer what he may see. It adds no game rules.
 
 - `journal/` - `JournalCodec` (a `JournalEntry` to JSON and back, `FORMAT_VERSION`), `ValueCodec` (records by their
-  components; a value of an interface type carries its `kind`, from the closed `TypeRegistry`; a `List<?>` of cards
+  components; a value of an interface type carries its `kind`, from the closed `TypeRegistry`; a `List<?>` of cards, or an `Object` that is one card,
   takes its type from the `DeckId` or `PlayerPile` beside it, `cardType()`), `WireCodec` (the projections), and
   `TypeWalker` (every type and its components, for the format lock). `FormatLockTest` checks the format against
   `src/test/resources/journal-format.txt`: a change needs a new `FORMAT_VERSION`, then run it with

@@ -51,7 +51,7 @@ public final class TypeWalker {
 
     public static Set<Class<?>> named(Type type) {
         val result = new LinkedHashSet<Class<?>>();
-        if (ValueCodec.isWildcardList(type)) {
+        if (ValueCodec.takesCardType(type)) {
             return result;
         }
         val raw = raw(type);
@@ -73,6 +73,9 @@ public final class TypeWalker {
     public static String describe(Type type) {
         if (ValueCodec.isWildcardList(type)) {
             return "List<card of deck or pile>";
+        }
+        if (ValueCodec.isCard(type)) {
+            return "card of deck or pile";
         }
         val raw = raw(type);
         if (raw == int.class) {

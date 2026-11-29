@@ -81,6 +81,7 @@ describe('gen-types', () => {
 
   it('writes the cards of a deck and the lists', () => {
     expect(typeOf({ t: 'cards', nullable: false })).toBe('DeckCard[]');
+    expect(typeOf({ t: 'card', nullable: true })).toBe('DeckCard | null');
     expect(ts).toContain('export type DeckCard = string | SkillCard;');
     expect(ts).toContain("export const EVENTS: readonly string[] = ['MoveEvent'];");
     expect(ts).toContain('export const FORMAT_VERSION = 7;');

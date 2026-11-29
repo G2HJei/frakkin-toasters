@@ -44,14 +44,14 @@ final class SampleValues {
     private static Object record(Class<?> type) {
         val components = type.getRecordComponents();
         val values = new LinkedHashMap<String, Object>();
-        // a list of cards needs the deck or pile beside it
+        // the cards need the deck or pile beside them
         for (val component : components) {
-            if (!ValueCodec.isWildcardList(component.getGenericType())) {
+            if (!ValueCodec.takesCardType(component.getGenericType())) {
                 values.put(component.getName(), value(component.getGenericType(), component));
             }
         }
         for (val component : components) {
-            if (ValueCodec.isWildcardList(component.getGenericType())) {
+            if (ValueCodec.takesCardType(component.getGenericType())) {
                 values.put(component.getName(), value(ValueCodec.componentType(component, values), component));
             }
         }

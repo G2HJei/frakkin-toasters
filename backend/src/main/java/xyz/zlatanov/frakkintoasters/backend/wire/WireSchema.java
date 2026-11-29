@@ -228,6 +228,11 @@ public final class WireSchema {
             node.put("nullable", true);
             return node;
         }
+        if (ValueCodec.isCard(type)) {
+            node.put("t", "card");
+            node.put("nullable", true);
+            return node;
+        }
         if (type instanceof TypeVariable<?> variable) {
             node.put("t", "var");
             node.put("name", variable.getName());

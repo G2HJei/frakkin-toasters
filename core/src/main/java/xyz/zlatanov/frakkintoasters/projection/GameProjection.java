@@ -177,11 +177,11 @@ public record GameProjection(
     }
 
     /**
-     * @param discardTop the top card of the discard pile, none while it is empty; {@code null} for a viewer who may
-     *                   not see it. The cards under it show to no one
+     * @param discardTop the top card of the discard pile, {@code null} while it is empty and for a viewer who may not
+     *                   see it. The cards under it show to no one
      * @param drawPile   the draw pile top first, only to a sandbox
      */
-    public record DeckProjection(DeckId deck, int size, int discardSize, List<?> discardTop, List<?> drawPile) {
+    public record DeckProjection(DeckId deck, int size, int discardSize, Object discardTop, List<?> drawPile) {
     }
 
     public record SkillCheckProjection(SkillCheckType type,

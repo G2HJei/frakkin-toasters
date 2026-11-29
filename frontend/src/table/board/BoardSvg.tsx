@@ -692,8 +692,8 @@ function pileCards(cards: unknown[], kind: string | null): RevealCard[] {
   }));
 }
 
-// The draw pile top first, which only a sandbox sees, and the top of the discard pile, face up or not: no one sees the
-// cards under it.
+// The draw pile top first, which only a sandbox sees, and the top of the discard pile, face up or not, with the pile's
+// size: no one sees the cards under it.
 export function deckSections(deck: DeckProjection | undefined): RevealSection[] {
   if (!deck) {
     return [];
@@ -702,7 +702,12 @@ export function deckSections(deck: DeckProjection | undefined): RevealSection[] 
   const name = constantLabel('DeckId', deck.deck);
   return [
     { title: `${name}: draw pile, top first`, cards: pileCards(deck.drawPile ?? [], kind), hidden: true },
-    { title: `${name}: top of the discard pile`, cards: pileCards(deck.discardTop ?? [], kind), hidden: FACEDOWN_DISCARDS.has(deck.deck ?? '') },
+    {
+      title: `${name}: top of discard pile`,
+      count: deck.discardSize,
+      cards: pileCards(deck.discardTop === null ? [] : [deck.discardTop], kind),
+      hidden: FACEDOWN_DISCARDS.has(deck.deck ?? ''),
+    },
   ];
 }
 
@@ -752,13 +757,13 @@ function Discard({ deck, slot }: { deck: DeckProjection | undefined; slot: Box }
   if (!deck) {
     return null;
   }
-  const top = deck.discardTop?.[0];
-  const art = top !== undefined ? deckCardArt(top, deckCards(deck.deck)) : null;
+  const top = deck.discardTop;
+  const art = top !== null ? deckCardArt(top, deckCards(deck.deck)) : null;
   if (!art) {
     return null;
   }
   return (
-    <RevealGroup id={`discard-${deck.deck}`} title={`${constantLabel('DeckId', deck.deck)}: discard pile`} sections={deckSections(deck).slice(1)}>
+    <RevealGroup id={`discard-${deck.deck}`} title="Top of discard pile" sections={[{ ...deckSections(deck)[1], title: 'Discarded cards' }]}>
       <g className="deck-slot" data-deck={deck.deck} data-pile="discard">
         <SvgArt art={art} x={slot.x} y={slot.y} width={slot.width} height={slot.height} className="card" preview={false} />
         {/* its count at the top, clear of the next deck's count at the bottom */}

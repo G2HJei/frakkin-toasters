@@ -31,6 +31,8 @@ function baseTypeOf(ref) {
       return ref.name;
     case 'cards':
       return 'DeckCard[]';
+    case 'card':
+      return 'DeckCard';
     case 'list':
     case 'set':
       return `Array<${typeOf(ref.of)}>`;
