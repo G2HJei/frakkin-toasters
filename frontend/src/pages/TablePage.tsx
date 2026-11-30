@@ -14,7 +14,7 @@ import { SandboxToolbar } from '../sandbox/SandboxToolbar';
 import { BoardSvg } from '../table/board/BoardSvg';
 import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
-import { afterPick, AnsweringContext, offerOf, type Answering } from '../input/boardAnswers';
+import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, type Answering } from '../input/boardAnswers';
 import { pauseLineText, pauseOf } from '../labels/pause';
 import { ChatPanel } from '../table/chat/ChatPanel';
 import { useYourMoveNotice } from '../table/notify';
@@ -151,11 +151,13 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
           sendMove(only, only.event);
           return;
         }
-        selection.pick(target, anchor);
+        selection.pick(target, goesOnOnBoard(all, selection.picked, target) ? null : anchor);
         if (only) {
           selection.startPick(only);
         }
       },
+      onStack: (ids, anchor) => useSelection.getState().chooseInStack(ids, anchor),
+      onUnpick: (target) => useSelection.getState().unpick(target),
     }),
     // sendMove reads the latest token and version
     // eslint-disable-next-line react-hooks/exhaustive-deps

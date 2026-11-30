@@ -21,6 +21,9 @@ export interface TableContext extends LabelContext {
   ship(id: number): ShipProjection | null;
   // where a ship is, which tells it from another of its type: its space area, the Reserves, a centurion's step
   shipPlace(id: number): string | null;
+  // a civilian ship's place in its space area's pile, from 1, as the board lays it (by id) and its popover numbers it,
+  // so a player who looked at one can name it to whoever decides; null for any other ship
+  civilianNumber(id: number): number | null;
   // the Skill Cards of the draw piles, which a sandbox sees
   deckSkillCards(): SkillCard[];
 }
@@ -65,6 +68,15 @@ export function tableContext(
     }
     return has(game?.galactica?.reserves) ? 'Reserves' : has(game?.galactica?.damagedVipers) ? 'Damaged' : null;
   };
+  const civilianNumber = (id: number) => {
+    const inSpace = game?.galactica?.ships ?? [];
+    const ship = inSpace.find((candidate) => candidate.id === id);
+    if (ship?.type !== 'CIVILIAN' || !ship.location) {
+      return null;
+    }
+    const pile = inSpace.filter((candidate) => candidate.type === 'CIVILIAN' && candidate.location === ship.location).map((candidate) => candidate.id);
+    return pile.sort((a, b) => a - b).indexOf(id) + 1;
+  };
   return {
     game,
     sandbox,
@@ -74,6 +86,7 @@ export function tableContext(
     shipType,
     ship: (id) => allShips.find((candidate) => candidate.id === id) ?? null,
     shipPlace,
+    civilianNumber,
     userName: (playerNumber) => userNames[playerNumber] ?? null,
     seatState: (playerNumber) => seatStates[playerNumber] ?? null,
     players: () => players.map((player) => ({ number: player.number, label: playerName(player.number) })),
@@ -94,11 +107,18 @@ export const Table = createContext<TableContext>({
   players: () => [],
   ship: () => null,
   shipPlace: () => null,
+  civilianNumber: () => null,
   deckSkillCards: () => [],
 });
 
 export function useTable(): TableContext {
   return useContext(Table);
+}
+
+/** A civilian ship in space by its number and its area, "2. Civilian ship · Space 9 o'clock"; null for any other ship. */
+export function numberedCivilian(table: Pick<TableContext, 'civilianNumber' | 'shipPlace'>, id: number): string | null {
+  const number = table.civilianNumber(id);
+  return number === null ? null : `${number}. ${constantLabel('ShipType', 'CIVILIAN')} · ${table.shipPlace(id)}`;
 }
 
 // What sets a ship apart from the others of its type: its pilot and its damage tokens.

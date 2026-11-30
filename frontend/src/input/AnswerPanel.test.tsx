@@ -364,6 +364,74 @@ describe('the answers', () => {
     expect(rows.map(images)).toEqual([['DeckId/DESTINATION'], ['DeckId/DESTINATION']]);
   });
 
+  it('list every civilian ship to destroy apart, numbered and ordered as the pile on the board, even where they read alike', () => {
+    const destroy = (shipId: number) => ({ kind: 'Single', event: { kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false } });
+    const civilian = (id: number) => ({ id, type: 'CIVILIAN', location: 'GALACTICA_SPACE_9_OCLOCK', pilot: null, damage: [], cargo: null });
+    const { onMove, container } = renderPanel({
+      ...game({ kind: 'Choose', player: 1, options: [destroy(48), destroy(41), destroy(45)], answers: [] }),
+      galactica: { ships: [civilian(41), civilian(45), civilian(48)], reserves: [], damagedVipers: [], boardingParty: [] },
+    } as unknown as GameProjection);
+
+    const rows = [...container.querySelectorAll('.options > button.answer-row')];
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "1. Civilian ship · Space 9 o'clock is destroyed",
+      "2. Civilian ship · Space 9 o'clock is destroyed",
+      "3. Civilian ship · Space 9 o'clock is destroyed",
+    ]);
+    fireEvent.click(rows[2]);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 0 }), expect.objectContaining({ shipId: 48 }));
+  });
+
+  it("hold the civilian ships picked on the board pressed in Communications' picker, and pick them on the board from it", () => {
+    const comms = (a: number, b: number) => ({ kind: 'CommunicationsEvent', playerNumber: 1, civilianShipId1: a, civilianShipId2: b, anywhere: false });
+    const civilian = (id: number) => ({ id, type: 'CIVILIAN', location: 'GALACTICA_SPACE_9_OCLOCK', pilot: null, damage: [], cargo: null });
+    useSelection.getState().pick({ type: 'kind', kind: 'CommunicationsEvent' });
+    useSelection.getState().pick({ type: 'ship', id: 47 });
+    const { onMove, container } = renderPanel({
+      ...game({
+        kind: 'Choose',
+        player: 1,
+        options: [decision('ActionEvent'), { kind: 'Single', event: { kind: 'NoOpEvent', playerNumber: 1 } }],
+        answers: [{ option: 0, answers: { events: [comms(41, 47), comms(41, 52), comms(47, 52)], shapes: [] } }],
+      }),
+      galactica: { ships: [civilian(41), civilian(47), civilian(52)], reserves: [], damagedVipers: [], boardingParty: [] },
+    } as unknown as GameProjection);
+    const ships = () => [...container.querySelectorAll('.parts-widget .part-value')].map((chip) => `${chip.getAttribute('aria-label')}${chip.getAttribute('aria-pressed') === 'true' ? ' (picked)' : ''}`);
+    const send = () => container.querySelector('.parts-widget .actions .primary') as HTMLButtonElement;
+
+    // every ship stays to pick, the one picked on the board pressed, not the pairs it leaves
+    expect(ships()).toEqual(["1. Civilian ship · Space 9 o'clock", "2. Civilian ship · Space 9 o'clock (picked)", "3. Civilian ship · Space 9 o'clock"]);
+    expect(send()).toBeDisabled();
+    // a chip picks its ship on the board too, and lets go of it
+    fireEvent.click(screen.getByRole('button', { name: "3. Civilian ship · Space 9 o'clock" }));
+    expect(useSelection.getState().picked).toContainEqual({ type: 'ship', id: 52 });
+    expect(ships()).toEqual(["1. Civilian ship · Space 9 o'clock", "2. Civilian ship · Space 9 o'clock (picked)", "3. Civilian ship · Space 9 o'clock (picked)"]);
+    fireEvent.click(screen.getByRole('button', { name: "2. Civilian ship · Space 9 o'clock" }));
+    expect(useSelection.getState().picked).not.toContainEqual({ type: 'ship', id: 47 });
+    fireEvent.click(screen.getByRole('button', { name: "1. Civilian ship · Space 9 o'clock" }));
+    fireEvent.click(send());
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: comms(41, 52) }), comms(41, 52));
+  });
+
+  it("keep the pick of a single ship in the panel's picker, as a pick on the board would narrow the answers under it", () => {
+    const attack = (humanFighterId: number, cylonShipId: number) => ({ kind: 'Single', event: { kind: 'AttackCylonShipEvent', humanFighterId, cylonShipId } });
+    const inSpace = (id: number, type: string, location: string) => ({ id, type, location, pilot: null, damage: [], cargo: null });
+    const { container } = renderPanel({
+      ...game({ kind: 'Choose', player: 1, options: [attack(1, 1016), attack(1, 1017), attack(2, 1016), attack(2, 1017)], answers: [] }),
+      galactica: {
+        ships: [inSpace(1, 'VIPER', 'GALACTICA_SPACE_3_OCLOCK'), inSpace(2, 'VIPER', 'GALACTICA_SPACE_5_OCLOCK'), inSpace(1016, 'RAIDER', 'GALACTICA_SPACE_3_OCLOCK'), inSpace(1017, 'RAIDER', 'GALACTICA_SPACE_5_OCLOCK')],
+        reserves: [],
+        damagedVipers: [],
+        boardingParty: [],
+      },
+    } as unknown as GameProjection);
+
+    const viper = container.querySelector('.parts-widget .part-value')!;
+    fireEvent.click(viper);
+    expect(container.querySelector('.parts-widget .part-value')?.getAttribute('aria-pressed')).toBe('true');
+    expect(useSelection.getState().picked).toEqual([]);
+  });
+
   it("put a decision's pass after its other answers, and name the answer left by what told them apart", () => {
     const play = { kind: 'PlayInterruptCardEvent', playerNumber: 1, card: card('STRATEGIC_PLANNING', 3), calculationsModifier: null };
     const pass = { ...play, card: null };

@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {createContext, useContext, useState} from 'react';
 import {ArtImg, ArtStrip, CardBack} from '../art/Art';
 import {type ArtRef, CARD_ENUMS, skillCardArt} from '../art/images';
 import {choiceArt, unique} from '../art/refs';
@@ -38,17 +38,19 @@ import {
   allows,
   distinct,
   fitting,
-  isProduct,
+  isShipPart,
   optionGroups,
   type Part,
   type PartPicks,
   partsOf,
+  picksByPart,
   settled,
   shared,
+  shipPartGroup,
   sizes
 } from './parts';
 import {useSelection} from './selection';
-import {shipsApart, shipsOf} from './shipsApart';
+import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 
 export interface AnswerPanelProps {
     onMove(move: Move, event: Answer | null): void;
@@ -60,7 +62,10 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     const picked = useSelection((state) => state.picked);
     const picking = useSelection((state) => state.picking);
     const all = moves(input);
-    const left = narrow(all, picked);
+    // ships picked on the board as the elements of a picker's part stay pressed in it, the rest narrows the answers
+    const partGroup = shipPartGroup(all, picked);
+    // answers that read alike (the same about two raiders of an area) show once
+    const left = inBoardOrder(withoutAlike(partGroup ? partGroup.moves : narrow(all, picked), table), table);
     if (all.length === 0) {
         return null;
     }
@@ -83,8 +88,9 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
                     </button>
                 </div>
             ) : (
-                picked.length > 0 && <SelectionBar count={left.length}/>
+                picked.length > 0 && <SelectionBar count={withoutAlike(narrow(all, picked), table).length}/>
             )}
+            <BoardPicks.Provider value={true}>
             {picking ? (
                 <PickWidget move={picking} onSend={(event) => send(picking, event)}/>
             ) : input?.kind === 'Choose' ? (
@@ -92,6 +98,7 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
             ) : (
                 <Groups moves={left} onMove={send}/>
             )}
+            </BoardPicks.Provider>
         </div>
         </Table.Provider>
     );
@@ -196,7 +203,7 @@ function productOptions(left: Move[]): ProductOptions[] {
     return optionGroups(left).flatMap((group): ProductOptions[] => {
         const parts = partsOf(group);
         const shown = distinct(group.moves, parts);
-        if (!isProduct(shown, parts)) {
+        if (!picksByPart(shown, parts)) {
             return [];
         }
         const options = new Set(group.moves.map((move) => move.option as number));
@@ -286,7 +293,7 @@ function passesOf(group: MoveGroup, table: ReturnType<typeof useTable>): Move[] 
     }
     const varying = varyingComponents(group);
     const parts = partsOf(group);
-    if (countsComponent(group, varying) || isProduct(distinct(group.moves, parts), parts)) {
+    if (countsComponent(group, varying) || picksByPart(distinct(group.moves, parts), parts)) {
         return [];
     }
     if (group.moves.length === 1) {
@@ -306,7 +313,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     // a pair of cards in either order is one answer
     const parts = partsOf(listed);
     const group = {...listed, moves: distinct(listed.moves, parts)};
-    const product = isProduct(group.moves, parts);
+    const product = picksByPart(group.moves, parts);
     const title = groupTitle(group, table);
     const varying = before ?? varyingComponents(group);
     const arts = group.moves.map((move) => moveArt(move, table));
@@ -544,6 +551,12 @@ function CountsWidget({group, component, onMove}: { group: MoveGroup; component:
 }
 
 /**
+ * Whether the pickers here are the pending input's, whose ships the board picks too: the panel and its popover. The
+ * anytime panel's pickers keep their own picks.
+ */
+export const BoardPicks = createContext(false);
+
+/**
  * A group whose answers are a product of their parts, e.g. two cards of the hand or a target, a destination and a
  * drawer: a row per part, each value open while an answer still fits the picks, and the answer the picks name in full
  * sent as the engine listed it. A part that every answer left agrees on shows its value as implied; answers that differ
@@ -551,14 +564,33 @@ function CountsWidget({group, component, onMove}: { group: MoveGroup; component:
  */
 function PartsWidget({group, parts, onMove}: { group: MoveGroup; parts: Part[]; onMove(move: Move): void }) {
     const table = useTable();
-    const [positions, setPositions] = useState<Record<string, number[]>>({});
+    const [local, setPositions] = useState<Record<string, number[]>>({});
+    // a part of several ships holds the ships picked on the board, and a click here picks or lets go of one there too;
+    // one of a single ship keeps its pick here, as a pick on the board would narrow the answers under it
+    const synced = useContext(BoardPicks);
+    const picked = useSelection((state) => state.picked);
+    const onBoard = (part: Part) => synced && part.many && isShipPart(part);
+    const boardShips = picked.flatMap((target) => (target.type === 'ship' ? [target.id] : []));
+    const positions: Record<string, number[]> = Object.fromEntries(
+        parts.map((part) => [part.key, onBoard(part) ? part.values.flatMap((value, at) => (boardShips.includes(value as number) ? [at] : [])) : (local[part.key] ?? [])]),
+    );
     const picks: PartPicks = Object.fromEntries(parts.map((part) => [part.key, (positions[part.key] ?? []).map((at) => part.values[at])]));
     const left = fitting(group.moves, parts, picks);
     const done = settled(group.moves, parts, picks);
     const toggle = (part: Part, at: number) => {
         const own = positions[part.key] ?? [];
         const next = own.includes(at) ? own.filter((candidate) => candidate !== at) : part.many ? [...own, at] : [at];
-        setPositions({...positions, [part.key]: next});
+        if (!onBoard(part)) {
+            setPositions({...local, [part.key]: next});
+            return;
+        }
+        const selection = useSelection.getState();
+        own.filter((candidate) => !next.includes(candidate)).forEach((gone) => selection.unpick({type: 'ship', id: part.values[gone] as number}));
+        next.filter((candidate) => !own.includes(candidate)).forEach((added) => selection.pick({type: 'ship', id: part.values[added] as number}));
+    };
+    const clear = () => {
+        setPositions({});
+        parts.filter(onBoard).forEach((part) => (positions[part.key] ?? []).forEach((at) => useSelection.getState().unpick({type: 'ship', id: part.values[at] as number})));
     };
     const title = groupTitle(group, table);
     return (
@@ -623,7 +655,7 @@ function PartsWidget({group, parts, onMove}: { group: MoveGroup; parts: Part[]; 
                 </button>
                 <button type="button" className="link"
                         disabled={Object.values(positions).every((own) => own.length === 0)}
-                        onClick={() => setPositions({})}>
+                        onClick={clear}>
                     Clear
                 </button>
             </div>

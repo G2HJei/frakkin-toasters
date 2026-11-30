@@ -3,7 +3,8 @@
 // target (selection.ts): one move left is sent, several stay in the panel and a popover next to the click.
 import { createContext, useContext } from 'react';
 import { recordNamed } from '../wire/schema';
-import type { LabelContext } from '../labels/describe';
+import type { TableContext } from '../table/tableContext';
+import { withoutAlike } from './shipsApart';
 import { narrow, targetKey, targetsOf, type Move, type Target } from './answers';
 import { moveSentence } from './moveLabels';
 import type { Anchor } from './selection';
@@ -13,10 +14,13 @@ export interface Offer {
   targets: Map<string, Move[]>;
   // the location actions, by location: the "Act" chip, which picks the action's kind
   acts: Map<string, { kind: string; moves: Move[] }>;
+  // what shows as picked, in blue: the picks, and what every move left is about (the ship Communications moves)
   picked: Set<string>;
+  // the picks themselves, which a click takes back (a picked ship, or its stack)
+  unpicks?: Set<string>;
 }
 
-export const NO_OFFER: Offer = { targets: new Map(), acts: new Map(), picked: new Set() };
+export const NO_OFFER: Offer = { targets: new Map(), acts: new Map(), picked: new Set(), unpicks: new Set() };
 
 /**
  * The offer of the moves left after the picks. The board lights the locations, ships and players of one kind of move at
@@ -64,7 +68,20 @@ export function offerOf(all: Move[], picked: Target[]): Offer {
       }
     }
   }
-  return { targets, acts, picked: pickedKeys };
+  // What every lit move names tells them apart no better than the panel (the ship Communications moves, whose areas
+  // light): while each move names something else there, which its click then picks, it shows as picked instead of lit,
+  // to say what the moves are about.
+  const litMoves = left.filter((move) => !!move.event?.kind && lit.includes(move.event.kind));
+  const keysOf = (move: Move) => boardTargets(move, move.event!.kind).map(targetKey).filter((key) => !pickedKeys.has(key));
+  const common = [...targets.keys()].filter((key) => !key.startsWith('card:') && litMoves.every((move) => keysOf(move).includes(key)));
+  const shown = new Set(pickedKeys);
+  if (litMoves.length > 1 && common.length > 0 && litMoves.every((move) => keysOf(move).some((key) => !common.includes(key)))) {
+    common.forEach((key) => {
+      targets.delete(key);
+      shown.add(key);
+    });
+  }
+  return { targets, acts, picked: shown, unpicks: pickedKeys };
 }
 
 // The board targets of a move: its locations (not the one whose action it is), ships and players.
@@ -75,18 +92,32 @@ function boardTargets(move: Move, kind: string): Target[] {
   );
 }
 
+/**
+ * Whether picking a kind, a location's "Act" chip, leaves moves that light the board (Communications' civilian ships):
+ * then it opens no popover beside the chip, as the panel shows the action and the board takes what it asks next.
+ */
+export function goesOnOnBoard(all: Move[], picked: Target[], target: Target): boolean {
+  return target.type === 'kind' && [...offerOf(all, [...picked, target]).targets.keys()].some((key) => !key.startsWith('card:'));
+}
+
 export function afterPick(all: Move[], picked: Target[], target: Target): { left: Move[]; send: Move | null } {
   const left = narrow(all, [...picked, target]);
   return { left, send: left.length === 1 ? left[0] : null };
 }
 
-export function hintOf(moves: Move[], context: LabelContext): string {
-  return moves.length === 1 ? moveSentence(moves[0], context) : `${moves.length} answers`;
+// counted as the lists show them: answers that read alike once
+export function hintOf(moves: Move[], context: TableContext): string {
+  const shown = withoutAlike(moves, context);
+  return shown.length === 1 ? moveSentence(shown[0], context) : `${shown.length} answers`;
 }
 
 export interface Answering {
   offer: Offer;
   onTarget(target: Target, anchor: Anchor | null): void;
+  // a click on a stack of civilian ships with several lit, which asks which of them; without it, the first is picked
+  onStack?(ids: number[], anchor: Anchor): void;
+  // a click on a picked ship, or a stack that holds one, takes the pick back
+  onUnpick?(target: Target): void;
 }
 
 export const AnsweringContext = createContext<Answering>({ offer: NO_OFFER, onTarget: () => {} });

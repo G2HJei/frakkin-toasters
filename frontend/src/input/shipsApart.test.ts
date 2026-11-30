@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tableContext } from '../table/tableContext';
 import type { GameProjection } from '../wire/types';
 import { moves } from './answers';
-import { shipsApart, shipsOf } from './shipsApart';
+import { inBoardOrder, shipsApart, shipsOf, withoutAlike } from './shipsApart';
 
 const ship = (id: number, type: string, location: string | null, more: Record<string, unknown> = {}) => ({ id, type, location, pilot: null, damage: [], cargo: null, ...more });
 
@@ -53,12 +53,50 @@ describe('ships named apart in the answers', () => {
     const cargo = { population: 1, morale: 1, fuel: 0 };
     const ships = [ship(40, 'CIVILIAN', 'GALACTICA_SPACE_5_OCLOCK', { cargo }), ship(41, 'CIVILIAN', 'GALACTICA_SPACE_5_OCLOCK')];
 
-    expect(namesOf(game(ships, { known: [40] }), [40, 41])).toEqual(['Civilian ship · 1 population, 1 morale', 'Civilian ship']);
+    expect(namesOf(game(ships, { known: [40] }), [40, 41])).toEqual(["1. Civilian ship · Space 5 o'clock · 1 population, 1 morale", "2. Civilian ship · Space 5 o'clock"]);
     // a sandbox's projection holds every cargo: only what the asked player looked at shows
     const both = [ship(40, 'CIVILIAN', 'GALACTICA_SPACE_5_OCLOCK', { cargo }), ship(41, 'CIVILIAN', 'GALACTICA_SPACE_5_OCLOCK', { cargo: { population: 0, morale: 0, fuel: 0 } })];
-    expect(namesOf(game(both, { known: [40], sandbox: true }), [40, 41], true)).toEqual(['Civilian ship · 1 population, 1 morale', 'Civilian ship']);
-    // two he looked at read apart by what they hold
-    expect(namesOf(game(both, { known: [40, 41] }), [40, 41])).toEqual(['Civilian ship · 1 population, 1 morale', 'Civilian ship · nothing']);
+    expect(namesOf(game(both, { known: [40], sandbox: true }), [40, 41], true)).toEqual(["1. Civilian ship · Space 5 o'clock · 1 population, 1 morale", "2. Civilian ship · Space 5 o'clock"]);
+    expect(namesOf(game(both, { known: [40, 41] }), [40, 41])).toEqual(["1. Civilian ship · Space 5 o'clock · 1 population, 1 morale", "2. Civilian ship · Space 5 o'clock · nothing"]);
+  });
+
+  it('number the civilian ships of an area as its pile lies, by id, whichever of them the list names', () => {
+    const projection = game([
+      ship(52, 'CIVILIAN', 'GALACTICA_SPACE_9_OCLOCK'),
+      ship(1016, 'RAIDER', 'GALACTICA_SPACE_9_OCLOCK'),
+      ship(47, 'CIVILIAN', 'GALACTICA_SPACE_9_OCLOCK'),
+      ship(44, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK'),
+      ship(49, 'CIVILIAN', 'GALACTICA_SPACE_9_OCLOCK'),
+    ]);
+
+    expect(namesOf(projection, [52, 47, 44, 49])).toEqual([
+      "3. Civilian ship · Space 9 o'clock",
+      "1. Civilian ship · Space 9 o'clock",
+      "1. Civilian ship · Space 3 o'clock",
+      "2. Civilian ship · Space 9 o'clock",
+    ]);
+    // alone in the list it keeps its number, and the raider beside it is a raider
+    expect(namesOf(projection, [49, 1016])).toEqual(["2. Civilian ship · Space 9 o'clock", 'Raider']);
+  });
+
+  it('list the answers naming one civilian ship each as the board lays them out, by area, then number', () => {
+    const projection = game([
+      ship(52, 'CIVILIAN', 'GALACTICA_SPACE_9_OCLOCK'),
+      ship(47, 'CIVILIAN', 'GALACTICA_SPACE_9_OCLOCK'),
+      ship(44, 'CIVILIAN', 'GALACTICA_SPACE_11_OCLOCK'),
+      ship(45, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK'),
+    ]);
+    const destroy = (shipId: number) => ({ kind: 'Single', event: { kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false } });
+    const all = moves({
+      kind: 'Choose',
+      player: 1,
+      options: [{ kind: 'Single', event: { kind: 'NoOpEvent', playerNumber: 1 } }, destroy(44), destroy(45), destroy(47), destroy(52)],
+      answers: [],
+    } as never);
+
+    const ordered = inBoardOrder(all, tableContext(projection, false, 1));
+    // the pass keeps its place
+    expect(ordered.map((move) => move.option)).toEqual([0, 2, 3, 4, 1]);
   });
 
   it('find the ships the answers name, nested ones and a shape\'s ships to pick too', () => {
@@ -79,5 +117,42 @@ describe('ships named apart in the answers', () => {
     } as never);
 
     expect(shipsOf(all).sort((a, b) => a - b)).toEqual([1, 7, 8, 1016, 1017, 1018]);
+  });
+  it("show an answer once that reads as an earlier one, as two raiders of an area are alike, but never a civilian ship's", () => {
+    const projection = game([
+      ship(3, 'VIPER', 'GALACTICA_SPACE_7_OCLOCK'),
+      ship(1016, 'RAIDER', 'GALACTICA_SPACE_7_OCLOCK'),
+      ship(1017, 'RAIDER', 'GALACTICA_SPACE_7_OCLOCK'),
+      ship(1018, 'RAIDER', 'GALACTICA_SPACE_9_OCLOCK'),
+      ship(40, 'CIVILIAN', 'GALACTICA_SPACE_7_OCLOCK'),
+      ship(41, 'CIVILIAN', 'GALACTICA_SPACE_7_OCLOCK'),
+    ]);
+    const activate = (more: Record<string, unknown>) => ({
+      kind: 'ActivateViperEvent',
+      playerNumber: 1,
+      activation: { launchShipType: null, launchLocation: null, humanFighterId: 3, moveLocation: null, attackCylonShipId: null, escortCivilianShipId: null, ...more },
+    });
+    const all = moves({
+      kind: 'Decide',
+      player: 1,
+      action: 'ActivateViperEvent',
+      constraints: [],
+      topic: null,
+      answers: {
+        events: [
+          activate({ moveLocation: 'GALACTICA_SPACE_5_OCLOCK' }),
+          activate({ attackCylonShipId: 1016 }),
+          activate({ attackCylonShipId: 1017 }),
+          activate({ attackCylonShipId: 1018 }),
+          activate({ escortCivilianShipId: 40 }),
+          activate({ escortCivilianShipId: 41 }),
+        ],
+        shapes: [],
+      },
+    } as never);
+
+    // the first raider of 7 o'clock stays, the other reads the same; the one of 9 o'clock and each civilian ship don't
+    const kept = withoutAlike(all, tableContext(projection, false, 1)).map((move) => (move.event?.activation as Record<string, unknown>));
+    expect(kept.map((activation) => activation.moveLocation ?? activation.attackCylonShipId ?? activation.escortCivilianShipId)).toEqual(['GALACTICA_SPACE_5_OCLOCK', 1016, 1018, 40, 41]);
   });
 });

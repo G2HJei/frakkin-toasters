@@ -3,7 +3,7 @@
 // chip per combination, and the answers are the check: a value stays open while some answer still has it, and the
 // answer the picks name in full is the one sent, as the engine listed it.
 import { recordNamed, type TypeRef } from '../wire/schema';
-import { canonical, varyingComponents, within, type Move, type MoveGroup } from './answers';
+import { canonical, groupMoves, narrow, varyingComponents, within, type Move, type MoveGroup, type Target } from './answers';
 
 export interface Part {
   // the component's name, or the stem of the numbered siblings it holds ("discardCard")
@@ -109,6 +109,38 @@ export function isProduct(moves: Move[], parts: Part[]): boolean {
   }
   const ways = new Set(moves.map((move) => tupleKey(parts.map((part) => partValue(move, part)))));
   return ways.size > Math.max(...parts.map((part) => part.values.length));
+}
+
+/** A part of ships, which the board picks too: the panel's picks of it are the selection's, so the two show the same. */
+export function isShipPart(part: Part): boolean {
+  return part.type.role === 'ship';
+}
+
+/**
+ * Whether the moves are picked part by part: a product of their parts, or several ships at once, which the board picks
+ * one at a time too (the 2 civilian ships "Communications" looks at, out of 3 as out of 10).
+ */
+export function picksByPart(moves: Move[], parts: Part[]): boolean {
+  return isProduct(moves, parts) || parts.some((part) => part.many && isShipPart(part) && moves.some((move) => (partValue(move, part) as unknown[]).length > 1));
+}
+
+/**
+ * The group whose part of ships the board's ship picks are elements of, e.g. "Communications"'s civilian ships: its moves
+ * before those picks, which the panel's picker shows with the ships pressed instead of narrowing to what they leave.
+ * Null without a ship pick, or when the picks fill no one such group.
+ */
+export function shipPartGroup(all: Move[], picked: Target[]): MoveGroup | null {
+  const ships = picked.flatMap((target) => (target.type === 'ship' ? [target.id] : []));
+  if (ships.length === 0) {
+    return null;
+  }
+  const left = narrow(all, picked);
+  const found = groupMoves(narrow(all, picked.filter((target) => target.type !== 'ship'))).filter((group) => {
+    const parts = partsOf(group);
+    const fills = parts.some((part) => part.many && isShipPart(part) && within(ships, part.values));
+    return fills && picksByPart(distinct(group.moves, parts), parts) && left.length > 0 && left.every((move) => group.moves.includes(move));
+  });
+  return found.length === 1 ? found[0] : null;
 }
 
 export function fitting(moves: Move[], parts: Part[], picks: PartPicks): Move[] {

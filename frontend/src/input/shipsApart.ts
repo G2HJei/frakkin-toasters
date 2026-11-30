@@ -1,11 +1,13 @@
 // The ships of a list of answers by their names, told apart where two would read the same. A ship is its type, as its
 // id means nothing on the table; two of one type in a list are told apart by where they are, then by their pilot and
-// damage, and ships still alike are alike. A civilian ship the deciding player looked at shows what it holds.
+// damage, and ships still alike are alike. A civilian ship in space always has its number in its area's pile and the
+// area, as the pile's popover numbers it, and what it holds when the deciding player looked at it.
 import { cargoText } from '../table/board/resources';
-import { knowingPlayer, shipMarks, type TableContext } from '../table/tableContext';
+import { knowingPlayer, numberedCivilian, shipMarks, type TableContext } from '../table/tableContext';
+import { enumValues, recordNamed, type TypeRef } from '../wire/schema';
 import { walkRecord } from '../wire/walk';
 import type { Followup, PlayerProjection } from '../wire/types';
-import { pickElements, type Move } from './answers';
+import { canonical, pickElements, type Move } from './answers';
 
 /** Every ship the moves name, in their events, their options' events and the ships a shape picks from. */
 export function shipsOf(moves: Move[]): number[] {
@@ -51,8 +53,9 @@ export function shipsApart(table: TableContext, ids: number[], decider: PlayerPr
   const looked = new Set(decider?.knownCivilianShips ?? []);
   const names = new Map(
     ids.map((id) => {
+      const own = numberedCivilian(table, id) ?? name(id);
       const cargo = looked.has(id) ? table.ship(id)?.cargo : null;
-      return [id, cargo ? `${name(id)} · ${cargoText(cargo)}` : name(id)];
+      return [id, cargo ? `${own} · ${cargoText(cargo)}` : own];
     }),
   );
   const apart = (detail: (id: number) => string | null) => {
@@ -79,4 +82,70 @@ export function shipsApart(table: TableContext, ids: number[], decider: PlayerPr
     return marks.length > 0 ? marks.join(' · ') : null;
   });
   return { ...table, shipName: (id) => names.get(id) ?? name(id) };
+}
+
+/**
+ * The moves in the order the board lays out the civilian ships they name: of each kind, those naming one civilian ship
+ * in space go by area, clockwise from 1 o'clock, then by number, in the places they held; every other move keeps its
+ * place. So "1. Civilian ship", "2. Civilian ship" of an area follow each other as its pile's popover lists them.
+ */
+export function inBoardOrder(moves: Move[], table: TableContext): Move[] {
+  const areas = enumValues('Location');
+  const civilian = (move: Move) => {
+    const ids = shipsOf([move]).filter((id) => table.civilianNumber(id) !== null);
+    return ids.length === 1 ? ids[0] : null;
+  };
+  const rank = (id: number) => [areas.indexOf(table.ship(id)?.location ?? ''), table.civilianNumber(id)!];
+  const sorted = [...moves];
+  for (const kind of new Set(moves.map((move) => move.event?.kind))) {
+    const at = moves.flatMap((move, index) => (move.event?.kind === kind && civilian(move) !== null ? [index] : []));
+    const ordered = at
+      .map((index) => moves[index])
+      .sort((one, other) => {
+        const [a, b] = [rank(civilian(one)!), rank(civilian(other)!)];
+        return a[0] - b[0] || a[1] - b[1];
+      });
+    at.forEach((index, position) => (sorted[index] = ordered[position]));
+  }
+  return sorted;
+}
+
+/**
+ * The moves without those that read as an earlier one: the same answer about ships of the same name, which nothing tells
+ * apart (two raiders of an area, two unmanned vipers), the first kept. A civilian ship has a name of its own, its number,
+ * so none is ever alike; a shape keeps its picks.
+ */
+export function withoutAlike(moves: Move[], table: TableContext): Move[] {
+  const named = shipsApart(table, shipsOf(moves));
+  const nameOf = (id: number) => named.shipName?.(id) ?? `#${id}`;
+  const seen = new Set<string>();
+  return moves.filter((move) => {
+    if (move.pick || !move.event) {
+      return true;
+    }
+    const key = canonical([move.submits, foldRecord(move.event, null, nameOf, 0)]);
+    return !seen.has(key) && !!seen.add(key);
+  });
+}
+
+// a record with each ship by its name: ships of the same name make it the same
+function foldRecord(value: Record<string, unknown>, recordName: string | null, nameOf: (id: number) => string, depth: number): Record<string, unknown> {
+  const record = recordNamed(typeof value.kind === 'string' ? value.kind : (recordName ?? ''));
+  if (!record || depth > 4) {
+    return value;
+  }
+  return { ...value, ...Object.fromEntries(record.components.map((component) => [component.name, foldValue(value[component.name], component.type, nameOf, depth)])) };
+}
+
+function foldValue(field: unknown, type: TypeRef, nameOf: (id: number) => string, depth: number): unknown {
+  if (field === null || field === undefined) {
+    return field;
+  }
+  if ((type.t === 'list' || type.t === 'set') && Array.isArray(field)) {
+    return field.map((element) => foldValue(element, type.of as TypeRef, nameOf, depth));
+  }
+  if (type.t === 'ref' && typeof field === 'object' && type.name !== 'SkillCard') {
+    return foldRecord(field as Record<string, unknown>, type.name ?? null, nameOf, depth + 1);
+  }
+  return (type.t === 'int' || type.t === 'long') && type.role === 'ship' && typeof field === 'number' ? `ship:${nameOf(field)}` : field;
 }

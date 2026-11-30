@@ -49,7 +49,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   player's Loyalty Cards, that player's Loyalty pile lies in a halo in the green blue of what only the viewer knows
   (`--known`; `knowingPlayer`: the viewer, the asked player in a sandbox), and hovering it lists "Loyalty Cards looked
   at": every look, whether he still holds the card or not, never which of his face down cards it was. A sandbox keeps
-  each player's looks out of sight until hovered (`Learned`; a civilian ship by where it is, with its cargo).
+  each player's looks out of sight until hovered (`Learned`; a civilian ship by its number and area, with its cargo).
 - A player is named by his character everywhere (`playerName`), "Player n" before he has one; the user in the seat shows
   only on his mat (`userName`, from the room's seats), with a dot for whether he is connected, "away" when he isn't and
   "vacant seat" when nobody holds it (`seatState`, `SeatPresence`). The input panel says so under the pause when the
@@ -173,23 +173,46 @@ launch tubes) and adds the free starfield (`SLOTS`).
   (only the tokens in play show) and the nukes (the Admiral's mat).
 - Hovering a location shows its card, a standee its character sheet with its player's mat beside it (`PlayerMatOf`, the
   preview's `extra`), and a pile of civilian ships what each costs when destroyed, to whoever knows it (a sandbox, the
-  players who looked). A pile that holds a civilian ship the viewer looked at lies on a soft halo in `--known`.
+  players who looked), each led by its number in the pile (`civilianNumber`: by id, from 1 in each space area), which
+  the answers name it by, so a player who looked can tell the deciding one which. A pile that holds a civilian ship the
+  viewer looked at lies on a soft halo in `--known`.
 
 ## Board answers
 
 The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `AnsweringContext`). `offerOf(moves, picks)`
 lights what the moves left name: the locations, ships (a ring) and standees of one kind of move at a time (the
-only kind left, or the only one naming any; the Action step lights none), the "Act" chip of each location action (a
-click picks its kind), and the asked player's cards that start a move (`Playable` on his mat; a sandbox shows the asked
+only kind left, or the only one naming any; the Action step lights none), but what all of them name while each names
+something else there shows as picked, not lit (the ship Communications moves: outlined in blue, its two areas lit, the
+pass in the panel), the "Act" chip of each location action (a
+click picks its kind, without the popover when its action goes on on the board, `goesOnOnBoard`: the panel shows the
+action and the board lights what it takes next, e.g. Communications' civilian ships), and the asked player's cards that start a move (`Playable` on his mat; a sandbox shows the asked
 player's own cards face up). A space area lights as the whole sector its printed lines cut out (`SpaceSector`): it
 glows from its outer side and fades out towards the centre the areas converge on, cut off at the Galactica or basestar
-model (a clip of the board minus `SHIP_OUTLINES`, so a click there reaches the location under it). A player target lights his standee and his mat. A click picks the target: the only move
-left is sent, a shape opens its picker in the panel, and several stay in the panel and in `AnswerPopover` next to the
-click (e.g. a viper's activations, a card's targets). The answers name a ship by its type, and where two in a list
+model (a clip of the board minus `SHIP_OUTLINES`, so a click there reaches the location under it). A stack in a space
+area (Galactica's or the Cylon fleet board's, `Piles`' `stacks`) with a lit ship is one target, ringed whole
+(`ship-stack`), as its ships lie too close to click one and the fifth hides under the fourth. Any stack but civilian
+ships is alike (one type, no pilot, no damage: unmanned vipers, raiders, undamaged basestars, ...), so a click picks its
+first lit ship, which the hint names; a stack of civilian ships with several lit opens `AnswerPopover` on only those, by
+number (`onStack`, the selection's `stack`; "Back" closes it), each picked as a click on it would, and the answers go
+on from there. The piles of the reserves and the damaged vipers keep a target
+per ship. A picked ship is outlined in dradis blue over the ships that lie on it (`picked-ring`), and in a space area
+its whole stack is, as its ships lie too close to outline one (still lit, the stack's amber ring goes around the blue
+one; the panel and the stack's list say which ship); a click on it, or on a
+stack lit by nothing but it, takes the pick back ("Deselect", `onUnpick`, the offer's `unpicks`), and a civilian stack's
+list shows it pressed among the lit ones, a click taking it back. What only shows picked (what every answer names) takes
+no click. A player target lights his standee and his mat. A click picks the target: the only move left is sent, a shape
+opens its picker in the panel, and several stay in the panel and in `AnswerPopover` next to the click (e.g. a card's
+targets), but not when every one but a pass is lit on the board (a viper's moves, attacks and escorts: a click there
+picks it, the pass is in the panel), nor for ships that a picker's part takes (`shipPartGroup`, Communications' 2
+civilian ships): the panel keeps the picker with them pressed, and the board takes the next one. The answers name a ship by its type, and where two in a list
 (the panel's answers, an open pick, the popover, a player's anytime answers) would read the same, by where it is
-("Raider · Space 7 o'clock"), then its pilot and damage; ships still alike are interchangeable. A civilian ship the
-deciding player looked at shows its cargo ("Civilian ship · 1 population, 1 morale"). `input/shipsApart.ts` gives that
-list's `Table` context these names. Hovering a lit target (a location, the "Act" chip, a standee, a
+("Raider · Space 7 o'clock"), then its pilot and damage; ships still alike are interchangeable, so an answer that
+reads as an earlier one about them shows once, the first (`withoutAlike`: the event with each ship by its name; in the
+panel, the popover and a hint's count), e.g. a viper's attack on either of two raiders of an area. A civilian ship in
+space is never alike: it is its number in its area's pile, as the pile's popover numbers it, and the area ("2. Civilian
+ship · Space 9 o'clock"), with its cargo when the deciding player looked at it ("· 1 population, 1 morale"); the
+answers naming one each are listed as the board lays them out (`inBoardOrder`: by area, then number), and a lit ship's
+or stack's hint names it so too. `input/shipsApart.ts` gives that list's `Table` context these names. Hovering a lit target (a location, the "Act" chip, a standee, a
 ship, a `Playable` card) says at once what clicking does (`TargetHint`, `hintOf`: the move it sends or "n answers"),
 as a popover over the preview of what is under the pointer (see [Hover](#hover)); a standee in a lit location shows the
 location's, the innermost lit target its own. A group's row in the panel picks its kind, so the board lights its

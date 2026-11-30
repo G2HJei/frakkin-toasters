@@ -308,7 +308,7 @@ describe('the players', () => {
     const onTarget = vi.fn();
     const offer = {
       targets: new Map([
-        ['card:SkillCard:EXECUTIVE_ORDER:2', [move, move]],
+        ['card:SkillCard:EXECUTIVE_ORDER:2', [move, { ...move, event: { kind: 'NoOpEvent', playerNumber: 2 } }]],
         ['player:2', [move]],
       ]),
       acts: new Map(),

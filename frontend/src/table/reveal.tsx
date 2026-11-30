@@ -14,6 +14,8 @@ export interface RevealCard {
   label: string;
   // drawn in place of an image, e.g. a step's icon
   icon?: ReactNode;
+  // its number in the pile, which leads its row: a civilian ship's, which the answers name it by
+  number?: number;
 }
 
 export interface RevealSection {
@@ -171,6 +173,7 @@ export function RevealLayer() {
             <ol className={pileClass(section)}>
               {section.cards.map((card, index) => (
                 <li key={index}>
+                  {card.number !== undefined && <b className="pile-number">{card.number}.</b>}
                   {card.icon ?? (card.art && <ArtImg art={card.art} preview={false} />)}
                   {!namedByImage(card) && <span>{card.label}</span>}
                 </li>

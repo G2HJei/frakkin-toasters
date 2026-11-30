@@ -2667,6 +2667,14 @@ details[open] > summary::before {
     color: var(--dradis-glow);
 }
 
+/* a civilian ship's number in its pile, which the answers name it by */
+.reveal-pop .pile-number {
+    flex: none;
+    min-width: 1.6em;
+    font: 700 15px var(--display);
+    color: var(--amber);
+}
+
 /* what a civilian ship costs when destroyed: the resources' icons with the amounts */
 .cargo {
     flex: none;
@@ -3081,8 +3089,9 @@ details[open] > summary::before {
 }
 
 /* a part's value picked, and one the other picks leave no choice about (the tiles are below, with the other tiles to
-   pick) */
-.table-page .parts-widget .chip.picked {
+   pick); a ship picked in a stack's list */
+.table-page .parts-widget .chip.picked,
+.table-page .answer-pop .chip.picked {
     --edge: var(--dradis-glow);
     --bw: 2px;
     --fill: #1b3550;
@@ -3171,11 +3180,16 @@ details[open] > summary::before {
 }
 
 .board-svg .ship.target,
+.board-svg .ship-stack.target,
+.board-svg .ship.unpick,
+.board-svg .ship-stack.unpick,
 .board-svg .character.target {
     cursor: pointer;
 }
 
-.board-svg .ship .target-ring {
+/* a lit stack in a space area is ringed whole: its ships lie too close to click one */
+.board-svg .ship .target-ring,
+.board-svg .ship-stack > .target-ring {
     fill: rgba(242, 180, 65, 0.14);
     stroke: var(--amber);
     stroke-opacity: 0.8;
@@ -3183,7 +3197,8 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 6px rgba(242, 180, 65, 0.5));
 }
 
-.board-svg .ship.target:hover .target-ring {
+.board-svg .ship.target:hover .target-ring,
+.board-svg .ship-stack.target:hover > .target-ring {
     fill: rgba(242, 180, 65, 0.32);
     stroke-opacity: 1;
 }
@@ -3217,6 +3232,15 @@ details[open] > summary::before {
 .board-svg .character.picked .token-ring,
 .board-svg .ship.picked .target-ring {
     stroke: var(--dradis-glow);
+}
+
+/* a ship picked on the board or in the panel: outlined in dradis blue over the ships that lie on it */
+.board-svg .picked-ring {
+    fill: rgba(143, 208, 255, 0.12);
+    stroke: var(--dradis-glow);
+    stroke-width: 4;
+    filter: drop-shadow(0 0 7px rgba(143, 208, 255, 0.75));
+    pointer-events: none;
 }
 
 .table-page .mat.target {

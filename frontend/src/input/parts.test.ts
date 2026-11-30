@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupMoves, moves, type Move } from './answers';
-import { allows, distinct, fitting, isProduct, optionGroups, partsOf, settled, shared, sizes } from './parts';
+import { allows, distinct, fitting, isProduct, optionGroups, partsOf, picksByPart, settled, shared, shipPartGroup, sizes } from './parts';
 import type { InputProjection } from '../wire/types';
 
 const card = (type: string, value: number) => ({ type, value });
@@ -73,6 +73,21 @@ describe('the parts of a group', () => {
 
     expect(distinct(all, parts)).toHaveLength(3);
     expect(isProduct(distinct(all, parts), parts)).toBe(false);
+  });
+
+  it("pick several ships one by one even where they are as few as their pairs, the board's ship picks being the part's", () => {
+    const comms = (a: number, b: number) => ({ kind: 'CommunicationsEvent', playerNumber: 1, civilianShipId1: a, civilianShipId2: b, anywhere: false });
+    const all = decide([comms(41, 47), comms(41, 52), comms(47, 52)]);
+    const parts = partsOf(group(all));
+
+    // three cards stay three pairs, but the board picks ships one at a time, so the panel does too
+    expect(isProduct(distinct(all, parts), parts)).toBe(false);
+    expect(picksByPart(distinct(all, parts), parts)).toBe(true);
+    expect(shipPartGroup(all, [{ type: 'kind', kind: 'CommunicationsEvent' }])).toBeNull();
+    expect(shipPartGroup(all, [{ type: 'kind', kind: 'CommunicationsEvent' }, { type: 'ship', id: 47 }])?.moves).toEqual(all);
+    expect(shipPartGroup(all, [{ type: 'ship', id: 47 }, { type: 'ship', id: 52 }])?.moves).toEqual(all);
+    // a ship no answer names isn't the part's
+    expect(shipPartGroup(all, [{ type: 'ship', id: 99 }])).toBeNull();
   });
 
   it('pick a target, a destination and a drawer, each held to the answers left', () => {

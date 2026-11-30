@@ -5,7 +5,7 @@ import { Glyph } from '../../art/Glyph';
 import { constantLabel, skillCardLabel } from '../../labels/describe';
 import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillCard, SkillHand } from '../../wire/types';
 import { faceDown, useRevealHandlers, type RevealSection } from '../reveal';
-import { knowingPlayer, useTable, type SeatState } from '../tableContext';
+import { knowingPlayer, numberedCivilian, useTable, type SeatState } from '../tableContext';
 import { sortSkillCards } from '../skillCards';
 import { CargoIcons } from '../board/resources';
 import { signed, useChanges } from '../changes';
@@ -373,10 +373,11 @@ function Learned({ player }: { player: PlayerProjection }) {
     { title: 'Loyalty Cards looked at', cards: seen.map((look) => ({ art: cardArt('LoyaltyCard', look.card), label: `${table.playerName(look.ownerPlayerNumber)}: ${constantLabel('LoyaltyCard', look.card)}` })), hidden: true },
     {
       title: 'Civilian ships looked at',
-      // where the ship is tells which one, as the id means nothing on the table
+      // its number and area tell which one, as the id means nothing on the table
       cards: known.map((id) => {
         const cargo = table.ship(id)?.cargo;
-        return { art: null, label: [constantLabel('ShipType', 'CIVILIAN'), table.shipPlace(id)].filter((part) => part !== null).join(' · '), icon: cargo ? <CargoIcons cargo={cargo} /> : undefined };
+        const name = numberedCivilian(table, id) ?? [constantLabel('ShipType', 'CIVILIAN'), table.shipPlace(id)].filter((part) => part !== null).join(' · ');
+        return { art: null, label: name, icon: cargo ? <CargoIcons cargo={cargo} /> : undefined };
       }),
       hidden: true,
     },

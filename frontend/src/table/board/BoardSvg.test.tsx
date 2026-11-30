@@ -489,7 +489,8 @@ describe('the board', () => {
 
         fireEvent.mouseEnter(board.querySelector('[data-reveal="cargo-30"]')!);
         const lines = [...document.querySelectorAll('.reveal-pop ol.pile li')];
-        expect(lines.map((line) => line.textContent)).toEqual(['11Civilian ship', 'nothingCivilian ship']);
+        // each by its number in the pile, which the answers name it by
+        expect(lines.map((line) => line.textContent)).toEqual(['1.11Civilian ship', '2.nothingCivilian ship']);
         expect(lines[0].querySelector('.cargo')?.getAttribute('aria-label')).toBe('1 population, 1 fuel');
         expect([...lines[0].querySelectorAll('.cargo-amount')].map((amount) => amount.getAttribute('data-resource'))).toEqual(['population', 'fuel']);
         expect(document.querySelector('.reveal-pop .sandbox-only')).not.toBeNull();
@@ -507,14 +508,14 @@ describe('the board', () => {
 
     it('lays a halo under a pile of civilian ships that holds one the viewer looked at, and still shows its cost on hover', () => {
         const civilians = [
-            inSpace(30, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK', {cargo: {fuel: 1, morale: 0, population: 1}}),
-            inSpace(31, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK'),
+            inSpace(30, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK'),
+            inSpace(31, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK', {cargo: {fuel: 1, morale: 0, population: 1}}),
             inSpace(32, 'CIVILIAN', 'GALACTICA_SPACE_9_OCLOCK'),
         ];
         const looked = {
             ...game,
             viewer: {kind: 'PlayerViewer', playerNumber: 1},
-            players: [{number: 1, character: 'WILLIAM_ADAMA', knownCivilianShips: [30]}],
+            players: [{number: 1, character: 'WILLIAM_ADAMA', knownCivilianShips: [31]}],
             galactica: {...game.galactica!, ships: civilians},
         } as unknown as GameProjection;
         const board = renderBoard(undefined, looked);
@@ -523,7 +524,8 @@ describe('the board', () => {
         expect(halo('GALACTICA_SPACE_3_OCLOCK')).not.toBeNull();
         expect(halo('GALACTICA_SPACE_9_OCLOCK')).toBeNull();
         fireEvent.mouseEnter(board.querySelector('[data-reveal="cargo-30"]')!);
-        expect([...document.querySelectorAll('.reveal-pop ol.pile li')].map((line) => line.textContent)).toEqual(['11Civilian ship']);
+        // the second of its pile, whatever else the viewer knows of it
+        expect([...document.querySelectorAll('.reveal-pop ol.pile li')].map((line) => line.textContent)).toEqual(['2.11Civilian ship']);
 
         // an observer looked at none
         const observer = renderBoard(undefined, {...looked, viewer: {kind: 'Observer'}} as unknown as GameProjection);
@@ -726,7 +728,8 @@ describe('the board', () => {
         const offer: Offer = {
             targets: new Map([
                 ['location:ARMORY', [move]],
-                ['ship:3', [move, move]],
+                // two answers that read apart: one that reads as another would count once
+                ['ship:3', [move, {...move, event: {...move.event!, destination: 'COMMAND'}}]],
                 ['player:1', [move]],
             ]),
             acts: new Map([['RESEARCH_LAB', {kind: 'ResearchLabEvent', moves: [move]}]]),
@@ -758,6 +761,204 @@ describe('the board', () => {
 
         fireEvent.click(board.querySelector('[data-location="RESEARCH_LAB"] .act')!);
         expect(onTarget).toHaveBeenLastCalledWith({type: 'kind', kind: 'ResearchLabEvent'}, expect.anything());
+    });
+
+    it('rings a stack of civilian ships with a lit one whole, as one target: its one lit ship by its number, or the pick of one', () => {
+        const destroy = (option: number, shipId: number) => ({
+            option,
+            followup: null,
+            event: {kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false},
+            submits: false,
+            pick: null
+        }) as Move;
+        const offerOf = (ids: number[]): Offer => ({
+            targets: new Map(ids.map((id, option) => [`ship:${id}`, [destroy(option, id)]])),
+            acts: new Map(),
+            picked: new Set(),
+        });
+        const projection = {
+            ...game,
+            galactica: {...game.galactica!, ships: [32, 31, 30].map((id) => inSpace(id, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK'))},
+        } as unknown as GameProjection;
+        const onTarget = vi.fn();
+        const onStack = vi.fn();
+        const board = (offer: Offer) => (
+            <Table.Provider value={tableContext(projection, false, null)}>
+                <AnsweringContext.Provider value={{offer, onTarget, onStack}}>
+                    <BoardSvg/>
+                </AnsweringContext.Provider>
+            </Table.Provider>
+        );
+        const view = render(board(offerOf([30, 32])));
+        const stack = view.container.querySelector('[data-stack="30"]')!;
+
+        // one ring around the stack, none on its ships, which take no click of their own
+        expect(stack.classList).toContain('target');
+        expect(stack.querySelectorAll(':scope > .target-ring')).toHaveLength(1);
+        expect(stack.querySelectorAll('.ship .target-ring')).toHaveLength(0);
+        expect(stack.querySelector('[data-ship="30"]')?.getAttribute('role')).toBeNull();
+        expect(stack.querySelector(':scope > desc')?.textContent).toBe('Pick one of 2 ships');
+        // a click anywhere on it offers its lit ships
+        fireEvent.click(stack.querySelector('[data-ship="31"]')!);
+        expect(onStack).toHaveBeenCalledWith([30, 32], expect.anything());
+        expect(onTarget).not.toHaveBeenCalled();
+
+        // one lit ship: the click picks it, and the hint names it by its number in the stack
+        view.rerender(board(offerOf([32])));
+        expect(stack.querySelector(':scope > desc')?.textContent).toBe("3. Civilian ship · Space 3 o'clock is destroyed");
+        fireEvent.click(stack.querySelector('[data-ship="30"]')!);
+        expect(onTarget).toHaveBeenCalledWith({type: 'ship', id: 32}, expect.anything());
+
+        // nothing lit: no target
+        view.rerender(board(NO_OFFER));
+        expect(stack.classList).not.toContain('target');
+        expect(stack.querySelector('.target-ring')).toBeNull();
+    });
+
+    it("outlines a stack in a space area whole once a ship of it is picked, still lit inside its amber ring, a reserves' ship alone", () => {
+        const destroy = (shipId: number) => ({
+            option: 0,
+            followup: null,
+            event: {kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false},
+            submits: false,
+            pick: null
+        }) as Move;
+        const reserve = (id: number) => ({id, type: 'VIPER', location: null, pilot: null, damage: [], cargo: null});
+        const projection = {
+            ...game,
+            galactica: {...game.galactica!, ships: [32, 31, 30].map((id) => inSpace(id, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK')), reserves: [reserve(4), reserve(5)]},
+        } as unknown as GameProjection;
+        const board = renderBoard({targets: new Map([['ship:30', [destroy(30)]]]), acts: new Map(), picked: new Set(['ship:31', 'ship:5'])}, projection);
+        const xs = (element: Element) => element.getAttribute('points')!.split(' ').map((pair) => Number(pair.split(',')[0]));
+        const span = (element: Element) => Math.max(...xs(element)) - Math.min(...xs(element));
+
+        const stack = board.querySelector('[data-stack="30"]')!;
+        const rings = stack.querySelectorAll(':scope > .picked-ring');
+        expect(rings).toHaveLength(1);
+        expect(rings[0].getAttribute('data-picked')).toBe('31');
+        // around the whole stack, wider than a ship, over every ship of it
+        const shipWidth = Number(stack.querySelector('[data-ship] image')!.getAttribute('width'));
+        expect(span(rings[0])).toBeGreaterThan(shipWidth + 8);
+        expect([...stack.querySelectorAll('[data-ship]')].every((ship) => ship.compareDocumentPosition(rings[0]) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+        // still lit: the amber ring goes around the blue one
+        expect(span(stack.querySelector(':scope > .target-ring')!)).toBeGreaterThan(span(rings[0]));
+
+        // the reserves' pile outlines its picked ship alone
+        const reserves = board.querySelector('[data-stack="4"]')!;
+        expect(reserves.querySelector('.picked-ring')?.getAttribute('data-picked')).toBe('5');
+        expect(span(reserves.querySelector('.picked-ring')!)).toBeCloseTo(Number(reserves.querySelector('[data-ship] image')!.getAttribute('width')) + 8);
+    });
+
+    it("rings every stack in a space area whole, and picks the first of a stack of alike ships; the reserves' ships are a target each", () => {
+        const attack = (cylonShipId: number) => ({
+            option: null,
+            followup: null,
+            event: {kind: 'AttackCylonShipEvent', humanFighterId: null, cylonShipId},
+            submits: true,
+            pick: null
+        }) as Move;
+        const repair = (viperId: number) => ({
+            option: null,
+            followup: null,
+            event: {kind: 'RepairEvent', playerNumber: 1, card: null, viperIds: [viperId]},
+            submits: true,
+            pick: null
+        }) as Move;
+        const reserve = (id: number) => ({id, type: 'VIPER', location: null, pilot: null, damage: [], cargo: null});
+        const projection = {
+            ...game,
+            galactica: {
+                ...game.galactica!,
+                ships: [1016, 1017].map((id) => inSpace(id, 'RAIDER', 'GALACTICA_SPACE_9_OCLOCK')),
+                reserves: [reserve(4), reserve(5)],
+            },
+        } as unknown as GameProjection;
+        const onTarget = vi.fn();
+        const onStack = vi.fn();
+        const offer: Offer = {
+            targets: new Map([['ship:1016', [attack(1016)]], ['ship:1017', [attack(1017)]], ['ship:4', [repair(4)]], ['ship:5', [repair(5)]]]),
+            acts: new Map(),
+            picked: new Set(),
+        };
+        const board = render(
+            <Table.Provider value={tableContext(projection, false, null)}>
+                <AnsweringContext.Provider value={{offer, onTarget, onStack}}>
+                    <BoardSvg/>
+                </AnsweringContext.Provider>
+            </Table.Provider>,
+        ).container;
+
+        const raiders = board.querySelector('[data-stack="1016"]')!;
+        expect(raiders.classList).toContain('target');
+        expect(raiders.querySelectorAll('.ship .target-ring')).toHaveLength(0);
+        // raiders are alike: no list, the click is on the first, which the hint names
+        expect(raiders.querySelector(':scope > desc')?.textContent).toBe('Galactica attacks Raider');
+        fireEvent.click(raiders.querySelector('[data-ship="1017"]')!);
+        expect(onStack).not.toHaveBeenCalled();
+        expect(onTarget).toHaveBeenLastCalledWith({type: 'ship', id: 1016}, expect.anything());
+
+        // the reserves aren't space: a click on a viper there is on it
+        expect(board.querySelector('[data-stack="4"]')?.classList).not.toContain('target');
+        expect(board.querySelector('[data-ship="5"]')?.classList).toContain('target');
+        fireEvent.click(board.querySelector('[data-ship="5"]')!);
+        expect(onTarget).toHaveBeenCalledWith({type: 'ship', id: 5}, expect.anything());
+    });
+
+    it('takes a pick back on a click on the picked ship, or a stack lit by nothing but it; not what is only shown picked', () => {
+        const destroy = (shipId: number) => ({
+            option: 0,
+            followup: null,
+            event: {kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false},
+            submits: false,
+            pick: null
+        }) as Move;
+        const reserve = (id: number) => ({id, type: 'VIPER', location: null, pilot: null, damage: [], cargo: null});
+        const projection = {
+            ...game,
+            galactica: {
+                ...game.galactica!,
+                ships: [
+                    ...[20, 21].map((id) => inSpace(id, 'VIPER', 'GALACTICA_SPACE_9_OCLOCK')),
+                    ...[30, 31, 32].map((id) => inSpace(id, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK')),
+                ],
+                reserves: [reserve(4)],
+            },
+        } as unknown as GameProjection;
+        const onTarget = vi.fn();
+        const onStack = vi.fn();
+        const onUnpick = vi.fn();
+        const board = (offer: Offer) => (
+            <Table.Provider value={tableContext(projection, false, null)}>
+                <AnsweringContext.Provider value={{offer, onTarget, onStack, onUnpick}}>
+                    <BoardSvg/>
+                </AnsweringContext.Provider>
+            </Table.Provider>
+        );
+        const view = render(board({
+            targets: new Map([['ship:30', [destroy(30)]], ['ship:32', [destroy(32)]]]),
+            acts: new Map(),
+            picked: new Set(['ship:20', 'ship:31', 'ship:4']),
+            unpicks: new Set(['ship:20', 'ship:31', 'ship:4']),
+        }));
+        const at = (selector: string) => view.container.querySelector(selector)!;
+
+        // the vipers' stack is lit by nothing but its pick: a click takes it back
+        expect(at('[data-stack="20"]').classList).toContain('unpick');
+        expect(at('[data-stack="20"] > desc').textContent).toBe('Deselect');
+        fireEvent.click(at('[data-ship="21"]'));
+        expect(onUnpick).toHaveBeenLastCalledWith({type: 'ship', id: 20});
+        // a picked ship of the reserves takes its own click back
+        fireEvent.click(at('[data-ship="4"]'));
+        expect(onUnpick).toHaveBeenLastCalledWith({type: 'ship', id: 4});
+        // the civilian stack lists its lit ships with its picked one
+        fireEvent.click(at('[data-ship="30"]'));
+        expect(onStack).toHaveBeenCalledWith([30, 32, 31], expect.anything());
+
+        // what every answer names shows picked, but isn't a pick to take back
+        view.rerender(board({targets: new Map(), acts: new Map(), picked: new Set(['ship:4']), unpicks: new Set()}));
+        expect(at('[data-ship="4"]').getAttribute('role')).toBeNull();
+        fireEvent.click(at('[data-ship="4"]'));
+        expect(onUnpick).toHaveBeenCalledTimes(2);
     });
 
     it('says at once on hover what a click on a target does, over the preview of what is under the pointer', () => {

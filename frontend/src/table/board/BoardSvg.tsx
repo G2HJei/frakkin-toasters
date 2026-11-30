@@ -21,11 +21,12 @@ import { BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, LOSS_RE
 import { cardLabel, constantLabel, shortName } from '../../labels/describe';
 import type { CivilianShip, Character, DeckProjection, GameProjection, Location, ShipProjection } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
-import { anchorOf, hintOf, useAnswering } from '../../input/boardAnswers';
+import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
 import { useFlash } from '../flash';
 import type { Target } from '../../input/answers';
+import { shipsApart, shipsOf } from '../../input/shipsApart';
 import { useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
-import { knowingPlayer, shipMarks, useTable } from '../tableContext';
+import { knowingPlayer, shipMarks, useTable, type TableContext } from '../tableContext';
 import boardUrl from './board.jpg';
 import boardingPartyUrl from './boarding-party.png';
 import {
@@ -1072,7 +1073,7 @@ function Ships({ place, ships, toMiss, avoid }: { place: Place; ships: ShipProje
   return (
     <g className="ships">
       {toMiss > 0 && <Count x={place.x + place.width - 10} y={place.y} value={`${toMiss} will miss`} size={26} align="end" accent />}
-      <Piles placed={layOut(besideTube(place, avoid), groupShips(ships), { scale, centred: true })} />
+      <Piles placed={layOut(besideTube(place, avoid), groupShips(ships), { scale, centred: true })} stacks />
     </g>
   );
 }
@@ -1082,10 +1083,14 @@ function ShipPiles({ box, ships }: { box: Box; ships: ShipProjection[] }) {
 }
 
 // Each pile with its count on it. Hovering civilian ships shows what each costs when destroyed, to whoever knows it:
-// the players who looked at it, and a sandbox. A halo lies under a pile that holds a ship the viewer looked at (the
-// asked player in a sandbox).
-function Piles({ placed }: { placed: PlacedGroup[] }) {
+// the players who looked at it, and a sandbox, each by its number in the pile, which the answers name it by too. A halo
+// lies under a pile that holds a ship the viewer looked at (the asked player in a sandbox). In a space area (`stacks`),
+// a stack with a lit ship is one target, ringed whole, as its ships lie too close to click one (from the fifth on, they
+// hide under the fourth): a click picks its first lit ship, or lists a stack of civilian ships' lit ones to pick from. The
+// reserves' piles keep a target per ship.
+function Piles({ placed, stacks = false }: { placed: PlacedGroup[]; stacks?: boolean }) {
   const table = useTable();
+  const { offer, onTarget, onStack, onUnpick } = useAnswering();
   const looked = new Set(knowingPlayer(table)?.knownCivilianShips ?? []);
   return (
     <>
@@ -1094,18 +1099,70 @@ function Piles({ placed }: { placed: PlacedGroup[] }) {
         const right = x + width + (shown - 1) * step;
         const known = group.ships.filter((ship) => ship.cargo);
         const halo = group.ships.some((ship) => looked.has(ship.id));
+        const lit = group.ships.map((ship) => ship.id).filter((id) => offer.targets.has(`ship:${id}`));
+        // the ships of it picked, which a click takes back
+        const taken = group.ships.map((ship) => ship.id).filter((id) => offer.unpicks?.has(`ship:${id}`) ?? false);
+        const stacked = stacks && group.ships.length > 1 && lit.length > 0;
+        // a stack with a ship picked, or about which every answer is, shows picked whole: its ships lie too close to
+        // outline one; still lit, its amber ring goes around the blue one
+        const shownPicked = group.ships.filter((ship) => offer.picked.has(`ship:${ship.id}`)).map((ship) => ship.id);
+        const stackPicked = stacks && group.ships.length > 1 && shownPicked.length > 0;
+        // a stack lit by nothing but a pick: its click takes the pick back
+        const unpicks = stacks && group.ships.length > 1 && lit.length === 0 && taken.length > 0 && !!onUnpick;
+        // only civilian ships differ, by what they hold: any other stack is alike (one type, no pilot, no damage), so its
+        // first lit ship is as good as any; a civilian stack lists its lit ships, and its picked ones to take back
+        const lists = group.type === 'CIVILIAN' && lit.length > 0 && lit.length + taken.length > 1;
         const cargo: RevealSection[] =
           known.length === 0
             ? []
-            : [{ title: 'Lost if destroyed', cards: known.map((ship) => ({ art: null, label: constantLabel('ShipType', 'CIVILIAN'), icon: <CargoIcons cargo={ship.cargo!} /> })), hidden: table.sandbox }];
+            : [
+                {
+                  title: 'Lost if destroyed',
+                  cards: known.map((ship) => ({ art: null, label: constantLabel('ShipType', 'CIVILIAN'), icon: <CargoIcons cargo={ship.cargo!} />, number: table.civilianNumber(ship.id) ?? undefined })),
+                  hidden: table.sandbox,
+                },
+              ];
+        const pick = (event: React.MouseEvent) => {
+          event.stopPropagation();
+          if (lists && onStack) {
+            onStack([...lit, ...taken], anchorOf(event));
+          } else {
+            onTarget({ type: 'ship', id: lit[0] }, anchorOf(event));
+          }
+        };
+        const unpick = (event: React.MouseEvent) => {
+          event.stopPropagation();
+          taken.forEach((id) => onUnpick?.({ type: 'ship', id }));
+        };
+        const around = (gap: number) => cutBox(x - gap, y - gap, right - x + 2 * gap, height + (shown - 1) * 6 + 2 * gap, RING_CUT);
         return (
           <RevealGroup key={group.ships[0].id} id={`cargo-${group.ships[0].id}`} title={group.ships.length > 1 ? 'Civilian ships' : 'Civilian ship'} sections={cargo}>
-            <g className={`ship-group ship-${group.type.toLowerCase()}`}>
-              {halo && <polygon className="known-halo" points={cutBox(x - HALO_GAP, y - HALO_GAP, right - x + 2 * HALO_GAP, height + (shown - 1) * 6 + 2 * HALO_GAP, RING_CUT)} />}
-              {group.ships.map((ship, index) => {
-                const at = Math.min(index, PILE_MAX - 1);
-                return <Ship key={ship.id} ship={ship} x={x + at * step} y={y + (shown - 1 - at) * 6} width={width} height={height} preview={cargo.length === 0} />;
-              })}
+            <g
+              className={`ship-group ship-${group.type.toLowerCase()}${stacked ? ' ship-stack target' : unpicks ? ' ship-stack unpick' : ''}`}
+              data-stack={group.ships.length > 1 ? group.ships[0].id : undefined}
+              {...(stacked ? { role: 'button', onClick: pick } : unpicks ? { role: 'button', onClick: unpick } : {})}
+            >
+              {stacked && <TargetHint text={stackHint(lit, lists, offer, table)} />}
+              {unpicks && <TargetHint text={UNPICK_HINT} />}
+              {halo && <polygon className="known-halo" points={around(HALO_GAP)} />}
+              {stacked && <polygon className="target-ring" points={around(stackPicked ? PICKED_STACK_GAP : 4)} />}
+              <InTarget value={stacked || unpicks}>
+                {group.ships.map((ship, index) => {
+                  const at = Math.min(index, PILE_MAX - 1);
+                  return <Ship key={ship.id} ship={ship} x={x + at * step} y={y + (shown - 1 - at) * 6} width={width} height={height} preview={cargo.length === 0} inStack={stacked || unpicks} />;
+                })}
+              </InTarget>
+              {/* a ship picked here or in the panel, outlined over the ships that lie on it; in a stack, the stack */}
+              {stackPicked ? (
+                <polygon className="picked-ring" data-picked={shownPicked.join(' ')} points={around(4)} />
+              ) : (
+                group.ships.map((ship, index) => {
+                  const at = Math.min(index, PILE_MAX - 1);
+                  return offer.picked.has(`ship:${ship.id}`) ? (
+                    <polygon key={`picked-${ship.id}`} className="picked-ring" data-picked={ship.id} points={cutBox(x + at * step - 4, y + (shown - 1 - at) * 6 - 4, width + 8, height + 8, RING_CUT)} />
+                  ) : null;
+                })
+              )}
               {group.ships.length > 1 && <Count x={right + 8} y={y - 18} value={group.ships.length} size={24} align="end" />}
             </g>
           </RevealGroup>
@@ -1115,21 +1172,46 @@ function Piles({ placed }: { placed: PlacedGroup[] }) {
   );
 }
 
-function Ship({ ship, x, y, width, height, preview = true }: { ship: ShipProjection; x: number; y: number; width: number; height: number; preview?: boolean }) {
+// what a click on a picked ship, or a stack lit by nothing but one, does
+const UNPICK_HINT = 'Deselect';
+// how far a picked stack's amber ring, while still lit, lies outside its blue one
+const PICKED_STACK_GAP = 10;
+
+// What a click on a lit stack does: the move of the ship it picks, named as the answers name it, or the pick of one.
+function stackHint(lit: number[], lists: boolean, offer: Offer, table: TableContext): string {
+  if (lists) {
+    return `Pick one of ${lit.length} ships`;
+  }
+  const moves = offer.targets.get(`ship:${lit[0]}`) ?? [];
+  return hintOf(moves, shipsApart(table, shipsOf(moves)));
+}
+
+// A ship of a lit stack isn't a target of its own: the stack is (Piles). A picked one takes its click back.
+function Ship({ ship, x, y, width, height, preview = true, inStack = false }: { ship: ShipProjection; x: number; y: number; width: number; height: number; preview?: boolean; inStack?: boolean }) {
   const table = useTable();
-  const { offer, onTarget } = useAnswering();
+  const { offer, onTarget, onUnpick } = useAnswering();
   const art = shipArt(ship.type);
   const label = boardShipLabel(ship);
   const pilot = ship.pilot ? pilotArt(ship.pilot) : null;
   const flashed = useFlash((state) => state.keys);
   const inTarget = useContext(InTarget);
   const key = `ship:${ship.id}`;
-  const lit = offer.targets.get(key);
-  const classes = ['ship', `ship-${(ship.type ?? '').toLowerCase()}`, lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '', flashed.has(key) ? 'flash' : ''].join(' ').trim();
+  const lit = inStack ? undefined : offer.targets.get(key);
+  const taken = !lit && !inStack && (offer.unpicks?.has(key) ?? false) && !!onUnpick;
+  const classes = ['ship', `ship-${(ship.type ?? '').toLowerCase()}`, lit ? 'target' : '', taken ? 'unpick' : '', offer.picked.has(key) ? 'picked' : '', flashed.has(key) ? 'flash' : ''].join(' ').trim();
+  const unpick = {
+    role: 'button',
+    onClick: (event: React.MouseEvent) => {
+      event.stopPropagation();
+      onUnpick?.({ type: 'ship', id: ship.id });
+    },
+  };
   return (
-    <g className={classes} data-ship={ship.id} aria-label={label} {...(lit ? targetHandlers({ type: 'ship', id: ship.id }, onTarget) : {})}>
-      {lit && <TargetHint text={hintOf(lit, table)} />}
-      <InTarget value={inTarget || lit !== undefined}>
+    <g className={classes} data-ship={ship.id} aria-label={label} {...(lit ? targetHandlers({ type: 'ship', id: ship.id }, onTarget) : taken ? unpick : {})}>
+      {/* named as the answers name it: a civilian ship by its number, which tells which of a pile a click picks */}
+      {lit && <TargetHint text={hintOf(lit, shipsApart(table, shipsOf(lit)))} />}
+      {taken && <TargetHint text={UNPICK_HINT} />}
+      <InTarget value={inTarget || lit !== undefined || taken}>
         {(lit || flashed.has(key)) && <polygon className="target-ring" points={cutBox(x - 4, y - 4, width + 8, height + 8, RING_CUT)} />}
         {art ? (
           <SvgArt art={art} x={x} y={y} width={width} height={height} title={label} className="piece" preview={preview} />

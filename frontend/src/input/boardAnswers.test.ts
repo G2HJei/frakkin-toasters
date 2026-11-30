@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterPick, offerOf } from './boardAnswers';
+import { afterPick, goesOnOnBoard, offerOf } from './boardAnswers';
 import { moves } from './answers';
 import { LAYOUT } from '../table/board/layout';
 import { schema } from '../wire/schema';
@@ -115,5 +115,33 @@ describe('the board', () => {
     const offer = offerOf(moves({ kind: 'WaitingFor', player: 2 } as InputProjection), []);
 
     expect(offer.targets.size + offer.acts.size).toBe(0);
+  });
+
+  it("opens no popover beside an Act chip whose action goes on on the board, and keeps it for one that doesn't", () => {
+    const comms = (a: number, b: number) => ({ kind: 'CommunicationsEvent', playerNumber: 1, civilianShipId1: a, civilianShipId2: b, anywhere: false });
+    const lab = (skillCardColor: string) => ({ kind: 'ResearchLabEvent', playerNumber: 1, skillCardColor });
+    const all = moves(choice([decision('ActionEvent'), noOp], [{ option: 0, answers: { events: [comms(41, 47), comms(41, 52), comms(47, 52), lab('ENGINEERING'), lab('TACTICS')], shapes: [] } }]));
+
+    // Communications lights the civilian ships; the Research Lab's draw lights nothing
+    expect(goesOnOnBoard(all, [], { type: 'kind', kind: 'CommunicationsEvent' })).toBe(true);
+    expect(goesOnOnBoard(all, [], { type: 'kind', kind: 'ResearchLabEvent' })).toBe(false);
+    // only the chip: a ship's click keeps its popover
+    expect(goesOnOnBoard(all, [], { type: 'ship', id: 41 })).toBe(false);
+  });
+
+  it('shows as picked what every lit move names while each names something else there: the ship whose areas light', () => {
+    const move = (civilianShipId: number, location: string) => ({ kind: 'Single', event: { kind: 'MoveCivilianShipEvent', civilianShipId, location } });
+    const destroy = (shipId: number) => ({ kind: 'Single', event: { kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false } });
+    const lit = (options: unknown[]) => [...offerOf(moves(choice(options, [])), []).targets.keys()].sort();
+    const picked = (options: unknown[]) => [...offerOf(moves(choice(options, [])), []).picked].sort();
+
+    // Communications moves ship 41: its two areas light, it shows as picked, the pass is in the panel
+    expect(lit([noOp, move(41, 'GALACTICA_SPACE_7_OCLOCK'), move(41, 'GALACTICA_SPACE_11_OCLOCK')])).toEqual(['location:GALACTICA_SPACE_11_OCLOCK', 'location:GALACTICA_SPACE_7_OCLOCK']);
+    expect(picked([noOp, move(41, 'GALACTICA_SPACE_7_OCLOCK'), move(41, 'GALACTICA_SPACE_11_OCLOCK')])).toEqual(['ship:41']);
+    // each ship its own answer
+    expect(lit([destroy(41), destroy(47)])).toEqual(['ship:41', 'ship:47']);
+    expect(picked([destroy(41), destroy(47)])).toEqual([]);
+    // a lone move keeps all it names: either click sends it
+    expect(lit([noOp, move(41, 'GALACTICA_SPACE_7_OCLOCK')])).toEqual(['location:GALACTICA_SPACE_7_OCLOCK', 'ship:41']);
   });
 });

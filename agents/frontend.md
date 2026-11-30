@@ -139,7 +139,10 @@ option of a choice, and an option that asks a decision first into one per answer
   values, e.g. the "Engine Room"'s two cards, "Make a Deal"'s target, destination and drawer, every pair of damage
   tokens) is picked part by part (`PartsWidget`): a row of values per part (a list's elements, or numbered siblings such
   as `discardCard1`/`discardCard2` as one pool in any order), each open while an answer still fits, and the answer they
-  name in full is sent as the engine listed it; a pair in either order is one answer.
+  name in full is sent as the engine listed it; a pair in either order is one answer. A part of several ships is picked
+  so even when there are no more ways than ships (`picksByPart`: the 2 civilian ships "Communications" looks at out of
+  3), as the board picks them one at a time; in the input's panel its picks are the board's ship picks (`BoardPicks`),
+  pressed there and outlined on the board, and a chip picks or lets go of its ship on the board too.
 - The asked viewer's board gets a red edge. The board and the mats answer too
   ([Board answers](frontend-table.md#board-answers)).
 - Auto-pass (`input/autoPass.ts`, `AutoPassButton`), which the server never hears of: the "Auto-pass" button at the
