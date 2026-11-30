@@ -37,11 +37,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   inside its body past that (under its heading and pause line, down to 12rem); the log takes the rest and scrolls inside
   its body. The left column never scrolls as a whole, and the board's "your move" glow is clipped so the page never
   does. No panel has a title.
-- Right column: the sandbox's tools in a sandbox, or the seats of a standard game (`table/session/SessionPanel`, open
-  while a seat is vacant or a vote is open: each seat's character and user, "Take this seat" for whoever holds none,
-  votes to hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which
-  pass at once, "Leave my seat", "Leave the table"), above the players' mats (`PlayersPanel`, in one column, under the
-  board as many as fit; the viewer's own first, then the others in turn order from his): title badges with the
+- Right column: the sandbox's tools in a sandbox, then the players' mats (`PlayersPanel`, in one column, under the
+  board as many as fit; the viewer's own first, then the others in turn order from his), and last the seats of a
+  standard game (`table/session/SessionPanel`, open while a seat is vacant or a vote is open: each seat's character and
+  user, "Take this seat" for whoever holds none, votes to hand a seat over or to abandon with their tally, the host's
+  "Hand over", "Ban" and "Abandon the game", which pass at once, "Leave my seat", "Leave the table"). The mats have: title badges with the
   insignia cut out of the card (`table/players/icons/`, the card as their preview), the nukes beside the Admiral, and
   right of the portrait a strip with a cell per card of the sheet's skill set in its colors (split along the diagonal for
   "either"), for everyone but a revealed Cylon, who draws 2 of any colors. Another player's hand is one Skill Card back

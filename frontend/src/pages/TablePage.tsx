@@ -272,8 +272,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
                     onInject={(event: EventValue) => send(injectMessage(token, event))}
                   />
                 )}
-                {room && room.mode === 'STANDARD' && room.status !== 'LOBBY' && <SessionPanel room={room} myId={myId} />}
                 <PlayersPanel />
+                {room && room.mode === 'STANDARD' && room.status !== 'LOBBY' && <SessionPanel room={room} myId={myId} />}
               </div>
             </div>
           )}
