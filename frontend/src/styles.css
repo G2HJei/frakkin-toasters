@@ -2951,13 +2951,14 @@ details[open] > summary::before {
 
 .parts-widget .part-name {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: 1rem;
     color: var(--steel-300, var(--muted));
 }
 
 .parts-widget .part-name .detail {
     display: inline;
     margin-left: 6px;
+    font-size: 0.85em;
 }
 
 .parts-widget .card-pick .art {
