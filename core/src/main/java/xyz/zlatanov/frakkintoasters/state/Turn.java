@@ -45,7 +45,7 @@ public class Turn implements TurnView {
     @Getter(NONE)
     private final List<UsedRollAbility>     windowAbilities        = new ArrayList<>();
     @Getter(NONE)
-    private final List<SkillCardType>       resolvedInterruptCards = new ArrayList<>();
+    private final List<PlayedInterruptCard> resolvedInterruptCards = new ArrayList<>();
     @Getter(NONE)
     private final Map<Location, Integer>    raidersToMiss          = new EnumMap<>(Location.class);
     @Getter(NONE)
@@ -288,7 +288,7 @@ public class Turn implements TurnView {
     }
 
     @Override
-    public List<SkillCardType> resolvedInterruptCards() {
+    public List<PlayedInterruptCard> resolvedInterruptCards() {
         return List.copyOf(resolvedInterruptCards);
     }
 
@@ -318,7 +318,7 @@ public class Turn implements TurnView {
     @Mutates
     public void resolveInterruptCard(PlayedInterruptCard card) {
         removeWindowCard(card);
-        resolvedInterruptCards.add(card.card().type());
+        resolvedInterruptCards.add(card);
     }
 
     @Mutates

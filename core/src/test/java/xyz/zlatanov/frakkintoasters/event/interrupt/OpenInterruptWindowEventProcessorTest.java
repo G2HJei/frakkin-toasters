@@ -148,7 +148,7 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
         execute(new OpenInterruptWindowEvent(new AfterBasestarOrCenturionDestroyed()));
 
         assertEquals(Optional.empty(), game.turn().interruptWindow());
-        assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCards());
+        assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCardTypes());
     }
 
     @Test

@@ -60,7 +60,7 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
                     .isPresent();
             // "after you destroy": the player who destroyed it is the one acting. "Limit of 1 a turn."
             case MAJOR_VICTORY -> player.number() == game.turn().actingPlayerNumber()
-                    && !game.turn().resolvedInterruptCards().contains(MAJOR_VICTORY);
+                    && !game.turn().resolvedInterruptCardTypes().contains(MAJOR_VICTORY);
             default -> true;
         };
     }

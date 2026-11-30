@@ -59,9 +59,16 @@ public interface TurnView {
     List<UsedRollAbility> windowAbilities();
 
     /**
-     * The interrupt cards that took effect this turn, for "Major Victory", which is limited to 1 a turn.
+     * The interrupt cards that took effect this turn, with who played them.
      */
-    List<SkillCardType> resolvedInterruptCards();
+    List<PlayedInterruptCard> resolvedInterruptCards();
+
+    /**
+     * For "Major Victory", which is limited to 1 a turn.
+     */
+    default List<SkillCardType> resolvedInterruptCardTypes() {
+        return resolvedInterruptCards().stream().map(card -> card.card().type()).toList();
+    }
 
     /**
      * "Run Interference": how many of the raiders activating in a space area still miss, during a raider activation.

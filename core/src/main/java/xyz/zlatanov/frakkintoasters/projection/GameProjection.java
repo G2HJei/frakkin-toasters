@@ -94,7 +94,7 @@ public record GameProjection(
                                  InterruptWindow interruptWindow,
                                  List<PlayedInterruptCard> windowCards,
                                  List<UsedRollAbility> windowAbilities,
-                                 List<SkillCardType> resolvedInterruptCards,
+                                 List<PlayedInterruptCard> resolvedInterruptCards,
                                  Map<Location, Integer> raidersToMiss,
                                  Map<Resource, Integer> lossReductions) {
     }

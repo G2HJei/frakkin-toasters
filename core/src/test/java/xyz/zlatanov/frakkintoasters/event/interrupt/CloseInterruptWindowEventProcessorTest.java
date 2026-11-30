@@ -57,7 +57,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         assertEquals(List.of(STRATEGIC_PLANNING), game.turn().dieRoll().cards());
         assertEquals(2, game.turn().dieRoll().modifier());
         assertEquals(List.of(card.card()), tacticsDeck.discardedCards());
-        assertEquals(List.of(STRATEGIC_PLANNING), game.turn().resolvedInterruptCards());
+        assertEquals(List.of(STRATEGIC_PLANNING), game.turn().resolvedInterruptCardTypes());
         assertEquals(Optional.empty(), game.turn().interruptWindow());
     }
 
@@ -178,7 +178,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         execute(new CloseInterruptWindowEvent());
 
         assertFollowup(rollDie(new MajorVictoryResultEvent()));
-        assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCards());
+        assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCardTypes());
     }
 
     @Test

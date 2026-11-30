@@ -11,7 +11,11 @@ const players = [
   { number: 2, character: 'LAURA_ROSLIN' },
 ];
 
-function renderPanel(turn: { step: string; currentPlayer: number; actingPlayer: number; crisisCards?: string[] }, more: object = {}, sandbox = false) {
+function renderPanel(
+  turn: { step: string; currentPlayer: number; actingPlayer: number; crisisCards?: string[]; [field: string]: unknown },
+  more: object = {},
+  sandbox = false,
+) {
   const game = { objective: 'KOBOL', distanceTraveled: 0, nukes: 1, players, turn: { number: 4, ...turn }, ...more } as unknown as GameProjection;
   return render(
     <Table.Provider value={tableContext(game, sandbox, null)}>
@@ -141,7 +145,7 @@ describe('the turn', () => {
 
     // the whole scan, uncropped
     expect([...cards.querySelectorAll('.card-tile')].map((tile) => tile.className)).toEqual(['tile card-tile size-full']);
-    expect(cards.nextElementSibling?.contains(check)).toBe(true);
+    expect(cards.parentElement?.nextElementSibling?.contains(check)).toBe(true);
     expect(track(check)).toEqual({ tone: 'unknown', marks: ['pass 10'], figure: '?', status: undefined });
     expect(check.querySelector('.card-tile')).toBeNull();
     expect(frames(check)).toEqual(['Played before', 'Face down']);
@@ -252,6 +256,35 @@ describe('the turn', () => {
   function turnCards(panel: HTMLElement) {
     return [...panel.querySelectorAll('section.turn [aria-label="cards of the turn"] .card-tile.size-full img')].map((image) => image.getAttribute('alt'));
   }
+
+  function stack(panel: HTMLElement) {
+    return [...panel.querySelectorAll('section.turn [aria-label="cards of the turn"] > .stack-card')].map((card) => ({
+      card: card.querySelector('img')?.getAttribute('alt'),
+      active: card.classList.contains('active'),
+      z: (card as HTMLElement).style.getPropertyValue('--z'),
+    }));
+  }
+
+  it("stacks the turn's cards left to right, the one just drawn whole on top", () => {
+    const panel = renderPanel({ step: 'CRISIS', currentPlayer: 1, actingPlayer: 1, crisisCards: ['FULFILLER_OF_PROPHECY', 'CRIPPLED_RAIDER', 'HANGAR_ACCIDENT'] });
+
+    expect(stack(panel)).toEqual([
+      { card: 'Fulfiller of Prophecy', active: false, z: '1' },
+      { card: 'Crippled Raider', active: false, z: '2' },
+      { card: 'Hangar Accident', active: true, z: '3' },
+    ]);
+  });
+
+  it("puts the card of the skill check on top, the cards after it lower the further they are", () => {
+    const skillCheck = { type: 'CRIPPLED_RAIDER', targetPlayer: null, difficulty: 10, cards: { count: 0, cards: null }, strength: null, totalStrength: null };
+    const panel = renderPanel({ step: 'CRISIS', currentPlayer: 1, actingPlayer: 1, crisisCards: ['FULFILLER_OF_PROPHECY', 'CRIPPLED_RAIDER', 'HANGAR_ACCIDENT'] }, { skillCheck });
+
+    expect(stack(panel)).toEqual([
+      { card: 'Fulfiller of Prophecy', active: false, z: '2' },
+      { card: 'Crippled Raider', active: true, z: '3' },
+      { card: 'Hangar Accident', active: false, z: '2' },
+    ]);
+  });
 
   it("shows a location's skill check beside its location at full size, without its name", () => {
     const skillCheck = { type: 'ADMIRALS_QUARTERS', targetPlayer: 2, difficulty: 7, cards: { count: 0, cards: null }, strength: 8, totalStrength: 8, result: 'PASS' };
@@ -469,6 +502,7 @@ describe('the turn', () => {
     const panel = renderPanel({ step: 'ACTIVATE_CYLON_SHIPS', currentPlayer: 1, actingPlayer: 1, crisisCards: ['CRIPPLED_RAIDER'] }, { skillCheck });
 
     expect(turnCards(panel)).toEqual(['Crippled Raider', 'Brig']);
+    expect(stack(panel).map((card) => card.active)).toEqual([false, true]);
   });
 
   it('says when the Politics Cards count positive', () => {
@@ -477,6 +511,111 @@ describe('the turn', () => {
     const check = panel.querySelector('section.turn [aria-label="skill check"]')!;
 
     expect(chips(check)).toContain('Politics counts positive');
+  });
+
+  it('names the skill check at the top of its column, its target with his portrait', () => {
+    const skillCheck = { type: 'ADMIRALS_QUARTERS', targetPlayer: 2, difficulty: 7, cards: { count: 0, cards: null }, strength: null, totalStrength: null };
+    const panel = renderPanel({ step: 'ACTION', currentPlayer: 1, actingPlayer: 1 }, { skillCheck });
+    const check = panel.querySelector('section.turn .turn-details > [aria-label="skill check"]')!;
+
+    expect(check.firstElementChild?.tagName).toBe('H3');
+    expect(check.firstElementChild?.textContent).toBe('Skill check');
+    expect(panel.querySelector('section.turn > h3')).toBeNull();
+    const target = check.querySelector('.check-target')!;
+    expect(target.querySelector('.pile-player img')).toHaveAttribute('alt', 'Laura Roslin');
+    expect(target.textContent).toBe('Targets Laura Roslin');
+  });
+
+  it('has no skill check title without a skill check', () => {
+    const panel = renderPanel({ step: 'CRISIS', currentPlayer: 1, actingPlayer: 1, crisisCards: ['CRIPPLED_RAIDER'] });
+
+    expect(panel.querySelector('.check-title')).toBeNull();
+    expect(panel.querySelector('.turn-details')).toBeNull();
+  });
+
+  function sideFrames(panel: HTMLElement) {
+    return [...panel.querySelectorAll('section.turn .turn-side > fieldset.check-pile')].map((frame) => ({
+      legend: frame.querySelector('legend')?.textContent,
+      cards: [...frame.querySelectorAll('.card-tile img')].map((image) => image.getAttribute('alt')),
+    }));
+  }
+
+  it("puts the Crisis Cards in play, the die roll with its window's cards and the interrupt cards played this turn under the turn's cards, each in a frame", () => {
+    const panel = renderPanel(
+      {
+        step: 'CRISIS',
+        currentPlayer: 1,
+        actingPlayer: 1,
+        crisisCards: ['CRIPPLED_RAIDER'],
+        dieRoll: { value: 6, cards: ['STRATEGIC_PLANNING'], modifier: 2, result: 8, abilities: null, fixed: false },
+        interruptWindow: { kind: 'AfterDieRoll' },
+        windowCards: [{ playerNumber: 2, card: { value: 3, type: 'CALCULATIONS' }, calculationsModifier: null }],
+        resolvedInterruptCards: [{ playerNumber: 1, card: { value: 1, type: 'EVASIVE_MANOEUVRES' }, calculationsModifier: null }],
+      },
+      { crisisCardsInPlay: ['DETECTOR_SABOTAGE'] },
+    );
+    const side = panel.querySelector('section.turn .turn-body > .turn-side')!;
+
+    expect(side.firstElementChild).toHaveAttribute('aria-label', 'cards of the turn');
+    expect(sideFrames(panel)).toEqual([
+      { legend: 'Crisis Cards in play', cards: ['Detector Sabotage'] },
+      { legend: 'Die roll', cards: ['Strategic Planning', 'Calculations 3'] },
+      { legend: 'Interrupt cards played this turn', cards: ['Evasive Manoeuvres 1'] },
+    ]);
+    // the roll in its first row, the window's cards in the second, named over them
+    const rows = [...side.querySelectorAll('fieldset.check-pile.rows > .pile-row')];
+    expect(rows.map((row) => row.className)).toEqual(['pile-row die-roll', 'pile-row window-row']);
+    expect(rows[0].querySelector('.die.result')?.textContent).toBe('8');
+    expect(rows[1].querySelector('small')?.textContent).toBe('Interrupt cards after the die roll');
+  });
+
+  function byPlayer(frame: Element) {
+    return [...frame.querySelectorAll('.by-player > .player-cards')].map((group) => ({
+      portrait: group.querySelector('.pile-player img')?.getAttribute('alt'),
+      title: group.getAttribute('title'),
+      cards: [...group.querySelectorAll('.card-tile img')].map((image) => image.getAttribute('alt')),
+    }));
+  }
+
+  it('shows who played the interrupt cards by his portrait before his cards, all players in one line', () => {
+    const played = (playerNumber: number, value: number, type: string) => ({ playerNumber, card: { value, type }, calculationsModifier: null });
+    const panel = renderPanel({
+      step: 'CRISIS',
+      currentPlayer: 1,
+      actingPlayer: 1,
+      dieRoll: { value: 6, cards: null, modifier: 0, result: 6, abilities: null, fixed: false },
+      interruptWindow: { kind: 'AfterDieRoll' },
+      windowCards: [played(2, 3, 'CALCULATIONS'), played(1, 4, 'CALCULATIONS'), played(2, 5, 'CALCULATIONS')],
+      resolvedInterruptCards: [played(1, 1, 'EVASIVE_MANOEUVRES'), played(2, 3, 'STRATEGIC_PLANNING')],
+    });
+    const [roll, resolved] = [...panel.querySelectorAll('.turn-side > fieldset.check-pile')];
+
+    // a group per player, in the order they came, without a row of his own or his name under the cards
+    expect(byPlayer(roll.querySelector('.window-row')!)).toEqual([
+      { portrait: 'Laura Roslin', title: 'Played by Laura Roslin', cards: ['Calculations 3', 'Calculations 5'] },
+      { portrait: 'William Adama', title: 'Played by William Adama', cards: ['Calculations 4'] },
+    ]);
+    expect(roll.querySelectorAll('.window-row .by-player').length).toBe(1);
+    expect(roll.querySelector('.window-row')?.textContent).toBe('Interrupt cards after the die roll');
+    expect(byPlayer(resolved)).toEqual([
+      { portrait: 'William Adama', title: 'Played by William Adama', cards: ['Evasive Manoeuvres 1'] },
+      { portrait: 'Laura Roslin', title: 'Played by Laura Roslin', cards: ['Strategic Planning 3'] },
+    ]);
+  });
+
+  it("gives an interrupt window about no roll a frame of its own, beside the turn's last roll", () => {
+    const panel = renderPanel({
+      step: 'ACTIVATE_CYLON_SHIPS',
+      currentPlayer: 1,
+      actingPlayer: 1,
+      dieRoll: { value: 3, cards: null, modifier: 0, result: 3, abilities: null, fixed: false },
+      interruptWindow: { kind: 'BeforeRaidersActivate' },
+      windowCards: [],
+    });
+
+    expect(sideFrames(panel).map((frame) => frame.legend)).toEqual(['Die roll', 'Interrupt cards before the raiders activate']);
+    expect(panel.querySelector('.window-row')).toBeNull();
+    expect(panel.querySelectorAll('.turn-side > fieldset.check-pile')[1].querySelector('.muted')?.textContent).toBe('no cards yet');
   });
 
   it('leaves the objective to the board', () => {

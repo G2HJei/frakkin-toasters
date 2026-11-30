@@ -517,7 +517,7 @@ class FactApplierTest {
         apply(new InterruptCardReturned(returned));
         apply(new InterruptCardResolved(resolved));
         assertEquals(List.of(), game.turn().windowCards());
-        assertEquals(List.of(STRATEGIC_PLANNING), game.turn().resolvedInterruptCards());
+        assertEquals(List.of(STRATEGIC_PLANNING), game.turn().resolvedInterruptCardTypes());
         assertEquals(0, game.player(1).skillCards().size()); // the hand and the discard pile are separate facts
 
         apply(new InterruptWindowClosed());

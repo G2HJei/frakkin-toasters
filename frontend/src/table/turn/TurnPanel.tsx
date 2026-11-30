@@ -24,13 +24,24 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
   const turn = game.turn;
   const otherActs = !!turn && turn.actingPlayer !== turn.currentPlayer;
   const turnName = (playerNumber: number) => table.playerName(playerNumber);
-  const die = dieArt(turn?.dieRoll?.value);
   const crisisCards = turn?.crisisCards ?? [];
   // a skill check about none of the turn's Crisis Cards lies beside them with its own card: its location, a Super Crisis Card
   const check = game.skillCheck;
   const checkCard =
     check && !crisisCards.some((card) => card === check.type) ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) } : null;
-  const { changes, version } = useChanges();
+  const turnCards = [
+    ...crisisCards.map((card) => ({ art: cardArt('CrisisCard', card), label: constantLabel('CrisisCard', card), checked: card === check?.type })),
+    ...(checkCard ? [{ ...checkCard, checked: true }] : []),
+  ];
+  // the card being resolved: the skill check's, otherwise the turn's last, the one just drawn
+  const checked = turnCards.findIndex((card) => card.checked);
+  const active = checked >= 0 ? checked : turnCards.length - 1;
+  const inPlay = game.crisisCardsInPlay ?? [];
+  const resolvedInterrupts = turn?.resolvedInterruptCards ?? [];
+  const interruptWindow = turn?.interruptWindow ?? null;
+  // the turn's last roll stays shown, so a window about no roll gets a frame of its own
+  const rollWindow = !!interruptWindow && !!turn?.dieRoll && ROLL_WINDOWS.includes(interruptWindow.kind);
+  const side = turnCards.length > 0 || inPlay.length > 0 || !!turn?.dieRoll || !!interruptWindow || resolvedInterrupts.length > 0;
   return (
     <section className="panel cf turn" aria-label="turn">
       <div className="tab">
@@ -76,69 +87,102 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
           {turn.returnsToCrisisStep ? 'The turn returns to the Crisis step.' : ''}
         </p>
       )}
-      {/* the cards at full size, side by side, each card naming itself; the rest beside them */}
+      {/* the cards at full size, stacked left to right with the active one whole on top, each card naming itself, and
+          under them the turn's other cards, each group in a frame named on its edge; the skill check beside them */}
       <div className="turn-body">
-        {(crisisCards.length > 0 || checkCard) && (
-          <div className="turn-cards" role="group" aria-label="cards of the turn">
-            {crisisCards.map((card, index) => (
-              <CardTile key={index} art={cardArt('CrisisCard', card)} label={constantLabel('CrisisCard', card)} size="full" />
-            ))}
-            {checkCard && <CardTile art={checkCard.art} label={checkCard.label} size="full" />}
-          </div>
-        )}
-        <div className="turn-details">
-          <SkillCheck />
-          {(game.crisisCardsInPlay ?? []).length > 0 && (
-            <Block label="Crisis Cards in play">
-              <span className="cards">
-                {(game.crisisCardsInPlay ?? []).map((type, index) => (
+        {side && (
+          <div className="turn-side">
+            {turnCards.length > 0 && (
+              <div className="turn-cards" role="group" aria-label="cards of the turn" style={{ '--cards': turnCards.length } as CSSProperties}>
+                {turnCards.map((card, index) => (
+                  <div
+                    key={index}
+                    className={`stack-card ${index === active ? 'active' : ''}`.trim()}
+                    // the further from the active card, the lower
+                    style={{ '--at': index, '--z': turnCards.length - Math.abs(index - active) } as CSSProperties}
+                  >
+                    <CardTile art={card.art} label={card.label} size="full" />
+                  </div>
+                ))}
+              </div>
+            )}
+            {inPlay.length > 0 && (
+              <Frame label="Crisis Cards in play">
+                {inPlay.map((type, index) => (
                   <CardTile key={index} art={skillCheckArt(type)} label={constantLabel('SkillCheckType', type)} size="xs" />
                 ))}
-              </span>
-            </Block>
-          )}
-          {turn?.dieRoll && (
-            <Block label="Die roll">
-              <span className="die-roll">
-                {turn.dieRoll.value === null ? (
-                  <span className="muted">not rolled yet</span>
-                ) : (
-                  <>
-                    {/* a new roll tumbles once, keyed by the game message */}
-                    <span key={changes.rolled ? `rolled-${version}` : 'die'} className={changes.rolled ? 'die-tumble' : undefined}>
-                      {die ? <ArtImg art={die} className="die-face" /> : <span className="die">{turn.dieRoll.value}</span>}
-                    </span>
-                    {turn.dieRoll.modifier !== 0 && (
-                      <span className="modifier">
-                        {turn.dieRoll.modifier > 0 ? '+' : '−'}
-                        {Math.abs(turn.dieRoll.modifier)}
-                      </span>
-                    )}
-                    <span className="arrow">→</span>
-                    <span className="die result" title="the result">
-                      {turn.dieRoll.result}
-                    </span>
-                  </>
-                )}
-                {(turn.dieRoll.cards ?? []).map((type, index) => (
-                  <CardTile key={index} art={skillTypeArt(type)} label={constantLabel('SkillCardType', type)} size="xs" />
-                ))}
-              </span>
-            </Block>
-          )}
-          {turn?.interruptWindow && <InterruptWindow />}
-          {turn && (turn.resolvedInterruptCards ?? []).length > 0 && (
-            <Block label="Interrupt cards played this turn">
-              <span className="cards">
-                {(turn.resolvedInterruptCards ?? []).map((type, index) => (
-                  <CardTile key={index} art={skillTypeArt(type)} label={constantLabel('SkillCardType', type)} size="xs" />
-                ))}
-              </span>
-            </Block>
-          )}
-        </div>
+              </Frame>
+            )}
+            {turn?.dieRoll && <DieRoll withWindow={rollWindow} />}
+            {interruptWindow && !rollWindow && (
+              <Frame label={`Interrupt cards ${windowLabel(interruptWindow.kind)}`}>
+                <WindowCards />
+              </Frame>
+            )}
+            {resolvedInterrupts.length > 0 && (
+              <Frame label="Interrupt cards played this turn">
+                <ByPlayer cards={resolvedInterrupts.map((played) => ({ player: played.playerNumber, card: played.card }))} />
+              </Frame>
+            )}
+          </div>
+        )}
+        {check && (
+          <div className="turn-details">
+            <SkillCheck />
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+// the windows about a die roll (InterruptWindow's startsDieRoll and followsDieRoll), whose cards lie in its frame
+const ROLL_WINDOWS: string[] = ['BeforeDieRoll', 'BeforePilotedViperAttack', 'AfterDieRoll', 'AfterFtlControlRoll'];
+
+// The roll, the cards that changed it, and the cards played into a window about it.
+function DieRoll({ withWindow }: { withWindow: boolean }) {
+  const table = useTable();
+  const turn = table.game?.turn;
+  const { changes, version } = useChanges();
+  const roll = turn?.dieRoll;
+  if (!roll) {
+    return null;
+  }
+  const die = dieArt(roll.value);
+  return (
+    <Frame label="Die roll" tone="rows">
+      <div className="pile-row die-roll">
+        {roll.value === null ? (
+          <span className="muted">not rolled yet</span>
+        ) : (
+          <>
+            {/* a new roll tumbles once, keyed by the game message */}
+            <span key={changes.rolled ? `rolled-${version}` : 'die'} className={changes.rolled ? 'die-tumble' : undefined}>
+              {die ? <ArtImg art={die} className="die-face" /> : <span className="die">{roll.value}</span>}
+            </span>
+            {roll.modifier !== 0 && (
+              <span className="modifier">
+                {roll.modifier > 0 ? '+' : '−'}
+                {Math.abs(roll.modifier)}
+              </span>
+            )}
+            <span className="arrow">→</span>
+            <span className="die result" title="the result">
+              {roll.result}
+            </span>
+          </>
+        )}
+        {(roll.cards ?? []).map((type, index) => (
+          <CardTile key={index} art={skillTypeArt(type)} label={constantLabel('SkillCardType', type)} size="xs" />
+        ))}
+      </div>
+      {withWindow && (
+        <div className="pile-row window-row">
+          <small>Interrupt cards {windowLabel(turn?.interruptWindow?.kind)}</small>
+          <WindowCards />
+        </div>
+      )}
+    </Frame>
   );
 }
 
@@ -161,32 +205,51 @@ function Steps({ step }: { step: string | null }) {
   );
 }
 
-function Block({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="block">
-      <small>{label}</small>
-      <div className="block-body">{children}</div>
-    </div>
-  );
-}
-
 // The cards played into an interrupt window lie face down until it closes: the others count them.
-function InterruptWindow() {
+function WindowCards() {
   const table = useTable();
-  const turn = table.game?.turn;
-  const cards = turn?.windowCards ?? [];
+  const cards = table.game?.turn?.windowCards ?? [];
   const sections: RevealSection[] = [
     { title: 'Played', cards: cards.map((card) => ({ art: skillCardArt(card.card), label: `${table.playerName(card.playerNumber)}: ${skillCardLabel(card.card)}` })), hidden: true },
   ];
   const handlers = useRevealHandlers('interrupt-window', 'Interrupt window', sections);
   return (
-    <Block label={`Interrupt cards ${windowLabel(turn?.interruptWindow?.kind)}`}>
-      <span className="cards" {...handlers}>
-        {cards.length === 0 ? <span className="muted">no cards yet</span> : table.sandbox ? <CardBack count={cards.length} size="xs" /> : cards.map((card, index) => (
-          <CardTile key={index} art={skillCardArt(card.card)} label={skillCardLabel(card.card)} caption={table.playerName(card.playerNumber)} size="xs" />
-        ))}
-      </span>
-    </Block>
+    <span className="pile-cards" {...handlers}>
+      {cards.length === 0 ? (
+        <span className="muted">no cards yet</span>
+      ) : table.sandbox ? (
+        <CardBack count={cards.length} size="xs" />
+      ) : (
+        <ByPlayer cards={cards.map((played) => ({ player: played.playerNumber, card: played.card }))} />
+      )}
+    </span>
+  );
+}
+
+// The cards of several players in one line, in the order they came: each player's portrait before his cards, more
+// space between the players than between the cards.
+function ByPlayer({ cards }: { cards: { player: number; card: SkillCard | null }[] }) {
+  const table = useTable();
+  const groups: { player: number; cards: (SkillCard | null)[] }[] = [];
+  cards.forEach(({ player, card }) => {
+    const group = groups.find((candidate) => candidate.player === player);
+    if (group) {
+      group.cards.push(card);
+    } else {
+      groups.push({ player, cards: [card] });
+    }
+  });
+  return (
+    <span className="by-player">
+      {groups.map((group) => (
+        <span key={group.player} className="player-cards" title={`Played by ${table.playerName(group.player)}`}>
+          <Portrait player={group.player} />
+          {group.cards.map((card, index) => (
+            <CardTile key={index} art={skillCardArt(card)} label={skillCardLabel(card)} size="xs" />
+          ))}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -201,10 +264,11 @@ function SkillCheck() {
   const abilities = check.resolvedAbilities ?? [];
   return (
     <div className="block skill-check" role="group" aria-label="skill check">
-      <small>Skill check</small>
+      <h3 className="check-title">Skill check</h3>
       {check.targetPlayer !== null && (
         <p className="check-target">
-          Targets <strong>{table.playerName(check.targetPlayer)}</strong>
+          Targets <Portrait player={check.targetPlayer} />
+          <strong>{table.playerName(check.targetPlayer)}</strong>
         </p>
       )}
       <CheckChips check={check} />
@@ -425,18 +489,23 @@ function StrengthTrack({ check }: { check: SkillCheckProjection }) {
   );
 }
 
-// a player's cards in a frame: his portrait in a circle, then the cards; the title says what he did
+// a player's cards in a frame: his portrait, then the cards; the title says what he did
 function PlayerRow({ player, title, children }: { player: number; title: string; children: ReactNode }) {
+  return (
+    <div className="pile-row" title={title}>
+      <Portrait player={player} />
+      <span className="pile-cards">{children}</span>
+    </div>
+  );
+}
+
+// a player's portrait in a circle, his initial before he has a character
+function Portrait({ player }: { player: number }) {
   const table = useTable();
   const character = (table.game?.players ?? []).find((candidate) => candidate.number === player)?.character ?? null;
   const portrait = character ? characterArt(character) : null;
   const name = table.playerName(player);
-  return (
-    <div className="pile-row" title={title}>
-      <span className="pile-player">{portrait ? <ArtImg art={portrait} preview={false} /> : <span className="initial">{name.slice(0, 1)}</span>}</span>
-      <span className="pile-cards">{children}</span>
-    </div>
-  );
+  return <span className="pile-player">{portrait ? <ArtImg art={portrait} preview={false} /> : <span className="initial">{name.slice(0, 1)}</span>}</span>;
 }
 
 // a fieldset's legend sits on its frame, above the cards, and names the group for screen readers

@@ -12771,8 +12771,8 @@
           "t" : "list",
           "of" : {
             "nullable" : false,
-            "t" : "enum",
-            "name" : "SkillCardType"
+            "t" : "ref",
+            "name" : "PlayedInterruptCard"
           }
         }
       }, {

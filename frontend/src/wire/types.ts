@@ -3698,7 +3698,7 @@ export interface TurnProjection {
   interruptWindow: InterruptWindow | null;
   windowCards: Array<PlayedInterruptCard> | null;
   windowAbilities: Array<UsedRollAbility> | null;
-  resolvedInterruptCards: Array<SkillCardType> | null;
+  resolvedInterruptCards: Array<PlayedInterruptCard> | null;
   raidersToMiss: Partial<Record<Location, number>> | null;
   lossReductions: Partial<Record<Resource, number>> | null;
 }
