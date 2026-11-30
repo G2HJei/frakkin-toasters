@@ -291,6 +291,15 @@ class GameProjectionTest extends TestHarness {
         assertEquals(List.of(SkillCheckEffect.ZERO_STRENGTH_ADDS_ONE, SkillCheckEffect.ENGINEERING_DOUBLED), check.effects());
     }
 
+    // "Inspirational Leader" shows from the start of the check of a Crisis Card William Adama drew.
+    @Test
+    void aSkillCheckNamesThe1sThatCountPositiveOnACrisisCardWilliamAdamaDrew() {
+        game.turn().currentPlayerNumber(2); // William Adama
+        ops.skillCheck().start(SkillCheckType.HANGAR_ACCIDENT);
+
+        assertEquals(List.of(SkillCheckEffect.ONE_STRENGTH_COUNTS_POSITIVE), projection(OBSERVER).skillCheck().effects());
+    }
+
     private void playAll(SkillCard... cards) {
         for (val card : cards) {
             ops.player(1).receiveSkillCard(card);

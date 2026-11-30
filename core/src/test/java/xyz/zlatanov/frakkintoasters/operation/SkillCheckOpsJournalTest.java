@@ -16,7 +16,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.ALL_HANDS_ON_DECK;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.RED_TAPE;
 
 class SkillCheckOpsJournalTest extends TestHarness {
 
@@ -88,5 +90,20 @@ class SkillCheckOpsJournalTest extends TestHarness {
                 journal.facts().subList(before, journal.facts().size()));
         assertTrue(game.activeSkillCheck().cardsDivided());
         assertEquals(List.of(card, second), game.activeSkillCheck().pile(pile).cards());
+    }
+
+    // A card of strength 0 put in after All Hands on Deck adds 1 too, e.g. one "Force Their Hand" adds.
+    @Test
+    void aCardOfStrength0PutInAfterAllHandsOnDeckGoesOnTheMatchingPile() {
+        val zero = new SkillCard(0, RED_TAPE);
+        game.player(1).gainSkillCards(card, zero);
+        ops.skillCheck().start(SkillCheckType.ADMIRALS_QUARTERS); // leadership and tactics
+        ops.skillCheck().shuffleAndDivideCards();
+        ops.skillCheck().resolveAbility(ALL_HANDS_ON_DECK);
+
+        ops.skillCheck().playCards(1, card, zero);
+
+        assertEquals(List.of(zero), game.activeSkillCheck().matchingPile().cards());
+        assertEquals(List.of(card), game.activeSkillCheck().nonMatchingPile().cards());
     }
 }

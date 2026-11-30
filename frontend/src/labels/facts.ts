@@ -324,6 +324,11 @@ function pair(moves: Move[], facts: FactProjection[], at: number, out: Draft[], 
         out.push(draft('takesBack', facts.slice(at, at + 2), { who: move.who, cards: known(move.cards, next.cards) }));
         return 2;
       }
+      // an ability changed the pile a card belongs on: All Hands on Deck, Establish Network
+      if (next?.t === 'placed' && (next.pile === 'MATCHING' || next.pile === 'NON_MATCHING')) {
+        out.push(draft(next.pile === 'MATCHING' ? 'toMatching' : 'toNotMatching', facts.slice(at, at + 2), { cards: known(move.cards, next.cards) }));
+        return 2;
+      }
       out.push(draft('leavesCheck', [facts[at]], { cards: move.cards }));
       return 1;
     }
@@ -443,7 +448,7 @@ function drawnList(drawn: DeckMove[], into: Cards | null): unknown[] | null {
 // Drafts of a kind in a row as one: "draws A and B" for two draws, every shuffled deck in one sentence.
 function combine(drafts: Draft[]): Draft[] {
   const out: Draft[] = [];
-  const joins = new Set(['draws', 'discards', 'plays', 'putsIn', 'playsBefore', 'gets', 'loses', 'discarded', 'matching', 'notMatching', 'intoCheck', 'presidentDraws', 'presidentDiscards']);
+  const joins = new Set(['draws', 'discards', 'plays', 'putsIn', 'playsBefore', 'gets', 'loses', 'discarded', 'matching', 'notMatching', 'toMatching', 'toNotMatching', 'intoCheck', 'presidentDraws', 'presidentDiscards']);
   for (const one of drafts) {
     const last = out[out.length - 1];
     if (last?.seen && one.seen && last.who === one.who) {
@@ -600,6 +605,10 @@ function sentence(one: Draft, context: FactContext): Sentence {
       return make(words('Matching: ', cards), null);
     case 'notMatching':
       return make(words('Not matching: ', cards), null);
+    case 'toMatching':
+      return make(words(cards, ` ${many ? 'move' : 'moves'} to the matching pile`), null);
+    case 'toNotMatching':
+      return make(words(cards, ` ${many ? 'move' : 'moves'} to the non-matching pile`), null);
     case 'presidentDraws':
       return make(words('The ', [holderPart('PRESIDENT', context)], ' draws ', cards), null);
     case 'presidentGets':

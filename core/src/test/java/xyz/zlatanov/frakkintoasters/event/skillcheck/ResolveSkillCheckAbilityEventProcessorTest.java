@@ -8,6 +8,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact.AbilityResolved;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact.CardRemoved;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact.CardsPlaced;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.*;
@@ -22,8 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADAMA;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.PILOTING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.MATCHING;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.NON_MATCHING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.ADMIRALS_QUARTERS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.WATER_SABOTAGED;
 
 class ResolveSkillCheckAbilityEventProcessorTest extends EventTestHarness<ResolveSkillCheckAbilityEvent> {
 
@@ -83,6 +90,50 @@ class ResolveSkillCheckAbilityEventProcessorTest extends EventTestHarness<Resolv
         assertEquals(List.of(new AbilityResolved(RED_TAPE)), journal.facts());
     }
 
+    // "For each skill card in this check with a strength of 0, add 1": those cards are matching, after the cards there.
+    @Test
+    void allHandsOnDeckPutsTheCardsOfStrength0OnTheMatchingPile() {
+        skillCheck.zeroStrength(PILOTING); // "Blind Devotion"
+        skillCheck.matchingPile().addOnTop(List.of(new SkillCard(0, ALL_HANDS_ON_DECK), new SkillCard(3, LAUNCH_SCOUT)));
+        skillCheck.nonMatchingPile().addOnTop(List.of(
+                new SkillCard(0, RED_TAPE), new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(4, COMBAT_VETERAN)));
+
+        execute(new ResolveSkillCheckAbilityEvent(ALL_HANDS_ON_DECK));
+
+        assertEquals(List.of(new SkillCard(0, ALL_HANDS_ON_DECK), new SkillCard(3, LAUNCH_SCOUT), new SkillCard(0, RED_TAPE),
+                new SkillCard(4, COMBAT_VETERAN)), skillCheck.matchingPile().cards());
+        assertEquals(List.of(new SkillCard(1, CONSOLIDATE_POWER)), skillCheck.nonMatchingPile().cards());
+        assertEquals(List.of(
+                new AbilityResolved(ALL_HANDS_ON_DECK),
+                new CardRemoved(new SkillCard(0, RED_TAPE), null),
+                new CardsPlaced(MATCHING, List.of(new SkillCard(0, RED_TAPE)), false),
+                new CardRemoved(new SkillCard(4, COMBAT_VETERAN), null),
+                new CardsPlaced(MATCHING, List.of(new SkillCard(4, COMBAT_VETERAN)), false)), journal.facts());
+    }
+
+    // Establish Network doubles an Engineering card of strength 1, which then no longer counts positive for "Inspirational
+    // Leader": it goes back to the non-matching pile.
+    @Test
+    void establishNetworkMovesADoubled1OffTheMatchingPileForWilliamAdama() {
+        player(2).character(WILLIAM_ADAMA);
+        game.turn().currentPlayerNumber(2);
+        game.endSkillCheck();
+        skillCheck = game.startSkillCheck(WATER_SABOTAGED); // politics, leadership and tactics
+        skillCheck.matchingPile().addOnTop(List.of(new SkillCard(1, COMBAT_VETERAN), new SkillCard(1, REPAIR)));
+        skillCheck.nonMatchingPile().addOnTop(new SkillCard(0, ESTABLISH_NETWORK));
+
+        execute(new ResolveSkillCheckAbilityEvent(ESTABLISH_NETWORK));
+
+        assertEquals(List.of(new SkillCard(1, COMBAT_VETERAN)), skillCheck.matchingPile().cards());
+        assertEquals(List.of(new SkillCard(0, ESTABLISH_NETWORK), new SkillCard(1, REPAIR)), skillCheck.nonMatchingPile().cards());
+        assertEquals(List.of(
+                new AbilityResolved(ESTABLISH_NETWORK),
+                new CardRemoved(new SkillCard(1, REPAIR), null),
+                new CardsPlaced(NON_MATCHING, List.of(new SkillCard(1, REPAIR)), false)), journal.facts());
+        // Combat Veteran 1 counts positive, Repair 2 negative
+        assertEquals(1 - 2, TotalSkillCheckStrengthEventProcessor.strength(game));
+    }
+
     @Test
     void shouldNotFollowupForceTheirHandWhenCurrentPlayerNonHuman() {
         revealCylon();
@@ -118,7 +169,9 @@ class ResolveSkillCheckAbilityEventProcessorTest extends EventTestHarness<Resolv
         assertInvalid(new ResolveSkillCheckAbilityEvent(null));
     }
 
+    // on the pile it belongs on, where a resolved ability leaves it
     private void inTheCheck(SkillCardType type) {
-        skillCheck.matchingPile().addOnTop(new SkillCard(0, type));
+        SkillCard card = new SkillCard(0, type);
+        skillCheck.pile(skillCheck.pileOf(card, false)).addOnTop(card);
     }
 }

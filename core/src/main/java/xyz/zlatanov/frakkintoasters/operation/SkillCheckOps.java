@@ -154,6 +154,23 @@ public class SkillCheckOps extends GameOps {
 
     public void resolveAbility(SkillCardType type) {
         record(new AbilityResolved(type));
+        moveToTheirPiles();
+    }
+
+    // An ability can change the pile a card belongs on: All Hands on Deck adds 1 for each card of strength 0, which goes
+    // to the matching pile, and Establish Network doubles an Engineering card of strength 1, which then no longer counts
+    // positive for "Inspirational Leader". A card goes after the cards on its new pile, in its order.
+    private void moveToTheirPiles() {
+        val skillCheck = game.activeSkillCheck();
+        for (val from : List.of(MATCHING, NON_MATCHING)) {
+            for (val card : skillCheck.pile(from).cards()) {
+                val to = pileOf(card);
+                if (to != from) {
+                    record(new CardRemoved(card, null));
+                    record(new CardsPlaced(to, List.of(card), false));
+                }
+            }
+        }
     }
 
     public void declareEmergency() {
@@ -244,12 +261,7 @@ public class SkillCheckOps extends GameOps {
     }
 
     private SkillCheckPile pileOf(SkillCard card) {
-        return matchesSkillCheckColors(card) ? MATCHING : NON_MATCHING;
-    }
-
-    private boolean matchesSkillCheckColors(SkillCard card) {
-        val cardColor = card.type().color();
-        return game.activeSkillCheck().type().skillCheckColors().contains(cardColor);
+        return game.activeSkillCheck().pileOf(card, game.oneStrengthCountsPositive());
     }
 
     /**

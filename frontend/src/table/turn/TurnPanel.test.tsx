@@ -391,7 +391,7 @@ describe('the turn', () => {
       cards: { count: 0, cards: null },
       strength: null,
       totalStrength: null,
-      effects: ['ENGINEERING_COUNTS_POSITIVE', 'TREACHERY_COUNTS_POSITIVE', 'RECKLESS', 'NO_SKILL_CHECK_ABILITIES', 'ZERO_STRENGTH_ADDS_ONE', 'ENGINEERING_DOUBLED'],
+      effects: ['ENGINEERING_COUNTS_POSITIVE', 'TREACHERY_COUNTS_POSITIVE', 'RECKLESS', 'NO_SKILL_CHECK_ABILITIES', 'ONE_STRENGTH_COUNTS_POSITIVE', 'ZERO_STRENGTH_ADDS_ONE', 'ENGINEERING_DOUBLED'],
       emergencyDeclared: true,
     };
     const panel = renderPanel({ step: 'CRISIS', currentPlayer: 1, actingPlayer: 1, crisisCards: ['HANGAR_ACCIDENT'] }, { skillCheck });
@@ -403,14 +403,15 @@ describe('the turn', () => {
       'Engineering counts positive',
       '2x strength Engineering',
       'Treachery counts positive',
+      '1 strength positive',
       '0 strength adds 1',
       'Reckless',
       'No skill check abilities',
       'Emergency declared',
     ]);
     // the colored, then what counts for every color in the Destiny deck's colors, then the grey ones
-    const kinds = [...panel.querySelectorAll('.check-chip')].slice(-4).map((chip) => chip.className);
-    expect(kinds).toEqual(['check-chip destiny', 'check-chip grey', 'check-chip grey', 'check-chip grey']);
+    const kinds = [...panel.querySelectorAll('.check-chip')].slice(-5).map((chip) => chip.className);
+    expect(kinds).toEqual(['check-chip destiny', 'check-chip destiny', 'check-chip grey', 'check-chip grey', 'check-chip grey']);
   });
 
   it('names the colors that count and what changed how they count', () => {

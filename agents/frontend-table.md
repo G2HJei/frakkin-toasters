@@ -19,8 +19,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   steps have 16rem, a container query); the skill check beside the turn's Crisis Card: its target, chips of the colors
   that count (notched like the mats' badges, with the dot of their Skill Card color) and of what changed how they
   count (Politics positive, a color at 0 in place of that color's chip, the engine's `effects` about a color), in the
-  order of `SkillCardColor`, then what counts for every color (0 strength adds 1, in the Destiny deck's five colors),
-  then the rest in grey (Reckless, no skill check abilities, an emergency declared), the
+  order of `SkillCardColor`, then what counts for every color (1 strength positive, 0 strength adds 1, in the Destiny
+  deck's five colors), then the rest in grey (Reckless, no skill check abilities, an emergency declared), the
   strength on a track (a `meter`) from 0, or below where it went, past the difficulty, with the partial pass and the
   difficulty marked over it, the engine's other marks under it (Iron Will's "no fail" in a first row, its "−1 morale"
   at 0 in a second, A Second Chance's "miracle" in the last, its label ending at its tick) and the zones tinted, the

@@ -67,7 +67,8 @@ character pauses where it did.
     Cloud's draw), "Secret
     Destiny" (`SecretDestinyEvent`: `GameOps.discardRevealedCrisisCard`, then a new card is drawn and revealed), all
     through `CrisisCardReveals`. "Inspirational Leader" counts 1 strength cards positive on a Crisis Card's check
-    while William Adama is the current and the acting player (`TotalSkillCheckStrengthEventProcessor`).
+    while William Adama is the current and the acting player (`GameView.oneStrengthCountsPositive()`): they go on the
+    matching pile, and the turn panel names it ("1 strength positive").
   - Choosing: "Amoral", "Choose a Different Path" and "Deceitful" in `CrisisCardFollowups` (see [Crisis Cards](crisis-cards.md#crisis-cards)),
     "Moral Compass" after a section choice (`MoralCompassEvent`, only on another player's choice).
   - "Mysterious Intuition" (`MysteriousIntuitionEvent`, a pass, a fail or nothing) before a Crisis Card's check;

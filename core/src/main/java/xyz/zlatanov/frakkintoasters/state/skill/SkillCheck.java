@@ -15,6 +15,8 @@ import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.groupingBy;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.ENGINEERING;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.MATCHING;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.NON_MATCHING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.FAIL;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 
@@ -211,8 +213,22 @@ public class SkillCheck implements SkillCheckView {
     }
 
     @Override
+    public SkillCheckPile pileOf(SkillCard card, boolean oneStrengthCountsPositive) {
+        val color = card.type().color();
+        val strength = strength(card);
+        val positive = type.skillCheckColors().contains(color) || countsPositive(color)
+                || (oneStrengthCountsPositive && strength == 1);
+        return positive || (zeroStrengthAddsOne() && strength == 0) ? MATCHING : NON_MATCHING;
+    }
+
+    @Override
     public int cardValue(SkillCard card) {
         assert nonMatchingPile.cards().contains(card) || matchingPile.cards().contains(card) : "Card not in skill check";
+        return strength(card);
+    }
+
+    // also of a card that isn't in a pile yet, for the pile it goes on
+    private int strength(SkillCard card) {
         if (card.type().color() == zeroStrengthColor) {
             return 0; // "Blind Devotion"
         }

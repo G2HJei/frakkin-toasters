@@ -234,6 +234,7 @@ public record GameProjection(
         TREACHERY_COUNTS_POSITIVE,
         RECKLESS,
         NO_SKILL_CHECK_ABILITIES,
+        ONE_STRENGTH_COUNTS_POSITIVE,
         ZERO_STRENGTH_ADDS_ONE,
         ENGINEERING_DOUBLED,
     }

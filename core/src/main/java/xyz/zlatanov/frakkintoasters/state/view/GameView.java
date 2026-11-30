@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCardInPlay;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +40,20 @@ public interface GameView {
     DecksHolderView decks();
 
     SkillCheckView activeSkillCheck();
+
+    /**
+     * "Inspirational Leader": on the check of a Crisis Card William Adama drew, cards of strength 1 count positive. He
+     * drew it when he is the current player and acts, which a Cylon at "Caprica" on his turn wouldn't be. Nothing in a
+     * check changes who acts, so it holds from the division to the total.
+     */
+    default boolean oneStrengthCountsPositive() {
+        val skillCheck = activeSkillCheck();
+        val acting = actingPlayer();
+        return skillCheck != null
+                && skillCheck.type().onCrisisCard()
+                && acting.number() == turn().currentPlayerNumber()
+                && acting.hasAbility(CharacterAbility.INSPIRATIONAL_LEADER);
+    }
 
     CylonShipsView cylonShips();
 

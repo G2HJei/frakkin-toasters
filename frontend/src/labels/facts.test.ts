@@ -59,6 +59,25 @@ describe('the facts of a scope', () => {
     expect(words(piles)).toEqual(['Matching: Repair 1 and Repair 2', 'Not matching: Bait 0']);
   });
 
+  it('moves the cards of strength 0 to the matching pile for All Hands on Deck, in one sentence', () => {
+    const moved = (type: string) => [
+      shown({ kind: 'SkillCheckFact.CardRemoved', card: card(type, 0), playerNumber: null }),
+      shown({ kind: 'SkillCheckFact.CardsPlaced', pile: 'MATCHING', cards: [card(type, 0)], onTop: false }),
+    ];
+
+    expect(words(moved('BAIT'))).toEqual(['Bait 0 moves to the matching pile']);
+    expect(words([...moved('BAIT'), ...moved('RED_TAPE')])).toEqual(['Bait 0 and Red Tape 0 move to the matching pile']);
+  });
+
+  it('moves a card of strength 1 Establish Network doubles back to the non-matching pile', () => {
+    const facts = [
+      shown({ kind: 'SkillCheckFact.CardRemoved', card: card('REPAIR', 1), playerNumber: null }),
+      shown({ kind: 'SkillCheckFact.CardsPlaced', pile: 'NON_MATCHING', cards: [card('REPAIR', 1)], onTop: false }),
+    ];
+
+    expect(words(facts)).toEqual(['Repair 1 moves to the non-matching pile']);
+  });
+
   it('counts the cards the viewer may not see, by their kind', () => {
     const facts = [
       hidden('PlayerFact.CardsLost', { playerNumber: 2, pile: 'SKILL', count: 2 }),

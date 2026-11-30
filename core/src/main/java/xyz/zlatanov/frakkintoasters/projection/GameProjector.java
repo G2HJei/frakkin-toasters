@@ -350,10 +350,10 @@ final class GameProjector {
     private List<SkillCheckEffect> effects(SkillCheckView check, boolean beforeKnown) {
         val effects = new ArrayList<SkillCheckEffect>();
         if (beforeKnown) {
-            if (TotalSkillCheckStrengthEventProcessor.countsPositive(game, SkillCardColor.ENGINEERING)) {
+            if (check.countsPositive(SkillCardColor.ENGINEERING)) {
                 effects.add(SkillCheckEffect.ENGINEERING_COUNTS_POSITIVE);
             }
-            if (TotalSkillCheckStrengthEventProcessor.countsPositive(game, SkillCardColor.TREACHERY)) {
+            if (check.countsPositive(SkillCardColor.TREACHERY)) {
                 effects.add(SkillCheckEffect.TREACHERY_COUNTS_POSITIVE);
             }
             if (ShuffleAndDivideCardsEventProcessor.reckless(game)) {
@@ -363,7 +363,10 @@ final class GameProjector {
                 effects.add(SkillCheckEffect.NO_SKILL_CHECK_ABILITIES);
             }
         }
-        if (TotalSkillCheckStrengthEventProcessor.zeroStrengthAddsOne(game)) {
+        if (game.oneStrengthCountsPositive()) {
+            effects.add(SkillCheckEffect.ONE_STRENGTH_COUNTS_POSITIVE);
+        }
+        if (check.zeroStrengthAddsOne()) {
             effects.add(SkillCheckEffect.ZERO_STRENGTH_ADDS_ONE);
         }
         if (check.engineeringDoubled()) {

@@ -146,6 +146,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     ENGINEERING_COUNTS_POSITIVE: 'Engineering counts positive',
     TREACHERY_COUNTS_POSITIVE: 'Treachery counts positive',
     NO_SKILL_CHECK_ABILITIES: 'No skill check abilities',
+    ONE_STRENGTH_COUNTS_POSITIVE: '1 strength positive',
     ZERO_STRENGTH_ADDS_ONE: '0 strength adds 1',
     ENGINEERING_DOUBLED: '2x strength Engineering',
   },

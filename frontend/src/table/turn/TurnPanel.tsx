@@ -278,6 +278,7 @@ const EFFECT_CHIPS: Record<string, { color?: string; kind: string }> = {
   ENGINEERING_COUNTS_POSITIVE: { color: 'ENGINEERING', kind: 'changed' },
   TREACHERY_COUNTS_POSITIVE: { color: 'TREACHERY', kind: 'changed' },
   ENGINEERING_DOUBLED: { color: 'ENGINEERING', kind: 'changed' },
+  ONE_STRENGTH_COUNTS_POSITIVE: { kind: 'destiny' },
   ZERO_STRENGTH_ADDS_ONE: { kind: 'destiny' },
   RECKLESS: { kind: 'grey' },
   NO_SKILL_CHECK_ABILITIES: { kind: 'grey' },

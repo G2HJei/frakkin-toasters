@@ -30,6 +30,13 @@ the state at that moment what follows.
 - A card put into the check goes face down onto its pile of cards, even an empty one ("Guts and Initiative" skips the
   Destiny cards), until `ShuffleAndDivideCardsEvent` records `SkillCheckFact.CardsDivided`
   (`SkillCheckView.cardsDivided()`). A card added after that goes face up onto its pile, e.g. "Force Their Hand".
+- `SkillCheckView.pileOf(card, oneStrengthCountsPositive)` names the pile: the matching one for the colors the check
+  names and for those that `countsPositive(color)` (Engineering after Scientific Research, Treachery after At Any Cost,
+  Politics for the Chief of Staff), for a card of strength 1 when `GameView.oneStrengthCountsPositive()` ("Inspirational
+  Leader"), and for a card of strength 0 once `zeroStrengthAddsOne()` (All Hands on Deck). An ability resolved after the
+  shuffle can change a card's pile: All Hands on Deck moves the cards of strength 0 to the matching pile, Establish
+  Network a doubled Engineering 1 of "Inspirational Leader" back to the non-matching one. The ops record each move as
+  `CardRemoved` and `CardsPlaced`, under the cards there (the log says it "moves to the matching pile").
 - The current player resolves the abilities one at a time, in his order (rule 10.4.2).
   `DetermineSkillCheckAbilitiesOrderEvent` offers the ones left as a `OneOf` of `ResolveSkillCheckAbilityEvent`s and
   queues itself after the pick, so an ability whose card was removed first doesn't resolve. Only the cards from the
@@ -49,9 +56,10 @@ the state at that moment what follows.
   accepted only when it changes the outcome (`declareEmergencyChangesOutcome`): the check passes at 2 less, or Iron
   Will then prevents a fail it wouldn't otherwise.
 - `TotalSkillCheckStrengthEventProcessor.strength(game)` is the strength so far: the matching pile less the
-  non-matching one, the cards that count positive (Scientific Research, At Any Cost, the Chief of Staff, "Inspirational
-  Leader") and All Hands on Deck. The total records it, and the projection shows it to everyone from the shuffle on
-  (`SkillCheckProjection.strength`, the total once it is recorded), so the table never sums the piles itself.
+  non-matching one, the non-matching cards that count positive (only in a check divided before those went to the
+  matching pile) and All Hands on Deck. The total records it, and the projection
+  shows it to everyone from the shuffle on (`SkillCheckProjection.strength`, the total once it is recorded), so the
+  table never sums the piles itself.
 - The projection also carries what the table draws the strength against: the card's `colors`, the `difficulty` and
   `DetermineSkillCheckResultEventProcessor.partialPass(game)` (the printed partial pass, `null` once the difficulty
   came down to it), and the `standing`: `result(game, strength)`, the result the strength gets as things stand, then
@@ -59,9 +67,10 @@ the state at that moment what follows.
 - The engine's other marks and effects come from the same statics the check runs on: Iron Will's
   `failPreventedFrom(game)` (4 under the difficulty) and `moraleLostAtOrBelow(game)` (0), A Second Chance's
   `miracleFrom(game)` (4 over the printed difficulty), and the `effects` (`SkillCheckEffect`):
-  `TotalSkillCheckStrengthEventProcessor.countsPositive(game, color)` for Scientific Research and At Any Cost,
+  `SkillCheckView.countsPositive(color)` for Scientific Research and At Any Cost,
   `ShuffleAndDivideCardsEventProcessor.reckless(game)` and `abilitiesNotResolved(game)` (Restore Order),
-  `zeroStrengthAddsOne(game)` (All Hands on Deck) and `SkillCheckView.engineeringDoubled()` (Establish Network). What
+  `GameView.oneStrengthCountsPositive()` ("Inspirational Leader", from the start of the check),
+  `SkillCheckView.zeroStrengthAddsOne()` (All Hands on Deck) and `engineeringDoubled()` (Establish Network). What
   comes from the cards played before the check (the miracle, the first four effects) shows once they are revealed.
 - The Quorum Cards in play act in a check (see [Quorum Cards](quorum-and-mutiny-cards.md#quorum-cards)): "Accept Prophecy" and the Arbitrator
   (`UseArbitratorEvent`) as the "Admiral's Quarters" is activated, the Chief of Staff (`UseChiefOfStaffEvent`,
