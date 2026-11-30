@@ -35,8 +35,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   cut at its own corners), so each sizes itself in the column, and the whole panel's edge is red while the viewer is
   asked. The decision takes the height its answers need while the log keeps 15vh, and scrolls
   inside its body past that (under its heading and pause line, down to 12rem); the log takes the rest and scrolls inside
-  its body. The left column never scrolls as a whole, and the board's "your move" glow is clipped so the page never
-  does. No panel has a title.
+  its body. The left column never scrolls as a whole. No panel has a title.
 - Right column: the sandbox's tools in a sandbox, then the players' mats (`PlayersPanel`, in one column, under the
   board as many as fit; the viewer's own first, then the others in turn order from his), and last the seats of a
   standard game (`table/session/SessionPanel`, open while a seat is vacant or a vote is open: each seat's character and
@@ -183,8 +182,8 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
 lights what the moves left name: the locations, ships (a ring) and standees of one kind of move at a time (the
 only kind left, or the only one naming any; the Action step lights none), but what all of them name while each names
 something else there shows as picked, not lit (the ship Communications moves: outlined in blue, its two areas lit, the
-pass in the panel), the "Act" chip of each location action (a
-click picks its kind, without the popover when its action goes on on the board, `goesOnOnBoard`: the panel shows the
+pass in the panel), the "Act" chip of each location action (notched like the board's chips, in the amber of its lit
+targets; a click picks its kind, without the popover when its action goes on on the board, `goesOnOnBoard`: the panel shows the
 action and the board lights what it takes next, e.g. Communications' civilian ships), and the asked player's cards that start a move (`Playable` on his mat; a sandbox shows the asked
 player's own cards face up). A space area lights as the whole sector its printed lines cut out (`SpaceSector`): it
 glows from its outer side and fades out towards the centre the areas converge on, cut off at the Galactica or basestar

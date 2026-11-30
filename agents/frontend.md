@@ -143,7 +143,8 @@ option of a choice, and an option that asks a decision first into one per answer
   so even when there are no more ways than ships (`picksByPart`: the 2 civilian ships "Communications" looks at out of
   3), as the board picks them one at a time; in the input's panel its picks are the board's ship picks (`BoardPicks`),
   pressed there and outlined on the board, and a chip picks or lets go of its ship on the board too.
-- The asked viewer's board gets a red edge. The board and the mats answer too
+- The asked viewer's board glows red in from its top and bottom edges, gone towards the corners (no edge drawn). The
+  board and the mats answer too
   ([Board answers](frontend-table.md#board-answers)).
 - Auto-pass (`input/autoPass.ts`, `AutoPassButton`), which the server never hears of: the "Auto-pass" button at the
   right of the input's heading (a player's, not an observer's) opens a native popover of toggles, Ask, Pass once or

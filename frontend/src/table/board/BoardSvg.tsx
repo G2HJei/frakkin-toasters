@@ -149,8 +149,8 @@ export function BoardSvg() {
                   }}
                 >
                   <TargetHint text={hintOf(act.moves, table)} />
-                  <rect x={place.x + place.width - 96} y={place.y - 22} width={110} height={52} rx={6} />
-                  <text x={place.x + place.width - 41} y={place.y + 14} textAnchor="middle">
+                  <polygon points={notchBox(place.x + place.width + ACT_OUT - ACT_WIDTH, place.y - ACT_HEIGHT / 2, ACT_WIDTH, ACT_HEIGHT, ACT_CUT)} />
+                  <text x={place.x + place.width + ACT_OUT - ACT_WIDTH / 2} y={place.y + ACT_FONT * 0.36} textAnchor="middle" fontSize={ACT_FONT}>
                     Act
                   </text>
                 </g>
@@ -246,18 +246,9 @@ function SectionLabels() {
         const name = BOARD_LABELS[key];
         const at = LABELS[key];
         const width = name.length * LABEL_FONT * LABEL_LETTER + 2 * LABEL_PAD;
-        const [left, top, right, bottom] = [at.x - width / 2, at.y - LABEL_HEIGHT / 2, at.x + width / 2, at.y + LABEL_HEIGHT / 2];
-        const points = [
-          [left + LABEL_CUT, top],
-          [right, top],
-          [right, bottom - LABEL_CUT],
-          [right - LABEL_CUT, bottom],
-          [left, bottom],
-          [left, top + LABEL_CUT],
-        ];
         return (
           <g key={key} className="section-label" data-label={key}>
-            <polygon points={points.map(([x, y]) => `${x},${y}`).join(' ')} />
+            <polygon points={notchBox(at.x - width / 2, at.y - LABEL_HEIGHT / 2, width, LABEL_HEIGHT, LABEL_CUT)} />
             <text x={at.x} y={at.y + LABEL_FONT * 0.36} textAnchor="middle" fontSize={LABEL_FONT}>
               {name.toUpperCase()}
             </text>
@@ -539,6 +530,12 @@ const TRACK_SPACE_CUT = 12;
 // at a usual height
 const LOCATION_CUT = 15;
 const RING_CUT = 12;
+// a location action's "Act" chip lies across the top right corner of its location's frame, a little past its side
+const ACT_WIDTH = 100;
+const ACT_HEIGHT = 44;
+const ACT_FONT = 24;
+const ACT_CUT = 10;
+const ACT_OUT = 12;
 // how far the halo of a civilian ship the viewer looked at reaches past its pile
 const HALO_GAP = 7;
 
@@ -576,6 +573,21 @@ function cutBox(left: number, top: number, width: number, height: number, cut: n
     [right - cut, bottom],
     [left + cut, bottom],
     [left, bottom - cut],
+    [left, top + cut],
+  ]
+    .map(([x, y]) => `${x},${y}`)
+    .join(' ');
+}
+
+/** Cut at the top left and the bottom right only, like the board's chips and the mats' badges. */
+function notchBox(left: number, top: number, width: number, height: number, cut: number): string {
+  const [right, bottom] = [left + width, top + height];
+  return [
+    [left + cut, top],
+    [right, top],
+    [right, bottom - cut],
+    [right - cut, bottom],
+    [left, bottom],
     [left, top + cut],
   ]
     .map(([x, y]) => `${x},${y}`)
@@ -1270,19 +1282,9 @@ function Count({ x, y, value, size = 36, align = 'start', accent = false, classN
   const height = size * 1.44;
   const cut = size * 0.28;
   const left = align === 'start' ? x : align === 'middle' ? x - width / 2 : x - width;
-  const points = [
-    [left + cut, y],
-    [left + width, y],
-    [left + width, y + height - cut],
-    [left + width - cut, y + height],
-    [left, y + height],
-    [left, y + cut],
-  ]
-    .map((point) => point.join(','))
-    .join(' ');
   return (
     <g className={['count', accent ? 'accent' : '', className].join(' ').trim()}>
-      <polygon points={points} />
+      <polygon points={notchBox(left, y, width, height, cut)} />
       <text x={left + width / 2} y={y + height / 2 + size * 0.36} textAnchor="middle" fontSize={size}>
         {text}
       </text>

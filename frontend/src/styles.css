@@ -1261,20 +1261,28 @@ details[open] > summary::before {
     font-size: 22px;
 }
 
+/* a location action's "Act" chip: notched like the board's other chips, in the amber and glow of its lit targets, in the
+   letters of the input's button that sends; it brightens like that button under the pointer */
 .board-svg .act {
     cursor: pointer;
+    filter: drop-shadow(0 0 8px rgba(242, 180, 65, 0.5));
 }
 
-.board-svg .act rect {
-    fill: var(--alert);
-    stroke: #fff;
+.board-svg .act:hover {
+    filter: brightness(1.3) drop-shadow(0 0 8px rgba(242, 180, 65, 0.7));
+}
+
+.board-svg .act polygon {
+    fill: #3b2d10;
+    stroke: var(--amber);
     stroke-width: 3;
 }
 
 .board-svg .act text {
-    font-size: 30px;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    fill: var(--amber);
 }
 
 .table-page .panel {
@@ -3372,45 +3380,20 @@ button.playable.picked .art {
     background: var(--dradis-glow);
 }
 
-/* the board's edge says when the game waits for the viewer: its corners cut like the panels', a red edge along the cuts
-   and a red glow inside it */
-.table-main > .board.your-move {
-    --bw: 3px;
-    clip-path: var(--chamfer);
-    /* the clip-path hides the glow's frame outside the board, but it would still overflow the screen, and the page
-       would scroll by its width */
-    overflow: clip;
-}
-
-/* the glow as an inset shadow: the outside of the cut shape (a frame around the board and the corners it cuts), blurred
-   into the board. A box-shadow would glow along the square corners */
+/* while the game waits for the viewer, a red glow comes in from the board's top and bottom edges, strongest in the
+   middle and gone at the corners, with no edge drawn. On a layer over the picture, which would hide the board's own
+   background */
 .table-main > .board.your-move::before {
-    --glow: rgba(200, 50, 43, 0.45);
-    content: '';
-    position: absolute;
-    inset: -54px;
-    pointer-events: none;
-    border: 54px solid var(--glow);
-    background: linear-gradient(135deg, var(--glow) 50%, transparent 0) top left / var(--c) var(--c) no-repeat,
-    linear-gradient(225deg, var(--glow) 50%, transparent 0) top right / var(--c) var(--c) no-repeat,
-    linear-gradient(45deg, var(--glow) 50%, transparent 0) bottom left / var(--c) var(--c) no-repeat,
-    linear-gradient(315deg, var(--glow) 50%, transparent 0) bottom right / var(--c) var(--c) no-repeat;
-    /* the shadow's blur radius of 36px */
-    filter: blur(18px);
-}
-
-/* the edge as a ring between the cut shape and the same shape --bw inside it: the cuts move in by --bw too, so their
-   ends move along the edges by --bw times (√2 - 1) */
-.table-main > .board.your-move::after {
-    --i: calc(var(--c) + var(--bw) * 0.4142);
+    --glow: 200 50 43;
+    /* falls off as an inset shadow of 44px blur would */
+    --fade: rgb(var(--glow) / 0.3) 0, rgb(var(--glow) / 0.185) 11px, rgb(var(--glow) / 0.095) 22px, rgb(var(--glow) / 0.04) 33px,
+    rgb(var(--glow) / 0.014) 44px, transparent 60px;
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: var(--alert);
-    clip-path: polygon(evenodd,
-    var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c), var(--c) 0,
-    var(--i) var(--bw), calc(100% - var(--i)) var(--bw), calc(100% - var(--bw)) var(--i), calc(100% - var(--bw)) calc(100% - var(--i)), calc(100% - var(--i)) calc(100% - var(--bw)), var(--i) calc(100% - var(--bw)), var(--bw) calc(100% - var(--i)), var(--bw) var(--i), var(--i) var(--bw));
+    background: linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+    mask-image: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
 }
 
 /* the heading with the auto-pass button at the right of its line, the pause line under them */
