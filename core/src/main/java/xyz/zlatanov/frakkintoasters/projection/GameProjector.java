@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.ShuffleAndDivideCardsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -22,6 +23,8 @@ import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.view.BasestarView;
 import xyz.zlatanov.frakkintoasters.state.view.BattlestarBoardView;
 import xyz.zlatanov.frakkintoasters.state.view.BoardView;
@@ -305,10 +308,18 @@ final class GameProjector {
                 shownCards.add(new ShownCards(player.number(), cards));
             }
         }
+        val strength = strength(check);
+        // what the cards played before the check do shows once they are revealed
+        val beforeKnown = check.playedBeforeRevealed() || seesEverything();
         return new SkillCheckProjection(
                 check.type(),
+                check.type().skillCheckColors(),
                 check.targetPlayerNumber(),
                 DetermineSkillCheckResultEventProcessor.difficulty(game),
+                DetermineSkillCheckResultEventProcessor.partialPass(game),
+                DetermineSkillCheckResultEventProcessor.failPreventedFrom(game),
+                DetermineSkillCheckResultEventProcessor.moraleLostAtOrBelow(game),
+                beforeKnown ? DetermineSkillCheckResultEventProcessor.miracleFrom(game) : null,
                 playedBefore,
                 check.playedBeforeRevealed(),
                 shownCards,
@@ -319,7 +330,9 @@ final class GameProjector {
                 check.emergencyDeclared(),
                 check.politicsCountPositive(),
                 check.zeroStrengthColor(),
-                strength(check),
+                effects(check, beforeKnown),
+                strength,
+                standing(check, strength),
                 check.totalStrength(),
                 check.result(),
                 check.passResultReplaced(),
@@ -332,6 +345,38 @@ final class GameProjector {
             return check.totalStrength();
         }
         return check.cardsDivided() ? TotalSkillCheckStrengthEventProcessor.strength(game) : null;
+    }
+
+    private List<SkillCheckEffect> effects(SkillCheckView check, boolean beforeKnown) {
+        val effects = new ArrayList<SkillCheckEffect>();
+        if (beforeKnown) {
+            if (TotalSkillCheckStrengthEventProcessor.countsPositive(game, SkillCardColor.ENGINEERING)) {
+                effects.add(SkillCheckEffect.ENGINEERING_COUNTS_POSITIVE);
+            }
+            if (TotalSkillCheckStrengthEventProcessor.countsPositive(game, SkillCardColor.TREACHERY)) {
+                effects.add(SkillCheckEffect.TREACHERY_COUNTS_POSITIVE);
+            }
+            if (ShuffleAndDivideCardsEventProcessor.reckless(game)) {
+                effects.add(SkillCheckEffect.RECKLESS);
+            }
+            if (ShuffleAndDivideCardsEventProcessor.abilitiesNotResolved(game)) {
+                effects.add(SkillCheckEffect.NO_SKILL_CHECK_ABILITIES);
+            }
+        }
+        if (TotalSkillCheckStrengthEventProcessor.zeroStrengthAddsOne(game)) {
+            effects.add(SkillCheckEffect.ZERO_STRENGTH_ADDS_ONE);
+        }
+        if (check.engineeringDoubled()) {
+            effects.add(SkillCheckEffect.ENGINEERING_DOUBLED);
+        }
+        return effects;
+    }
+
+    private SkillCheckResult standing(SkillCheckView check, Integer strength) {
+        if (check.result() != null) {
+            return check.result();
+        }
+        return strength == null ? null : DetermineSkillCheckResultEventProcessor.result(game, strength);
     }
 
     private InputProjection input() {

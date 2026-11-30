@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
@@ -61,7 +62,15 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
         if (game.activeSkillCheck().cardValue(card) == 1 && inspirationalLeader(game)) {
             return true;
         }
-        return switch (card.type().color()) {
+        return countsPositive(game, card.type().color());
+    }
+
+    /**
+     * Whether the non-matching cards of a color count positive: Engineering after "Scientific Research", Treachery after
+     * "At Any Cost", Politics for the Chief of Staff. The table shows it too.
+     */
+    public static boolean countsPositive(GameView game, SkillCardColor color) {
+        return switch (color) {
             case ENGINEERING -> playedBefore(game, SCIENTIFIC_RESEARCH);
             case TREACHERY -> playedBefore(game, AT_ANY_COST);
             case POLITICS -> game.activeSkillCheck().politicsCountPositive();
@@ -69,10 +78,17 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
         };
     }
 
-    // All Hands on Deck: for each skill card in this check with a strength of 0, add 1 to the check's total strength
+    /**
+     * All Hands on Deck, once resolved: "for each skill card in this check with a strength of 0, add 1 to the check's
+     * total strength".
+     */
+    public static boolean zeroStrengthAddsOne(GameView game) {
+        return game.activeSkillCheck().resolvedAbilities().contains(ALL_HANDS_ON_DECK);
+    }
+
     private static int allHandsOnDeckBonus(GameView game) {
         val skillCheck = game.activeSkillCheck();
-        if (!skillCheck.resolvedAbilities().contains(ALL_HANDS_ON_DECK)) {
+        if (!zeroStrengthAddsOne(game)) {
             return 0;
         }
         val zeroStrengthCards = skillCheck.dividedCards().stream()

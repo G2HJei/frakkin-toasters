@@ -185,13 +185,28 @@ public record GameProjection(
     }
 
     /**
+     * @param colors        the colors the card prints, whose cards count positive
+     * @param partialPass   the strength that partially passes, {@code null} when there is none
+     * @param failPreventedFrom   Iron Will: the strength from which the fail effect isn't triggered
+     * @param moraleLostAtOrBelow Iron Will: the strength at or under which the fleet loses 1 morale
+     * @param miracleFrom   "A Second Chance": the strength from which the current player gains a miracle token, once
+     *                      the cards played before the check are revealed
+     * @param effects       what changes how the cards count, those of the cards played before the check once they are
+     *                      revealed
      * @param strength      the strength of the matching and non-matching piles as the total counts it, from the shuffle
      *                      on while the abilities may still change it, then the total; {@code null} before the shuffle
+     * @param standing      the result the strength gets against the difficulty as they stand, then the result;
+     *                      {@code null} before the shuffle
      * @param totalStrength {@code null} until the strength is totaled
      */
     public record SkillCheckProjection(SkillCheckType type,
+                                       List<SkillCardColor> colors,
                                        Integer targetPlayer,
                                        int difficulty,
+                                       Integer partialPass,
+                                       Integer failPreventedFrom,
+                                       Integer moraleLostAtOrBelow,
+                                       Integer miracleFrom,
                                        List<PlayedBefore> playedBefore,
                                        boolean playedBeforeRevealed,
                                        List<ShownCards> shownCards,
@@ -202,11 +217,25 @@ public record GameProjection(
                                        boolean emergencyDeclared,
                                        boolean politicsCountPositive,
                                        SkillCardColor zeroStrengthColor,
+                                       List<SkillCheckEffect> effects,
                                        Integer strength,
+                                       SkillCheckResult standing,
                                        Integer totalStrength,
                                        SkillCheckResult result,
                                        boolean passResultReplaced,
                                        boolean failResultPrevented) {
+    }
+
+    /**
+     * What changes how a skill check's cards count, for the table to name: a card played before it or an ability.
+     */
+    public enum SkillCheckEffect {
+        ENGINEERING_COUNTS_POSITIVE,
+        TREACHERY_COUNTS_POSITIVE,
+        RECKLESS,
+        NO_SKILL_CHECK_ABILITIES,
+        ZERO_STRENGTH_ADDS_ONE,
+        ENGINEERING_DOUBLED,
     }
 
     public record PlayedBefore(int player, SkillHand cards) {

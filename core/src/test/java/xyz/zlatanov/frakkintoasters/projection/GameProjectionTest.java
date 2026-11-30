@@ -30,6 +30,8 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRol
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.LinkedHashSet;
@@ -212,6 +214,88 @@ class GameProjectionTest extends TestHarness {
         ops.skillCheck().totalStrength(TotalSkillCheckStrengthEventProcessor.strength(game));
         assertEquals(3, projection(OBSERVER).skillCheck().strength());
         assertEquals(3, projection(OBSERVER).skillCheck().totalStrength());
+    }
+
+    // The table draws the strength against the difficulty and the partial pass, in the color of the result it gets.
+    @Test
+    void aSkillCheckShowsItsColorsItsPartialPassAndTheResultItsStrengthGetsSoFar() {
+        ops.skillCheck().start(SkillCheckType.ELECTIONS_LOOM); // 8, partial pass 5, politics and leadership
+        playAll(EXECUTIVE, CONSOLIDATE, PLANNING);
+
+        val beforeShuffle = projection(OBSERVER).skillCheck();
+        assertEquals(List.of(SkillCardColor.POLITICS, SkillCardColor.LEADERSHIP), beforeShuffle.colors());
+        assertEquals(8, beforeShuffle.difficulty());
+        assertEquals(5, beforeShuffle.partialPass());
+        assertNull(beforeShuffle.standing());
+
+        ops.skillCheck().shuffleAndDivideCards();
+
+        // Executive Order 2 and Consolidate Power 1 match, Strategic Planning 3 doesn't
+        assertEquals(2 + 1 - 3, projection(OBSERVER).skillCheck().strength());
+        assertEquals(SkillCheckResult.FAIL, projection(OBSERVER).skillCheck().standing());
+    }
+
+    @Test
+    void theResultASkillCheckGetsSoFarFollowsItsDifficultyAndAPartialPassItCameDownToGoes() {
+        ops.skillCheck().start(SkillCheckType.PRISONER_REVOLT); // 11, partial pass 6, politics, leadership and tactics
+        playAll(EXECUTIVE, CONSOLIDATE, PLANNING);
+        ops.skillCheck().shuffleAndDivideCards();
+
+        assertEquals(6, projection(OBSERVER).skillCheck().strength());
+        assertEquals(SkillCheckResult.PARTIAL_PASS, projection(OBSERVER).skillCheck().standing());
+
+        ops.skillCheck().adjustDifficulty(-5);
+
+        val check = projection(OBSERVER).skillCheck();
+        assertEquals(6, check.difficulty());
+        assertNull(check.partialPass());
+        assertEquals(SkillCheckResult.PASS, check.standing());
+    }
+
+    // What the cards played before a check do shows to everyone once they are revealed, not before.
+    @Test
+    void aSkillCheckNamesWhatTheCardsPlayedBeforeItChangeOnceTheyAreRevealed() {
+        ops.skillCheck().start(SkillCheckType.HANGAR_ACCIDENT); // 10
+        val before = List.of(new SkillCard(4, SCIENTIFIC_RESEARCH), new SkillCard(3, AT_ANY_COST), new SkillCard(3, RESTORE_ORDER),
+                new SkillCard(5, A_SECOND_CHANCE));
+        before.forEach(ops.player(1)::receiveSkillCard);
+        ops.skillCheck().playBeforeSkillCheck(1, before);
+
+        assertEquals(List.of(), projection(OBSERVER).skillCheck().effects());
+        assertNull(projection(OBSERVER).skillCheck().miracleFrom());
+
+        ops.skillCheck().revealPlayedBefore();
+
+        val check = projection(OBSERVER).skillCheck();
+        assertEquals(List.of(SkillCheckEffect.ENGINEERING_COUNTS_POSITIVE, SkillCheckEffect.TREACHERY_COUNTS_POSITIVE, SkillCheckEffect.RECKLESS,
+                SkillCheckEffect.NO_SKILL_CHECK_ABILITIES), check.effects());
+        // 4 over the printed difficulty
+        assertEquals(10 + 4, check.miracleFrom());
+    }
+
+    @Test
+    void aSkillCheckMarksIronWillAndNamesTheAbilitiesThatChangeHowItsCardsCountOnceTheyResolve() {
+        ops.skillCheck().start(SkillCheckType.ADMIRALS_QUARTERS); // 7
+
+        assertNull(projection(OBSERVER).skillCheck().failPreventedFrom());
+        assertNull(projection(OBSERVER).skillCheck().moraleLostAtOrBelow());
+
+        ops.skillCheck().resolveAbility(IRON_WILL);
+        ops.skillCheck().resolveAbility(ALL_HANDS_ON_DECK);
+        ops.skillCheck().resolveAbility(ESTABLISH_NETWORK);
+
+        val check = projection(OBSERVER).skillCheck();
+        // no fail from 4 under the difficulty, 1 morale lost at 0 or less
+        assertEquals(7 - 4, check.failPreventedFrom());
+        assertEquals(0, check.moraleLostAtOrBelow());
+        assertEquals(List.of(SkillCheckEffect.ZERO_STRENGTH_ADDS_ONE, SkillCheckEffect.ENGINEERING_DOUBLED), check.effects());
+    }
+
+    private void playAll(SkillCard... cards) {
+        for (val card : cards) {
+            ops.player(1).receiveSkillCard(card);
+        }
+        ops.skillCheck().playCards(1, cards);
     }
 
     @Test

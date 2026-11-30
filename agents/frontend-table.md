@@ -16,8 +16,20 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   open; one row with the turn's number ("T4") and the current character in a banner (70%), red while he acts, otherwise
   amber (40%) with a red one of only the acting character's name beside it (30%; the titles and the heading's
   `aria-label` say which is which), and the steps in the last 30% (only the step the turn is at is lit, named where the
-  steps have 16rem, a container query); the skill check under the turn's Crisis Card, with its difficulty and, from
-  the shuffle on, the engine's strength ("so far" until it is totaled, then with the result). Its bottom is the decision
+  steps have 16rem, a container query); the skill check beside the turn's Crisis Card: its target, chips of the colors
+  that count (notched like the mats' badges, with the dot of their Skill Card color) and of what changed how they
+  count (Politics positive, a color at 0 in place of that color's chip, the engine's `effects` about a color), in the
+  order of `SkillCardColor`, then what counts for every color (0 strength adds 1, in the Destiny deck's five colors),
+  then the rest in grey (Reckless, no skill check abilities, an emergency declared), the
+  strength on a track (a `meter`) from 0, or below where it went, past the difficulty, with the partial pass and the
+  difficulty marked over it, the engine's other marks under it (Iron Will's "no fail" in a first row, its "−1 morale"
+  at 0 in a second, A Second Chance's "miracle" in the last, its label ending at its tick) and the zones tinted, the
+  strength filled in and its number beside the track in the color of the engine's `standing` (red, yellow from the
+  partial pass, green from the difficulty; "?" before the shuffle) and no words for the result, a pass replaced or a
+  fail prevented (the `meter`'s text says them to screen readers), then every group of its
+  cards (played before, face up, face down until the shuffle, matching, not matching, abilities resolved) in a dotted
+  frame named on its edge (a `fieldset`'s `legend`: steel, the piles green and red); the cards played before and put in
+  face up have a row per player in their frame, his portrait in a circle before his cards. Its bottom is the decision
   (`InputPanel`) and its prompts, with the auto-pass toggles' button at the right of its heading
   ([Answers](frontend.md#answers)) and the pause line under them. The two are separate boxes drawn as one (`.turn-input` is `display: contents`, each box
   cut at its own corners), so each sizes itself in the column, and the whole panel's edge is red while the viewer is

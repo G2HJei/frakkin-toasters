@@ -141,6 +141,14 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     PARTIAL_PASS: 'Partial pass',
     FAIL: 'Fail',
   },
+  // the skill check's chips, in sentence case like "Politics counts positive", short to fit beside the card
+  SkillCheckEffect: {
+    ENGINEERING_COUNTS_POSITIVE: 'Engineering counts positive',
+    TREACHERY_COUNTS_POSITIVE: 'Treachery counts positive',
+    NO_SKILL_CHECK_ABILITIES: 'No skill check abilities',
+    ZERO_STRENGTH_ADDS_ONE: '0 strength adds 1',
+    ENGINEERING_DOUBLED: '2x strength Engineering',
+  },
 };
 
 export const TYPE_LABELS: Record<string, string> = {

@@ -11620,6 +11620,10 @@
         "EXPLOIT_A_WEAKNESS" : "TREACHERY"
       }
     },
+    "SkillCheckEffect" : {
+      "kind" : "enum",
+      "values" : [ "ENGINEERING_COUNTS_POSITIVE", "TREACHERY_COUNTS_POSITIVE", "RECKLESS", "NO_SKILL_CHECK_ABILITIES", "ZERO_STRENGTH_ADDS_ONE", "ENGINEERING_DOUBLED" ]
+    },
     "SkillCheckFact" : {
       "kind" : "union",
       "discriminator" : "kind",
@@ -11940,6 +11944,17 @@
           "name" : "SkillCheckType"
         }
       }, {
+        "name" : "colors",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "SkillCardColor"
+          }
+        }
+      }, {
         "name" : "targetPlayer",
         "type" : {
           "t" : "int",
@@ -11951,6 +11966,34 @@
         "type" : {
           "t" : "int",
           "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "partialPass",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
+      }, {
+        "name" : "failPreventedFrom",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
+      }, {
+        "name" : "moraleLostAtOrBelow",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
+      }, {
+        "name" : "miracleFrom",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
           "role" : "count"
         }
       }, {
@@ -12041,11 +12084,29 @@
           "name" : "SkillCardColor"
         }
       }, {
+        "name" : "effects",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "SkillCheckEffect"
+          }
+        }
+      }, {
         "name" : "strength",
         "type" : {
           "t" : "int",
           "nullable" : true,
           "role" : "count"
+        }
+      }, {
+        "name" : "standing",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "SkillCheckResult"
         }
       }, {
         "name" : "totalStrength",

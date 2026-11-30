@@ -15,7 +15,6 @@ import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.groupingBy;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.ENGINEERING;
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.ESTABLISH_NETWORK;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.FAIL;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 
@@ -218,8 +217,7 @@ public class SkillCheck implements SkillCheckView {
             return 0; // "Blind Devotion"
         }
         val faceValue = card.value();
-        val valueDoubled = card.type().color() == ENGINEERING &&
-                resolvedAbilities.contains(ESTABLISH_NETWORK);
+        val valueDoubled = card.type().color() == ENGINEERING && engineeringDoubled();
         val valueMultiplier = valueDoubled ? 2 : 1;
         return faceValue * valueMultiplier;
     }

@@ -6,7 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.character.HumanDelusionEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.character.QuickFixEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
 
@@ -26,8 +26,7 @@ public class ShuffleAndDivideCardsEventProcessor extends EventProcessor<ShuffleA
         // some.
         followups.add(QuickFixEventProcessor.offer(game));
         followups.add(HumanDelusionEventProcessor.offer(game));
-        // "Restore Order": "Do not resolve skill check abilities while resolving this skill check."
-        if (!cardsWithAbilities.isEmpty() && !playedBefore(RESTORE_ORDER)) {
+        if (!cardsWithAbilities.isEmpty() && !abilitiesNotResolved(game)) {
             followups.add(single(new DetermineSkillCheckAbilitiesOrderEvent(game.turn().currentPlayerNumber(), cardsWithAbilities)));
         }
         // The skill check ability icon triggers the "consequence" result of a crisis, whatever happens to the
@@ -36,18 +35,24 @@ public class ShuffleAndDivideCardsEventProcessor extends EventProcessor<ShuffleA
             followups.add(single(new ResolveConsequencesEvent()));
         }
         // After all skill abilities (rule 10.4.4).
-        if (reckless()) {
+        if (reckless(game)) {
             followups.add(single(new DrawAndResolveRecklessCardsEvent()));
         }
         followups.add(single(new TotalSkillCheckStrengthEvent()));
         return allOf(followups.toArray(Followup[]::new));
     }
 
-    private boolean reckless() {
+    /**
+     * Whether a "Reckless" card was played before the check, which reveals Treachery cards into it after the abilities.
+     */
+    public static boolean reckless(GameView game) {
         return game.activeSkillCheck().playedBeforeSkillCheck().stream().anyMatch(card -> card.type().reckless());
     }
 
-    private boolean playedBefore(SkillCardType type) {
-        return game.activeSkillCheck().playedBeforeSkillCheck().stream().anyMatch(card -> card.type() == type);
+    /**
+     * "Restore Order": "Do not resolve skill check abilities while resolving this skill check."
+     */
+    public static boolean abilitiesNotResolved(GameView game) {
+        return game.activeSkillCheck().playedBeforeSkillCheck().stream().anyMatch(card -> card.type() == RESTORE_ORDER);
     }
 }

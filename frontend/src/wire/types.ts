@@ -3365,6 +3365,9 @@ export interface SkillCardPick {
 export type SkillCardType = 'CONSOLIDATE_POWER' | 'INVESTIGATIVE_COMMITTEE' | 'SUPPORT_THE_PEOPLE' | 'PREVENTIVE_POLICY' | 'RED_TAPE' | 'POLITICAL_PROWESS' | 'FORCE_THEIR_HAND' | 'POPULAR_INFLUENCE' | 'NEGOTIATION' | 'EXECUTIVE_ORDER' | 'DECLARE_EMERGENCY' | 'MAJOR_VICTORY' | 'AT_ANY_COST' | 'IRON_WILL' | 'STATE_OF_EMERGENCY' | 'ALL_HANDS_ON_DECK' | 'RESTORE_ORDER' | 'CHANGE_OF_PLANS' | 'LAUNCH_SCOUT' | 'STRATEGIC_PLANNING' | 'GUTS_AND_INITIATIVE' | 'CRITICAL_SITUATION' | 'TRUST_INSTINCTS' | 'SCOUTING_FOR_FUEL' | 'QUICK_THINKING' | 'UNORTHODOX_PLAN' | 'A_SECOND_CHANCE' | 'EVASIVE_MANOEUVRES' | 'MAXIMUM_FIREPOWER' | 'FULL_THROTTLE' | 'RUN_INTERFERENCE' | 'PROTECT_THE_FLEET' | 'BEST_OF_THE_BEST' | 'DOGFIGHT' | 'COMBAT_VETERAN' | 'LAUNCH_RESERVES' | 'REPAIR' | 'SCIENTIFIC_RESEARCH' | 'JURY_RIGGED' | 'CALCULATIONS' | 'ESTABLISH_NETWORK' | 'BUILD_NUKE' | 'INSTALL_UPGRADES' | 'RAPTOR_SPECIALIST' | 'TEST_THE_LIMITS' | 'DRADIS_CONTACT' | 'BAIT' | 'A_BETTER_MACHINE' | 'PERSONAL_VICES' | 'VIOLENT_OUTBURSTS' | 'EXPLOIT_A_WEAKNESS';
 export const SkillCardType_VALUES: readonly SkillCardType[] = ['CONSOLIDATE_POWER', 'INVESTIGATIVE_COMMITTEE', 'SUPPORT_THE_PEOPLE', 'PREVENTIVE_POLICY', 'RED_TAPE', 'POLITICAL_PROWESS', 'FORCE_THEIR_HAND', 'POPULAR_INFLUENCE', 'NEGOTIATION', 'EXECUTIVE_ORDER', 'DECLARE_EMERGENCY', 'MAJOR_VICTORY', 'AT_ANY_COST', 'IRON_WILL', 'STATE_OF_EMERGENCY', 'ALL_HANDS_ON_DECK', 'RESTORE_ORDER', 'CHANGE_OF_PLANS', 'LAUNCH_SCOUT', 'STRATEGIC_PLANNING', 'GUTS_AND_INITIATIVE', 'CRITICAL_SITUATION', 'TRUST_INSTINCTS', 'SCOUTING_FOR_FUEL', 'QUICK_THINKING', 'UNORTHODOX_PLAN', 'A_SECOND_CHANCE', 'EVASIVE_MANOEUVRES', 'MAXIMUM_FIREPOWER', 'FULL_THROTTLE', 'RUN_INTERFERENCE', 'PROTECT_THE_FLEET', 'BEST_OF_THE_BEST', 'DOGFIGHT', 'COMBAT_VETERAN', 'LAUNCH_RESERVES', 'REPAIR', 'SCIENTIFIC_RESEARCH', 'JURY_RIGGED', 'CALCULATIONS', 'ESTABLISH_NETWORK', 'BUILD_NUKE', 'INSTALL_UPGRADES', 'RAPTOR_SPECIALIST', 'TEST_THE_LIMITS', 'DRADIS_CONTACT', 'BAIT', 'A_BETTER_MACHINE', 'PERSONAL_VICES', 'VIOLENT_OUTBURSTS', 'EXPLOIT_A_WEAKNESS'];
 
+export type SkillCheckEffect = 'ENGINEERING_COUNTS_POSITIVE' | 'TREACHERY_COUNTS_POSITIVE' | 'RECKLESS' | 'NO_SKILL_CHECK_ABILITIES' | 'ZERO_STRENGTH_ADDS_ONE' | 'ENGINEERING_DOUBLED';
+export const SkillCheckEffect_VALUES: readonly SkillCheckEffect[] = ['ENGINEERING_COUNTS_POSITIVE', 'TREACHERY_COUNTS_POSITIVE', 'RECKLESS', 'NO_SKILL_CHECK_ABILITIES', 'ZERO_STRENGTH_ADDS_ONE', 'ENGINEERING_DOUBLED'];
+
 export type SkillCheckFact = SkillCheckFact_AbilityResolved | SkillCheckFact_CardRemoved | SkillCheckFact_CardsDivided | SkillCheckFact_CardsDrawn | SkillCheckFact_CardsLookedAt | SkillCheckFact_CardsPlaced | SkillCheckFact_CardsPlayedBefore | SkillCheckFact_CardsShown | SkillCheckFact_DifficultyAdjusted | SkillCheckFact_EmergencyDeclared | SkillCheckFact_FailResultPrevented | SkillCheckFact_PassResultReplaced | SkillCheckFact_PlayedBeforeRevealed | SkillCheckFact_PlayedBy | SkillCheckFact_PoliticsCountPositive | SkillCheckFact_ResultDetermined | SkillCheckFact_SkillCheckEnded | SkillCheckFact_SkillCheckStarted | SkillCheckFact_StrengthZeroed | SkillCheckFact_TargetChosen | SkillCheckFact_TotalStrengthDetermined;
 
 export interface SkillCheckFact_AbilityResolved {
@@ -3478,8 +3481,13 @@ export const SkillCheckPile_VALUES: readonly SkillCheckPile[] = ['CARDS', 'MATCH
 
 export interface SkillCheckProjection {
   type: SkillCheckType | null;
+  colors: Array<SkillCardColor> | null;
   targetPlayer: number | null;
   difficulty: number;
+  partialPass: number | null;
+  failPreventedFrom: number | null;
+  moraleLostAtOrBelow: number | null;
+  miracleFrom: number | null;
   playedBefore: Array<PlayedBefore> | null;
   playedBeforeRevealed: boolean;
   shownCards: Array<ShownCards> | null;
@@ -3490,7 +3498,9 @@ export interface SkillCheckProjection {
   emergencyDeclared: boolean;
   politicsCountPositive: boolean;
   zeroStrengthColor: SkillCardColor | null;
+  effects: Array<SkillCheckEffect> | null;
   strength: number | null;
+  standing: SkillCheckResult | null;
   totalStrength: number | null;
   result: SkillCheckResult | null;
   passResultReplaced: boolean;

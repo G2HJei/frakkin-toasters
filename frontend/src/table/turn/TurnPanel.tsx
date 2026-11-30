@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
-import { cardArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt } from '../../art/images';
+import type { CSSProperties, ReactNode } from 'react';
+import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
 import { constantLabel, skillCardLabel, windowLabel } from '../../labels/describe';
 import type { ConnectionState } from '../../live/GameSocket';
-import type { SkillCard, SkillHand } from '../../wire/types';
+import { enumValues } from '../../wire/schema';
+import type { SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
 import { useRevealHandlers, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
@@ -80,10 +81,9 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
         {(crisisCards.length > 0 || checkCard) && (
           <div className="turn-cards" role="group" aria-label="cards of the turn">
             {crisisCards.map((card, index) => (
-              <CardTile key={index} art={cardArt('CrisisCard', card)} label={constantLabel('CrisisCard', card)} size="full" className="crisis" />
+              <CardTile key={index} art={cardArt('CrisisCard', card)} label={constantLabel('CrisisCard', card)} size="full" />
             ))}
-            {/* a Super Crisis Card's scan is trimmed like a Crisis Card's, a location's isn't */}
-            {checkCard && <CardTile art={checkCard.art} label={checkCard.label} size="full" className={checkCard.art?.shape === 'card' ? 'crisis' : ''} />}
+            {checkCard && <CardTile art={checkCard.art} label={checkCard.label} size="full" />}
           </div>
         )}
         <div className="turn-details">
@@ -196,77 +196,255 @@ function SkillCheck() {
   if (!check) {
     return null;
   }
+  const matching = check.matchingPile ?? [];
+  const nonMatching = check.nonMatchingPile ?? [];
+  const abilities = check.resolvedAbilities ?? [];
   return (
     <div className="block skill-check" role="group" aria-label="skill check">
       <small>Skill check</small>
-      <div className="block-body">
-        <span className="block-text">
-          {check.targetPlayer !== null && <span>Targets {table.playerName(check.targetPlayer)}</span>}
-          {check.emergencyDeclared && <span>Emergency declared</span>}
-          {check.politicsCountPositive && <span>Politics counts positive</span>}
-          {check.zeroStrengthColor && <span>{constantLabel('SkillCardColor', check.zeroStrengthColor)} counts 0</span>}
-          <span className="check-figure">
-            Difficulty <strong>{check.difficulty}</strong>
-          </span>
-          {/* the engine's sum of the piles from the shuffle on, "so far" while the abilities may still change it */}
-          {check.strength !== null && (
-            <span className={`check-figure check-result ${(check.result ?? '').toLowerCase()}`}>
-              Strength <strong>{check.strength}</strong>
-              {check.totalStrength === null ? ' so far' : ''}
-              {check.result ? ` · ${RESULTS[check.result] ?? constantLabel('SkillCheckResult', check.result)}` : ''}
-              {check.passResultReplaced ? ' · its pass is replaced' : ''}
-              {check.failResultPrevented ? ' · its fail is prevented' : ''}
-            </span>
-          )}
-        </span>
+      {check.targetPlayer !== null && (
+        <p className="check-target">
+          Targets <strong>{table.playerName(check.targetPlayer)}</strong>
+        </p>
+      )}
+      <CheckChips check={check} />
+      <StrengthTrack check={check} />
+      {/* the cards in the order they come into the check, each group in a frame named on its edge */}
+      <div className="check-piles">
+        {(check.playedBefore ?? []).length > 0 && (
+          <Frame label="Played before" tone="rows">
+            {(check.playedBefore ?? []).map((played) => (
+              <PlayerRow key={played.player} player={played.player} title={`Played before the check by ${table.playerName(played.player)}`}>
+                <Cards
+                  id={`before-${played.player}`}
+                  title={`Played before the check by ${table.playerName(played.player)}`}
+                  hand={played.cards}
+                  faceUp={check.playedBeforeRevealed}
+                />
+              </PlayerRow>
+            ))}
+          </Frame>
+        )}
+        {(check.shownCards ?? []).length > 0 && (
+          <Frame label="Face up" tone="rows">
+            {(check.shownCards ?? []).map((shown) => (
+              <PlayerRow key={shown.player} player={shown.player} title={`Put in face up by ${table.playerName(shown.player)}`}>
+                <CardList cards={shown.cards ?? []} />
+              </PlayerRow>
+            ))}
+          </Frame>
+        )}
+        {/* the shuffle divides the face-down cards into the piles and leaves none */}
+        {(check.strength === null || (check.cards?.count ?? 0) > 0) && (
+          <Frame label="Face down">
+            <Cards id="check-face-down" title="The skill check's face-down cards" hand={check.cards} />
+          </Frame>
+        )}
+        {matching.length > 0 && (
+          <Frame label="Matching" tone="matching">
+            <CardList cards={matching} />
+          </Frame>
+        )}
+        {nonMatching.length > 0 && (
+          <Frame label="Not matching" tone="not-matching">
+            <CardList cards={nonMatching} />
+          </Frame>
+        )}
+        {abilities.length > 0 && (
+          <Frame label="Abilities resolved" tone="abilities">
+            {abilities.map((type, index) => (
+              <CardTile key={index} art={skillTypeArt(type)} label={constantLabel('SkillCardType', type)} size="xs" />
+            ))}
+          </Frame>
+        )}
       </div>
-      {(check.playedBefore ?? []).map((played) => (
-        <Row key={played.player} label={`Played before by ${table.playerName(played.player)}`}>
-          <Cards
-            id={`before-${played.player}`}
-            title={`Played before the check by ${table.playerName(played.player)}`}
-            hand={played.cards}
-            faceUp={check.playedBeforeRevealed}
-          />
-        </Row>
-      ))}
-      {(check.shownCards ?? []).map((shown) => (
-        <Row key={`shown-${shown.player}`} label={`Face up from ${table.playerName(shown.player)}`}>
-          <CardList cards={shown.cards ?? []} />
-        </Row>
-      ))}
-      <Row label="Face down">
-        <Cards id="check-face-down" title="The skill check's face-down cards" hand={check.cards} />
-      </Row>
-      {(check.matchingPile ?? []).length > 0 && (
-        <Row label="Matching">
-          <CardList cards={check.matchingPile ?? []} />
-        </Row>
-      )}
-      {(check.nonMatchingPile ?? []).length > 0 && (
-        <Row label="Not matching">
-          <CardList cards={check.nonMatchingPile ?? []} />
-        </Row>
-      )}
-      {(check.resolvedAbilities ?? []).length > 0 && (
-        <Row label="Abilities resolved">
-          {(check.resolvedAbilities ?? []).map((type, index) => (
-            <CardTile key={index} art={skillTypeArt(type)} label={constantLabel('SkillCardType', type)} size="xs" />
-          ))}
-        </Row>
-      )}
     </div>
   );
 }
 
-const RESULTS: Record<string, string> = { PASS: 'passes', PARTIAL_PASS: 'partially passes', FAIL: 'fails' };
+// The chips of a check: the colors whose cards count positive, as the card prints them, and what changed how a color
+// counts (a color that counts 0 shows only that), all in the order of SkillCardColor as the decks lie (yellow, green,
+// purple, red, blue, brown), a color's own chip before what changed it; then what counts for every color, in the
+// colors of the Destiny deck; then the rest, in grey, and the emergency last.
+interface Chip {
+  text: string;
+  title?: string;
+  color?: string;
+  kind?: string;
+}
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+// the deck an effect is about, which its chip takes the color of
+const EFFECT_CHIPS: Record<string, { color?: string; kind: string }> = {
+  ENGINEERING_COUNTS_POSITIVE: { color: 'ENGINEERING', kind: 'changed' },
+  TREACHERY_COUNTS_POSITIVE: { color: 'TREACHERY', kind: 'changed' },
+  ENGINEERING_DOUBLED: { color: 'ENGINEERING', kind: 'changed' },
+  ZERO_STRENGTH_ADDS_ONE: { kind: 'destiny' },
+  RECKLESS: { kind: 'grey' },
+  NO_SKILL_CHECK_ABILITIES: { kind: 'grey' },
+};
+
+function CheckChips({ check }: { check: SkillCheckProjection }) {
+  const colors = check.colors ?? [];
+  const zeroed = check.zeroStrengthColor;
+  const zeroedChip = zeroed ? { text: `${constantLabel('SkillCardColor', zeroed)} counts 0`, color: zeroed, kind: 'zeroed' } : null;
+  const effects: Chip[] = (check.effects ?? []).map((effect) => ({ text: constantLabel('SkillCheckEffect', effect), ...(EFFECT_CHIPS[effect] ?? { kind: 'grey' }) }));
+  const order = enumValues('SkillCardColor');
+  const rank = (color: string) => (order.includes(color) ? order.indexOf(color) : order.length);
+  const colorChips: Chip[] = [
+    ...colors.map((color) => {
+      if (zeroedChip && color === zeroed) {
+        return zeroedChip;
+      }
+      const name = constantLabel('SkillCardColor', color);
+      return { text: name, title: `${name} cards count positive`, color };
+    }),
+    ...(check.politicsCountPositive ? [{ text: 'Politics counts positive', color: 'POLITICS', kind: 'changed' }] : []),
+    ...(zeroedChip && !colors.some((color) => color === zeroed) ? [zeroedChip] : []),
+    ...effects.filter((chip) => chip.color),
+  ];
+  const chips: Chip[] = [
+    ...colorChips.sort((a, b) => rank(a.color ?? '') - rank(b.color ?? '')),
+    ...effects.filter((chip) => chip.kind === 'destiny'),
+    ...effects.filter((chip) => !chip.color && chip.kind !== 'destiny'),
+    ...(check.emergencyDeclared ? [{ text: 'Emergency declared', kind: 'grey' }] : []),
+  ];
+  if (chips.length === 0) {
+    return null;
+  }
   return (
-    <div className="row">
-      <span className="row-name">{label}</span>
-      <span className="hand">{children}</span>
+    <p className="check-chips" aria-label="What counts">
+      {chips.map((chip) => (
+        <span
+          key={chip.text}
+          className={`check-chip ${chip.kind ?? ''}`.trim()}
+          title={chip.title ?? chip.text}
+          style={chip.color ? ({ '--chip': `var(--${chip.color.toLowerCase()})` } as CSSProperties) : undefined}
+        >
+          <span className="chip-text">{chip.text}</span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+const STANDINGS: Record<string, { tone: string; word: string }> = {
+  PASS: { tone: 'pass', word: 'passes' },
+  PARTIAL_PASS: { tone: 'partial', word: 'partially passes' },
+  FAIL: { tone: 'fail', word: 'fails' },
+};
+
+// The strength on a track from 0, or below where it went, past the difficulty, and the strength beside it in the color
+// of the result the engine says it gets (standing): red, yellow from the partial pass, green from the difficulty. The
+// partial pass and the difficulty are marked over the track; under it the engine's other marks: Iron Will's no fail and
+// A Second Chance's miracle, and in a row of its own the 0 where Iron Will costs 1 morale. The result, and a pass
+// replaced or a fail prevented, show only in the colors and to screen readers.
+function StrengthTrack({ check }: { check: SkillCheckProjection }) {
+  const { difficulty } = check;
+  const strength = check.strength ?? null;
+  const partialPass = check.partialPass ?? null;
+  const noFail = check.failPreventedFrom ?? null;
+  const moraleLoss = check.moraleLostAtOrBelow ?? null;
+  const miracle = check.miracleFrom ?? null;
+  const standing = check.standing ?? check.result ?? null;
+  const low = Math.min(0, strength ?? 0, difficulty, noFail ?? 0, moraleLoss ?? 0);
+  // room past the difficulty and the miracle for their labels, and the strength's end when it is beyond
+  const high = Math.max(difficulty + Math.max(2, Math.ceil(difficulty * 0.2)), (strength ?? 0) + 1, miracle === null ? 0 : miracle + 2);
+  const span = high - low;
+  const length = (amount: number) => `${(amount * 100) / span}%`;
+  const at = (value: number) => length(value - low);
+  const known = standing ? STANDINGS[standing] : undefined;
+  const word = known?.word ?? (standing ? constantLabel('SkillCheckResult', standing).toLowerCase() : '');
+  // the rows under the track: Iron Will's no fail in the first and its morale in the second, which A Second Chance's
+  // miracle shares, ending at its tick at the other end; the miracle alone is in the first
+  const moraleRow = noFail !== null ? 2 : 1;
+  const miracleRow = noFail !== null || moraleLoss !== null ? moraleRow : 1;
+  const below = Math.max(noFail !== null ? 1 : 0, moraleLoss !== null ? moraleRow : 0, miracle !== null ? miracleRow : 0);
+  const notes = [check.passResultReplaced ? 'Its pass is replaced' : '', check.failResultPrevented ? 'Its fail is prevented' : ''].filter((note) => note);
+  const result = strength === null ? 'not counted yet' : `${strength}${word ? `, ${word}${check.totalStrength === null ? ' so far' : ''}` : ''}`;
+  const marks = [
+    `difficulty ${difficulty}`,
+    partialPass !== null ? `partial pass ${partialPass}` : '',
+    noFail !== null ? `no fail from ${noFail}` : '',
+    moraleLoss !== null ? `1 morale lost at ${moraleLoss} or less` : '',
+    miracle !== null ? `a miracle from ${miracle}` : '',
+  ].filter((mark) => mark);
+  return (
+    <div className={`check-strength ${known?.tone ?? 'unknown'}`}>
+      <div
+        className="track"
+        role="meter"
+        aria-label="Strength"
+        aria-valuemin={low}
+        aria-valuemax={high}
+        aria-valuenow={strength ?? low}
+        aria-valuetext={`${[result, ...notes.map((note) => note.toLowerCase())].join(', ')}; ${marks.join(', ')}`}
+        style={{ '--units': span, '--below': below } as CSSProperties}
+      >
+        <span className="zone fail" style={{ left: 0, width: at(partialPass ?? difficulty) }} />
+        {partialPass !== null && <span className="zone partial" style={{ left: at(partialPass), width: length(difficulty - partialPass) }} />}
+        <span className="zone pass" style={{ left: at(difficulty), right: 0 }} />
+        {strength !== null && <span className="fill" style={{ left: at(Math.min(0, strength)), width: length(Math.abs(strength)) }} />}
+        {low < 0 && (
+          <span className="mark zero" style={{ left: at(0) }}>
+            <span className="mark-label">0</span>
+          </span>
+        )}
+        {partialPass !== null && (
+          <span className="mark partial" style={{ left: at(partialPass) }}>
+            <span className="mark-label">
+              partial <b>{partialPass}</b>
+            </span>
+          </span>
+        )}
+        <span className="mark pass" style={{ left: at(difficulty) }}>
+          <span className="mark-label">
+            pass <b>{difficulty}</b>
+          </span>
+        </span>
+        {noFail !== null && (
+          <span className="mark no-fail below-1" style={{ left: at(noFail) }} title={`No fail from ${noFail}`}>
+            <span className="mark-label">no fail</span>
+          </span>
+        )}
+        {miracle !== null && (
+          <span className={`mark miracle below-${miracleRow}`} style={{ left: at(miracle) }} title={`A miracle from ${miracle}`}>
+            <span className="mark-label">miracle</span>
+          </span>
+        )}
+        {moraleLoss !== null && (
+          <span className={`mark morale below-${moraleRow}`} style={{ left: at(moraleLoss) }} title={`1 morale lost at ${moraleLoss} or less`}>
+            <span className="mark-label">−1 morale</span>
+          </span>
+        )}
+      </div>
+      <strong className="strength-figure" aria-hidden="true">
+        {strength ?? '?'}
+      </strong>
     </div>
+  );
+}
+
+// a player's cards in a frame: his portrait in a circle, then the cards; the title says what he did
+function PlayerRow({ player, title, children }: { player: number; title: string; children: ReactNode }) {
+  const table = useTable();
+  const character = (table.game?.players ?? []).find((candidate) => candidate.number === player)?.character ?? null;
+  const portrait = character ? characterArt(character) : null;
+  const name = table.playerName(player);
+  return (
+    <div className="pile-row" title={title}>
+      <span className="pile-player">{portrait ? <ArtImg art={portrait} preview={false} /> : <span className="initial">{name.slice(0, 1)}</span>}</span>
+      <span className="pile-cards">{children}</span>
+    </div>
+  );
+}
+
+// a fieldset's legend sits on its frame, above the cards, and names the group for screen readers
+function Frame({ label, tone = '', children }: { label: string; tone?: string; children: ReactNode }) {
+  return (
+    <fieldset className={`check-pile ${tone}`.trim()}>
+      <legend>{label}</legend>
+      {children}
+    </fieldset>
   );
 }
 
@@ -277,7 +455,7 @@ function Cards({ id, title, hand, faceUp = false }: { id: string; title: string;
   const sections: RevealSection[] = [{ title: 'Cards', cards: (hand?.cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: true }];
   const handlers = useRevealHandlers(id, title, sections);
   if (!hand || hand.count === 0) {
-    return <span className="muted">—</span>;
+    return <span className="muted">none yet</span>;
   }
   if (hand.cards && (faceUp || !table.sandbox)) {
     return <CardList cards={hand.cards} />;

@@ -456,42 +456,6 @@ details[open] > summary::before {
     outline: 2px solid var(--cylon);
 }
 
-/* A Crisis or Super Crisis Card at full size, without the card stock its scan lies on. The scans are 275 by 432 pixels,
-   and the face, a panel with a thin dark outline and cut corners, starts 11 to 19 pixels in, a little differently on
-   each. The crop is the same for every card: it stops at the face nearest each edge, so no card loses its outline and
-   the others keep a sliver of stock, and the cut corners go a few pixels past the printed ones. */
-.card-tile.size-full.crisis {
-    --scan-width: 275;
-    --scan-height: 432;
-    --crop-left: 13;
-    --crop-right: 12;
-    --crop-top: 11;
-    --crop-bottom: 13;
-    --cut: 22;
-    --face-width: calc(var(--scan-width) - var(--crop-left) - var(--crop-right));
-    --face-height: calc(var(--scan-height) - var(--crop-top) - var(--crop-bottom));
-    --cut-x: calc(var(--cut) / var(--face-width) * 100%);
-    --cut-y: calc(var(--cut) / var(--face-height) * 100%);
-    width: calc(var(--face-width) * 1px);
-    max-width: 100%;
-    aspect-ratio: var(--face-width) / var(--face-height);
-    clip-path: polygon(
-            var(--cut-x) 0, calc(100% - var(--cut-x)) 0, 100% var(--cut-y), 100% calc(100% - var(--cut-y)),
-            calc(100% - var(--cut-x)) 100%, var(--cut-x) 100%, 0 calc(100% - var(--cut-y)), 0 var(--cut-y)
-    );
-}
-
-.card-tile.size-full.crisis .art {
-    position: absolute;
-    left: calc(var(--crop-left) / var(--face-width) * -100%);
-    top: calc(var(--crop-top) / var(--face-height) * -100%);
-    width: calc(var(--scan-width) / var(--face-width) * 100%);
-    /* its height before it loads: without it the lazy image is a line above the crop, outside the clip-path, so inside
-       a scrolling column it never comes into view and never loads */
-    height: calc(var(--scan-height) / var(--face-height) * 100%);
-    max-width: none;
-}
-
 .card-caption {
     position: absolute;
     left: 2px;
@@ -795,14 +759,14 @@ details[open] > summary::before {
 
 /* the mats' badges, the turn's lines and the seats' "you" and presence chips: notched, with the edge along the cuts as
    in .cf (a border would be cut off there). The fill has to be opaque, or the edge shows through it */
-.table-page :is(.badge, .turn-line, .you, .presence-chip) {
+.table-page :is(.badge, .turn-line, .you, .presence-chip, .check-chip) {
     position: relative;
     isolation: isolate;
     background: var(--edge);
     clip-path: var(--notch);
 }
 
-.table-page :is(.badge, .turn-line, .you, .presence-chip)::before {
+.table-page :is(.badge, .turn-line, .you, .presence-chip, .check-chip)::before {
     content: '';
     position: absolute;
     inset: var(--bw);
@@ -2188,17 +2152,385 @@ details[open] > summary::before {
     outline-offset: 2px;
 }
 
-.table-page .check-figure strong {
-    font: 700 20px var(--display);
-    color: var(--amber);
+/* the skill check: whom it targets, the colors that count, the strength on its track, then the cards in frames */
+.table-page .skill-check {
+    --partial: #f5c842;
+    --ability: #8fd0ff;
+    --miracle: #c9a7ff;
 }
 
-.table-page .check-result.pass strong {
+.table-page .check-target {
+    margin: 2px 0 6px;
+    font-size: 12px;
+    color: var(--steel-300);
+}
+
+.table-page .check-target strong {
+    color: var(--steel-100);
+    font-weight: 600;
+}
+
+.table-page .check-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+    margin: 4px 0 2px;
+}
+
+/* a chip in its Skill Card color, notched like the mats' badges (the rule they share draws the edge and the fill, an
+   opaque one): a dot and the name. The fill takes ::before, so the dot is ::after, put first */
+.table-page .check-chip {
+    --chip: var(--steel-500);
+    --c: 5px;
+    --bw: 1px;
+    --edge: color-mix(in srgb, var(--chip) 80%, #0e1626);
+    --fill: color-mix(in srgb, var(--chip) 24%, #0e1626);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    height: 20px;
+    padding: 0 9px 0 7px;
+    font: 600 10px/1 var(--display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--steel-100);
+    white-space: nowrap;
+}
+
+/* cut short where the column is narrower than the chip: its title says it in full */
+.table-page .check-chip .chip-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.table-page .check-chip::after {
+    content: '';
+    order: -1;
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--chip) 80%, white);
+}
+
+/* a color that counts 0: a hollow dot on a striped fill */
+.table-page .check-chip.zeroed {
+    --fill: repeating-linear-gradient(135deg, color-mix(in srgb, var(--chip) 26%, #0e1626) 0 4px, color-mix(in srgb, var(--chip) 10%, #0e1626) 4px 8px);
+}
+
+.table-page .check-chip.zeroed::after {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chip) 80%, white);
+}
+
+/* what changes the check without being about a color: grey */
+.table-page .check-chip.grey {
+    --chip: #8a939e;
+}
+
+/* what counts for every color: in the colors of the Destiny deck (all but Treachery), the edge, the fill and the dot */
+.table-page .check-chip.destiny {
+    --edge: linear-gradient(90deg, var(--politics), var(--leadership), var(--tactics), var(--piloting), var(--engineering));
+    --fill: linear-gradient(90deg,
+    color-mix(in srgb, var(--politics) 24%, #0e1626),
+    color-mix(in srgb, var(--leadership) 24%, #0e1626),
+    color-mix(in srgb, var(--tactics) 24%, #0e1626),
+    color-mix(in srgb, var(--piloting) 24%, #0e1626),
+    color-mix(in srgb, var(--engineering) 24%, #0e1626));
+}
+
+.table-page .check-chip.destiny::after {
+    background: conic-gradient(var(--politics) 0 20%, var(--leadership) 0 40%, var(--tactics) 0 60%, var(--piloting) 0 80%, var(--engineering) 0);
+}
+
+/* the track: the fail, partial pass and pass zones tinted, a tick a unit, the strength filled in from 0 and beside it */
+.table-page .check-strength {
+    --tone: var(--steel-500);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    padding: 18px 2px 0;
+    margin-bottom: 4px;
+}
+
+.table-page .check-strength.fail {
+    --tone: var(--danger);
+}
+
+.table-page .check-strength.partial {
+    --tone: var(--partial);
+}
+
+.table-page .check-strength.pass {
+    --tone: var(--ok);
+}
+
+/* room under the track for the rows of labels under it (--below) */
+.table-page .check-strength .track {
+    position: relative;
+    height: 10px;
+    margin-bottom: calc(var(--below, 0) * 13px);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.table-page .check-strength .track::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px calc(100% / var(--units)));
+    pointer-events: none;
+}
+
+.table-page .check-strength .zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
+.table-page .check-strength .zone.fail {
+    border-radius: 5px 0 0 5px;
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.table-page .check-strength .zone.partial {
+    background: color-mix(in srgb, var(--partial) 18%, transparent);
+}
+
+.table-page .check-strength .zone.pass {
+    border-radius: 0 5px 5px 0;
+    background: color-mix(in srgb, var(--ok) 20%, transparent);
+}
+
+.table-page .check-strength .fill {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    border-radius: 4px;
+    background: var(--tone);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 60%, transparent);
+    transition: left 0.35s ease, width 0.35s ease, background-color 0.35s ease;
+}
+
+.table-page .check-strength .mark {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--steel-300);
+}
+
+.table-page .check-strength .mark.partial {
+    background: var(--partial);
+}
+
+.table-page .check-strength .mark.pass {
+    background: var(--ok);
+}
+
+/* the partial pass's label ends at its tick and the difficulty's starts at its own, so the two never meet */
+.table-page .check-strength .mark-label {
+    position: absolute;
+    bottom: calc(100% + 1px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font: 600 9px var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--steel-300);
+}
+
+.table-page .check-strength .mark.partial .mark-label {
+    left: auto;
+    right: -1px;
+    transform: none;
+    color: var(--partial);
+}
+
+.table-page .check-strength .mark.pass .mark-label {
+    left: -1px;
+    transform: none;
     color: var(--ok);
 }
 
-.table-page .check-result.fail strong {
+.table-page .check-strength .mark-label b {
+    font-size: 12px;
+    letter-spacing: 0;
+}
+
+/* the marks under the track: Iron Will's no fail and A Second Chance's miracle in the first row, Iron Will's morale at 0
+   in a row of its own; each label starts at its tick */
+.table-page .check-strength .mark.no-fail {
+    background: var(--ability);
+}
+
+.table-page .check-strength .mark.miracle {
+    background: var(--miracle);
+}
+
+.table-page .check-strength .mark.morale {
+    background: var(--danger);
+}
+
+.table-page .check-strength .mark:is(.below-1, .below-2) .mark-label {
+    bottom: auto;
+    left: -1px;
+    transform: none;
+}
+
+.table-page .check-strength .mark.below-1 .mark-label {
+    top: calc(100% + 1px);
+}
+
+.table-page .check-strength .mark.below-2 .mark-label {
+    top: calc(100% + 14px);
+}
+
+.table-page .check-strength .mark.no-fail .mark-label {
+    color: var(--ability);
+}
+
+/* the miracle lies near the track's end: its label ends at its tick, clear of the strength beside the track */
+.table-page .check-strength .mark.miracle .mark-label {
+    left: auto;
+    right: -1px;
+    color: var(--miracle);
+}
+
+.table-page .check-strength .mark.morale .mark-label {
     color: var(--danger);
+}
+
+.table-page .strength-figure {
+    min-width: 2ch;
+    text-align: right;
+    font: 700 24px/1 var(--display);
+    color: var(--tone);
+    text-shadow: 0 0 10px color-mix(in srgb, var(--tone) 45%, transparent);
+    transition: color 0.35s ease;
+}
+
+.table-page .check-strength.unknown .strength-figure {
+    color: var(--steel-500);
+    text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .table-page .check-strength .fill,
+    .table-page .strength-figure {
+        transition: none;
+    }
+}
+
+/* each group of cards in a dotted frame named on its edge: steel, the matching pile green and the other red, as they
+   count for the strength and against it */
+.table-page .check-piles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.table-page .check-pile {
+    --pile: var(--steel-300);
+    min-width: 0;
+    margin: 0;
+    padding: 2px 8px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    border: 2px dotted color-mix(in srgb, var(--pile) 45%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--pile) 5%, transparent);
+}
+
+.table-page .check-pile.matching {
+    --pile: var(--ok);
+}
+
+.table-page .check-pile.not-matching {
+    --pile: var(--danger);
+}
+
+.table-page .check-pile.abilities {
+    --pile: #8fd0ff;
+}
+
+/* one line, cut short where the column is narrow: the frame's title says it in full */
+.table-page .check-pile legend {
+    max-width: 100%;
+    padding: 0 5px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 600 10px var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--pile);
+}
+
+/* a row per player who played into it: his portrait in a circle, then his cards */
+.table-page .check-pile.rows {
+    flex-direction: column;
+    gap: 6px;
+}
+
+.table-page .check-pile .pile-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.table-page .check-pile .pile-row + .pile-row {
+    padding-top: 6px;
+    border-top: 1px dotted color-mix(in srgb, var(--pile) 25%, transparent);
+}
+
+.table-page .check-pile .pile-player {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--steel-500), 0 1px 4px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+
+.table-page .check-pile .pile-player img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.table-page .check-pile .pile-player .initial {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: var(--panel-raised);
+    font: 600 12px var(--display);
+    color: var(--steel-100);
+}
+
+.table-page .check-pile .pile-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.table-page .check-pile .muted {
+    font-size: 12px;
 }
 
 /* the popovers are cut at the top left and the bottom right, which cuts their border off along the cuts: a line just

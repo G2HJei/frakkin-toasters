@@ -52,6 +52,17 @@ the state at that moment what follows.
   non-matching one, the cards that count positive (Scientific Research, At Any Cost, the Chief of Staff, "Inspirational
   Leader") and All Hands on Deck. The total records it, and the projection shows it to everyone from the shuffle on
   (`SkillCheckProjection.strength`, the total once it is recorded), so the table never sums the piles itself.
+- The projection also carries what the table draws the strength against: the card's `colors`, the `difficulty` and
+  `DetermineSkillCheckResultEventProcessor.partialPass(game)` (the printed partial pass, `null` once the difficulty
+  came down to it), and the `standing`: `result(game, strength)`, the result the strength gets as things stand, then
+  the result. The table colors the strength by it and never compares the numbers itself.
+- The engine's other marks and effects come from the same statics the check runs on: Iron Will's
+  `failPreventedFrom(game)` (4 under the difficulty) and `moraleLostAtOrBelow(game)` (0), A Second Chance's
+  `miracleFrom(game)` (4 over the printed difficulty), and the `effects` (`SkillCheckEffect`):
+  `TotalSkillCheckStrengthEventProcessor.countsPositive(game, color)` for Scientific Research and At Any Cost,
+  `ShuffleAndDivideCardsEventProcessor.reckless(game)` and `abilitiesNotResolved(game)` (Restore Order),
+  `zeroStrengthAddsOne(game)` (All Hands on Deck) and `SkillCheckView.engineeringDoubled()` (Establish Network). What
+  comes from the cards played before the check (the miracle, the first four effects) shows once they are revealed.
 - The Quorum Cards in play act in a check (see [Quorum Cards](quorum-and-mutiny-cards.md#quorum-cards)): "Accept Prophecy" and the Arbitrator
   (`UseArbitratorEvent`) as the "Admiral's Quarters" is activated, the Chief of Staff (`UseChiefOfStaffEvent`,
   `SkillCheckView.politicsCountPositive()`) before any card goes in, and "Probation" (`UseProbationEvent`, a

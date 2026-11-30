@@ -51,6 +51,13 @@ public interface SkillCheckView {
 
     List<SkillCardType> resolvedAbilities();
 
+    /**
+     * "Establish Network", once resolved: the Engineering cards in the check count twice their strength.
+     */
+    default boolean engineeringDoubled() {
+        return resolvedAbilities().contains(SkillCardType.ESTABLISH_NETWORK);
+    }
+
     int cardValue(SkillCard card);
 
     boolean emergencyDeclared();

@@ -29,6 +29,7 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
     private static final int JURY_RIGGED_REDUCTION       = 4;
     private static final int AIRLOCK_BRIG_REDUCTION      = 4;
     private static final int IRON_WILL_MARGIN            = 4;
+    private static final int IRON_WILL_MORALE_LOSS       = 0;
     private static final int A_SECOND_CHANCE_MARGIN      = 4;
 
     public static int difficulty(GameView game) {
@@ -39,6 +40,46 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
                 - (playedBefore(skillCheck, JURY_RIGGED) ? JURY_RIGGED_REDUCTION : 0)
                 - (airlockOnPrisoner(game) ? AIRLOCK_BRIG_REDUCTION : 0)
                 + skillCheck.difficultyAdjustment();
+    }
+
+    /**
+     * The partial pass number of the active skill check, {@code null} when its card prints none or when the difficulty
+     * came down to it, where a strength that reaches it passes.
+     */
+    public static Integer partialPass(GameView game) {
+        val partialPass = game.activeSkillCheck().type().partialPass();
+        return partialPass != null && partialPass < difficulty(game) ? partialPass : null;
+    }
+
+    /**
+     * The result a strength gets against the active skill check's difficulty as it stands, which the table shows while
+     * the strength is still changing.
+     */
+    public static SkillCheckResult result(GameView game, int strength) {
+        return result(game, strength, difficulty(game));
+    }
+
+    /**
+     * Iron Will, once resolved: the strength from which the check's fail effect isn't triggered, {@code null} without it.
+     */
+    public static Integer failPreventedFrom(GameView game) {
+        return game.activeSkillCheck().resolvedAbilities().contains(IRON_WILL) ? difficulty(game) - IRON_WILL_MARGIN : null;
+    }
+
+    /**
+     * Iron Will, once resolved: the strength at or under which the fleet loses 1 morale, {@code null} without it.
+     */
+    public static Integer moraleLostAtOrBelow(GameView game) {
+        return game.activeSkillCheck().resolvedAbilities().contains(IRON_WILL) ? IRON_WILL_MORALE_LOSS : null;
+    }
+
+    /**
+     * "A Second Chance", played before the check: the strength, 4 over the printed difficulty, from which the current
+     * player gains a miracle token; {@code null} without it.
+     */
+    public static Integer miracleFrom(GameView game) {
+        val skillCheck = game.activeSkillCheck();
+        return playedBefore(skillCheck, A_SECOND_CHANCE) ? skillCheck.type().difficulty() + A_SECOND_CHANCE_MARGIN : null;
     }
 
     /**
@@ -99,7 +140,8 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
         if (abilityResolved(INSTALL_UPGRADES)) {
             followups.add(single(new InstallUpgradesEvent(result == PASS)));
         }
-        if (abilityResolved(IRON_WILL) && strength <= 0) {
+        val moraleLoss = moraleLostAtOrBelow(game);
+        if (moraleLoss != null && strength <= moraleLoss) {
             followups.add(single(new IronWillEvent()));
         }
         if (result == PASS) {
@@ -107,7 +149,8 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
         }
         // after the Change of Plans decisions, which may replace the pass result
         followups.add(single(new ResolveSkillCheckResultEvent()));
-        if (playedBefore(game.activeSkillCheck(), A_SECOND_CHANCE) && passedPrintedDifficultyBy(A_SECOND_CHANCE_MARGIN, strength)) {
+        val miracle = miracleFrom(game);
+        if (miracle != null && strength >= miracle) {
             followups.add(single(new ASecondChanceEvent()));
         }
         // "Command Authority" takes the cards once the result is resolved, when someone may have it.
@@ -117,10 +160,6 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
         // after everything the result queued
         followups.add(single(new EndSkillCheckEvent()));
         return all(followups.toArray(Followup[]::new));
-    }
-
-    private boolean passedPrintedDifficultyBy(int margin, int strength) {
-        return strength >= game.activeSkillCheck().type().difficulty() + margin;
     }
 
     private boolean abilityResolved(SkillCardType type) {
