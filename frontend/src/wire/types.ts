@@ -3490,6 +3490,7 @@ export interface SkillCheckProjection {
   miracleFrom: number | null;
   playedBefore: Array<PlayedBefore> | null;
   playedBeforeRevealed: boolean;
+  investigated: boolean;
   shownCards: Array<ShownCards> | null;
   cards: SkillHand | null;
   matchingPile: Array<SkillCard> | null;
@@ -3839,6 +3840,7 @@ export interface Waiting {
 export interface WaitingFor {
   kind: 'WaitingFor';
   player: number;
+  action: string | null;
   topic: Topic | null;
 }
 

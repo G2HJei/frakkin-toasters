@@ -188,6 +188,20 @@ class GameProjectionTest extends TestHarness {
         assertEquals(List.of(CONSOLIDATE), projection(OBSERVER).skillCheck().playedBefore().getFirst().cards().cards());
     }
 
+    @Test
+    void anInvestigativeCommitteePlayedBeforeASkillCheckShowsOnceRevealed() {
+        val committee = new SkillCard(4, INVESTIGATIVE_COMMITTEE);
+        ops.skillCheck().start(SkillCheckType.values()[0]);
+        ops.player(1).receiveSkillCard(committee);
+        ops.skillCheck().playBeforeSkillCheck(1, List.of(committee));
+
+        assertFalse(projection(HOLDER).skillCheck().investigated());
+
+        ops.skillCheck().revealPlayedBefore();
+
+        assertTrue(projection(OBSERVER).skillCheck().investigated());
+    }
+
     // The divided cards lie face up: everyone sees their strength as the total will count it, before it does.
     @Test
     void theStrengthOfASkillCheckShowsToEveryoneOnceItsCardsAreDivided() {
@@ -357,13 +371,15 @@ class GameProjectionTest extends TestHarness {
 
         val moves = LegalAnswers.of(game, decision.decision());
         assertEquals(new Decide(1, MoveEvent.class, List.of(), moves, null), projection(HOLDER, decision).input());
-        assertEquals(new WaitingFor(1, null), projection(OTHER, decision).input());
-        assertEquals(new WaitingFor(1, null), projection(OBSERVER, decision).input());
+        assertEquals(new WaitingFor(1, MoveEvent.class, null), projection(OTHER, decision).input());
+        assertEquals(new WaitingFor(1, MoveEvent.class, null), projection(OBSERVER, decision).input());
 
         // the second option asks for the move: its answers come with it
         val options = new LinkedHashSet<Followup>(List.of(single(new NoOpEvent(1)), single(new PlayerDecisionEvent<>(1, MoveEvent.class))));
         assertEquals(new Choose(1, List.copyOf(options), List.of(new OptionAnswers(1, moves)), null),
                 projection(HOLDER, new AwaitingChoice(1, options)).input());
+        // the others learn that he chooses, not between what
+        assertEquals(new WaitingFor(1, null, null), projection(OTHER, new AwaitingChoice(1, options)).input());
     }
 
     @Test
@@ -373,7 +389,7 @@ class GameProjectionTest extends TestHarness {
 
         val topic = new Topic(NoOpEvent.class, new NoOpEvent(2));
         assertEquals(topic, ((Decide) projection(HOLDER, decision, pass).input()).topic());
-        assertEquals(new WaitingFor(1, topic), projection(OBSERVER, decision, pass).input());
+        assertEquals(new WaitingFor(1, MoveEvent.class, topic), projection(OBSERVER, decision, pass).input());
 
         // a secret scope shows only to its actor, and to a sandbox
         val secret = new ScopeOpened(8, 0, PlayInterruptCardEvent.pass(2), 2);

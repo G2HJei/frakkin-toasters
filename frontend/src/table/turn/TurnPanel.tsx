@@ -4,7 +4,7 @@ import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
 import { constantLabel, skillCardLabel, windowLabel } from '../../labels/describe';
 import type { ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
-import type { SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
+import type { InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
 import { useRevealHandlers, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
@@ -258,6 +258,8 @@ function SkillCheck() {
   const matching = check.matchingPile ?? [];
   const nonMatching = check.nonMatchingPile ?? [];
   const abilities = check.resolvedAbilities ?? [];
+  const playedBefore = check.playedBefore ?? [];
+  const stage = checkStage(table.game?.input, check);
   return (
     <div className="block skill-check" role="group" aria-label="skill check">
       <h3 className="check-title">Skill check</h3>
@@ -271,9 +273,11 @@ function SkillCheck() {
       <StrengthTrack check={check} />
       {/* the cards in the order they come into the check, each group in a frame named on its edge */}
       <div className="check-piles">
-        {(check.playedBefore ?? []).length > 0 && (
-          <Frame label="Played before" tone="rows">
-            {(check.playedBefore ?? []).map((played) => (
+        {/* while the cards are played before the check, only their frame shows, lit; then the frames they go into */}
+        {(playedBefore.length > 0 || stage === 'before') && (
+          <Frame label="Played before" tone="rows" awaited={stage === 'before'}>
+            {playedBefore.length === 0 && <span className="muted">none yet</span>}
+            {playedBefore.map((played) => (
               <PlayerRow key={played.player} player={played.player} title={`Played before the check by ${table.playerName(played.player)}`}>
                 <Cards
                   id={`before-${played.player}`}
@@ -285,8 +289,10 @@ function SkillCheck() {
             ))}
           </Frame>
         )}
-        {(check.shownCards ?? []).length > 0 && (
-          <Frame label="Face up" tone="rows">
+        {/* "Investigative Committee": the cards go in face up, and count among the face-down ones too */}
+        {stage !== 'before' && ((check.shownCards ?? []).length > 0 || (stage === 'into' && check.investigated)) && (
+          <Frame label="Face up" tone="rows" awaited={stage === 'into'}>
+            {(check.shownCards ?? []).length === 0 && <span className="muted">none yet</span>}
             {(check.shownCards ?? []).map((shown) => (
               <PlayerRow key={shown.player} player={shown.player} title={`Put in face up by ${table.playerName(shown.player)}`}>
                 <CardList cards={shown.cards ?? []} />
@@ -295,8 +301,8 @@ function SkillCheck() {
           </Frame>
         )}
         {/* the shuffle divides the face-down cards into the piles and leaves none */}
-        {(check.strength === null || (check.cards?.count ?? 0) > 0) && (
-          <Frame label="Face down">
+        {stage !== 'before' && (check.strength === null || (check.cards?.count ?? 0) > 0) && (
+          <Frame label="Face down" awaited={stage === 'into'}>
             <Cards id="check-face-down" title="The skill check's face-down cards" hand={check.cards} />
           </Frame>
         )}
@@ -504,10 +510,21 @@ function Portrait({ player }: { player: number }) {
   return <span className="pile-player">{portrait ? <ArtImg art={portrait} preview={false} /> : <span className="initial">{name.slice(0, 1)}</span>}</span>;
 }
 
-// a fieldset's legend sits on its frame, above the cards, and names the group for screen readers
-function Frame({ label, tone = '', children }: { label: string; tone?: string; children: ReactNode }) {
+// The stage of the check the game waits for cards in: the asked player's decision, or what the others know of it (the
+// cards before the check are secret, asked by MakeSkillCheckEvent, which also offers "Change of Plans" once decided).
+function checkStage(input: InputProjection | null | undefined, check: SkillCheckProjection): 'before' | 'into' | null {
+  const action = input?.kind === 'Decide' || input?.kind === 'WaitingFor' ? input.action : null;
+  if (action === 'PlayCardsBeforeSkillCheckEvent' || (input?.kind === 'Waiting' && input.topic?.event === 'MakeSkillCheckEvent' && check.result === null)) {
+    return 'before';
+  }
+  return action === 'PlayCardsIntoSkillCheckEvent' ? 'into' : null;
+}
+
+// a fieldset's legend sits on its frame, above the cards, and names the group for screen readers; awaited, it is lit
+// while the game waits for cards to go into it
+function Frame({ label, tone = '', awaited = false, children }: { label: string; tone?: string; awaited?: boolean; children: ReactNode }) {
   return (
-    <fieldset className={`check-pile ${tone}`.trim()}>
+    <fieldset className={`check-pile ${tone} ${awaited ? 'awaited' : ''}`.trim()} aria-current={awaited || undefined}>
       <legend>{label}</legend>
       {children}
     </fieldset>

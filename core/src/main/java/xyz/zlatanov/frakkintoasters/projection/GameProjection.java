@@ -191,7 +191,8 @@ public record GameProjection(
      * @param moraleLostAtOrBelow Iron Will: the strength at or under which the fleet loses 1 morale
      * @param miracleFrom   "A Second Chance": the strength from which the current player gains a miracle token, once
      *                      the cards played before the check are revealed
-     * @param effects       what changes how the cards count, those of the cards played before the check once they are
+     * @param investigated  "Investigative Committee": the cards are played into the check face up
+     * @param effects      what changes how the cards count, those of the cards played before the check once they are
      *                      revealed
      * @param strength      the strength of the matching and non-matching piles as the total counts it, from the shuffle
      *                      on while the abilities may still change it, then the total; {@code null} before the shuffle
@@ -209,6 +210,7 @@ public record GameProjection(
                                        Integer miracleFrom,
                                        List<PlayedBefore> playedBefore,
                                        boolean playedBeforeRevealed,
+                                       boolean investigated,
                                        List<ShownCards> shownCards,
                                        SkillHand cards,
                                        List<SkillCard> matchingPile,
@@ -266,7 +268,10 @@ public record GameProjection(
     public record OptionAnswers(int option, LegalAnswers answers) {
     }
 
-    public record WaitingFor(int player, Topic topic) implements InputProjection {
+    /**
+     * @param action the decision he is asked, {@code null} for a choice
+     */
+    public record WaitingFor(int player, Class<? extends Event> action, Topic topic) implements InputProjection {
     }
 
     public record AnytimeAnswers(int player, LegalAnswers answers) {

@@ -12014,6 +12014,12 @@
           "nullable" : false
         }
       }, {
+        "name" : "investigated",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
         "name" : "shownCards",
         "type" : {
           "nullable" : true,
@@ -13312,6 +13318,13 @@
           "t" : "int",
           "nullable" : false,
           "role" : "player"
+        }
+      }, {
+        "name" : "action",
+        "type" : {
+          "nullable" : true,
+          "t" : "class",
+          "of" : "Event"
         }
       }, {
         "name" : "topic",

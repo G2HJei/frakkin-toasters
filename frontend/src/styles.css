@@ -2504,6 +2504,15 @@ details[open] > summary::before {
     --pile: #8fd0ff;
 }
 
+/* the frame the game waits for cards in, lit in amber while they are played */
+.table-page .check-pile.awaited {
+    --pile: var(--amber);
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--amber) 80%, transparent);
+    background: color-mix(in srgb, var(--amber) 9%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--amber) 35%, transparent);
+}
+
 /* one line, cut short where the column is narrow: the frame's title says it in full */
 .table-page .check-pile legend {
     max-width: 100%;

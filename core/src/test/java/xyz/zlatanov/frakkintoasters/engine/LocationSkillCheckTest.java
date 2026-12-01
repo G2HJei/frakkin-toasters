@@ -341,7 +341,7 @@ class LocationSkillCheckTest {
             assertTrue(log.stream().anyMatch(scope -> new ChangeOfPlansEvent(3, changeOfPlans).equals(scope.details())), viewer.toString());
         }
         // each human then draws 2 Skill Cards, which the others see the card ask for
-        assertEquals(new WaitingFor(1, new Topic(ChangeOfPlansEvent.class, new ChangeOfPlansEvent(3, changeOfPlans))),
+        assertEquals(new WaitingFor(1, DrawSkillCardsEvent.class, new Topic(ChangeOfPlansEvent.class, new ChangeOfPlansEvent(3, changeOfPlans))),
                 GameProjection.of(engine.view(), engine.pendingInput(), engine.pendingScope(), Viewer.observer()).input());
     }
 

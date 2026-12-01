@@ -322,6 +322,7 @@ final class GameProjector {
                 beforeKnown ? DetermineSkillCheckResultEventProcessor.miracleFrom(game) : null,
                 playedBefore,
                 check.playedBeforeRevealed(),
+                check.investigated(),
                 shownCards,
                 skillHand(check.cards().cards(), seesEverything()),
                 check.matchingPile().cards(),
@@ -388,7 +389,11 @@ final class GameProjector {
         }
         return pendingInput.map(input -> {
             if (!answers(input)) {
-                return input.secret() ? new Waiting(secretTopic(input)) : (InputProjection) new WaitingFor(input.player(), topic());
+                if (input.secret()) {
+                    return new Waiting(secretTopic(input));
+                }
+                Class<? extends Event> action = input instanceof AwaitingDecision(var decision) ? eventClass(decision.action()) : null;
+                return new WaitingFor(input.player(), action, topic());
             }
             return switch (input) {
                 case AwaitingDecision(var decision) -> new Decide(decision.playerNumber(),
