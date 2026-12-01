@@ -32,6 +32,7 @@ import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -52,7 +53,7 @@ public class GameEngine {
     private Game    game;
     private GameOps ops;
     private Agenda  agenda;
-    // where each input began in the journal, so undo goes back to the pause before the last one
+    // where each input began in the journal, so undo goes back pause by pause
     private Deque<Integer> inputStarts = new ArrayDeque<>();
     private boolean        takesOnlyAnswers;
 
@@ -185,10 +186,38 @@ public class GameEngine {
     }
 
     public void undo() {
-        if (inputStarts.isEmpty()) {
-            throw new InvalidActionException("Nothing to undo");
+        undo(null);
+    }
+
+    /**
+     * Goes back input by input to the last pause that asks a player something with at least two answers, and leaves a
+     * trace there for the log. A secret pause is always undone: standing at it would show the table that someone may
+     * play a card.
+     *
+     * @param playerNumber the seat of whoever undoes, {@code null} without one
+     */
+    public void undo(Integer playerNumber) {
+        val entries = journal.entries();
+        val starts = new ArrayList<>(inputStarts);
+        for (int at = starts.size() - 1; at >= 0; at--) {
+            rebuild(new Journal(entries.subList(0, starts.get(at))));
+            if (asksForAnAnswer()) {
+                journal.recordUndo(playerNumber);
+                return;
+            }
         }
-        rebuild(new Journal(journal.entries().subList(0, inputStarts.peekLast())));
+        rebuild(new Journal(entries));
+        throw new InvalidActionException("Nothing to undo");
+    }
+
+    private boolean asksForAnAnswer() {
+        return pendingInput().map(input -> switch (input) {
+            case AwaitingChoice choice -> choice.options().size() >= 2;
+            // a search that couldn't judge every class asked the player, so he had a decision to make
+            case AwaitingDecision(var decision) -> !input.secret() && completeAnswers(decision)
+                    .map(answers -> !answers.isEmpty() && answers.only().isEmpty())
+                    .orElse(true);
+        }).orElse(false);
     }
 
     // An injected setup event or an anytime event: it runs at once, ahead of the pending input, with the win checks of
@@ -234,7 +263,7 @@ public class GameEngine {
         if (seed == null) {
             return;
         }
-        var mixed = seed + journal.size() * 0x9E3779B97F4A7C15L;
+        var mixed = seed + journal.playedSize() * 0x9E3779B97F4A7C15L;
         mixed = (mixed ^ (mixed >>> 30)) * 0xBF58476D1CE4E5B9L;
         mixed = (mixed ^ (mixed >>> 27)) * 0x94D049BB133111EBL;
         randomness.reseed(mixed ^ (mixed >>> 31));
@@ -309,6 +338,11 @@ public class GameEngine {
 
     // A search that couldn't judge a class may have missed an answer, so the player is asked.
     private Optional<Event> onlyAnswer(PlayerDecisionEvent<?> decision) {
+        return completeAnswers(decision).flatMap(LegalAnswers::only);
+    }
+
+    // empty when the search couldn't judge a class, so it may have missed an answer
+    private Optional<LegalAnswers> completeAnswers(PlayerDecisionEvent<?> decision) {
         val incomplete = new boolean[1];
         val answers = LegalAnswers.of(game, decision, new LegalAnswers.Listener() {
             @Override
@@ -321,7 +355,7 @@ public class GameEngine {
                 incomplete[0] = true;
             }
         });
-        return incomplete[0] ? Optional.empty() : answers.only();
+        return incomplete[0] ? Optional.empty() : Optional.of(answers);
     }
 
     // As submit() runs an answer, but it isn't an input of its own: AgendaReplayer skips it, so undo goes back past it.

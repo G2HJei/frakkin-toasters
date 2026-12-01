@@ -47,6 +47,12 @@ public record LiveUpdateProjection(List<LogEntry> entries) {
     public record ChoiceLog(int scopeId, int chooser, Followup option) implements LogEntry {
     }
 
+    /**
+     * @param playerNumber the seat of whoever undid, {@code null} without one
+     */
+    public record UndoLog(Integer playerNumber) implements LogEntry {
+    }
+
     public sealed interface FactProjection {
     }
 

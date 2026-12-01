@@ -147,7 +147,7 @@ function Line({ line, withFacts }: { line: LogLine; withFacts: boolean }) {
       <div className="line-body">
         {line.actor !== null && (
           <>
-            <span className="actor">{line.namesUser ? (table.userName(line.actor) ?? `Player ${line.actor}`) : table.playerName(line.actor)}</span>{' '}
+            <span className="actor">{line.namedAs ?? (line.namesUser ? (table.userName(line.actor) ?? `Player ${line.actor}`) : table.playerName(line.actor))}</span>{' '}
           </>
         )}
         {/* the server answered for him: it was his only answer, so it skipped ahead like a pass */}

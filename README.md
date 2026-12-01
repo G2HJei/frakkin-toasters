@@ -109,7 +109,8 @@ rules: the engine judges every answer.
 
 A **sandbox** is a game one user plays for every seat: he sees everything, the draw piles too, and can undo, restart
 with the same seed, set up scenarios (stack a card, give a card, move a character, place a ship, change a resource,
-...) and export the journal, or import one.
+...) and export the journal, or import one. The host of a game can undo as in a sandbox, back to the last decision a
+player made, and the log says so.
 
 ### Running it locally
 

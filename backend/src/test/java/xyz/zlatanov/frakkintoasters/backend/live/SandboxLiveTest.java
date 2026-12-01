@@ -170,7 +170,7 @@ class SandboxLiveTest {
     }
 
     @Test
-    void undoInjectAndExportAreRefusedInAStandardGame() {
+    void anotherPlayersUndoAndTheHostsSetupAndExportAreRefusedInAStandardGame() {
         val host = client();
         val suffix = UUID.randomUUID().toString().substring(0, 6);
         host.login("Host " + suffix);
@@ -183,9 +183,13 @@ class SandboxLiveTest {
         host.connect(game);
         host.next("game");
         host.next("log");
+        val other = others.get(0);
+        other.connect(game);
+        other.next("game");
+        other.next("log");
 
-        host.send(message("undo", host.token()));
-        assertEquals("INVALID", host.next("rejected").get("reason").stringValue());
+        other.send(message("undo", other.token()));
+        assertEquals("INVALID", other.next("rejected").get("reason").stringValue());
         host.send(withEvent("inject", host.token(), codec.writeEvent(new ChangeResourceEvent(Resource.FOOD, -1))));
         assertEquals("INVALID", host.next("rejected").get("reason").stringValue());
         val export = assertThrows(AssertionError.class, () -> host.get("/api/games/" + game + "/journal"));

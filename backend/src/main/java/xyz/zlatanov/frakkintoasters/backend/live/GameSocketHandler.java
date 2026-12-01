@@ -91,7 +91,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 reply(connection, sessions.choose(game, viewer, token(message), option.intValue()));
             }
             case "say" -> say(connection, message);
-            case "undo" -> reply(connection, sessions.undo(game, viewer, token(message)));
+            case "undo" -> reply(connection, sessions.undo(game, viewer, connection.userId(), token(message)));
             case "inject" -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event")));
             default -> throw new CodecException("Unknown message type '" + type + "'");
         }

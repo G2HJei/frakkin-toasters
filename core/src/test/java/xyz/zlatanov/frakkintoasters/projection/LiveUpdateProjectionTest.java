@@ -309,6 +309,19 @@ class LiveUpdateProjectionTest {
         assertEquals(List.of(false, false), automatic(journal, OBSERVER));
     }
 
+    @Test
+    void anUndosTraceShowsToEveryoneWithItsPlayer() {
+        val journal = List.<JournalEntry>of(
+                new ScopeOpened(1, 0, new NoOpEvent(1), 1),
+                new ScopeClosed(1, single(new PlayerDecisionEvent<>(1, NoOpEvent.class))),
+                new JournalEntry.Undone(2));
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER, Viewer.sandbox())) {
+            assertEquals(new UndoLog(2), LiveUpdateProjection.of(journal, viewer).entries().getLast(), viewer.toString());
+        }
+        assertEquals(List.of(new UndoLog(2)), LiveUpdateProjection.of(journal, 2, OTHER).entries());
+    }
+
     private static List<Boolean> automatic(List<JournalEntry> journal, Viewer viewer) {
         return LiveUpdateProjection.of(journal, viewer).entries().stream()
                 .map(entry -> ((ScopeLog) entry).automatic())

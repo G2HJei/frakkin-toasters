@@ -1,4 +1,4 @@
-format version 42
+format version 43
 enum Area = SPACE, RESERVES, SPACE_OR_RESERVES
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
 enum BasestarDamage = STRUCTURAL_DAMAGE, DISABLED_WEAPONS, DISABLED_HANGAR_BAY, CRITICAL_HIT
@@ -629,6 +629,7 @@ record TreatmentGiveEvent(playerNumber: int, targetPlayerNumber: int, cards: Lis
 record TrustInstinctsEvent()
 record UnauthorizedUsageEvent(playerNumber: int, area: Location)
 record UnconventionalTacticsEvent(playerNumber: int, resource: Resource)
+record Undone(playerNumber: int?)
 record UnmannedViperRoundEvent(playerNumber: int, activationsLeft: int)
 record UnorthodoxPlanEvent(playerNumber: int, card: SkillCard, location: Location)
 record UnsavoryConnectionsEvent(playerNumber: int, resource: Resource)

@@ -16,6 +16,8 @@ import {
   shipMovesParts,
   type ShipMove,
   unnamedSource,
+  UNDO_BY,
+  UNDO_WORDS,
   withoutSubject,
   type Part,
 } from '../../labels/describe';
@@ -32,6 +34,8 @@ export interface LogLine {
   actor: number | null;
   // named above it by the user in his seat instead of his character: the choice of a character
   namesUser?: boolean;
+  // named above it so instead: the host who undid, led by the portrait of his seat
+  namedAs?: string;
   words: Part[];
   // the card or ability it comes from, when its words don't name it
   source: Part | null;
@@ -280,6 +284,22 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
   entries.forEach((entry, index) => {
+    if (entry.kind === 'UndoLog') {
+      // the lines of what was undone are gone: the log keeps only that it happened
+      const seat = entry.playerNumber ?? null;
+      addLine(turns, {
+        key: `undo-${index}`,
+        entry,
+        actor: seat,
+        namedAs: seat !== null ? UNDO_BY : undefined,
+        words: [{ text: seat !== null ? UNDO_WORDS : `${UNDO_BY} ${UNDO_WORDS}` }],
+        source: null,
+        facts: [],
+        art: [],
+        automatic: false,
+      });
+      return;
+    }
     if (entry.kind === 'ChoiceLog') {
       const next = entries[index + 1];
       const option = entry.option;

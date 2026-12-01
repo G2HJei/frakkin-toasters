@@ -4,8 +4,13 @@ import lombok.val;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.EventInjected;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
+import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.*;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -32,36 +37,46 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADA
 
 class SandboxEngineTest {
 
+    // Each undo goes back to the last pause before that asks a player for one of two answers or more, in secret never.
     @Test
-    void aSeededGameUndoneAtEveryPauseGivesTheGameOfThatPause() {
+    void aSeededGameUndoneOverAndOverGivesTheGameOfEachPauseThatAsks() {
         val engine = ScriptedTurns.start();
         val snapshots = new ArrayList<GameSnapshot>();
+        val asks = new ArrayList<Boolean>();
         snapshots.add(snapshot(engine));
+        asks.add(asksForAnAnswer(engine));
         for (val input : ScriptedTurns.inputs()) {
+            input.apply(engine.view()).applyTo(engine);
+            snapshots.add(snapshot(engine));
+            asks.add(engine.pendingInput().isPresent() && asksForAnAnswer(engine));
+        }
+
+        for (int pause = snapshots.size() - 2; pause >= 0; pause--) {
+            if (asks.get(pause)) {
+                engine.undo();
+                assertEquals(snapshots.get(pause), snapshot(engine), "pause " + pause);
+            }
+        }
+        assertThrows(InvalidActionException.class, engine::undo); // before the first pause that asks there is nothing
+    }
+
+    @Test
+    void undoThenTheSameInputsGiveTheSameGame() {
+        val engine = ScriptedTurns.start();
+        val inputs = ScriptedTurns.inputs();
+        val snapshots = new ArrayList<GameSnapshot>(List.of(snapshot(engine)));
+        for (val input : inputs.subList(0, 6)) {
             input.apply(engine.view()).applyTo(engine);
             snapshots.add(snapshot(engine));
         }
 
-        for (int pause = snapshots.size() - 2; pause >= 0; pause--) {
-            engine.undo();
-            assertEquals(snapshots.get(pause), snapshot(engine), "pause " + pause);
-        }
-        assertThrows(InvalidActionException.class, engine::undo); // before the first pause there is nothing to undo
-    }
-
-    @Test
-    void undoThenTheSameInputGivesTheSameGame() {
-        val engine = ScriptedTurns.start();
-        val inputs = ScriptedTurns.inputs();
-        for (val input : inputs.subList(0, 6)) {
+        engine.undo();
+        val pause = snapshots.lastIndexOf(snapshot(engine));
+        for (val input : inputs.subList(pause, 6)) {
             input.apply(engine.view()).applyTo(engine);
         }
-        val before = snapshot(engine);
 
-        engine.undo();
-        inputs.get(5).apply(engine.view()).applyTo(engine);
-
-        assertEquals(before, snapshot(engine));
+        assertEquals(snapshots.getLast(), snapshot(engine));
     }
 
     @Test
@@ -147,7 +162,8 @@ class SandboxEngineTest {
         engine.undo();
 
         assertEquals(before, snapshot(engine));
-        assertEquals(size, engine.journal().size());
+        assertEquals(size + 1, engine.journal().size());
+        assertEquals(new Undone(null), engine.journal().entries().getLast());
     }
 
     @Test
@@ -168,6 +184,16 @@ class SandboxEngineTest {
             input.apply(engine.view()).applyTo(engine);
         }
         return engine;
+    }
+
+    private static boolean asksForAnAnswer(GameEngine engine) {
+        return switch (engine.pendingInput().orElseThrow()) {
+            case AwaitingChoice choice -> choice.options().size() >= 2;
+            case AwaitingDecision(var decision) -> {
+                val answers = LegalAnswers.of(engine.view(), decision);
+                yield !SecretEvent.class.isAssignableFrom(decision.action()) && !answers.isEmpty() && answers.only().isEmpty();
+            }
+        };
     }
 
     private static GameSnapshot snapshot(GameEngine engine) {

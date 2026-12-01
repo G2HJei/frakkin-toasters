@@ -25,6 +25,7 @@ import { RevealLayer } from '../table/reveal';
 import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
 import { ProblemDrawer } from '../table/problem/ProblemDrawer';
 import { ResultsDialog } from '../table/results/ResultsDialog';
+import { HostToolbar } from '../table/session/HostToolbar';
 import { SessionPanel } from '../table/session/SessionPanel';
 import { Table, tableContext, type SeatState } from '../table/tableContext';
 import { TurnPanel } from '../table/turn/TurnPanel';
@@ -113,11 +114,18 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
   }, [gameId]);
 
   const sandbox = game?.viewer?.kind === 'Sandbox';
+  // an abandoned game takes no command
+  const hosting = !!room && room.mode === 'STANDARD' && room.hostUserId === myId && room.endReason !== 'ABANDONED';
   const asked = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' ? game.input.player : null;
   const wide = useWide();
   const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, wide);
   const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
   const send = (message: ClientMessage) => socket.current?.send(message);
+  // the sandbox's and the host's: the game comes back as it was, nothing to animate
+  const undo = () => {
+    useGameStore.getState().expectSnapshot();
+    send(undoMessage(token));
+  };
   // the viewer's auto-pass toggles, kept per game and user in this browser
   useEffect(() => useAutoPass.getState().load(gameId, myId), [gameId, myId]);
   const skipped = useSkippedPass(game?.input, game?.players?.find((player) => player.number === asked), version);
@@ -263,17 +271,9 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
               </div>
               <div className="table-side right">
                 {sandbox && (
-                  <SandboxToolbar
-                    gameId={gameId}
-                    seed={seed}
-                    onUndo={() => {
-                      // the game comes back as it was: nothing to animate
-                      useGameStore.getState().expectSnapshot();
-                      send(undoMessage(token));
-                    }}
-                    onInject={(event: EventValue) => send(injectMessage(token, event))}
-                  />
+                  <SandboxToolbar gameId={gameId} seed={seed} onUndo={undo} onInject={(event: EventValue) => send(injectMessage(token, event))} />
                 )}
+                {hosting && <HostToolbar onUndo={undo} />}
                 <PlayersPanel />
                 {room && room.mode === 'STANDARD' && room.status !== 'LOBBY' && <SessionPanel room={room} myId={myId} />}
               </div>

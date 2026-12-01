@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 42,
+  "formatVersion" : 43,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -6563,7 +6563,7 @@
     "JournalEntry" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "ChoiceMade", "EventInjected", "FactRecorded", "OnlyAnswerTaken", "ScopeClosed", "ScopeOpened" ]
+      "members" : [ "ChoiceMade", "EventInjected", "FactRecorded", "OnlyAnswerTaken", "ScopeClosed", "ScopeOpened", "Undone" ]
     },
     "JumpPreparation" : {
       "kind" : "enum",
@@ -6894,7 +6894,7 @@
     "LogEntry" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "ChoiceLog", "ScopeLog" ]
+      "members" : [ "ChoiceLog", "ScopeLog", "UndoLog" ]
     },
     "LogMessage" : {
       "kind" : "record",
@@ -12908,6 +12908,19 @@
         }
       } ]
     },
+    "UndoLog" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "LogEntry" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      } ]
+    },
     "UndoMessage" : {
       "kind" : "record",
       "type" : "undo",
@@ -12917,6 +12930,19 @@
         "type" : {
           "t" : "string",
           "nullable" : true
+        }
+      } ]
+    },
+    "Undone" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "JournalEntry" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
         }
       } ]
     },

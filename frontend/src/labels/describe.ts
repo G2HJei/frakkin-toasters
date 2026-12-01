@@ -109,6 +109,10 @@ export function partsText(parts: Part[]): string {
 
 export const NO_CONTEXT: LabelContext = { playerName: (playerNumber) => `Player ${playerNumber}` };
 
+// The trace an undo leaves in the log, under the name of the host who undid ("Host used undo …").
+export const UNDO_BY = 'Host';
+export const UNDO_WORDS = 'used undo to rollback the game';
+
 export function constantLabel(enumName: string, value: string | null | undefined): string {
   if (value === null || value === undefined) {
     return '—';

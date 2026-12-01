@@ -3075,7 +3075,7 @@ details[open] > summary::before {
    dradis under the pointer or the keyboard. The edge is the background and the fill a layer inset by --bw, as in .cf.
    Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
-.table-page :is(.reference-head, .sandbox .toolbar, .sandbox .actions, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button) {
+.table-page :is(.reference-head, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button) {
     --c: 6px;
     --edge: var(--steel-500);
     --fill: #1a2129;
@@ -3090,7 +3090,7 @@ details[open] > summary::before {
 }
 
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
-.table-page :is(.reference-head, .sandbox .toolbar, .sandbox .actions, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button)::before {
+.table-page :is(.reference-head, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button)::before {
     content: '';
     position: absolute;
     inset: var(--bw);
@@ -3100,7 +3100,7 @@ details[open] > summary::before {
 }
 
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
-.table-page :is(.reference-head, .sandbox .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
+.table-page :is(.reference-head, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     --fill: #16263a;
     color: var(--dradis-glow);

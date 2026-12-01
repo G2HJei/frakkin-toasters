@@ -40,11 +40,18 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   `pendingScope()` the `ScopeOpened` of the event that queued it (the agenda frame's parent, `Journal.scope`).
 - Sandbox: `inject(SandboxEvent)` runs a setup event at once, ahead of the pending input, through the same run loop
   (win checks included). `JournalEntry.EventInjected(event)` before its scope tells `AgendaReplayer` to push it, with
-  the root as its parent. `submit` never takes a `SandboxEvent`. `undo()` goes back to the pause before the last input:
-  the engine knows where each input began (live from `advance`, after a restore from
-  `AgendaReplayer.replayWithInputs`: the scope that answered a decision, each `ChoiceMade`, each `EventInjected`), and
-  rebuilds from that prefix. A choice that led to a decision is undone on its own; before the first pause there is
-  nothing to undo.
+  the root as its parent. `submit` never takes a `SandboxEvent`.
+- Undo (the sandbox's and the host's, see [Backend](backend.md)): `undo(playerNumber)` goes back input by input to the
+  last pause that asks a player for one of at least two answers: a choice of two options or more, or a decision that
+  isn't a `SecretEvent` and whose `LegalAnswers` aren't one `only()` answer (a search that couldn't judge every class
+  counts, as the player was asked). A secret pause is always undone: standing at it would show the table that someone
+  may play a card. The engine knows where each input began (live from `advance`, after a restore from
+  `AgendaReplayer.replayWithInputs`: the scope that answered a decision, each `ChoiceMade`, each `EventInjected`),
+  rebuilds from each prefix in turn until one stops there, and leaves `JournalEntry.Undone(playerNumber)` after it (the
+  seat of whoever undid, `null` without one): a trace for the log, neither a fact nor an input, which the replayers skip
+  and a later undo that goes further back takes with it. Without such a pause the undo is rejected and changes nothing.
+  A seeded engine reseeds from `Journal.playedSize()`, the size without the traces, so an undo and the same inputs give
+  the same game.
 - Anytime input: an `AnytimeEvent` (a `PlayerEvent`, e.g. `RevealMotiveCardEvent`) is something a player may do at any
   pause without being asked. `submit` takes one from its own player at any pause, a choice or a secret decision too,
   and runs it ahead of the pending input as `inject` does (`runAhead`, recorded as `EventInjected`), so restore and undo

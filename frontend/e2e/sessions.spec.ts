@@ -52,6 +52,22 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   }
   await expect(host.page.locator('.player[data-player="3"]').getByRole('img', { name: 'connected' })).toBeVisible();
 
+  // the host's undo takes the first character back: whoever chose it is asked again, and every log says the host undid
+  const seated = [host, roslin, starbuck];
+  const answers = (someone: { page: Page }) => someone.page.getByRole('region', { name: 'input' }).getByRole('group', { name: 'answers' });
+  await expect.poll(async () => (await Promise.all(seated.map((someone) => answers(someone).count()))).join()).toMatch(/^(1,0,0|0,1,0|0,0,1)$/);
+  const counts = await Promise.all(seated.map((someone) => answers(someone).count()));
+  const first = seated[counts.indexOf(1)];
+  await answers(first).getByRole('button', { name: 'William Adama', exact: true }).click();
+  await expect(answers(first)).toHaveCount(0);
+  await host.page.getByRole('region', { name: 'host' }).getByRole('button', { name: 'Undo' }).click();
+  for (const someone of [host, roslin, starbuck, dualla]) {
+    await expect(someone.page.getByRole('region', { name: 'log' })).toContainText('Host used undo to rollback the game');
+  }
+  await expect(answers(first).getByRole('button', { name: 'William Adama', exact: true })).toBeVisible();
+  // only the host has the undo
+  await expect(roslin.page.getByRole('region', { name: 'host' })).toHaveCount(0);
+
   // one chat for everyone at the table: a player's message, then an observer's, reach all of them
   await roslin.page.getByRole('button', { name: /^Chat/ }).click();
   await roslin.page.getByLabel('message').fill('So say we all');

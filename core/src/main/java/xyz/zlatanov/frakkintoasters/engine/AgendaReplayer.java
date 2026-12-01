@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameEnded;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup.OneOf;
@@ -57,6 +58,7 @@ public final class AgendaReplayer {
                 case ChoiceMade choice -> replayer.select(choice, index);
                 case EventInjected injected -> replayer.inject(injected, index);
                 case OnlyAnswerTaken taken -> replayer.takeOnlyAnswer(taken);
+                case Undone undone -> replayer.trace(undone);
             }
         }
         replayer.requirePaused();
@@ -129,6 +131,12 @@ public final class AgendaReplayer {
                         && frame.parentScope() == taken.scopeId(),
                 taken + " doesn't answer " + frame);
         onlyAnswer = true;
+    }
+
+    // An undo stops at a pause, so it leaves its trace between events.
+    private void trace(Undone undone) {
+        require(openScope == ROOT_SCOPE && !onlyAnswer, undone + " is left inside scope " + openScope);
+        require(lastScope != ROOT_SCOPE, undone + " is left before the game started");
     }
 
     private void requirePaused() {

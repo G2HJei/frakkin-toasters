@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
@@ -47,11 +48,33 @@ class GameSessionsTest extends BackendTest {
     @Autowired
     JournalCodec codec;
 
+    private UUID host;
     private UUID game;
 
     @BeforeEach
     void createGame() {
-        game = bundles.create("test", createUser("host"), JournalCodec.FORMAT_VERSION);
+        host = createUser("host");
+        game = bundles.create("test", host, JournalCodec.FORMAT_VERSION);
+    }
+
+    // As in a sandbox: back to the pause before, which asks for a character, with the trace of the host's seat stored.
+    @Test
+    void theHostUndoesAStandardGameAndNobodyElseDoes() {
+        val inMemory = ScriptedTurns.start();
+        sessions.start(game, ScriptedTurns.start());
+        val firstPause = snapshot();
+        val rowsBefore = rows();
+        assertInstanceOf(Accepted.class, send(ScriptedTurns.inputs().getFirst().apply(inMemory.view())));
+        val token = sessions.status(game, Viewer.player(2)).token();
+
+        val refused = (Rejected) sessions.undo(game, Viewer.player(2), createUser("other"), token);
+        assertEquals(Reason.INVALID, refused.reason());
+        assertInstanceOf(Accepted.class, sessions.undo(game, Viewer.player(1), host, token));
+
+        sessions.evict(game);
+        assertEquals(firstPause, snapshot());
+        assertEquals(rowsBefore + 1, rows());
+        assertEquals(new Undone(1), sessions.journal(game).entries().getLast());
     }
 
     @Test

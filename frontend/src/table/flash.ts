@@ -53,7 +53,7 @@ export function entryTargets(entry: LogEntry, game: GameProjection | null): stri
         keys.add(`player:${fact.playerNumber}`);
       }
     }
-  } else {
+  } else if (entry.kind === 'ChoiceLog') {
     for (const event of optionEvents(entry.option)) {
       walkRecord(event, null, visit);
     }

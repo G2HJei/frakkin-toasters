@@ -8,12 +8,15 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
+import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ChoiceMade;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.EventInjected;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -45,6 +48,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.engine.journal.Journal.ROOT_SCOPE;
@@ -294,9 +298,80 @@ class GameEngineTest {
 
         engine.undo();
 
-        assertEquals(beforeIt, engine.journal().entries());
+        assertEquals(withTrace(beforeIt, null), engine.journal().entries());
         assertTrue(engine.view().player(3).hasMiracleToken());
         assertWaitingFor(new AwaitingChoice(1, options(CAIN_SETUP)));
+    }
+
+    // Each undo goes back one pause here, as each asks for one of two answers or more, and the second takes the trace
+    // of the first back with the input after it.
+    @Test
+    void eachUndoGoesBackAPauseAndLeavesOneTrace() {
+        playScript();
+
+        engine.undo(2);
+        assertWaitingFor(new AwaitingChoice(1, options(FUEL_OR_FOOD)));
+        engine.undo(2);
+
+        assertWaitingFor(new AwaitingDecision(PLAYER_2_DRAWS_2));
+        val entries = engine.journal().entries();
+        assertEquals(List.of(new Undone(2)), entries.stream().filter(Undone.class::isInstance).toList());
+        assertEquals(new Undone(2), entries.getLast());
+        assertRestoresTheSameGame();
+    }
+
+    // The pass is player 1's only answer, so there was nothing to decide there.
+    @Test
+    void undoGoesBackPastADecisionWithASingleAnswer() {
+        engine = start(PASS_THEN_SELECT);
+        val beforeTheSelection = engine.journal().entries();
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        engine.submit(1, new NoOpEvent(1));
+
+        engine.undo();
+
+        assertEquals(withTrace(beforeTheSelection, null), engine.journal().entries());
+        assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
+        assertRestoresTheSameGame();
+    }
+
+    @Test
+    void undoGoesBackPastAChoiceOfOneOption() {
+        val pass = new OneOf(Set.of(single(new NoOpEvent(1))));
+        engine = start(all(single(PLAYER_1_SELECTS), pass, single(PLAYER_2_SELECTS), CYLONS_WIN));
+        val beforeTheSelection = engine.journal().entries();
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        engine.choose(1, single(new NoOpEvent(1)));
+
+        engine.undo();
+
+        assertEquals(withTrace(beforeTheSelection, null), engine.journal().entries());
+        assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
+    }
+
+    // It has two answers, but standing at it would show the table that player 2 may play a card.
+    @Test
+    void undoAlwaysGoesBackPastASecretDecision() {
+        val secret = new PlayerDecisionEvent<>(2, SecretTestEvent.class);
+        engine = start(all(single(PLAYER_1_SELECTS), single(secret), single(PLAYER_2_SELECTS), CYLONS_WIN));
+        val beforeTheSelection = engine.journal().entries();
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        assertEquals(2, LegalAnswers.of(engine.view(), secret).events().size());
+        engine.submit(2, new SecretTestEvent(2, true));
+
+        engine.undo();
+
+        assertEquals(withTrace(beforeTheSelection, null), engine.journal().entries());
+        assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
+    }
+
+    @Test
+    void anUndoWithNoEarlierPauseThatAsksIsRejected() {
+        engine = start(all(single(PLAYER_1_PASSES), single(PLAYER_2_SELECTS), CYLONS_WIN));
+        engine.submit(1, new NoOpEvent(1));
+
+        assertRejected(engine::undo);
+        assertWaitingFor(new AwaitingDecision(PLAYER_2_SELECTS));
     }
 
     @Test
@@ -518,8 +593,8 @@ class GameEngineTest {
         engine.undo();
         restored.undo();
 
-        assertEquals(beforeTheSelection, engine.journal().entries());
-        assertEquals(beforeTheSelection, restored.journal().entries());
+        assertEquals(withTrace(beforeTheSelection, null), engine.journal().entries());
+        assertEquals(withTrace(beforeTheSelection, null), restored.journal().entries());
         assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
     }
 
@@ -584,6 +659,10 @@ class GameEngineTest {
                 .filter(ScopeOpened.class::isInstance)
                 .map(ScopeOpened.class::cast)
                 .toList();
+    }
+
+    private static List<JournalEntry> withTrace(List<JournalEntry> entries, Integer playerNumber) {
+        return Stream.concat(entries.stream(), Stream.of(new Undone(playerNumber))).toList();
     }
 
     private void assertWaitingFor(PendingInput expected) {

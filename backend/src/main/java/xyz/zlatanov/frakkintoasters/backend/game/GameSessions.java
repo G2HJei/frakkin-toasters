@@ -181,20 +181,27 @@ public class GameSessions {
         });
     }
 
-    public CommandResult undo(UUID gameBundleId, Viewer viewer, String token) {
-        if (!(viewer instanceof Viewer.Sandbox)) {
-            return rejected(Reason.INVALID, "Undo is only for a sandbox");
+    /**
+     * In a sandbox, and the host's in a standard game. The trace it leaves names the host's seat.
+     */
+    public CommandResult undo(UUID gameBundleId, Viewer viewer, UUID userId, String token) {
+        if (!(viewer instanceof Viewer.Sandbox) && !isHost(gameBundleId, userId)) {
+            return rejected(Reason.INVALID, "Only the host undoes");
         }
-        return sandboxCommand(gameBundleId, viewer, token, session -> {
+        val undoer = viewer instanceof Viewer.PlayerViewer(int player) ? player : null;
+        return toolCommand(gameBundleId, viewer, token, session -> {
             try {
-                session.engine().undo();
+                session.engine().undo(undoer);
             } catch (InvalidActionException e) {
                 return rejected(Reason.INVALID, e.getMessage());
             }
             val id = session.gameBundleId();
+            // the engine kept the entries up to the pause it went back to, and left its trace after them
+            val kept = session.sequence() - 1;
             try {
                 transaction.executeWithoutResult(ignored -> {
-                    store.truncate(id, session.sequence());
+                    store.truncate(id, kept);
+                    store.append(id, kept + 1, session.journal().entries().subList(kept, session.sequence()));
                     updateSummary(session);
                 });
             } catch (RuntimeException e) {
@@ -211,7 +218,7 @@ public class GameSessions {
         if (!(viewer instanceof Viewer.Sandbox)) {
             return rejected(Reason.INVALID, "Setup is only for a sandbox");
         }
-        return sandboxCommand(gameBundleId, viewer, token, session -> {
+        return toolCommand(gameBundleId, viewer, token, session -> {
             final SandboxEvent setup;
             try {
                 setup = (SandboxEvent) decode(event, SandboxEvent.class, null);
@@ -222,8 +229,15 @@ public class GameSessions {
         });
     }
 
-    private CommandResult sandboxCommand(UUID gameBundleId, Viewer viewer, String token,
-                                         java.util.function.Function<GameSession, CommandResult> command) {
+    private boolean isHost(UUID gameBundleId, UUID userId) {
+        return userId != null && bundles.find(gameBundleId)
+                .filter(bundle -> bundle.mode() == GameBundle.GameMode.STANDARD && userId.equals(bundle.hostUserId()))
+                .isPresent();
+    }
+
+    // A tool of the sandbox or the host, which answers no input: it needs no seat.
+    private CommandResult toolCommand(UUID gameBundleId, Viewer viewer, String token,
+                                      java.util.function.Function<GameSession, CommandResult> command) {
         return withLock(gameBundleId, () -> {
             final GameSession session;
             try {

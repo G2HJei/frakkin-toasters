@@ -42,7 +42,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   player (next free seat, 7 at most) or an observer, leave, and start by the host with 3 to 7 players (the seats close
   up to 1..n). The host's tools: `kick` (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a
   ban in `game_ban` keeps him out), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `rematch` a finished
-  game (a new lobby named "Rematch: …" with the final holders in the same seats, `rematch_id` on the old one).
+  game (a new lobby named "Rematch: …" with the final holders in the same seats, `rematch_id` on the old one), and the
+  socket's `undo` at the table (see `sandbox/` below).
   - Seats of a running game (`Seats`, `V4__seats.sql`): a seat is the `participant` row with its `player_number`, and
     `game_bundle.player_count` the seats; a seat nobody holds is vacant and the game waits there. `seat_holder` keeps
     who held each seat, since and until when, and why he left (`LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`). A player who
@@ -88,8 +89,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`V6__problem_report.sql`); whoever can open the table may report, 20 times per game at most.
 - `sandbox/` - `POST /api/sandbox {playerCount, seed?}` starts a sandbox (`game_bundle.mode = SANDBOX`, a seeded
   engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked). The socket
-  takes `undo` (deletes the rows after the new sequence; every connection gets `game` and `log` again) and `inject` (a
-  `SandboxEvent`) only in a sandbox. `GET /api/games/{id}/journal` exports a sandbox (`formatVersion`, `seed`,
+  takes `undo` in a sandbox and from the host of a standard game (`GameSessions.undo`, the connection's user against
+  `game_bundle.host_user_id`; not once abandoned): the engine goes back as [Engine](engine.md#engine) says and leaves
+  its `Undone` trace with the host's seat (none in a sandbox), the rows after the kept entries are deleted and the
+  trace appended, and every connection gets `game` and `log` again. `inject` (a `SandboxEvent`) only in a sandbox.
+  `GET /api/games/{id}/journal` exports a sandbox (`formatVersion`, `seed`,
   `playerCount`, `entries`) and `POST /api/sandbox/import` stores one as a new sandbox once the engine restores it.
 - Regression journals: `src/test/resources/journals/*.json` are sandbox exports, and `RegressionJournalsTest` checks
   that each restores. A bug found in the sandbox becomes a test: export the journal, drop it there, load it with
@@ -105,7 +109,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   test only.
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox. `SeatsTest` covers the seats, votes and host tools, `SeatsLiveTest` the reconnect on a seat change and the read-only
+  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `SeatsLiveTest` the reconnect on a seat change and the read-only
   link. `LiveGameTest`, `SandboxLiveTest` and `GameSessionsTest` play `ScriptedTurns`
   beside an engine in memory, which asks for every answer, so they turn `frakkin.take-only-answers` off;
   `OnlyAnswersTest` plays with it on.

@@ -36,7 +36,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   asked. The decision takes the height its answers need while the log keeps 15vh, and scrolls
   inside its body past that (under its heading and pause line, down to 12rem); the log takes the rest and scrolls inside
   its body. The left column never scrolls as a whole. No panel has a title.
-- Right column: the sandbox's tools in a sandbox, then the players' mats (`PlayersPanel`, in one column, under the
+- Right column: the sandbox's tools in a sandbox, the host's in a standard game (`table/session/HostToolbar`: "Undo",
+  which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once abandoned), then the players' mats (`PlayersPanel`, in one column, under the
   board as many as fit; the viewer's own first, then the others in turn order from his), and last the seats of a
   standard game (`table/session/SessionPanel`, open while a seat is vacant or a vote is open: each seat's character and
   user, "Take this seat" for whoever holds none, votes to hand a seat over or to abandon with their tally, the host's
@@ -62,7 +63,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   header). Each scope is a line: a player's line starts with his token and name, every line again, its words on the
   same row; an event about no player (no `playerNumber`) has neither.
 - The choice of a character names the user in the seat ("User123 chooses William Adama", `namesUser`, "Player n" in a
-  sandbox). Another player the words name has his portrait in front of his name and his sheet on hover, in the color of
+  sandbox). An undo's trace (`UndoLog`) is a line of its own where the undo went back to: "Host used undo to rollback
+  the game" under the portrait of the host's seat, "Host" in the name's place (`namedAs`), or no portrait without a
+  seat (a sandbox); the lines of what it undid are gone. Another player the words name has his portrait in front of his name and his sheet on hover, in the color of
   the words; the line's own player named again has no portrait (`withoutOwnPortrait`), but a title he holds keeps it
   ("makes the [Saul Tigh] Admiral President").
 - The holder of a title is the one at the time of the line: the story follows the `TitleFact.*Assigned` facts

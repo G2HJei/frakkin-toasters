@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -29,9 +30,11 @@ public class Journal {
     private final List<JournalEntry> entries     = new ArrayList<>();
     private       int                openScope   = ROOT_SCOPE;
     private       int                lastScopeId = ROOT_SCOPE;
+    private       int                undos;
 
     public Journal(List<JournalEntry> entries) {
         this.entries.addAll(entries);
+        undos = (int) entries.stream().filter(Undone.class::isInstance).count();
         lastScopeId = entries.stream()
                 .filter(ScopeOpened.class::isInstance)
                 .mapToInt(JournalEntry::scopeId)
@@ -91,6 +94,14 @@ public class Journal {
         entries.add(new OnlyAnswerTaken(scopeId));
     }
 
+    public void recordUndo(Integer playerNumber) {
+        if (openScope != ROOT_SCOPE) {
+            throw new FrakCallTheAdmiralException();
+        }
+        entries.add(new Undone(playerNumber));
+        undos++;
+    }
+
     public int currentScope() {
         return openScope;
     }
@@ -111,6 +122,13 @@ public class Journal {
 
     public int size() {
         return entries.size();
+    }
+
+    /**
+     * Without the traces of undos, so a seeded game draws alike after an undo and the same input as it did before.
+     */
+    public int playedSize() {
+        return entries.size() - undos;
     }
 
     public List<Fact> facts() {

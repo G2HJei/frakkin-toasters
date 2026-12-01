@@ -33,4 +33,17 @@ public sealed interface JournalEntry {
 
     record OnlyAnswerTaken(int scopeId) implements JournalEntry {
     }
+
+    /**
+     * An undo's trace for the log, at the pause it went back to. It is neither a fact nor an input.
+     *
+     * @param playerNumber the seat of whoever undid, {@code null} without one (a sandbox)
+     */
+    record Undone(Integer playerNumber) implements JournalEntry {
+
+        @Override
+        public int scopeId() {
+            return Journal.ROOT_SCOPE;
+        }
+    }
 }

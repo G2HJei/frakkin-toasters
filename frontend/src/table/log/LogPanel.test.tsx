@@ -545,6 +545,24 @@ describe('the log', () => {
     expect(left.querySelector('.event .named')?.className).toBe('named');
   });
 
+  it("leaves an undo's trace under the host, led by the portrait of his seat, or none in a sandbox", () => {
+    const players = [
+      { number: 1, character: 'WILLIAM_ADAMA' },
+      { number: 2, character: 'LAURA_ROSLIN' },
+    ];
+    const seated = { kind: 'UndoLog', playerNumber: 2 } as LogEntry;
+    const unseated = { kind: 'UndoLog', playerNumber: null } as LogEntry;
+    const body = renderLog([scope(1), seated, unseated], players);
+    const [, host, sandbox] = [...body.querySelectorAll('.lines > li')];
+
+    expect(rows(body).slice(1)).toEqual([
+      ['Host', 'used undo to rollback the game'],
+      [null, 'Host used undo to rollback the game'],
+    ]);
+    expect(host.querySelector('.line-token img')?.getAttribute('data-art')).toBe('Character/player-token/LAURA_ROSLIN');
+    expect(sandbox.querySelector('.line-token')).toBeNull();
+  });
+
   it("keeps the portrait of a title the line's own player holds, as its words don't name him", () => {
     const players = [
       { number: 1, character: 'SAUL_TIGH' },

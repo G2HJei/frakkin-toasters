@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.*;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
@@ -106,6 +107,7 @@ final class LiveUpdateProjector {
             }
             // the scope of the answer follows
             case OnlyAnswerTaken ignored -> nextScopeAutomatic = true;
+            case Undone(Integer playerNumber) -> entries.add(new UndoLog(playerNumber));
             case ChoiceMade(int scopeId, int chooser, var option) ->
                     entries.add(new ChoiceLog(scopeId, chooser,
                             seesEverything || viewer.is(chooser) || Disclosure.isPublic(option) ? option : null));
