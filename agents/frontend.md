@@ -112,6 +112,11 @@ option of a choice, and an option that asks a decision first into one per answer
   `NoOpEvent`, the answer without the card a player is offered in secret (`labels/declines.ts`), or an answer that
   names none of what its group's others do, e.g. no interrupt card; its group then names
   the answer left by what told them apart).
+- Answers that differ only in a Skill Card of the hand (the card "Politically Adroit" gives, the value of a card played,
+  an interrupt card) lie as that hand: a tile per card as large as a picker's, sorted as a hand lies, and each copy a
+  tile of its own that sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill
+  Cards shows each copy too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers
+  take theirs ("Quick Fix", "Dogfight"), stay rows.
 - Every other answer is a row as high as a card, its images in a slot as wide on every row (`ArtSlot`), and every
   answer has one. `input/answerArt.ts` picks them: what the answer names (`recordArt` with a `ValueArt`: a player as
   his portrait, a title as its insignia with the card as preview, an ability as its character's portrait, a deck as its

@@ -1,11 +1,6 @@
 package xyz.zlatanov.frakkintoasters.engine.journal.fact;
 
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+import xyz.zlatanov.frakkintoasters.state.skill.*;
 
 import java.util.List;
 
@@ -41,7 +36,7 @@ public sealed interface SkillCheckFact extends Fact {
             cards = List.copyOf(cards);
         }
     }
-
+    
     record CardsDrawn(SkillCheckPile pile, List<SkillCard> cards) implements SkillCheckFact {
         public CardsDrawn {
             cards = List.copyOf(cards);

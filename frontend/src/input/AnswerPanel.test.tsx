@@ -586,3 +586,72 @@ describe('the answers', () => {
     expect(tiles).toEqual(["Raider · Space 7 o'clock", "Raider · Space 9 o'clock", 'Heavy Raider']);
   });
 });
+
+describe('a card of the hand to pick', () => {
+  const tiles = (container: HTMLElement) => [...container.querySelectorAll('.hand-cards button.hand-card')] as HTMLElement[];
+  const art = (element: Element) => element.querySelector('img')?.getAttribute('data-art');
+  // Ellen Tigh's hand, with a card twice
+  const hand = [card('LAUNCH_SCOUT', 1), card('CONSOLIDATE_POWER', 2), card('EXECUTIVE_ORDER', 1), card('CONSOLIDATE_POWER', 2)];
+  const holding = (input: unknown, extra: Partial<GameProjection> = {}): GameProjection =>
+    ({
+      ...game(input),
+      players: [{ ...players[0], skillCards: { count: hand.length, cards: hand } }, players[1], { number: 3, character: 'GAIUS_BALTAR', location: 'COMMAND' }],
+      ...extra,
+    }) as unknown as GameProjection;
+  const give = (target: number, given: unknown) => ({ kind: 'PoliticallyAdroitEvent', playerNumber: 1, targetPlayerNumber: target, card: given });
+  // the engine lists each card once
+  const distinctCards = [card('LAUNCH_SCOUT', 1), card('CONSOLIDATE_POWER', 2), card('EXECUTIVE_ORDER', 1)];
+  const adroit = (events: unknown[]) => ({
+    kind: 'Choose',
+    player: 1,
+    options: [decision('PoliticallyAdroitEvent'), { kind: 'Single', event: { kind: 'NoOpEvent', playerNumber: 1 } }],
+    answers: [{ option: 0, answers: { events, shapes: [] } }],
+  });
+
+  it('lies as the hand: a tile per card, each copy its own, sorted as the hand lies', () => {
+    const { onMove, container } = renderPanel(holding(adroit(distinctCards.map((given) => give(2, given)))));
+
+    fireEvent.click(container.querySelector('button.section-head')!);
+    expect(container.querySelector('.answer-section .chips')).toBeNull();
+    expect(tiles(container).map((tile) => tile.getAttribute('aria-label'))).toEqual(['Consolidate Power 2', 'Consolidate Power 2', 'Executive Order 1', 'Launch Scout 1']);
+    expect(tiles(container).map(art)).toEqual(['SkillCardType/CONSOLIDATE_POWER_2', 'SkillCardType/CONSOLIDATE_POWER_2', 'SkillCardType/EXECUTIVE_ORDER_1', 'SkillCardType/LAUNCH_SCOUT_1']);
+
+    // either copy gives the card
+    const consolidate = give(2, card('CONSOLIDATE_POWER', 2));
+    fireEvent.click(tiles(container)[1]);
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ option: 0, submits: true, event: consolidate }), consolidate);
+    fireEvent.click(tiles(container)[0]);
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: consolidate }), consolidate);
+  });
+
+  it('shows each copy among the values of a part, when a target is picked too', () => {
+    const events = [2, 3].flatMap((target) => distinctCards.map((given) => give(target, given)));
+    const { onMove, container } = renderPanel(holding(adroit(events)));
+
+    fireEvent.click(container.querySelector('button.section-head')!);
+    const cards = () => [...container.querySelectorAll('.parts-widget [aria-label="Card"] button.part-value')] as HTMLElement[];
+    expect(cards().map((tile) => tile.getAttribute('aria-label'))).toEqual(['Consolidate Power 2', 'Consolidate Power 2', 'Executive Order 1', 'Launch Scout 1']);
+
+    // a copy is pressed alone, and picks the card
+    fireEvent.click(cards()[1]);
+    expect(cards().map((tile) => tile.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false']);
+    fireEvent.click(screen.getByRole('button', { name: 'Gaius Baltar' }));
+    fireEvent.click(container.querySelector('.parts-widget .actions button.primary')!);
+    const given = give(3, card('CONSOLIDATE_POWER', 2));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: given }), given);
+  });
+
+  it('stays rows for cards that lie face up in the skill check, where the answer may take them from', () => {
+    const fix = (fixed: unknown) => ({ kind: 'QuickFixEvent', playerNumber: 1, card: fixed });
+    const matching = [card('CONSOLIDATE_POWER', 2), card('EXECUTIVE_ORDER', 1)];
+    const { container } = renderPanel(
+      holding(
+        { kind: 'Decide', player: 1, action: 'QuickFixEvent', constraints: [], answers: { events: matching.map(fix), shapes: [] } },
+        { skillCheck: { matchingPile: matching, nonMatchingPile: [], cards: { count: 0, cards: null } } } as unknown as Partial<GameProjection>,
+      ),
+    );
+
+    expect(tiles(container)).toEqual([]);
+    expect([...container.querySelectorAll('.chips button.answer-row')].map((row) => row.getAttribute('aria-label'))).toEqual(['Consolidate Power 2', 'Executive Order 1']);
+  });
+});

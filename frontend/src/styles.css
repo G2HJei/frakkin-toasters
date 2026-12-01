@@ -2999,11 +2999,11 @@ details[open] > summary::before {
 }
 
 /* room for a 96px damage token beside the padding; a wider image is scaled into it */
-:is(.pick-widget, .parts-widget) .card-pick {
+:is(.pick-widget, .parts-widget, .hand-cards) .card-pick {
     width: 7.5rem;
 }
 
-.pick-widget .card-pick .art {
+:is(.pick-widget, .hand-cards) .card-pick .art {
     height: 96px;
 }
 
@@ -3100,7 +3100,7 @@ details[open] > summary::before {
     clip-path: var(--chamfer);
 }
 
-.table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .hand-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
 .table-page :is(.reference-head, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     --fill: #16263a;

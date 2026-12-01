@@ -51,6 +51,7 @@ import {
 } from './parts';
 import {useSelection} from './selection';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
+import {answeringPlayer, handCopies, withCopies} from './handCards';
 
 export interface AnswerPanelProps {
     onMove(move: Move, event: Answer | null): void;
@@ -315,14 +316,16 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     const group = {...listed, moves: distinct(listed.moves, parts)};
     const product = picksByPart(group.moves, parts);
     const title = groupTitle(group, table);
-    const varying = before ?? varyingComponents(group);
     const arts = group.moves.map((move) => moveArt(move, table));
     // what every answer shows goes with the group's name, but the miracle token and a move's step stay on each button,
     // and all of it stays where an answer would be left without an image (e.g. the card of "Calculations" beside each
     // change of the roll)
     const shared = arts[0]?.filter((ref) => !staysOnEachAnswer(ref) && arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? [];
     const bare = arts.some((refs) => refs.every((ref) => shared.some((candidate) => candidate.key === ref.key)));
-    const common = bare ? [] : shared;
+    const varying = before ?? varyingComponents(group);
+    const hand = handTiles(group, varying, table);
+    // a hand's tile shows only its card, so all the rest every answer shows goes with the group's name
+    const common = hand ? (arts[0]?.filter((ref) => arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? []) : bare ? [] : shared;
     const own = arts.map((refs) => refs.filter((ref) => !common.some((candidate) => candidate.key === ref.key)));
     const start = (move: Move) => (move.pick ? useSelection.getState().startPick(move) : onMove(move));
 
@@ -386,11 +389,45 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
                         <div className={chipsClass}>{at.map((index) => chip(group.moves[index], index))}</div>
                     </div>
                 ))
+            ) : hand ? (
+                <div className="picker hand-cards">
+                    {hand.map(({move, card}, index) => {
+                        const art = skillCardArt(card);
+                        const label = skillCardLabel(card);
+                        return (
+                            <button key={index} type="button" className="tile card-pick hand-card" aria-label={label}
+                                    title={moveSentence(move, table)} onClick={() => start(move)}>
+                                {art && <ArtImg art={art}/>}
+                                <span className="pick-label">{label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
             ) : (
                 <div className={chipsClass}>{group.moves.map(chip)}</div>
             )}
         </div>
     );
+}
+
+/**
+ * Answers that differ only in a card of the hand, e.g. the card "Politically Adroit" gives or the value of a Skill Card
+ * played: the hand as tiles, sorted as it lies, each copy a tile of its own that sends the card's answer. Null for
+ * anything else, and for cards some answers may take from the skill check instead.
+ */
+function handTiles(group: MoveGroup, varying: string[], table: ReturnType<typeof useTable>): { move: Move; card: SkillCard }[] | null {
+    const component = recordNamed(group.kind ?? '')?.components.find((candidate) => candidate.name === varying[0]);
+    if (varying.length !== 1 || !component || !isSkillCard(component.type) || group.moves.some((move) => move.pick)) {
+        return null;
+    }
+    const cards = group.moves.map((move) => move.event?.[varying[0]] as SkillCard | null | undefined);
+    const held = cards.filter((card): card is SkillCard => !!card);
+    const copies = held.length === cards.length ? handCopies(held, answeringPlayer(group.moves[0], table.askedPlayer), table.game) : null;
+    if (!copies) {
+        return null;
+    }
+    const tiles = group.moves.flatMap((move, at) => Array.from({length: copies(held[at])}, () => ({move, card: held[at]})));
+    return sortedPositions(tiles.map(({card}) => card)).map((at) => tiles[at]);
 }
 
 function GroupRow({group, art, onOpen}: { group: MoveGroup; art: ArtRef[]; onOpen(): void }) {
@@ -562,8 +599,11 @@ export const BoardPicks = createContext(false);
  * sent as the engine listed it. A part that every answer left agrees on shows its value as implied; answers that differ
  * only in a shape stay to choose from.
  */
-function PartsWidget({group, parts, onMove}: { group: MoveGroup; parts: Part[]; onMove(move: Move): void }) {
+function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: Part[]; onMove(move: Move): void }) {
     const table = useTable();
+    // the hand's cards with every copy, which pick alike
+    const player = answeringPlayer(group.moves[0], table.askedPlayer);
+    const parts = listed.map((part) => (isSkillCard(part.type) ? {...part, values: withCopies(part.values, player, table.game)} : part));
     const [local, setPositions] = useState<Record<string, number[]>>({});
     // a part of several ships holds the ships picked on the board, and a click here picks or lets go of one there too;
     // one of a single ship keeps its pick here, as a pick on the board would narrow the answers under it
@@ -666,6 +706,10 @@ function PartsWidget({group, parts, onMove}: { group: MoveGroup; parts: Part[]; 
 function impliedPositions(part: Part, found: { value: unknown } | null): number[] {
     if (!found) {
         return [];
+    }
+    if (!part.many) {
+        // every copy of a card is the value
+        return part.values.flatMap((value, at) => (canonical(value) === canonical(found.value) ? [at] : []));
     }
     const wanted = part.many ? (found.value as unknown[]) : [found.value];
     const taken: number[] = [];
