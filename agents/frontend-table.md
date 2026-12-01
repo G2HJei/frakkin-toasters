@@ -108,6 +108,9 @@ What changed with the last game message plays once (`table/changes.ts`, `changes
 the game, keyed by the version). A snapshot (a reconnect, an undo: `expectSnapshot`) leaves no previous game, so it
 animates nothing.
 
+The board's pieces follow the game (`board/motion.ts`): a ship or a standee that changed its place glides from where it
+was, at the size it had there (between space areas, the reserves, the damaged vipers and the locations).
+
 ## The board
 
 `src/table/board/`: `board.jpg` is the surface, and `BoardSvg` lays the components on its printed slots, in the image's

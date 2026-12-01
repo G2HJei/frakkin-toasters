@@ -1081,6 +1081,14 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 12px rgba(255, 90, 60, 0.95));
 }
 
+/* a ship or a standee glides from where it was, at the size it had there (board/motion.ts): its transform's origin is
+   the board's corner */
+.board-svg .ship,
+.board-svg .character {
+    transform-box: view-box;
+    transform-origin: 0 0;
+}
+
 /* a marker that moved with the last game message (table/changes.ts) fades out of the space it left, then in on its
    new one */
 @keyframes marker-out {

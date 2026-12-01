@@ -1,6 +1,5 @@
-import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useContext, useRef, type ReactNode } from 'react';
 import { isCriticallyDamaged, lossReduction, signed, trackPosition, TRACKS, useChanges, type Changes, type Track } from '../changes';
-import { useGameStore } from '../../live/gameStore';
 import {
   cardArt,
   characterArt,
@@ -53,6 +52,7 @@ import {
   type ShipModel,
 } from './layout';
 import { CargoIcons, cargoText, inRedZone, RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } from './resources';
+import { useBoardMotion } from './motion';
 
 
 // the decks whose discard pile lies face down (Disclosure.FACEDOWN_DISCARDS in the core)
@@ -68,7 +68,7 @@ export function BoardSvg() {
   const flashed = useFlash((state) => state.keys);
   const { changes, version } = useChanges();
   const svg = useRef<SVGSVGElement>(null);
-  useGlidingShips(svg, version);
+  useBoardMotion(svg, version);
   const game = table.game;
   if (!game) {
     return null;
@@ -189,37 +189,6 @@ function Deltas({ changes, version }: { changes: Changes; version: number }) {
       )}
     </g>
   );
-}
-
-// A ship that moved glides from where it was: its last place is kept by id, and the new one starts there (FLIP). A
-// snapshot (no previous game) only notes the places.
-function useGlidingShips(svg: React.RefObject<SVGSVGElement | null>, version: number) {
-  const places = useRef(new Map<string, { x: number; y: number }>());
-  useLayoutEffect(() => {
-    const root = svg.current;
-    if (!root) {
-      return;
-    }
-    const animate = useGameStore.getState().previous !== null;
-    const next = new Map<string, { x: number; y: number }>();
-    root.querySelectorAll<SVGGraphicsElement>('[data-ship]').forEach((element) => {
-      const id = element.dataset.ship ?? '';
-      let box: { x: number; y: number };
-      try {
-        box = element.getBBox();
-      } catch {
-        return;
-      }
-      next.set(id, { x: box.x, y: box.y });
-      const before = places.current.get(id);
-      const dx = before ? before.x - box.x : 0;
-      const dy = before ? before.y - box.y : 0;
-      if (animate && (dx !== 0 || dy !== 0) && typeof element.animate === 'function') {
-        element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: 650, easing: 'ease-in-out' });
-      }
-    });
-    places.current = next;
-  }, [svg, version]);
 }
 
 // A lit piece takes the click before the location under it.
