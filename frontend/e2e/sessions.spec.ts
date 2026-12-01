@@ -9,7 +9,7 @@ async function user(browser: Browser, name: string): Promise<{ context: BrowserC
   await page.getByLabel('name').fill(name);
   await page.getByRole('button', { name: 'Log in (dev)' }).click();
   await expect(page.getByRole('link', { name: 'New sandbox' })).toBeVisible();
-  // the seats panel asks before a hand-over, a ban or an abandon, in the game's own tab
+  // the seats ask before a hand-over, a ban or an abandon, in the game's own tab
   page.on('dialog', (dialog) => void dialog.accept());
   context.on('page', (tab) => tab.on('dialog', (dialog) => void dialog.accept()));
   return { context, page };
@@ -19,11 +19,13 @@ function seat(page: Page, number: number) {
   return page.getByRole('region', { name: 'seats' }).locator(`[data-seat="${number}"]`);
 }
 
-async function openSeats(page: Page) {
-  const details = page.getByRole('region', { name: 'seats' }).locator('details');
-  if ((await details.getAttribute('open')) === null) {
-    await details.locator('summary').click();
+// the seats and the host's undo are in the settings, behind the gear on the board
+async function openSettings(page: Page) {
+  const settings = page.getByRole('dialog', { name: 'settings' });
+  if (!(await settings.isVisible())) {
+    await page.getByRole('button', { name: /^Settings/ }).click();
   }
+  await expect(settings).toBeVisible();
 }
 
 test('a session: presence, chat, a seat handed over to an observer, and an abandon', async ({ browser }) => {
@@ -60,12 +62,15 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   const first = seated[counts.indexOf(1)];
   await answers(first).getByRole('button', { name: 'William Adama', exact: true }).click();
   await expect(answers(first)).toHaveCount(0);
+  await openSettings(host.page);
   await host.page.getByRole('region', { name: 'host' }).getByRole('button', { name: 'Undo' }).click();
   for (const someone of [host, roslin, starbuck, dualla]) {
     await expect(someone.page.getByRole('region', { name: 'log' })).toContainText('Host used undo to rollback the game');
   }
   await expect(answers(first).getByRole('button', { name: 'William Adama', exact: true })).toBeVisible();
   // only the host has the undo
+  await openSettings(roslin.page);
+  await expect(roslin.page.getByRole('region', { name: 'seats' })).toBeVisible();
   await expect(roslin.page.getByRole('region', { name: 'host' })).toHaveCount(0);
 
   // one chat for everyone at the table: a player's message, then an observer's, reach all of them
@@ -87,18 +92,21 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   // Starbuck goes away: her mat says so, a vote and the host hand her seat to Dualla, who then sees it as her own
   await starbuck.context.close();
   await expect(host.page.locator('.player[data-player="3"]').locator('.presence-chip')).toHaveText('away', { timeout: 15_000 });
-  await openSeats(roslin.page);
+  await openSettings(roslin.page);
   await seat(roslin.page, 3).getByRole('button', { name: 'Vote to hand over' }).click();
+  // the gear counts the open vote
+  await expect(host.page.getByRole('button', { name: 'Settings: 1 vote' })).toBeVisible();
+  await openSettings(host.page);
   await expect(seat(host.page, 3)).toContainText('1 of 2');
-  await openSeats(host.page);
   await seat(host.page, 3).getByRole('button', { name: 'Hand over' }).click();
+  await openSettings(dualla.page);
   await expect(seat(dualla.page, 3)).toContainText('vacant');
   await seat(dualla.page, 3).getByRole('button', { name: 'Take this seat' }).click();
   await expect(dualla.page.locator('.player[data-player="3"] .you')).toBeVisible();
   await expect(host.page.locator('.player[data-player="3"] .user')).toHaveText(`Dualla ${suffix}`);
 
   // the host abandons the game: everyone gets the results of a game without a winner
-  await openSeats(host.page);
+  await openSettings(host.page);
   await host.page.getByRole('button', { name: 'Abandon the game' }).click();
   for (const someone of [host, roslin, dualla]) {
     await expect(someone.page.getByRole('dialog', { name: 'results' }).getByRole('heading', { name: 'The game was abandoned' })).toBeVisible();

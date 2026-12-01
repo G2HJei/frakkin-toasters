@@ -36,12 +36,18 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   asked. The decision takes the height its answers need while the log keeps 15vh, and scrolls
   inside its body past that (under its heading and pause line, down to 12rem); the log takes the rest and scrolls inside
   its body. The left column never scrolls as a whole. No panel has a title.
-- Right column: the sandbox's tools in a sandbox, the host's in a standard game (`table/session/HostToolbar`: "Undo",
-  which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once abandoned), then the players' mats (`PlayersPanel`, in one column, under the
-  board as many as fit; the viewer's own first, then the others in turn order from his), and last the seats of a
-  standard game (`table/session/SessionPanel`, open while a seat is vacant or a vote is open: each seat's character and
-  user, "Take this seat" for whoever holds none, votes to hand a seat over or to abandon with their tally, the host's
-  "Hand over", "Ban" and "Abandon the game", which pass at once, "Leave my seat", "Leave the table"). The mats have: title badges with the
+- Settings: a gear over the board's top right corner (`table/settings/SettingsButton`), past the pursuit track, where
+  the picture prints nothing, opens a native popover in the top layer, placed at it like the auto-pass toggles
+  (`table/placePopover.ts`). It holds what is about the game rather than its play: the sandbox's tools in a sandbox, the
+  host's in a standard game (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does,
+  `expectSnapshot` first; not once abandoned), the seats of a standard game (`table/session/SessionPanel`: each seat's
+  character and user, "Take this seat" for whoever holds none, votes to hand a seat over or to abandon with their tally,
+  the host's "Hand over", "Ban" and "Abandon the game", which pass at once, "Leave my seat", "Leave the table"), then
+  "Notify me" and "Report a problem". The gear turns amber and counts the vacant seats and open votes, which need the
+  players while the seats are out of sight. It closes when the results, the reference or the problem drawer open, which
+  would lie under it.
+- Right column: the players' mats (`PlayersPanel`, in one column, under the board as many as fit; the viewer's own
+  first, then the others in turn order from his). The mats have: title badges with the
   insignia cut out of the card (`table/players/icons/`, the card as their preview), the nukes beside the Admiral, and
   right of the portrait a strip with a cell per card of the sheet's skill set in its colors (split along the diagonal for
   "either"), for everyone but a revealed Cylon, who draws 2 of any colors. Another player's hand is one Skill Card back
@@ -114,18 +120,18 @@ finished game reads it with a note. A refusal (too long, too fast) shows under i
   one; a click on it marks all seen; a first visit has seen all), the chat's under the last message he had seen when
   he opened it (all is seen while it is open). A sandbox has neither.
 - "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer becomes asked, a browser notification (once
-  per move, if allowed: the turn panel's "Notify me" asks on a click, never on load) and the tab's title flashing until
+  per move, if allowed: the settings' "Notify me" asks on a click, never on load) and the tab's title flashing until
   the tab shows; the favicon marks a move too. Not in a sandbox.
 
 ## Report a problem
 
-"Report a problem" under the turn panel's "Reference" (`table/problem/ProblemDrawer.tsx`) opens a small drawer at the
+"Report a problem" in the settings (`table/problem/ProblemDrawer.tsx`) opens a small drawer at the
 bottom right: a box of 1000 characters at most, sent to `POST /api/games/{id}/problems`, then a thank-you.
 
 ## Results
 
 `table/results/ResultsDialog.tsx` lies over the table once the game has ended (the `report` in `gameStore`) or was
-abandoned, and opens again from "Results" beside the ending in the input panel (or in the seats panel): the ending and
+abandoned, and opens again from "Results" beside the ending in the input panel (or in the settings' seats): the ending and
 its summary, the winners by every user who held their seat (`seatHistory`: "Gaius, then Dee"), a row per player (his
 character and the ones before, the users, Cylon or human and when revealed, his Loyalty and Motive Cards, turns and
 statistics), the game's statistics as tiles, the resources over the turns (`ResourcesChart`: four lines on one axis in

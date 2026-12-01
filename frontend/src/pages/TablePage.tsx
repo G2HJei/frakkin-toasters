@@ -10,7 +10,6 @@ import type { EventValue } from '../input/eventModel';
 import { GameSocket } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
 import { chooseMessage, injectMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
-import { SandboxToolbar } from '../sandbox/SandboxToolbar';
 import { BoardSvg } from '../table/board/BoardSvg';
 import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
@@ -25,8 +24,7 @@ import { RevealLayer } from '../table/reveal';
 import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
 import { ProblemDrawer } from '../table/problem/ProblemDrawer';
 import { ResultsDialog } from '../table/results/ResultsDialog';
-import { HostToolbar } from '../table/session/HostToolbar';
-import { SessionPanel } from '../table/session/SessionPanel';
+import { SettingsButton } from '../table/settings/SettingsButton';
 import { Table, tableContext, type SeatState } from '../table/tableContext';
 import { TurnPanel } from '../table/turn/TurnPanel';
 import type { ClientMessage } from '../wire/types';
@@ -268,14 +266,18 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
               </div>
               <div className={`board ${yourMove ? 'your-move' : ''}`.trim()}>
                 <BoardSvg />
+                <SettingsButton
+                  gameId={gameId}
+                  room={room}
+                  myId={myId}
+                  seed={seed}
+                  hosting={hosting}
+                  onUndo={undo}
+                  onInject={(event: EventValue) => send(injectMessage(token, event))}
+                />
               </div>
               <div className="table-side right">
-                {sandbox && (
-                  <SandboxToolbar gameId={gameId} seed={seed} onUndo={undo} onInject={(event: EventValue) => send(injectMessage(token, event))} />
-                )}
-                {hosting && <HostToolbar onUndo={undo} />}
                 <PlayersPanel />
-                {room && room.mode === 'STANDARD' && room.status !== 'LOBBY' && <SessionPanel room={room} myId={myId} />}
               </div>
             </div>
           )}

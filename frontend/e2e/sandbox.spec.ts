@@ -37,10 +37,12 @@ test('a seeded sandbox is played through a turn, undone, exported and imported',
   // the Movement step's move opens on a click: its destinations are the answers
   await openSection(page, 'Move');
   await answer(page, 'Research Lab');
+  await openSettings(page);
   await page.getByRole('region', { name: 'sandbox' }).locator('summary', { hasText: 'Setup' }).click();
   await page.getByLabel('setup').selectOption('PutCrisisCardOnTopEvent');
   await page.getByRole('region', { name: 'sandbox' }).getByLabel('card').selectOption('RIOTS_NO_JUMP');
   await page.getByRole('button', { name: 'Inject' }).click();
+  await closeSettings(page);
   // the sandbox shows the Crisis deck's draw pile on hover, top first
   await page.locator('[data-reveal="deck-CRISIS"]').hover();
   await expect(page.locator('.reveal-pop ol.pile li img').first()).toHaveAttribute('alt', 'Riots No Jump');
@@ -57,7 +59,9 @@ test('a seeded sandbox is played through a turn, undone, exported and imported',
   await expect(resource(page, 'Morale')).toHaveAttribute('aria-label', 'Morale: 9');
 
   // undo goes back to the section, and the same answer gives the same game
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await openSettings(page);
+  await page.getByRole('region', { name: 'sandbox' }).getByRole('button', { name: 'Undo' }).click();
+  await closeSettings(page);
   await expectTurn(page, 'T1 · William Adama', 'Crisis');
   await expect(resource(page, 'Food')).toHaveAttribute('aria-label', 'Food: 8');
   await input(page).getByRole('button', { name: /top option of Riots No Jump/ }).click();
@@ -75,6 +79,17 @@ test('a seeded sandbox is played through a turn, undone, exported and imported',
   await expect(resource(page, 'Food')).toHaveAttribute('aria-label', 'Food: 7');
   await expect(input(page).getByRole('heading')).toHaveText('Laura Roslin chooses');
 });
+
+// the sandbox's tools are in the settings, behind the gear on the board
+async function openSettings(page: Page) {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('dialog', { name: 'settings' })).toBeVisible();
+}
+
+async function closeSettings(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'settings' })).toBeHidden();
+}
 
 function input(page: Page) {
   return page.getByRole('region', { name: 'input' });

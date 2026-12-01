@@ -1,0 +1,101 @@
+import { useEffect, useId, useRef, type ToggleEvent } from 'react';
+import type { Room } from '../../api/queries';
+import type { EventValue } from '../../input/eventModel';
+import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
+import { NotifyButton } from '../notify';
+import { placeAtButton } from '../placePopover';
+import { useProblem } from '../problem/ProblemDrawer';
+import { useReference } from '../reference/ReferenceDrawer';
+import { useResults } from '../results/ResultsDialog';
+import { HostToolbar } from '../session/HostToolbar';
+import { SessionPanel } from '../session/SessionPanel';
+import { useTable } from '../tableContext';
+
+const WIDTH = 420;
+
+export interface SettingsButtonProps {
+  gameId: string;
+  room: Room | null;
+  myId: string | undefined;
+  seed: number | null;
+  hosting: boolean;
+  onUndo(): void;
+  onInject(event: EventValue): void;
+}
+
+/**
+ * A gear at the top right of the board, with everything about the game rather than its play behind it: the sandbox's
+ * tools, the host's undo, the seats of a standard game, the notifications and the report of a problem. A native popover
+ * in the top layer, like the auto-pass toggles. The gear counts the vacant seats and the open votes, which need the
+ * players while the seats are out of sight.
+ */
+export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onInject }: SettingsButtonProps) {
+  const table = useTable();
+  const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const seats = room && room.mode === 'STANDARD' && room.status !== 'LOBBY' ? room : null;
+  const vacant = seats?.vacantSeats.length ?? 0;
+  const votes = seats?.votes.length ?? 0;
+  const attention = [vacant > 0 ? `${vacant} vacant ${vacant === 1 ? 'seat' : 'seats'}` : '', votes > 0 ? `${votes} ${votes === 1 ? 'vote' : 'votes'}` : '']
+    .filter(Boolean)
+    .join(', ');
+  // the drawers and the results lie under the top layer: the popover gives way to them
+  const results = useResults((state) => state.open);
+  const problem = useProblem((state) => state.open);
+  const reference = useReference((state) => state.open);
+  useEffect(() => {
+    if (results || problem || reference) {
+      pop.current?.hidePopover?.();
+    }
+  }, [results, problem, reference]);
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={`settings-open cf ${attention ? 'attention' : ''}`.trim()}
+        popoverTarget={id}
+        aria-label={attention ? `Settings: ${attention}` : 'Settings'}
+        title={attention ? `Settings: ${attention}` : 'Settings'}
+      >
+        <GearIcon />
+        {attention && (
+          <span className="unread" aria-hidden="true">
+            {vacant + votes}
+          </span>
+        )}
+      </button>
+      <div
+        ref={pop}
+        id={id}
+        popover="auto"
+        role="dialog"
+        aria-label="settings"
+        className="settings-pop"
+        onBeforeToggle={(event: ToggleEvent<HTMLDivElement>) => placeAtButton(event, button.current, WIDTH)}
+      >
+        {table.sandbox && <SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} />}
+        {hosting && <HostToolbar onUndo={onUndo} />}
+        {seats && <SessionPanel room={seats} myId={myId} />}
+        <div className="settings-links">
+          {!table.sandbox && <NotifyButton />}
+          <button type="button" className="link" onClick={() => useProblem.getState().show()}>
+            Report a problem
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// a ring and eight teeth, in the button's color
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle cx="12" cy="12" r="5.5" strokeWidth="3" />
+      <path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5M4.6 4.6l3.5 3.5M15.9 15.9l3.5 3.5M4.6 19.4l3.5-3.5M15.9 8.1l3.5-3.5" strokeWidth="3.2" />
+    </svg>
+  );
+}

@@ -10,8 +10,6 @@ import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
 import { useChanges } from '../changes';
 import { useReference } from '../reference/ReferenceDrawer';
-import { NotifyButton } from '../notify';
-import { ProblemLink } from '../problem/ProblemDrawer';
 
 const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
 
@@ -52,8 +50,6 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
           <button type="button" className="link reference-open" aria-keyshortcuts="R" onClick={() => useReference.getState().show()}>
             Reference <kbd aria-hidden="true">R</kbd>
           </button>
-          <ProblemLink />
-          {!table.sandbox && <NotifyButton />}
         </span>
       </div>
       {turn && (

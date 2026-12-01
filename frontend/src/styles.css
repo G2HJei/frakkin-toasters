@@ -2608,6 +2608,7 @@ details[open] > summary::before {
 .reveal-pop,
 .answer-pop,
 .auto-pass-pop,
+.settings-pop,
 .target-hint {
     --pop-cut: 12px;
     --pop-fill: rgba(9, 18, 34, 0.97);
@@ -3534,6 +3535,109 @@ button.playable.picked .art {
     background: #3b2d10;
 }
 
+/* the settings' gear over the top right corner of the board, past the pursuit track, where it prints nothing: steel like the auto-pass
+   button, amber with a count while a seat is vacant or a vote is open */
+.table-page .settings-open {
+    --c: 6px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    padding: 7px;
+    border: 0;
+    border-radius: 0;
+    font: 600 11px/1 var(--display);
+    color: var(--steel-100);
+    cursor: pointer;
+}
+
+.table-page .settings-open svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+
+.table-page .settings-open:is(:hover, :focus-visible),
+.table-page .settings-open:has(+ .settings-pop:popover-open) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+    outline: none;
+}
+
+.table-page .settings-open.attention {
+    --edge: var(--amber);
+    --fill: #3b2d10;
+    color: var(--amber);
+}
+
+.table-page .settings-open.attention:is(:hover, :focus-visible) {
+    filter: brightness(1.3);
+}
+
+/* the settings, in the top layer over the gear (SettingsButton places it); the popover's own box undone as the
+   auto-pass toggles', a faint line between its sections */
+.settings-pop {
+    --pop-edge: rgba(143, 208, 255, 0.55);
+    position: absolute;
+    inset: auto;
+    margin: 0;
+    padding: 10px 12px 12px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--steel-100);
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.settings-pop > * + * {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(143, 208, 255, 0.2);
+}
+
+.settings-pop .settings-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font: 600 11px var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dradis-glow);
+}
+
+.settings-pop .settings-head .badge {
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.settings-pop .sandbox details {
+    margin-top: 8px;
+}
+
+.settings-pop .settings-links {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.settings-pop .settings-links .link {
+    padding: 0;
+    font-size: 12px;
+    color: var(--steel-300);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.settings-pop .settings-links .link:is(:hover, :focus-visible) {
+    color: var(--dradis-glow);
+}
+
 /* in the answers' place while the pass the toggles send is on its way */
 .input-panel .auto-passing {
     margin: 0;
@@ -3992,21 +4096,12 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* the reference, with the report of a problem under it, at the tab's right */
+/* the reference at the tab's right */
 .table-page .turn .tab .tab-links {
     margin-left: auto;
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
     font: inherit;
     overflow: visible;
-}
-
-.table-page .turn .tab .tab-links :is(.problem-open, .notify-ask) {
-    font-size: 11px;
-    color: var(--steel-300);
-    white-space: nowrap;
 }
 
 /* its hotkey, a little key beside the label */
@@ -4053,15 +4148,6 @@ button.avatar-button {
 .badge.alert {
     border-color: var(--danger);
     color: var(--danger);
-}
-
-.table-page .session summary {
-    font: 600 16px var(--display);
-    color: var(--steel-100);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
 }
 
 .table-page .session-seats {
@@ -4153,8 +4239,8 @@ button.avatar-button {
     font-size: 13px;
 }
 
-/* the chat's switch counts what came since it was last open */
-.table-page .log-toggle .unread {
+/* the chat's switch counts what came since it was last open, the settings' gear the vacant seats and open votes */
+.table-page :is(.log-toggle, .settings-open) .unread {
     margin-left: 6px;
     padding: 1px 6px;
     border-radius: 999px;

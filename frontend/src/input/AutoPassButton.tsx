@@ -1,6 +1,7 @@
 import {type ToggleEvent, useId, useRef} from 'react';
 import {Words} from '../art/Words';
 import {constantLabel, type Part} from '../labels/describe';
+import {placeAtButton} from '../table/placePopover';
 import {sortSkillCards} from '../table/skillCards';
 import {useTable} from '../table/tableContext';
 import {abilityCharacter, skillCardColor} from '../wire/schema';
@@ -19,10 +20,6 @@ import {
 const MODE_LABELS: Record<PassMode, string> = {ASK: 'Ask', PASS_ONCE: 'Pass once', PASS: 'Pass'};
 
 const WIDTH = 380;
-const GAP = 6;
-const MARGIN = 8;
-// less room than this under the button, and more above it, opens it upward
-const LEAST_HEIGHT = 260;
 
 // the cards of a section as a hand lies (table/skillCards.ts): by color, then by name
 const byColor = (types: string[]) => sortSkillCards(types.map((type) => ({
@@ -73,26 +70,7 @@ export function AutoPassButton() {
     ].filter((section) => section.toggles.length > 0);
     const skipping = sections.some((section) => section.toggles.some(({toggle}) => modeOf(modes, toggle) !== 'ASK'));
 
-    // placed before it shows, under the button and ending with it, in the document's coordinates (absolute in the top
-    // layer); above it where the screen leaves more room there
-    const place = (event: ToggleEvent<HTMLDivElement>) => {
-        const anchor = button.current?.getBoundingClientRect();
-        if (event.newState !== 'open' || !anchor) {
-            return;
-        }
-        const viewport = document.documentElement.clientWidth;
-        const width = Math.min(WIDTH, viewport - 2 * MARGIN);
-        const left = Math.max(MARGIN, Math.min(anchor.right - width, viewport - width - MARGIN));
-        const below = window.innerHeight - anchor.bottom - GAP - MARGIN;
-        const above = anchor.top - GAP - MARGIN;
-        const up = below < LEAST_HEIGHT && above > below;
-        const style = event.currentTarget.style;
-        style.width = `${width}px`;
-        style.left = `${left + window.scrollX}px`;
-        style.top = `${(up ? anchor.top - GAP : anchor.bottom + GAP) + window.scrollY}px`;
-        style.translate = up ? '0 -100%' : 'none';
-        style.maxHeight = `${Math.max(up ? above : below, 120)}px`;
-    };
+    const place = (event: ToggleEvent<HTMLDivElement>) => placeAtButton(event, button.current, WIDTH);
     return (
         <>
             <button

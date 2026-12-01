@@ -23,7 +23,6 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
   const observing = room.observers.some((observer) => observer.userId === myId);
   const seats = Array.from({ length: room.playerCount ?? 0 }, (_, index) => index + 1);
   const abandon = voteOf(room.votes, 'ABANDON', 0);
-  const attention = room.vacantSeats.length > 0 || room.votes.length > 0;
   const votes = room.votes.length;
   const running = room.status === 'RUNNING';
 
@@ -57,99 +56,96 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
   };
 
   return (
-    <section className="panel cf session" aria-label="seats">
-      {/* the key opens it again when something needs the players */}
-      <details key={attention ? 'attention' : 'quiet'} open={attention}>
-        <summary>
-          Seats
-          {room.vacantSeats.length > 0 && <span className="badge alert">{room.vacantSeats.length} vacant</span>}
-          {votes > 0 && <span className="badge">{votes === 1 ? '1 vote' : `${votes} votes`}</span>}
-        </summary>
-        {!running && room.endReason === 'ABANDONED' && (
-          <p className="note">
-            The game was abandoned.{' '}
-            <button type="button" className="link" onClick={() => useResults.getState().show()}>
-              Results
-            </button>
-          </p>
-        )}
-        <ol className="session-seats">
-          {seats.map((seat) => {
-            const holder = room.players.find((player) => player.playerNumber === seat);
-            const vacant = !holder;
-            return (
-              <li key={seat} className={vacant ? 'vacant' : holder.userId === myId ? 'mine' : undefined} data-seat={seat}>
-                <span className="seat-name">
-                  {holder && <SeatPresence state={table.seatState(seat)} />}
-                  <strong>{table.playerName(seat)}</strong>
-                  <span className="muted">{vacant ? 'vacant' : holder.name}</span>
-                  {holder?.userId === room.hostUserId && <span className="badge">host</span>}
-                </span>
-                <span className="seat-actions toolbar">
-                  {running && vacant && mySeat === null && (
-                    <button type="button" className="primary" onClick={() => post('seat', { playerNumber: seat })}>
-                      Take this seat
-                    </button>
-                  )}
-                  {running && !vacant && holder.userId === myId && (
-                    <button
-                      type="button"
-                      onClick={() => window.confirm('Leave your seat? You watch on, and anyone may take it.') && post('leave')}
-                    >
-                      Leave my seat
-                    </button>
-                  )}
-                  {running &&
-                    !vacant &&
-                    holder.userId !== myId &&
-                    voteButton(
-                      'VACATE',
-                      seat,
-                      'Vote to hand over',
-                      'Hand over',
-                      `Hand ${holder.name}'s seat over? It becomes vacant, and anyone may take it.`,
-                    )}
-                  {running && isHost && !vacant && holder.userId !== myId && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        window.confirm(`Ban ${holder.name}? The seat becomes vacant, and they can't come back.`) &&
-                        post('kick', { userId: holder.userId, ban: true })
-                      }
-                    >
-                      Ban
-                    </button>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-        {room.observers.length > 0 && (
-          <p className="session-observers">
-            <span className="muted">Observers </span>
-            {room.observers.map((observer, index) => (
-              <span key={observer.userId}>
-                {index > 0 && ', '}
-                <span className={`presence ${room.online.includes(observer.userId) ? 'online' : 'away'}`} /> {observer.name}
+    <section className="session" aria-label="seats">
+      <h3 className="settings-head">
+        Seats
+        {room.vacantSeats.length > 0 && <span className="badge alert">{room.vacantSeats.length} vacant</span>}
+        {votes > 0 && <span className="badge">{votes === 1 ? '1 vote' : `${votes} votes`}</span>}
+      </h3>
+      {!running && room.endReason === 'ABANDONED' && (
+        <p className="note">
+          The game was abandoned.{' '}
+          <button type="button" className="link" onClick={() => useResults.getState().show()}>
+            Results
+          </button>
+        </p>
+      )}
+      <ol className="session-seats">
+        {seats.map((seat) => {
+          const holder = room.players.find((player) => player.playerNumber === seat);
+          const vacant = !holder;
+          return (
+            <li key={seat} className={vacant ? 'vacant' : holder.userId === myId ? 'mine' : undefined} data-seat={seat}>
+              <span className="seat-name">
+                {holder && <SeatPresence state={table.seatState(seat)} />}
+                <strong>{table.playerName(seat)}</strong>
+                <span className="muted">{vacant ? 'vacant' : holder.name}</span>
+                {holder?.userId === room.hostUserId && <span className="badge">host</span>}
               </span>
-            ))}
-          </p>
-        )}
-        {running && (
-          <div className="toolbar session-actions">
-            {(mySeat !== null || isHost) &&
-              voteButton('ABANDON', 0, 'Vote to abandon', 'Abandon the game', 'Abandon the game? It ends without a winner.')}
-            {mySeat === null && !isHost && abandon && <span className="muted">Abandon: {tally(abandon)}</span>}
-            {observing && !isHost && (
-              <button type="button" onClick={() => post('leave', undefined, () => navigate('/'))}>
-                Leave the table
-              </button>
-            )}
-          </div>
-        )}
-        {action.error && <p className="error">{action.error.message}</p>}
-      </details>
+              <span className="seat-actions toolbar">
+                {running && vacant && mySeat === null && (
+                  <button type="button" className="primary" onClick={() => post('seat', { playerNumber: seat })}>
+                    Take this seat
+                  </button>
+                )}
+                {running && !vacant && holder.userId === myId && (
+                  <button
+                    type="button"
+                    onClick={() => window.confirm('Leave your seat? You watch on, and anyone may take it.') && post('leave')}
+                  >
+                    Leave my seat
+                  </button>
+                )}
+                {running &&
+                  !vacant &&
+                  holder.userId !== myId &&
+                  voteButton(
+                    'VACATE',
+                    seat,
+                    'Vote to hand over',
+                    'Hand over',
+                    `Hand ${holder.name}'s seat over? It becomes vacant, and anyone may take it.`,
+                  )}
+                {running && isHost && !vacant && holder.userId !== myId && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.confirm(`Ban ${holder.name}? The seat becomes vacant, and they can't come back.`) &&
+                      post('kick', { userId: holder.userId, ban: true })
+                    }
+                  >
+                    Ban
+                  </button>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {room.observers.length > 0 && (
+        <p className="session-observers">
+          <span className="muted">Observers </span>
+          {room.observers.map((observer, index) => (
+            <span key={observer.userId}>
+              {index > 0 && ', '}
+              <span className={`presence ${room.online.includes(observer.userId) ? 'online' : 'away'}`} /> {observer.name}
+            </span>
+          ))}
+        </p>
+      )}
+      {running && (
+        <div className="toolbar session-actions">
+          {(mySeat !== null || isHost) &&
+            voteButton('ABANDON', 0, 'Vote to abandon', 'Abandon the game', 'Abandon the game? It ends without a winner.')}
+          {mySeat === null && !isHost && abandon && <span className="muted">Abandon: {tally(abandon)}</span>}
+          {observing && !isHost && (
+            <button type="button" onClick={() => post('leave', undefined, () => navigate('/'))}>
+              Leave the table
+            </button>
+          )}
+        </div>
+      )}
+      {action.error && <p className="error">{action.error.message}</p>}
     </section>
   );
 }

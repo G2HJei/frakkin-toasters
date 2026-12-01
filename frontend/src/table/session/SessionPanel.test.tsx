@@ -65,7 +65,7 @@ afterEach(() => {
 });
 
 describe('SessionPanel', () => {
-  it('opens on a vacant seat, which an observer may take', async () => {
+  it('shows a vacant seat, which an observer may take', async () => {
     renderPanel('dualla');
 
     expect(screen.getByText('1 vacant')).toBeVisible();

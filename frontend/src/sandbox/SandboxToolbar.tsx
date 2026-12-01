@@ -22,7 +22,8 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject }: SandboxToolba
   const [setup, setSetup] = useState<string>(schema.lists.sandboxEvents[0] ?? '');
 
   return (
-    <section className="panel cf sandbox" aria-label="sandbox">
+    <section className="sandbox" aria-label="sandbox">
+      <h3 className="settings-head">Sandbox</h3>
       <div className="toolbar">
         <button type="button" onClick={onUndo}>
           Undo

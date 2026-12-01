@@ -17,14 +17,6 @@ export const useProblem = create<ProblemState>((set) => ({
   hide: () => set({ open: false }),
 }));
 
-export function ProblemLink() {
-  return (
-    <button type="button" className="link problem-open" onClick={() => useProblem.getState().show()}>
-      Report a problem
-    </button>
-  );
-}
-
 export function ProblemDrawer({ gameId }: { gameId: string }) {
   const open = useProblem((state) => state.open);
   const [text, setText] = useState('');
