@@ -30,6 +30,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.pilotedFighterArea;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.hotshotResult;
@@ -178,7 +179,7 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
     // "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."
     private Followup changeOfPlans() {
         ops.skillCheck().replacePassResult();
-        return all(game.players().stream()
+        return all(playersFrom(game, game.turn().currentPlayerNumber()).stream()
                 .filter(PlayerView::isHuman)
                 .map(human -> new PlayerDecisionEvent<>(human.number(), DrawSkillCardsEvent.class, DRAW_EXACTLY_2))
                 .toArray(Event[]::new));

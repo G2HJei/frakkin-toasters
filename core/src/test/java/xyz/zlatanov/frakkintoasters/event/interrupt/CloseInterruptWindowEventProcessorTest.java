@@ -271,13 +271,14 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
     // "Change of Plans": "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."
     @Test
     void shouldReplaceThePassResultWithChangeOfPlans() {
+        ops.changeCurrentPlayer(2);
         game.startSkillCheck(SkillCheckType.ADMIRALS_QUARTERS).result(PASS);
         open(new AfterSkillCheckPassed(), 3, CHANGE_OF_PLANS, null);
 
         execute(new CloseInterruptWindowEvent());
 
         assertTrue(game.activeSkillCheck().passResultReplaced());
-        assertFollowup(all(IntStream.rangeClosed(1, 3)
+        assertFollowup(all(IntStream.of(2, 3, 1)
                 .mapToObj(player -> new PlayerDecisionEvent<>(player, DrawSkillCardsEvent.class, DRAW_EXACTLY_2))
                 .toArray(Event[]::new)));
     }

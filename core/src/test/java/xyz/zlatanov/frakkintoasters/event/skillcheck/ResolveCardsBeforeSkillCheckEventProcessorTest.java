@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
@@ -78,18 +79,40 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
         assertFollowup(all(playCardsInto(), shuffleAndDivide()));
     }
 
+    // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards."
     @Test
-    void shouldLetHumansWithLessThan4CardsDraw2() {
+    void shouldLetHumansWith4CardsOrLessDraw2() {
         addPlayedBefore(1, SUPPORT_THE_PEOPLE);
-        gain4SkillCards(2);
+        gainSkillCards(2, 4);
+        gainSkillCards(3, 5);
 
         execute(new ResolveCardsBeforeSkillCheckEvent());
 
         assertFollowup(
                 all(
-                        one(new PlayerDecisionEvent<>(3, DrawSkillCardsEvent.class, DRAW_EXACTLY_2), new NoOpEvent(3)),
+                        supportThePeople(2),
                         single(new PlayFromDestinyDeckEvent()),
                         playCardsInto(),
+                        shuffleAndDivide()
+                )
+        );
+    }
+
+    @Test
+    void shouldOfferSupportThePeopleClockwiseFromTheCurrentPlayer() {
+        ops.changeCurrentPlayer(3);
+        addPlayedBefore(1, SUPPORT_THE_PEOPLE);
+
+        execute(new ResolveCardsBeforeSkillCheckEvent());
+
+        assertFollowup(
+                all(
+                        supportThePeople(3),
+                        supportThePeople(2),
+                        single(new PlayFromDestinyDeckEvent()),
+                        all(new PlayerDecisionEvent<>(1, PlayCardsIntoSkillCheckEvent.class),
+                                new PlayerDecisionEvent<>(2, PlayCardsIntoSkillCheckEvent.class),
+                                new PlayerDecisionEvent<>(3, PlayCardsIntoSkillCheckEvent.class)),
                         shuffleAndDivide()
                 )
         );
@@ -99,13 +122,13 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
     void shouldCombineMultiplePlayedBeforeEffects() {
         addPlayedBefore(1, GUTS_AND_INITIATIVE);
         addPlayedBefore(3, SUPPORT_THE_PEOPLE);
-        gain4SkillCards(3);
+        gainSkillCards(3, 5);
 
         execute(new ResolveCardsBeforeSkillCheckEvent());
 
         assertFollowup(
                 all(
-                        one(new PlayerDecisionEvent<>(2, DrawSkillCardsEvent.class, DRAW_EXACTLY_2), new NoOpEvent(2)),
+                        supportThePeople(2),
                         playCardsInto(),
                         shuffleAndDivide()
                 )
@@ -123,16 +146,19 @@ class ResolveCardsBeforeSkillCheckEventProcessorTest extends EventTestHarness<Re
         return single(new ShuffleAndDivideCardsEvent());
     }
 
+    private static Followup supportThePeople(int playerNumber) {
+        return one(new PlayerDecisionEvent<>(playerNumber, DrawSkillCardsEvent.class, DRAW_EXACTLY_2),
+                new NoOpEvent(playerNumber));
+    }
+
     private void addPlayedBefore(int playerNumber, SkillCardType skillCardType) {
         game.activeSkillCheck().playedBefore(playerNumber, List.of(new SkillCard(0, skillCardType)));
     }
 
-    private void gain4SkillCards(int playerNumber) {
-        player(playerNumber).gainSkillCards(
-                new SkillCard(0, AT_ANY_COST),
-                new SkillCard(0, AT_ANY_COST),
-                new SkillCard(0, AT_ANY_COST),
-                new SkillCard(0, AT_ANY_COST));
+    private void gainSkillCards(int playerNumber, int count) {
+        player(playerNumber).gainSkillCards(IntStream.range(0, count)
+                .mapToObj(i -> new SkillCard(0, AT_ANY_COST))
+                .toArray(SkillCard[]::new));
     }
 
 }

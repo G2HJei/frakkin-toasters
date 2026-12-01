@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.eachPlayerFromTheLeft;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.ASSIGN_CHIEF_OF_STAFF;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.GUTS_AND_INITIATIVE;
@@ -28,16 +29,16 @@ public class ResolveCardsBeforeSkillCheckEventProcessor extends EventProcessor<R
     @Override
     public Followup process() {
         val followUps = new ArrayList<Followup>();
+        // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards."
         if (cardInPlay(SUPPORT_THE_PEOPLE)) {
-            game.players().stream()
+            playersFrom(game, game.turn().currentPlayerNumber()).stream()
                     .filter(PlayerView::isHuman)
-                    .filter(p -> p.skillCards().size() < 4)
+                    .filter(p -> p.skillCards().size() <= 4)
                     .map(PlayerView::number)
                     .map(n -> one(
                             new PlayerDecisionEvent<>(n, DrawSkillCardsEvent.class, EventConstraint.DRAW_EXACTLY_2),
                             new NoOpEvent(n)))
                     .forEach(followUps::add);
-
         }
         // The Chief of Staff may use the card before any card is added to the check, when Politics doesn't count
         // positive already.
