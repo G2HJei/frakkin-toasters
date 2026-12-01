@@ -115,7 +115,7 @@ export function useTable(): TableContext {
   return useContext(Table);
 }
 
-/** A civilian ship in space by its number and its area, "2. Civilian ship · Space 9 o'clock"; null for any other ship. */
+/** A civilian ship in space by its number and its area, "2. Civilian ship · Space 7–8"; null for any other ship. */
 export function numberedCivilian(table: Pick<TableContext, 'civilianNumber' | 'shipPlace'>, id: number): string | null {
   const number = table.civilianNumber(id);
   return number === null ? null : `${number}. ${constantLabel('ShipType', 'CIVILIAN')} · ${table.shipPlace(id)}`;

@@ -75,8 +75,8 @@ class CandidatesTest extends TestHarness {
     @Test
     void aListOfShipsTakesThemFromAnyArea() {
         holdAuthorizationOfBrutalForce();
-        val raiders = Set.of(raiderAt(GALACTICA_SPACE_3_OCLOCK).id(), raiderAt(GALACTICA_SPACE_9_OCLOCK).id(),
-                raiderAt(GALACTICA_SPACE_1_OCLOCK).id());
+        val raiders = Set.of(raiderAt(GALACTICA_SPACE_1).id(), raiderAt(GALACTICA_SPACE_7_8).id(),
+                raiderAt(GALACTICA_SPACE_3).id());
 
         val answer = (AuthorizationOfBrutalForceEvent) AnswerFinder.find(game,
                 new PlayerDecisionEvent<>(1, AuthorizationOfBrutalForceEvent.class), new Random(1), findings::add)

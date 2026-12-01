@@ -21,10 +21,10 @@ import static xyz.zlatanov.frakkintoasters.state.view.GalacticaBoardView.VIPER_L
 public class ActivateHeavyRaidersAndCenturionsEventProcessor extends EventProcessor<ActivateHeavyRaidersAndCenturionsEvent> {
 
     private static final Map<Location, Location> NEXT_STEP_TOWARD_LAUNCH = Map.of(
-            GALACTICA_SPACE_1_OCLOCK, GALACTICA_SPACE_3_OCLOCK,
-            GALACTICA_SPACE_3_OCLOCK, GALACTICA_SPACE_5_OCLOCK,
-            GALACTICA_SPACE_9_OCLOCK, GALACTICA_SPACE_7_OCLOCK,
-            GALACTICA_SPACE_11_OCLOCK, GALACTICA_SPACE_9_OCLOCK);
+            GALACTICA_SPACE_3, GALACTICA_SPACE_1,
+            GALACTICA_SPACE_1, GALACTICA_SPACE_2,
+            GALACTICA_SPACE_7_8, GALACTICA_SPACE_4,
+            GALACTICA_SPACE_5_6, GALACTICA_SPACE_7_8);
 
     @Override
     public Followup process() {

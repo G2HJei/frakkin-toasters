@@ -30,12 +30,12 @@ const game = {
         locations: [
             location('RESEARCH_LAB', ['WILLIAM_ADAMA']),
             location('ARMORY', [], true),
-            ...['3', '5', '9', '11', '1'].map((hour) => location(`GALACTICA_SPACE_${hour}_OCLOCK`)),
+            ...['1', '2', '7_8', '5_6', '3'].map((area) => location(`GALACTICA_SPACE_${area}`)),
         ],
         ships: [{
             id: 3,
             type: 'VIPER',
-            location: 'GALACTICA_SPACE_5_OCLOCK',
+            location: 'GALACTICA_SPACE_2',
             pilot: 'KARA_STARBUCK_THRACE',
             damage: [],
             cargo: null
@@ -84,9 +84,9 @@ const inSpace = (id: number, type: string, location: string, extra: object = {})
     cargo: null, ...extra
 });
 
-// more ships of a type than the one row of the 11 o'clock area holds apart, so they pile up
+// more ships of a type than the one row of the Space 5–6 area holds apart, so they pile up
 const crowd = (first: number, count: number, type: string) =>
-    Array.from({length: count}, (_, index) => inSpace(first + index, type, 'GALACTICA_SPACE_11_OCLOCK'));
+    Array.from({length: count}, (_, index) => inSpace(first + index, type, 'GALACTICA_SPACE_5_6'));
 
 describe('the board', () => {
     it('lights up the locations, ships and standees an input can be answered with, and the Act chip, and sends a click on each', () => {
@@ -292,11 +292,11 @@ describe('the board', () => {
                     ...crowd(110, 4, 'HEAVY_RAIDER'),
                     ...crowd(120, 6, 'CIVILIAN'),
                     ...crowd(130, 4, 'VIPER'),
-                    ...pilots.map((pilot, index) => inSpace(134 + index, 'VIPER', 'GALACTICA_SPACE_11_OCLOCK', {pilot})),
+                    ...pilots.map((pilot, index) => inSpace(134 + index, 'VIPER', 'GALACTICA_SPACE_5_6', {pilot})),
                     ...crowd(140, 3, 'VIPER_MARK_VII'),
                     ...crowd(150, 2, 'ASSAULT_RAPTOR'),
-                    inSpace(160, 'BASESTAR', 'GALACTICA_SPACE_11_OCLOCK'),
-                    inSpace(161, 'BASESTAR', 'GALACTICA_SPACE_11_OCLOCK', {damage: ['CRITICAL_HIT']}),
+                    inSpace(160, 'BASESTAR', 'GALACTICA_SPACE_5_6'),
+                    inSpace(161, 'BASESTAR', 'GALACTICA_SPACE_5_6', {damage: ['CRITICAL_HIT']}),
                 ],
             },
         } as unknown as GameProjection;
@@ -327,20 +327,20 @@ describe('the board', () => {
         const move = {
             option: null,
             followup: null,
-            event: {kind: 'LaunchNukeEvent', playerNumber: 1, area: 'GALACTICA_SPACE_9_OCLOCK'},
+            event: {kind: 'LaunchNukeEvent', playerNumber: 1, area: 'GALACTICA_SPACE_7_8'},
             submits: true,
             pick: null
         } as Move;
         const offer: Offer = {
-            targets: new Map([['location:GALACTICA_SPACE_9_OCLOCK', [move]]]),
+            targets: new Map([['location:GALACTICA_SPACE_7_8', [move]]]),
             acts: new Map(),
             picked: new Set(),
         };
         const onTarget = vi.fn();
         const board = renderBoard(offer, game, onTarget);
 
-        expect(board.querySelector('[data-location="GALACTICA_SPACE_5_OCLOCK"] .space-sector')).toBeNull();
-        fireEvent.click(board.querySelector('[data-location="GALACTICA_SPACE_9_OCLOCK"] .sector-fill')!);
-        expect(onTarget).toHaveBeenLastCalledWith({type: 'location', location: 'GALACTICA_SPACE_9_OCLOCK'}, expect.anything());
+        expect(board.querySelector('[data-location="GALACTICA_SPACE_2"] .space-sector')).toBeNull();
+        fireEvent.click(board.querySelector('[data-location="GALACTICA_SPACE_7_8"] .sector-fill')!);
+        expect(onTarget).toHaveBeenLastCalledWith({type: 'location', location: 'GALACTICA_SPACE_7_8'}, expect.anything());
     });
 });

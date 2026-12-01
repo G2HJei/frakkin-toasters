@@ -40,12 +40,12 @@ describe('the ships of the answers', () => {
 
   it("show an answer once that reads as an earlier one, as two raiders of an area are alike, but never a civilian ship's", () => {
     const projection = game([
-      ship(3, 'VIPER', 'GALACTICA_SPACE_7_OCLOCK'),
-      ship(1016, 'RAIDER', 'GALACTICA_SPACE_7_OCLOCK'),
-      ship(1017, 'RAIDER', 'GALACTICA_SPACE_7_OCLOCK'),
-      ship(1018, 'RAIDER', 'GALACTICA_SPACE_9_OCLOCK'),
-      ship(40, 'CIVILIAN', 'GALACTICA_SPACE_7_OCLOCK'),
-      ship(41, 'CIVILIAN', 'GALACTICA_SPACE_7_OCLOCK'),
+      ship(3, 'VIPER', 'GALACTICA_SPACE_4'),
+      ship(1016, 'RAIDER', 'GALACTICA_SPACE_4'),
+      ship(1017, 'RAIDER', 'GALACTICA_SPACE_4'),
+      ship(1018, 'RAIDER', 'GALACTICA_SPACE_7_8'),
+      ship(40, 'CIVILIAN', 'GALACTICA_SPACE_4'),
+      ship(41, 'CIVILIAN', 'GALACTICA_SPACE_4'),
     ]);
     const activate = (more: Record<string, unknown>) => ({
       kind: 'ActivateViperEvent',
@@ -60,7 +60,7 @@ describe('the ships of the answers', () => {
       topic: null,
       answers: {
         events: [
-          activate({ moveLocation: 'GALACTICA_SPACE_5_OCLOCK' }),
+          activate({ moveLocation: 'GALACTICA_SPACE_2' }),
           activate({ attackCylonShipId: 1016 }),
           activate({ attackCylonShipId: 1017 }),
           activate({ attackCylonShipId: 1018 }),
@@ -71,8 +71,8 @@ describe('the ships of the answers', () => {
       },
     } as never);
 
-    // the first raider of 7 o'clock stays, the other reads the same; the one of 9 o'clock and each civilian ship don't
+    // the first raider of Space 4 stays, the other reads the same; the one of Space 7–8 and each civilian ship don't
     const kept = withoutAlike(all, tableContext(projection, false, 1)).map((move) => (move.event?.activation as Record<string, unknown>));
-    expect(kept.map((activation) => activation.moveLocation ?? activation.attackCylonShipId ?? activation.escortCivilianShipId)).toEqual(['GALACTICA_SPACE_5_OCLOCK', 1016, 1018, 40, 41]);
+    expect(kept.map((activation) => activation.moveLocation ?? activation.attackCylonShipId ?? activation.escortCivilianShipId)).toEqual(['GALACTICA_SPACE_2', 1016, 1018, 40, 41]);
   });
 });

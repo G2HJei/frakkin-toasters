@@ -56,17 +56,17 @@ class ViolentOutburstsEventProcessorTest extends EventTestHarness<ViolentOutburs
 
     @Test
     void shouldLandPilotedViper() {
-        assertLandedInReserves(viperAt(GALACTICA_SPACE_3_OCLOCK));
+        assertLandedInReserves(viperAt(GALACTICA_SPACE_1));
     }
 
     @Test
     void shouldLandPilotedViperMarkVII() {
-        assertLandedInReserves(viperMarkVIIAt(GALACTICA_SPACE_3_OCLOCK));
+        assertLandedInReserves(viperMarkVIIAt(GALACTICA_SPACE_1));
     }
 
     @Test
     void shouldLandPilotedAssaultRaptor() {
-        assertLandedInReserves(assaultRaptorAt(GALACTICA_SPACE_3_OCLOCK));
+        assertLandedInReserves(assaultRaptorAt(GALACTICA_SPACE_1));
     }
 
     private void assertLandedInReserves(HumanFighter fighter) {

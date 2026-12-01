@@ -59,7 +59,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   none has no line.
 - An only answer the server took is marked "automatic"; a tag names the card or ability a line comes from when its
   words don't. A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
-  are counted ("2 raiders move to Space 7 o'clock", `countedShipParts`). A ship the table no longer shows (a raider back
+  are counted ("2 raiders move to Space 4", `countedShipParts`). A ship the table no longer shows (a raider back
   in the supply) is named by the type a typed field of the log gave it (`raiderShipId`, ...), and "a ship" without one.
 - Facts stay hidden, but a sandbox shows them under each line with the "Facts" switch: the ones that change the table
   first (`isStoryFact`; a ship destroyed, damaged or launched counts), without the ones the words say already. What the
@@ -118,6 +118,8 @@ pixels. `board.layout.json`, measured with the image, holds what is printed; `la
 `Location`, which a test checks, the title panels, the space areas' sectors (`SPACE_SECTORS`), the outlines of the
 Galactica and basestar models (`SHIP_OUTLINES`), the tracks, the resources, the deck rack, the launch tubes) and adds
 the free starfield (`SLOTS`). Section names aren't printed: `labels/board.ts` names them, drawn where `LABELS` says.
+Nor are Galactica's area numbers: the board draws them where the Cylon Fleet board prints its own (`GALACTICA_NUMBERS`),
+and the ships of the side areas (7–8, 1) close up above and below theirs.
 
 - From 4 damaged Galactica locations (`isCriticallyDamaged`) a "Critical damage" plate shows; hovering it explains that
   6 destroy Galactica.
@@ -162,10 +164,10 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   that a picker's part takes (`shipPartGroup`, Communications' 2 civilian ships): the panel keeps the picker, and the
   board takes the next one.
 - The answers name a ship by its type, and where two in a list (the panel's answers, an open pick, the popover, a
-  player's anytime answers) would read the same, by where it is ("Raider · Space 7 o'clock"), then its pilot and
+  player's anytime answers) would read the same, by where it is ("Raider · Space 4"), then its pilot and
   damage; ships still alike are interchangeable, so an answer that reads as an earlier one about them shows once, the
   first (`withoutAlike`), e.g. a viper's attack on either of two raiders of an area. A civilian ship in space is never
-  alike: it is its number in its area's pile and the area ("2. Civilian ship · Space 9 o'clock"), with its cargo when
+  alike: it is its number in its area's pile and the area ("2. Civilian ship · Space 7–8"), with its cargo when
   the deciding player looked at it; the answers naming one each are listed as the board lays them out
   (`inBoardOrder`: by area, then number). `input/shipsApart.ts` gives that list's `Table` context these names.
 - Hovering a lit target says what clicking does (`TargetHint`, `hintOf`: the move it sends or "n answers"), over the

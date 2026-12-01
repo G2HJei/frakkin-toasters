@@ -34,6 +34,7 @@ import {
   BOARDING_TRACK,
   DECK_SLOTS,
   DISTANCE,
+  GALACTICA_NUMBERS,
   JUMP_TRACK,
   LABELS,
   LAUNCH_TUBES,
@@ -82,6 +83,7 @@ export function BoardSvg() {
     <svg ref={svg} className="board-svg" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
       <image href={boardUrl} x={0} y={0} width={BOARD_WIDTH} height={BOARD_HEIGHT} className="board-image" />
       <SpaceSectorDefs />
+      <GalacticaNumbers />
       <SectionLabels />
       <Resources game={game} changes={changes} version={version} />
       <Tracks game={game} changes={changes} version={version} />
@@ -226,6 +228,23 @@ function SectionLabels() {
           </g>
         );
       })}
+    </g>
+  );
+}
+
+// as large as the Cylon Fleet board's printed numbers: AREA_NUMBER_HEIGHT their digits' height, the board's font's
+// digits 0.76 of its size
+const AREA_NUMBER_HEIGHT = 22;
+const AREA_NUMBER_FONT = AREA_NUMBER_HEIGHT / 0.76;
+
+function GalacticaNumbers() {
+  return (
+    <g className="area-numbers">
+      {Object.entries(GALACTICA_NUMBERS).map(([name, at]) => (
+        <text key={name} x={at.x} y={at.y + AREA_NUMBER_HEIGHT / 2} textAnchor="middle" fontSize={AREA_NUMBER_FONT}>
+          {name.slice('GALACTICA_SPACE_'.length).replace('_', '–')}
+        </text>
+      ))}
     </g>
   );
 }
@@ -1106,18 +1125,64 @@ function rowsOf(box: Box, groups: ShipGroup[], scale: number): Rows {
 /**
  * The ships of a Galactica space area, each apart while they fit, and piled up by kind, one more at a time
  * (`GALACTICA_SPACE_PILING`), once they don't. A single row fits however low the area: a basestar is taller than the
- * 11 o'clock strip, which no pile helps.
+ * Space 5–6 strip, which no pile helps. An area number in the area (`keepClear`, across the area) has the rows close up
+ * above and below it instead.
  */
-export function layOutGalacticaSpace(box: Box, ships: ShipProjection[]): PlacedGroup[] {
+export function layOutGalacticaSpace(box: Box, ships: ShipProjection[], keepClear?: Band): PlacedGroup[] {
   const scale = GALACTICA_SPACE_SCALE;
   for (let kinds = 0; ; kinds++) {
     const piling = GALACTICA_SPACE_PILING.slice(0, kinds);
     const groups = groupShips(ships, (ship) => piling.some((kind) => kind(ship)));
+    const last = kinds === GALACTICA_SPACE_PILING.length;
+    if (keepClear) {
+      const around = layOutAround(box, groups, scale, keepClear);
+      if (around || last) {
+        return around ?? layOut(box, groups, { scale, centred: true });
+      }
+      continue;
+    }
     const { rows, total } = rowsOf(box, groups, scale);
-    if (rows.length <= 1 || total <= box.height || kinds === GALACTICA_SPACE_PILING.length) {
+    if (rows.length <= 1 || total <= box.height || last) {
       return layOut(box, groups, { scale, centred: true });
     }
   }
+}
+
+interface Band {
+  top: number;
+  bottom: number;
+}
+
+// how far the ships of a Galactica side area keep from its number: as far as a pile's count chip reaches above it
+const AREA_NUMBER_CLEARANCE = 18;
+
+function numberBand(at: Point): Band {
+  const half = AREA_NUMBER_HEIGHT / 2 + AREA_NUMBER_CLEARANCE;
+  return { top: at.y - half, bottom: at.y + half };
+}
+
+// The rows on either side of the band, each half next to it, or as near half as fit; null if no split fits.
+function layOutAround(box: Box, groups: ShipGroup[], scale: number, band: Band): PlacedGroup[] | null {
+  const { rows, heights } = rowsOf(box, groups, scale);
+  const rowGap = rowGapOf(scale);
+  const stack = (from: number, to: number) => heights.slice(from, to).reduce((sum, height) => sum + height + rowGap, 0) - (to > from ? rowGap : 0);
+  const half = Math.ceil(rows.length / 2);
+  const above = Array.from({ length: rows.length + 1 }, (_, count) => count)
+    .sort((a, b) => Math.abs(a - half) - Math.abs(b - half) || b - a)
+    .find((count) => stack(0, count) <= band.top - box.y && stack(count, rows.length) <= box.y + box.height - band.bottom);
+  if (above === undefined) {
+    return null;
+  }
+  let y = band.top - stack(0, above);
+  const tops = heights.map((height, index) => {
+    if (index === above) {
+      y = band.bottom;
+    }
+    const top = y;
+    y += height + rowGap;
+    return top;
+  });
+  return placeRows(box, rows, heights, tops, scale, true);
 }
 
 // how far a Cylon Fleet area's ships keep in from its printed lines
@@ -1368,23 +1433,30 @@ function centroid(points: Point[]): Point {
 }
 
 export function layOut(box: Box, groups: ShipGroup[], { scale = 1, centred = false }: { scale?: number; centred?: boolean } = {}): PlacedGroup[] {
-  const step = PILE_STEP * scale;
-  const gap = gapOf(scale);
   const rowGap = rowGapOf(scale);
   const { rows, heights, total } = rowsOf(box, groups, scale);
-  const placed: PlacedGroup[] = [];
   let y = centred ? box.y + (box.height - total) / 2 : box.y;
-  rows.forEach((row, index) => {
+  const tops = heights.map((height) => {
+    const top = y;
+    y += height + rowGap;
+    return top;
+  });
+  return placeRows(box, rows, heights, tops, scale, centred);
+}
+
+function placeRows(box: Box, rows: SizedPile[][], heights: number[], tops: number[], scale: number, centred: boolean): PlacedGroup[] {
+  const step = PILE_STEP * scale;
+  const gap = gapOf(scale);
+  return rows.flatMap((row, index) => {
     const width = row.reduce((sum, pile) => sum + pile.outerWidth, 0) + gap * (row.length - 1);
     let x = centred ? box.x + (box.width - width) / 2 : box.x;
-    for (const pile of row) {
-      const top = centred ? y + (heights[index] - pile.outerHeight) / 2 : y;
-      placed.push({ group: pile.group, x, y: top + pile.pilot, width: pile.width, height: pile.height, step });
+    return row.map((pile) => {
+      const top = centred ? tops[index] + (heights[index] - pile.outerHeight) / 2 : tops[index];
+      const placed = { group: pile.group, x, y: top + pile.pilot, width: pile.width, height: pile.height, step };
       x += pile.outerWidth + gap;
-    }
-    y += heights[index] + rowGap;
+      return placed;
+    });
   });
-  return placed;
 }
 
 // The part of a space area beside its printed launch tube, on the side with more room.
@@ -1399,10 +1471,13 @@ function besideTube(area: Box, tube: Box | undefined): Box {
 }
 
 function Ships({ name, place, ships, toMiss }: { name: Location; place: Place; ships: ShipProjection[]; toMiss: number }) {
+  const number = GALACTICA_NUMBERS[name];
+  // the side areas' numbers lie in them, the others' outside
+  const keepClear = number && number.y > place.y && number.y < place.y + place.height ? numberBand(number) : undefined;
   const placed =
     place.area === 'cylonFleetSpace'
       ? layOutInSector(sectorPoints(name), groupShips(ships), SPACE_NUMBERS[name])
-      : layOutGalacticaSpace(besideTube(place, LAUNCH_TUBES[name]), ships);
+      : layOutGalacticaSpace(besideTube(place, LAUNCH_TUBES[name]), ships, keepClear);
   return (
     <g className="ships">
       {toMiss > 0 && <Count x={place.x + place.width - 10} y={place.y} value={`${toMiss} will miss`} size={26} align="end" accent />}

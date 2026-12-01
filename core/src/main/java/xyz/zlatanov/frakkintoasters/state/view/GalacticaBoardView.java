@@ -13,12 +13,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_5_OCLOCK;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_7_OCLOCK;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_4;
 
 public interface GalacticaBoardView extends BattlestarBoardView, SpaceLocationsBoardView {
 
-    List<Location> VIPER_LAUNCH_SPACES = List.of(GALACTICA_SPACE_5_OCLOCK, GALACTICA_SPACE_7_OCLOCK);
+    List<Location> VIPER_LAUNCH_SPACES = List.of(GALACTICA_SPACE_2, GALACTICA_SPACE_4);
 
     boolean colonialOneDestroyed();
 

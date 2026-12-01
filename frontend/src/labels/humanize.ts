@@ -3,7 +3,7 @@
 const SMALL = new Set(['of', 'the', 'a', 'an', 'and', 'or', 'to', 'in', 'on', 'at', 'for', 'with', 'from', 'by']);
 const UPPER = new Set(['ftl', 'cag', 'cic', 'ii', 'iii']);
 
-/** `KARA_STARBUCK_THRACE` → `Kara Starbuck Thrace`, `GALACTICA_SPACE_1_OCLOCK` → `Galactica Space 1 O'clock`. */
+/** `KARA_STARBUCK_THRACE` → `Kara Starbuck Thrace`, `PEGASUS_CIC` → `Pegasus CIC`. */
 export function humanizeConstant(constant: string): string {
   return constant
     .toLowerCase()
@@ -12,9 +12,6 @@ export function humanizeConstant(constant: string): string {
     .map((word, index) => {
       if (UPPER.has(word)) {
         return word.toUpperCase();
-      }
-      if (word === 'oclock') {
-        return "o'clock";
       }
       if (index > 0 && SMALL.has(word)) {
         return word;

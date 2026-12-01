@@ -14,15 +14,15 @@ class CylonGenocidePassEventProcessorTest extends EventTestHarness<CylonGenocide
 
     @Test
     void shouldDestroyAllCylonShipsOnMainGameBoard() {
-        val raider = raiderAt(GALACTICA_SPACE_3_OCLOCK);
-        val heavyRaider = heavyRaiderAt(GALACTICA_SPACE_5_OCLOCK);
-        val basestar = basestarAt(GALACTICA_SPACE_1_OCLOCK);
+        val raider = raiderAt(GALACTICA_SPACE_1);
+        val heavyRaider = heavyRaiderAt(GALACTICA_SPACE_2);
+        val basestar = basestarAt(GALACTICA_SPACE_3);
 
         execute(new CylonGenocidePassEvent());
 
-        assertNoShips(GALACTICA_SPACE_3_OCLOCK);
-        assertNoShips(GALACTICA_SPACE_5_OCLOCK);
-        assertNoShips(GALACTICA_SPACE_1_OCLOCK);
+        assertNoShips(GALACTICA_SPACE_1);
+        assertNoShips(GALACTICA_SPACE_2);
+        assertNoShips(GALACTICA_SPACE_3);
         assertTrue(cylonShips.raiders().contains(raider));
         assertTrue(cylonShips.heavyRaiders().contains(heavyRaider));
         assertTrue(cylonShips.basestars().contains(basestar));
@@ -30,13 +30,13 @@ class CylonGenocidePassEventProcessorTest extends EventTestHarness<CylonGenocide
 
     @Test
     void shouldNotDestroyHumanShips() {
-        val viper = viperAt(GALACTICA_SPACE_7_OCLOCK);
-        val civilianShip = civilianShipAt(GALACTICA_SPACE_7_OCLOCK);
-        raiderAt(GALACTICA_SPACE_7_OCLOCK);
+        val viper = viperAt(GALACTICA_SPACE_4);
+        val civilianShip = civilianShipAt(GALACTICA_SPACE_4);
+        raiderAt(GALACTICA_SPACE_4);
 
         execute(new CylonGenocidePassEvent());
 
-        assertEquals(Set.of(viper, civilianShip), Set.copyOf(galacticaBoard.shipsIn(GALACTICA_SPACE_7_OCLOCK)));
+        assertEquals(Set.of(viper, civilianShip), Set.copyOf(galacticaBoard.shipsIn(GALACTICA_SPACE_4)));
     }
 
     @Test

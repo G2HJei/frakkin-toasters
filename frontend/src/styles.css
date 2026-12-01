@@ -992,6 +992,12 @@ details[open] > summary::before {
     fill: #9aa4b0;
 }
 
+/* in the face and blue of the area numbers printed on the Cylon Fleet board */
+.board-svg .area-numbers text {
+    font-weight: 600;
+    fill: #6787ab;
+}
+
 /* each resource as its icon and a pip for each of its amount, in the jump track's blue and red; the red zone's pips are
    a muted red, bright and glowing only while the amount is in it; hovering shows the name and amount */
 .board-svg .gauge-hit {

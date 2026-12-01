@@ -32,7 +32,7 @@ class ScavengingForPartsEventProcessorTest extends EventTestHarness<ScavengingFo
 
     @Test
     void damageGalacticaThenTheCivilianShipGoesBack() {
-        val ship = civilianShipAt(GALACTICA_SPACE_3_OCLOCK);
+        val ship = civilianShipAt(GALACTICA_SPACE_1);
 
         execute(new ScavengingForPartsEvent(1, ship.id()));
 
@@ -49,7 +49,7 @@ class ScavengingForPartsEventProcessorTest extends EventTestHarness<ScavengingFo
 
     @Test
     void aCivilianShipInSpaceHasToBeChosen() {
-        civilianShipAt(GALACTICA_SPACE_3_OCLOCK);
+        civilianShipAt(GALACTICA_SPACE_1);
 
         assertInvalid(new ScavengingForPartsEvent(1, null));
     }

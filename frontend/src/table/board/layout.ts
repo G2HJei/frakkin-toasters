@@ -4,9 +4,10 @@
 // the tracks, the resources, the deck rack and the reserves. The free starfield for the little that has no printed slot
 // is below. A test checks that every Location of the schema has a place here.
 //
-// Galactica's bow points left: the area in front of it (9 o'clock, where Cylon ships appear) is the strip at the bow,
-// the one behind it (3 o'clock, where civilian ships appear) the strip at the stern, the others clockwise. The Cylon
-// Fleet board's areas sit around the basestar at the clock positions of the Galactica areas they lead to.
+// Galactica's bow points left: the area in front of it (Space 7–8, at 9 o'clock, where Cylon ships appear) is the
+// strip at the bow, the one behind it (Space 1, at 3 o'clock, where civilian ships appear) the strip at the stern, the
+// others clockwise. The Cylon Fleet board's areas sit around the basestar at the clock positions of the Galactica areas
+// they lead to.
 import type { BoardLabel } from '../../labels/board';
 import type { Location } from '../../wire/types';
 import printed from './board.layout.json';
@@ -107,6 +108,11 @@ export const SPACE_NUMBERS: Partial<Record<Location, Box>> = Object.fromEntries(
     .filter(([name]) => name.startsWith('number.'))
     .map(([name, value]) => [name.slice('number.'.length), printedBox(value as Printed)]),
 );
+
+// the middle of each Galactica space area's number, which the board draws where the Cylon Fleet board prints its own
+export const GALACTICA_NUMBERS = Object.fromEntries(
+  Object.entries(printed.galacticaNumbers).map(([name, [x, y]]) => [name, { x, y }]),
+) as Partial<Record<Location, Point>>;
 
 // the destinations tuck under the objective, a strip of each showing its distance below it
 export const DISTANCE = printed.slots.distanceTraveled;

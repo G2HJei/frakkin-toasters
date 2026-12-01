@@ -41,8 +41,8 @@ class EndOfActionStepEventProcessorTest extends EventTestHarness<EndOfActionStep
     @Test
     void katInTheSameSpaceAreaGoesToSickbay() {
         moveTo(HANGAR_DECK, LOUANNE_KAT_KATRAINE);
-        ops.player(1).pilot(viperAt(GALACTICA_SPACE_5_OCLOCK).id());
-        ops.noteStartLocation(GALACTICA_SPACE_5_OCLOCK);
+        ops.player(1).pilot(viperAt(GALACTICA_SPACE_2).id());
+        ops.noteStartLocation(GALACTICA_SPACE_2);
 
         execute(new EndOfActionStepEvent());
 

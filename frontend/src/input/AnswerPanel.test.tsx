@@ -286,7 +286,7 @@ describe('the answers', () => {
 
   it('list every civilian ship to destroy apart, even where they read alike', () => {
     const destroy = (shipId: number) => ({ kind: 'Single', event: { kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false } });
-    const civilian = (id: number) => ({ id, type: 'CIVILIAN', location: 'GALACTICA_SPACE_9_OCLOCK', pilot: null, damage: [], cargo: null });
+    const civilian = (id: number) => ({ id, type: 'CIVILIAN', location: 'GALACTICA_SPACE_7_8', pilot: null, damage: [], cargo: null });
     const { onMove, container } = renderPanel({
       ...game({ kind: 'Choose', player: 1, options: [destroy(48), destroy(41), destroy(45)], answers: [] }),
       galactica: { ships: [civilian(41), civilian(45), civilian(48)], reserves: [], damagedVipers: [], boardingParty: [] },
@@ -299,7 +299,7 @@ describe('the answers', () => {
 
   it("hold the civilian ships picked on the board pressed in Communications' picker, and pick them on the board from it", () => {
     const comms = (a: number, b: number) => ({ kind: 'CommunicationsEvent', playerNumber: 1, civilianShipId1: a, civilianShipId2: b, anywhere: false });
-    const civilian = (id: number) => ({ id, type: 'CIVILIAN', location: 'GALACTICA_SPACE_9_OCLOCK', pilot: null, damage: [], cargo: null });
+    const civilian = (id: number) => ({ id, type: 'CIVILIAN', location: 'GALACTICA_SPACE_7_8', pilot: null, damage: [], cargo: null });
     useSelection.getState().pick({ type: 'kind', kind: 'CommunicationsEvent' });
     useSelection.getState().pick({ type: 'ship', id: 47 });
     const { onMove, container } = renderPanel({
@@ -318,12 +318,12 @@ describe('the answers', () => {
     expect(pressed()).toEqual([false, true, false]);
     expect(send()).toBeDisabled();
     // a chip picks its ship on the board too, and lets go of it
-    fireEvent.click(screen.getByRole('button', { name: "3. Civilian ship · Space 9 o'clock" }));
+    fireEvent.click(screen.getByRole('button', { name: "3. Civilian ship · Space 7–8" }));
     expect(useSelection.getState().picked).toContainEqual({ type: 'ship', id: 52 });
     expect(pressed()).toEqual([false, true, true]);
-    fireEvent.click(screen.getByRole('button', { name: "2. Civilian ship · Space 9 o'clock" }));
+    fireEvent.click(screen.getByRole('button', { name: "2. Civilian ship · Space 7–8" }));
     expect(useSelection.getState().picked).not.toContainEqual({ type: 'ship', id: 47 });
-    fireEvent.click(screen.getByRole('button', { name: "1. Civilian ship · Space 9 o'clock" }));
+    fireEvent.click(screen.getByRole('button', { name: "1. Civilian ship · Space 7–8" }));
     fireEvent.click(send());
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: comms(41, 52) }), comms(41, 52));
   });
@@ -334,7 +334,7 @@ describe('the answers', () => {
     const { container } = renderPanel({
       ...game({ kind: 'Choose', player: 1, options: [attack(1, 1016), attack(1, 1017), attack(2, 1016), attack(2, 1017)], answers: [] }),
       galactica: {
-        ships: [inSpace(1, 'VIPER', 'GALACTICA_SPACE_3_OCLOCK'), inSpace(2, 'VIPER', 'GALACTICA_SPACE_5_OCLOCK'), inSpace(1016, 'RAIDER', 'GALACTICA_SPACE_3_OCLOCK'), inSpace(1017, 'RAIDER', 'GALACTICA_SPACE_5_OCLOCK')],
+        ships: [inSpace(1, 'VIPER', 'GALACTICA_SPACE_1'), inSpace(2, 'VIPER', 'GALACTICA_SPACE_2'), inSpace(1016, 'RAIDER', 'GALACTICA_SPACE_1'), inSpace(1017, 'RAIDER', 'GALACTICA_SPACE_2')],
         reserves: [],
         damagedVipers: [],
         boardingParty: [],
@@ -398,18 +398,18 @@ describe('the answers', () => {
   it('show a group among other answers as a row that opens it, its answers on the next step', () => {
     const nuke = (area: string) => ({ kind: 'LaunchNukeEvent', playerNumber: 1, area });
     const order = { kind: 'ExecutiveOrderEvent', playerNumber: 1, card: card('EXECUTIVE_ORDER', 2), targetPlayerNumber: 2 };
-    const events = [nuke('GALACTICA_SPACE_3_OCLOCK'), nuke('GALACTICA_SPACE_5_OCLOCK'), order];
+    const events = [nuke('GALACTICA_SPACE_1'), nuke('GALACTICA_SPACE_2'), order];
     renderPanel(game({ kind: 'Decide', player: 1, action: 'ActionEvent', constraints: [], answers: { events, shapes: [] } }));
 
     // no targets yet: the nukes are one row, with what every one shows and the step still to come
-    expect(screen.queryByRole('button', { name: /3 o'clock/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Space 1/ })).toBeNull();
     const row = screen.getByRole('button', { name: 'Launch a nuke' });
 
     // its kind is picked, so the board lights the targets too
     fireEvent.click(row);
     expect(useSelection.getState().picked).toEqual([{ type: 'kind', kind: 'LaunchNukeEvent' }]);
     expect(screen.queryByRole('button', { name: /Executive Order/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /3 o'clock/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Space 1/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('button', { name: 'Launch a nuke' })).toBeInTheDocument();
   });

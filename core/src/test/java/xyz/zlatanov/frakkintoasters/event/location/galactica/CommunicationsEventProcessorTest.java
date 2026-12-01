@@ -38,19 +38,19 @@ class CommunicationsEventProcessorTest extends EventTestHarness<CommunicationsEv
 
     @Test
     void shouldProceedWithRevealingCivilianShips() {
-        galacticaBoard.place(GALACTICA_SPACE_3_OCLOCK, civ1);
-        galacticaBoard.place(GALACTICA_SPACE_7_OCLOCK, civ2);
+        galacticaBoard.place(GALACTICA_SPACE_1, civ1);
+        galacticaBoard.place(GALACTICA_SPACE_4, civ2);
 
         execute(new CommunicationsEvent(1, id1, id2));
 
         assertFollowup(
                 all(
                         one(new NoOpEvent(1),
-                                new MoveCivilianShipEvent(id1, GALACTICA_SPACE_1_OCLOCK),
-                                new MoveCivilianShipEvent(id1, GALACTICA_SPACE_5_OCLOCK)),
+                                new MoveCivilianShipEvent(id1, GALACTICA_SPACE_3),
+                                new MoveCivilianShipEvent(id1, GALACTICA_SPACE_2)),
                         one(new NoOpEvent(1),
-                                new MoveCivilianShipEvent(id2, GALACTICA_SPACE_5_OCLOCK),
-                                new MoveCivilianShipEvent(id2, GALACTICA_SPACE_9_OCLOCK))
+                                new MoveCivilianShipEvent(id2, GALACTICA_SPACE_2),
+                                new MoveCivilianShipEvent(id2, GALACTICA_SPACE_7_8))
                 )
         );
         assertEquals(Set.of(id1, id2),
@@ -59,12 +59,12 @@ class CommunicationsEventProcessorTest extends EventTestHarness<CommunicationsEv
 
     @Test
     void shouldRevealTheOnlyCivilianShipInSpace() {
-        galacticaBoard.place(GALACTICA_SPACE_5_OCLOCK, civ1);
+        galacticaBoard.place(GALACTICA_SPACE_2, civ1);
         execute(new CommunicationsEvent(1, null, id1));
         assertFollowup(all(
                 one(new NoOpEvent(1),
-                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_3_OCLOCK),
-                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_7_OCLOCK))));
+                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_1),
+                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_4))));
     }
 
     @Test
@@ -74,15 +74,15 @@ class CommunicationsEventProcessorTest extends EventTestHarness<CommunicationsEv
 
     @Test
     void shouldLookAt2CivilianShipsWhenThereAreThatMany() {
-        galacticaBoard.place(GALACTICA_SPACE_3_OCLOCK, civ1);
-        galacticaBoard.place(GALACTICA_SPACE_7_OCLOCK, civ2);
+        galacticaBoard.place(GALACTICA_SPACE_1, civ1);
+        galacticaBoard.place(GALACTICA_SPACE_4, civ2);
         assertInvalid(new CommunicationsEvent(1, id1, null));
     }
 
     @Test
     void shouldNotLookAtTheSameCivilianShipTwice() {
-        galacticaBoard.place(GALACTICA_SPACE_3_OCLOCK, civ1);
-        galacticaBoard.place(GALACTICA_SPACE_7_OCLOCK, civ2);
+        galacticaBoard.place(GALACTICA_SPACE_1, civ1);
+        galacticaBoard.place(GALACTICA_SPACE_4, civ2);
         assertInvalid(new CommunicationsEvent(1, id1, id1));
     }
 
@@ -92,23 +92,23 @@ class CommunicationsEventProcessorTest extends EventTestHarness<CommunicationsEv
         player(2).character(ANASTASIA_DEE_DUALLA);
         moveTo(COMMUNICATIONS, ANASTASIA_DEE_DUALLA);
         val civ3 = civilianShip();
-        galacticaBoard.place(GALACTICA_SPACE_3_OCLOCK, civ1);
-        galacticaBoard.place(GALACTICA_SPACE_7_OCLOCK, civ2);
-        galacticaBoard.place(GALACTICA_SPACE_5_OCLOCK, civ3);
+        galacticaBoard.place(GALACTICA_SPACE_1, civ1);
+        galacticaBoard.place(GALACTICA_SPACE_4, civ2);
+        galacticaBoard.place(GALACTICA_SPACE_2, civ3);
 
         execute(new CommunicationsEvent(2, null, null));
 
         // by id: the ships were made in reverse
         assertFollowup(all(
                 one(new NoOpEvent(2),
-                        new MoveCivilianShipEvent(civ3.id(), GALACTICA_SPACE_3_OCLOCK),
-                        new MoveCivilianShipEvent(civ3.id(), GALACTICA_SPACE_7_OCLOCK)),
+                        new MoveCivilianShipEvent(civ3.id(), GALACTICA_SPACE_1),
+                        new MoveCivilianShipEvent(civ3.id(), GALACTICA_SPACE_4)),
                 one(new NoOpEvent(2),
-                        new MoveCivilianShipEvent(id2, GALACTICA_SPACE_5_OCLOCK),
-                        new MoveCivilianShipEvent(id2, GALACTICA_SPACE_9_OCLOCK)),
+                        new MoveCivilianShipEvent(id2, GALACTICA_SPACE_2),
+                        new MoveCivilianShipEvent(id2, GALACTICA_SPACE_7_8)),
                 one(new NoOpEvent(2),
-                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_1_OCLOCK),
-                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_5_OCLOCK))));
+                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_3),
+                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_2))));
         assertEquals(Set.of(id1, id2, civ3.id()), player(2).revealedCivilianShipIds());
         assertTrue(game.turn().hasUsed(2, EFFICIENT));
     }
@@ -117,24 +117,24 @@ class CommunicationsEventProcessorTest extends EventTestHarness<CommunicationsEv
     void deeNeedNotNameTwoShips() {
         player(2).character(ANASTASIA_DEE_DUALLA);
         moveTo(COMMUNICATIONS, ANASTASIA_DEE_DUALLA);
-        galacticaBoard.place(GALACTICA_SPACE_3_OCLOCK, civ1);
-        galacticaBoard.place(GALACTICA_SPACE_7_OCLOCK, civ2);
+        galacticaBoard.place(GALACTICA_SPACE_1, civ1);
+        galacticaBoard.place(GALACTICA_SPACE_4, civ2);
 
         execute(new CommunicationsEvent(2, id1, null));
 
         assertEquals(Set.of(id1, id2), player(2).revealedCivilianShipIds());
         assertFollowup(all(
                 one(new NoOpEvent(2),
-                        new MoveCivilianShipEvent(id2, GALACTICA_SPACE_5_OCLOCK),
-                        new MoveCivilianShipEvent(id2, GALACTICA_SPACE_9_OCLOCK)),
+                        new MoveCivilianShipEvent(id2, GALACTICA_SPACE_2),
+                        new MoveCivilianShipEvent(id2, GALACTICA_SPACE_7_8)),
                 one(new NoOpEvent(2),
-                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_1_OCLOCK),
-                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_5_OCLOCK))));
+                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_3),
+                        new MoveCivilianShipEvent(id1, GALACTICA_SPACE_2))));
     }
 
     @Test
     void shouldOnlyLookAtCivilianShipsInSpace() {
-        galacticaBoard.place(GALACTICA_SPACE_3_OCLOCK, civ1);
+        galacticaBoard.place(GALACTICA_SPACE_1, civ1);
         assertInvalid(new CommunicationsEvent(1, id2, null));
     }
 }

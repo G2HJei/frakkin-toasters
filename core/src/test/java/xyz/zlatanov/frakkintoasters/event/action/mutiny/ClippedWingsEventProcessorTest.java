@@ -32,8 +32,8 @@ class ClippedWingsEventProcessorTest extends EventTestHarness<ClippedWingsEvent>
 
     @Test
     void theVipersComeBackRepairedThenTwoTreachery() {
-        viperAt(GALACTICA_SPACE_1_OCLOCK);
-        val damaged = viperAt(GALACTICA_SPACE_3_OCLOCK);
+        viperAt(GALACTICA_SPACE_3);
+        val damaged = viperAt(GALACTICA_SPACE_1);
         ops.ship(damaged.id()).damage();
 
         execute(new ClippedWingsEvent(1));

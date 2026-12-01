@@ -42,55 +42,55 @@ class ActivateRaiderEventProcessorTest extends EventTestHarness<ActivateRaiderEv
 
     @Test
     void shouldAttackGalacticaWhenNoCivilianShipsOnBoard() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider);
+        place(GALACTICA_SPACE_2, raider);
         execute(new ActivateRaiderEvent(raider.id()));
         assertFollowup(new AttackGalacticaEvent(raider.id()));
     }
 
     @Test
     void shouldMoveRaiderTowardNearestCivilianShip() {
-        place(GALACTICA_SPACE_1_OCLOCK, raider);
-        place(GALACTICA_SPACE_5_OCLOCK, civilianShip);
+        place(GALACTICA_SPACE_3, raider);
+        place(GALACTICA_SPACE_2, civilianShip);
 
         execute(event);
 
-        assertEquals(GALACTICA_SPACE_3_OCLOCK, locate(raider));
+        assertEquals(GALACTICA_SPACE_1, locate(raider));
     }
 
     @Test
     void shouldMoveClockwiseWhenEquidistantCivilianShips() {
-        place(GALACTICA_SPACE_1_OCLOCK, raider);
-        place(GALACTICA_SPACE_3_OCLOCK, civilianShip);
-        place(GALACTICA_SPACE_11_OCLOCK, secondCivilianShip);
+        place(GALACTICA_SPACE_3, raider);
+        place(GALACTICA_SPACE_1, civilianShip);
+        place(GALACTICA_SPACE_5_6, secondCivilianShip);
 
         execute(event);
 
-        assertEquals(GALACTICA_SPACE_3_OCLOCK, locate(raider));
+        assertEquals(GALACTICA_SPACE_1, locate(raider));
     }
 
     @Test
     void shouldMoveRaiderTowardNearestCivilianCounterClockwise() {
-        place(GALACTICA_SPACE_1_OCLOCK, raider);
-        place(GALACTICA_SPACE_11_OCLOCK, civilianShip);
+        place(GALACTICA_SPACE_3, raider);
+        place(GALACTICA_SPACE_5_6, civilianShip);
 
         execute(event);
 
-        assertEquals(GALACTICA_SPACE_11_OCLOCK, locate(raider));
+        assertEquals(GALACTICA_SPACE_5_6, locate(raider));
     }
 
     @Test
     void shouldDestroyCivilianShipWhenNoVipersInArea() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider, civilianShip);
+        place(GALACTICA_SPACE_2, raider, civilianShip);
 
         execute(new ActivateRaiderEvent(raider.id()));
 
         assertFollowup(new DestroyCivilianShipEvent(civilianShip.id()));
-        assertEquals(GALACTICA_SPACE_5_OCLOCK, locate(raider));
+        assertEquals(GALACTICA_SPACE_2, locate(raider));
     }
 
     @Test
     void shouldLetPlayerChooseWhenMultipleCivilianShipsInArea() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider, civilianShip, secondCivilianShip);
+        place(GALACTICA_SPACE_2, raider, civilianShip, secondCivilianShip);
         execute(new ActivateRaiderEvent(raider.id()));
         assertFollowup(
                 one(
@@ -100,21 +100,21 @@ class ActivateRaiderEventProcessorTest extends EventTestHarness<ActivateRaiderEv
 
     @Test
     void shouldAttackUnmannedViperFirst() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider, unmannedViper, pilotedViper);
+        place(GALACTICA_SPACE_2, raider, unmannedViper, pilotedViper);
         execute(new ActivateRaiderEvent(raider.id()));
         assertFollowup(new AttackViperEvent(raider.id(), unmannedViper.id()));
     }
 
     @Test
     void shouldAttackPilotedViperWhenNoUnmannedVipers() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider, pilotedViper);
+        place(GALACTICA_SPACE_2, raider, pilotedViper);
         execute(new ActivateRaiderEvent(raider.id()));
         assertFollowup(new AttackViperEvent(raider.id(), pilotedViper.id()));
     }
 
     @Test
     void shouldLetPlayerChooseBetweenTwoPilotedVipers() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider, pilotedViper, pilotedAssaultRaptor);
+        place(GALACTICA_SPACE_2, raider, pilotedViper, pilotedAssaultRaptor);
         execute(new ActivateRaiderEvent(raider.id()));
         assertFollowup(
                 one(
@@ -124,7 +124,7 @@ class ActivateRaiderEventProcessorTest extends EventTestHarness<ActivateRaiderEv
 
     @Test
     void shouldPreferViperOverCivilianShip() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider, unmannedViper, civilianShip);
+        place(GALACTICA_SPACE_2, raider, unmannedViper, civilianShip);
         execute(new ActivateRaiderEvent(raider.id()));
         assertFollowup(new AttackViperEvent(raider.id(), unmannedViper.id()));
     }
@@ -133,18 +133,18 @@ class ActivateRaiderEventProcessorTest extends EventTestHarness<ActivateRaiderEv
     // "Run Interference": "The first 4 raiders activating in your space area automatically miss (do not roll for them)."
     @Test
     void shouldMissWhileRunInterferenceCoversItsSpaceArea() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider, pilotedViper);
-        ops.interrupts().raidersWillMiss(GALACTICA_SPACE_5_OCLOCK, 2);
+        place(GALACTICA_SPACE_2, raider, pilotedViper);
+        ops.interrupts().raidersWillMiss(GALACTICA_SPACE_2, 2);
 
         execute(event);
 
-        assertEquals(Map.of(GALACTICA_SPACE_5_OCLOCK, 1), game.turn().raidersToMiss());
+        assertEquals(Map.of(GALACTICA_SPACE_2, 1), game.turn().raidersToMiss());
     }
 
     @Test
     void shouldAttackOnceRunInterferenceCoversAnotherSpaceArea() {
-        place(GALACTICA_SPACE_5_OCLOCK, raider, pilotedViper);
-        ops.interrupts().raidersWillMiss(GALACTICA_SPACE_7_OCLOCK, 2);
+        place(GALACTICA_SPACE_2, raider, pilotedViper);
+        ops.interrupts().raidersWillMiss(GALACTICA_SPACE_4, 2);
 
         execute(event);
 

@@ -33,7 +33,7 @@ function choice(options: unknown[], answers: unknown[]): InputProjection {
 const order = (target: number) => ({ kind: 'ExecutiveOrderEvent', playerNumber: 1, card: card('EXECUTIVE_ORDER', 2), targetPlayerNumber: target });
 const actionStep = choice(
   [decision('ActionEvent'), noOp],
-  [{ option: 0, answers: { events: [{ kind: 'ResearchLabEvent', playerNumber: 1, skillCardColor: 'TACTICS' }, order(2), order(3), { kind: 'LaunchNukeEvent', playerNumber: 1, area: 'GALACTICA_SPACE_3_OCLOCK' }], shapes: [] } }],
+  [{ option: 0, answers: { events: [{ kind: 'ResearchLabEvent', playerNumber: 1, skillCardColor: 'TACTICS' }, order(2), order(3), { kind: 'LaunchNukeEvent', playerNumber: 1, area: 'GALACTICA_SPACE_1' }], shapes: [] } }],
 );
 
 const activation = (fighter: number, moveLocation: string | null, attack: number | null) => ({
@@ -46,7 +46,7 @@ const viperDecision = {
   player: 1,
   action: 'ActivateViperEvent',
   constraints: [],
-  answers: { events: [activation(1, 'GALACTICA_SPACE_3_OCLOCK', null), activation(1, null, 30), activation(2, 'GALACTICA_SPACE_3_OCLOCK', null)], shapes: [] },
+  answers: { events: [activation(1, 'GALACTICA_SPACE_1', null), activation(1, null, 30), activation(2, 'GALACTICA_SPACE_1', null)], shapes: [] },
 } as unknown as InputProjection;
 
 const keys = (map: Map<string, unknown>) => [...map.keys()].sort();
@@ -97,18 +97,18 @@ describe('the board', () => {
   it("lights a viper's activations: its fighters, where they go and what they attack", () => {
     const all = moves(viperDecision);
 
-    expect(keys(offerOf(all, []).targets)).toEqual(['location:GALACTICA_SPACE_3_OCLOCK', 'ship:1', 'ship:2', 'ship:30']);
+    expect(keys(offerOf(all, []).targets)).toEqual(['location:GALACTICA_SPACE_1', 'ship:1', 'ship:2', 'ship:30']);
     // a fighter keeps its own activations, which a popover lists
     expect(afterPick(all, [], { type: 'ship', id: 1 }).left).toHaveLength(2);
-    expect(keys(offerOf(all, [{ type: 'ship', id: 1 }]).targets)).toEqual(['location:GALACTICA_SPACE_3_OCLOCK', 'ship:30']);
+    expect(keys(offerOf(all, [{ type: 'ship', id: 1 }]).targets)).toEqual(['location:GALACTICA_SPACE_1', 'ship:30']);
     expect(afterPick(all, [{ type: 'ship', id: 1 }], { type: 'ship', id: 30 }).send).toEqual(all[1]);
   });
 
   it('lights the space areas a choice of the raider activation order names', () => {
     const area = (location: string) => ({ kind: 'Single', event: { kind: 'ActivateRaiderAreaEvent', area: location } });
-    const order = choice([area('GALACTICA_SPACE_3_OCLOCK'), area('GALACTICA_SPACE_9_OCLOCK')], []);
+    const order = choice([area('GALACTICA_SPACE_1'), area('GALACTICA_SPACE_7_8')], []);
 
-    expect(keys(offerOf(moves(order), []).targets)).toEqual(['location:GALACTICA_SPACE_3_OCLOCK', 'location:GALACTICA_SPACE_9_OCLOCK']);
+    expect(keys(offerOf(moves(order), []).targets)).toEqual(['location:GALACTICA_SPACE_1', 'location:GALACTICA_SPACE_7_8']);
   });
 
   it('lights nothing for a viewer who is not asked', () => {
@@ -136,12 +136,12 @@ describe('the board', () => {
     const picked = (options: unknown[]) => [...offerOf(moves(choice(options, [])), []).picked].sort();
 
     // Communications moves ship 41: its two areas light, it shows as picked, the pass is in the panel
-    expect(lit([noOp, move(41, 'GALACTICA_SPACE_7_OCLOCK'), move(41, 'GALACTICA_SPACE_11_OCLOCK')])).toEqual(['location:GALACTICA_SPACE_11_OCLOCK', 'location:GALACTICA_SPACE_7_OCLOCK']);
-    expect(picked([noOp, move(41, 'GALACTICA_SPACE_7_OCLOCK'), move(41, 'GALACTICA_SPACE_11_OCLOCK')])).toEqual(['ship:41']);
+    expect(lit([noOp, move(41, 'GALACTICA_SPACE_4'), move(41, 'GALACTICA_SPACE_5_6')])).toEqual(['location:GALACTICA_SPACE_4', 'location:GALACTICA_SPACE_5_6']);
+    expect(picked([noOp, move(41, 'GALACTICA_SPACE_4'), move(41, 'GALACTICA_SPACE_5_6')])).toEqual(['ship:41']);
     // each ship its own answer
     expect(lit([destroy(41), destroy(47)])).toEqual(['ship:41', 'ship:47']);
     expect(picked([destroy(41), destroy(47)])).toEqual([]);
     // a lone move keeps all it names: either click sends it
-    expect(lit([noOp, move(41, 'GALACTICA_SPACE_7_OCLOCK')])).toEqual(['location:GALACTICA_SPACE_7_OCLOCK', 'ship:41']);
+    expect(lit([noOp, move(41, 'GALACTICA_SPACE_4')])).toEqual(['location:GALACTICA_SPACE_4', 'ship:41']);
   });
 });

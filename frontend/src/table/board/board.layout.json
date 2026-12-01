@@ -1,6 +1,6 @@
 {
  "image": "board.jpg",
- "note": "pixels of the image; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; distanceTraveled is where destinations tuck under the objective (nothing is printed there); launch.* are the printed launch strips; boardingParty is not printed: boarding-party.png lies there while a centurion is on the track, and tracks.boarding are the centres of its spaces; criticalDamage is not printed: the warning plate lies on the hull plating above the Armory while Galactica is critically damaged; labels are the middles of the section labels the board draws where the picture once printed them; cylonSectors is the centre and slope of the Cylon fleet board's sector lines; galacticaSectors is the same for the Galactica board's, whose lines run off the board; spaceSectors are the polygons the sector lines cut out for each space area: from the centre to the lines' ends, the board's edges, or (where the top is open) just under the printed jump and pursuit tracks; shipOutlines are the outlines of the Galactica model (its location cards included, its launch tubes not) and of the basestar, traced from the image, as SVG paths; resources are the boxes of each resource's icon and the strip of pips after it, in a row centred on the jump track's line (nothing is printed there)",
+ "note": "pixels of the image; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; distanceTraveled is where destinations tuck under the objective (nothing is printed there); launch.* are the printed launch strips; boardingParty is not printed: boarding-party.png lies there while a centurion is on the track, and tracks.boarding are the centres of its spaces; criticalDamage is not printed: the warning plate lies on the hull plating above the Armory while Galactica is critically damaged; labels are the middles of the section labels the board draws where the picture once printed them; areaNumbers are the middles of the area numbers printed on the Cylon fleet board; galacticaNumbers are the middles of the ones the board draws for Galactica's space areas, in the same places: by the ends of the sector lines, and halfway down the sides (nothing is printed there);cylonSectors is the centre and slope of the Cylon fleet board's sector lines; galacticaSectors is the same for the Galactica board's, whose lines run off the board; spaceSectors are the polygons the sector lines cut out for each space area: from the centre to the lines' ends, the board's edges, or (where the top is open) just under the printed jump and pursuit tracks; shipOutlines are the outlines of the Galactica model (its location cards included, its launch tubes not) and of the basestar, traced from the image, as SVG paths; resources are the boxes of each resource's icon and the strip of pips after it, in a row centred on the jump track's line (nothing is printed there)",
  "width": 2003,
  "height": 2317,
  "locations": {
@@ -209,42 +209,42 @@
    60,
    "cylonFleetSpace"
   ],
-  "GALACTICA_SPACE_11_OCLOCK": [
+  "GALACTICA_SPACE_5_6": [
    178,
    1439,
    810,
    82,
    "galacticaSpace"
   ],
-  "GALACTICA_SPACE_1_OCLOCK": [
+  "GALACTICA_SPACE_3": [
    1016,
    1386,
    810,
    135,
    "galacticaSpace"
   ],
-  "GALACTICA_SPACE_9_OCLOCK": [
+  "GALACTICA_SPACE_7_8": [
    14,
    1507,
    156,
    677,
    "galacticaSpace"
   ],
-  "GALACTICA_SPACE_3_OCLOCK": [
+  "GALACTICA_SPACE_1": [
    1833,
    1507,
    156,
    677,
    "galacticaSpace"
   ],
-  "GALACTICA_SPACE_7_OCLOCK": [
+  "GALACTICA_SPACE_4": [
    178,
    2170,
    810,
    133,
    "galacticaSpace"
   ],
-  "GALACTICA_SPACE_5_OCLOCK": [
+  "GALACTICA_SPACE_2": [
    1016,
    2170,
    810,
@@ -253,12 +253,12 @@
   ]
  },
  "spaceSectors": {
-  "GALACTICA_SPACE_11_OCLOCK": "1001.5,1845 0,1459.4 1001.5,1425",
-  "GALACTICA_SPACE_1_OCLOCK": "1001.5,1845 1001.5,1425 2003,1459.4",
-  "GALACTICA_SPACE_3_OCLOCK": "1001.5,1845 2003,1459.4 2003,2230.6",
-  "GALACTICA_SPACE_5_OCLOCK": "1001.5,1845 2003,2230.6 2003,2317 1001.5,2317",
-  "GALACTICA_SPACE_7_OCLOCK": "1001.5,1845 1001.5,2317 0,2317 0,2230.6",
-  "GALACTICA_SPACE_9_OCLOCK": "1001.5,1845 0,2230.6 0,1459.4",
+  "GALACTICA_SPACE_5_6": "1001.5,1845 0,1459.4 1001.5,1425",
+  "GALACTICA_SPACE_3": "1001.5,1845 1001.5,1425 2003,1459.4",
+  "GALACTICA_SPACE_1": "1001.5,1845 2003,1459.4 2003,2230.6",
+  "GALACTICA_SPACE_2": "1001.5,1845 2003,2230.6 2003,2317 1001.5,2317",
+  "GALACTICA_SPACE_4": "1001.5,1845 1001.5,2317 0,2317 0,2230.6",
+  "GALACTICA_SPACE_7_8": "1001.5,1845 0,2230.6 0,1459.4",
   "CYLON_FLEET_SPACE_5_6": "1579,371 1190,213.7 1579,185",
   "CYLON_FLEET_SPACE_3": "1579,371 1579,185 1968,213.7",
   "CYLON_FLEET_SPACE_1": "1579,371 1968,213.7 1968,528.3",
@@ -514,13 +514,13 @@
    556,
    103
   ],
-  "launch.GALACTICA_SPACE_7_OCLOCK": [
+  "launch.GALACTICA_SPACE_4": [
    909,
    2162,
    34,
    130
   ],
-  "launch.GALACTICA_SPACE_5_OCLOCK": [
+  "launch.GALACTICA_SPACE_2": [
    1121,
    2162,
    34,
@@ -716,6 +716,32 @@
   "CYLON_FLEET_SPACE_2": [
    1948,
    555
+  ]
+ },
+ "galacticaNumbers": {
+  "GALACTICA_SPACE_5_6": [
+   41,
+   1439
+  ],
+  "GALACTICA_SPACE_3": [
+   1962,
+   1439
+  ],
+  "GALACTICA_SPACE_7_8": [
+   41,
+   1845
+  ],
+  "GALACTICA_SPACE_1": [
+   1962,
+   1845
+  ],
+  "GALACTICA_SPACE_4": [
+   41,
+   2250
+  ],
+  "GALACTICA_SPACE_2": [
+   1962,
+   2250
   ]
  },
  "galacticaSectors": {

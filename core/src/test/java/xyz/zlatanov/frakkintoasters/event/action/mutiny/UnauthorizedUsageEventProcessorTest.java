@@ -32,10 +32,10 @@ class UnauthorizedUsageEventProcessorTest extends EventTestHarness<UnauthorizedU
 
     @Test
     void everyNukeIsSpentOnTheLaunch() {
-        execute(new UnauthorizedUsageEvent(1, GALACTICA_SPACE_9_OCLOCK));
+        execute(new UnauthorizedUsageEvent(1, GALACTICA_SPACE_7_8));
 
         assertEquals(0, game.nukes());
-        assertFollowup(all(rollDie(new NukeResultEvent(1, GALACTICA_SPACE_9_OCLOCK)),
+        assertFollowup(all(rollDie(new NukeResultEvent(1, GALACTICA_SPACE_7_8)),
                 single(new RemoveMutinyCardFromGameEvent(UNAUTHORIZED_USAGE))));
     }
 
@@ -44,7 +44,7 @@ class UnauthorizedUsageEventProcessorTest extends EventTestHarness<UnauthorizedU
         ops.discardNuke();
         ops.discardNuke();
 
-        assertInvalid(new UnauthorizedUsageEvent(1, GALACTICA_SPACE_9_OCLOCK));
+        assertInvalid(new UnauthorizedUsageEvent(1, GALACTICA_SPACE_7_8));
     }
 
     @Test

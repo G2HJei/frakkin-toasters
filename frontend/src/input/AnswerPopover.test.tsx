@@ -16,10 +16,10 @@ const projection = {
   players: [{ number: 1, character: 'WILLIAM_ADAMA', knownCivilianShips: [47] }],
   galactica: {
     ships: [
-      civilian(41, 'GALACTICA_SPACE_9_OCLOCK'),
-      civilian(47, 'GALACTICA_SPACE_9_OCLOCK', { population: 1, morale: 0, fuel: 0 }),
-      civilian(52, 'GALACTICA_SPACE_9_OCLOCK'),
-      civilian(60, 'GALACTICA_SPACE_3_OCLOCK'),
+      civilian(41, 'GALACTICA_SPACE_7_8'),
+      civilian(47, 'GALACTICA_SPACE_7_8', { population: 1, morale: 0, fuel: 0 }),
+      civilian(52, 'GALACTICA_SPACE_7_8'),
+      civilian(60, 'GALACTICA_SPACE_1'),
     ],
     reserves: [],
     damagedVipers: [],
@@ -98,7 +98,7 @@ describe('the popover of a stack', () => {
       action: 'ActivateViperEvent',
       constraints: [],
       topic: null,
-      answers: { events: [activate({ moveLocation: 'GALACTICA_SPACE_5_OCLOCK' }), activate({ attackCylonShipId: 1016 }), { kind: 'NoOpEvent', playerNumber: 1 }], shapes: [] },
+      answers: { events: [activate({ moveLocation: 'GALACTICA_SPACE_2' }), activate({ attackCylonShipId: 1016 }), { kind: 'NoOpEvent', playerNumber: 1 }], shapes: [] },
     };
     const game = { ...projection, input } as unknown as GameProjection;
     const lit = (keys: string[]): Offer => ({ targets: new Map(keys.map((key) => [key, []])), acts: new Map(), picked: new Set(['ship:3']) });
@@ -112,9 +112,9 @@ describe('the popover of a stack', () => {
     act(() => useSelection.getState().pick({ type: 'ship', id: 3 }, { x: 1, y: 1 }));
 
     // the area and the raider are lit, the pass is in the panel
-    const view = render(popover(lit(['location:GALACTICA_SPACE_5_OCLOCK', 'ship:1016'])));
+    const view = render(popover(lit(['location:GALACTICA_SPACE_2', 'ship:1016'])));
     expect(screen.queryByRole('dialog')).toBeNull();
-    view.rerender(popover(lit(['location:GALACTICA_SPACE_5_OCLOCK'])));
+    view.rerender(popover(lit(['location:GALACTICA_SPACE_2'])));
     expect(screen.getByRole('dialog', { name: 'answers here' })).toBeInTheDocument();
   });
 

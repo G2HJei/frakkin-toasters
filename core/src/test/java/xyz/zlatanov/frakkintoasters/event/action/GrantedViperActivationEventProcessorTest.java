@@ -21,14 +21,14 @@ class GrantedViperActivationEventProcessorTest extends EventTestHarness<GrantedV
     void setUp() {
         player(1).character(KARA_STARBUCK_THRACE);
         moveTo(HANGAR_DECK, KARA_STARBUCK_THRACE);
-        unmanned = viperAt(GALACTICA_SPACE_7_OCLOCK);
+        unmanned = viperAt(GALACTICA_SPACE_4);
     }
 
     @Test
     void anUnmannedViperMoves() {
-        execute(new GrantedViperActivationEvent(1, move(unmanned.id(), GALACTICA_SPACE_9_OCLOCK)));
+        execute(new GrantedViperActivationEvent(1, move(unmanned.id(), GALACTICA_SPACE_7_8)));
 
-        assertEquals(GALACTICA_SPACE_9_OCLOCK, locate(unmanned));
+        assertEquals(GALACTICA_SPACE_7_8, locate(unmanned));
     }
 
     // Never one another player is piloting (rule 11.1).
@@ -38,12 +38,12 @@ class GrantedViperActivationEventProcessorTest extends EventTestHarness<GrantedV
         moveTo(HANGAR_DECK, LEE_APOLLO_ADAMA);
         ops.player(2).pilot(unmanned.id());
 
-        assertInvalid(new GrantedViperActivationEvent(1, move(unmanned.id(), GALACTICA_SPACE_9_OCLOCK)));
+        assertInvalid(new GrantedViperActivationEvent(1, move(unmanned.id(), GALACTICA_SPACE_7_8)));
     }
 
     // The viper is in space already.
     @Test
     void notALaunch() {
-        assertInvalid(new GrantedViperActivationEvent(1, launch(VIPER, GALACTICA_SPACE_5_OCLOCK)));
+        assertInvalid(new GrantedViperActivationEvent(1, launch(VIPER, GALACTICA_SPACE_2)));
     }
 }

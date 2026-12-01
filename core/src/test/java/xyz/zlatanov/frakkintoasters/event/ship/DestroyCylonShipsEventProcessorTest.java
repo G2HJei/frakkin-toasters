@@ -11,26 +11,26 @@ class DestroyCylonShipsEventProcessorTest extends EventTestHarness<DestroyCylonS
 
     @Test
     void shouldDestroyAllTheCylonShipsInTheArea() {
-        raiderAt(GALACTICA_SPACE_5_OCLOCK);
-        heavyRaiderAt(GALACTICA_SPACE_5_OCLOCK);
-        basestarAt(GALACTICA_SPACE_5_OCLOCK);
+        raiderAt(GALACTICA_SPACE_2);
+        heavyRaiderAt(GALACTICA_SPACE_2);
+        basestarAt(GALACTICA_SPACE_2);
 
-        execute(new DestroyCylonShipsEvent(GALACTICA_SPACE_5_OCLOCK));
+        execute(new DestroyCylonShipsEvent(GALACTICA_SPACE_2));
 
-        assertNoShips(GALACTICA_SPACE_5_OCLOCK);
+        assertNoShips(GALACTICA_SPACE_2);
     }
 
     @Test
     void shouldLeaveOtherShipsAndOtherAreasAlone() {
-        val raider = raiderAt(GALACTICA_SPACE_7_OCLOCK);
-        val viper = viperAt(GALACTICA_SPACE_5_OCLOCK);
-        civilianShipAt(GALACTICA_SPACE_5_OCLOCK);
+        val raider = raiderAt(GALACTICA_SPACE_4);
+        val viper = viperAt(GALACTICA_SPACE_2);
+        civilianShipAt(GALACTICA_SPACE_2);
 
-        execute(new DestroyCylonShipsEvent(GALACTICA_SPACE_5_OCLOCK));
+        execute(new DestroyCylonShipsEvent(GALACTICA_SPACE_2));
 
-        assertEquals(GALACTICA_SPACE_7_OCLOCK, locate(raider));
-        assertEquals(GALACTICA_SPACE_5_OCLOCK, locate(viper));
-        assertShipCount(GALACTICA_SPACE_5_OCLOCK, 2);
+        assertEquals(GALACTICA_SPACE_4, locate(raider));
+        assertEquals(GALACTICA_SPACE_2, locate(viper));
+        assertShipCount(GALACTICA_SPACE_2, 2);
     }
 
     @Test

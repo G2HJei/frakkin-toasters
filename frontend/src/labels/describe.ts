@@ -557,7 +557,7 @@ export function countedShips(ids: number[], context: LabelContext, civilian = fa
 
 /**
  * Ships by their names (`shipPart`), where two or more read the same as the plural of their type, with what the name
- * says after the type: "2 vipers", "2 raiders · Space 7 o'clock". A ship alone keeps its name: "2 vipers and Viper Mk
+ * says after the type: "2 vipers", "2 raiders · Space 4". A ship alone keeps its name: "2 vipers and Viper Mk
  * VII".
  */
 export function countedShipParts(ships: Part[]): Part[] {
@@ -911,7 +911,7 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
   }
 }
 
-// "2 raiders move to Space 7 o'clock"
+// "2 raiders move to Space 4"
 export function shipMovesParts(ships: Part[], move: ShipMove): Part[] {
   return capitalizedParts(merged([...countedShipParts(ships), ...markedParts(` ${ships.length === 1 ? move.one : move.many}`), ...move.tail]));
 }

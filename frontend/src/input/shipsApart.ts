@@ -42,7 +42,7 @@ function followupEvents(followup: Followup | null | undefined): Record<string, u
 }
 
 /**
- * The table with the ships `ids` named apart from each other: "Raider · Space 7 o'clock". `decider` is who answers,
+ * The table with the ships `ids` named apart from each other: "Raider · Space 4". `decider` is who answers,
  * whose looks count: the viewer, the asked player in a sandbox (whose projection holds every cargo).
  */
 export function shipsApart(table: TableContext, ids: number[], decider: PlayerProjection | null = knowingPlayer(table)): TableContext {

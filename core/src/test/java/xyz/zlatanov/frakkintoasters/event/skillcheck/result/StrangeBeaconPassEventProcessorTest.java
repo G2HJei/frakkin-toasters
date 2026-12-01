@@ -12,19 +12,19 @@ class StrangeBeaconPassEventProcessorTest extends EventTestHarness<StrangeBeacon
 
     @Test
     void shouldLetTheCurrentPlayerChooseAnAreaWithCylonShips() {
-        raiderAt(GALACTICA_SPACE_5_OCLOCK);
-        basestarAt(GALACTICA_SPACE_9_OCLOCK);
-        viperAt(GALACTICA_SPACE_7_OCLOCK);
+        raiderAt(GALACTICA_SPACE_2);
+        basestarAt(GALACTICA_SPACE_7_8);
+        viperAt(GALACTICA_SPACE_4);
 
         execute(new StrangeBeaconPassEvent());
 
-        assertFollowup(one(new DestroyCylonShipsEvent(GALACTICA_SPACE_5_OCLOCK),
-                new DestroyCylonShipsEvent(GALACTICA_SPACE_9_OCLOCK)));
+        assertFollowup(one(new DestroyCylonShipsEvent(GALACTICA_SPACE_2),
+                new DestroyCylonShipsEvent(GALACTICA_SPACE_7_8)));
     }
 
     @Test
     void shouldAskNobodyWithoutCylonShips() {
-        viperAt(GALACTICA_SPACE_7_OCLOCK);
+        viperAt(GALACTICA_SPACE_4);
 
         execute(new StrangeBeaconPassEvent());
     }

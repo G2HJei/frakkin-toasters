@@ -16,8 +16,8 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.action.GrantEvent.Grant.ACTION;
 import static xyz.zlatanov.frakkintoasters.event.action.GrantEvent.GrantedBy.CAG_TITLE;
 import static xyz.zlatanov.frakkintoasters.state.TurnLimit.CAG_PILOT_ACTION;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_5_OCLOCK;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_7_OCLOCK;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_4;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.HANGAR_DECK;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADAMA;
@@ -25,7 +25,7 @@ import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER;
 
 class CagPilotActionEventProcessorTest extends EventTestHarness<CagPilotActionEvent> {
 
-    private static final ViperActivation LAUNCH = ViperActivation.launch(VIPER, GALACTICA_SPACE_7_OCLOCK);
+    private static final ViperActivation LAUNCH = ViperActivation.launch(VIPER, GALACTICA_SPACE_4);
 
     private int ownViperId;
 
@@ -34,7 +34,7 @@ class CagPilotActionEventProcessorTest extends EventTestHarness<CagPilotActionEv
         player(1).character(KARA_STARBUCK_THRACE);
         player(2).character(WILLIAM_ADAMA);
         cag(KARA_STARBUCK_THRACE);
-        ownViperId = viperAt(GALACTICA_SPACE_5_OCLOCK).id();
+        ownViperId = viperAt(GALACTICA_SPACE_2).id();
         ops.player(1).pilot(ownViperId);
     }
 
@@ -43,7 +43,7 @@ class CagPilotActionEventProcessorTest extends EventTestHarness<CagPilotActionEv
         execute(new CagPilotActionEvent(1, LAUNCH));
 
         assertTrue(game.turn().hasUsed(1, CAG_PILOT_ACTION));
-        assertFollowup(all(new LaunchViperEvent(1, VIPER, GALACTICA_SPACE_7_OCLOCK), new GrantEvent(1, ACTION, CAG_TITLE)));
+        assertFollowup(all(new LaunchViperEvent(1, VIPER, GALACTICA_SPACE_4), new GrantEvent(1, ACTION, CAG_TITLE)));
     }
 
     @Test
@@ -69,16 +69,16 @@ class CagPilotActionEventProcessorTest extends EventTestHarness<CagPilotActionEv
 
     @Test
     void notHisOwnViper() {
-        assertInvalid(new CagPilotActionEvent(1, ViperActivation.move(ownViperId, GALACTICA_SPACE_7_OCLOCK)));
+        assertInvalid(new CagPilotActionEvent(1, ViperActivation.move(ownViperId, GALACTICA_SPACE_4)));
     }
 
     @Test
     void anUnmannedViperInSpace() {
-        val unmanned = viperAt(GALACTICA_SPACE_5_OCLOCK);
+        val unmanned = viperAt(GALACTICA_SPACE_2);
 
-        execute(new CagPilotActionEvent(1, ViperActivation.move(unmanned.id(), GALACTICA_SPACE_7_OCLOCK)));
+        execute(new CagPilotActionEvent(1, ViperActivation.move(unmanned.id(), GALACTICA_SPACE_4)));
 
-        assertEquals(GALACTICA_SPACE_7_OCLOCK, locate(unmanned));
+        assertEquals(GALACTICA_SPACE_4, locate(unmanned));
         assertFollowup(new GrantEvent(1, ACTION, CAG_TITLE));
     }
 }
