@@ -61,7 +61,7 @@ describe('labels', () => {
         const components = recordNamed(name)?.components.map((component) => component.name) ?? [];
         for (const match of template.matchAll(/\{!?(\$?\w+)(?::(\w+))?/g)) {
           const [, field, constant] = match;
-          const known = constant ? (pseudo[field] ?? enumValues(field)).includes(constant) : field === '$card' || components.includes(field);
+          const known = constant ? (pseudo[field] ?? enumValues(field)).includes(constant) : field === '$card' || (all === HIDDEN_TEMPLATES && field === '$count') || components.includes(field);
           if (!known) {
             wrong.push(`${name}.${field}${constant ? `:${constant}` : ''}`);
           }

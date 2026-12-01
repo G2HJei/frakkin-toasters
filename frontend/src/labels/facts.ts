@@ -87,6 +87,11 @@ export function factKind(fact: FactProjection): string {
   return fact.kind === 'Shown' ? String((fact.fact as unknown as { kind: string } | null)?.kind ?? '') : (fact.fact ?? '');
 }
 
+/** How many cards the facts put into the skill check, face down too: everyone sees how many a player puts in. */
+export function cardsIntoSkillCheck(facts: FactProjection[]): number {
+  return facts.map(moveOf).reduce((sum, move) => sum + (move.t === 'placed' ? move.cards.count : 0), 0);
+}
+
 // Cards a fact moves: the list where the viewer sees them, otherwise how many, and the colors of a draw by its decks.
 interface Cards {
   list: unknown[] | null;

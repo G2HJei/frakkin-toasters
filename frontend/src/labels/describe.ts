@@ -741,10 +741,11 @@ export function chosenParts(event: Record<string, unknown>, context: LabelContex
   return template ? fillTemplate(template, event, String(event.kind), context) : null;
 }
 
-export function hiddenEventParts(kind: string, actor: number | null, context: LabelContext): Part[] {
+/** `count` is how many cards the event's facts moved, for a template's `{$count}`. */
+export function hiddenEventParts(kind: string, actor: number | null, context: LabelContext, count = 0): Part[] {
   const template = HIDDEN_TEMPLATES[kind];
   if (template && actor !== null) {
-    return fillTemplate(template, { kind, playerNumber: actor }, kind, context);
+    return fillTemplate(template, { kind, playerNumber: actor, $count: count }, kind, context);
   }
   return [{ text: typeLabel(kind) }];
 }

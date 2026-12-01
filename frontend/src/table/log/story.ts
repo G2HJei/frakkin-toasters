@@ -21,7 +21,7 @@ import {
   withoutSubject,
   type Part,
 } from '../../labels/describe';
-import { factKind, factSentences, namedCards, repeats, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
+import { cardsIntoSkillCheck, factKind, factSentences, namedCards, repeats, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isDecline } from '../../labels/declines';
 import { recordNamed } from '../../wire/schema';
 import type { FactProjection, LogEntry, ScopeLog } from '../../wire/types';
@@ -476,7 +476,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
   }
   if (kind === 'PlayCardsIntoSkillCheckEvent') {
     // nobody needs to read that a player put no card in
-    const cards = details ? ((details.skillCards as unknown[] | null) ?? []).length : sentences.length;
+    const cards = details ? ((details.skillCards as unknown[] | null) ?? []).length : cardsIntoSkillCheck(facts);
     if (cards === 0) {
       return [];
     }
@@ -512,7 +512,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
     }
   }
 
-  const told = chosen ?? (details ? eventParts(details, context) : hiddenEventParts(kind, actor, context));
+  const told = chosen ?? (details ? eventParts(details, context) : hiddenEventParts(kind, actor, context, cardsIntoSkillCheck(facts)));
   // an "Investigative Committee" shows the cards a player puts in
   const shownFaceUp = kind === 'PlayCardsIntoSkillCheckEvent' && facts.some((fact) => factKind(fact) === 'SkillCheckFact.CardsShown');
   const words = shownFaceUp ? [...told, { text: ' face up' }] : told;

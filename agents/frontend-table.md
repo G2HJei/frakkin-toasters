@@ -86,7 +86,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   played before a skill check names them by who played them (the fact's `revealed`; no line when it names none), and the close of an interrupt
   window tells each card and ability as its player's play ("plays Strategic Planning 4, changing the roll by +2",
   "plays ..., which goes back to the hand", "uses FTL Operator", also when it waits for the next roll), a card a
-  tiebreak sends back on its own line.
+  tiebreak sends back on its own line. Cards put into a skill check face down are counted for whoever doesn't see them
+  ("puts 2 cards into the skill check": the `{$count}` of a hidden template, from the facts' `SkillCheckFact.CardsPlaced`,
+  `cardsIntoSkillCheck`), and a play of none has no line.
 - An only answer the server took has the answers' pass icon in white in front ("automatic" on hover); a tag names the
   card or ability a line comes from when its words don't. The images after the words leave out what the words show
   already and the token that leads the line. A ship is named by its type, never its id (it means nothing on the table),

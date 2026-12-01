@@ -140,6 +140,31 @@ describe('the log', () => {
     expect(lines(renderLog([revealed]))).toEqual([]);
   });
 
+  it('counts the cards another player puts into the skill check face down, and leaves out a play of none', () => {
+    const hidden = { kind: 'Hidden', otherPlayerNumber: null, deck: null, count: 1 };
+    // each card leaves the hand and goes into the face down pile, as the viewer gets it
+    const putIn = (scopeId: number, playerNumber: number, cards: number) =>
+      ({
+        ...scope(scopeId),
+        actor: playerNumber,
+        event: 'PlayCardsIntoSkillCheckEvent',
+        facts: Array.from({ length: cards }, () => [
+          { ...hidden, fact: 'PlayerFact.CardsLost', playerNumber, pile: 'SKILL', skillCheckPile: null },
+          { ...hidden, fact: 'SkillCheckFact.CardsPlaced', playerNumber: null, pile: null, skillCheckPile: 'CARDS' },
+        ]).flat(),
+      }) as LogEntry;
+    const body = renderLog([putIn(2, 2, 2), putIn(3, 3, 1), putIn(4, 2, 0)], [
+      { number: 1, character: 'WILLIAM_ADAMA' },
+      { number: 2, character: 'LAURA_ROSLIN' },
+      { number: 3, character: 'FELIX_GAETA' },
+    ]);
+
+    expect(rows(body)).toEqual([
+      ['Laura Roslin', 'puts 2 cards into the skill check'],
+      ['Felix Gaeta', 'puts 1 card into the skill check'],
+    ]);
+  });
+
   it('has no title and keeps every turn open', () => {
     const body = renderLog([scope(1), turnStarted(2, 1), scope(3), turnStarted(4, 2), scope(5)]);
     const turns = [...body.querySelectorAll<HTMLDetailsElement>('details.turn')];

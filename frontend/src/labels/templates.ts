@@ -12,6 +12,7 @@
 //   {field|count}    a list counted by kind, each kind with its icon: "2 vipers", "a viper and an assault raptor"; a
 //                    ship alone of its type keeps its name: "2 vipers and Viper Mk VII #71"
 //   {$card}          the Quorum or Mutiny Card the record plays
+//   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees
 //   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}
 //   {Holder:TITLE}   a title (PRESIDENT, ADMIRAL, CAG) as the player who held it: his portrait, the title's card on hover.
 //                    A change of the title names it with its insignia instead: {Title:PRESIDENT}
@@ -531,7 +532,7 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   ChooseGalacticaDamageTokensEvent: '{playerNumber} chooses the <-damage> to Galactica',
   DiscardDownTo1MutinyCardEvent: '{playerNumber} keeps 1 Mutiny Card',
   DiscardFromDestinyDeckEvent: '{playerNumber} discards cards from the Destiny deck',
-  FastLearnerIntoCheckEvent: '{playerNumber} puts the cards into the skill check',
+  FastLearnerIntoCheckEvent: '{playerNumber} puts {$count} {$count#card} into the skill check',
   GasCloudPlaceEvent: '{playerNumber} puts a card back on the Crisis deck',
   GlimpseTheFaceOfGodPlaceEvent: '{playerNumber} puts cards on the Destiny deck',
   NecessaryStepsEvent: '{playerNumber} picks a Mutiny Card',
@@ -540,7 +541,7 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   PlaceDestinationCardOnTopEvent: '{playerNumber} puts the card back on top of the Destination deck',
   PlaceDestinationCardAtBottomEvent: '{playerNumber} puts the card at the bottom of the Destination deck',
   PlayCardsBeforeSkillCheckEvent: '{playerNumber} plays cards before the skill check',
-  PlayCardsIntoSkillCheckEvent: '{playerNumber} puts cards into the skill check',
+  PlayCardsIntoSkillCheckEvent: '{playerNumber} puts {$count} {$count#card} into the skill check',
   PoliticallyAdroitEvent: '{playerNumber} gives a Skill Card away',
   PopularInfluenceChoiceEvent: '{playerNumber} gives the {Holder:PRESIDENT} a Quorum Card',
   ReligiousVisionsEvent: '{playerNumber} picks a Crisis Card',
