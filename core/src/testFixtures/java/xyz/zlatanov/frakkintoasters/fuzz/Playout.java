@@ -195,6 +195,9 @@ public final class Playout {
         return switch (pending) {
             case PendingInput.AwaitingChoice choice -> choose(choice);
             case PendingInput.AwaitingDecision decision -> answer(decision.decision());
+            // a random one of its players, so the fuzzer plays the orders of a set's answers
+            case PendingInput.AwaitingDecisions set -> answer(set.decisionOf(
+                    set.players().get(random.nextInt(set.players().size()))).orElseThrow());
         };
     }
 
@@ -495,6 +498,8 @@ public final class Playout {
         val asked = pending.map(input -> switch (input) {
             case PendingInput.AwaitingDecision decision -> "player " + decision.decision().playerNumber()
                     + " asked for `" + describe(decision.decision()) + "`";
+            case PendingInput.AwaitingDecisions set -> "players " + set.players() + " asked at once for `"
+                    + describe(set.first().decision()) + "`";
             case PendingInput.AwaitingChoice choice -> "player " + choice.player() + " chooses among "
                     + choice.options().size() + " options";
         }).orElse("the game has ended");
@@ -502,10 +507,7 @@ public final class Playout {
     }
 
     private int askedPlayer() {
-        return engine.pendingInput().map(input -> switch (input) {
-            case PendingInput.AwaitingDecision decision -> decision.decision().playerNumber();
-            case PendingInput.AwaitingChoice choice -> choice.player();
-        }).orElse(0);
+        return engine.pendingInput().map(input -> input.players().getFirst()).orElse(0);
     }
 
     private Repro repro(int player, Followup option, Event event, Expectation expect) {

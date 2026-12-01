@@ -1,14 +1,19 @@
 package xyz.zlatanov.frakkintoasters.event;
 
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.POLITICAL_PROWESS;
-import xyz.zlatanov.frakkintoasters.event.skillcheck.OfferPlayOrPassEvent;
+import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.TestHarness;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeSkillCheckMade;
+import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.MakeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
-import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.RevealCardsBeforeSkillCheckEvent;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
@@ -23,28 +28,39 @@ class FollowupUtilsTest extends TestHarness {
         assertEquals(single(new MakeSkillCheckEvent()), FollowupUtils.beforeSkillCheckFollowups(game));
     }
 
-    // "Political Prowess": "Play before making a skill check triggered by a location." Each player is asked as the
-    // check stands when it is his turn to answer.
+    // "Political Prowess": "Play before making a skill check triggered by a location." Its interrupt window asks every
+    // holder at once.
     @Test
     void anyPlayerMayPlayPoliticalProwessBeforeALocationSkillCheck() {
         game.startSkillCheck(ADMIRALS_QUARTERS);
         assertEquals(
-                all(
-                        new OfferPlayOrPassEvent(1, POLITICAL_PROWESS),
-                        new OfferPlayOrPassEvent(2, POLITICAL_PROWESS),
-                        new OfferPlayOrPassEvent(3, POLITICAL_PROWESS),
-                        new MakeSkillCheckEvent()),
+                all(new OpenInterruptWindowEvent(new BeforeSkillCheckMade()), new MakeSkillCheckEvent()),
                 FollowupUtils.beforeSkillCheckFollowups(game));
     }
 
+    // Every player at once, from the left of the current player: the reveal settles what they played between them.
     @Test
-    void playersPlayCardsBeforeTheCheckFromTheLeftOfTheCurrentPlayer() {
+    void playersPlayCardsBeforeTheCheckAtOnceFromTheLeftOfTheCurrentPlayer() {
         assertEquals(
                 all(
-                        all(new PlayerDecisionEvent<>(2, PlayCardsBeforeSkillCheckEvent.class),
+                        single(new SimultaneousDecisionsEvent(List.of(
+                                new PlayerDecisionEvent<>(2, PlayCardsBeforeSkillCheckEvent.class),
                                 new PlayerDecisionEvent<>(3, PlayCardsBeforeSkillCheckEvent.class),
-                                new PlayerDecisionEvent<>(1, PlayCardsBeforeSkillCheckEvent.class)),
+                                new PlayerDecisionEvent<>(1, PlayCardsBeforeSkillCheckEvent.class)))),
                         single(new RevealCardsBeforeSkillCheckEvent())),
                 FollowupUtils.playCardsBeforeSkillCheck(game));
+    }
+
+    // One player answers his decisions in their order, so asking only him at once changes nothing.
+    @Test
+    void decisionsOfOnePlayerAreAskedInTheirOrderAndOfSeveralAtOnce() {
+        val card = new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class);
+        val ability = new PlayerDecisionEvent<>(2, UseRollAbilityEvent.class);
+        val other = new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class);
+
+        assertEquals(Followup.NONE, FollowupUtils.simultaneous(List.of()));
+        assertEquals(all(card, ability), FollowupUtils.simultaneous(List.of(card, ability)));
+        assertEquals(single(new SimultaneousDecisionsEvent(List.of(card, ability, other))),
+                FollowupUtils.simultaneous(List.of(card, ability, other)));
     }
 }

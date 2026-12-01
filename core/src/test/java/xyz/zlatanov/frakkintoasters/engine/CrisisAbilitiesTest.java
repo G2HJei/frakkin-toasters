@@ -188,7 +188,7 @@ class CrisisAbilitiesTest {
     }
 
     private void assertWaitingFor(PendingInput expected) {
-        assertEquals(EngineStatus.waiting(expected), engine.status(expected.player()));
+        assertEquals(EngineStatus.waiting(expected), engine.status(expected.players().getFirst()));
     }
 
     private void assertRestoresTheSameGame() {

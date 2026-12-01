@@ -20,8 +20,12 @@ public final class GameSession {
     private final UUID       gameBundleId;
     private final GameEngine engine;
 
-    // The last game each viewer was sent after a command, so a viewer for whom nothing changed gets nothing.
-    private final Map<Viewer, GameProjection> published = new HashMap<>();
+    // The last game each viewer was sent, and the sequence its token names: a viewer for whom nothing changed gets
+    // nothing, and his token stays good.
+    private final Map<Viewer, Published> published = new HashMap<>();
+
+    record Published(GameProjection game, int sequence) {
+    }
 
     private boolean closed;
 
@@ -73,8 +77,12 @@ public final class GameSession {
         closed = true;
     }
 
-    GameProjection publish(Viewer viewer, GameProjection game) {
-        return published.put(viewer, game);
+    void publish(Viewer viewer, GameProjection game) {
+        published.put(viewer, new Published(game, sequence()));
+    }
+
+    Optional<Published> published(Viewer viewer) {
+        return Optional.ofNullable(published.get(viewer));
     }
 
     void forgetPublished() {

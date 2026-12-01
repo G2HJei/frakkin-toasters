@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.*;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -14,6 +15,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_4;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
@@ -56,7 +58,7 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
     }
 
     @Test
-    void shouldAskTheHoldersClockwiseFromTheCurrentPlayer() {
+    void shouldAskTheHoldersAtOnceClockwiseFromTheCurrentPlayer() {
         game.turn().currentPlayerNumber(2);
         player(1).skillCards().addOnTop(strategicPlanning);
         player(3).skillCards().addOnTop(strategicPlanning);
@@ -64,9 +66,10 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
         execute(new OpenInterruptWindowEvent(new BeforeDieRoll()));
 
         assertFollowup(all(
-                new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class),
-                new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class),
-                new CloseInterruptWindowEvent()));
+                single(new SimultaneousDecisionsEvent(List.of(
+                        new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class),
+                        new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)))),
+                single(new CloseInterruptWindowEvent())));
         assertEquals(Optional.of(new BeforeDieRoll()), game.turn().interruptWindow());
     }
 

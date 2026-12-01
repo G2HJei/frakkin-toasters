@@ -282,8 +282,6 @@ describe('the answers', () => {
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: events[7] }), events[7]);
   });
 
-  const labels = (container: HTMLElement) => [...container.querySelectorAll('button.answer-row')].map((button) => button.getAttribute('aria-label'));
-
   it('list every civilian ship to destroy apart, even where they read alike', () => {
     const destroy = (shipId: number) => ({ kind: 'Single', event: { kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false } });
     const civilian = (id: number) => ({ id, type: 'CIVILIAN', location: 'GALACTICA_SPACE_7_8', pilot: null, damage: [], cargo: null });
@@ -354,27 +352,6 @@ describe('the answers', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: pass }), pass);
-  });
-
-  it('offer a card asked about in secret with its pass, the card without it', () => {
-    const play = { kind: 'DeclareEmergencyEvent', playerNumber: 1, declareEmergencyCard: card('DECLARE_EMERGENCY', 4) };
-    const decline = { ...play, declareEmergencyCard: null };
-    const { onMove } = renderPanel(game({ kind: 'Decide', player: 1, action: 'DeclareEmergencyEvent', constraints: [], answers: { events: [decline, play], shapes: [] } }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: decline }), decline);
-  });
-
-  it('tell the pass of "Political Prowess" from its choice of result', () => {
-    const prowess = card('POLITICAL_PROWESS', 6);
-    const passes = { kind: 'PoliticalProwessEvent', playerNumber: 1, politicalProwessCard: prowess, pass: true };
-    const fails = { ...passes, pass: false };
-    const decline = { ...fails, politicalProwessCard: null };
-    const { onMove, container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'PoliticalProwessEvent', constraints: [], answers: { events: [decline, passes, fails], shapes: [] } }));
-
-    expect(labels(container)).toHaveLength(3);
-    fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: decline }), decline);
   });
 
   it('never take an action that names nothing for a pass, e.g. "Repair" of the location', () => {

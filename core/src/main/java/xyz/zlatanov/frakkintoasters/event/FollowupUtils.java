@@ -9,13 +9,13 @@ import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.RollDieEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsOfColorEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.MakeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
-import xyz.zlatanov.frakkintoasters.event.skillcheck.OfferPlayOrPassEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.RevealCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.*;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -23,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeSkillCheckMade;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -35,7 +36,6 @@ import java.util.stream.IntStream;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.POLITICAL_PROWESS;
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.discardExactly;
@@ -94,6 +94,17 @@ public class FollowupUtils {
         return new DrawSkillCardsOfColorEvent(playerNumber, TREACHERY, count);
     }
 
+    /**
+     * @return the decisions asked at once, or in their order when they ask one player, as one player answers his own
+     * decisions in their order anyway
+     */
+    public static Followup simultaneous(List<PlayerDecisionEvent<?>> decisions) {
+        val players = decisions.stream().map(PlayerDecisionEvent::playerNumber).distinct().count();
+        return players < 2
+                ? all(decisions.toArray(Event[]::new))
+                : single(new SimultaneousDecisionsEvent(decisions));
+    }
+
     public static Followup optional(int playerNumber, Event decision) {
         return one(decision, new NoOpEvent(playerNumber));
     }
@@ -122,7 +133,7 @@ public class FollowupUtils {
 
     /**
      * @return what follows the start of a skill check, see {@code skill-check.drawio}. Before a skill check triggered by
-     * a location, each player may play "Political Prowess" to decide it without making it
+     * a location, an interrupt window takes "Political Prowess", which decides it without making it
      */
     public static Followup beforeSkillCheckFollowups(GameView game) {
         val followups = new ArrayList<Followup>();
@@ -132,15 +143,19 @@ public class FollowupUtils {
             followups.add(intuition);
         }
         if (game.activeSkillCheck().type().triggeredByLocation()) {
-            followups.addAll(playOrPassDecisions(game, POLITICAL_PROWESS));
+            followups.add(single(new OpenInterruptWindowEvent(new BeforeSkillCheckMade())));
         }
         followups.add(single(new MakeSkillCheckEvent()));
         return all(followups.toArray(Followup[]::new));
     }
 
+    /**
+     * @return every player's decision at once, from the left of the current player: the reveal settles what they
+     * played between them (rule 13.3)
+     */
     public static Followup playCardsBeforeSkillCheck(GameView game) {
         return all(
-                eachPlayerFromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class),
+                simultaneous(fromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class, player -> true)),
                 single(new RevealCardsBeforeSkillCheckEvent()));
     }
 
@@ -154,21 +169,15 @@ public class FollowupUtils {
 
     public static Followup eachPlayerFromTheLeft(GameView game, Class<? extends PlayerEvent> eventClass,
                                                  Predicate<PlayerView> asked) {
-        val fromTheCurrent = playersFrom(game, game.turn().currentPlayerNumber());
-        return all(Stream.concat(fromTheCurrent.stream().skip(1), Stream.of(fromTheCurrent.getFirst()))
-                .filter(asked)
-                .map(player -> new PlayerDecisionEvent<>(player.number(), eventClass))
-                .toArray(Event[]::new));
+        return all(fromTheLeft(game, eventClass, asked).toArray(Event[]::new));
     }
 
-    /**
-     * Each player chooses to either play the card (e.g. "Declare Emergency") or do nothing, as the skill check stands
-     * when he is asked: {@link OfferPlayOrPassEvent}.
-     */
-    public static List<Followup> playOrPassDecisions(GameView game, SkillCardType card) {
-        return game.players().stream()
-                .map(PlayerView::number)
-                .<Followup>map(n -> single(new OfferPlayOrPassEvent(n, card)))
+    private static List<PlayerDecisionEvent<?>> fromTheLeft(GameView game, Class<? extends PlayerEvent> eventClass,
+                                                            Predicate<PlayerView> asked) {
+        val fromTheCurrent = playersFrom(game, game.turn().currentPlayerNumber());
+        return Stream.concat(fromTheCurrent.stream().skip(1), Stream.of(fromTheCurrent.getFirst()))
+                .filter(asked)
+                .<PlayerDecisionEvent<?>>map(player -> new PlayerDecisionEvent<>(player.number(), eventClass))
                 .toList();
     }
 

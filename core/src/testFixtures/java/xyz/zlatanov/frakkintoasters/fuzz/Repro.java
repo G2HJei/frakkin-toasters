@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -116,6 +117,8 @@ public record Repro(Journal journal, long seed, int player, Followup option, Eve
         }
         switch (pending) {
             case AwaitingDecision decision -> requireAnswer(engine, decision.decision());
+            case AwaitingDecisions set -> requireAnswer(engine, set.decisionOf(player)
+                    .orElseThrow(() -> new AssertionError("Player " + player + " isn't asked in " + set)));
             case AwaitingChoice choice -> {
                 val live = choice.options().stream().anyMatch(o -> hasAnswer(engine, LegalAnswers.decisionOf(o)));
                 if (!live) {

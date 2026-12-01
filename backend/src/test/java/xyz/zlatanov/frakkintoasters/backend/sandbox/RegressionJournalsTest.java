@@ -5,15 +5,19 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.Repro;
 import xyz.zlatanov.frakkintoasters.state.Game;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -116,9 +120,33 @@ class RegressionJournalsTest {
         assertEquals(5, read.restore().view().turn().number());
     }
 
+    // A set of decisions restores through the codec with the decisions it has left: one holder played his card, the
+    // other is still asked.
+    @Test
+    void aPartlyAnsweredSetRestoresWithTheDecisionsLeft() {
+        val window = RegressionJournals.engine("set-interrupt-window.json");
+        val beforeCheck = RegressionJournals.engine("set-cards-before-check.json");
+
+        assertInstanceOf(AwaitingDecisions.class, window.pendingInput().orElseThrow());
+        assertEquals(1, window.view().turn().windowCards().size());
+        assertInstanceOf(AwaitingDecisions.class, beforeCheck.pendingInput().orElseThrow());
+        assertEquals(1, beforeCheck.view().activeSkillCheck().playedBeforeSkillCheck().size());
+    }
+
+    // "Political Prowess" stood in its window, and its player chooses the result.
+    @Test
+    void politicalProwessWaitsForItsPlayersChoice() {
+        val engine = RegressionJournals.engine("window-political-prowess.json");
+
+        val choice = (AwaitingChoice) engine.pendingInput().orElseThrow();
+        assertEquals(Set.of(single(new PoliticalProwessEvent(choice.player(), true)),
+                single(new PoliticalProwessEvent(choice.player(), false))), choice.options());
+    }
+
     // Written like a sandbox export, so a test of a real sandbox's journal looks the same.
     private static void writeExample() {
         RegressionJournals.write(RegressionJournals.DIRECTORY.resolve("scripted-turns.json"),
                 Repro.journalOnly(new Journal(ScriptedTurns.play().journal().entries()), ScriptedTurns.SEED), null);
+        ExampleJournals.write();
     }
 }

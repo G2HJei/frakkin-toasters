@@ -337,7 +337,8 @@ class LiveUpdateProjectionTest {
                 .flatMap(type -> Arrays.stream(type.getRecordComponents()))
                 .filter(Disclosure::holdsCard)
                 .map(Disclosure::name)
-                .filter(name -> !name.startsWith("PlayerDecisionEvent.")) // names its action, not a card
+                // the placeholders name actions, not cards
+                .filter(name -> !name.startsWith("PlayerDecisionEvent.") && !name.startsWith("SimultaneousDecisionsEvent."))
                 .collect(Collectors.toCollection(TreeSet::new));
 
         assertEquals(cardComponents, new TreeSet<>(Disclosure.CARD_COMPONENTS.keySet()));

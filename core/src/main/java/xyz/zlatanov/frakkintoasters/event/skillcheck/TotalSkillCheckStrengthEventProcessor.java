@@ -3,14 +3,14 @@ package xyz.zlatanov.frakkintoasters.event.skillcheck;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
-import java.util.ArrayList;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playOrPassDecisions;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalSkillCheckStrengthEvent> {
@@ -40,13 +40,11 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
     @Override
     public Followup process() {
         ops.skillCheck().totalStrength(strength(game));
-        val followups = new ArrayList<Followup>();
-        // no offers when nobody could play it (DeclareEmergencyEventProcessor.canPlay)
-        if (DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome(game)) {
-            followups.addAll(playOrPassDecisions(game, DECLARE_EMERGENCY));
+        // no window when nobody could play "Declare Emergency" (PlayInterruptCardEventProcessor.canPlay)
+        if (!DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome(game)) {
+            return single(new DetermineSkillCheckResultEvent());
         }
-        followups.add(single(new DetermineSkillCheckResultEvent()));
-        return all(followups.toArray(Followup[]::new));
+        return all(new OpenInterruptWindowEvent(new AfterStrengthTotaled()), new DetermineSkillCheckResultEvent());
     }
 
     // a non-matching card subtracts its strength, unless it counts positive in a check divided before such cards went to

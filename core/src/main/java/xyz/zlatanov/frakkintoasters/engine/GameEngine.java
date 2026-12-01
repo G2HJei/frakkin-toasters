@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameReplayer;
@@ -17,11 +18,13 @@ import xyz.zlatanov.frakkintoasters.event.Followup.None;
 import xyz.zlatanov.frakkintoasters.event.Followup.OneOf;
 import xyz.zlatanov.frakkintoasters.event.Followup.Single;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
+import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.event.constraint.ConstrainedEvent;
 import xyz.zlatanov.frakkintoasters.event.character.AbilityTriggers;
 import xyz.zlatanov.frakkintoasters.event.endgame.WinChecks;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.StartGameEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.Die;
@@ -34,10 +37,12 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.engine.journal.Journal.ROOT_SCOPE;
+import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 
@@ -133,10 +138,11 @@ public class GameEngine {
             return EngineStatus.finished(game.outcome().orElseThrow(FrakCallTheAdmiralException::new));
         }
         val input = pendingInput.get();
-        val secretlyWaitingOtherPlayer = input.secret() && input.player() != player;
-        return secretlyWaitingOtherPlayer
-                ? EngineStatus.waiting()
-                : EngineStatus.waiting(input);
+        val asked = input.asks(player);
+        if (asked.isPresent()) {
+            return EngineStatus.waiting(asked.get());
+        }
+        return input.secret() ? EngineStatus.waiting() : EngineStatus.waiting(input);
     }
 
     public void submit(int player, Event event) {
@@ -155,8 +161,8 @@ public class GameEngine {
         val processor = ProcessorRegistry.create(answerEvent);
         processor.prepare(game, answerEvent);
         advance(() -> {
-            agenda.take();
-            run(processor, answerEvent, player, frame.parentScope());
+            val answersASet = takeOff(frame, player);
+            run(processor, answerEvent, player, frame.parentScope(), answersASet);
         });
     }
 
@@ -213,6 +219,7 @@ public class GameEngine {
     private boolean asksForAnAnswer() {
         return pendingInput().map(input -> switch (input) {
             case AwaitingChoice choice -> choice.options().size() >= 2;
+            case AwaitingDecisions ignored -> false; // secret
             // a search that couldn't judge every class asked the player, so he had a decision to make
             case AwaitingDecision(var decision) -> !input.secret() && completeAnswers(decision)
                     .map(answers -> !answers.isEmpty() && answers.only().isEmpty())
@@ -280,14 +287,16 @@ public class GameEngine {
     }
 
     private PlayerDecisionEvent<?> getDecision(int player, Event event, Agenda.Frame frame) {
-        if (!(frame.followup() instanceof Single(PlayerDecisionEvent<?> decision))) {
-            throw new InvalidActionException("No decision is pending");
-        }
+        val decision = switch (frame.followup()) {
+            case Single(PlayerDecisionEvent<?> asked) when asked.playerNumber() == player -> asked;
+            case Single(PlayerDecisionEvent<?> asked) ->
+                    throw new InvalidActionException("Player " + asked.playerNumber() + " has to decide");
+            case Single(SimultaneousDecisionsEvent set) -> Agenda.decisionOf(set, player)
+                    .orElseThrow(() -> new InvalidActionException("No decision of player " + player + " is pending"));
+            default -> throw new InvalidActionException("No decision is pending");
+        };
         if (event instanceof SandboxEvent) {
             throw new InvalidActionException("A setup event is injected, not submitted");
-        }
-        if (player != decision.playerNumber()) {
-            throw new InvalidActionException("Player " + decision.playerNumber() + " has to decide");
         }
         if (!decision.action().isInstance(event)) {
             throw new InvalidActionException("The decision needs a " + decision.action().getSimpleName());
@@ -308,7 +317,16 @@ public class GameEngine {
                     if (only.isEmpty()) {
                         return;
                     }
-                    takeOnlyAnswer(decision, only.get(), frame.parentScope());
+                    takeOnlyAnswer(decision, only.get(), frame);
+                }
+                case Single(SimultaneousDecisionsEvent set) -> {
+                    requireSecret(set);
+                    set.decisions().forEach(GameEngine::requireCarriesConstraints);
+                    val only = takesOnlyAnswers ? onlyAnswer(set) : Optional.<Map.Entry<PlayerDecisionEvent<?>, Event>>empty();
+                    if (only.isEmpty()) {
+                        return;
+                    }
+                    takeOnlyAnswer(only.get().getKey(), only.get().getValue(), frame);
                 }
                 case Single(Event event) -> runQueued(event, frame.parentScope());
                 case OneOf oneOf -> {
@@ -341,6 +359,16 @@ public class GameEngine {
         return completeAnswers(decision).flatMap(LegalAnswers::only);
     }
 
+    // Of the decision each player answers now: his later ones wait for it.
+    private Optional<Map.Entry<PlayerDecisionEvent<?>, Event>> onlyAnswer(SimultaneousDecisionsEvent set) {
+        return new AwaitingDecisions(set.decisions()).players().stream()
+                .map(player -> Agenda.decisionOf(set, player).orElseThrow())
+                .flatMap(decision -> onlyAnswer(decision)
+                        .<Map.Entry<PlayerDecisionEvent<?>, Event>>map(answer -> Map.entry(decision, answer))
+                        .stream())
+                .findFirst();
+    }
+
     // empty when the search couldn't judge a class, so it may have missed an answer
     private Optional<LegalAnswers> completeAnswers(PlayerDecisionEvent<?> decision) {
         val incomplete = new boolean[1];
@@ -359,24 +387,42 @@ public class GameEngine {
     }
 
     // As submit() runs an answer, but it isn't an input of its own: AgendaReplayer skips it, so undo goes back past it.
-    private void takeOnlyAnswer(PlayerDecisionEvent<?> decision, Event answer, int parentScope) {
+    private void takeOnlyAnswer(PlayerDecisionEvent<?> decision, Event answer, Agenda.Frame frame) {
         val processor = ProcessorRegistry.create(answer);
         try {
             processor.prepare(game, answer);
         } catch (InvalidActionException e) {
             throw new FrakCallTheAdmiralException("The only answer " + answer + " is invalid", e);
         }
-        journal.recordOnlyAnswer(parentScope);
+        journal.recordOnlyAnswer(frame.parentScope());
+        val answersASet = takeOff(frame, decision.playerNumber());
+        run(processor, answer, decision.playerNumber(), frame.parentScope(), answersASet);
+    }
+
+    // The answer's decision leaves the agenda: the whole frame, or the player's first decision of a set.
+    private boolean takeOff(Agenda.Frame frame, int player) {
+        if (frame.followup() instanceof Single(SimultaneousDecisionsEvent ignored)) {
+            agenda.answer(player);
+            return true;
+        }
         agenda.take();
-        run(processor, answer, decision.playerNumber(), parentScope);
+        return false;
     }
 
     private void run(EventProcessor<?> processor, Event event, int actor, int parentScope) {
+        run(processor, event, actor, parentScope, false);
+    }
+
+    private void run(EventProcessor<?> processor, Event event, int actor, int parentScope, boolean answersASet) {
         val scope = journal.openScope(event, actor, parentScope);
         val queued = processor.run(ops);
         // A win runs before what the event queued, then the abilities it triggered ("Memento"). The journal records
         // them all, so restore never runs the checks.
         val followup = allOf(WinChecks.check(game), AbilityTriggers.check(game), queued);
+        if (answersASet && !NONE.equals(followup)) {
+            // The others answer the set without seeing this answer, so it may change only what is its player's own.
+            throw new FrakCallTheAdmiralException("An answer to a set of decisions queues " + followup);
+        }
         journal.closeScope(followup);
         agenda.push(followup, scope);
         if (game.outcome().isPresent()) {
@@ -391,9 +437,14 @@ public class GameEngine {
     public Optional<PendingInput> pendingInput() {
         return agenda.top().map(frame -> switch (frame.followup()) {
             case Single(PlayerDecisionEvent<?> decision) -> new AwaitingDecision(decision);
+            case Single(SimultaneousDecisionsEvent set) -> new AwaitingDecisions(set.decisions());
             case OneOf oneOf -> new AwaitingChoice(chooser(oneOf), oneOf.options());
             default -> throw new FrakCallTheAdmiralException("The game stopped in the middle of a run");
         });
+    }
+
+    public Optional<PendingInput> pendingInput(int player) {
+        return pendingInput().flatMap(input -> input.asks(player));
     }
 
     // A PlayerEvent names the acting player, so the options name the chooser, if anyone.
@@ -413,6 +464,16 @@ public class GameEngine {
             case AllOf all -> all.followups().stream().flatMap(GameEngine::playersIn);
             case OneOf oneOf -> oneOf.options().stream().flatMap(GameEngine::playersIn);
         };
+    }
+
+    // Only its own player sees a secret decision asked, so a set shows nobody who else it asks.
+    private static void requireSecret(SimultaneousDecisionsEvent set) {
+        set.decisions().stream()
+                .filter(decision -> !SecretEvent.class.isAssignableFrom(decision.action()))
+                .findFirst()
+                .ifPresent(decision -> {
+                    throw new FrakCallTheAdmiralException("A set of decisions holds " + decision + ", which isn't secret");
+                });
     }
 
     // submit() copies the constraints onto the answer, so an answer that can't carry them would drop them.

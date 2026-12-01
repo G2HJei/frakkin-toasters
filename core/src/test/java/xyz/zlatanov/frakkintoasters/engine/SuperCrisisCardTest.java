@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.EngineStatus.Finished;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -35,6 +36,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
@@ -151,13 +153,15 @@ class SuperCrisisCardTest {
         assertFalse(game().player(1).superCrisisCards().cards().contains(card));
     }
 
-    // Nobody plays a card, before or into the check, from the player to the left of the current player. Two Engineering
-    // cards from the Destiny deck count against it.
+    // Nobody plays a card before the check, where everyone is asked at once, or into it, from the player to the left of
+    // the current player. Two Engineering cards from the Destiny deck count against it.
     private void failTheCheck() {
         assertEquals(1, engine.view().activeSkillCheck().playedBy());
+        assertEquals(new AwaitingDecisions(Stream.of(2, 3, 1)
+                        .<PlayerDecisionEvent<?>>map(player -> new PlayerDecisionEvent<>(player, PlayCardsBeforeSkillCheckEvent.class))
+                        .toList()),
+                engine.pendingInput().orElseThrow());
         for (val player : List.of(2, 3, 1)) {
-            assertEquals(new AwaitingDecision(new PlayerDecisionEvent<>(player, PlayCardsBeforeSkillCheckEvent.class)),
-                    engine.pendingInput().orElseThrow());
             play(engine -> engine.submit(player, new PlayCardsBeforeSkillCheckEvent(player)));
         }
         for (val player : List.of(2, 3, 1)) {

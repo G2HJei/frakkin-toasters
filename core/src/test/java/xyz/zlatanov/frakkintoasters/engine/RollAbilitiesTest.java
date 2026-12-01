@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.EngineStatus.Finished;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.DieRolled;
@@ -30,6 +31,7 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRol
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
@@ -92,6 +94,32 @@ class RollAbilitiesTest {
         assertEquals(List.of(ECO_OFFICER), dieRoll.abilities());
         assertEquals(Math.clamp(dieRoll.value() + 1, 1, 8), dieRoll.result());
         assertEquals(2, count(scopesOpened(), RollDieEvent.class));
+        assertPopulationAfterKeepTabsOnVisitor();
+    }
+
+    // Kara Thrace holds a "Calculations" too, so she is asked at the same time as Helo, who answers his card, then his
+    // ability. "Only 1 "Calculations" card may be used per die roll", so she isn't asked again on the new roll.
+    @Test
+    void aPlayerAnswersHisCardThenHisAbilityWhileAnotherHolderIsAsked() {
+        val karas = new SkillCard(2, CALCULATIONS);
+        start(all(setUp(KARL_HELO_AGATHON, LAURA_ROSLIN, KARA_STARBUCK_THRACE),
+                all(new GiveSkillCardEvent(1, CALCULATIONS_1), new GiveSkillCardEvent(3, karas)),
+                single(new KeepTabsOnVisitorFailEvent()),
+                CYLONS_WIN));
+        val heloCard = new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class);
+        val heloAbility = new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class);
+        val karaCard = new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class);
+
+        assertEquals(Optional.of(new AwaitingDecisions(List.of(heloCard, heloAbility, karaCard))), engine.pendingInput());
+        play(engine -> engine.submit(1, new PlayInterruptCardEvent(1, CALCULATIONS_1, 1)));
+        assertEquals(EngineStatus.waiting(new AwaitingDecision(heloAbility)), engine.status(1));
+        assertEquals(EngineStatus.waiting(new AwaitingDecision(karaCard)), engine.status(3));
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.pass(3)));
+        play(engine -> engine.submit(1, UseRollAbilityEvent.use(1, ECO_OFFICER)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(List.of(CALCULATIONS), engine.view().turn().dieRoll().cards());
+        assertEquals(List.of(karas), engine.view().player(3).skillCards().cards());
         assertPopulationAfterKeepTabsOnVisitor();
     }
 
@@ -193,7 +221,7 @@ class RollAbilitiesTest {
     }
 
     private void assertWaitingFor(PendingInput expected) {
-        assertEquals(EngineStatus.waiting(expected), engine.status(expected.player()));
+        assertEquals(EngineStatus.waiting(expected), engine.status(expected.players().getFirst()));
     }
 
     private void assertRestoresTheSameGame() {

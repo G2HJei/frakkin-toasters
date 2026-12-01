@@ -25,7 +25,6 @@ import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -56,7 +55,6 @@ public final class Disclosure {
             entry("AssumeCommandEvent.discards", true), // the Skill Card discard piles are face up
             entry("BuildNukeEvent.card", true), // a card played for its ability is played face up
             entry("CapricaPlaySuperCrisisCardEvent.superCrisisCard", true),
-            entry("ChangeOfPlansEvent.changeOfPlansCard", true),
             entry("ChooseADifferentPathEvent.card", true),
             entry("ChooseCrisisSectionEvent.card", true),
             entry("ChooseCrisisTargetEvent.card", true),
@@ -70,7 +68,6 @@ public final class Disclosure {
             entry("CombatVeteranEvent.card", true),
             entry("ConsolidatePowerEvent.card", true),
             entry("CriticalSituationEvent.card", true),
-            entry("DeclareEmergencyEvent.declareEmergencyCard", true),
             entry("DetermineSkillCheckAbilitiesOrderEvent.cardsWithAbilities", true),
             entry("Discard1MutinyCardEvent.cardToDiscard", true),
             entry("DiscardDownTo1MutinyCardEvent.cardToKeep", false),
@@ -106,7 +103,6 @@ public final class Disclosure {
             entry("PlayInterruptCardEvent.card", false),
             entry("UseRollAbilityEvent.card", false),
             entry("PoliticallyAdroitEvent.card", false), // only the two players know it
-            entry("PoliticalProwessEvent.politicalProwessCard", true),
             entry("PopularInfluenceEvent.card", true),
             entry("PopularInfluenceChoiceEvent.given", false), // only the player and the President learn it
             entry("PopularInfluenceChoiceEvent.other", false), // shown once it is played or discarded
@@ -174,32 +170,17 @@ public final class Disclosure {
     }
 
     /**
-     * A secret answer that only its player may see, with its scope: a {@code SecretEvent}, until it plays a card face up
-     * (e.g. "Declare Emergency"). A pass, or a card played face down, says nothing of who was asked.
+     * A secret answer that only its player may see, with its scope: a pass, a card played face down or an ability says
+     * nothing of who was asked.
      */
     public static boolean isSecret(Event event) {
-        return event instanceof SecretEvent && !(playsACard(event) && cardsArePublic(event));
+        return event instanceof SecretEvent;
     }
 
     private static boolean cardsArePublic(Event event) {
         return Arrays.stream(event.getClass().getRecordComponents())
                 .filter(Disclosure::holdsCard)
                 .allMatch(component -> CARD_COMPONENTS.getOrDefault(name(component), false));
-    }
-
-    private static boolean playsACard(Event event) {
-        return Arrays.stream(event.getClass().getRecordComponents())
-                .filter(Disclosure::holdsCard)
-                .map(component -> value(event, component))
-                .anyMatch(value -> value != null && !(value instanceof Collection<?> cards && cards.isEmpty()));
-    }
-
-    private static Object value(Event event, RecordComponent component) {
-        try {
-            return component.getAccessor().invoke(event);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     public static boolean isPublic(Followup option) {

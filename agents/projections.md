@@ -12,8 +12,8 @@ the frontend owns the wording.
   interrupt window's cards (the others count them in the hand), the pending input (backend decision 6) with its
   `Topic` (`GameProjection.of(view, pendingInput, pendingScope, viewer)`: the event that queued it, a `SecretEvent` only
   to its actor and its fields only when public, as the log shows the scope; a secret input is a `Waiting` with its topic
-  and no player, as one event asks every player it asks, or the decision's type when that event is another player's
-  secret too, the offer of "Declare Emergency") and with its legal
+  and no player, as one event asks every player it asks; a set of decisions shows each of its players his own decision, a
+  sandbox the first one left, and everyone else, a player of it who has answered too, a `Waiting`) and with its legal
   answers (`Decide.answers`, and `Choose.answers`: an `OptionAnswers` per option that asks the chooser a decision at
   once, e.g. the action of the Action step), what a player may do at any pause (`anytime`: an `AnytimeAnswers` per
   player the viewer acts for who can do something, his own, a sandbox's every player's; empty once the game has

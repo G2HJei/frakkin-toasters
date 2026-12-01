@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event.skillcheck;
 
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
@@ -101,7 +102,7 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
     }
 
     @Test
-    void shouldLetEachPlayerDeclareEmergencyOrPassBeforeDeterminingResult() {
+    void shouldOpenTheWindowOfDeclareEmergencyBeforeDeterminingResult() {
         skillCheck.matchingPile().addOnTop(new SkillCard(5, EXECUTIVE_ORDER));
 
         execute(new TotalSkillCheckStrengthEvent());
@@ -168,11 +169,7 @@ class TotalSkillCheckStrengthEventProcessorTest extends EventTestHarness<TotalSk
     }
 
     private static Followup declareEmergencyThenDetermineResult() {
-        return all(
-                single(new OfferPlayOrPassEvent(1, DECLARE_EMERGENCY)),
-                single(new OfferPlayOrPassEvent(2, DECLARE_EMERGENCY)),
-                single(new OfferPlayOrPassEvent(3, DECLARE_EMERGENCY)),
-                single(new DetermineSkillCheckResultEvent()));
+        return all(new OpenInterruptWindowEvent(new AfterStrengthTotaled()), new DetermineSkillCheckResultEvent());
     }
 
     // "Inspirational Leader": on the check of a Crisis Card William Adama drew, every 1 strength card counts positive.

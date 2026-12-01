@@ -1,6 +1,6 @@
 // What the game waits for, in words: who is asked, and what about. The topic is the event that queued the input, as the
 // log shows it (`Topic` in the projection); a secret input says only that someone may play a card, and what for.
-import { constantLabel, eventParts, partsText, typeLabel, unnamedSource, windowLabel, type LabelContext, type Part } from './describe';
+import { eventParts, partsText, typeLabel, unnamedSource, windowLabel, type LabelContext, type Part } from './describe';
 import type { InputProjection, Topic } from '../wire/types';
 
 // what a topic is about, where the event's own words would read oddly as a reason to wait
@@ -20,14 +20,23 @@ const TOPICS: Record<string, string> = {
   ActivateRaiderAreasEvent: 'The raiders activate one area at a time',
 };
 
-// what a secret input is about: the event that asked everyone it asks, or the card everyone was offered in secret
+// what a secret input is about: the event that asked everyone it asks
 const SECRET_TOPICS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
   MakeSkillCheckEvent: 'Someone may play cards before the skill check',
-  PoliticalProwessEvent: 'Someone may play Political Prowess',
-  ChangeOfPlansEvent: 'Someone may play Change of Plans',
-  DeclareEmergencyEvent: 'Someone may play Declare Emergency',
 };
+
+// the interrupt windows of a skill check, which take one card each
+const SECRET_WINDOWS: Record<string, string> = {
+  BeforeSkillCheckMade: 'Someone may play Political Prowess',
+  AfterStrengthTotaled: 'Someone may play Declare Emergency',
+  AfterSkillCheckPassed: 'Someone may play Change of Plans',
+};
+
+function secretTopic(topic: Topic | null | undefined): string {
+  const window = (topic?.details as unknown as { window?: { kind?: string } | null } | null)?.window;
+  return SECRET_WINDOWS[window?.kind ?? ''] ?? SECRET_TOPICS[topic?.event ?? ''] ?? 'Someone may play a card';
+}
 
 /**
  * The topic in parts, led by the card or ability it comes from when its own words don't name it: "Forward Thinker: Lee
@@ -49,9 +58,6 @@ export function topicLabel(topic: Topic | null | undefined, context: LabelContex
 }
 
 function ownWords(event: string, details: Record<string, unknown> | null, context: LabelContext): Part[] {
-  if (event === 'OfferPlayOrPassEvent' && details) {
-    return [{ text: `${constantLabel('SkillCardType', details.card as string)} may be played` }];
-  }
   if (event === 'OpenInterruptWindowEvent' && details) {
     const window = details.window as { kind?: string } | null;
     return [{ text: `Interrupt cards may be played ${windowLabel(window?.kind)}` }];
@@ -82,7 +88,7 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
       return { heading: `Waiting for ${context.playerName(input.player)}`, line: topicParts(input.topic, context) };
     case 'Waiting':
       // who holds a card stays unknown: the topic is the same for everyone asked
-      return { heading: 'Waiting', line: [{ text: SECRET_TOPICS[input.topic?.event ?? ''] ?? 'Someone may play a card' }] };
+      return { heading: 'Waiting', line: [{ text: secretTopic(input.topic) }] };
     default:
       return { heading: 'The game is over', line: null };
   }

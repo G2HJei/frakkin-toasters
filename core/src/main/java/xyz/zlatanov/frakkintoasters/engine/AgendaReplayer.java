@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup.OneOf;
 import xyz.zlatanov.frakkintoasters.event.Followup.Single;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -72,20 +73,37 @@ public final class AgendaReplayer {
             require(opened.parentId() == ROOT_SCOPE, "The first event has a parent: " + opened);
         } else {
             val frame = agenda.top().orElseThrow(() -> new IllegalArgumentException("Nothing was pending for " + opened));
-            require(frame.parentScope() == opened.parentId() && runs(frame, opened.event()), opened + " doesn't run " + frame);
-            if (frame.followup() instanceof Single(PlayerDecisionEvent<?> ignored) && !onlyAnswer) {
+            require(frame.parentScope() == opened.parentId() && runs(frame, opened), opened + " doesn't run " + frame);
+            if (isDecision(frame) && !onlyAnswer) {
                 inputStarts.add(index);
             }
-            agenda.take();
+            if (frame.followup() instanceof Single(SimultaneousDecisionsEvent ignored)) {
+                agenda.answer(opened.actor());
+            } else {
+                agenda.take();
+            }
             onlyAnswer = false;
         }
         openScope = lastScope = opened.scopeId();
     }
 
-    private static boolean runs(Agenda.Frame frame, Event event) {
+    // An answer to a set answers its actor's first decision in it.
+    private static boolean runs(Agenda.Frame frame, ScopeOpened opened) {
+        val event = opened.event();
         return switch (frame.followup()) {
             case Single(PlayerDecisionEvent<?> decision) -> decision.action().isInstance(event);
+            case Single(SimultaneousDecisionsEvent set) -> Agenda.decisionOf(set, opened.actor())
+                    .filter(decision -> decision.action().isInstance(event))
+                    .isPresent();
             case Single(Event queued) -> queued.equals(event);
+            default -> false;
+        };
+    }
+
+    private static boolean isDecision(Agenda.Frame frame) {
+        return switch (frame.followup()) {
+            case Single(PlayerDecisionEvent<?> ignored) -> true;
+            case Single(SimultaneousDecisionsEvent ignored) -> true;
             default -> false;
         };
     }
@@ -126,9 +144,7 @@ public final class AgendaReplayer {
     private void takeOnlyAnswer(OnlyAnswerTaken taken) {
         require(openScope == ROOT_SCOPE && !onlyAnswer, taken + " is taken inside scope " + openScope);
         val frame = agenda.top().orElse(null);
-        require(frame != null
-                        && frame.followup() instanceof Single(PlayerDecisionEvent<?> ignored)
-                        && frame.parentScope() == taken.scopeId(),
+        require(frame != null && isDecision(frame) && frame.parentScope() == taken.scopeId(),
                 taken + " doesn't answer " + frame);
         onlyAnswer = true;
     }
@@ -144,8 +160,7 @@ public final class AgendaReplayer {
         require(!onlyAnswer, "The journal ends before the only answer ran");
         require(ended || !agenda.isEmpty(), "Nothing is left to run, but the game goes on"); // as in the run loop
         agenda.top()
-                .filter(frame -> frame.followup() instanceof Single(Event event)
-                        && !(event instanceof PlayerDecisionEvent<?>))
+                .filter(frame -> frame.followup() instanceof Single && !isDecision(frame))
                 .ifPresent(frame -> {
                     throw new IllegalArgumentException("The journal ends before " + frame + " ran");
                 });

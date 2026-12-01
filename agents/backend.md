@@ -12,7 +12,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - `game/` - `GameSessions` runs the commands of a game one at a time (a lock per game): session from the Caffeine
   cache or restored from the rows, the state token (`StateTokens`, the sequence hashed with `frakkin.token-secret`),
   the engine, the new entries and the `game_bundle` summary in one transaction (a failed write evicts the session),
-  then the projections (with the engine's `pendingScope()`) to the `ProjectionSink`, under the lock. A viewer for whom nothing visible changed gets nothing.
+  then the projections (with the engine's `pendingScope()`) to the `ProjectionSink`, under the lock. A viewer for whom
+  nothing visible changed gets nothing, and keeps his token: `GameSession` records the game and sequence each viewer
+  was last sent, and a token of that sequence stays good while the game he may see is the same (`seesTheSame`), so
+  the players of a set of decisions answer with the token they were asked with, and a rejection never tells anyone
+  that another player answered in secret. The summary's `waiting_for_player_numbers` (`V8`) lists every asked player,
+  a secret input's too: the lobby only tells a user whether the game waits for him.
   Every engine it starts or restores takes only answers while `frakkin.take-only-answers` is on (the default, see
   [Engine](engine.md#engine)). `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed).
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
@@ -88,7 +93,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   text (1 to 1000 characters), the game, the user and the journal's last sequence in `problem_report`
   (`V6__problem_report.sql`); whoever can open the table may report, 20 times per game at most.
 - `sandbox/` - `POST /api/sandbox {playerCount, seed?}` starts a sandbox (`game_bundle.mode = SANDBOX`, a seeded
-  engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked). The socket
+  engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked, a set's
+  players in its order). The socket
   takes `undo` in a sandbox and from the host of a standard game (`GameSessions.undo`, the connection's user against
   `game_bundle.host_user_id`; not once abandoned): the engine goes back as [Engine](engine.md#engine) says and leaves
   its `Undone` trace with the host's seat (none in a sandbox), the rows after the kept entries are deleted and the
@@ -107,6 +113,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   can't check a fix that changes what an earlier event queued (a decision offered without an answer, a stale queued
   event): the journal records the followup, so a restore queues it again whatever the fix. Such a fix has its core
   test only.
+  `-DwriteExampleJournal` writes the example journals anew: `scripted-turns.json` (`ScriptedTurns`) and the sandbox
+  games of `ExampleJournals`, each stopped inside what it keeps restorable through the codec, with an input that has to
+  `restore`: a set of decisions partly answered in an interrupt window (`set-interrupt-window.json`) and before a skill
+  check (`set-cards-before-check.json`), and "Political Prowess"' choice after its window
+  (`window-political-prowess.json`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
   `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `SeatsLiveTest` the reconnect on a seat change and the read-only

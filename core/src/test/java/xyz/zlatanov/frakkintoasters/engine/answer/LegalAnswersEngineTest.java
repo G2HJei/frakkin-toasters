@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.GiveSkillCardEvent;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns;
@@ -37,7 +38,7 @@ class LegalAnswersEngineTest {
         var decisions = 0;
         for (val step : ScriptedTurns.inputs()) {
             val input = step.apply(engine.view());
-            switch (engine.pendingInput().orElseThrow()) {
+            switch (engine.pendingInput(input.player()).orElseThrow()) {
                 case AwaitingDecision(var decision) -> {
                     val answers = LegalAnswers.of(engine.view(), decision);
                     assertSound(engine, answers);
@@ -51,6 +52,7 @@ class LegalAnswersEngineTest {
                         .filter(option -> LegalAnswers.decisionOf(option) != null)
                         .forEach(option -> assertFalse(LegalAnswers.forOption(engine.view(), option).isEmpty(),
                                 option.toString()));
+                case AwaitingDecisions set -> throw new AssertionError("A player answers one decision of " + set);
             }
             input.applyTo(engine);
         }

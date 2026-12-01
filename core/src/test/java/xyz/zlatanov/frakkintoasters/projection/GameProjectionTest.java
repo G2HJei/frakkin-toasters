@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.TestHarness;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -443,6 +444,25 @@ class GameProjectionTest extends TestHarness {
         val topic = new Topic(OpenInterruptWindowEvent.class, window);
         assertEquals(new Waiting(topic), projection(OTHER, secret, opened).input());
         assertEquals(new Waiting(topic), projection(OBSERVER, secret, opened).input());
+    }
+
+    // Each player of the set sees his own decision, and nobody learns who else it asks: a sandbox answers it in order.
+    @Test
+    void aSetOfDecisionsShowsEachOfItsPlayersOnlyHisOwn() {
+        val holders = new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class);
+        val others = new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class);
+        val set = new AwaitingDecisions(List.of(others, holders));
+        val window = new OpenInterruptWindowEvent(new BeforeDieRoll());
+        val opened = new ScopeOpened(9, 0, window, 0);
+        val topic = new Topic(OpenInterruptWindowEvent.class, window);
+
+        assertEquals(new Decide(1, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, holders), topic),
+                projection(HOLDER, set, opened).input());
+        assertEquals(new Decide(2, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, others), topic),
+                projection(OTHER, set, opened).input());
+        assertEquals(new Waiting(topic), projection(Viewer.player(3), set, opened).input());
+        assertEquals(new Waiting(topic), projection(OBSERVER, set, opened).input());
+        assertEquals(2, ((Decide) projection(Viewer.sandbox(), set, opened).input()).player());
     }
 
     @Test

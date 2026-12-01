@@ -17,7 +17,7 @@ export const PASS_MODES: PassMode[] = ['ASK', 'PASS_ONCE', 'PASS'];
 export type PassModes = Partial<Record<string, PassMode>>;
 
 // the cards of the interrupt windows (InterruptWindow.cards() in core, see agents/interrupts.md)
-export const INTERRUPT_CARDS = ['STRATEGIC_PLANNING', 'CALCULATIONS', 'EVASIVE_MANOEUVRES', 'RUN_INTERFERENCE', 'BEST_OF_THE_BEST', 'MAJOR_VICTORY'];
+export const INTERRUPT_CARDS = ['STRATEGIC_PLANNING', 'CALCULATIONS', 'EVASIVE_MANOEUVRES', 'RUN_INTERFERENCE', 'BEST_OF_THE_BEST', 'MAJOR_VICTORY', 'POLITICAL_PROWESS', 'DECLARE_EMERGENCY', 'CHANGE_OF_PLANS'];
 
 // the cards played before a skill check (SkillCardType.BEFORE_SKILL_CHECK_CARDS in core)
 export const BEFORE_CHECK_CARDS = ['INVESTIGATIVE_COMMITTEE', 'SCIENTIFIC_RESEARCH', 'SUPPORT_THE_PEOPLE', 'AT_ANY_COST', 'GUTS_AND_INITIATIVE', 'JURY_RIGGED', 'RESTORE_ORDER', 'A_SECOND_CHANCE'];

@@ -50,15 +50,15 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 
 | Test | What it plays |
 |---|---|
-| `GameEngineTest` | a script of real events started by `ScriptEvent`; rollback (`FailingEvent`), anytime input (`AnytimeTestEvent`) |
+| `GameEngineTest` | a script of real events started by `ScriptEvent`; rollback (`FailingEvent`), anytime input (`AnytimeTestEvent`), a set of decisions (`SecretTestEvent`, whose card is the miracle token; `QueuingSecretTestEvent`, an answer that queues something) |
 | `TurnLoopTest` | a seeded game through several full turns (`StackedStartGameEvent`), inputs relative to the first player the seed picks |
-| `LocationSkillCheckTest` | the "Admiral's Quarters", "Brig" and "Airlock" checks from the action to `EndSkillCheckEvent`; cards dealt (`GiveSkillCardEvent`, `StackDestinyDeckEvent`), each check asserts its total strength; the secret cards before a check, with only answers taken, and the secret offer of "Change of Plans" |
+| `LocationSkillCheckTest` | the "Admiral's Quarters", "Brig" and "Airlock" checks from the action to `EndSkillCheckEvent`; cards dealt (`GiveSkillCardEvent`, `StackDestinyDeckEvent`), each check asserts its total strength; the secret cards before a check, asked at once, with only answers taken and the same check for any order of the answers, the window of "Change of Plans", two "Political Prowess" cards at once |
 | `CrisisStepTest` | the Crisis step to the end of Activate Cylon Ships: a card's check or alternate instruction, "Fulfiller of Prophecy", "Secret Destiny" |
 | `CrisisAbilitiesTest`, `SkillCheckAbilitiesTest` | the abilities that act on Crisis Cards, and in a skill check (from the location action to the end of the check) |
 | `CharacterTriggersTest`, `CharacterPenaltiesTest` | triggers that answer something ("Memento", "For Love", "Necessary Steps", "Adaptable", "Manipulative"); penalties, bans and costs |
 | `CrisisCardResolutionTest`, `SuperCrisisCardResolutionTest` | every section (and result) of every card through the real processors with a minimal engine, so none ends in an event without a processor |
-| `InterruptWindowTest` | the secret status, a pass, a tiebreak, an "Evasive Maneuvers" reroll |
-| `RollAbilitiesTest` | a reroll, a card and an ability from one player in a secret window, "Longshot", "FTL Operator" on a scripted "FTL Control" roll, "Hotshot" in a real Action step |
+| `InterruptWindowTest` | the secret status, a pass, two holders asked at once and a tiebreak, the same game for either order of their answers, an "Evasive Maneuvers" reroll |
+| `RollAbilitiesTest` | a reroll, a card and an ability from one player in a secret window, the two while another holder is asked, "Longshot", "FTL Operator" on a scripted "FTL Control" roll, "Hotshot" in a real Action step |
 | `SkillCardActionsTest` | Skill Cards for their "Action:" and "Movement:", a script starting at the step that offers them |
 | `QuorumCardActionsTest`, `MutinyCardActionsTest` | Quorum and Mutiny Card plays |
 | `CharacterActionsTest` | "Action:" abilities ("Organized"'s three locations, "Skilled Politician", "Abuse Power") |

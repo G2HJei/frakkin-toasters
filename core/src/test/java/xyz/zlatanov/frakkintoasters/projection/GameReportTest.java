@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerReport;
@@ -90,9 +92,8 @@ class GameReportTest {
         val random = new Random(seed);
         for (int i = 0; i < INPUT_CAP && engine.view().outcome().isEmpty(); i++) {
             switch (engine.pendingInput().orElseThrow()) {
-                case AwaitingDecision(var decision) -> engine.submit(decision.playerNumber(),
-                        AnswerFinder.find(engine.view(), decision, random, finding -> {
-                        }).orElseThrow());
+                case AwaitingDecision(var decision) -> answer(engine, decision, random);
+                case AwaitingDecisions set -> answer(engine, set.first().decision(), random);
                 case AwaitingChoice(int player, var options) -> {
                     val list = new ArrayList<>(options);
                     engine.choose(player, list.get(random.nextInt(list.size())));
@@ -101,5 +102,10 @@ class GameReportTest {
         }
         assertTrue(engine.view().outcome().isPresent(), "seed " + seed + " ends");
         return engine;
+    }
+
+    private static void answer(GameEngine engine, PlayerDecisionEvent<?> decision, Random random) {
+        engine.submit(decision.playerNumber(), AnswerFinder.find(engine.view(), decision, random, finding -> {
+        }).orElseThrow());
     }
 }

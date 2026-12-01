@@ -9,11 +9,14 @@ public class SecretTestEventProcessor extends EventProcessor<SecretTestEvent> {
 
     @Override
     protected boolean isValid() {
-        return true;
+        return !event.playsACard() || player.hasMiracleToken();
     }
 
     @Override
     public Followup process() {
+        if (event.playsACard()) {
+            ops.player(player.number()).loseMiracleTokens();
+        }
         return NONE;
     }
 }

@@ -34,7 +34,6 @@ class SchemaTest {
                 "turn integer NO",
                 "host_user_id uuid NO",
                 "winner_team text YES",
-                "waiting_for_player_number integer YES",
                 "created_at timestamp with time zone NO",
                 "updated_at timestamp with time zone NO",
                 "format_version integer NO",
@@ -42,7 +41,8 @@ class SchemaTest {
                 "seed bigint YES",
                 "end_reason text YES",
                 "rematch_id uuid YES",
-                "player_count integer YES"), columns("game_bundle"));
+                "player_count integer YES",
+                "waiting_for_player_numbers ARRAY NO"), columns("game_bundle"));
         assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO", "player_number integer YES"),
                 columns("participant"));
         assertEquals(List.of("game_bundle_id uuid NO", "sequence integer NO", "entry jsonb NO"),

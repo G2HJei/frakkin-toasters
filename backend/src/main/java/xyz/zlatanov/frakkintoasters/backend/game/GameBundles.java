@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -67,10 +68,11 @@ public class GameBundles {
                 .optional();
     }
 
-    public void updateSummary(UUID id, GameStatus status, int turn, Team winnerTeam, Integer waitingForPlayerNumber) {
+    public void updateSummary(UUID id, GameStatus status, int turn, Team winnerTeam,
+                              List<Integer> waitingForPlayerNumbers) {
         jdbc.sql("""
                         UPDATE game_bundle
-                        SET status = :status, turn = :turn, winner_team = :winner, waiting_for_player_number = :waiting,
+                        SET status = :status, turn = :turn, winner_team = :winner, waiting_for_player_numbers = :waiting,
                             updated_at = :now,
                             end_reason = CASE WHEN :status = 'FINISHED' THEN 'WON' END
                         WHERE id = :id""")
@@ -78,7 +80,7 @@ public class GameBundles {
                 .param("status", status.name())
                 .param("turn", turn)
                 .param("winner", winnerTeam == null ? null : winnerTeam.name())
-                .param("waiting", waitingForPlayerNumber)
+                .param("waiting", waitingForPlayerNumbers.toArray(Integer[]::new))
                 .param("now", Timestamp.from(Instant.now()))
                 .update();
     }
@@ -86,7 +88,7 @@ public class GameBundles {
     public void end(UUID id, EndReason reason) {
         jdbc.sql("""
                         UPDATE game_bundle
-                        SET status = 'FINISHED', end_reason = :reason, waiting_for_player_number = NULL, updated_at = :now
+                        SET status = 'FINISHED', end_reason = :reason, waiting_for_player_numbers = '{}', updated_at = :now
                         WHERE id = :id""")
                 .param("id", id)
                 .param("reason", reason.name())
@@ -125,7 +127,7 @@ public class GameBundles {
                 row.getInt("turn"),
                 row.getObject("host_user_id", UUID.class),
                 winner == null ? null : Team.valueOf(winner),
-                (Integer) row.getObject("waiting_for_player_number"),
+                List.of((Integer[]) row.getArray("waiting_for_player_numbers").getArray()),
                 row.getTimestamp("created_at").toInstant(),
                 row.getTimestamp("updated_at").toInstant(),
                 row.getInt("format_version"),

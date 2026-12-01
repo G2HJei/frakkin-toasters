@@ -380,7 +380,7 @@ public class Lobby {
                     val players = row.getInt("players");
                     val waitingForMe = bundle.status() == GameStatus.RUNNING && participant
                             && (bundle.mode() == GameMode.SANDBOX
-                            || seat != null && seat.equals(bundle.waitingForPlayerNumber()));
+                            || seat != null && bundle.waitingForPlayerNumbers().contains(seat));
                     val vacant = bundle.status() == GameStatus.RUNNING && bundle.mode() == GameMode.STANDARD
                             && bundle.playerCount() != null ? bundle.playerCount() - players : 0;
                     return new GameSummary(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.turn(),

@@ -29,7 +29,8 @@ public class SkillCheck implements SkillCheckView {
     private final SkillCheckType                type;
     private       Integer                       targetPlayerNumber;
     private       Integer                       playedBy;
-    private final Map<Integer, List<SkillCard>> playedBeforeSkillCheck = new LinkedHashMap<>();
+    // The players play before the check at once, so the cards lie by seat, whoever answered first.
+    private final Map<Integer, List<SkillCard>> playedBeforeSkillCheck = new TreeMap<>();
     private       boolean                       playedBeforeRevealed   = false;
     private final Map<Integer, List<SkillCard>> shownCards             = new LinkedHashMap<>();
     private final Deck<SkillCard>               cards                  = new Deck<>();
@@ -75,7 +76,7 @@ public class SkillCheck implements SkillCheckView {
 
     @Mutates
     public SkillCheck remove(SkillCard card, Integer playerNumber) {
-        if (Optional.ofNullable(playedBeforeSkillCheck.get(playerNumber))
+        if (playerNumber != null && Optional.ofNullable(playedBeforeSkillCheck.get(playerNumber))
                 .map(cards -> cards.contains(card))
                 .orElse(false)) {
             playedBeforeSkillCheck.get(playerNumber).remove(card);

@@ -32,7 +32,7 @@ class WireCodecTest {
     @Test
     void aProjectionNamesTheTypesOfItsInterfaces() {
         val engine = ScriptedTurns.start();
-        val first = engine.pendingInput().orElseThrow().player();
+        val first = engine.pendingInput().orElseThrow().players().getFirst();
 
         val json = JournalCodec.stringify(codec.game(GameProjection.of(engine.view(), engine.pendingInput(),
                 Viewer.player(first))));

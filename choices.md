@@ -8,10 +8,11 @@ different answer changes only the code named. Only the Kobol objective is in sco
 - A card is offered and accepted only when its effect can happen, e.g. "Build Nuke" below 3 nukes, "Repair" with
   something damaged. "Declare Emergency" only when it changes the outcome: the check then passes, or "Iron Will" then
   prevents its fail effect.
-- The cards played before a skill check, "Political Prowess", "Change of Plans" and "Declare Emergency" are asked in
-  secret, as an interrupt window is: only a player who can play one is asked, and the others see that someone decides,
-  not who. A card shows once played, a pass never does. The pause still shows that somebody holds one, and no pause
-  that nobody does.
+- The cards played before a skill check are asked in secret, as an interrupt window is, and "Political Prowess",
+  "Declare Emergency" and "Change of Plans" are interrupt windows: only a player who can play one is asked, every such
+  player at once, and the others see that someone decides, not who. A card shows once revealed, a pass never does. The
+  pause still shows that somebody holds one, and no pause that nobody does. Two cards of these three types conflict as
+  two interrupt cards do (rule 13.3): the current player keeps one.
 - "Consolidate Power" may draw Treachery, as "Consult the Hybrid" does.
 - A launch from the "Reserves" is the first of "Combat Veteran"'s 3 activations. "Launch Reserves" activates each
   viper once.

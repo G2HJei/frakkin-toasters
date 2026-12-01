@@ -80,8 +80,8 @@ the player it names ("Choose the top option of Riots").
   decision and the input's `topic` ("Draw Skill Cards · Receive Skills step", "Crisis: Riots"), led by the card or
   ability the topic comes from when its words don't name it (`unnamedSource`: "Forward Thinker: Lee Adama may activate
   his location"). A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
-  an interrupt card or an ability, the cards before a skill check, "Political Prowess", "Change of Plans", "Declare
-  Emergency").
+  an interrupt card or an ability, the cards before a skill check; `SECRET_WINDOWS`: the windows of a skill check,
+  "Political Prowess", "Declare Emergency", "Change of Plans").
 - `results.ts`: the words of the results (the ending, each `Moment`, the statistics' names).
 - `rules.ts`: see [Reference](frontend-table.md#reference). `board.ts`: the board's section names.
 
@@ -106,8 +106,7 @@ option of a choice, and an option that asks a decision first into one per answer
   opens one, and the anytime panel, which the picks don't narrow, opens it in place (`openInPlace`). The characters to
   choose (`SelectCharacterEvent`) lie by pool: military leader, political leader, pilot, support, Cylon Leader. The
   Pass is last (a
-  `NoOpEvent`, the answer without the card a player is offered in secret (`labels/declines.ts`), or an answer that
-  names none of what its group's others do, e.g. no interrupt card; its group then names
+  `NoOpEvent`, or an answer that names none of what its group's others do, e.g. no interrupt card; its group then names
   the answer left by what told them apart).
 - Answers that differ only in a Skill Card of the hand (the card "Politically Adroit" gives, the value of a card played,
   an interrupt card) lie as that hand: a tile per card, sorted as a hand lies, and each copy a tile of its own that
@@ -138,7 +137,8 @@ option of a choice, and an option that asks a decision first into one per answer
 - The board and the mats answer too ([Board answers](frontend-table.md#board-answers)).
 - Auto-pass (`input/autoPass.ts`, `AutoPassButton`), which the server never hears of: the "Auto-pass" button at the
   right of the input's heading (a player's, not an observer's) opens a native popover of toggles, Ask, Pass once or
-  Pass, one per interrupt card (`INTERRUPT_CARDS`) and per card played before a skill check (`BEFORE_CHECK_CARDS`, both
+  Pass, one per interrupt card, the skill check's "Political Prowess", "Declare Emergency" and "Change of Plans"
+  included (`INTERRUPT_CARDS`), and per card played before a skill check (`BEFORE_CHECK_CARDS`, both
   copied from `core`; each section by color, as a hand lies), and one per miracle ability of the characters the viewer
   answers for that is offered rather than taken as an action or a move (`skippableMiracles`). Each section's heading
   has the same switch for all its options (`setAll`), which shows a mode only while all of them have it. `skippedPass` finds the pass of an input that offers only what

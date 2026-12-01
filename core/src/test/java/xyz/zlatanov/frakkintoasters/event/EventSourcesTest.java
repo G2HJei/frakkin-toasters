@@ -11,7 +11,6 @@ import xyz.zlatanov.frakkintoasters.event.action.GrantEvent.GrantedBy;
 import xyz.zlatanov.frakkintoasters.event.action.character.EndRemoteActionEvent;
 import xyz.zlatanov.frakkintoasters.event.character.OfferForwardThinkerEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.OfferUnmannedViperActivationEvent;
-import xyz.zlatanov.frakkintoasters.event.skillcheck.OfferPlayOrPassEvent;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
@@ -36,7 +35,6 @@ class EventSourcesTest {
     // the events whose fields name their source, or that serve more than one
     private static final Set<Class<?>> WITHOUT_SOURCE = Set.of(
             EndRemoteActionEvent.class, // "Organized" and "Resolute"
-            OfferPlayOrPassEvent.class, // names its card
             OfferUnmannedViperActivationEvent.class); // Crisis Cards and "Command"
 
     @Test

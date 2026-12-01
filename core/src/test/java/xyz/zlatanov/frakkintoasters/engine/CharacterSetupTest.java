@@ -73,7 +73,7 @@ class CharacterSetupTest {
         assertEquals(3, engine.view().player(second).skillCards().size());
         val pending = engine.pendingInput().orElseThrow();
         assertInstanceOf(AwaitingChoice.class, pending);
-        assertEquals(second, pending.player());
+        assertEquals(List.of(second), pending.players());
     }
 
     private void select(int player, Character character) {

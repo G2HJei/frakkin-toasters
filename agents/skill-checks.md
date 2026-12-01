@@ -8,18 +8,21 @@ the state at that moment what follows.
 - A location action or a Crisis Card (`ResolveCrisisCardEventProcessor`, `ChooseCrisisSectionEventProcessor`) calls
   `ops.skillCheck().start(type)` and returns
   `FollowupUtils.beforeSkillCheckFollowups(game)`: "Mysterious Intuition" for a Crisis Card's check when Boomer can
-  use it, a "Political Prowess" offer per player for a location check, then `MakeSkillCheckEvent`. That skips the
-  check when one of them decided it, and otherwise asks for the
-  cards played before the check, from the player to the left of the current player (`eachPlayerFromTheLeft`).
+  use it, the interrupt window of "Political Prowess" for a location check, then `MakeSkillCheckEvent`. That skips the
+  check when one of them decided it, and otherwise asks every player at once for the cards played before the check
+  (`FollowupUtils.playCardsBeforeSkillCheck`: a set of decisions from the player to the left of the current player, see
+  [Engine](engine.md#engine)). An answer only lays its cards face down, which lie by seat whoever answered first, and
+  `RevealCardsBeforeSkillCheckEvent` settles the conflicts between them (rule 13.3).
   `PlayCardsBeforeSkillCheckEvent` is a `SecretEvent`: the engine passes for a player without such a card, so the
   others see only that someone decides (`Waiting` with the `MakeSkillCheckEvent` topic), and nothing of the answers
   until `RevealCardsBeforeSkillCheckEvent` names who played which card.
-- "Political Prowess", "Change of Plans" and "Declare Emergency" are offered to every player in turn
-  (`FollowupUtils.playOrPassDecisions`), each through an `OfferPlayOrPassEvent(n, card)` that decides when it runs, so a
-  card another player played first counts: a decision on the card's event while he holds the card and the check allows
-  it (`OfferPlayOrPassEventProcessor.canPlay`), otherwise nothing. The offer and the card's events are `SecretEvent`s,
-  and the event without the card is the pass (`DeclareEmergencyEvent.decline(n)`): the others see only that someone may
-  play the card (`Waiting` with the card's event as its topic), and the card once it is played, never a pass.
+- "Political Prowess", "Declare Emergency" and "Change of Plans" are interrupt windows (`BeforeSkillCheckMade` before
+  a location's check is made, `AfterStrengthTotaled` when "Declare Emergency" changes the outcome, `AfterSkillCheckPassed`
+  on a pass), see [Interrupts](interrupts.md): every holder who can play the card is asked at once, in secret, the
+  current player keeps one card of a type (rule 13.3, each is once per check), and the close resolves it. "Political
+  Prowess"' player then chooses the result (a choice of `PoliticalProwessEvent(n, pass)`), "Declare Emergency" lowers
+  the difficulty, and "Change of Plans" replaces the pass result and has each human draw 2 Skill Cards. The others see
+  only that someone may play the card, and the card once the window closes, never a pass.
 - `RevealCardsBeforeSkillCheckEvent` (and a tiebreak), `ResolveCardsBeforeSkillCheckEvent` (Support the People, the
   Chief of Staff, "Fast Learner", the Destiny cards, the cards played into the check, then "Blind Devotion"),
   `ShuffleAndDivideCardsEvent` ("Quick Fix" and "Human Delusion" once the cards are revealed, the abilities unless

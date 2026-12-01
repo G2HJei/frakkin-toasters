@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.TurnStarted;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 
 import java.util.Optional;
@@ -126,6 +127,37 @@ class AgendaReplayerTest {
     void aJournalCantEndInsideAScope() {
         journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
         assertDoesntFit();
+    }
+
+    @Test
+    void anAnswerToASetTakesItsPlayersFirstDecisionOutOfIt() {
+        val card = new PlayerDecisionEvent<>(2, SecretTestEvent.class);
+        val ability = new PlayerDecisionEvent<>(2, QueuingSecretTestEvent.class);
+        val other = new PlayerDecisionEvent<>(3, SecretTestEvent.class);
+        val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
+        journal.closeScope(single(new SimultaneousDecisionsEvent(List.of(card, other, ability))));
+        journal.openScope(new SecretTestEvent(2, false), 2, first);
+        journal.closeScope(NONE);
+
+        val set = single(new SimultaneousDecisionsEvent(List.of(other, ability)));
+        assertEquals(Optional.of(new Frame(set, first)), AgendaReplayer.replay(journal).top());
+    }
+
+    // Player 2's first decision takes a SecretTestEvent, and player 4 has none in the set.
+    @Test
+    void anAnswerToASetHasToFitItsPlayersFirstDecision() {
+        val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
+        journal.closeScope(single(new SimultaneousDecisionsEvent(List.of(
+                new PlayerDecisionEvent<>(2, SecretTestEvent.class), new PlayerDecisionEvent<>(2, QueuingSecretTestEvent.class),
+                new PlayerDecisionEvent<>(3, SecretTestEvent.class)))));
+        val journalAtTheSet = new Journal(journal.entries());
+
+        journal.openScope(new QueuingSecretTestEvent(2), 2, first);
+        journal.closeScope(NONE);
+        assertDoesntFit();
+        journalAtTheSet.openScope(new SecretTestEvent(4, false), 4, first);
+        journalAtTheSet.closeScope(NONE);
+        assertThrows(IllegalArgumentException.class, () -> AgendaReplayer.replay(journalAtTheSet));
     }
 
     private void endTheGameWithEvent3Pending() {

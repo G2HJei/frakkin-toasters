@@ -307,7 +307,8 @@ public class Turn implements TurnView {
 
     @Mutates
     public void playInterruptCard(PlayedInterruptCard card) {
-        windowCards.add(card);
+        windowCards.add(seatIndex(windowCards.stream().map(PlayedInterruptCard::playerNumber).toList(), card.playerNumber()),
+                card);
     }
 
     @Mutates
@@ -323,7 +324,20 @@ public class Turn implements TurnView {
 
     @Mutates
     public void useRollAbility(UsedRollAbility ability) {
-        windowAbilities.add(ability);
+        windowAbilities.add(seatIndex(windowAbilities.stream().map(UsedRollAbility::playerNumber).toList(),
+                ability.playerNumber()), ability);
+    }
+
+    // The players of a window answer at once, so what they play lies clockwise from the current player, whoever
+    // answered first: the window resolves it in that order.
+    private int seatIndex(List<Integer> seats, int playerNumber) {
+        val clockwise = Comparator.<Integer, Boolean>comparing(seat -> seat < currentPlayerNumber)
+                .thenComparing(Comparator.naturalOrder());
+        var index = seats.size();
+        while (index > 0 && clockwise.compare(seats.get(index - 1), playerNumber) > 0) {
+            index--;
+        }
+        return index;
     }
 
     // It resolves, or another reroll in the window comes first: either way it leaves the window.

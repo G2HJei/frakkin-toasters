@@ -38,11 +38,12 @@ class TiebreakInterruptCardsEventProcessorTest extends EventTestHarness<Tiebreak
         reroll = play(new PlayedInterruptCard(1, evasive, null));
     }
 
+    // What stands lies clockwise from the current player, whoever played first.
     @Test
     void shouldReturnTheCardsThatDoNotStand() {
         execute(new TiebreakInterruptCardsEvent(minusOne));
 
-        assertEquals(List.of(minusOne, reroll), game.turn().windowCards());
+        assertEquals(List.of(reroll, minusOne), game.turn().windowCards());
         assertSkillCards(1, calculations);
         assertSkillCards(2);
     }

@@ -14,13 +14,22 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
 - The run loop takes the event on top, gets a new processor from `ProcessorRegistry`, `prepare`s it, opens its scope,
   runs it, puts the results of `WinChecks` and `AbilityTriggers` ("Memento") before the followup, closes the scope with
   them all and pushes them. It stops at a
-  `PlayerDecisionEvent` or a `OneOf`, and clears the agenda once the game has an outcome. Only that empties the
-  agenda: running out of events before the game ends throws `FrakCallTheAdmiralException`.
+  `PlayerDecisionEvent`, a `SimultaneousDecisionsEvent` or a `OneOf`, and clears the agenda once the game has an
+  outcome. Only that empties the agenda: running out of events before the game ends throws
+  `FrakCallTheAdmiralException`.
+- A set of decisions (`SimultaneousDecisionsEvent`, built with `FollowupUtils.simultaneous`, which gives the decisions
+  in their order when they ask one player) asks its players at once: each answers his own decisions in their order,
+  the players in any order. `Agenda.answer(player)` takes the answered decision out of the frame, which leaves once
+  empty. Every decision in it is a `SecretEvent` (`requireSecret`), and an answer queues nothing (its followup, win
+  checks and triggers included, has to be `NONE`): the others answer without seeing it, so it may change only what is
+  its own player's, and what the answers settle between them waits for the event after the set. `pendingInput()` is
+  `AwaitingDecisions` (the decisions left), `pendingInput(player)` and `PendingInput.asks(player)` what one player
+  answers now, and `status(player)` his own decision, or a plain `Waiting` for the others, answered or not.
 - The chooser of a `OneOf` is the player of the `PlayerEvent`s in its options, otherwise the current player. That
   works because `PlayerEvent.playerNumber()` is always the acting player: an event that names a target, such as
   `SendToBrigEvent`, is a plain `Event`. Options that name different players are a bug.
-- Input check: the right player, `decision.action().isInstance(event)` (so `ActionEvent` takes any location action),
-  and a submitted `PlayerEvent` names the submitter.
+- Input check: the right player (one with a decision left in a set: his first), `decision.action().isInstance(event)`
+  (so `ActionEvent` takes any location action), and a submitted `PlayerEvent` names the submitter.
 - Rejected input throws `InvalidActionException` and changes nothing. A queued event that fails validation and a
   decision with constraints its event can't carry throw `FrakCallTheAdmiralException`. Every concrete event class has to
   have a processor, and `ProcessorRegistry.create` asserts it, also without asserts (`ProcessorRegistryTest`).
@@ -44,9 +53,10 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
 - Undo (the sandbox's and the host's, see [Backend](backend.md)): `undo(playerNumber)` goes back input by input to the
   last pause that asks a player for one of at least two answers: a choice of two options or more, or a decision that
   isn't a `SecretEvent` and whose `LegalAnswers` aren't one `only()` answer (a search that couldn't judge every class
-  counts, as the player was asked). A secret pause is always undone: standing at it would show the table that someone
-  may play a card. The engine knows where each input began (live from `advance`, after a restore from
-  `AgendaReplayer.replayWithInputs`: the scope that answered a decision, each `ChoiceMade`, each `EventInjected`),
+  counts, as the player was asked). A secret pause is always undone, a set's too: standing at it would show the table
+  that someone may play a card. The engine knows where each input began (live from `advance`, after a restore from
+  `AgendaReplayer.replayWithInputs`: the scope that answered a decision, its actor's first one in a set, each
+  `ChoiceMade`, each `EventInjected`),
   rebuilds from each prefix in turn until one stops there, and leaves `JournalEntry.Undone(playerNumber)` after it (the
   seat of whoever undid, `null` without one): a trace for the log, neither a fact nor an input, which the replayers skip
   and a later undo that goes further back takes with it. Without such a pause the undo is rejected and changes nothing.
@@ -65,7 +75,9 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   under the decision's player; `AgendaReplayer` counts it as no input, so undo goes back past it. A choice is always
   asked: `one(...)` collapses a single option, so a choice of one is built only to ask. Where taking the only answer
   would show the table that a player holds no card, the decision is a `SecretEvent` instead, which nobody else sees
-  asked or taken. It applies from the next input on: the pause it stands at stays, so a restore changes no journal.
+  asked or taken. In a set, it takes the only answer of each player's first decision left as the set reaches the top
+  and after each answer, and pauses while one is left. It applies from the next input on: the pause it stands at
+  stays, so a restore changes no journal.
 - `event/sandbox/` holds the `SandboxEvent` marker and the setup events, plain `Event`s with typed fields (one per kind
   of card): put a Crisis, Destination, Skill or Destiny card on top, give a Skill Card, a Mutiny Card, a Super Crisis
   Card or a Loyalty Card (`GiveLoyaltyCardToPlayerEvent`: from the Loyalty or the "You Are Not a Cylon" deck, or a "You

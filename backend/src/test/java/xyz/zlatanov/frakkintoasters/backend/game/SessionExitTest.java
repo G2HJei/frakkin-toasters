@@ -18,6 +18,8 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
@@ -112,15 +114,22 @@ class SessionExitTest extends BackendTest {
         val status = sessions.status(game, Viewer.observer());
         val engine = sessions.cached(game).orElseThrow().engine();
         val result = switch (engine.pendingInput().orElseThrow()) {
-            case AwaitingDecision(var decision) -> sessions.submit(game, Viewer.player(decision.playerNumber()),
-                    status.token(), codec.writeEvent(AnswerFinder.find(engine.view(), decision, random, finding -> {
-                    }).orElseThrow()));
+            case AwaitingDecision(var decision) -> submit(game, status.token(), engine, decision, random);
+            case AwaitingDecisions set -> submit(game, status.token(), engine,
+                    set.decisionOf(set.players().get(random.nextInt(set.players().size()))).orElseThrow(), random);
             case AwaitingChoice(int player, var options) ->
                     sessions.choose(game, Viewer.player(player), status.token(), random.nextInt(options.size()));
         };
         if (result instanceof Rejected rejected) {
             fail("refused: " + rejected.message());
         }
+    }
+
+    private CommandResult submit(UUID game, String token, GameEngine engine, PlayerDecisionEvent<?> decision,
+                                 Random random) {
+        val answer = AnswerFinder.find(engine.view(), decision, random, finding -> {
+        }).orElseThrow();
+        return sessions.submit(game, Viewer.player(decision.playerNumber()), token, codec.writeEvent(answer));
     }
 
     private static UUID holder(List<Participant> players, int seat) {

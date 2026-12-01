@@ -5,6 +5,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.*;
@@ -12,13 +16,16 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
@@ -28,6 +35,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.HOTSHOT;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 
 class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInterruptWindowEvent> {
 
@@ -246,6 +254,44 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         assertFalse(game.turn().dieRoll().fixed());
         assertEquals(List.of(), player(2).skillCards().cards());
         assertEquals(List.of(discarded), politicsDeck.discardedCards());
+    }
+
+    // "Political Prowess": "it automatically passes or fails (your choice)", once its card stands.
+    @Test
+    void shouldLetThePlayerOfPoliticalProwessChooseTheResult() {
+        game.startSkillCheck(SkillCheckType.ADMIRALS_QUARTERS);
+        open(new BeforeSkillCheckMade(), 2, POLITICAL_PROWESS, null);
+
+        execute(new CloseInterruptWindowEvent());
+
+        assertFollowup(one(new PoliticalProwessEvent(2, true), new PoliticalProwessEvent(2, false)));
+        assertEquals(List.of(POLITICAL_PROWESS), game.turn().resolvedInterruptCardTypes());
+    }
+
+    // "Change of Plans": "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."
+    @Test
+    void shouldReplaceThePassResultWithChangeOfPlans() {
+        game.startSkillCheck(SkillCheckType.ADMIRALS_QUARTERS).result(PASS);
+        open(new AfterSkillCheckPassed(), 3, CHANGE_OF_PLANS, null);
+
+        execute(new CloseInterruptWindowEvent());
+
+        assertTrue(game.activeSkillCheck().passResultReplaced());
+        assertFollowup(all(IntStream.rangeClosed(1, 3)
+                .mapToObj(player -> new PlayerDecisionEvent<>(player, DrawSkillCardsEvent.class, DRAW_EXACTLY_2))
+                .toArray(Event[]::new)));
+    }
+
+    // "Declare Emergency": "reduce its difficulty by 2"
+    @Test
+    void shouldDeclareEmergency() {
+        game.startSkillCheck(SkillCheckType.ADMIRALS_QUARTERS).totalStrength(5);
+        open(new AfterStrengthTotaled(), 1, DECLARE_EMERGENCY, null);
+
+        execute(new CloseInterruptWindowEvent());
+
+        assertTrue(game.activeSkillCheck().emergencyDeclared());
+        assertEquals(Optional.empty(), game.turn().interruptWindow());
     }
 
     @Test

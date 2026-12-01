@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -59,7 +60,7 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
  *     played into: the count</li>
  *     <li>the cards in an open interrupt window: the player who played them. The others count them in his hand</li>
  *     <li>the pending input: the player who answers it, with its legal answers. The others learn who is asked, and
- *     while it is secret only what about</li>
+ *     while it is secret only what about. A set of decisions is secret: each player it asks sees only his own</li>
  *     <li>what a player may do at any pause ({@code AnytimeEvent}s): only he</li>
  *     <li>everything, once the game has ended, and to the user of a sandbox, who sees the draw piles in order too</li>
  * </ul>
@@ -388,20 +389,32 @@ final class GameProjector {
             return null;
         }
         return pendingInput.map(input -> {
-            if (!answers(input)) {
+            val asked = asked(input);
+            if (asked.isEmpty()) {
                 if (input.secret()) {
-                    return new Waiting(secretTopic(input));
+                    // the event that queued it asks every player it asks, so it names none of them
+                    return new Waiting(topic());
                 }
                 Class<? extends Event> action = input instanceof AwaitingDecision(var decision) ? eventClass(decision.action()) : null;
-                return new WaitingFor(input.player(), action, topic());
+                return new WaitingFor(input.players().getFirst(), action, topic());
             }
-            return switch (input) {
+            return switch (asked.get()) {
                 case AwaitingDecision(var decision) -> new Decide(decision.playerNumber(),
                         eventClass(decision.action()), decision.eventConstraints(), LegalAnswers.of(game, decision),
                         topic());
                 case AwaitingChoice(int player, var options) -> choose(player, List.copyOf(options));
+                case AwaitingDecisions set -> throw new IllegalStateException("A player answers one decision of " + set);
             };
         }).orElse(null);
+    }
+
+    // What the viewer answers now. A sandbox answers for whoever is asked, a set's players in its order.
+    private Optional<PendingInput> asked(PendingInput input) {
+        return switch (viewer) {
+            case Viewer.Sandbox ignored -> Optional.of(input instanceof AwaitingDecisions set ? set.first() : input);
+            case Viewer.PlayerViewer(int player) -> input.asks(player);
+            case Viewer.Observer ignored -> Optional.empty();
+        };
     }
 
     private Choose choose(int player, List<Followup> options) {
@@ -435,20 +448,6 @@ final class GameProjector {
                 .map(scope -> new Topic(eventClass(scope.event().getClass()),
                         seesEverything() || Disclosure.isPublic(scope.event()) ? scope.event() : null))
                 .orElse(null);
-    }
-
-    // What a secret input is about, the same for every player it asks: the event that queued it, or the decision's type
-    // when that event is another player's secret too, e.g. his offer of "Declare Emergency".
-    private Topic secretTopic(PendingInput input) {
-        val topic = topic();
-        if (topic == null && asking.isPresent() && input instanceof AwaitingDecision(var decision)) {
-            return new Topic(eventClass(decision.action()), null);
-        }
-        return topic;
-    }
-
-    private boolean answers(PendingInput input) {
-        return viewer.is(input.player()) || viewer instanceof Viewer.Sandbox;
     }
 
     @SuppressWarnings("unchecked")

@@ -16,12 +16,16 @@ import xyz.zlatanov.frakkintoasters.engine.FailingEvent;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns;
+import xyz.zlatanov.frakkintoasters.engine.SecretTestEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
@@ -95,7 +99,7 @@ class GameSessionsTest extends BackendTest {
         assertEquals(GameSnapshot.of((Game) inMemory.view()), snapshot());
         val bundle = bundles.find(game).orElseThrow();
         assertEquals(List.of(GameStatus.RUNNING, 5), List.of(bundle.status(), bundle.turn()));
-        assertEquals(inMemory.pendingInput().orElseThrow().player(), bundle.waitingForPlayerNumber());
+        assertEquals(inMemory.pendingInput().orElseThrow().players(), bundle.waitingForPlayerNumbers());
     }
 
     @Test
@@ -194,6 +198,49 @@ class GameSessionsTest extends BackendTest {
         assertEquals(Reason.INVALID, ((Rejected) again).reason());
     }
 
+    // Player 3's answer is secret, so player 2 was sent nothing since he was asked: the token he has still names what he
+    // answers. Player 3's token from before he was asked doesn't.
+    @Test
+    void thePlayersOfASetAnswerWithTheTokensTheyWereAskedWith() {
+        val set = new SimultaneousDecisionsEvent(List.of(
+                new PlayerDecisionEvent<>(2, SecretTestEvent.class), new PlayerDecisionEvent<>(3, SecretTestEvent.class)));
+        sessions.start(game, TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
+                single(new PlayerDecisionEvent<>(1, NoOpEvent.class)), single(set), single(new CylonsWinEvent())))));
+        val beforeTheSet = sessions.status(game, Viewer.player(3)).token();
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(1),
+                sessions.status(game, Viewer.player(1)).token(), codec.writeEvent(new NoOpEvent(1))));
+        val second = sessions.status(game, Viewer.player(2)).token();
+        assertEquals(List.of(2, 3), bundles.find(game).orElseThrow().waitingForPlayerNumbers());
+
+        val stale = (Rejected) sessions.submit(game, Viewer.player(3), beforeTheSet,
+                codec.writeEvent(new SecretTestEvent(3, false)));
+        assertEquals(Reason.STALE, stale.reason());
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(3), stale.game().token(),
+                codec.writeEvent(new SecretTestEvent(3, false))));
+        assertEquals(List.of(2), bundles.find(game).orElseThrow().waitingForPlayerNumbers());
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2), second,
+                codec.writeEvent(new SecretTestEvent(2, true))));
+
+        assertFalse(liveGame().player(2).hasMiracleToken());
+        assertEquals(GameStatus.FINISHED, bundles.find(game).orElseThrow().status());
+    }
+
+    // A sandbox answers whoever is asked, a set's players in its order.
+    @Test
+    void aSandboxAnswersASetInItsOrder() {
+        val set = new SimultaneousDecisionsEvent(List.of(
+                new PlayerDecisionEvent<>(3, SecretTestEvent.class), new PlayerDecisionEvent<>(2, SecretTestEvent.class)));
+        sessions.start(game, TestEngines.start(3, Randomness.seeded(1),
+                new ScriptEvent(all(single(set), single(new CylonsWinEvent())))));
+        val status = sessions.status(game, Viewer.sandbox());
+        assertEquals(3, ((Decide) status.game().input()).player());
+
+        val accepted = sessions.submit(game, Viewer.sandbox(), status.token(), codec.writeEvent(new SecretTestEvent(3, true)));
+
+        assertInstanceOf(Accepted.class, accepted);
+        assertEquals(2, ((Decide) sessions.status(game, Viewer.sandbox()).game().input()).player());
+    }
+
     @Test
     void aSandboxSubmitsAnAnytimeEventForThePlayerItNames() {
         sessions.start(game, TestEngines.start(3, Randomness.seeded(1),
@@ -209,7 +256,7 @@ class GameSessionsTest extends BackendTest {
     @Test
     void aGameOfAnotherFormatVersionIsNotOpened() {
         val old = bundles.create("old", createUser("host"), JournalCodec.FORMAT_VERSION + 1);
-        bundles.updateSummary(old, GameStatus.RUNNING, 3, null, 1);
+        bundles.updateSummary(old, GameStatus.RUNNING, 3, null, List.of(1));
 
         val failure = assertThrows(GameNotAvailableException.class, () -> sessions.status(old, Viewer.observer()));
 

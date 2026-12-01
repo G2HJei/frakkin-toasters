@@ -5,8 +5,10 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.character.CommandAuthorityEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.character.OfferCommandAuthorityEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.InstallUpgradesEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.IronWillEvent;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
@@ -17,7 +19,6 @@ import java.util.ArrayList;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playOrPassDecisions;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.*;
@@ -145,9 +146,9 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
             followups.add(single(new IronWillEvent()));
         }
         if (result == PASS) {
-            followups.addAll(playOrPassDecisions(game, CHANGE_OF_PLANS));
+            followups.add(single(new OpenInterruptWindowEvent(new AfterSkillCheckPassed())));
         }
-        // after the Change of Plans decisions, which may replace the pass result
+        // after "Change of Plans", which may replace the pass result
         followups.add(single(new ResolveSkillCheckResultEvent()));
         val miracle = miracleFrom(game);
         if (miracle != null && strength >= miracle) {

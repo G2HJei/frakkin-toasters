@@ -32,6 +32,7 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -277,7 +278,9 @@ public final class WireSchema {
         } else {
             node.put("t", "ref");
             node.put("name", names.get(raw));
-            if (type instanceof ParameterizedType parameterized) {
+            // A wildcard names no type the wire carries, e.g. the action of a set's PlayerDecisionEvent<?>, a class name.
+            if (type instanceof ParameterizedType parameterized
+                    && Arrays.stream(parameterized.getActualTypeArguments()).noneMatch(WildcardType.class::isInstance)) {
                 val arguments = node.putArray("args");
                 for (val argument : parameterized.getActualTypeArguments()) {
                     arguments.add(element(typeRef(argument, component, names)));

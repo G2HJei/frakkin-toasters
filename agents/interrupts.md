@@ -1,25 +1,31 @@
 # Interrupt Cards and die rolls
 
-Six Skill Cards are played in response to something, outside the Action step: "Strategic Planning", "Calculations",
-"Evasive Maneuvers", "Run Interference", "Best of the Best" and "Major Victory". They are played in interrupt windows,
-in `event/interrupt/`.
+Nine Skill Cards are played in response to something, outside the Action step: "Strategic Planning", "Calculations",
+"Evasive Maneuvers", "Run Interference", "Best of the Best" and "Major Victory", and in a skill check "Political
+Prowess", "Declare Emergency" and "Change of Plans" (see [Skill Checks](skill-checks.md)). They are played in interrupt
+windows, in `event/interrupt/`.
 
 - `InterruptWindow` (`state/interrupt/`) is a sealed set of records, one per window, and `cards()` lists the card types
   each takes: before a die roll, before a piloted viper's attack roll, after a die roll, after the "FTL Control" roll
   (`AfterFtlControlRoll`, for "FTL Operator"), after a viper is attacked, before raiders activate, after a basestar or
-  centurion is destroyed. `startsDieRoll()` and `followsDieRoll()` say where it stands to its roll.
+  centurion is destroyed, before a location's skill check is made (`BeforeSkillCheckMade`), once a check's strength is
+  totaled (`AfterStrengthTotaled`) and after it passes (`AfterSkillCheckPassed`). `startsDieRoll()` and
+  `followsDieRoll()` say where it stands to its roll.
 - `OpenInterruptWindowEvent(window)` is an ordinary queued event. Its processor asks, as the hands are at that moment,
-  each player who can play a card for the window, one at a time and clockwise from the current player
-  (`PlayInterruptCardEventProcessor.canPlay`: humans only, rule 6.1.2.3, plus each card's own condition), then the same
-  player again when he has a character ability for it (`RollAbilities.canUse`, see [Character Abilities](character-abilities.md)). The
+  every player who can play a card for the window at once, a set of decisions in seat order from the current player
+  (`FollowupUtils.simultaneous`, see [Engine](engine.md#engine); `PlayInterruptCardEventProcessor.canPlay`: humans
+  only, rule 6.1.2.3, plus each card's own condition), and the same player again when he has a character ability for
+  it (`RollAbilities.canUse`, see [Character Abilities](character-abilities.md)), which he answers after his card. The
   questions are decisions on `PlayInterruptCardEvent` and `UseRollAbilityEvent`, and no card or ability means a pass.
-  Without holders the window doesn't open and the game doesn't pause.
+  An answer only lays its card or ability into the window, so none depends on another's. Without holders the window
+  doesn't open and the game doesn't pause.
 - `PlayInterruptCardEvent` and `UseRollAbilityEvent` are `SecretEvent`s, so `PendingInput.secret()` is true while one
   is pending, and `GameEngine.status` shows it only to the player who answers. The others get a plain `Waiting`.
 - `CloseInterruptWindowEvent` runs once everyone has answered. Two cards of a type conflict ("Run Interference" only in
   the same space area), and the current player keeps one, choosing among `TiebreakInterruptCardsEvent` options, one per
   way to keep a card of each conflict (rule 13.3): the options show him the cards. The other goes back to its owner's
-  hand. Then each card resolves in play order (`InterruptCardResolved`, into the discard pile),
+  hand. Then each card resolves in seat order, clockwise from the current player, however the answers came in (`Turn`
+  lays the window's cards and abilities so) (`InterruptCardResolved`, into the discard pile),
   then each ability (`RollAbilityResolved`, which records its use), and the window closes. One reroll a window: a
   reroll ability after an "Evasive Maneuvers" or another reroll is withdrawn (`RollAbilityWithdrawn`) and can be used
   in the window that opens again on the new roll. Windows never nest: a window closes before what its cards queue
@@ -39,4 +45,6 @@ in `event/interrupt/`.
   result destroys that many raiders instead (`DestroyRaidersEventProcessor.destroyRaidersIn`). "Run Interference"
   records `RaidersWillMiss(area, count)`, at most the raiders there, and `ActivateRaiderEventProcessor` counts them
   down with `RaiderMissed`. "Major Victory" is for the acting player, once a turn (`TurnView.resolvedInterruptCards()`),
-  and rolls for 1 morale. `TurnStarted` clears the roll, the resolved cards and the misses.
+  and rolls for 1 morale. "Political Prowess" asks its player to pass or fail the check (`PoliticalProwessEvent`),
+  "Declare Emergency" lowers its difficulty by 2 and "Change of Plans" replaces its pass result with 2 Skill Cards for
+  each human. `TurnStarted` clears the roll, the resolved cards and the misses.

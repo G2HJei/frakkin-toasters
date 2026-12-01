@@ -119,6 +119,8 @@ class LiveGameTest {
         clients.stream().filter(client -> client != sender).forEach(TestClient::assertNothingCame);
     }
 
+    // Both holders are asked at once. Neither hears of the other's answer, and the last one answers with the token he
+    // was asked with.
     @Test
     void duringAnInterruptWindowTheOthersGetNoFrame() {
         val planning = new SkillCard(3, STRATEGIC_PLANNING);
@@ -129,7 +131,9 @@ class LiveGameTest {
                 single(new KeepTabsOnVisitorFailEvent()),
                 single(new CylonsWinEvent())))));
         val holder = clients.get(1);
+        val last = clients.get(2);
         assertEquals("Decide", holder.game().get("input").get("kind").stringValue());
+        assertEquals("Decide", last.game().get("input").get("kind").stringValue());
         assertEquals("Waiting", clients.get(0).game().get("input").get("kind").stringValue());
         assertEquals(2, holder.game().get("input").get("answers").get("events").size());
         assertNull(clients.get(0).game().get("input").get("answers"));
@@ -137,11 +141,9 @@ class LiveGameTest {
         holder.submit(codec.writeEvent(PlayInterruptCardEvent.play(2, planning)));
 
         holder.next("update");
-        holder.next("game");
-        assertEquals("Decide", clients.get(2).nextGame().get("game").get("input").get("kind").stringValue());
-        List.of(clients.get(0), clients.get(3)).forEach(TestClient::assertNothingCame);
+        assertEquals("Waiting", holder.next("game").get("game").get("input").get("kind").stringValue());
+        List.of(clients.get(0), last, clients.get(3)).forEach(TestClient::assertNothingCame);
 
-        val last = clients.get(2);
         last.submit(codec.writeEvent(PlayInterruptCardEvent.pass(3)));
         for (val client : clients) {
             val game = client.nextGame();

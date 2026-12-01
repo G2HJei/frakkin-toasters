@@ -130,8 +130,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PlaceCivilianShipEvent: '{playerNumber} places a {!ShipType:CIVILIAN}civilian ship at {location}',
 
   MakeSkillCheckEvent: 'The skill check begins',
-  OfferPlayOrPassEvent: '{playerNumber} may play {card}',
-  PoliticalProwessEvent: '{playerNumber} plays [{politicalProwessCard}: the check {pass?<+passes>:<-fails>}|no Political Prowess]',
+  PoliticalProwessEvent: '{playerNumber} uses Political Prowess: the check {pass?<+passes>:<-fails>}',
   PlayCardsBeforeSkillCheckEvent: '{playerNumber} plays [{skillCards}|no cards] before the skill check',
   RevealCardsBeforeSkillCheckEvent: 'The cards played before the skill check are revealed',
   TiebreakCardsBeforeSkillCheckEvent: 'The current player keeps {keptCards}',
@@ -143,8 +142,6 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ResolveSkillCheckAbilityEvent: '{type} takes effect',
   ResolveConsequencesEvent: 'The consequence takes effect',
   TotalSkillCheckStrengthEvent: 'The strength of the skill check is totaled',
-  DeclareEmergencyEvent: '{playerNumber} plays [{declareEmergencyCard}|no Declare Emergency]',
-  ChangeOfPlansEvent: '{playerNumber} plays [{changeOfPlansCard}|no Change of Plans]',
   DetermineSkillCheckResultEvent: 'The result of the skill check is decided',
   ResolveSkillCheckResultEvent: 'The result of the skill check takes effect',
   OfferCommandAuthorityEvent: 'The cards of the skill check may be taken',

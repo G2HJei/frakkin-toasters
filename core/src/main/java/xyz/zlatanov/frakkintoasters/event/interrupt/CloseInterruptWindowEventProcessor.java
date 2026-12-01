@@ -5,6 +5,9 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterViperAttacked;
@@ -13,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
+import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,13 +28,17 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.pilotedFighterArea;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.hotshotResult;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.rerolls;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.POLITICAL_PROWESS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.RUN_INTERFERENCE;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 
@@ -125,6 +133,14 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
             case EVASIVE_MANOEUVRES -> evasiveManoeuvres((AfterViperAttacked) window);
             case RUN_INTERFERENCE -> runInterference(card);
             case MAJOR_VICTORY -> rollDie(new MajorVictoryResultEvent());
+            // "it automatically passes or fails (your choice)"
+            case POLITICAL_PROWESS -> one(new PoliticalProwessEvent(card.playerNumber(), true),
+                    new PoliticalProwessEvent(card.playerNumber(), false));
+            case CHANGE_OF_PLANS -> changeOfPlans();
+            case DECLARE_EMERGENCY -> {
+                ops.skillCheck().declareEmergency();
+                yield NONE;
+            }
             default -> throw new FrakCallTheAdmiralException("Not an interrupt card: " + card);
         };
     }
@@ -157,6 +173,15 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
         val subtracted = game.turn().dieRoll().cards().contains(EVASIVE_MANOEUVRES);
         ops.playOnDieRoll(EVASIVE_MANOEUVRES, piloted && !subtracted ? EVASIVE_MANOEUVRES_PENALTY : 0);
         return all(new RollDieEvent(), new OpenInterruptWindowEvent(window)); // the window opens again on the new roll
+    }
+
+    // "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."
+    private Followup changeOfPlans() {
+        ops.skillCheck().replacePassResult();
+        return all(game.players().stream()
+                .filter(PlayerView::isHuman)
+                .map(human -> new PlayerDecisionEvent<>(human.number(), DrawSkillCardsEvent.class, DRAW_EXACTLY_2))
+                .toArray(Event[]::new));
     }
 
     private Followup runInterference(PlayedInterruptCard card) {

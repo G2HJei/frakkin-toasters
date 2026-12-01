@@ -134,7 +134,7 @@ const BY_KIND: Record<string, string> = {
   RevealCardsBeforeSkillCheckEvent: '10.3',
   PlayCardsBeforeSkillCheckEvent: '10.3',
   PlayCardsIntoSkillCheckEvent: '10.3',
-  OfferPlayOrPassEvent: '10.3',
+  PoliticalProwessEvent: '13.3',
   DetermineSkillCheckAbilitiesOrderEvent: '10.4',
   ResolveSkillCheckAbilityEvent: '10.4',
   ActivateViperEvent: '11.1',

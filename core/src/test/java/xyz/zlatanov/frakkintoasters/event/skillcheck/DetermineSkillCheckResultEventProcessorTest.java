@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event.skillcheck;
 
-import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
+import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
@@ -41,7 +42,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
         execute(new DetermineSkillCheckResultEvent());
 
         assertEquals(PASS, skillCheck.result());
-        assertFollowup(all(changeOfPlans(1), changeOfPlans(2), changeOfPlans(3), resolve(), end()));
+        assertFollowup(all(changeOfPlans(), resolve(), end()));
     }
 
     @Test
@@ -63,7 +64,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
         execute(new DetermineSkillCheckResultEvent());
 
         assertEquals(PASS, skillCheck.result());
-        assertFollowup(all(changeOfPlans(1), changeOfPlans(2), changeOfPlans(3), resolve(), end()));
+        assertFollowup(all(changeOfPlans(), resolve(), end()));
     }
 
     @Test
@@ -74,7 +75,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
         execute(new DetermineSkillCheckResultEvent());
 
         assertEquals(PASS, skillCheck.result());
-        assertFollowup(all(changeOfPlans(1), changeOfPlans(2), changeOfPlans(3), resolve(), end()));
+        assertFollowup(all(changeOfPlans(), resolve(), end()));
     }
 
     @Test
@@ -86,7 +87,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
         execute(new DetermineSkillCheckResultEvent());
 
         assertEquals(PASS, skillCheck.result());
-        assertFollowup(all(changeOfPlans(1), changeOfPlans(2), changeOfPlans(3), resolve(), end()));
+        assertFollowup(all(changeOfPlans(), resolve(), end()));
     }
 
     @Test
@@ -145,7 +146,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
 
         execute(new DetermineSkillCheckResultEvent());
 
-        assertFollowup(all(single(new InstallUpgradesEvent(true)), changeOfPlans(1), changeOfPlans(2), changeOfPlans(3),
+        assertFollowup(all(single(new InstallUpgradesEvent(true)), changeOfPlans(),
                 resolve(), end()));
     }
 
@@ -166,7 +167,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
 
         execute(new DetermineSkillCheckResultEvent());
 
-        assertFollowup(all(changeOfPlans(1), changeOfPlans(2), changeOfPlans(3), resolve(),
+        assertFollowup(all(changeOfPlans(), resolve(),
                 single(new ASecondChanceEvent()), end()));
     }
 
@@ -179,7 +180,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
         execute(new DetermineSkillCheckResultEvent());
 
         assertEquals(PASS, skillCheck.result());
-        assertFollowup(all(changeOfPlans(1), changeOfPlans(2), changeOfPlans(3), resolve(), end()));
+        assertFollowup(all(changeOfPlans(), resolve(), end()));
     }
 
     // Airlock: "Reduce the difficulty of this check by 4 if the character is in the "Brig.""
@@ -192,7 +193,7 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
         execute(new DetermineSkillCheckResultEvent());
 
         assertEquals(PASS, game.activeSkillCheck().result());
-        assertFollowup(all(changeOfPlans(1), changeOfPlans(2), changeOfPlans(3), resolve(), end()));
+        assertFollowup(all(changeOfPlans(), resolve(), end()));
     }
 
     @Test
@@ -218,8 +219,8 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
         assertInvalid(new DetermineSkillCheckResultEvent());
     }
 
-    private static Followup changeOfPlans(int playerNumber) {
-        return single(new OfferPlayOrPassEvent(playerNumber, CHANGE_OF_PLANS));
+    private static Followup changeOfPlans() {
+        return single(new OpenInterruptWindowEvent(new AfterSkillCheckPassed()));
     }
 
     private static Followup resolve() {

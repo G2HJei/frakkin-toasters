@@ -72,10 +72,10 @@ game takes outside them is a `HINT_MISSING`.
   to discard down from. A pick takes every element now (`LegalAnswersTest.aDiscardOfMoreThanTwentyCardsIsAPickToo`).
 - **F-3bdf77** (CRASH): the result of a viper's attack is queued before the roll, and "Hotshot"'s discard of a
   Treachery card drew a second Mutiny Card that sent the pilot to the "Brig": the result now misses when its fighter or
-  its target is gone (`AttackCylonShipResultEventProcessorTest`, `fuzz-3p-5505.json`).
+  its target is gone (`AttackCylonShipResultEventProcessorTest`).
 - **F-c3d2d0** (CRASH): "Assume Command"'s discard of a "Bait" drew a second Mutiny Card that sent its player to the
   "Brig" before `MakeAdmiralEvent` ran: the event now gives the title only to a character who can hold it when it runs
-  (`MakeAdmiralEventProcessorTest`, `fuzz-6p-8373.json`).
+  (`MakeAdmiralEventProcessorTest`).
 
 ## Questions
 

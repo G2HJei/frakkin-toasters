@@ -4,6 +4,7 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -213,7 +214,11 @@ class SkillCheckAbilitiesTest {
     private void answerTheRoutine() {
         while (engine.pendingInput().isPresent()) {
             val input = engine.pendingInput().get();
-            if (input instanceof AwaitingDecision(var decision)) {
+            if (input instanceof AwaitingDecisions set) {
+                // every player is asked at once for the cards before the check
+                val player = set.players().getLast();
+                play(engine -> engine.submit(player, new PlayCardsBeforeSkillCheckEvent(player)));
+            } else if (input instanceof AwaitingDecision(var decision)) {
                 val player = decision.playerNumber();
                 if (decision.action() == PlayCardsBeforeSkillCheckEvent.class) {
                     play(engine -> engine.submit(player, new PlayCardsBeforeSkillCheckEvent(player)));
@@ -267,7 +272,7 @@ class SkillCheckAbilitiesTest {
     }
 
     private void assertWaitingFor(PendingInput expected) {
-        assertEquals(EngineStatus.waiting(expected), engine.status(expected.player()));
+        assertEquals(EngineStatus.waiting(expected), engine.status(expected.players().getFirst()));
     }
 
     private void assertRestoresTheSameGame() {

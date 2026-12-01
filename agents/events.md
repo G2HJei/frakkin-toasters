@@ -30,9 +30,11 @@ game ops. Game ops do mechanics, and processors make decisions (targets, rules b
 
 Every state change leaves a fact in the journal, see [Journal and Replay](journal.md).
 
-The placeholder event (`event/placeholder/`: `PlayerDecisionEvent`) has no processor. It stands for a point where a
-player has to choose. `PlayerDecisionEvent<T>(playerNumber,
-Class<T> action, List<EventConstraint>)` means "this player picks a concrete `T` event".
+The placeholder events (`event/placeholder/`: `PlayerDecisionEvent`, `SimultaneousDecisionsEvent`) have no processor.
+They stand for a point where a player has to choose. `PlayerDecisionEvent<T>(playerNumber,
+Class<T> action, List<EventConstraint>)` means "this player picks a concrete `T` event", and
+`SimultaneousDecisionsEvent(decisions)` "these players decide at once" (see [Engine](engine.md#engine)): build it with
+`FollowupUtils.simultaneous`, only of secret decisions whose answers change only what is their own player's.
 
 `@Source` (`event/`) names the card or ability an event exists for, where its fields don't: every event of a character
 ability (`event/character/`, `event/action/character/`) and every `Offer...Event` has one, which `EventSourcesTest`
@@ -113,7 +115,7 @@ instead, e.g. `FollowupUtils.chooseCharacterForSickbay` (rule 9.3.2).
   where he is, `MakeAdmiralEvent` gives no title to one sent to the "Brig" meanwhile, and `AttackCylonShipResultEvent`
   misses once its fighter or target is gone (queued before the roll, whose cards and abilities can move them). A rule that binds a player's choice goes in the event he answers with, e.g.
   `ChooseCharacterForBrigEvent` (rule 9.2.3, `ChooseCharacterForBrigEventProcessor.offer`). An offer that depends on
-  what the effects before it did is an event that builds it when it runs, e.g. `OfferPlayOrPassEvent` (secret),
+  what the effects before it did is an event that builds it when it runs, e.g. `OpenInterruptWindowEvent` (secret),
   `OfferUnmannedViperActivationEvent` (the CAG's activation after "Review Camera Footage" damaged the "Reserves",
   "Command"'s second), `OfferPilotLaunchEvent` ("Return to Duty"), `DutifulAgainEvent` and
   `ResolveCrisisSectionThenEvent` (the second part of a Crisis Card's

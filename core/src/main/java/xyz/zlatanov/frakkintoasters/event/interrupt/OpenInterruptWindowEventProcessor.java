@@ -2,7 +2,6 @@ package xyz.zlatanov.frakkintoasters.event.interrupt;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
-import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 
@@ -11,7 +10,9 @@ import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.simultaneous;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.holdsCardFor;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.hasAbilityFor;
 
@@ -35,12 +36,13 @@ public class OpenInterruptWindowEventProcessor extends EventProcessor<OpenInterr
                                 holdsCardFor(game, player, window) ? PlayInterruptCardEvent.class : null,
                                 hasAbilityFor(game, player, window) ? UseRollAbilityEvent.class : null)
                         .filter(Objects::nonNull)
-                        .map(answer -> (Event) new PlayerDecisionEvent<>(player.number(), answer)))
+                        .<PlayerDecisionEvent<?>>map(answer -> new PlayerDecisionEvent<>(player.number(), answer)))
                 .toList();
         if (decisions.isEmpty()) {
             return NONE; // no pause, so a pause shows only that someone holds a card or an ability
         }
         ops.interrupts().openWindow(window);
-        return all(Stream.concat(decisions.stream(), Stream.of(new CloseInterruptWindowEvent())).toArray(Event[]::new));
+        // Every holder answers at once; the close settles what they played between them (rule 13.3).
+        return all(simultaneous(decisions), single(new CloseInterruptWindowEvent()));
     }
 }

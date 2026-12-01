@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 
@@ -15,13 +16,16 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class LobbyTest extends BackendTest {
 
     @Autowired
-    Lobby lobby;
+    Lobby       lobby;
+    @Autowired
+    GameBundles bundles;
 
     @Test
     void theHostTakesTheFirstSeatAndOthersTheNextFreeOne() {
@@ -128,6 +132,26 @@ class LobbyTest extends BackendTest {
         assertFalse(ids(games.open()).contains(mine.id()));
         assertTrue(ids(games.running()).contains(running.id()));
         assertFalse(ids(games.open()).contains(running.id()));
+    }
+
+    // A set of decisions asks several players at once: each of them is told the game waits for him.
+    @Test
+    void aGameWaitsForEveryPlayerItAsks() {
+        val adama = createUser("Adama");
+        val roslin = createUser("Roslin");
+        val tigh = createUser("Tigh");
+        val room = lobby.host(adama, "Asks");
+        lobby.join(room.id(), roslin, Role.PLAYER);
+        lobby.join(room.id(), tigh, Role.PLAYER);
+        lobby.start(room.id(), adama);
+
+        bundles.updateSummary(room.id(), GameStatus.RUNNING, 1, null, List.of(2, 3));
+
+        assertEquals(List.of(false, true, true), Stream.of(adama, roslin, tigh)
+                .map(user -> lobby.games(user).mine().stream()
+                        .filter(game -> game.id().equals(room.id()))
+                        .findFirst().orElseThrow().waitingForMe())
+                .toList());
     }
 
     private static List<Integer> seats(Lobby.Room room) {

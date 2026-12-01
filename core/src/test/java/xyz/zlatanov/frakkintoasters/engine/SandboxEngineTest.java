@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.EventInjected;
@@ -174,7 +175,7 @@ class SandboxEngineTest {
         assertThrows(InvalidActionException.class, () -> engine.inject(new ChangeResourceEvent(Resource.FUEL, 20)));
         assertThrows(InvalidActionException.class, () -> engine.inject(new DamageLocationEvent(GALACTICA_SPACE_1)));
         assertEquals(size, engine.journal().size());
-        val asked = engine.pendingInput().orElseThrow().player();
+        val asked = engine.pendingInput().orElseThrow().players().getFirst();
         assertThrows(InvalidActionException.class, () -> engine.submit(asked, new ChangeResourceEvent(Resource.FUEL, 1)));
     }
 
@@ -189,6 +190,7 @@ class SandboxEngineTest {
     private static boolean asksForAnAnswer(GameEngine engine) {
         return switch (engine.pendingInput().orElseThrow()) {
             case AwaitingChoice choice -> choice.options().size() >= 2;
+            case AwaitingDecisions ignored -> false; // secret
             case AwaitingDecision(var decision) -> {
                 val answers = LegalAnswers.of(engine.view(), decision);
                 yield !SecretEvent.class.isAssignableFrom(decision.action()) && !answers.isEmpty() && answers.only().isEmpty();

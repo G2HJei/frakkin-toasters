@@ -6,6 +6,7 @@ import org.junit.jupiter.api.function.Executable;
 import xyz.zlatanov.frakkintoasters.engine.EngineStatus.Finished;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
@@ -27,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.ResearchLabEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LeaveBrigEvent;
@@ -638,6 +640,135 @@ class GameEngineTest {
         val upToTheMark = new Journal(entries.subList(0, entries.indexOf(new OnlyAnswerTaken(1)) + 1));
 
         assertThrows(IllegalArgumentException.class, () -> GameEngine.restore(upToTheMark));
+    }
+
+    private static final PlayerDecisionEvent<SecretTestEvent> PLAYER_2_MAY_PLAY =
+            new PlayerDecisionEvent<>(2, SecretTestEvent.class);
+    private static final PlayerDecisionEvent<SecretTestEvent> PLAYER_3_MAY_PLAY =
+            new PlayerDecisionEvent<>(3, SecretTestEvent.class);
+
+    private static Followup atOnce(PlayerDecisionEvent<?>... decisions) {
+        return all(single(PLAYER_1_SELECTS), single(new SimultaneousDecisionsEvent(List.of(decisions))),
+                single(PLAYER_2_SELECTS), CYLONS_WIN);
+    }
+
+    @Test
+    void aSetAsksItsPlayersAtOnceAndShowsTheOthersNothing() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+
+        assertEquals(Optional.of(new AwaitingDecisions(List.of(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY))),
+                engine.pendingInput());
+        assertEquals(List.of(EngineStatus.waiting(), EngineStatus.waiting(new AwaitingDecision(PLAYER_2_MAY_PLAY)),
+                EngineStatus.waiting(new AwaitingDecision(PLAYER_3_MAY_PLAY))), statuses(engine));
+        engine.submit(3, new SecretTestEvent(3, true));
+        assertEquals(List.of(EngineStatus.waiting(), EngineStatus.waiting(new AwaitingDecision(PLAYER_2_MAY_PLAY)),
+                EngineStatus.waiting()), statuses(engine));
+    }
+
+    @Test
+    void theAnswersOfASetGiveTheSameGameInAnyOrder() {
+        val inOrder = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        val reversed = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        inOrder.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        reversed.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+
+        inOrder.submit(2, new SecretTestEvent(2, true));
+        inOrder.submit(3, new SecretTestEvent(3, false));
+        reversed.submit(3, new SecretTestEvent(3, false));
+        reversed.submit(2, new SecretTestEvent(2, true));
+
+        assertFalse(inOrder.view().player(2).hasMiracleToken());
+        assertEquals(snapshot(inOrder), snapshot(reversed));
+        assertEquals(statuses(inOrder), statuses(reversed));
+        assertEquals(Optional.of(new AwaitingDecision(PLAYER_2_SELECTS)), reversed.pendingInput());
+    }
+
+    @Test
+    void aPlayerAnswersHisDecisionsOfASetInTheirOrder() {
+        val again = new PlayerDecisionEvent<>(2, QueuingSecretTestEvent.class);
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY, again));
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+
+        assertRejected(() -> engine.submit(2, new QueuingSecretTestEvent(2)));
+        engine.submit(2, new SecretTestEvent(2, false));
+
+        assertEquals(EngineStatus.waiting(new AwaitingDecision(again)), engine.status(2));
+        assertEquals(Optional.of(new AwaitingDecisions(List.of(PLAYER_3_MAY_PLAY, again))), engine.pendingInput());
+    }
+
+    @Test
+    void onlyAPlayerOfTheSetCanAnswerIt() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+
+        assertRejected(() -> engine.submit(1, new SecretTestEvent(1, false)));
+        assertRejected(() -> engine.submit(2, new SecretTestEvent(3, false)));
+        assertRejected(() -> engine.choose(2, single(new SecretTestEvent(2, false))));
+    }
+
+    // The others answer without seeing it: an answer that queued something would run before theirs.
+    @Test
+    void anAnswerToASetThatQueuesSomethingRollsBack() {
+        engine = start(atOnce(new PlayerDecisionEvent<>(2, QueuingSecretTestEvent.class), PLAYER_3_MAY_PLAY));
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+
+        assertRolledBack(() -> engine.submit(2, new QueuingSecretTestEvent(2)));
+    }
+
+    @Test
+    void aSetHoldsOnlySecretDecisions() {
+        engine = start(atOnce(new PlayerDecisionEvent<>(2, NoOpEvent.class), PLAYER_3_MAY_PLAY));
+
+        assertRolledBack(() -> engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH)));
+    }
+
+    @Test
+    void restoreGivesTheSameGameInsideASet() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        assertRestoresTheSameGame();
+
+        engine.submit(3, new SecretTestEvent(3, true));
+        assertRestoresTheSameGame();
+        val restored = GameEngine.restore(engine.journal());
+        restored.submit(2, new SecretTestEvent(2, true));
+        engine.submit(2, new SecretTestEvent(2, true));
+
+        assertEquals(engine.journal().entries(), restored.journal().entries());
+        assertRestoresTheSameGame();
+    }
+
+    // It is secret, so undo doesn't stop inside it: standing there would show the table who is still asked.
+    @Test
+    void undoGoesBackPastAWholeSet() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        val beforeTheSelection = engine.journal().entries();
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        engine.submit(3, new SecretTestEvent(3, true));
+
+        engine.undo();
+
+        assertEquals(withTrace(beforeTheSelection, null), engine.journal().entries());
+        assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
+    }
+
+    // Player 2 spent his miracle token, so passing is all he can do: the engine passes for him, and only player 3 is
+    // asked.
+    @Test
+    void theEngineTakesTheOnlyAnswersOfASet() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY)).takeOnlyAnswers();
+        engine.submit(2, new AnytimeTestEvent(2));
+
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+
+        assertEquals(Optional.of(new AwaitingDecisions(List.of(PLAYER_3_MAY_PLAY))), engine.pendingInput());
+        assertEquals(EngineStatus.waiting(), engine.status(2));
+        val entries = engine.journal().entries();
+        val answer = (ScopeOpened) entries.get(entries.indexOf(new OnlyAnswerTaken(1)) + 1);
+        assertEquals(List.of(1, new SecretTestEvent(2, false), 2), List.of(answer.parentId(), answer.event(), answer.actor()));
+        assertRestoresTheSameGame();
     }
 
     private static GameEngine start(Followup script) {

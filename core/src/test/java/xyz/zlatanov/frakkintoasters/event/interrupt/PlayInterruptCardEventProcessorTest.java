@@ -1,19 +1,32 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
+import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeSkillCheckMade;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.canPlay;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.POLITICAL_PROWESS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.ADMIRALS_QUARTERS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.POWER_FAILURE;
 
 class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterruptCardEvent> {
 
@@ -47,6 +60,29 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
     @Test
     void shouldPlayACardTheWindowTakes() {
         assertInvalid(new PlayInterruptCardEvent(2, calculations, 1));
+    }
+
+    // Each card of a skill check in its own window, while it changes the check: "Political Prowess" before a location's
+    // check is made, "Declare Emergency" when the check then passes, "Change of Plans" on a pass.
+    @Test
+    void shouldPlayTheCardsOfASkillCheckWhileTheyChangeIt() {
+        val roslin = game.player(2);
+        game.startSkillCheck(ADMIRALS_QUARTERS);
+        assertTrue(canPlay(game, roslin, POLITICAL_PROWESS, new BeforeSkillCheckMade()));
+        assertFalse(canPlay(game, roslin, POLITICAL_PROWESS, new BeforeDieRoll()));
+        game.startSkillCheck(POWER_FAILURE);
+        assertFalse(canPlay(game, roslin, POLITICAL_PROWESS, new BeforeSkillCheckMade()));
+
+        game.startSkillCheck(ADMIRALS_QUARTERS).totalStrength(5);
+        assertTrue(canPlay(game, roslin, DECLARE_EMERGENCY, new AfterStrengthTotaled()));
+        game.startSkillCheck(ADMIRALS_QUARTERS).totalStrength(4); // 2 less than 7 still fails
+        assertFalse(canPlay(game, roslin, DECLARE_EMERGENCY, new AfterStrengthTotaled()));
+
+        game.activeSkillCheck().result(PASS);
+        assertTrue(canPlay(game, roslin, CHANGE_OF_PLANS, new AfterSkillCheckPassed()));
+        game.activeSkillCheck().replacePassResult();
+        assertFalse(canPlay(game, roslin, CHANGE_OF_PLANS, new AfterSkillCheckPassed()));
+        assertInvalid(PlayInterruptCardEvent.play(2, new SkillCard(6, POLITICAL_PROWESS)));
     }
 
     @Test

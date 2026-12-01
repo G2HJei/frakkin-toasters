@@ -22,7 +22,6 @@ import {
   type Part,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, factKind, factSentences, namedCards, repeats, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
-import { isDecline } from '../../labels/declines';
 import { recordNamed } from '../../wire/schema';
 import type { FactProjection, LogEntry, ScopeLog } from '../../wire/types';
 
@@ -466,10 +465,6 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
   if (SECRET_ANSWERS.has(kind)) {
     return [];
   }
-  // a player who plays none of the cards he is offered in secret: only he sees it, and it says nothing
-  if (isDecline(kind, details)) {
-    return [];
-  }
   // a player who discards nothing does nothing
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {
     return [];
@@ -547,9 +542,8 @@ function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic
 
 // The scopes that asked every player in turn whether he plays a card ("Political Prowess" before a location's check,
 // "Declare Emergency" once the strength is totaled, "Change of Plans" after the result), holder or not, in the games
-// from before only the holders were asked in secret (`isDecline`).
+// from before these cards were interrupt windows.
 const ASKED_EVERYONE = new Set([
-  'OfferPlayOrPassEvent',
   'TotalSkillCheckStrengthEvent',
   'DetermineSkillCheckResultEvent',
   'AdmiralsQuartersEvent',

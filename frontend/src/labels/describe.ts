@@ -152,6 +152,9 @@ const WINDOWS: Record<string, string> = {
   BeforePilotedViperAttack: "before a piloted viper's attack",
   BeforeRaidersActivate: 'before the raiders activate',
   AfterBasestarOrCenturionDestroyed: 'after a basestar or a centurion is destroyed',
+  BeforeSkillCheckMade: 'before the skill check is made',
+  AfterStrengthTotaled: "once the skill check's strength is totaled",
+  AfterSkillCheckPassed: 'after the skill check passes',
 };
 
 export function windowLabel(kind: string | null | undefined): string {

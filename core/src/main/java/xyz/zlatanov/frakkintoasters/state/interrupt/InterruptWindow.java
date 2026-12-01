@@ -7,8 +7,8 @@ import java.util.Set;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 /**
- * A player may use a character ability there too ({@code RollAbilities}). Players who want to play at the same time
- * answer one at a time, and the current player settles conflicts (rule 13.3).
+ * A player may use a character ability there too ({@code RollAbilities}). Every player who can play is asked at once,
+ * and the current player settles conflicts (rule 13.3).
  */
 public sealed interface InterruptWindow {
 
@@ -112,6 +112,36 @@ public sealed interface InterruptWindow {
         @Override
         public Set<SkillCardType> cards() {
             return Set.of(MAJOR_VICTORY);
+        }
+    }
+
+    // "Political Prowess": "Play before making a skill check triggered by a location. Do not make the skill check;
+    // instead, it automatically passes or fails (your choice)."
+    record BeforeSkillCheckMade() implements InterruptWindow {
+
+        @Override
+        public Set<SkillCardType> cards() {
+            return Set.of(POLITICAL_PROWESS);
+        }
+    }
+
+    // "Declare Emergency": "Play after strength is totaled in a skill check to reduce its difficulty by 2. Limit of 1
+    // "Declare Emergency" card used per skill check."
+    record AfterStrengthTotaled() implements InterruptWindow {
+
+        @Override
+        public Set<SkillCardType> cards() {
+            return Set.of(DECLARE_EMERGENCY);
+        }
+    }
+
+    // "Change of Plans": "Play this card after a skill check is passed. Instead of resolving the "pass" result, each
+    // human player draws 2 Skill Cards."
+    record AfterSkillCheckPassed() implements InterruptWindow {
+
+        @Override
+        public Set<SkillCardType> cards() {
+            return Set.of(CHANGE_OF_PLANS);
         }
     }
 }

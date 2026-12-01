@@ -21,6 +21,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
@@ -132,8 +133,7 @@ public class GameSessions {
             return anytime(gameBundleId, viewer, token, event);
         }
         return command(gameBundleId, viewer, token, (session, player) -> {
-            if (!(session.engine().pendingInput().orElse(null) instanceof AwaitingDecision(var decision))
-                    || decision.playerNumber() != player) {
+            if (!(session.engine().pendingInput(player).orElse(null) instanceof AwaitingDecision(var decision))) {
                 return rejected(Reason.INVALID, "No decision of yours is pending");
             }
             final Event answer;
@@ -169,8 +169,7 @@ public class GameSessions {
 
     public CommandResult choose(UUID gameBundleId, Viewer viewer, String token, int option) {
         return command(gameBundleId, viewer, token, (session, player) -> {
-            if (!(session.engine().pendingInput().orElse(null) instanceof AwaitingChoice(int chooser, var options))
-                    || chooser != player) {
+            if (!(session.engine().pendingInput(player).orElse(null) instanceof AwaitingChoice(int chooser, var options))) {
                 return rejected(Reason.INVALID, "No choice of yours is pending");
             }
             if (option < 0 || option >= options.size()) {
@@ -248,7 +247,7 @@ public class GameSessions {
             if (session.closed()) {
                 return rejected(Reason.INVALID, ABANDONED);
             }
-            if (!tokens.matches(token, gameBundleId, session.sequence())) {
+            if (!tokens.matches(token, gameBundleId, session.sequence()) && !seesTheSame(session, viewer, token)) {
                 return new Rejected(Reason.STALE, "The game has moved on", handOut(session, viewer));
             }
             return command.apply(session);
@@ -304,7 +303,7 @@ public class GameSessions {
             if (session.closed()) {
                 return rejected(Reason.INVALID, ABANDONED);
             }
-            if (!tokens.matches(token, gameBundleId, session.sequence())) {
+            if (!tokens.matches(token, gameBundleId, session.sequence()) && !seesTheSame(session, viewer, token)) {
                 return new Rejected(Reason.STALE, "The game has moved on", handOut(session, viewer));
             }
             if (viewer instanceof Viewer.PlayerViewer(int player)) {
@@ -314,8 +313,18 @@ public class GameSessions {
             if (pending.isEmpty()) {
                 return rejected(Reason.INVALID, "The game is over");
             }
-            return command.apply(session, pending.get().player());
+            return command.apply(session, pending.get().players().getFirst()); // a sandbox answers a set in its order
         });
+    }
+
+    // Another player's secret answer sends the viewer nothing, so his token names an earlier sequence. It still names
+    // what he answers while the game he may see is the one he was sent with it: a rejection would tell him that someone
+    // answered.
+    private boolean seesTheSame(GameSession session, Viewer viewer, String token) {
+        return session.published(viewer)
+                .filter(sent -> tokens.matches(token, session.gameBundleId(), sent.sequence()))
+                .filter(sent -> sent.game().equals(message(session, viewer).game()))
+                .isPresent();
     }
 
     private CommandResult run(GameSession session, Runnable input) {
@@ -400,7 +409,7 @@ public class GameSessions {
                 outcome.isPresent() ? GameStatus.FINISHED : GameStatus.RUNNING,
                 view.turn().number(),
                 outcome.orElse(null),
-                session.engine().pendingInput().map(input -> input.player()).orElse(null));
+                session.engine().pendingInput().map(PendingInput::players).orElse(List.of()));
     }
 
     private GameMessage message(GameSession session, Viewer viewer) {
@@ -456,14 +465,16 @@ public class GameSessions {
     private Optional<Frames> frames(GameSession session, List<JournalEntry> entries,
                                     int fromSequence, Viewer viewer, boolean replacesLog, GameReport report) {
         val message = message(session, viewer);
-        val previous = session.publish(viewer, message.game());
+        val previous = session.published(viewer).map(GameSession.Published::game);
         if (replacesLog) {
+            session.publish(viewer, message.game());
             return Optional.of(new Frames(null, LiveUpdateProjection.of(entries, viewer), message, report));
         }
         val update = LiveUpdateProjection.of(entries, fromSequence, viewer);
-        if (update.isEmpty() && message.game().equals(previous) && report == null) {
-            return Optional.empty();
+        if (update.isEmpty() && previous.equals(Optional.of(message.game())) && report == null) {
+            return Optional.empty(); // he keeps the token he has
         }
+        session.publish(viewer, message.game());
         return Optional.of(new Frames(update.isEmpty() ? null : update, null, message, report));
     }
 

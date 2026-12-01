@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.interrupt;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
@@ -16,6 +17,8 @@ import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAJOR_VICTORY;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
+import static xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome;
 
 public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterruptCardEvent> {
 
@@ -61,6 +64,14 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
             // "after you destroy": the player who destroyed it is the one acting. "Limit of 1 a turn."
             case MAJOR_VICTORY -> player.number() == game.turn().actingPlayerNumber()
                     && !game.turn().resolvedInterruptCardTypes().contains(MAJOR_VICTORY);
+            case POLITICAL_PROWESS -> PoliticalProwessEventProcessor.canPlay(game);
+            // "after a skill check is passed", which only one card replaces
+            case CHANGE_OF_PLANS -> game.activeSkillCheck() != null && game.activeSkillCheck().result() == PASS
+                    && !game.activeSkillCheck().passResultReplaced();
+            // "Limit of 1 "Declare Emergency" card used per skill check", and only when it changes the outcome.
+            case DECLARE_EMERGENCY -> game.activeSkillCheck() != null && !game.activeSkillCheck().emergencyDeclared()
+                    && game.activeSkillCheck().totalStrength() != null && game.activeSkillCheck().result() == null
+                    && declareEmergencyChangesOutcome(game);
             default -> true;
         };
     }

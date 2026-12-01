@@ -1,15 +1,21 @@
 package xyz.zlatanov.frakkintoasters.engine;
 
+import lombok.val;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Followup.AllOf;
 import xyz.zlatanov.frakkintoasters.event.Followup.None;
 import xyz.zlatanov.frakkintoasters.event.Followup.OneOf;
 import xyz.zlatanov.frakkintoasters.event.Followup.Single;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Optional;
+
+import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 
 public class Agenda {
 
@@ -38,6 +44,32 @@ public class Agenda {
             throw new FrakCallTheAdmiralException("No event on top of the agenda");
         }
         return frames.pop();
+    }
+
+    /**
+     * @return the player's first decision in the set on top, which leaves the set; the set leaves the agenda once every
+     * decision in it is answered
+     */
+    public PlayerDecisionEvent<?> answer(int player) {
+        if (!(frames.peek() instanceof Frame(Single(SimultaneousDecisionsEvent set), int parentScope))) {
+            throw new FrakCallTheAdmiralException("No set of decisions on top of the agenda");
+        }
+        val decision = decisionOf(set, player)
+                .orElseThrow(() -> new FrakCallTheAdmiralException("Player " + player + " has no decision in " + set));
+        frames.pop();
+        val left = new ArrayList<PlayerDecisionEvent<?>>(set.decisions());
+        left.remove(decision);
+        if (!left.isEmpty()) {
+            frames.push(new Frame(single(new SimultaneousDecisionsEvent(left)), parentScope));
+        }
+        return decision;
+    }
+
+    public static Optional<PlayerDecisionEvent<?>> decisionOf(SimultaneousDecisionsEvent set, int player) {
+        return set.decisions().stream()
+                .filter(decision -> decision.playerNumber() == player)
+                .<PlayerDecisionEvent<?>>map(decision -> decision)
+                .findFirst();
     }
 
     public void select(Followup option) {

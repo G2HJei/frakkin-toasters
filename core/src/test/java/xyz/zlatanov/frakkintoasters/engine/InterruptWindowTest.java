@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.EngineStatus.Finished;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.InterruptFact.InterruptWindowOpened;
@@ -29,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
@@ -52,6 +54,11 @@ class InterruptWindowTest {
     private static final SkillCard STRATEGIC_PLANNING_3 = new SkillCard(3, STRATEGIC_PLANNING);
     private static final SkillCard STRATEGIC_PLANNING_4 = new SkillCard(4, STRATEGIC_PLANNING);
     private static final SkillCard EVASIVE_MANOEUVRES_1 = new SkillCard(1, EVASIVE_MANOEUVRES);
+
+    private static final Followup TWO_HOLDERS = all(setUp(),
+            all(new GiveSkillCardEvent(2, STRATEGIC_PLANNING_3), new GiveSkillCardEvent(3, STRATEGIC_PLANNING_4)),
+            single(new KeepTabsOnVisitorFailEvent()),
+            CYLONS_WIN);
 
     private GameEngine engine;
 
@@ -96,19 +103,22 @@ class InterruptWindowTest {
         assertEquals(List.of(STRATEGIC_PLANNING_3), engine.view().player(2).skillCards().cards());
     }
 
-    // "Limit of 1 "Strategic Planning" card used per die roll": the current player decides which one stands, and the
-    // other goes back to its owner's hand (rule 13.3). The game is restored inside the window and goes on from there.
+    // Both holders are asked at once, and neither learns of the other. "Limit of 1 "Strategic Planning" card used per
+    // die roll": the current player decides which one stands, and the other goes back to its owner's hand (rule 13.3).
+    // The game is restored inside the window and goes on from there.
     @Test
     void twoStrategicPlanningCardsGoToTheCurrentPlayer() {
-        start(all(setUp(),
-                all(new GiveSkillCardEvent(2, STRATEGIC_PLANNING_3), new GiveSkillCardEvent(3, STRATEGIC_PLANNING_4)),
-                single(new KeepTabsOnVisitorFailEvent()),
-                CYLONS_WIN));
+        start(TWO_HOLDERS);
+        val second = new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class);
+        val third = new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class);
 
-        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class)));
-        play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, STRATEGIC_PLANNING_3)));
-        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class)));
+        assertEquals(Optional.of(new AwaitingDecisions(List.of(second, third))), engine.pendingInput());
+        assertEquals(List.of(EngineStatus.waiting(), EngineStatus.waiting(new AwaitingDecision(second)),
+                EngineStatus.waiting(new AwaitingDecision(third))), statuses(engine));
         play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, STRATEGIC_PLANNING_4)));
+        assertEquals(List.of(EngineStatus.waiting(), EngineStatus.waiting(new AwaitingDecision(second)),
+                EngineStatus.waiting()), statuses(engine));
+        play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, STRATEGIC_PLANNING_3)));
 
         // The current player sees the two cards as his options.
         val kept2 = single(new TiebreakInterruptCardsEvent(new PlayedInterruptCard(2, STRATEGIC_PLANNING_3, null)));
@@ -122,6 +132,21 @@ class InterruptWindowTest {
         assertEquals(2, engine.view().turn().dieRoll().modifier());
         assertEquals(List.of(STRATEGIC_PLANNING_3), engine.view().player(2).skillCards().cards());
         assertEquals(List.of(), engine.view().player(3).skillCards().cards());
+    }
+
+    // What the holders play lies clockwise from the current player, whoever answered first, so the game is the same.
+    @Test
+    void theHoldersAnswersGiveTheSameGameInAnyOrder() {
+        val inOrder = new GameEngine(3, Randomness.seeded(42), new ScriptEvent(TWO_HOLDERS));
+        start(TWO_HOLDERS);
+
+        inOrder.submit(2, PlayInterruptCardEvent.play(2, STRATEGIC_PLANNING_3));
+        inOrder.submit(3, PlayInterruptCardEvent.play(3, STRATEGIC_PLANNING_4));
+        play(engine -> engine.submit(3, PlayInterruptCardEvent.play(3, STRATEGIC_PLANNING_4)));
+        play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, STRATEGIC_PLANNING_3)));
+
+        assertEquals(snapshot(inOrder), snapshot(engine));
+        assertEquals(statuses(inOrder), statuses(engine));
     }
 
     // "Evasive Maneuvers": "Play after any viper is attacked to reroll the die." The window opens again on the new roll,
@@ -181,7 +206,7 @@ class InterruptWindowTest {
     }
 
     private void assertWaitingFor(PendingInput expected) {
-        assertEquals(EngineStatus.waiting(expected), engine.status(expected.player()));
+        assertEquals(EngineStatus.waiting(expected), engine.status(expected.players().getFirst()));
     }
 
     private void assertRestoresTheSameGame() {
