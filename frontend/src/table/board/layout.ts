@@ -60,6 +60,13 @@ export const TITLES = byName(printed.locationTitles, printedBox) as Partial<Reco
 // the whole of each space area, as the printed sector lines cut it out of its board: polygon points
 export const SPACE_SECTORS = printed.spaceSectors as Partial<Record<Location, string>>;
 
+export function sectorPoints(name: Location): Point[] {
+  return (SPACE_SECTORS[name] ?? '').split(' ').filter(Boolean).map((pair) => {
+    const [x, y] = pair.split(',').map(Number);
+    return { x, y };
+  });
+}
+
 // the outline of the ship model a board's space areas lie around, which a lit area stops at: SVG paths
 export type ShipModel = keyof typeof printed.shipOutlines;
 export const SHIP_OUTLINES: Record<ShipModel, string> = printed.shipOutlines;
@@ -91,6 +98,14 @@ export const LAUNCH_TUBES: Partial<Record<Location, Box>> = Object.fromEntries(
   Object.entries(printed.slots)
     .filter(([name]) => name.startsWith('launch.'))
     .map(([name, value]) => [name.slice('launch.'.length), printedBox(value as Printed)]),
+);
+
+// the area numbers printed inside the Cylon Fleet board's side areas (the others lie outside theirs), which their ships
+// leave clear
+export const SPACE_NUMBERS: Partial<Record<Location, Box>> = Object.fromEntries(
+  Object.entries(printed.slots)
+    .filter(([name]) => name.startsWith('number.'))
+    .map(([name, value]) => [name.slice('number.'.length), printedBox(value as Printed)]),
 );
 
 // the destinations tuck under the objective, a strip of each showing its distance below it

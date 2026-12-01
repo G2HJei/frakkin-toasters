@@ -2,7 +2,7 @@ import {fireEvent, render} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AnsweringContext, NO_OFFER, type Offer} from '../../input/boardAnswers';
 import type {Move} from '../../input/answers';
-import {BoardSvg, groupShips} from './BoardSvg';
+import {BoardSvg, groupShips, layOutGalacticaSpace} from './BoardSvg';
 import {ArtPreview, usePreview} from '../../art/Art';
 import {RevealLayer, useReveal} from '../reveal';
 import {Table, tableContext} from '../tableContext';
@@ -19,10 +19,13 @@ import {
     LAUNCH_TUBES,
     LAYOUT,
     RESOURCES,
+    sectorPoints,
     SHIP_OUTLINES,
     SLOTS,
+    SPACE_NUMBERS,
     SPACE_SECTORS,
-    TITLES
+    TITLES,
+    type Box
 } from './layout';
 import {resourceIconUrl} from './resources';
 import {useGameStore} from '../../live/gameStore';
@@ -114,7 +117,7 @@ afterEach(() => {
 });
 
 function shipBoxes(board: HTMLElement, location: string) {
-    return [...board.querySelectorAll(`[data-location="${location}"] .ship > image`)].map((image) => ({
+    return [...board.querySelectorAll(`[data-location="${location}"] .ship image[data-art^="ShipType/"]`)].map((image) => ({
         art: image.getAttribute('data-art'),
         x: Number(image.getAttribute('x')),
         y: Number(image.getAttribute('y')),
@@ -131,6 +134,10 @@ const inSpace = (id: number, type: string, location: string, extra: object = {})
     damage: [],
     cargo: null, ...extra
 });
+
+// more ships of a type than the one row of the 11 o'clock area holds apart, so they pile up
+const crowd = (first: number, count: number, type: string) =>
+    Array.from({length: count}, (_, index) => inSpace(first + index, type, 'GALACTICA_SPACE_11_OCLOCK'));
 
 describe('the board', () => {
     it("lies on the board's image, each character's standee on the printed card of the location the projection puts him", () => {
@@ -173,7 +180,7 @@ describe('the board', () => {
         expect(board.querySelector('[data-supply="RAIDER"] .count')?.textContent).toBe('12');
     });
 
-    it('piles up the ships of a type, and sets a piloted or damaged one apart', () => {
+    it('piles up the ships of a type, and sets a piloted or damaged one apart, or piles what it is told to', () => {
         const ship = (id: number, type: string, extra: object = {}) => ({
             id,
             type,
@@ -182,10 +189,49 @@ describe('the board', () => {
             damage: [],
             cargo: null, ...extra
         }) as unknown as ShipProjection;
+        const ships = [ship(5, 'RAIDER'), ship(1, 'VIPER', {pilot: 'LEE_ADAMA'}), ship(2, 'RAIDER'), ship(9, 'BASESTAR', {damage: ['CRITICAL_HIT']}), ship(3, 'VIPER')];
+        const ids = (groups: ReturnType<typeof groupShips>) => groups.map((group) => group.ships.map((one) => one.id));
 
-        const groups = groupShips([ship(5, 'RAIDER'), ship(1, 'VIPER', {pilot: 'LEE_ADAMA'}), ship(2, 'RAIDER'), ship(9, 'BASESTAR', {damage: ['CRITICAL_HIT']}), ship(3, 'VIPER')]);
+        expect(ids(groupShips(ships))).toEqual([[9], [2, 5], [3], [1]]);
+        expect(ids(groupShips(ships, () => false))).toEqual([[9], [2], [5], [3], [1]]);
+        // the piloted viper on top of its pile, where its token shows
+        expect(ids(groupShips(ships, () => true))).toEqual([[9], [2, 5], [3, 1]]);
+    });
 
-        expect(groups.map((group) => group.ships.map((one) => one.id))).toEqual([[9], [2, 5], [1], [3]]);
+    it("lays a Galactica space area's ships apart while they fit, and piles them up a kind at a time as the room runs out", () => {
+        const ship = (id: number, type: string, extra: object = {}) => inSpace(id, type, 'GALACTICA_SPACE_11_OCLOCK', extra) as unknown as ShipProjection;
+        // two of each kind, in the order they pile up in: the piloted fighters last, onto their type's pile
+        const kinds = [
+            [ship(10, 'RAIDER'), ship(11, 'RAIDER')],
+            [ship(20, 'HEAVY_RAIDER'), ship(21, 'HEAVY_RAIDER')],
+            [ship(30, 'CIVILIAN'), ship(31, 'CIVILIAN')],
+            [ship(40, 'VIPER'), ship(41, 'VIPER')],
+            [ship(50, 'VIPER_MARK_VII'), ship(51, 'VIPER_MARK_VII')],
+            [ship(60, 'ASSAULT_RAPTOR'), ship(61, 'ASSAULT_RAPTOR')],
+            [ship(70, 'BASESTAR'), ship(71, 'BASESTAR', {damage: ['CRITICAL_HIT']})],
+            [ship(80, 'VIPER', {pilot: 'LEE_ADAMA'}), ship(81, 'VIPER_MARK_VII', {pilot: 'KARA_STARBUCK_THRACE'})],
+        ];
+        const piled = (box: Box, ships: ShipProjection[]) =>
+            layOutGalacticaSpace(box, ships).filter((placed) => placed.group.ships.length > 1).flatMap((placed) => placed.group.ships.map((one) => one.id));
+        // the kinds piled in a box of the 11 o'clock area's height, as wide as given
+        const kindsPiled = (width: number) => {
+            const ids = piled({x: 0, y: 0, width, height: LAYOUT.GALACTICA_SPACE_11_OCLOCK.height}, kinds.flat());
+            return kinds.flatMap((kind, index) => (kind.every((one) => ids.includes(one.id)) ? [index] : []));
+        };
+
+        // a box narrowing from room for all of them apart to none for even their piles: one more kind piles at a time
+        const seen: number[][] = [];
+        for (let width = 3000; width >= 100; width -= 5) {
+            const now = kindsPiled(width);
+            if (JSON.stringify(now) !== JSON.stringify(seen[seen.length - 1])) {
+                seen.push(now);
+            }
+        }
+        expect(seen).toEqual(Array.from({length: kinds.length + 1}, (_, count) => [...Array(count).keys()]));
+
+        // the areas themselves: a row along the strip at 11 o'clock, rows down the one at 9 o'clock
+        expect(piled(LAYOUT.GALACTICA_SPACE_11_OCLOCK, [...kinds[0], ...kinds[2], ...kinds[3], ...kinds[7]])).toEqual([]);
+        expect(piled(LAYOUT.GALACTICA_SPACE_9_OCLOCK, [...kinds[0], ...kinds[1], ...kinds[2], ...kinds[6]])).toEqual([]);
     });
 
     it('veils the locations of a destroyed Pegasus', () => {
@@ -470,9 +516,108 @@ describe('the board', () => {
         const bottom = Math.max(...strip.map((ship) => ship.y + ship.height));
         expect(Math.abs(top - narrow.y - (narrow.y + narrow.height - bottom))).toBeLessThan(10);
 
-        // a viper is as large alone, piled and in the narrow strip
+        // a viper is as large alone, beside another and in the narrow strip
         const vipers = [lone, ...shipBoxes(board, 'GALACTICA_SPACE_11_OCLOCK'), strip[3]];
         expect(new Set(vipers.map((viper) => `${viper.width}×${viper.height}`)).size).toBe(1);
+    });
+
+    it("draws the Cylon Fleet board's raiders and heavy raiders as in the reserves and a basestar larger, each area's within its sector, clear of its printed number", () => {
+        const several = (first: number, count: number, type: string, location: string) => Array.from({length: count}, (_, index) => inSpace(first + index, type, location));
+        const areas = ['CYLON_FLEET_SPACE_5_6', 'CYLON_FLEET_SPACE_3', 'CYLON_FLEET_SPACE_1', 'CYLON_FLEET_SPACE_2', 'CYLON_FLEET_SPACE_4', 'CYLON_FLEET_SPACE_7_8'] as const;
+        const fleet = (ships: ReturnType<typeof inSpace>[]) => renderBoard(undefined, {
+            ...game,
+            cylonFleet: {...game.cylonFleet!, locations: areas.map((name) => location(name)), ships},
+        } as unknown as GameProjection);
+        // a basestar beside a pile of raiders in every area, a heavy raider too at 1
+        const board = fleet([
+            ...areas.flatMap((name, index) => [inSpace(100 * index + 1, 'BASESTAR', name), ...several(100 * index + 2, 3, 'RAIDER', name)]),
+            inSpace(700, 'HEAVY_RAIDER', 'CYLON_FLEET_SPACE_1'),
+        ]);
+        const size = (on: HTMLElement, selector: string) => ['width', 'height'].map((side) => Number(on.querySelector(selector)!.getAttribute(side)));
+        const corners = (element: Element) => {
+            if (element.tagName === 'polygon') {
+                return element.getAttribute('points')!.split(' ').map((pair) => pair.split(',').map(Number) as [number, number]);
+            }
+            const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((name) => Number(element.getAttribute(name)));
+            return [[x, y], [x + width, y], [x, y + height], [x + width, y + height]] as [number, number][];
+        };
+        // inside a convex polygon: on the same side of each of its edges
+        const insideSector = ([x, y]: [number, number], sector: {x: number; y: number}[]) =>
+            new Set(sector.map((from, index) => {
+                const to = sector[(index + 1) % sector.length];
+                return Math.sign((to.x - from.x) * (y - from.y) - (to.y - from.y) * (x - from.x));
+            }).filter((side) => side !== 0)).size <= 1;
+
+        for (const name of areas) {
+            const sector = sectorPoints(name);
+            const number = SPACE_NUMBERS[name];
+            const drawn = [...board.querySelectorAll(`[data-location="${name}"] .ship image, [data-location="${name}"] .ship-group > .count polygon`)];
+            expect(drawn.length, name).toBeGreaterThan(0);
+            for (const element of drawn) {
+                for (const corner of corners(element)) {
+                    expect(insideSector(corner, sector), `${name} ${element.getAttribute('data-art') ?? 'count'} ${corner}`).toBe(true);
+                    if (number) {
+                        const [x, y] = corner;
+                        expect(x >= number.x && x <= number.x + number.width && y >= number.y && y <= number.y + number.height, `${name} ${element.getAttribute('data-art') ?? 'count'} ${corner}`).toBe(false);
+                    }
+                }
+            }
+        }
+        const ship = (id: number) => `[data-ship="${id}"] image[data-art^="ShipType/"]`;
+        for (const [id, type] of [[2, 'RAIDER'], [700, 'HEAVY_RAIDER']] as const) {
+            const [width, height] = size(board, ship(id));
+            const [inReserves, tall] = size(board, `[data-supply="${type}"] image`);
+            expect(width).toBeCloseTo(inReserves, 0);
+            expect(height).toBeCloseTo(tall, 0);
+        }
+        const [basestar] = size(board, ship(1));
+        expect(basestar).toBeGreaterThan(size(board, '[data-supply="BASESTAR"] image')[0]);
+        expect(basestar).toBeLessThanOrEqual(214 * 0.8);
+        // the side areas' numbers lie between their ships and the board's edge
+        expect(Math.min(...[501, 502].map((id) => Number(board.querySelector(ship(id))!.getAttribute('x'))))).toBeGreaterThan(SPACE_NUMBERS.CYLON_FLEET_SPACE_7_8!.x + SPACE_NUMBERS.CYLON_FLEET_SPACE_7_8!.width);
+
+        // a crowd too large for its area closes up rather than leaves it
+        const crowded = fleet([inSpace(1, 'BASESTAR', 'CYLON_FLEET_SPACE_2'), ...several(2, 2, 'HEAVY_RAIDER', 'CYLON_FLEET_SPACE_2'), ...several(4, 6, 'RAIDER', 'CYLON_FLEET_SPACE_2')]);
+        const images = [...crowded.querySelectorAll(`[data-location="CYLON_FLEET_SPACE_2"] ${ship(0).replace('[data-ship="0"] ', '')}`)];
+        expect(images).toHaveLength(1 + 2 + 6);
+        for (const image of images) {
+            const [[left, top], , , [right, bottom]] = corners(image);
+            expect(insideSector([(left + right) / 2, (top + bottom) / 2], sectorPoints('CYLON_FLEET_SPACE_2'))).toBe(true);
+        }
+    });
+
+    it('shows no count for a kind the Cylon reserves have none of', () => {
+        const board = renderBoard(undefined, {...game, cylonSupply: {...game.cylonSupply!, basestars: 0}} as unknown as GameProjection);
+
+        expect(board.querySelector('[data-supply="BASESTAR"] .count')).toBeNull();
+        expect(board.querySelector('[data-supply="BASESTAR"] image')).toBeNull();
+        expect(board.querySelector('[data-supply="RAIDER"] .count')?.textContent).toBe('12');
+    });
+
+    it("lays each ship of a Galactica space area a little askew, by its id, and the Cylon fleet's and the reserves' straight", () => {
+        const projection = {
+            ...game,
+            galactica: {...game.galactica!, ships: [...crowd(1016, 3, 'RAIDER'), inSpace(20, 'VIPER', 'GALACTICA_SPACE_5_OCLOCK')]},
+        } as unknown as GameProjection;
+        const picked: Offer = {targets: new Map(), acts: new Map(), picked: new Set(['ship:20'])};
+        const board = renderBoard(picked, projection);
+        // on a group inside the ship, as a glide animates the ship's own transform
+        const tilt = (on: HTMLElement, id: number) => on.querySelector(`[data-ship="${id}"] > g`)?.getAttribute('transform') ?? null;
+
+        const turns = [1016, 1017, 1018, 20].map((id) => {
+            const [, dx, dy, turn] = /^translate\((\S+) (\S+)\) rotate\((\S+) /.exec(tilt(board, id) ?? '')!.map(Number);
+            expect(Math.max(Math.abs(dx), Math.abs(dy))).toBeLessThanOrEqual(3);
+            expect(Math.abs(turn)).toBeLessThanOrEqual(3);
+            return turn;
+        });
+        expect(new Set(turns).size).toBe(4);
+        // the same on every render
+        expect(tilt(renderBoard(picked, projection), 1016)).toBe(tilt(board, 1016));
+        // a picked ship's outline lies as it does
+        expect(board.querySelector('.picked-ring[data-picked="20"]')?.getAttribute('transform')).toBe(tilt(board, 20));
+
+        expect(tilt(board, 1019)).toBeNull();
+        expect(tilt(board, 4)).toBeNull();
     });
 
     it("shows what a civilian ship costs when destroyed on hover, in a sandbox, and to no one who doesn't know it", () => {
@@ -489,11 +634,14 @@ describe('the board', () => {
 
         fireEvent.mouseEnter(board.querySelector('[data-reveal="cargo-30"]')!);
         const lines = [...document.querySelectorAll('.reveal-pop ol.pile li')];
-        // each by its number in the pile, which the answers name it by
-        expect(lines.map((line) => line.textContent)).toEqual(['1.11Civilian ship', '2.nothingCivilian ship']);
+        // each by its number in its area, which the answers name it by
+        expect(lines.map((line) => line.textContent)).toEqual(['1.11Civilian ship']);
         expect(lines[0].querySelector('.cargo')?.getAttribute('aria-label')).toBe('1 population, 1 fuel');
         expect([...lines[0].querySelectorAll('.cargo-amount')].map((amount) => amount.getAttribute('data-resource'))).toEqual(['population', 'fuel']);
         expect(document.querySelector('.reveal-pop .sandbox-only')).not.toBeNull();
+        // the other one lies apart, with room for both in the area
+        fireEvent.mouseEnter(board.querySelector('[data-reveal="cargo-31"]')!);
+        expect([...document.querySelectorAll('.reveal-pop ol.pile li')].map((line) => line.textContent)).toEqual(['2.nothingCivilian ship']);
         // the ship's own preview would cover the costs
         fireEvent.mouseEnter(board.querySelector('[data-ship="30"] image')!);
         expect(usePreview.getState().art).toBeNull();
@@ -506,26 +654,33 @@ describe('the board', () => {
         expect(table.querySelector('[data-reveal^="cargo-"]')).toBeNull();
     });
 
-    it('lays a halo under a pile of civilian ships that holds one the viewer looked at, and still shows its cost on hover', () => {
+    it('lays a halo under a civilian ship the viewer looked at, or the pile that holds one, and still shows its cost on hover', () => {
+        const pile = crowd(40, 14, 'CIVILIAN').map((ship) => (ship.id === 41 ? {...ship, cargo: {fuel: 0, morale: 1, population: 0}} : ship));
         const civilians = [
             inSpace(30, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK'),
             inSpace(31, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK', {cargo: {fuel: 1, morale: 0, population: 1}}),
             inSpace(32, 'CIVILIAN', 'GALACTICA_SPACE_9_OCLOCK'),
+            ...pile,
         ];
         const looked = {
             ...game,
             viewer: {kind: 'PlayerViewer', playerNumber: 1},
-            players: [{number: 1, character: 'WILLIAM_ADAMA', knownCivilianShips: [31]}],
+            players: [{number: 1, character: 'WILLIAM_ADAMA', knownCivilianShips: [31, 41]}],
             galactica: {...game.galactica!, ships: civilians},
         } as unknown as GameProjection;
         const board = renderBoard(undefined, looked);
 
-        const halo = (location: string) => board.querySelector(`[data-location="${location}"] .known-halo`);
-        expect(halo('GALACTICA_SPACE_3_OCLOCK')).not.toBeNull();
-        expect(halo('GALACTICA_SPACE_9_OCLOCK')).toBeNull();
-        fireEvent.mouseEnter(board.querySelector('[data-reveal="cargo-30"]')!);
-        // the second of its pile, whatever else the viewer knows of it
+        const halo = (shipId: number) => board.querySelector(`[data-ship="${shipId}"]`)!.closest('.ship-group')!.querySelector('.known-halo');
+        expect(halo(31)).not.toBeNull();
+        expect(halo(30)).toBeNull();
+        expect(halo(32)).toBeNull();
+        expect(halo(40)).not.toBeNull();
+        fireEvent.mouseEnter(board.querySelector('[data-reveal="cargo-31"]')!);
+        // the second of its area, whatever else the viewer knows of it
         expect([...document.querySelectorAll('.reveal-pop ol.pile li')].map((line) => line.textContent)).toEqual(['2.11Civilian ship']);
+        // a pile lists the ones the viewer knows of it
+        fireEvent.mouseEnter(board.querySelector('[data-reveal="cargo-40"]')!);
+        expect([...document.querySelectorAll('.reveal-pop ol.pile li')].map((line) => line.textContent)).toEqual(['2.1Civilian ship']);
 
         // an observer looked at none
         const observer = renderBoard(undefined, {...looked, viewer: {kind: 'Observer'}} as unknown as GameProjection);
@@ -778,7 +933,7 @@ describe('the board', () => {
         });
         const projection = {
             ...game,
-            galactica: {...game.galactica!, ships: [32, 31, 30].map((id) => inSpace(id, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK'))},
+            galactica: {...game.galactica!, ships: crowd(30, 14, 'CIVILIAN').reverse()},
         } as unknown as GameProjection;
         const onTarget = vi.fn();
         const onStack = vi.fn();
@@ -805,7 +960,7 @@ describe('the board', () => {
 
         // one lit ship: the click picks it, and the hint names it by its number in the stack
         view.rerender(board(offerOf([32])));
-        expect(stack.querySelector(':scope > desc')?.textContent).toBe("3. Civilian ship · Space 3 o'clock is destroyed");
+        expect(stack.querySelector(':scope > desc')?.textContent).toBe("3. Civilian ship · Space 11 o'clock is destroyed");
         fireEvent.click(stack.querySelector('[data-ship="30"]')!);
         expect(onTarget).toHaveBeenCalledWith({type: 'ship', id: 32}, expect.anything());
 
@@ -826,7 +981,7 @@ describe('the board', () => {
         const reserve = (id: number) => ({id, type: 'VIPER', location: null, pilot: null, damage: [], cargo: null});
         const projection = {
             ...game,
-            galactica: {...game.galactica!, ships: [32, 31, 30].map((id) => inSpace(id, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK')), reserves: [reserve(4), reserve(5)]},
+            galactica: {...game.galactica!, ships: crowd(30, 14, 'CIVILIAN'), reserves: [reserve(4), reserve(5)]},
         } as unknown as GameProjection;
         const board = renderBoard({targets: new Map([['ship:30', [destroy(30)]]]), acts: new Map(), picked: new Set(['ship:31', 'ship:5'])}, projection);
         const xs = (element: Element) => element.getAttribute('points')!.split(' ').map((pair) => Number(pair.split(',')[0]));
@@ -869,7 +1024,7 @@ describe('the board', () => {
             ...game,
             galactica: {
                 ...game.galactica!,
-                ships: [1016, 1017].map((id) => inSpace(id, 'RAIDER', 'GALACTICA_SPACE_9_OCLOCK')),
+                ships: crowd(1016, 14, 'RAIDER'),
                 reserves: [reserve(4), reserve(5)],
             },
         } as unknown as GameProjection;
@@ -917,10 +1072,7 @@ describe('the board', () => {
             ...game,
             galactica: {
                 ...game.galactica!,
-                ships: [
-                    ...[20, 21].map((id) => inSpace(id, 'VIPER', 'GALACTICA_SPACE_9_OCLOCK')),
-                    ...[30, 31, 32].map((id) => inSpace(id, 'CIVILIAN', 'GALACTICA_SPACE_3_OCLOCK')),
-                ],
+                ships: [...crowd(20, 10, 'VIPER'), ...crowd(30, 14, 'CIVILIAN')],
                 reserves: [reserve(4)],
             },
         } as unknown as GameProjection;
@@ -959,6 +1111,61 @@ describe('the board', () => {
         expect(at('[data-ship="4"]').getAttribute('role')).toBeNull();
         fireEvent.click(at('[data-ship="4"]'));
         expect(onUnpick).toHaveBeenCalledTimes(2);
+    });
+
+    it('piles even the piloted vipers of a crowded area onto its vipers, and lists the lit ships of a stack that differ, alike ones once', () => {
+        const attack = (humanFighterId: number) => ({
+            option: null,
+            followup: null,
+            event: {kind: 'AttackCylonShipEvent', humanFighterId, cylonShipId: 100},
+            submits: true,
+            pick: null
+        }) as Move;
+        const pilots = ['LEE_ADAMA', 'KARA_STARBUCK_THRACE', 'KARL_HELO_AGATHON'];
+        const projection = {
+            ...game,
+            galactica: {
+                ...game.galactica!,
+                ships: [
+                    ...crowd(100, 8, 'RAIDER'),
+                    ...crowd(110, 4, 'HEAVY_RAIDER'),
+                    ...crowd(120, 6, 'CIVILIAN'),
+                    ...crowd(130, 4, 'VIPER'),
+                    ...pilots.map((pilot, index) => inSpace(134 + index, 'VIPER', 'GALACTICA_SPACE_11_OCLOCK', {pilot})),
+                    ...crowd(140, 3, 'VIPER_MARK_VII'),
+                    ...crowd(150, 2, 'ASSAULT_RAPTOR'),
+                    inSpace(160, 'BASESTAR', 'GALACTICA_SPACE_11_OCLOCK'),
+                    inSpace(161, 'BASESTAR', 'GALACTICA_SPACE_11_OCLOCK', {damage: ['CRITICAL_HIT']}),
+                ],
+            },
+        } as unknown as GameProjection;
+        const onTarget = vi.fn();
+        const onStack = vi.fn();
+        const board = (lit: number[]) => (
+            <Table.Provider value={tableContext(projection, false, null)}>
+                <AnsweringContext.Provider value={{offer: {targets: new Map(lit.map((id) => [`ship:${id}`, [attack(id)]])), acts: new Map(), picked: new Set()}, onTarget, onStack}}>
+                    <BoardSvg/>
+                </AnsweringContext.Provider>
+            </Table.Provider>
+        );
+        const view = render(board([130, 131, 134, 135]));
+        const area = view.container.querySelector('[data-location="GALACTICA_SPACE_11_OCLOCK"]')!;
+
+        // basestars, heavy raiders, raiders, vipers, Mk VIIs, assault raptors, civilian ships: each kind one pile
+        expect([...area.querySelectorAll('.ship-group')].map((group) => group.querySelectorAll('[data-ship]').length)).toEqual([2, 4, 8, 7, 3, 2, 6]);
+        const vipers = area.querySelector('[data-stack="130"]')!;
+        // the piloted vipers on top, where their tokens show
+        expect([...vipers.querySelectorAll('[data-ship]')].map((ship) => ship.getAttribute('data-ship'))).toEqual(['130', '131', '132', '133', '134', '135', '136']);
+        // the two lit unpiloted vipers are one choice, each piloted one another
+        expect(vipers.querySelector(':scope > desc')?.textContent).toBe('Pick one of 3 ships');
+        fireEvent.click(vipers.querySelector('[data-ship="136"]')!);
+        expect(onStack).toHaveBeenLastCalledWith([130, 134, 135], expect.anything());
+
+        // lit unpiloted vipers alone are alike: the click picks the first
+        view.rerender(board([131, 132]));
+        fireEvent.click(vipers.querySelector('[data-ship="136"]')!);
+        expect(onTarget).toHaveBeenLastCalledWith({type: 'ship', id: 131}, expect.anything());
+        expect(onStack).toHaveBeenCalledTimes(1);
     });
 
     it('says at once on hover what a click on a target does, over the preview of what is under the pointer', () => {

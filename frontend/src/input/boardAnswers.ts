@@ -114,7 +114,8 @@ export function hintOf(moves: Move[], context: TableContext): string {
 export interface Answering {
   offer: Offer;
   onTarget(target: Target, anchor: Anchor | null): void;
-  // a click on a stack of civilian ships with several lit, which asks which of them; without it, the first is picked
+  // a click on a stack with several lit ships that differ (civilian ships, a pile's pilots), which asks which of them;
+  // without it, the first is picked
   onStack?(ids: number[], anchor: Anchor): void;
   // a click on a picked ship, or a stack that holds one, takes the pick back
   onUnpick?(target: Target): void;

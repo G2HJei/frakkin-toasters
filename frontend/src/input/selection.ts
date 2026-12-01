@@ -16,7 +16,8 @@ interface SelectionState {
   // where the last click was, for the popover of the moves it left
   anchor: Anchor | null;
   picking: Move | null;
-  // a stack of civilian ships clicked on the board, whose lit ships the popover offers to pick from
+  // a stack of ships that differ (civilian ships, a pile's pilots) clicked on the board, whose lit ships the popover offers
+  // to pick from
   stack: { ids: number[]; anchor: Anchor } | null;
   pick(target: Target, anchor?: Anchor | null): void;
   // takes one pick away wherever it is, e.g. a ship the panel's picker lets go of

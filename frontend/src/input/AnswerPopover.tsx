@@ -62,8 +62,9 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
   );
 }
 
-// Only the lit ships of the civilian stack clicked, by their numbers in it, each picked as a click on it would (the
-// ships of any other stack are alike, and its click picks the first), and its picked ones pressed, a click taking it back.
+// Only the lit ships of the stack clicked, whose ships differ (a stack of interchangeable ones picks its first on a click),
+// civilian ships by their numbers in it, each picked as a click on it would, and its picked ones pressed, a click taking
+// it back.
 function StackShips({ ids, anchor, table }: { ids: number[]; anchor: Anchor; table: TableContext }) {
   const { offer, onTarget, onUnpick } = useAnswering();
   const named = shipsApart(table, ids);

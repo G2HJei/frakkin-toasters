@@ -42,7 +42,9 @@ import {
   PURSUIT_TRACK,
   RESOURCES,
   SHIP_OUTLINES,
+  sectorPoints,
   SLOTS,
+  SPACE_NUMBERS,
   SPACE_SECTORS,
   TITLES,
   type Box,
@@ -130,7 +132,7 @@ export function BoardSvg() {
               {!space && <polygon className="frame" points={cutBox(place.x - 6, place.y - 6, place.width + 12, place.height + 12, outsideCut(LOCATION_CUT, 6))} />}
               {space && (isTarget || picked || flash) && <SpaceSector name={name} model={place.area === 'cylonFleetSpace' ? 'basestar' : 'galactica'} />}
               {space ? (
-                <Ships place={place} ships={ships.filter((ship) => ship.location === name)} toMiss={game.turn?.raidersToMiss?.[name] ?? 0} avoid={LAUNCH_TUBES[name]} />
+                <Ships name={name} place={place} ships={ships.filter((ship) => ship.location === name)} toMiss={game.turn?.raidersToMiss?.[name] ?? 0} />
               ) : (
                 <LocationMarks place={place} destroyed={destroyed} engineRoom={name === 'ENGINE_ROOM' && (game.pegasus?.engineRoomActivated ?? false)} />
               )}
@@ -976,11 +978,48 @@ const SHIP_SIZE: Record<string, [number, number]> = {
 const SHIP_ORDER = Object.keys(SHIP_SIZE);
 const PILE_STEP = 12;
 const PILE_MAX = 4;
-// A ship is as large in every space area of a board, alone or piled: a basestar just fits the strips at Galactica's bow
-// and stern, and the areas around the Cylon Fleet board's basestar are smaller.
-const SPACE_SCALE: Record<'galacticaSpace' | 'cylonFleetSpace', number> = { galacticaSpace: 0.8, cylonFleetSpace: 0.5 };
+// A ship is as large in every Galactica space area, alone or piled: a basestar just fits the strips at its bow and stern.
+const GALACTICA_SPACE_SCALE = 0.8;
+// On the Cylon Fleet board, raiders and heavy raiders are as large as in the Cylon reserves, and a basestar larger: as
+// large as it still fits every area beside a pile of raiders (Galactica's size fits it only alone). The gaps between
+// piles are Galactica's.
+const CYLON_FLEET_SCALE: Record<string, number> = {
+  RAIDER: supplyScale('RAIDER'),
+  HEAVY_RAIDER: supplyScale('HEAVY_RAIDER'),
+  BASESTAR: 0.62,
+};
+const CYLON_FLEET_GAPS = GALACTICA_SPACE_SCALE;
+
+function supplyScale(type: string): number {
+  return SUPPLY.find((pile) => pile.type === type)!.size[0] / SHIP_SIZE[type][0];
+}
 // the reserves are a narrow strip: smaller ships
 const RESERVE_SCALE = 0.7;
+// In a Galactica space area each ship lies a little askew, so that ships of a type look less alike: turned up to
+// SHIP_TILT degrees either way and nudged up to SHIP_NUDGE pixels, by its id, so it lies the same on every render.
+const SHIP_TILT = 3;
+const SHIP_NUDGE = 3;
+
+function tiltOf(id: number, { x, y, width, height }: Box): string {
+  const turn = SHIP_TILT * scatter(id, 1);
+  const dx = SHIP_NUDGE * scatter(id, 2);
+  const dy = SHIP_NUDGE * scatter(id, 3);
+  return `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${turn.toFixed(2)} ${(x + width / 2).toFixed(1)} ${(y + height / 2).toFixed(1)})`;
+}
+
+// how far a tilted ship reaches past its box at most: the ends of its long side swing out the furthest
+function tiltReach(width: number): number {
+  return SHIP_NUDGE + (width / 2) * Math.sin((SHIP_TILT * Math.PI) / 180);
+}
+
+// a number in [-1, 1] from a ship's id alone, another one for each salt (a 32-bit integer hash)
+function scatter(id: number, salt: number): number {
+  let hash = Math.imul(id ^ Math.imul(salt, 0x9e3779b1), 0x85ebca6b);
+  hash ^= hash >>> 13;
+  hash = Math.imul(hash, 0xc2b2ae35);
+  hash ^= hash >>> 16;
+  return ((hash >>> 0) / 0xffffffff) * 2 - 1;
+}
 // the civilian ships' pile at the end of the reserves: as many as it shows, and its width
 const CIVILIAN_SHOWN = 3;
 const CIVILIAN_PILE = (SHIP_SIZE.CIVILIAN[0] + (CIVILIAN_SHOWN - 1) * PILE_STEP) * RESERVE_SCALE;
@@ -990,21 +1029,45 @@ interface ShipGroup {
   ships: ShipProjection[];
 }
 
-/** A pilot or damage sets a ship apart. The others pile up by type. */
-export function groupShips(ships: ShipProjection[]): ShipGroup[] {
+const marked = (ship: ShipProjection) => !!ship.pilot || (ship.damage ?? []).length > 0;
+
+// A ship of a stack that any other of its type would do for: no pilot, no damage, and not a civilian ship, which
+// differs by what it holds.
+const interchangeable = (ship: ShipProjection) => ship.type !== 'CIVILIAN' && !marked(ship);
+
+// The kinds of ships that pile up, one more at a time, while a Galactica space area runs out of room: the piloted
+// fighters last, which then join their type's pile.
+const GALACTICA_SPACE_PILING: ((ship: ShipProjection) => boolean)[] = [
+  (ship) => ship.type === 'RAIDER',
+  (ship) => ship.type === 'HEAVY_RAIDER',
+  (ship) => ship.type === 'CIVILIAN',
+  (ship) => ship.type === 'VIPER' && !ship.pilot,
+  (ship) => ship.type === 'VIPER_MARK_VII' && !ship.pilot,
+  (ship) => ship.type === 'ASSAULT_RAPTOR' && !ship.pilot,
+  (ship) => ship.type === 'BASESTAR',
+  (ship) => !!ship.pilot,
+];
+
+/**
+ * The ships `piles` takes pile up by type, the others lie alone. Unless told otherwise, a pilot or damage sets a ship
+ * apart. A pile's piloted or damaged ships lie on top, where their tokens show.
+ */
+export function groupShips(ships: ShipProjection[], piles: (ship: ShipProjection) => boolean = (ship) => !marked(ship)): ShipGroup[] {
   const groups: ShipGroup[] = [];
-  const piles = new Map<string, ShipGroup>();
-  const sorted = [...ships].sort((a, b) => SHIP_ORDER.indexOf(a.type ?? '') - SHIP_ORDER.indexOf(b.type ?? '') || a.id - b.id);
+  const byType = new Map<string, ShipGroup>();
+  const sorted = [...ships].sort(
+    (a, b) => SHIP_ORDER.indexOf(a.type ?? '') - SHIP_ORDER.indexOf(b.type ?? '') || Number(marked(a)) - Number(marked(b)) || a.id - b.id,
+  );
   for (const ship of sorted) {
     const type = ship.type ?? '';
-    if (ship.pilot || (ship.damage ?? []).length > 0) {
+    if (!piles(ship)) {
       groups.push({ type, ships: [ship] });
       continue;
     }
-    let pile = piles.get(type);
+    let pile = byType.get(type);
     if (!pile) {
       pile = { type, ships: [] };
-      piles.set(type, pile);
+      byType.set(type, pile);
       groups.push(pile);
     }
     pile.ships.push(ship);
@@ -1029,19 +1092,33 @@ interface SizedPile {
   outerWidth: number;
   outerHeight: number;
   pilot: number;
+  // how far each ship of the pile steps up to the right
+  step: number;
 }
 
-export function layOut(box: Box, groups: ShipGroup[], { scale = 1, centred = false }: { scale?: number; centred?: boolean } = {}): PlacedGroup[] {
+interface Rows {
+  rows: SizedPile[][];
+  heights: number[];
+  // the rows' height with the gaps between them
+  total: number;
+}
+
+const gapOf = (scale: number) => 18 * scale;
+const rowGapOf = (scale: number) => 14 * scale;
+
+function sizePile(group: ShipGroup, scale: number): SizedPile {
+  const [width, height] = (SHIP_SIZE[group.type] ?? [90, 50]).map((side) => side * scale);
+  const shown = Math.min(group.ships.length, PILE_MAX);
+  const pilot = group.ships.some((ship) => ship.pilot) ? 30 : 0;
+  const damage = group.ships.some((ship) => (ship.damage ?? []).length > 0) ? 44 : 0;
   const step = PILE_STEP * scale;
-  const gap = 18 * scale;
-  const rowGap = 14 * scale;
-  const piles: SizedPile[] = groups.map((group) => {
-    const [width, height] = (SHIP_SIZE[group.type] ?? [90, 50]).map((side) => side * scale);
-    const shown = Math.min(group.ships.length, PILE_MAX);
-    const pilot = group.ships[0].pilot ? 30 : 0;
-    const damage = (group.ships[0].damage ?? []).length > 0 ? 44 : 0;
-    return { group, width, height, pilot, outerWidth: width + (shown - 1) * step, outerHeight: pilot + height + (shown - 1) * 6 + damage };
-  });
+  return { group, width, height, pilot, step, outerWidth: width + (shown - 1) * step, outerHeight: pilot + height + (shown - 1) * 6 + damage };
+}
+
+// The piles in rows as wide as the box, each pile in the first row it fits.
+function rowsOf(box: Box, groups: ShipGroup[], scale: number): Rows {
+  const gap = gapOf(scale);
+  const piles = groups.map((group) => sizePile(group, scale));
   const rows: SizedPile[][] = [];
   for (const pile of piles) {
     const row = rows[rows.length - 1];
@@ -1053,7 +1130,279 @@ export function layOut(box: Box, groups: ShipGroup[], { scale = 1, centred = fal
     }
   }
   const heights = rows.map((row) => Math.max(...row.map((pile) => pile.outerHeight)));
-  const total = heights.reduce((sum, height) => sum + height, 0) + rowGap * Math.max(rows.length - 1, 0);
+  const total = heights.reduce((sum, height) => sum + height, 0) + rowGapOf(scale) * Math.max(rows.length - 1, 0);
+  return { rows, heights, total };
+}
+
+/**
+ * The ships of a Galactica space area, each apart while they fit, and piled up by kind, one more at a time
+ * (`GALACTICA_SPACE_PILING`), once they don't. A single row fits however low the area: a basestar is taller than the
+ * 11 o'clock strip, which no pile helps.
+ */
+export function layOutGalacticaSpace(box: Box, ships: ShipProjection[]): PlacedGroup[] {
+  const scale = GALACTICA_SPACE_SCALE;
+  for (let kinds = 0; ; kinds++) {
+    const piling = GALACTICA_SPACE_PILING.slice(0, kinds);
+    const groups = groupShips(ships, (ship) => piling.some((kind) => kind(ship)));
+    const { rows, total } = rowsOf(box, groups, scale);
+    if (rows.length <= 1 || total <= box.height || kinds === GALACTICA_SPACE_PILING.length) {
+      return layOut(box, groups, { scale, centred: true });
+    }
+  }
+}
+
+// how far a Cylon Fleet area's ships keep in from its printed lines
+const SECTOR_MARGIN = 8;
+// a pile's count chip reaches this far above its top and past its right end (Piles)
+const COUNT_ABOVE = 18;
+const COUNT_PAST = 8;
+
+/**
+ * The piles of a Cylon Fleet board's space area, each type as large as anywhere on the board (`CYLON_FLEET_SCALE`), in
+ * rows along the area's outer edge (`lineUp`) within the sector its printed lines cut out, over the basestar in its
+ * middle too, and clear of an area number printed in it: SECTOR_MARGIN in from the lines, or up to them. Where they
+ * don't fit even so, each row still lies in the middle of its area, past its lines.
+ */
+export function layOutInSector(sector: Point[], groups: ShipGroup[], keepClear?: Box): PlacedGroup[] {
+  if (groups.length === 0) {
+    return [];
+  }
+  const frame = frameOf(sector);
+  // the number keeps the margin either way
+  const region = (clearance: number) => (keepClear ? clearOf(sector, keepClear, clearance) : sector).map((point) => intoFrame(frame, point));
+  const inset = insetPolygon(region(0), SECTOR_MARGIN);
+  const tight = inset.length < 3 ? null : lineUp(inset, frame, groups);
+  return tight && tight.overflow === 0 ? tight.placed : lineUp(region(SECTOR_MARGIN), frame, groups).placed;
+}
+
+// Where a Cylon Fleet area's outer edge lies, the one away from where the sectors meet in the board's middle (their
+// first point). In the frame, a point's x runs along that edge and its y in from it, so that the piles lie in rows
+// along it, the first one by it at the top.
+interface Frame {
+  // the edge runs up and down the board: x and y trade places
+  transposed: boolean;
+  // the edge lies on the far side of the middle: y counts the other way
+  flipped: boolean;
+}
+
+function frameOf(sector: Point[]): Frame {
+  const [middle, from, to] = sector;
+  const transposed = Math.abs(to.x - from.x) < Math.abs(to.y - from.y);
+  const across = (point: Point) => (transposed ? point.x : point.y);
+  return { transposed, flipped: across(from) + across(to) > 2 * across(middle) };
+}
+
+function intoFrame(frame: Frame, point: Point): Point {
+  const [along, across] = frame.transposed ? [point.y, point.x] : [point.x, point.y];
+  return { x: along, y: frame.flipped ? -across : across };
+}
+
+function boxOutOfFrame(frame: Frame, { x, y, width, height }: Box): Box {
+  const across = frame.flipped ? -(y + height) : y;
+  return frame.transposed ? { x: across, y: x, width: height, height: width } : { x, y: across, width, height };
+}
+
+interface LinedPile {
+  pile: SizedPile;
+  // the count chip's room above the ships
+  above: number;
+  // the pile's room in the frame, its count chip's too: along the edge and in from it
+  along: number;
+  across: number;
+}
+
+/**
+ * The piles in rows along the frame's top, and how much they overlap or reach past the room (0 where they fit): of the
+ * ways to break them into rows (the first row holding the first one, two, ... piles and the others breaking at its
+ * length), the first that fits, or else the one that crowds the least. The longest row lies at the top, each as near it
+ * as the narrowing room lets it lie, in the middle of the room there.
+ */
+function lineUp(room: Point[], frame: Frame, groups: ShipGroup[]): { placed: PlacedGroup[]; overflow: number } {
+  const gap = gapOf(CYLON_FLEET_GAPS);
+  const piles: LinedPile[] = groups.map((group) => {
+    const pile = sizePile(group, CYLON_FLEET_SCALE[group.type] ?? CYLON_FLEET_GAPS);
+    const counted = group.ships.length > 1;
+    const width = pile.outerWidth + (counted ? COUNT_PAST : 0);
+    const height = pile.outerHeight + (counted ? COUNT_ABOVE : 0);
+    return { pile, above: counted ? COUNT_ABOVE : 0, along: frame.transposed ? height : width, across: frame.transposed ? width : height };
+  });
+  const lengthOf = (row: LinedPile[]) => row.reduce((sum, lined) => sum + lined.along, 0) + gap * (row.length - 1);
+  let best: { placed: PlacedGroup[]; overflow: number } | null = null;
+  for (let first = 1; first <= piles.length; first++) {
+    // a hair longer, so that the sum's rounding doesn't send its last pile down a row
+    const length = lengthOf(piles.slice(0, first)) + 0.01;
+    const rows: LinedPile[][] = [];
+    for (const lined of piles) {
+      const row = rows[rows.length - 1];
+      if (row && lengthOf([...row, lined]) <= length) {
+        row.push(lined);
+      } else {
+        rows.push([lined]);
+      }
+    }
+    rows.sort((a, b) => lengthOf(b) - lengthOf(a));
+    const placed = new Map<ShipGroup, PlacedGroup>();
+    let overflow = 0;
+    let top = Math.min(...room.map((point) => point.y));
+    for (const row of rows) {
+      const thickness = Math.max(...row.map((lined) => lined.across));
+      const at = nearestRoom(room, top, thickness, lengthOf(row));
+      // a row too long for its band closes up, its piles overlapping by up to half the shortest one, before it reaches
+      // past the room, which counts ten times as much
+      const closing = row.length < 2 ? 0 : Math.min(at.overflow, (gap + Math.min(...row.map((lined) => lined.along)) / 2) * (row.length - 1));
+      const spacing = gap - closing / Math.max(row.length - 1, 1);
+      overflow += closing + 10 * (at.overflow - closing);
+      let x = at.middle - (lengthOf(row) - closing) / 2;
+      for (const lined of row) {
+        const box = boxOutOfFrame(frame, { x, y: at.y + (thickness - lined.across) / 2, width: lined.along, height: lined.across });
+        const { group, width, height, pilot, step } = lined.pile;
+        placed.set(group, { group, x: box.x, y: box.y + lined.above + pilot, width, height, step });
+        x += lined.along + spacing;
+      }
+      top = at.y + thickness + rowGapOf(CYLON_FLEET_GAPS);
+    }
+    const lined = { placed: groups.map((group) => placed.get(group)!), overflow };
+    if (overflow === 0) {
+      return lined;
+    }
+    if (!best || overflow < best.overflow) {
+      best = lined;
+    }
+  }
+  return best!;
+}
+
+/**
+ * The band of the convex room `thickness` deep nearest its top from `from` on that is `length` wide, its middle, and how
+ * far a row that long reaches past it (0 where it fits): the band's width rises and then falls the further down it lies,
+ * so the widest by thirds, then the nearest one wide enough by halves. A row that fits nowhere lies in the widest band,
+ * and one the room is too shallow for at its far point.
+ */
+function nearestRoom(room: Point[], from: number, thickness: number, length: number): { y: number; middle: number; overflow: number } {
+  const to = Math.max(...room.map((point) => point.y)) - thickness;
+  if (to < from) {
+    const deepest = room.reduce((far, point) => (point.y > far.y ? point : far));
+    return { y: from, middle: deepest.x, overflow: length + from - to };
+  }
+  const span = (y: number) => {
+    const upper = across(room, y);
+    const lower = across(room, y + thickness);
+    return upper && lower ? { left: Math.max(upper.left, lower.left), right: Math.min(upper.right, lower.right) } : null;
+  };
+  const width = (y: number) => {
+    const band = span(y);
+    return band ? band.right - band.left : -Infinity;
+  };
+  let near = from;
+  let far = to;
+  for (let step = 0; step < 40; step++) {
+    const third = (far - near) / 3;
+    if (width(near + third) < width(far - third)) {
+      near += third;
+    } else {
+      far -= third;
+    }
+  }
+  const widest = (near + far) / 2;
+  if (width(widest) < length) {
+    const band = span(widest)!;
+    return { y: widest, middle: (band.left + band.right) / 2, overflow: length - width(widest) };
+  }
+  let y = from;
+  if (width(from) < length) {
+    let short = from;
+    let wide = widest;
+    for (let step = 0; step < 40; step++) {
+      const half = (short + wide) / 2;
+      if (width(half) >= length) {
+        wide = half;
+      } else {
+        short = half;
+      }
+    }
+    y = wide;
+  }
+  const band = span(y)!;
+  return { y, middle: (band.left + band.right) / 2, overflow: 0 };
+}
+
+// where the line at height y crosses a convex polygon
+function across(polygon: Point[], y: number): { left: number; right: number } | null {
+  let left = Infinity;
+  let right = -Infinity;
+  polygon.forEach((from, index) => {
+    const to = polygon[(index + 1) % polygon.length];
+    if ((from.y - y) * (to.y - y) > 0) {
+      return;
+    }
+    const xs = from.y === to.y ? [from.x, to.x] : [from.x + ((y - from.y) * (to.x - from.x)) / (to.y - from.y)];
+    left = Math.min(left, ...xs);
+    right = Math.max(right, ...xs);
+  });
+  return left <= right ? { left, right } : null;
+}
+
+// a convex polygon with each edge moved in by the margin
+function insetPolygon(polygon: Point[], margin: number): Point[] {
+  return inwardEdges(polygon).reduce((room, { normal, offset }) => (room.length < 3 ? room : clip(room, normal, offset + margin)), polygon);
+}
+
+// The sector less what lies between its printed number and the edge it is printed by: cut along that edge, past it.
+function clearOf(sector: Point[], number: Box, clearance: number): Point[] {
+  const corners = [
+    { x: number.x, y: number.y },
+    { x: number.x + number.width, y: number.y },
+    { x: number.x, y: number.y + number.height },
+    { x: number.x + number.width, y: number.y + number.height },
+  ];
+  const middle = { x: number.x + number.width / 2, y: number.y + number.height / 2 };
+  const inside = (edge: { normal: Point; offset: number }) => edge.normal.x * middle.x + edge.normal.y * middle.y - edge.offset;
+  const [edge] = inwardEdges(sector).sort((a, b) => inside(a) - inside(b));
+  return clip(sector, edge.normal, clearance + Math.max(...corners.map((corner) => edge.normal.x * corner.x + edge.normal.y * corner.y)));
+}
+
+// each edge of a convex polygon as the half-plane normal · p >= offset it bounds, the normal of length 1
+function inwardEdges(polygon: Point[]): { normal: Point; offset: number }[] {
+  const middle = centroid(polygon);
+  return polygon.flatMap((from, index) => {
+    const to = polygon[(index + 1) % polygon.length];
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (length < 1e-9) {
+      return [];
+    }
+    const across = { x: (from.y - to.y) / length, y: (to.x - from.x) / length };
+    const normal = across.x * (middle.x - from.x) + across.y * (middle.y - from.y) >= 0 ? across : { x: -across.x, y: -across.y };
+    return [{ normal, offset: normal.x * from.x + normal.y * from.y }];
+  });
+}
+
+// the part of a convex polygon where normal · p >= bound (Sutherland-Hodgman)
+function clip(polygon: Point[], normal: Point, bound: number): Point[] {
+  const kept: Point[] = [];
+  polygon.forEach((point, index) => {
+    const next = polygon[(index + 1) % polygon.length];
+    const here = normal.x * point.x + normal.y * point.y - bound;
+    const there = normal.x * next.x + normal.y * next.y - bound;
+    if (here >= 0) {
+      kept.push(point);
+    }
+    if (here >= 0 !== there >= 0) {
+      const along = here / (here - there);
+      kept.push({ x: point.x + along * (next.x - point.x), y: point.y + along * (next.y - point.y) });
+    }
+  });
+  return kept;
+}
+
+function centroid(points: Point[]): Point {
+  return { x: points.reduce((sum, point) => sum + point.x, 0) / points.length, y: points.reduce((sum, point) => sum + point.y, 0) / points.length };
+}
+
+export function layOut(box: Box, groups: ShipGroup[], { scale = 1, centred = false }: { scale?: number; centred?: boolean } = {}): PlacedGroup[] {
+  const step = PILE_STEP * scale;
+  const gap = gapOf(scale);
+  const rowGap = rowGapOf(scale);
+  const { rows, heights, total } = rowsOf(box, groups, scale);
   const placed: PlacedGroup[] = [];
   let y = centred ? box.y + (box.height - total) / 2 : box.y;
   rows.forEach((row, index) => {
@@ -1080,12 +1429,15 @@ function besideTube(area: Box, tube: Box | undefined): Box {
   return left >= right ? { ...area, width: left } : { ...area, x: tube.x + tube.width + margin, width: right };
 }
 
-function Ships({ place, ships, toMiss, avoid }: { place: Place; ships: ShipProjection[]; toMiss: number; avoid?: Box }) {
-  const scale = place.area === 'cylonFleetSpace' ? SPACE_SCALE.cylonFleetSpace : SPACE_SCALE.galacticaSpace;
+function Ships({ name, place, ships, toMiss }: { name: Location; place: Place; ships: ShipProjection[]; toMiss: number }) {
+  const placed =
+    place.area === 'cylonFleetSpace'
+      ? layOutInSector(sectorPoints(name), groupShips(ships), SPACE_NUMBERS[name])
+      : layOutGalacticaSpace(besideTube(place, LAUNCH_TUBES[name]), ships);
   return (
     <g className="ships">
       {toMiss > 0 && <Count x={place.x + place.width - 10} y={place.y} value={`${toMiss} will miss`} size={26} align="end" accent />}
-      <Piles placed={layOut(besideTube(place, avoid), groupShips(ships), { scale, centred: true })} stacks />
+      <Piles placed={placed} stacks askew={place.area === 'galacticaSpace'} />
     </g>
   );
 }
@@ -1098,9 +1450,10 @@ function ShipPiles({ box, ships }: { box: Box; ships: ShipProjection[] }) {
 // the players who looked at it, and a sandbox, each by its number in the pile, which the answers name it by too. A halo
 // lies under a pile that holds a ship the viewer looked at (the asked player in a sandbox). In a space area (`stacks`),
 // a stack with a lit ship is one target, ringed whole, as its ships lie too close to click one (from the fifth on, they
-// hide under the fourth): a click picks its first lit ship, or lists a stack of civilian ships' lit ones to pick from. The
-// reserves' piles keep a target per ship.
-function Piles({ placed, stacks = false }: { placed: PlacedGroup[]; stacks?: boolean }) {
+// hide under the fourth): a click picks its first lit ship, or lists the lit ones to pick from when they differ (civilian
+// ships, and the piloted fighters or damaged basestars a crowded Galactica area piles). The reserves' piles keep a target
+// per ship.
+function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[]; stacks?: boolean; askew?: boolean }) {
   const table = useTable();
   const { offer, onTarget, onStack, onUnpick } = useAnswering();
   const looked = new Set(knowingPlayer(table)?.knownCivilianShips ?? []);
@@ -1109,6 +1462,13 @@ function Piles({ placed, stacks = false }: { placed: PlacedGroup[]; stacks?: boo
       {placed.map(({ group, x, y, width, height, step }) => {
         const shown = Math.min(group.ships.length, PILE_MAX);
         const right = x + width + (shown - 1) * step;
+        const shipAt = (index: number) => {
+          const at = Math.min(index, PILE_MAX - 1);
+          return { x: x + at * step, y: y + (shown - 1 - at) * 6 };
+        };
+        const tilt = (ship: ShipProjection, index: number) => (askew ? tiltOf(ship.id, { ...shipAt(index), width, height }) : undefined);
+        // the rings around the pile clear its ships however they lie
+        const reach = askew ? tiltReach(width) : 0;
         const known = group.ships.filter((ship) => ship.cargo);
         const halo = group.ships.some((ship) => looked.has(ship.id));
         const lit = group.ships.map((ship) => ship.id).filter((id) => offer.targets.has(`ship:${id}`));
@@ -1121,9 +1481,11 @@ function Piles({ placed, stacks = false }: { placed: PlacedGroup[]; stacks?: boo
         const stackPicked = stacks && group.ships.length > 1 && shownPicked.length > 0;
         // a stack lit by nothing but a pick: its click takes the pick back
         const unpicks = stacks && group.ships.length > 1 && lit.length === 0 && taken.length > 0 && !!onUnpick;
-        // only civilian ships differ, by what they hold: any other stack is alike (one type, no pilot, no damage), so its
-        // first lit ship is as good as any; a civilian stack lists its lit ships, and its picked ones to take back
-        const lists = group.type === 'CIVILIAN' && lit.length > 0 && lit.length + taken.length > 1;
+        // a stack of interchangeable ships picks its first lit one, as good as any; a stack whose ships differ lists its lit
+        // ones, the interchangeable among them once, and its picked ones to take back
+        const differs = (id: number) => !interchangeable(group.ships.find((ship) => ship.id === id)!);
+        const choices = lit.filter((id, index) => differs(id) || index === lit.findIndex((other) => !differs(other)));
+        const lists = lit.length > 0 && [...lit, ...taken].some(differs) && choices.length + taken.length > 1;
         const cargo: RevealSection[] =
           known.length === 0
             ? []
@@ -1137,16 +1499,17 @@ function Piles({ placed, stacks = false }: { placed: PlacedGroup[]; stacks?: boo
         const pick = (event: React.MouseEvent) => {
           event.stopPropagation();
           if (lists && onStack) {
-            onStack([...lit, ...taken], anchorOf(event));
+            onStack([...choices, ...taken], anchorOf(event));
           } else {
-            onTarget({ type: 'ship', id: lit[0] }, anchorOf(event));
+            onTarget({ type: 'ship', id: choices[0] }, anchorOf(event));
           }
         };
         const unpick = (event: React.MouseEvent) => {
           event.stopPropagation();
           taken.forEach((id) => onUnpick?.({ type: 'ship', id }));
         };
-        const around = (gap: number) => cutBox(x - gap, y - gap, right - x + 2 * gap, height + (shown - 1) * 6 + 2 * gap, RING_CUT);
+        const around = (gap: number) =>
+          cutBox(x - gap - reach, y - gap - reach, right - x + 2 * (gap + reach), height + (shown - 1) * 6 + 2 * (gap + reach), RING_CUT);
         return (
           <RevealGroup key={group.ships[0].id} id={`cargo-${group.ships[0].id}`} title={group.ships.length > 1 ? 'Civilian ships' : 'Civilian ship'} sections={cargo}>
             <g
@@ -1154,24 +1517,29 @@ function Piles({ placed, stacks = false }: { placed: PlacedGroup[]; stacks?: boo
               data-stack={group.ships.length > 1 ? group.ships[0].id : undefined}
               {...(stacked ? { role: 'button', onClick: pick } : unpicks ? { role: 'button', onClick: unpick } : {})}
             >
-              {stacked && <TargetHint text={stackHint(lit, lists, offer, table)} />}
+              {stacked && <TargetHint text={stackHint(choices, lists, offer, table)} />}
               {unpicks && <TargetHint text={UNPICK_HINT} />}
               {halo && <polygon className="known-halo" points={around(HALO_GAP)} />}
               {stacked && <polygon className="target-ring" points={around(stackPicked ? PICKED_STACK_GAP : 4)} />}
               <InTarget value={stacked || unpicks}>
-                {group.ships.map((ship, index) => {
-                  const at = Math.min(index, PILE_MAX - 1);
-                  return <Ship key={ship.id} ship={ship} x={x + at * step} y={y + (shown - 1 - at) * 6} width={width} height={height} preview={cargo.length === 0} inStack={stacked || unpicks} />;
-                })}
+                {group.ships.map((ship, index) => (
+                  <Ship key={ship.id} ship={ship} {...shipAt(index)} width={width} height={height} tilt={tilt(ship, index)} preview={cargo.length === 0} inStack={stacked || unpicks} />
+                ))}
               </InTarget>
               {/* a ship picked here or in the panel, outlined over the ships that lie on it; in a stack, the stack */}
               {stackPicked ? (
                 <polygon className="picked-ring" data-picked={shownPicked.join(' ')} points={around(4)} />
               ) : (
                 group.ships.map((ship, index) => {
-                  const at = Math.min(index, PILE_MAX - 1);
+                  const at = shipAt(index);
                   return offer.picked.has(`ship:${ship.id}`) ? (
-                    <polygon key={`picked-${ship.id}`} className="picked-ring" data-picked={ship.id} points={cutBox(x + at * step - 4, y + (shown - 1 - at) * 6 - 4, width + 8, height + 8, RING_CUT)} />
+                    <polygon
+                      key={`picked-${ship.id}`}
+                      className="picked-ring"
+                      data-picked={ship.id}
+                      transform={tilt(ship, index)}
+                      points={cutBox(at.x - 4, at.y - 4, width + 8, height + 8, RING_CUT)}
+                    />
                   ) : null;
                 })
               )}
@@ -1190,16 +1558,26 @@ const UNPICK_HINT = 'Deselect';
 const PICKED_STACK_GAP = 10;
 
 // What a click on a lit stack does: the move of the ship it picks, named as the answers name it, or the pick of one.
-function stackHint(lit: number[], lists: boolean, offer: Offer, table: TableContext): string {
+function stackHint(choices: number[], lists: boolean, offer: Offer, table: TableContext): string {
   if (lists) {
-    return `Pick one of ${lit.length} ships`;
+    return `Pick one of ${choices.length} ships`;
   }
-  const moves = offer.targets.get(`ship:${lit[0]}`) ?? [];
+  const moves = offer.targets.get(`ship:${choices[0]}`) ?? [];
   return hintOf(moves, shipsApart(table, shipsOf(moves)));
 }
 
-// A ship of a lit stack isn't a target of its own: the stack is (Piles). A picked one takes its click back.
-function Ship({ ship, x, y, width, height, preview = true, inStack = false }: { ship: ShipProjection; x: number; y: number; width: number; height: number; preview?: boolean; inStack?: boolean }) {
+// A ship of a lit stack isn't a target of its own: the stack is (Piles). A picked one takes its click back. Its tilt goes
+// on a group inside it, as a glide animates the outer one's transform.
+function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false }: {
+  ship: ShipProjection;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  tilt?: string;
+  preview?: boolean;
+  inStack?: boolean;
+}) {
   const table = useTable();
   const { offer, onTarget, onUnpick } = useAnswering();
   const art = shipArt(ship.type);
@@ -1224,19 +1602,21 @@ function Ship({ ship, x, y, width, height, preview = true, inStack = false }: { 
       {lit && <TargetHint text={hintOf(lit, shipsApart(table, shipsOf(lit)))} />}
       {taken && <TargetHint text={UNPICK_HINT} />}
       <InTarget value={inTarget || lit !== undefined || taken}>
-        {(lit || flashed.has(key)) && <polygon className="target-ring" points={cutBox(x - 4, y - 4, width + 8, height + 8, RING_CUT)} />}
-        {art ? (
-          <SvgArt art={art} x={x} y={y} width={width} height={height} title={label} className="piece" preview={preview} />
-        ) : (
-          <text x={x} y={y + 30}>
-            {label}
-          </text>
-        )}
-        {pilot && <SvgArt art={pilot} x={x + width - 30} y={y - 30} width={50} height={50} className="pilot-token" title={label} />}
-        {(ship.damage ?? []).map((damage, index) => {
-          const token = damageArt('BasestarDamage', damage);
-          return token ? <SvgArt key={index} art={token} x={x + 8 + index * 46} y={y + height + 2} width={42} height={42} className="piece" /> : null;
-        })}
+        <g transform={tilt}>
+          {(lit || flashed.has(key)) && <polygon className="target-ring" points={cutBox(x - 4, y - 4, width + 8, height + 8, RING_CUT)} />}
+          {art ? (
+            <SvgArt art={art} x={x} y={y} width={width} height={height} title={label} className="piece" preview={preview} />
+          ) : (
+            <text x={x} y={y + 30}>
+              {label}
+            </text>
+          )}
+          {pilot && <SvgArt art={pilot} x={x + width - 30} y={y - 30} width={50} height={50} className="pilot-token" title={label} />}
+          {(ship.damage ?? []).map((damage, index) => {
+            const token = damageArt('BasestarDamage', damage);
+            return token ? <SvgArt key={index} art={token} x={x + 8 + index * 46} y={y + height + 2} width={42} height={42} className="piece" /> : null;
+          })}
+        </g>
       </InTarget>
     </g>
   );
@@ -1254,7 +1634,8 @@ function CountedPile({ type, count, x, y, size }: { type: string; count: number;
         Array.from({ length: shown }, (_, index) => (
           <SvgArt key={index} art={art} x={x + index * step} y={y + (shown - 1 - index) * 5} width={width} height={height} className="piece" preview={false} />
         ))}
-      <Count x={x + width + Math.max(shown - 1, 0) * step + 8} y={y - 18} value={count} size={24} align="end" />
+      {/* none left shows nothing, not a 0 */}
+      {count > 0 && <Count x={x + width + Math.max(shown - 1, 0) * step + 8} y={y - 18} value={count} size={24} align="end" />}
     </g>
   );
 }
