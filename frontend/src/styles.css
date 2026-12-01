@@ -829,6 +829,13 @@ details[open] > summary::before {
     flex-direction: column;
 }
 
+/* without a mouse, a long press opens no menu (TablePage's noMenuWithoutMouse; this is iOS' callout) */
+@media not all and (any-pointer: fine) {
+    .table-page {
+        -webkit-touch-callout: none;
+    }
+}
+
 .table-main {
     flex: 1;
     min-height: 0;

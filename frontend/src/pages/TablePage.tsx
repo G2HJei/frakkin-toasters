@@ -225,7 +225,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
   return (
     <Table.Provider value={context}>
       <AnsweringContext.Provider value={answering}>
-        <main className="table-page">
+        <main className="table-page" onContextMenu={noMenuWithoutMouse}>
           {!game ? (
             // before a game, only a refusal is rejected: the server says why it can't open the game
             rejected ? (
@@ -291,6 +291,15 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
       </AnsweringContext.Provider>
     </Table.Provider>
   );
+}
+
+// Without a mouse the context menu only comes from a long press, which means to look at or pick what is under the finger;
+// a field keeps it for pasting. styles.css stops iOS' callout, which fires no contextmenu event.
+function noMenuWithoutMouse(event: React.MouseEvent) {
+  const mouse = window.matchMedia?.('(any-pointer: fine)').matches ?? true;
+  if (!mouse && !(event.target instanceof Element && event.target.closest('input, textarea, [contenteditable]'))) {
+    event.preventDefault();
+  }
 }
 
 // The players and observers of a game write in its chat; whoever only watches a finished game reads it.
