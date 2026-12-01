@@ -64,21 +64,20 @@ the player it names ("Choose the top option of Riots").
   "the" in front of a location, a named constant, an icon alone, a die's face, and tone markers (`<+…>` good news for
   the fleet, `<-…>` bad news, e.g. a resource gained or lost, a skill check's result).
   - A location the words mention is a constant (`{Location:BRIG}`) so it shows its card; so is a Quorum Card
-    (`{QuorumCard:PROBATION}`) and a type of Skill Cards (`{SkillCardColor:TREACHERY}`, shown in its color).
+    (`{QuorumCard:PROBATION}`) and a type of Skill Cards (`{SkillCardColor:TREACHERY}`).
     `labels.test.ts` checks it, the words of `{a?b:c}` too.
   - `{field|damage}` words Galactica's damage tokens, `{field|count}` counts ships by name ("2 vipers").
   - A ship is its type, never its id (`shipPart`, the context's `shipName`): "Raider", "a ship" when its type is unknown.
-  - `{Holder:PRESIDENT}` names a title by the player who held it then (his portrait in front, the title's card on hover:
-    `holderPart`, the log's `titleHolder`); a line about a change of the title names it by its insignia,
-    `{Title:PRESIDENT}` (checked by `labels.test.ts`).
+  - `{Holder:PRESIDENT}` names a title by the player who held it then (the title's card on hover: `holderPart`, the
+    log's `titleHolder`); a line about a change of the title names the title itself, `{Title:PRESIDENT}` (checked by
+    `labels.test.ts`).
 - `facts.ts`: a scope's facts as sentences (a card drawn into a hand "draws …", one lost to a discard pile "discards …", moves of a kind in a row and ships that moved alike are one sentence, bookkeeping left out).
 - They fill in as `Part`s, which `art/Words.tsx` shows: a named card, character or location on hover (`artOf`:
-  `partArt`); the icon in front of a resource (tinted like its words), a ship (by type, `shipType`), a title, a token,
-  the die or a character's portrait (`iconOf`: `partIcon`, only the log passes it); a player by his portrait and his
-  sheet on hover where the context knows his character (`playerPart`, the log's `characterOf`; a `Part` keeps the
-  `player` it names); a type of Skill Cards, the count of hidden cards and a Skill Card deck's name in the deck's color
-  (`skillColor`, `skill-type-*`: Politics yellow, Leadership green, Tactics purple, Piloting red, Engineering blue,
-  Treachery brown; a named card stays a name to hover); a part's tone (green or red, in the log).
+  `partArt`); the icon of a resource, a ship (by type, `shipType`), a title, a token, the die or a character's portrait
+  (`iconOf`: `partIcon`, only the log passes it); a player with his sheet on hover where the context knows his
+  character (`playerPart`, the log's `characterOf`; a `Part` keeps the `player` it names); a type of Skill Cards, the
+  count of hidden cards and a Skill Card deck's name in the deck's color (`skillColor`; a named card stays a name to
+  hover); a part's tone.
 - `labels/pause.ts` words what the game waits for: the heading ("Laura Roslin decides", "Waiting for …") and a line from the
   decision and the input's `topic` ("Draw Skill Cards · Receive Skills step", "Crisis: Riots"), led by the card or
   ability the topic comes from when its words don't name it (`unnamedSource`: "Forward Thinker: Lee Adama may activate
@@ -107,34 +106,23 @@ option of a choice, and an option that asks a decision first into one per answer
   chevron for the step still to come) that picks its kind, so the panel shows only its answers, "Back" leads back,
   and the board lights its targets; a group alone shows its answers at once. The popover keeps its anchor when it
   opens one, and the anytime panel, which the picks don't narrow, opens it in place (`openInPlace`). The characters to
-  choose (`SelectCharacterEvent`) lie by pool, side by side as large as their
-  portraits: military leader, political leader, pilot, support, Cylon Leader. The Pass is last with its icon (a
+  choose (`SelectCharacterEvent`) lie by pool: military leader, political leader, pilot, support, Cylon Leader. The
+  Pass is last (a
   `NoOpEvent`, the answer without the card a player is offered in secret (`labels/declines.ts`), or an answer that
   names none of what its group's others do, e.g. no interrupt card; its group then names
   the answer left by what told them apart).
 - Answers that differ only in a Skill Card of the hand (the card "Politically Adroit" gives, the value of a card played,
-  an interrupt card) lie as that hand: a tile per card as large as a picker's, sorted as a hand lies, and each copy a
-  tile of its own that sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill
-  Cards shows each copy too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers
-  take theirs ("Quick Fix", "Dogfight"), stay rows.
-- Every other answer is a row as high as a card, its images in a slot as wide on every row (`ArtSlot`), and every
-  answer has one. `input/answerArt.ts` picks them: what the answer names (`recordArt` with a `ValueArt`: a player as
-  his portrait, a title as its insignia with the card as preview, an ability as its character's portrait, a deck as its
-  back, a Skill Card color as a back in it, a die result as the face, a resource as the board's icon
-  (`resourceIconArt`), a ship by its type (`table.ship(id)`), a location as the map pin with its card as preview (`locationPinArt`, a nuke's
-  target too; not on a move, whose step icon says where), a viper's move as the Movement step), the event's `@Source` and the Quorum or
-  Mutiny Card it plays, a location's action at its pin, what its kind does where its fields don't say (`KIND_ART`: the
-  deck a draw takes from, the Skill Card back for a random discard or the Destiny deck, the title a Title Card action
-  is, the damage a battlestar takes as its tokens' back (Pegasus' drawn), a card put on top of or under its deck, the
-  Destination back on each destination, whose cards the choice shows once above its options (`choiceArt`; a Crisis Card
-  stays on each option, and an option left with nothing keeps its first image), the steps' icons (`stepIconArt` draws
-  `StepIcon`'s markup): Movement on a move and the "Movement:" answers, Action on what takes an action), a decision an
-  option asks by the kind it asks for ("Move, then take an action"), the back of a shape's cards (the Skill Card back
-  for cards into a check or to discard), and the miracle token last on every answer of a miracle ability. Neither the
-  token nor the Movement step's icon moves to the group's name (`staysOnEachAnswer`), and nothing does where an answer
-  would be left without an image. Our own line icons (the pin,
-  the deck's top and bottom) are in `art/Glyph.tsx`, drawn like the steps; the mats mark a player's location with the
-  pin too.
+  an interrupt card) lie as that hand: a tile per card, sorted as a hand lies, and each copy a tile of its own that
+  sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill Cards shows each copy
+  too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers take theirs ("Quick
+  Fix", "Dogfight"), stay rows.
+- Every other answer is a row with its images in a slot (`ArtSlot`), and every answer has one. `input/answerArt.ts`
+  picks them: what the answer names (`recordArt` with a `ValueArt`), the event's `@Source` and the Quorum or Mutiny
+  Card it plays, a location's action at its pin, what its kind does where its fields don't say (`KIND_ART`), the cards
+  a choice shows once above its options (`choiceArt`), the steps' icons (`stepIconArt`), a decision an option asks by
+  the kind it asks for, and the miracle token on every answer of a miracle ability. Neither the token nor the Movement
+  step's icon moves to the group's name (`staysOnEachAnswer`), and nothing does where an answer would be left without
+  an image. Our own line icons are in `art/Glyph.tsx`.
 - A draw is a card per color that a click takes one more of, back to what every answer draws once it has the most an
   answer leaves it. What every answer draws is picked from the start (e.g. a skill set's one-color options), a color
   every answer draws as many of comes first and fixed, a color left no room is disabled in place, one no answer has isn't
@@ -148,10 +136,8 @@ option of a choice, and an option that asks a decision first into one per answer
   name in full is sent as the engine listed it; a pair in either order is one answer. A part of several ships is picked
   so even when there are no more ways than ships (`picksByPart`: the 2 civilian ships "Communications" looks at out of
   3), as the board picks them one at a time; in the input's panel its picks are the board's ship picks (`BoardPicks`),
-  pressed there and outlined on the board, and a chip picks or lets go of its ship on the board too.
-- The asked viewer's board glows red in from its top and bottom edges, gone towards the corners (no edge drawn). The
-  board and the mats answer too
-  ([Board answers](frontend-table.md#board-answers)).
+  and a chip picks or lets go of its ship on the board too.
+- The board and the mats answer too ([Board answers](frontend-table.md#board-answers)).
 - Auto-pass (`input/autoPass.ts`, `AutoPassButton`), which the server never hears of: the "Auto-pass" button at the
   right of the input's heading (a player's, not an observer's) opens a native popover of toggles, Ask, Pass once or
   Pass, one per interrupt card (`INTERRUPT_CARDS`) and per card played before a skill check (`BEFORE_CHECK_CARDS`, both
@@ -162,33 +148,25 @@ option of a choice, and an option that asks a decision first into one per answer
   filled empty, checked by `covers`), or the one other way on beside the answers of a single miracle ability (a
   `NoOpEvent`, or the event that follows, e.g. the Crisis Card "Secret Destiny" would replace), only while the player
   has a miracle token. `TablePage` sends it once per game (again after a reconnect), not while an intent waits and not
-  as the viewer's decision for the log's red line, with no red edge or notice; the panel shows "Passing for you"
-  instead of the answers, and a "Pass once" asks again after it (`sent` keeps the pass as that game's answer). Kept in
-  `localStorage` per game and user (`frakkin:autoPass:`), the button amber while a toggle skips.
+  as the viewer's decision for the log's last-seen line, with no notice; the panel shows "Passing for you" instead of
+  the answers, and a "Pass once" asks again after it (`sent` keeps the pass as that game's answer). Kept in
+  `localStorage` per game and user (`frakkin:autoPass:`).
 
 ## Website
 
-Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (the logo and "Frakkin Toasters" to the
-home page, Play, Users, About, and the user's menu with the profile, the dev profile's "Another user in this tab" and
-the logout, or "Log in" while nobody is) and the footer (the copyright from 2025, About, GitHub, Contact). A game's room
-has it, the table doesn't. The website keeps the table's look: the palette in `:root`, `.cf` panels and
-`--chamfer`/`--notch` cuts under `.site` as under `.table-page`, labels notched like the turn's line (titles `h1.label`,
-badges, the games' status), steel buttons lit dradis blue under the pointer and amber to act, the header's content and
-the pages as wide as `--site-width`. A new page follows it.
+Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (Play, Users, About, and the user's menu
+with the profile, the dev profile's "Another user in this tab" and the logout, or "Log in" while nobody is) and the
+footer. A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
+follows them.
 
-On a phone (720px and less) the header is two rows that scroll away: the brand with the user's menu or "Log in", then
-the pages; the user's name gives way to the brand. The pages are one column, a label wraps rather than lose its end,
-and at 480px and less a game's actions go under its name and the dev profile's "this tab" marker is hidden.
-
-- Anyone: `HomePage` (`/`: a line from the series, the way in (register or log in, or Play when logged in), parts of
-  `board.jpg` cut out by `viewBox` with what each offers, the site's features, character sheets), `AboutPage`
-  (`/about`: what the site is, `#terms` and `#privacy`; registering confirms the user owns the game), `LoginPage`
-  (each provider's button led by the provider's mark on a white tile, `public/icons/<provider>.svg` from its brand kit,
-  shown once it loads; then the email login: the address, then the code mailed to it; a provider login that came back
-  says why, `?error=unverified-email`; a login lands on `/play`).
+- Anyone: `HomePage` (`/`: the way in (register or log in, or Play when logged in) and what the site offers),
+  `AboutPage` (`/about`: what the site is, `#terms` and `#privacy`; registering confirms the user owns the game),
+  `LoginPage` (each provider's button with its mark from its brand kit, `public/icons/<provider>.svg`; then the email
+  login: the address, then the code mailed to it; a provider login that came back says why,
+  `?error=unverified-email`; a login lands on `/play`).
 - Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby: my games with hosting, my sandboxes with
-  a new one, each of mine with "Open" to its tab, open lobbies, games to watch with their vacant seats, and `LobbyChat`: everyone's chat at the top, above my games,
-  polled every 10 s while the tab shows (`useLobbyChat`), the viewer's own name in amber, a one-line box where Enter sends, no button), `UsersPage`
+  a new one, each of mine with "Open" to its tab, open lobbies, games to watch with their vacant seats, and
+  `LobbyChat`: everyone's chat, polled every 10 s while the tab shows (`useLobbyChat`), Enter sends), `UsersPage`
   (`/users`, `GET /api/users`),
   `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage`, and in a game's tab `RoomPage` (seats and observers with a
   dot for who is there, join, leave, start; the host removes or bans a user and cancels the game).
