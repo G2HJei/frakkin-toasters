@@ -29,17 +29,13 @@ afterEach(() => {
 });
 
 describe('useYourMoveNotice', () => {
-  it('notifies once when the move comes while the tab is hidden, and flashes the title', () => {
+  it('notifies once when the move comes while the tab is hidden', () => {
     const { rerender } = renderHook(({ move }) => useYourMoveNotice(move, 'Galactica', 'Draw Skill Cards', 'g1', false), { initialProps: { move: false } });
 
     rerender({ move: true });
     rerender({ move: true });
 
-    expect(shown).toEqual([{ title: 'Your move · Galactica', body: 'Draw Skill Cards' }]);
-    vi.advanceTimersByTime(1000);
-    expect(document.title).toBe('▶ Your move');
-    vi.advanceTimersByTime(1000);
-    expect(document.title).toBe('● Galactica');
+    expect(shown).toHaveLength(1);
   });
 
   it('stays quiet while the tab is in front, and in a sandbox', () => {

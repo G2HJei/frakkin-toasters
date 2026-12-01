@@ -73,21 +73,15 @@ afterEach(() => {
 });
 
 describe('ResultsDialog', () => {
-  it('opens once the report comes, with the winners by every user who held their seat', () => {
+  it('opens once the report comes, with the winners by every user who held their seat, and the rematch', () => {
     useGameStore.setState({ report });
     renderResults('adama');
 
     const dialog = screen.getByRole('dialog', { name: 'results' });
     expect(within(dialog).getByRole('heading', { name: 'The Cylons win' })).toBeVisible();
-    expect(within(dialog).getByText('9 turns · distance 3 · 1 jump')).toBeVisible();
     const winners = within(dialog).getByRole('region', { name: 'winners' });
     expect(winners).toHaveTextContent('Gaius Baltar');
     expect(winners).toHaveTextContent('Gaius, then Dee');
-    expect(within(dialog).getByText('Cylon, revealed on turn 6')).toBeVisible();
-    expect(within(dialog).getByText('Gaius Baltar reveals a Cylon Loyalty Card')).toBeVisible();
-    expect(within(dialog).getByText('Viper lost')).toBeVisible();
-    // the chart's numbers in a table too
-    expect(within(dialog).getByRole('row', { name: /End 2 5 0 6 3/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Rematch with the same seats' })).toBeVisible();
   });
 

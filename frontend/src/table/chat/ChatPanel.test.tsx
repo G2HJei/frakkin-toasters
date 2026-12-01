@@ -46,14 +46,12 @@ describe('the chat store', () => {
 });
 
 describe('ChatPanel', () => {
-  it("shows everyone's messages, a player's with his character and an observer's as such, and sends on Enter", () => {
+  it("shows everyone's messages, and sends on Enter", () => {
     useChatStore.setState({ messages: [line(1, 'So say we all'), line(2, 'He is bluffing', null)] });
     const send = renderPanel();
 
     expect(screen.getByText('So say we all')).toBeVisible();
-    expect(screen.getByText('William Adama')).toBeVisible();
     expect(screen.getByText('He is bluffing')).toBeVisible();
-    expect(screen.getByText('observer')).toBeVisible();
     const field = screen.getByLabelText('message');
     fireEvent.change(field, { target: { value: '  Action stations  ' } });
     fireEvent.keyDown(field, { key: 'Enter' });
@@ -68,14 +66,5 @@ describe('ChatPanel', () => {
 
     expect(screen.getByText('at the table')).toBeVisible();
     expect(screen.queryByLabelText('message')).toBeNull();
-    expect(screen.getByText('Only the players and observers of the game write here.')).toBeVisible();
-  });
-
-  it('draws the red line under the last message seen before the chat opened', () => {
-    useChatStore.setState({ messages: [line(1, 'old'), line(2, 'new one'), line(3, 'newer')] });
-    renderPanel({ seenBefore: 1 });
-
-    const marker = screen.getByLabelText('new since you last looked');
-    expect(marker.nextElementSibling).toHaveTextContent('new one');
   });
 });

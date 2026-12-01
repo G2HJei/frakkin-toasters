@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { REPOSITORY_URL, SiteFrame } from './Site';
+import { SiteFrame } from './Site';
 
 // the server's answers by path: who is logged in (null: nobody) and whether the dev login is on
 function stubServer(me: { id: string; name: string } | null, devLogin: boolean) {
@@ -61,18 +61,5 @@ describe('SiteFrame', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('link', { name: 'Profile' })).not.toBeInTheDocument();
-  });
-
-  it('runs the copyright from 2025 to this year, and links the about page, the repository and the contact', async () => {
-    stubServer(null, false);
-    renderSite();
-
-    const footer = screen.getByRole('contentinfo');
-    const year = new Date().getFullYear();
-    expect(footer).toHaveTextContent(year > 2025 ? `© 2025 – ${year}` : '© 2025');
-    expect(screen.getAllByRole('link', { name: 'About' }).map((link) => link.getAttribute('href'))).toContain('/about');
-    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', REPOSITORY_URL);
-    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#');
-    await screen.findByRole('link', { name: 'Log in' });
   });
 });

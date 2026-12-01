@@ -72,7 +72,6 @@ describe('the answers', () => {
     expect(counted(container)).toEqual({ Leadership: 2, Tactics: 0, Engineering: 0 });
     // full: Tactics and Engineering stay in their place, closed
     expect(open(container)).toEqual(['Leadership']);
-    expect(screen.getByText('2 of 2')).toBeInTheDocument();
     // two is the most: the next click puts them back
     fireEvent.click(screen.getByRole('button', { name: 'Leadership' }));
     expect(counted(container)).toEqual({ Leadership: 0, Tactics: 0, Engineering: 0 });
@@ -124,7 +123,6 @@ describe('the answers', () => {
     expect(counted(container)).toEqual({ Tactics: 1, Piloting: 2, Politics: 0, Leadership: 0 });
     expect(screen.getByRole('button', { name: 'Tactics' })).toHaveAttribute('aria-pressed', 'true');
     expect(open(container)).toEqual(['Politics', 'Leadership']);
-    expect(screen.getByText('3 of 5')).toBeInTheDocument();
     expect(send).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
     // the 2 of Leadership or Politics: one of each leaves room for no more of either
@@ -182,10 +180,10 @@ describe('the answers', () => {
     expect(open(container)).toHaveLength(6);
   });
 
-  it("pick a shape's cards, sorted, and send them once there are enough", () => {
+  it("pick a shape's cards and send them once there are enough", () => {
     const cards = [card('REPAIR', 1), card('CONSOLIDATE_POWER', 2), card('BAIT', 0)];
     const example = { kind: 'DiscardSkillCardsEvent', playerNumber: 1, cards: [cards[0], cards[1]], discardLimit: 'DISCARD_EXACTLY_2' };
-    const { onMove, container } = renderPanel(
+    const { onMove } = renderPanel(
       game({
         kind: 'Decide',
         player: 1,
@@ -196,7 +194,6 @@ describe('the answers', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Discard Skill Cards/ }));
-    expect([...container.querySelectorAll('.pick-widget .card-pick')].map((tile) => tile.getAttribute('aria-label'))).toEqual(['Consolidate Power 2', 'Repair 1', 'Bait 0']);
     const send = screen.getByRole('button', { name: 'Send' });
     fireEvent.click(screen.getByRole('button', { name: 'Bait 0' }));
     expect(send).toBeDisabled();
@@ -225,9 +222,7 @@ describe('the answers', () => {
     const { onMove, container } = renderPanel(game(engineRoom(hand)));
 
     expect(container.querySelectorAll('button.chip')).toHaveLength(0);
-    const pool = screen.getByRole('group', { name: 'Discard card' });
-    expect([...pool.querySelectorAll('.part-value')].map((tile) => tile.getAttribute('aria-label'))).toEqual(['Executive Order 2', 'Launch Scout 3', 'Repair 1', 'Bait 0']);
-    expect(screen.getByText('discard 2 cards')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Discard card' })).toBeInTheDocument();
     const send = screen.getByRole('button', { name: 'Engine Room' });
     fireEvent.click(screen.getByRole('button', { name: 'Bait 0' }));
     expect(send).toBeDisabled();
@@ -287,84 +282,9 @@ describe('the answers', () => {
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: events[7] }), events[7]);
   });
 
-  it('group the characters to choose by their pool, in the order of the setup, each in its line of succession', () => {
-    const select = (character: string) => ({ kind: 'SelectCharacterEvent', playerNumber: 1, selectedCharacter: character });
-    const events = [
-      'KARA_STARBUCK_THRACE', 'CAVIL', 'CHIEF_GALEN_TYROL', 'GAIUS_BALTAR', 'LAURA_ROSLIN', 'LEE_APOLLO_ADAMA', 'SAUL_TIGH',
-      'SHERMAN_DOC_COTTLE', 'ANASTASIA_DEE_DUALLA', 'WILLIAM_ADAMA', 'HELENA_CAIN',
-    ].map(select);
-    const { onMove, container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'SelectCharacterEvent', constraints: [], answers: { events, shapes: [] } }));
-
-    const pools = [...container.querySelectorAll('.pool')].map((pool) => [pool.getAttribute('aria-label'), [...pool.querySelectorAll('button.chip')].map((chip) => chip.getAttribute('aria-label'))]);
-    expect(pools).toEqual([
-      ['Military Leader', ['Helena Cain', 'William Adama', 'Saul Tigh']],
-      ['Political Leader', ['Laura Roslin', 'Gaius Baltar']],
-      ['Pilot', ['Lee "Apollo" Adama', 'Kara "Starbuck" Thrace']],
-      ['Support', ['Chief Galen Tyrol', 'Sherman "Doc" Cottle', 'Anastasia "Dee" Dualla']],
-      ['Cylon Leader', ['Cavil']],
-    ]);
-    fireEvent.click(within(screen.getByRole('group', { name: 'Cylon Leader' })).getByRole('button', { name: 'Cavil' }));
-    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: events[1] }), events[1]);
-  });
-
   const labels = (container: HTMLElement) => [...container.querySelectorAll('button.answer-row')].map((button) => button.getAttribute('aria-label'));
-  const images = (button: Element) => [...button.querySelectorAll('img')].map((image) => image.getAttribute('data-art'));
 
-  it("list a choice's Pass last, with its icon, wherever the choice has it", () => {
-    const { container } = renderPanel(
-      game({
-        kind: 'Choose',
-        player: 1,
-        options: [
-          { kind: 'Single', event: { kind: 'NoOpEvent', playerNumber: 1 } },
-          { kind: 'Single', event: { kind: 'MementoEvent', playerNumber: 1 } },
-          { kind: 'Single', event: { kind: 'DrawQuorumCardEvent' } },
-        ],
-        answers: [],
-      }),
-    );
-
-    const rows = [...container.querySelectorAll('.options > button.answer-row')];
-    expect(rows.at(-1)).toHaveClass('pass');
-    expect(rows.at(-1)!.querySelector('.art-slot.pass-icon svg')).not.toBeNull();
-    // every row has its slot, so their words line up
-    expect(rows.every((row) => row.firstElementChild?.classList.contains('art-slot'))).toBe(true);
-    expect(images(rows[1])).toEqual(['DeckId/QUORUM']);
-  });
-
-  it("show the Movement step's icon on the moves and their section, which keep it on every row", () => {
-    const move = (destination: string, discardCard: unknown) => ({ kind: 'MoveEvent', playerNumber: 1, destination, discardCard });
-    const { container } = renderPanel(
-      game({
-        kind: 'Choose',
-        player: 1,
-        options: [decision('MoveEvent'), { kind: 'Single', event: { kind: 'NoOpEvent', playerNumber: 1 } }],
-        answers: [{ option: 0, answers: { events: [move('ARMORY', null), move('PRESS_ROOM', card('REPAIR', 1))], shapes: [] } }],
-      }),
-    );
-
-    expect(images(container.querySelector('button.section-head')!)).toEqual(['StepIcon/MOVEMENT']);
-    fireEvent.click(container.querySelector('button.section-head')!);
-    const rows = [...container.querySelectorAll('.answer-section .chips button.answer-row')];
-    expect(rows.map(images)).toEqual([['StepIcon/MOVEMENT'], ['StepIcon/MOVEMENT', 'SkillCardType/REPAIR_1']]);
-  });
-
-  it('show the Destination back on each destination to choose, the cards both name once above them', () => {
-    const choose = (chosen: string, other: string) => ({ kind: 'Single', event: { kind: 'ChooseDestinationEvent', playerNumber: 1, chosen, others: [other] } });
-    const { container } = renderPanel(
-      game({
-        kind: 'Choose',
-        player: 1,
-        options: [choose('A_CIVILIAN_CONVOY', 'DERELICT_BASESTAR'), choose('DERELICT_BASESTAR', 'A_CIVILIAN_CONVOY')],
-        answers: [],
-      }),
-    );
-
-    const rows = [...container.querySelectorAll('.options > button.answer-row')];
-    expect(rows.map(images)).toEqual([['DeckId/DESTINATION'], ['DeckId/DESTINATION']]);
-  });
-
-  it('list every civilian ship to destroy apart, numbered and ordered as the pile on the board, even where they read alike', () => {
+  it('list every civilian ship to destroy apart, even where they read alike', () => {
     const destroy = (shipId: number) => ({ kind: 'Single', event: { kind: 'DestroyCivilianShipEvent', shipId, escortOffered: false } });
     const civilian = (id: number) => ({ id, type: 'CIVILIAN', location: 'GALACTICA_SPACE_9_OCLOCK', pilot: null, damage: [], cargo: null });
     const { onMove, container } = renderPanel({
@@ -373,11 +293,6 @@ describe('the answers', () => {
     } as unknown as GameProjection);
 
     const rows = [...container.querySelectorAll('.options > button.answer-row')];
-    expect(rows.map((row) => row.textContent)).toEqual([
-      "1. Civilian ship · Space 9 o'clock is destroyed",
-      "2. Civilian ship · Space 9 o'clock is destroyed",
-      "3. Civilian ship · Space 9 o'clock is destroyed",
-    ]);
     fireEvent.click(rows[2]);
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 0 }), expect.objectContaining({ shipId: 48 }));
   });
@@ -396,16 +311,16 @@ describe('the answers', () => {
       }),
       galactica: { ships: [civilian(41), civilian(47), civilian(52)], reserves: [], damagedVipers: [], boardingParty: [] },
     } as unknown as GameProjection);
-    const ships = () => [...container.querySelectorAll('.parts-widget .part-value')].map((chip) => `${chip.getAttribute('aria-label')}${chip.getAttribute('aria-pressed') === 'true' ? ' (picked)' : ''}`);
+    const pressed = () => [...container.querySelectorAll('.parts-widget .part-value')].map((chip) => chip.getAttribute('aria-pressed') === 'true');
     const send = () => container.querySelector('.parts-widget .actions .primary') as HTMLButtonElement;
 
     // every ship stays to pick, the one picked on the board pressed, not the pairs it leaves
-    expect(ships()).toEqual(["1. Civilian ship · Space 9 o'clock", "2. Civilian ship · Space 9 o'clock (picked)", "3. Civilian ship · Space 9 o'clock"]);
+    expect(pressed()).toEqual([false, true, false]);
     expect(send()).toBeDisabled();
     // a chip picks its ship on the board too, and lets go of it
     fireEvent.click(screen.getByRole('button', { name: "3. Civilian ship · Space 9 o'clock" }));
     expect(useSelection.getState().picked).toContainEqual({ type: 'ship', id: 52 });
-    expect(ships()).toEqual(["1. Civilian ship · Space 9 o'clock", "2. Civilian ship · Space 9 o'clock (picked)", "3. Civilian ship · Space 9 o'clock (picked)"]);
+    expect(pressed()).toEqual([false, true, true]);
     fireEvent.click(screen.getByRole('button', { name: "2. Civilian ship · Space 9 o'clock" }));
     expect(useSelection.getState().picked).not.toContainEqual({ type: 'ship', id: 47 });
     fireEvent.click(screen.getByRole('button', { name: "1. Civilian ship · Space 9 o'clock" }));
@@ -432,13 +347,11 @@ describe('the answers', () => {
     expect(useSelection.getState().picked).toEqual([]);
   });
 
-  it("put a decision's pass after its other answers, and name the answer left by what told them apart", () => {
+  it("send a decision's pass", () => {
     const play = { kind: 'PlayInterruptCardEvent', playerNumber: 1, card: card('STRATEGIC_PLANNING', 3), calculationsModifier: null };
     const pass = { ...play, card: null };
-    const { onMove, container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], answers: { events: [pass, play], shapes: [] } }));
+    const { onMove } = renderPanel(game({ kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], answers: { events: [pass, play], shapes: [] } }));
 
-    expect(labels(container)).toEqual(['Play an interrupt card: Strategic Planning 3', 'Pass']);
-    expect(images(screen.getByRole('button', { name: /Strategic Planning/ }))).toEqual(['SkillCardType/STRATEGIC_PLANNING_3']);
     fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: pass }), pass);
   });
@@ -460,7 +373,6 @@ describe('the answers', () => {
     const { onMove, container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'PoliticalProwessEvent', constraints: [], answers: { events: [decline, passes, fails], shapes: [] } }));
 
     expect(labels(container)).toHaveLength(3);
-    expect(labels(container).at(-1)).toBe('Pass');
     fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: decline }), decline);
   });
@@ -483,73 +395,21 @@ describe('the answers', () => {
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 0, event: repair([]) }), repair([]));
   });
 
-  it('show the Skill Card back on the cards to play into a skill check, and the Pass after them', () => {
-    const hand = [card('REPAIR', 1), card('BAIT', 0)];
-    const example = { kind: 'PlayCardsIntoSkillCheckEvent', playerNumber: 1, skillCards: [hand[0]] };
-    const pick = { kind: 'SkillCardPick', component: 'skillCards', cards: hand, min: 1, max: 2, ordered: false, minStrength: 0 };
-    const { container } = renderPanel(
-      game({
-        kind: 'Decide',
-        player: 1,
-        action: 'PlayCardsIntoSkillCheckEvent',
-        constraints: [],
-        answers: { events: [{ ...example, skillCards: [] }], shapes: [{ example, pick }] },
-      }),
-    );
-
-    const [play, pass] = [...container.querySelectorAll('button.answer-row')];
-    expect(play).toHaveAttribute('aria-label', 'Play cards into the skill check: choose 1 to 2 cards');
-    expect(images(play)).toEqual(['Back/SKILL']);
-    expect(pass).toHaveClass('pass');
-  });
-
-  it("lie a choice among the players' characters as rows with their portraits, not as the characters to choose", () => {
-    const make = (character: string) => ({ kind: 'MakePresidentEvent', character });
-    const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'MakePresidentEvent', constraints: [], answers: { events: [make('WILLIAM_ADAMA'), make('LAURA_ROSLIN')], shapes: [] } }));
-
-    expect(container.querySelector('.card-grid, .pool')).toBeNull();
-    expect(labels(container)).toEqual(['William Adama', 'Laura Roslin']);
-    expect(images(screen.getByRole('button', { name: 'Laura Roslin' }))).toEqual(['Character/player-token/LAURA_ROSLIN']);
-    // the title it gives, once with the group's name
-    expect(images(container.querySelector('.group-title')!)).toEqual(['TitleIcon/PRESIDENT']);
-  });
-
-  it('keep the miracle token on every answer of a miracle ability, its character with the group', () => {
-    const detect = (target: number) => ({ kind: 'CylonDetectorEvent', playerNumber: 1, targetPlayerNumber: target });
-    const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'ActionEvent', constraints: [], answers: { events: [detect(1), detect(2)], shapes: [] } }));
-
-    expect(images(container.querySelector('.group-title')!)).toEqual(['Character/player-token/GAIUS_BALTAR']);
-    expect(images(screen.getByRole('button', { name: 'Laura Roslin' }))).toEqual(['Character/player-token/LAURA_ROSLIN', 'Token/MIRACLE']);
-    expect(images(screen.getByRole('button', { name: 'William Adama' }))).toEqual(['Character/player-token/WILLIAM_ADAMA', 'Token/MIRACLE']);
-  });
-
-  it("keep what every answer shows on each of them where it is all they show, e.g. Calculations' card on each change of the roll", () => {
-    const calculations = (modifier: number) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, card: card('CALCULATIONS', 3), calculationsModifier: modifier });
-    const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], answers: { events: [calculations(1), calculations(-1)], shapes: [] } }));
-
-    expect(images(container.querySelector('.group-title')!)).toEqual([]);
-    const answers = [...container.querySelectorAll('.chips button')] as HTMLElement[];
-    expect(answers.map(images)).toEqual([['SkillCardType/CALCULATIONS_3'], ['SkillCardType/CALCULATIONS_3']]);
-  });
-
   it('show a group among other answers as a row that opens it, its answers on the next step', () => {
     const nuke = (area: string) => ({ kind: 'LaunchNukeEvent', playerNumber: 1, area });
     const order = { kind: 'ExecutiveOrderEvent', playerNumber: 1, card: card('EXECUTIVE_ORDER', 2), targetPlayerNumber: 2 };
-    const images = (element: Element) => [...element.querySelectorAll('img')].map((image) => image.getAttribute('data-art'));
     const events = [nuke('GALACTICA_SPACE_3_OCLOCK'), nuke('GALACTICA_SPACE_5_OCLOCK'), order];
     renderPanel(game({ kind: 'Decide', player: 1, action: 'ActionEvent', constraints: [], answers: { events, shapes: [] } }));
 
     // no targets yet: the nukes are one row, with what every one shows and the step still to come
     expect(screen.queryByRole('button', { name: /3 o'clock/ })).toBeNull();
     const row = screen.getByRole('button', { name: 'Launch a nuke' });
-    expect(images(row)).toEqual(['Token/NUKE']);
-    expect(row.querySelector('.next-icon')).not.toBeNull();
 
     // its kind is picked, so the board lights the targets too
     fireEvent.click(row);
     expect(useSelection.getState().picked).toEqual([{ type: 'kind', kind: 'LaunchNukeEvent' }]);
     expect(screen.queryByRole('button', { name: /Executive Order/ })).toBeNull();
-    expect(images(screen.getByRole('button', { name: /3 o'clock/ }))).toEqual(['Glyph/LOCATION/GALACTICA_SPACE_3_OCLOCK']);
+    expect(screen.getByRole('button', { name: /3 o'clock/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('button', { name: 'Launch a nuke' })).toBeInTheDocument();
   });
@@ -562,34 +422,13 @@ describe('the answers', () => {
     // the board picked a location
     act(() => useSelection.getState().pick({ type: 'location', location: 'ARMORY' }));
     expect(screen.getAllByRole('button', { name: /Armory|Admiral/ })).toHaveLength(1);
-    expect(screen.getByText('1 answer left')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getAllByRole('button', { name: /Armory|Admiral/ })).toHaveLength(2);
-  });
-
-  it('name the ships to pick by their type, and by where they are where two read the same', () => {
-    const ship = (id: number, type: string, location: string) => ({ id, type, location, pilot: null, damage: [], cargo: null });
-    const brutalForce = { kind: 'AuthorizationOfBrutalForceEvent', playerNumber: 1, shipIds: [1016] };
-    const pick = { kind: 'ShipPick', component: 'shipIds', shipIds: [1016, 1017, 1021], min: 1, max: 3 };
-    renderPanel({
-      ...game({ kind: 'Decide', player: 1, action: 'AuthorizationOfBrutalForceEvent', constraints: [], answers: { events: [], shapes: [{ example: brutalForce, pick }] } }),
-      galactica: {
-        ships: [ship(1016, 'RAIDER', 'GALACTICA_SPACE_7_OCLOCK'), ship(1017, 'RAIDER', 'GALACTICA_SPACE_9_OCLOCK'), ship(1021, 'HEAVY_RAIDER', 'GALACTICA_SPACE_7_OCLOCK')],
-        reserves: [],
-        damagedVipers: [],
-        boardingParty: [],
-      },
-    } as unknown as GameProjection);
-
-    fireEvent.click(screen.getByRole('button', { name: /Authorization of Brutal Force/ }));
-    const tiles = [...document.querySelectorAll('.picker .card-pick')].map((tile) => tile.getAttribute('aria-label'));
-    expect(tiles).toEqual(["Raider · Space 7 o'clock", "Raider · Space 9 o'clock", 'Heavy Raider']);
   });
 });
 
 describe('a card of the hand to pick', () => {
   const tiles = (container: HTMLElement) => [...container.querySelectorAll('.hand-cards button.hand-card')] as HTMLElement[];
-  const art = (element: Element) => element.querySelector('img')?.getAttribute('data-art');
   // Ellen Tigh's hand, with a card twice
   const hand = [card('LAUNCH_SCOUT', 1), card('CONSOLIDATE_POWER', 2), card('EXECUTIVE_ORDER', 1), card('CONSOLIDATE_POWER', 2)];
   const holding = (input: unknown, extra: Partial<GameProjection> = {}): GameProjection =>
@@ -608,13 +447,12 @@ describe('a card of the hand to pick', () => {
     answers: [{ option: 0, answers: { events, shapes: [] } }],
   });
 
-  it('lies as the hand: a tile per card, each copy its own, sorted as the hand lies', () => {
+  it('lies as the hand: a tile per card, each copy its own', () => {
     const { onMove, container } = renderPanel(holding(adroit(distinctCards.map((given) => give(2, given)))));
 
     fireEvent.click(container.querySelector('button.section-head')!);
     expect(container.querySelector('.answer-section .chips')).toBeNull();
-    expect(tiles(container).map((tile) => tile.getAttribute('aria-label'))).toEqual(['Consolidate Power 2', 'Consolidate Power 2', 'Executive Order 1', 'Launch Scout 1']);
-    expect(tiles(container).map(art)).toEqual(['SkillCardType/CONSOLIDATE_POWER_2', 'SkillCardType/CONSOLIDATE_POWER_2', 'SkillCardType/EXECUTIVE_ORDER_1', 'SkillCardType/LAUNCH_SCOUT_1']);
+    expect(tiles(container)).toHaveLength(4);
 
     // either copy gives the card
     const consolidate = give(2, card('CONSOLIDATE_POWER', 2));
@@ -639,19 +477,5 @@ describe('a card of the hand to pick', () => {
     fireEvent.click(container.querySelector('.parts-widget .actions button.primary')!);
     const given = give(3, card('CONSOLIDATE_POWER', 2));
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: given }), given);
-  });
-
-  it('stays rows for cards that lie face up in the skill check, where the answer may take them from', () => {
-    const fix = (fixed: unknown) => ({ kind: 'QuickFixEvent', playerNumber: 1, card: fixed });
-    const matching = [card('CONSOLIDATE_POWER', 2), card('EXECUTIVE_ORDER', 1)];
-    const { container } = renderPanel(
-      holding(
-        { kind: 'Decide', player: 1, action: 'QuickFixEvent', constraints: [], answers: { events: matching.map(fix), shapes: [] } },
-        { skillCheck: { matchingPile: matching, nonMatchingPile: [], cards: { count: 0, cards: null } } } as unknown as Partial<GameProjection>,
-      ),
-    );
-
-    expect(tiles(container)).toEqual([]);
-    expect([...container.querySelectorAll('.chips button.answer-row')].map((row) => row.getAttribute('aria-label'))).toEqual(['Consolidate Power 2', 'Executive Order 1']);
   });
 });

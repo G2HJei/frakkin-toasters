@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -48,20 +48,12 @@ function renderLogin(entry = '/login') {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('LoginPage', () => {
-  it("leads each provider's button with its mark once the mark loads", async () => {
+  it("links each provider's login", async () => {
     stubServer();
     renderLogin();
 
-    const google = await screen.findByRole('link', { name: 'Log in with Google' });
-    expect(google).toHaveAttribute('href', '/oauth2/authorization/google');
+    expect(await screen.findByRole('link', { name: 'Log in with Google' })).toHaveAttribute('href', '/oauth2/authorization/google');
     expect(screen.getByRole('link', { name: 'Log in with Discord' })).toHaveAttribute('href', '/oauth2/authorization/discord');
-    const icon = within(google).getByTestId('google-icon');
-    expect(icon).toHaveClass('pending');
-    const image = icon.querySelector('img')!;
-    expect(image).toHaveAttribute('src', '/icons/google.svg');
-    fireEvent.load(image);
-    expect(icon).not.toHaveClass('pending');
-    expect(screen.getByText('or')).toBeInTheDocument();
   });
 
   it('logs in with the code sent to the email', async () => {

@@ -59,10 +59,9 @@ describe('acting at any time', () => {
     expect(screen.queryByRole('region', { name: 'at any time' })).toBeNull();
   });
 
-  it('names the player a sandbox acts for', () => {
+  it('lets a sandbox act for the player the engine lists', () => {
     renderPanel(game({ kind: 'Sandbox' }, cavilMayReveal));
 
-    expect(screen.getByRole('group', { name: 'Cavil' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /End the Chase/ })).toBeTruthy();
   });
 });

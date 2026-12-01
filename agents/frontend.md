@@ -65,12 +65,10 @@ the player it names ("Choose the top option of Riots").
   the fleet, `<-…>` bad news, e.g. a resource gained or lost, a skill check's result).
   - A location the words mention is a constant (`{Location:BRIG}`) so it shows its card; so is a Quorum Card
     (`{QuorumCard:PROBATION}`) and a type of Skill Cards (`{SkillCardColor:TREACHERY}`).
-    `labels.test.ts` checks it, the words of `{a?b:c}` too.
   - `{field|damage}` words Galactica's damage tokens, `{field|count}` counts ships by name ("2 vipers").
   - A ship is its type, never its id (`shipPart`, the context's `shipName`): "Raider", "a ship" when its type is unknown.
   - `{Holder:PRESIDENT}` names a title by the player who held it then (the title's card on hover: `holderPart`, the
-    log's `titleHolder`); a line about a change of the title names the title itself, `{Title:PRESIDENT}` (checked by
-    `labels.test.ts`).
+    log's `titleHolder`); a line about a change of the title names the title itself, `{Title:PRESIDENT}`.
 - `facts.ts`: a scope's facts as sentences (a card drawn into a hand "draws …", one lost to a discard pile "discards …", moves of a kind in a row and ships that moved alike are one sentence, bookkeeping left out).
 - They fill in as `Part`s, which `art/Words.tsx` shows: a named card, character or location on hover (`artOf`:
   `partArt`); the icon of a resource, a ship (by type, `shipType`), a title, a token, the die or a character's portrait

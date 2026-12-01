@@ -200,7 +200,7 @@ a dial as `RESOURCE_value`; for what no enum names, `Title/`, `Token/`, `Die/` a
   the build, and gives an `ArtRef` per component (`cardArt`, `skillCardArt`, `characterArt` (the standee, the sheet as
   preview), `locationArt`, `shipArt`, `deckBackArt`, `titleArt`, `titleIconArt`, `tokenArt`, `dieArt`,
   `skillColorBackArt` (drawn: the Skill decks print no back), ...) or `null` where there is none: the UI then shows the
-  name. `images.test.ts` checks that every constant has its image and every image names a constant.
+  name.
 - `refs.ts` finds what an event, a fact or an option names through the schema, for the log and the input.
 - `Art.tsx`: `CardTile` (a face-up card is a `tile`, a face-down one a `tile back`, which the lobby e2e checks),
   `CardBack`, `ArtStrip`, `SvgArt`, and the hover layer (`ArtPreview`), which an image and a target take with them when
