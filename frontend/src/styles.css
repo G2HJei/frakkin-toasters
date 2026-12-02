@@ -2596,7 +2596,7 @@ details[open] > summary::before {
     margin-right: 2px;
 }
 
-.table-page :is(.check-pile, .check-target) .pile-player {
+.table-page :is(.check-pile, .check-target, .input-who) .pile-player {
     flex: none;
     width: 26px;
     height: 26px;
@@ -2605,14 +2605,14 @@ details[open] > summary::before {
     overflow: hidden;
 }
 
-.table-page :is(.check-pile, .check-target) .pile-player img {
+.table-page :is(.check-pile, .check-target, .input-who) .pile-player img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.table-page :is(.check-pile, .check-target) .pile-player .initial {
+.table-page :is(.check-pile, .check-target, .input-who) .pile-player .initial {
     display: grid;
     place-items: center;
     width: 100%;
@@ -3449,6 +3449,24 @@ button.playable.picked .art {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+}
+
+/* the player the heading names, his portrait in front of it in the check piles' circle */
+.input-panel .input-who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.table-page .input-who .pile-player {
+    display: block;
+    width: 30px;
+    height: 30px;
+}
+
+.table-page .input-who .pile-player .initial {
+    font-size: 14px;
 }
 
 /* a small steel button like the log's switch, amber while a toggle skips something */

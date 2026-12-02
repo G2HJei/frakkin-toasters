@@ -241,7 +241,7 @@ function ByPlayer({ cards }: { cards: { player: number; card: SkillCard | null }
     <span className="by-player">
       {groups.map((group) => (
         <span key={group.player} className="player-cards" title={`Played by ${table.playerName(group.player)}`}>
-          <Portrait player={group.player} />
+          <PlayerPortrait player={group.player} />
           {group.cards.map((card, index) => (
             <CardTile key={index} art={skillCardArt(card)} label={skillCardLabel(card)} size="xs" />
           ))}
@@ -267,7 +267,7 @@ function SkillCheck() {
       <h3 className="check-title">Skill check</h3>
       {check.targetPlayer !== null && (
         <p className="check-target">
-          Targets <Portrait player={check.targetPlayer} />
+          Targets <PlayerPortrait player={check.targetPlayer} />
           <strong>{table.playerName(check.targetPlayer)}</strong>
         </p>
       )}
@@ -497,14 +497,14 @@ function StrengthTrack({ check }: { check: SkillCheckProjection }) {
 function PlayerRow({ player, title, children }: { player: number; title: string; children: ReactNode }) {
   return (
     <div className="pile-row" title={title}>
-      <Portrait player={player} />
+      <PlayerPortrait player={player} />
       <span className="pile-cards">{children}</span>
     </div>
   );
 }
 
-// a player's portrait in a circle, his initial before he has a character
-function Portrait({ player }: { player: number }) {
+// a player's portrait in a circle, his initial before he has a character; the input's heading leads with it too
+export function PlayerPortrait({ player }: { player: number }) {
   const table = useTable();
   const character = (table.game?.players ?? []).find((candidate) => candidate.number === player)?.character ?? null;
   const portrait = character ? characterArt(character) : null;

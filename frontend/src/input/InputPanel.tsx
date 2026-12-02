@@ -8,6 +8,7 @@ import { RuleLink } from '../table/reference/ReferenceDrawer';
 import { useGameStore } from '../live/gameStore';
 import { useResults } from '../table/results/ResultsDialog';
 import { useTable } from '../table/tableContext';
+import { PlayerPortrait } from '../table/turn/TurnPanel';
 import { AnswerPanel } from './AnswerPanel';
 import type { Answer, Move } from './answers';
 import { AutoPassButton } from './AutoPassButton';
@@ -50,7 +51,15 @@ export function InputPanel({ onMove }: InputPanelProps) {
     <section className={`panel cf input-panel ${sending ? 'sending' : ''}`.trim()} aria-label="input" aria-busy={sending || skipped !== null}>
       <div className="input-head">
         <div className="input-title">
-          <h2>{pause.heading}</h2>
+          <div className="input-who">
+            {/* the heading names the player */}
+            {pause.player !== null && (
+              <span aria-hidden="true">
+                <PlayerPortrait player={pause.player} />
+              </span>
+            )}
+            <h2>{pause.heading}</h2>
+          </div>
           {answersFor && !outcome && <AutoPassButton />}
         </div>
         {(pause.line || ruleFor(input)) && (

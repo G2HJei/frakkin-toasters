@@ -70,6 +70,8 @@ function ownWords(event: string, details: Record<string, unknown> | null, contex
 
 export interface Pause {
   heading: string;
+  // the player the heading names, whose portrait leads it; null when it names nobody
+  player: number | null;
   // what for, its names with their images; null when nothing more is known
   line: Part[] | null;
 }
@@ -80,17 +82,17 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
       const topic = topicParts(input.topic, context);
       const action = input.action ? [{ text: typeLabel(input.action) }] : null;
       const line = action && topic ? [...action, { text: ' · ' }, ...topic] : (action ?? topic);
-      return { heading: `${context.playerName(input.player)} decides`, line };
+      return { heading: `${context.playerName(input.player)} decides`, player: input.player, line };
     }
     case 'Choose':
-      return { heading: `${context.playerName(input.player)} chooses`, line: topicParts(input.topic, context) };
+      return { heading: `${context.playerName(input.player)} chooses`, player: input.player, line: topicParts(input.topic, context) };
     case 'WaitingFor':
-      return { heading: `Waiting for ${context.playerName(input.player)}`, line: topicParts(input.topic, context) };
+      return { heading: `Waiting for ${context.playerName(input.player)}`, player: input.player, line: topicParts(input.topic, context) };
     case 'Waiting':
       // who holds a card stays unknown: the topic is the same for everyone asked
-      return { heading: 'Waiting', line: [{ text: secretTopic(input.topic) }] };
+      return { heading: 'Waiting', player: null, line: [{ text: secretTopic(input.topic) }] };
     default:
-      return { heading: 'The game is over', line: null };
+      return { heading: 'The game is over', player: null, line: null };
   }
 }
 
