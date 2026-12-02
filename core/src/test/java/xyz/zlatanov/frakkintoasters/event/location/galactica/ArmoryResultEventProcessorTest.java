@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.location.galactica;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class ArmoryResultEventProcessorTest extends EventTestHarness<ArmoryResultEvent>
 
     @Test
     void shouldReadTheModifiedResult() {
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         ops.playOnDieRoll(STRATEGIC_PLANNING, 2);
         nextRoll(5);
         ops.rollDie();

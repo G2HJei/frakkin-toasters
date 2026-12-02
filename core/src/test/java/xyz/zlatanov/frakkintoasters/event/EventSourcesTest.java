@@ -11,6 +11,8 @@ import xyz.zlatanov.frakkintoasters.event.action.GrantEvent.GrantedBy;
 import xyz.zlatanov.frakkintoasters.event.action.character.EndRemoteActionEvent;
 import xyz.zlatanov.frakkintoasters.event.character.OfferForwardThinkerEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.OfferUnmannedViperActivationEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.UseArbitratorEvent;
+import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
@@ -42,6 +44,7 @@ class EventSourcesTest {
         assertEquals(Optional.of(FORWARD_THINKER), EventSources.of(OfferForwardThinkerEvent.class));
         assertEquals(Optional.of(SkillCardType.EXECUTIVE_ORDER), EventSources.of(GrantedBy.EXECUTIVE_ORDER));
         assertEquals(Optional.empty(), EventSources.of(EndRemoteActionEvent.class));
+        assertEquals(Optional.of(QuorumCard.ASSIGN_ARBITRATOR), EventSources.of(UseArbitratorEvent.class));
     }
 
     @Test

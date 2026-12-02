@@ -58,6 +58,16 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     VIPER_MARK_VII: 'Viper Mk VII',
     CIVILIAN: 'Civilian ship',
   },
+  // what a die roll decides, as a noun: the die's frame and the auto-pass rows lead with it
+  RollKind: {
+    RAIDER_ATTACK: "A raider's attack",
+    BASESTAR_ATTACK: "A basestar's attack",
+    ATTACK_ON_RAIDER: 'An attack on a raider',
+    ATTACK_ON_HEAVY_RAIDER: 'An attack on a heavy raider',
+    ATTACK_ON_BASESTAR: 'An attack on a basestar',
+    CYLON_FLEET_PLACEMENT: 'The Cylon Fleet placement',
+    OTHER: 'Any other roll',
+  },
   CharacterAbility: {
     DONT_TRUST_ANYONE: "Don't Trust Anyone",
     ECO_OFFICER: 'ECO Officer',

@@ -31,7 +31,7 @@ export function InputPanel({ onMove }: InputPanelProps) {
   // the viewer is asked: a Choose or a Decide only reaches the one who answers
   const yourMove = input?.kind === 'Choose' || input?.kind === 'Decide';
   // the pass his toggles send for him (TablePage), which shows instead of the answers until the next game
-  const skipped = useSkippedPass(input, table.game?.players?.find((player) => player.number === table.askedPlayer), version);
+  const skipped = useSkippedPass(input, table.game?.players?.find((player) => player.number === table.askedPlayer), table.game?.turn?.dieRoll, version);
   // a player has the toggles, an observer is never asked
   const answersFor = table.sandbox || table.game?.viewer?.kind === 'PlayerViewer';
   const pause = pauseOf(input, { ...table, artOf: partArt });

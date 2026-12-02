@@ -28,6 +28,7 @@ public class AttackViperEventProcessor extends EventProcessor<AttackViperEvent> 
     @Override
     public Followup process() {
         val humanFighterId = event.humanFighterId();
-        return rollDie(new BeforeDieRoll(), new AfterViperAttacked(humanFighterId), new AttackViperResultEvent(humanFighterId));
+        return rollDie(new BeforeDieRoll(AttackViperResultEventProcessor.rollFor(game, humanFighterId)),
+                new AfterViperAttacked(humanFighterId), new AttackViperResultEvent(humanFighterId));
     }
 }

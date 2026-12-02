@@ -1,11 +1,18 @@
 package xyz.zlatanov.frakkintoasters.event;
 
-import xyz.zlatanov.frakkintoasters.event.character.CharacterPenalties;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
+import xyz.zlatanov.frakkintoasters.event.AttackTable.Effect;
+import xyz.zlatanov.frakkintoasters.event.character.CharacterPenalties;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.ship.AssaultRaptor;
 import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
+import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
+
+import static xyz.zlatanov.frakkintoasters.event.AttackTable.Effect.DAMAGED;
+import static xyz.zlatanov.frakkintoasters.event.AttackTable.Effect.DESTROYED;
+import static xyz.zlatanov.frakkintoasters.state.RollKind.RAIDER_ATTACK;
 
 public class AttackViperResultEventProcessor extends EventProcessor<AttackViperResultEvent> {
 
@@ -21,26 +28,32 @@ public class AttackViperResultEventProcessor extends EventProcessor<AttackViperR
 
     @Override
     public Followup process() {
-        val fighter = galacticaBoard.shipInSpace(event.humanFighterId(), HumanFighterView.class);
-        val roll = game.turn().dieRoll().result();
-        if (fighter instanceof AssaultRaptor) {
-            if (roll >= LOWEST_ROLL_TO_DESTROY_A_RAPTOR) {
-                ops.ship(fighter.id()).destroy(); // assault raptors can't be damaged
-            }
-        } else if (roll >= ROLL_TO_DESTROY) {
-            ops.ship(fighter.id()).destroy();
-        } else if (roll >= (fighter instanceof ViperMarkVII ? LOWEST_ROLL_TO_DAMAGE_A_MARK_VII : LOWEST_ROLL_TO_DAMAGE_A_VIPER)) {
-            damage(fighter.id());
+        val effect = effect(game, event.humanFighterId(), game.turn().dieRoll().result());
+        if (effect == DESTROYED) {
+            ops.ship(event.humanFighterId()).destroy();
+        } else if (effect == DAMAGED) {
+            ops.ship(event.humanFighterId()).damage();
         }
         return Followup.NONE;
     }
 
-    // "Forced to Eject": Brendan "Hot Dog" Costanza's viper is destroyed instead.
-    private void damage(int fighterId) {
-        if (CharacterPenalties.destroyedInsteadOfDamaged(game, fighterId)) {
-            ops.ship(fighterId).destroy();
-        } else {
-            ops.ship(fighterId).damage();
+    public static RollFor rollFor(GameView game, int humanFighterId) {
+        return RollFor.of(RAIDER_ATTACK, result -> effect(game, humanFighterId, result));
+    }
+
+    // null for a miss
+    private static Effect effect(GameView game, int humanFighterId, int result) {
+        val fighter = game.boards().galactica().shipInSpace(humanFighterId, HumanFighterView.class);
+        if (fighter instanceof AssaultRaptor) {
+            return result >= LOWEST_ROLL_TO_DESTROY_A_RAPTOR ? DESTROYED : null; // assault raptors can't be damaged
         }
+        if (result >= ROLL_TO_DESTROY) {
+            return DESTROYED;
+        }
+        if (result < (fighter instanceof ViperMarkVII ? LOWEST_ROLL_TO_DAMAGE_A_MARK_VII : LOWEST_ROLL_TO_DAMAGE_A_VIPER)) {
+            return null;
+        }
+        // "Forced to Eject": Brendan "Hot Dog" Costanza's viper is destroyed instead.
+        return CharacterPenalties.destroyedInsteadOfDamaged(game, humanFighterId) ? DESTROYED : DAMAGED;
     }
 }

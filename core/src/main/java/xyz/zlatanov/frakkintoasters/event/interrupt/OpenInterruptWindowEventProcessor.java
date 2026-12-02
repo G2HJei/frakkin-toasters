@@ -27,7 +27,7 @@ public class OpenInterruptWindowEventProcessor extends EventProcessor<OpenInterr
     public Followup process() {
         val window = event.window();
         if (window.startsDieRoll()) {
-            ops.startDieRoll();
+            ops.startDieRoll(window.rollFor());
         } else if (window.followsDieRoll() && game.turn().dieRoll().fixed()) {
             return NONE; // "Longshot": nothing modifies or rerolls the result he chose
         }

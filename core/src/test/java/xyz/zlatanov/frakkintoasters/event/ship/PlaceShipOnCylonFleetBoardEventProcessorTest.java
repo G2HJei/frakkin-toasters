@@ -13,7 +13,7 @@ class PlaceShipOnCylonFleetBoardEventProcessorTest extends EventTestHarness<Plac
     void shouldRollForThePlacement() {
         execute(new PlaceShipOnCylonFleetBoardEvent(RAIDER));
 
-        assertFollowup(rollDie(new PlaceShipOnCylonFleetBoardResultEvent(RAIDER)));
+        assertFollowup(rollDie(PlaceShipOnCylonFleetBoardResultEventProcessor.ROLL_FOR, new PlaceShipOnCylonFleetBoardResultEvent(RAIDER)));
     }
 
     @Test

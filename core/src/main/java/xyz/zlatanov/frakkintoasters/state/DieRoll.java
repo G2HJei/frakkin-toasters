@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.state;
 
+import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -8,21 +9,40 @@ import xyz.zlatanov.frakkintoasters.state.view.DieRollView;
 import java.util.ArrayList;
 import java.util.List;
 
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
+
 /**
  * One die roll, from the window before it to its result. The cards played on it survive a reroll, e.g. the +2 of a
  * "Strategic Planning" card (rule A2.1.1.10).
  */
 public class DieRoll implements DieRollView {
 
-    private static final int LOWEST  = 1;
-    private static final int HIGHEST = 8;
+    static final int LOWEST  = 1;
+    static final int HIGHEST = 8;
 
+    private final RollFor                rollFor;
     private       Integer                value;
     private final List<SkillCardType>    cards     = new ArrayList<>();
     private       int                    modifier;
     private final List<CharacterAbility> abilities = new ArrayList<>();
     private       boolean                replaced;
     private       boolean                fixed;
+
+    // a journal from before the rolls were labelled starts them without one
+    public DieRoll(RollFor rollFor) {
+        this.rollFor = rollFor == null ? RollFor.OTHER : rollFor;
+    }
+
+    @Override
+    public RollKind kind() {
+        return rollFor.kind();
+    }
+
+    @Override
+    public List<Integer> steps() {
+        // "Best of the Best": the result is the number of raiders destroyed, so every result counts
+        return cards.contains(BEST_OF_THE_BEST) ? null : rollFor.steps();
+    }
 
     @Override
     public Integer value() {
@@ -63,6 +83,21 @@ public class DieRoll implements DieRollView {
             return value; // "Longshot": nothing modifies the result he chose
         }
         return Math.clamp(value + modifier, LOWEST, HIGHEST);
+    }
+
+    @Override
+    public Integer outcome() {
+        return outcomeWith(0);
+    }
+
+    @Override
+    public Integer outcomeWith(int extraModifier) {
+        val steps = steps();
+        if (value == null || steps == null) {
+            return null;
+        }
+        val result = fixed ? value : Math.clamp(value + modifier + extraModifier, LOWEST, HIGHEST);
+        return (int) steps.stream().filter(step -> step <= result).count();
     }
 
     @Mutates

@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
@@ -89,7 +90,7 @@ class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEv
     @Test
     void shouldNotRerollAFaceAnAbilitySet() {
         characters(KARL_HELO_AGATHON, LAURA_ROSLIN, WILLIAM_ADAMA);
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         ops.replaceDieRoll(4, false);
         ops.interrupts().openWindow(new AfterDieRoll());
 
@@ -226,7 +227,7 @@ class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEv
     }
 
     private void startedThenOpen(InterruptWindow window) {
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         ops.interrupts().openWindow(window);
     }
 

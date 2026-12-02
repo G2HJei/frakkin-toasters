@@ -1,7 +1,8 @@
 # Combat
 
 The attacks follow the Attack Table (rule 11.6), each split into the attack, which queues the roll with its windows,
-and its result.
+and its result. The result processor's `rollFor` labels the roll with its kind and where it hits, read from the same
+function it resolves the roll by (see [Interrupts](interrupts.md)).
 
 - `AttackViperEvent(raiderId, humanFighterId)`: a raider attacks a viper or an assault raptor. The window after the
   roll takes "Evasive Maneuvers".

@@ -126,7 +126,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
   };
   // the viewer's auto-pass toggles, kept per game and user in this browser
   useEffect(() => useAutoPass.getState().load(gameId, myId), [gameId, myId]);
-  const skipped = useSkippedPass(game?.input, game?.players?.find((player) => player.number === asked), version);
+  const skipped = useSkippedPass(game?.input, game?.players?.find((player) => player.number === asked), game?.turn?.dieRoll, version);
   // a pass the toggles send offers nothing on the board
   const all = useMemo(() => (skipped ? [] : moves(game?.input)), [game, skipped]);
   const picked = useSelection((state) => state.picked);

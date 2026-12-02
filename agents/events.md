@@ -38,8 +38,10 @@ Class<T> action, List<EventConstraint>)` means "this player picks a concrete `T`
 
 `@Source` (`event/`) names the card or ability an event exists for, where its fields don't: every event of a character
 ability (`event/character/`, `event/action/character/`) and every `Offer...Event` has one, which `EventSourcesTest`
-checks. On an enum constant it names what the constant stands for, e.g. each `GrantEvent.GrantedBy`. `EventSources.of`
-reads it, and the table names it beside the event (see [Frontend](frontend.md)), so a player sees why he is asked.
+checks. A Quorum Card held in play names its card (`quorumCard`: `UseArbitratorEvent`, `UseChiefOfStaffEvent`,
+`UseProbationEvent`). On an enum constant it names what the constant stands for, e.g. each `GrantEvent.GrantedBy`.
+`EventSources.of` reads it, and the table names it beside the event (see [Frontend](frontend.md)), so a player sees why
+he is asked; the auto-pass toggles read it too, to tell an ability's or a held card's offer.
 
 `FollowupUtils` builds shared followup sequences, e.g. `beforeSkillCheckFollowups(game)`, and holds the helpers that
 `SkillCheckResultFollowups` and `CrisisCardFollowups` share, e.g. `lose`, `gain` and `discard`. `playersFrom(game, n)`

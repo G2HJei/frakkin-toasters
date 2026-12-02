@@ -23,6 +23,8 @@ public enum ComponentRole {
             "distanceTraveled", "playerCount", "calculationsModifier", "handLimit", "option", "fuelCost", "moraleCost",
             "populationCost", "result", "formatVersion", "activationsLeft", "delta", "adjustment", "raidersPerBasestar",
             "miracleTokens", "min", "max", "minStrength",
+            // a die roll's label (RollFor) and where its result stands among the steps
+            "steps", "outcome",
             // the report of a finished game (GameReport)
             "distance", "crisisCards", "jumps", "vipersDamaged", "locationsDamaged", "nukesUsed", "revealedOnTurn",
             "skillCardsGained", "cardsIntoChecks", "strengthIntoChecks", "skillCardsPlayed", "abilitiesUsed", "sentToBrig");

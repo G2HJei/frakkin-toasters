@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +58,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
     @Test
     void shouldAdd2WithStrategicPlanningAndDiscardIt() {
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         val card = open(new BeforeDieRoll(), 2, STRATEGIC_PLANNING, null);
 
         execute(new CloseInterruptWindowEvent());
@@ -81,7 +82,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
     @Test
     void shouldLetTheCurrentPlayerSettleConflictingCards() {
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         ops.interrupts().openWindow(new BeforeDieRoll());
         play(2, STRATEGIC_PLANNING, null);
         play(3, STRATEGIC_PLANNING, null);
@@ -170,8 +171,8 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
     @Test
     void shouldMarkTheAttackRollForBestOfTheBest() {
-        ops.startDieRoll();
-        open(new BeforePilotedViperAttack(), 2, BEST_OF_THE_BEST, null);
+        ops.startDieRoll(RollFor.OTHER);
+        open(new BeforePilotedViperAttack(RollFor.OTHER), 2, BEST_OF_THE_BEST, null);
 
         execute(new CloseInterruptWindowEvent());
 
@@ -223,7 +224,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
     // "Longshot": nothing modifies the result Anders chose, so a "Strategic Planning" played with it goes back unused.
     @Test
     void shouldFixTheResultWithLongshotAndGiveStrategicPlanningBack() {
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         val card = open(new BeforeDieRoll(), 2, STRATEGIC_PLANNING, null);
         ops.interrupts().useAbility(new UsedRollAbility(3, LONGSHOT, null, 7));
 
@@ -240,7 +241,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
     // "Hotshot": the discarded card's strength +2 instead of the roll, which the cards still modify.
     @Test
     void shouldUseTheStrengthOfTheCardDiscardedForHotshot() {
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         val discarded = new SkillCard(4, CONSOLIDATE_POWER);
         player(2).skillCards().addOnTop(discarded);
         open(new BeforeDieRoll(), 3, STRATEGIC_PLANNING, null);

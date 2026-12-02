@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.board.GainResourceEvent;
@@ -27,7 +28,7 @@ class MajorVictoryResultEventProcessorTest extends EventTestHarness<MajorVictory
 
     @Test
     void shouldReadTheModifiedResult() {
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         ops.playOnDieRoll(STRATEGIC_PLANNING, 2);
         nextRoll(3);
         ops.rollDie();

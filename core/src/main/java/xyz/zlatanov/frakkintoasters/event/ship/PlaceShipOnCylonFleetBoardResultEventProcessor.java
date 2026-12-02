@@ -2,10 +2,12 @@ package xyz.zlatanov.frakkintoasters.event.ship;
 
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 
 import java.util.Map;
 
+import static xyz.zlatanov.frakkintoasters.state.RollKind.CYLON_FLEET_PLACEMENT;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 
 public class PlaceShipOnCylonFleetBoardResultEventProcessor extends EventProcessor<PlaceShipOnCylonFleetBoardResultEvent> {
@@ -20,6 +22,8 @@ public class PlaceShipOnCylonFleetBoardResultEventProcessor extends EventProcess
             7, CYLON_FLEET_SPACE_7_8,
             8, CYLON_FLEET_SPACE_7_8
     );
+
+    public static final RollFor ROLL_FOR = RollFor.of(CYLON_FLEET_PLACEMENT, PLACEMENT::get);
 
     @Override
     protected boolean isValid() {

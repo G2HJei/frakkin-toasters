@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
     @Test
     void shouldNotOpenAfterAFixedResult() {
         player(2).skillCards().addOnTop(calculations);
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         ops.replaceDieRoll(5, true);
 
         execute(new OpenInterruptWindowEvent(new AfterDieRoll()));

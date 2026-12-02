@@ -1,4 +1,4 @@
-format version 46
+format version 47
 enum Area = SPACE, RESERVES, SPACE_OR_RESERVES
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
 enum BasestarDamage = STRUCTURAL_DAMAGE, DISABLED_WEAPONS, DISABLED_HANGAR_BAY, CRITICAL_HIT
@@ -26,6 +26,7 @@ enum PlayerPile = SKILL, MOTIVE, LOYALTY, MUTINY, SUPER_CRISIS, QUORUM
 enum QuorumCard = ESTABLISH_DOGSVILLE, PRESIDENTIAL_ORDER, RESIGNATION, ACCEPT_PROPHECY, ARREST_ORDER, ASSIGN_ARBITRATOR, ASSIGN_MISSION_SPECIALIST, ASSIGN_VICE_PRESIDENT, AUTHORIZATION_OF_BRUTAL_FORCE, ENCOURAGE_MUTINY, FOOD_RATIONING, INSPIRATIONAL_SPEECH, PRESIDENTIAL_PARDON, RELEASE_CYLON_MUGSHOTS, ASSIGN_CHIEF_OF_STAFF, CIVILIAN_SELF_DEFENSE, CONSULT_THE_ORACLE, ENACT_PRODUCTION_QUOTAS, EULOGY, EXECUTE_PRISONER, PROBATION, RESOURCES_FOR_GALACTICA, UNSAVORY_CONNECTIONS
 enum Resource = FUEL, FOOD, MORALE, POPULATION
 enum Risk = CYLON_REFINERY, ICY_MOON, TYLIUM_PLANET
+enum RollKind = RAIDER_ATTACK, BASESTAR_ATTACK, ATTACK_ON_RAIDER, ATTACK_ON_HEAVY_RAIDER, ATTACK_ON_BASESTAR, CYLON_FLEET_PLACEMENT, OTHER
 enum Section = TOP, BOTTOM
 enum ShipType = ASSAULT_RAPTOR, BASESTAR, HEAVY_RAIDER, RAIDER, RAPTOR, VIPER, VIPER_MARK_VII, CIVILIAN
 enum ShipZone = CYLON_SUPPLY, CENTURION_SUPPLY, CIVILIAN_DECK, RESERVES, HUMAN_SUPPLY, DAMAGED, GALACTICA_SPACE, CYLON_FLEET_SPACE, BOARDING_PARTY, REMOVED
@@ -121,8 +122,8 @@ record BasestarBridgeAbilityEvent(playerNumber: int, ability: BasestarBridgeAbil
 record BasestarBridgeAbilityResultEvent(playerNumber: int, ability: BasestarBridgeAbility)
 record BasestarBridgeEvent(playerNumber: int, firstAbility: BasestarBridgeAbility)
 record BasestarBridgeShipsEvent(playerNumber: int, shipType: ShipType, location: Location)
-record BeforeDieRoll()
-record BeforePilotedViperAttack()
+record BeforeDieRoll(rollFor: RollFor)
+record BeforePilotedViperAttack(rollFor: RollFor)
 record BeforeRaidersActivate()
 record BeforeSkillCheckMade()
 record BetrayalOfTrustEvent(playerNumber: int)
@@ -306,7 +307,7 @@ record GameFact.DestinationReached(card: DestinationCard)
 record GameFact.DieRollAbilityUsed(ability: CharacterAbility)
 record GameFact.DieRollCardPlayed(card: SkillCardType, modifier: int)
 record GameFact.DieRollReplaced(value: int, fixed: boolean)
-record GameFact.DieRollStarted()
+record GameFact.DieRollStarted(rollFor: RollFor)
 record GameFact.DieRolled(value: int)
 record GameFact.GameEnded(winner: Team, winnerPlayerNumbers: List<int?>)
 record GameFact.GameStarted(playerCount: int, objective: ObjectiveCard)
@@ -551,6 +552,7 @@ record RevealPersonalGoalEvent(playerNumber: int, card: LoyaltyCard, discards: L
 record RiskResultEvent(risk: Risk)
 record RiskShipsEvent(playerNumber: int, risk: Risk)
 record RollDieEvent()
+record RollFor(kind: RollKind, steps: List<int?>)
 record RuinedReputationEvent(playerNumber: int, targetPlayerNumber: int)
 record RuinedReputationResultEvent(targetPlayerNumber: int)
 record SacrificeEvent(playerNumber: int, shipIds: List<int?>)

@@ -7,46 +7,51 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 ## Last run
 
-2026-11-22 18:28, `78a0421` (49 changed files), seeds 1-10000, 3-7 players, 14m 48s.
+2026-12-02 09:28, `015c644` (60 changed files), seeds 1-100, 3-7 players, 11s.
 
 | Players | Games | Finished | Failed | Humans won | Cylons won | Rounds (median / max) |
 |---|---|---|---|---|---|---|
-| 3 | 10000 | 9686 | 314 | 3 | 9683 | 9 / 50 |
-| 4 | 10000 | 9982 | 18 | 3 | 9979 | 7 / 50 |
-| 5 | 10000 | 10000 | 0 | 3 | 9997 | 5 / 47 |
-| 6 | 10000 | 10000 | 0 | 3 | 9997 | 4 / 36 |
-| 7 | 10000 | 10000 | 0 | 2 | 9998 | 3 / 29 |
-| All | 50000 | 49668 | 332 | 14 | 49654 | 5 / 50 |
+| 3 | 100 | 97 | 3 | 0 | 97 | 9 / 49 |
+| 4 | 100 | 100 | 0 | 0 | 100 | 7 / 31 |
+| 5 | 100 | 100 | 0 | 0 | 100 | 5 / 39 |
+| 6 | 100 | 100 | 0 | 0 | 100 | 4 / 20 |
+| 7 | 100 | 100 | 0 | 0 | 100 | 3 / 18 |
+| All | 500 | 497 | 3 | 0 | 497 | 5 / 49 |
 
 ### Endings
 
 | Ending | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
-| Fuel at 0 | 1215 | 1190 | 1319 | 1304 | 1428 |
-| Food at 0 | 576 | 539 | 567 | 502 | 504 |
-| Morale at 0 | 4316 | 4087 | 4075 | 4109 | 3960 |
-| Population at 0 | 2171 | 2555 | 2548 | 2563 | 2600 |
-| 6 damaged Galactica locations | 255 | 318 | 291 | 282 | 299 |
-| Centurions at the end of the Boarding Party track | 932 | 1101 | 967 | 1001 | 956 |
+| Fuel at 0 | 8 | 12 | 13 | 12 | 17 |
+| Food at 0 | 7 | 2 | 5 | 4 | 5 |
+| Morale at 0 | 46 | 50 | 37 | 45 | 38 |
+| Population at 0 | 22 | 22 | 28 | 27 | 27 |
+| 6 damaged Galactica locations | 2 | 3 | 4 | 3 | 3 |
+| Centurions at the end of the Boarding Party track | 11 | 9 | 11 | 6 | 9 |
 | No character left to choose | 0 | 0 | 0 | 0 | 0 |
-| Kobol, the humans win | 3 | 3 | 3 | 3 | 2 |
-| Kobol, a resource at 0 after the Personal Goals | 218 | 189 | 230 | 236 | 251 |
+| Kobol, the humans win | 0 | 0 | 0 | 0 | 0 |
+| Kobol, a resource at 0 after the Personal Goals | 1 | 2 | 2 | 3 | 1 |
 
 ### Findings
 
 | ID | Kind | What | Games | Example | Status |
 |---|---|---|---|---|---|
-| F-e700fd | NO_END | No ending after 50 rounds | 332 | 3p seed 36 | question |
+| F-e700fd | NO_END | No ending after 50 rounds | 3 | 3p seed 11 | question |
 
-- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=36`, trace `core/build/fuzz/F-e700fd-3p-36.txt`. Turn 153, `RECEIVE_SKILLS`, player 3 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
+- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=11`, trace `core/build/fuzz/F-e700fd-3p-11.txt`. Turn 153, `RECEIVE_SKILLS`, player 1 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
 
 ### Watch
 
-- No "No character left to choose" ending in 50000 games.
+- 3 players: the humans never won in 100 games.
+- 4 players: the humans never won in 100 games.
+- 5 players: the humans never won in 100 games.
+- 6 players: the humans never won in 100 games.
+- 7 players: the humans never won in 100 games.
+- No "No character left to choose" ending in 500 games.
 
-<details><summary>Event types that never ran (1)</summary>
+<details><summary>Event types that never ran (9)</summary>
 
-`DiscardQuorumCardsEvent`
+`BroadcastEvent`, `DefendPresidencyEvent`, `DiscardQuorumCardsEvent`, `EndGameEvent`, `MaximumFirepowerEvent`, `MysteriousMessagePassEvent`, `ResolveFinalFiveCardsEvent`, `SacrificeEvent`, `UseArbitratorEvent`
 
 </details>
 
@@ -54,6 +59,7 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 | Run | Commit | Games | Failed | Open findings |
 |---|---|---|---|---|
+| 2026-12-02 09:28 | `015c644` | 500 | 3 | 0 |
 | 2026-11-22 18:28 | `78a0421` | 50000 | 332 | 0 |
 | 2026-11-22 18:07 | `78a0421` | 50000 | 334 | 4 |
 | 2026-11-22 17:56 | `78a0421` | 5000 | 28 | 1 |

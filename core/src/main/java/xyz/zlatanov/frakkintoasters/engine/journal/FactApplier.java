@@ -98,7 +98,7 @@ public final class FactApplier {
             case GameFact.GameStarted ignored -> {
                 // the replayer already built the game from it
             }
-            case GameFact.DieRollStarted ignored -> game.turn().startDieRoll();
+            case GameFact.DieRollStarted started -> game.turn().startDieRoll(started.rollFor());
             case GameFact.DieRolled f -> dieRoll(game).roll(f.value());
             case GameFact.DieRollCardPlayed f -> dieRoll(game).play(f.card(), f.modifier());
             case GameFact.DieRollAbilityUsed f -> dieRoll(game).useAbility(f.ability());

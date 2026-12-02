@@ -154,6 +154,9 @@ public final class WireSchema {
                 Arrays.stream(CharacterAbility.values())
                         .filter(CharacterAbility::isMiracle)
                         .forEach(ability -> miracles.put(ability.name(), ability.miracleTokens()));
+                // when each is used: the auto-pass toggles skip those offered when something happens (TRIGGER)
+                val kinds = node.putObject("kinds");
+                Arrays.stream(CharacterAbility.values()).forEach(ability -> kinds.put(ability.name(), ability.kind().name()));
             }
             if (type == Character.class) {
                 // the type and the skill set a character sheet prints, in its order, for the strip beside a mat's

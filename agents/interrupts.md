@@ -31,7 +31,15 @@ windows, in `event/interrupt/`.
   in the window that opens again on the new roll. Windows never nest: a window closes before what its cards queue
   runs.
 - Die rolls: `FollowupUtils.rollDie(result)` returns `all(window before, RollDieEvent, window after, result)`, and the
-  result event reads `TurnView.dieRoll()`. The window before a roll starts a new `DieRoll` (`DieRollStarted`), and
+  result event reads `TurnView.dieRoll()`. The window before a roll starts a new `DieRoll` (`DieRollStarted(rollFor)`):
+  the `RollFor` the window carries says what the roll decides, a `RollKind` (a raider's or a basestar's attack, an
+  attack on a raider, a heavy raider or a basestar, the Cylon Fleet placement, or `OTHER`) and its `steps`, the lowest
+  result of each outcome after the first. A result processor builds it with `RollFor.of(kind, outcomeAt)` from the
+  function it decides by (`AttackViperResultEventProcessor.rollFor`, `ArmoryResultEventProcessor.ROLL_FOR`, ...), so
+  the steps can't say other; a roll without one is `OTHER` without steps, as is one from a journal before the labels.
+  `DieRollView.outcome()` counts the steps the result reached, none once "Best of the Best" makes it a raider count,
+  and `PlayInterruptCardEventProcessor.calculationsChangesOutcome` tells whether ±1 changes it. That is only a hint for
+  the auto-pass toggles: a reroll in the same window keeps the card's ±1, so the card is offered anyway. And
   `DieRollCardPlayed(card, modifier)` records each card that takes effect on it. A reroll is another `DieRolled` and
   keeps the cards (rule A2.1.1.10). The result is clamped to 1-8 after all of them (rule 13.1). An `ArchitectureTest`
   rule lets only `RollDieEventProcessor` call `GameOps.rollDie()`. An ability that sets the face instead of the die

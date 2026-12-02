@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.*;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.OwnTurnStarted;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.TurnLimit;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -246,8 +247,8 @@ public class GameOps extends AbstractOps {
         record(new GameEnded(winner, winners));
     }
 
-    public void startDieRoll() {
-        record(new DieRollStarted());
+    public void startDieRoll(RollFor rollFor) {
+        record(new DieRollStarted(rollFor));
     }
 
     /**

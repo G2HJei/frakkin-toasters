@@ -268,8 +268,8 @@ public class Turn implements TurnView {
     }
 
     @Mutates
-    public void startDieRoll() {
-        dieRoll = new DieRoll();
+    public void startDieRoll(RollFor rollFor) {
+        dieRoll = new DieRoll(rollFor);
     }
 
     @Override

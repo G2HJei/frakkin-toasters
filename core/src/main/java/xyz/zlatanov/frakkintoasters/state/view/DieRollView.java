@@ -1,11 +1,20 @@
 package xyz.zlatanov.frakkintoasters.state.view;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.util.List;
 
 public interface DieRollView {
+
+    RollKind kind();
+
+    /**
+     * @return the lowest result of each outcome after the first ({@link RollFor}), null where any result may count
+     */
+    List<Integer> steps();
 
     Integer value();
 
@@ -35,4 +44,15 @@ public interface DieRollView {
      * @return the face plus the modifier, treated as 1 to 8 after all of them (rule 13.1), or a fixed face as it is
      */
     int result();
+
+    /**
+     * @return the outcome of the result, the number of steps it reached: 0 is the lowest, e.g. a miss. null before the
+     * roll or without steps
+     */
+    Integer outcome();
+
+    /**
+     * @return the outcome were the modifier added too, e.g. a "Calculations" card's
+     */
+    Integer outcomeWith(int extraModifier);
 }

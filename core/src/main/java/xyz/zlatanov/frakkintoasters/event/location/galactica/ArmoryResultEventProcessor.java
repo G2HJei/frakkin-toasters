@@ -3,6 +3,8 @@ package xyz.zlatanov.frakkintoasters.event.location.galactica;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyCenturionEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -11,6 +13,8 @@ public class ArmoryResultEventProcessor extends EventProcessor<ArmoryResultEvent
 
     public static final int LOWEST_ROLL_TO_DESTROY = 7;
 
+    public static final RollFor ROLL_FOR = RollFor.of(RollKind.OTHER, ArmoryResultEventProcessor::destroys);
+
     @Override
     protected boolean isValid() {
         return galacticaBoard.boardingPartyTrack().keySet().stream().anyMatch(c -> c.id() == event.centurionId());
@@ -18,9 +22,10 @@ public class ArmoryResultEventProcessor extends EventProcessor<ArmoryResultEvent
 
     @Override
     public Followup process() {
-        if (game.turn().dieRoll().result() < LOWEST_ROLL_TO_DESTROY) {
-            return NONE;
-        }
-        return single(new DestroyCenturionEvent(event.centurionId()));
+        return destroys(game.turn().dieRoll().result()) ? single(new DestroyCenturionEvent(event.centurionId())) : NONE;
+    }
+
+    private static boolean destroys(int result) {
+        return result >= LOWEST_ROLL_TO_DESTROY;
     }
 }

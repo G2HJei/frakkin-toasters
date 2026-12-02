@@ -18,7 +18,7 @@ public final class EventSources {
             return Optional.empty();
         }
         val named = Stream.<Enum<?>[]>of(source.ability(), source.skillCard(), source.crisisCard(),
-                        source.location(), source.title())
+                        source.location(), source.title(), source.quorumCard())
                 .flatMap(Arrays::stream)
                 .toList();
         if (named.size() != 1) {

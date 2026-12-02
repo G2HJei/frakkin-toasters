@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.projection;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -110,7 +111,7 @@ class LiveUpdateProjectionTest {
             new Sample(new DeckFact.CardsRemovedFromGame(DeckId.QUORUM, List.of(QuorumCard.FOOD_RATIONING)), Rule.PUBLIC),
             new Sample(new DeckFact.CardsPulled(DeckId.CRISIS, List.of(CrisisCard.DETENTE)), Rule.NOBODY),
             new Sample(new GameFact.GameStarted(3, ObjectiveCard.KOBOL), Rule.PUBLIC),
-            new Sample(new GameFact.DieRollStarted(), Rule.PUBLIC),
+            new Sample(new GameFact.DieRollStarted(RollFor.OTHER), Rule.PUBLIC),
             new Sample(new GameFact.DieRolled(4), Rule.PUBLIC),
             new Sample(new GameFact.DieRollCardPlayed(STRATEGIC_PLANNING, 2), Rule.PUBLIC),
             new Sample(new GameFact.DieRollAbilityUsed(CharacterAbility.ECO_OFFICER), Rule.PUBLIC),

@@ -51,6 +51,7 @@ import {
 import {useSelection} from './selection';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
+import {passOf, togglesToPass, useAutoPass} from './autoPass';
 
 export interface AnswerPanelProps {
     onMove(move: Move, event: Answer | null): void;
@@ -99,8 +100,32 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
                 <Groups moves={left} onMove={send}/>
             )}
             </BoardPicks.Provider>
+            {!picking && picked.length === 0 && <AutoPassHint/>}
         </div>
         </Table.Provider>
+    );
+}
+
+/**
+ * Under the answers, where their Pass comes last: a link to the auto-pass toggles that would answer it for the player
+ * (autoPass.ts), which opens them on those toggles. A player's only, as the toggles are; while they already pass it,
+ * the panel shows that instead of the answers.
+ */
+function AutoPassHint() {
+    const table = useTable();
+    const modes = useAutoPass((state) => state.modes);
+    const answersFor = table.sandbox || table.game?.viewer?.kind === 'PlayerViewer';
+    const asked = table.game?.players?.find((player) => player.number === table.askedPlayer);
+    const pass = answersFor ? passOf(table.game?.input, asked, table.game?.turn?.dieRoll) : null;
+    const toggles = pass ? togglesToPass(pass, modes) : [];
+    if (toggles.length === 0) {
+        return null;
+    }
+    return (
+        <button type="button" className="link auto-pass-offer" title="Show the auto-pass toggles that would pass this for you"
+                onClick={() => useAutoPass.getState().reveal(toggles)}>
+            Can be auto-passed
+        </button>
     );
 }
 

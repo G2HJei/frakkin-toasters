@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.engine.journal;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
@@ -249,7 +250,7 @@ class FactApplierTest {
 
     @Test
     void dieRollFactsStartRollAndModifyTheRoll() {
-        apply(new DieRollStarted());
+        apply(new DieRollStarted(RollFor.OTHER));
         assertNull(game.turn().dieRoll().value());
 
         apply(new DieRollCardPlayed(STRATEGIC_PLANNING, 2));
@@ -262,18 +263,18 @@ class FactApplierTest {
         apply(new DieRolled(1)); // a reroll keeps the cards played on the roll
         assertEquals(4, game.turn().dieRoll().result());
 
-        apply(new DieRollStarted());
+        apply(new DieRollStarted(RollFor.OTHER));
         assertEquals(List.of(), game.turn().dieRoll().cards());
     }
 
     @Test
     void dieRollResultIsBetween1And8() {
-        apply(new DieRollStarted());
+        apply(new DieRollStarted(RollFor.OTHER));
         apply(new DieRolled(7));
         apply(new DieRollCardPlayed(STRATEGIC_PLANNING, 2));
         assertEquals(8, game.turn().dieRoll().result());
 
-        apply(new DieRollStarted());
+        apply(new DieRollStarted(RollFor.OTHER));
         apply(new DieRolled(2));
         apply(new DieRollCardPlayed(EVASIVE_MANOEUVRES, -2));
         apply(new DieRollCardPlayed(CALCULATIONS, -1));
@@ -287,7 +288,7 @@ class FactApplierTest {
 
     @Test
     void turnStartedForgetsTheDieRollAndTheInterruptCardsOfTheTurn() {
-        apply(new DieRollStarted());
+        apply(new DieRollStarted(RollFor.OTHER));
         apply(new RaidersWillMiss(GALACTICA_SPACE_2, 4));
         val played = new PlayedInterruptCard(2, majorVictory, null);
         apply(new InterruptWindowOpened(new AfterBasestarOrCenturionDestroyed()));
@@ -555,7 +556,7 @@ class FactApplierTest {
 
     @Test
     void anAbilityCanSetTheFaceOfARoll() {
-        apply(new DieRollStarted());
+        apply(new DieRollStarted(RollFor.OTHER));
         apply(new DieRolled(2));
         apply(new DieRollAbilityUsed(CharacterAbility.ECO_OFFICER));
         apply(new DieRollCardPlayed(STRATEGIC_PLANNING, 2));

@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.event;
 
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -33,4 +34,6 @@ public @interface Source {
     Location[] location() default {};
 
     Title[] title() default {};
+
+    QuorumCard[] quorumCard() default {};
 }

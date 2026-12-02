@@ -140,18 +140,36 @@ option of a choice, and an option that asks a decision first into one per answer
   Pass, one per interrupt card, the skill check's "Political Prowess", "Declare Emergency" and "Change of Plans"
   included (`INTERRUPT_CARDS`), and per card played before a skill check (`BEFORE_CHECK_CARDS`, both
   copied from `core`; each section by color, as a hand lies; only while the viewer answers for a human, an
-  Infiltrating Cylon Leader included, as revealed Cylons play no Skill Card's ability), and one per miracle ability of
-  the characters the viewer answers for that is offered rather than taken as an action or a move (`skippableMiracles`),
-  where the abilities apply (`PlayerView.hasAbility`: not a revealed Cylon's, a Cylon Leader's always). Without a
-  toggle the button isn't shown. Each section's heading
-  has the same switch for all its options (`setAll`), which shows a mode only while all of them have it. `skippedPass` finds the pass of an input that offers only what
-  toggles skip: a `PlayInterruptCardEvent` without a card, a `PlayCardsBeforeSkillCheckEvent` with none (its shape
-  filled empty, checked by `covers`), or the one other way on beside the answers of a single miracle ability (a
-  `NoOpEvent`, or the event that follows, e.g. the Crisis Card "Secret Destiny" would replace), only while the player
-  has a miracle token. `TablePage` sends it once per game (again after a reconnect), not while an intent waits and not
-  as the viewer's decision for the log's last-seen line, with no notice; the panel shows "Passing for you" instead of
-  the answers, and a "Pass once" asks again after it (`sent` keeps the pass as that game's answer). Kept in
-  `localStorage` per game and user (`frakkin:autoPass:`).
+  Infiltrating Cylon Leader included, as revealed Cylons play no Skill Card's ability), one per ability of the
+  characters the viewer answers for that is offered when something happens (`skippableAbilities`: `AbilityKind`
+  `TRIGGER`, which the schema exports as `kinds`, a miracle one marked with the token; not one taken as an action or a
+  move), where the abilities apply (`PlayerView.hasAbility`: not a revealed Cylon's, a Cylon Leader's always), and one
+  per Quorum Card in play that asks his players (`skippableQuorumCards`: "Assign Arbitrator" and "Assign Chief of
+  Staff" their holder, "Probation" the President; keyed `QuorumCard:X`). Without a toggle the button isn't shown. A
+  card or an ability of the roll windows has narrower toggles always shown under its row ("Pass only…",
+  `contextsOf`), keyed `<toggle>|<context>` (`contextToggle`) and read from the turn's `dieRoll`: "Strategic Planning", "Calculations",
+  "ECO Officer" and "Hotshot" per `RollKind`, "Calculations" also while ±1 can't change the outcome (`UNCHANGED`, the
+  projection's `changedByOne`), "Evasive Manoeuvres" after an attack that missed (`MISSED`, outcome 0). A narrower row
+  is dimmed while its card's own toggle passes anyway. Each section's heading has the same switch for all its options
+  (`setAll`), which shows a mode only while all of them have it, and "Ask" only while no narrower toggle passes either:
+  its "Ask" clears them too. `passOf` finds the pass of an input that offers only what toggles skip, with an `Offer`
+  per card or ability (its toggle and the narrower ones that apply now, the most specific first): a
+  `PlayInterruptCardEvent` without a card, a `PlayCardsBeforeSkillCheckEvent` with none (its shape filled empty,
+  checked by `covers`), or the one other way on beside the answers that use a single ability or held Quorum Card (its
+  record's `@Source`, or the ability a `UseRollAbilityEvent` names; the way on is a `NoOpEvent`, or the event that
+  follows, e.g. the Crisis Card "Secret Destiny" would replace). That is no offer when the input's topic is a use of
+  the same source rather than its `OfferXxxEvent` (what the use brings: the cards "Fast Learner" took, into the check
+  or not), nor for a miracle ability once the player has no token left.
+  `skippedPass` takes it while every offer has a toggle that doesn't ask, and its `toggles` are the most specific such
+  toggle of each: what "Passing for you" names and a "Pass once" uses up. `TablePage` sends it once per game (again
+  after a reconnect), not while an intent waits and not as the viewer's decision for the log's last-seen line, with no
+  notice; the panel shows "Passing for you" instead of the answers, and a "Pass once" asks again after it (`sent` keeps
+  the pass as that game's answer). Kept in `localStorage` per game and user (`frakkin:autoPass:`). Under the answers of
+  an input the toggles could pass, where its Pass comes last, `AnswerPanel` shows "Can be auto-passed" (a player's only,
+  not while a pick narrows the answers): it calls `reveal` with `togglesToPass`, the most specific toggle of each offer
+  none of whose toggles passes yet, and `AutoPassButton` opens on them (`showPopover`) and marks the whole block of
+  each one's card or ability, its narrower toggles included (`highlight`). The popover's `toggle` to closed clears the
+  marks, however it closes.
 
 ## Website
 

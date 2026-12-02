@@ -4,6 +4,8 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyCenturionEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -12,6 +14,8 @@ public class SendAMessageResultEventProcessor extends EventProcessor<SendAMessag
 
     static final int BONUS                  = 2;
     static final int LOWEST_ROLL_TO_DESTROY = 7; // the attack table's row for a centurion, as at the "Armory"
+
+    public static final RollFor ROLL_FOR = RollFor.of(RollKind.OTHER, SendAMessageResultEventProcessor::destroys);
 
     @Override
     protected boolean isValid() {
@@ -22,8 +26,12 @@ public class SendAMessageResultEventProcessor extends EventProcessor<SendAMessag
     public Followup process() {
         val onTrack = galacticaBoard.boardingPartyTrack().keySet().stream()
                 .anyMatch(centurion -> centurion.id() == event.centurionId());
-        return onTrack && game.turn().dieRoll().result() + BONUS >= LOWEST_ROLL_TO_DESTROY
+        return onTrack && destroys(game.turn().dieRoll().result())
                 ? single(new DestroyCenturionEvent(event.centurionId()))
                 : NONE;
+    }
+
+    private static boolean destroys(int result) {
+        return result + BONUS >= LOWEST_ROLL_TO_DESTROY;
     }
 }

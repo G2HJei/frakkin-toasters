@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.view.DieRollView;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
@@ -21,6 +22,9 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 import static xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome;
 
 public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterruptCardEvent> {
+
+    // "Calculations": "add or subtract 1"
+    private static final int CALCULATIONS_MODIFIER = 1;
 
     @Override
     protected boolean isValid() {
@@ -87,6 +91,19 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
         if (event.card().type() != CALCULATIONS) {
             return event.calculationsModifier() == null;
         }
-        return event.calculationsModifier() != null && Math.abs(event.calculationsModifier()) == 1; // "add or subtract 1"
+        return event.calculationsModifier() != null && Math.abs(event.calculationsModifier()) == CALCULATIONS_MODIFIER;
+    }
+
+    /**
+     * @return whether a "Calculations" card changes what the roll does, as the die shows now, null where that isn't
+     * known. Only a hint for the auto-pass toggles, not a reason to withhold the card: a reroll in the same window keeps
+     * its modifier (rule A2.1.1.10), and offering it only when someone can reroll would tell its holder so.
+     */
+    public static Boolean calculationsChangesOutcome(DieRollView roll) {
+        val outcome = roll.outcome();
+        if (outcome == null) {
+            return null;
+        }
+        return !outcome.equals(roll.outcomeWith(CALCULATIONS_MODIFIER)) || !outcome.equals(roll.outcomeWith(-CALCULATIONS_MODIFIER));
     }
 }

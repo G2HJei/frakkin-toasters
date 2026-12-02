@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.engine.journal.fact;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.TurnLimit;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -22,7 +23,8 @@ public sealed interface GameFact extends Fact {
     record GameStarted(int playerCount, ObjectiveCard objective) implements GameFact {
     }
 
-    record DieRollStarted() implements GameFact {
+    // rollFor is null in a journal from before the rolls were labelled
+    record DieRollStarted(RollFor rollFor) implements GameFact {
     }
 
     // A reroll is another DieRolled: it replaces the face and keeps the cards played on the roll.

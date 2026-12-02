@@ -49,9 +49,11 @@ export interface EnumType {
   values: string[];
   // SkillCardType only: the color of each card type
   colors?: Record<string, string>;
-  // CharacterAbility only: the character whose sheet prints each ability, and the miracle tokens a miracle one spends
+  // CharacterAbility only: the character whose sheet prints each ability, the miracle tokens a miracle one spends, and
+  // when each is used (AbilityKind)
   characters?: Record<string, string>;
   miracles?: Record<string, number>;
+  kinds?: Record<string, string>;
   // Character only: the type of each character, and the skill set his sheet prints, in its order
   types?: Record<string, string>;
   skillSets?: Record<string, SkillSetOption[]>;
@@ -119,6 +121,12 @@ export function abilityCharacter(ability: string | null | undefined): string | n
 export function isMiracle(ability: string | null | undefined): boolean {
   const characterAbility = schema.types.CharacterAbility;
   return !!ability && characterAbility?.kind === 'enum' && (characterAbility.miracles?.[ability] ?? 0) > 0;
+}
+
+/** When an ability is used (AbilityKind in core): ACTION, MOVEMENT, TRIGGER (when something happens), PASSIVE, NEGATIVE. */
+export function abilityKind(ability: string | null | undefined): string | null {
+  const characterAbility = schema.types.CharacterAbility;
+  return ability && characterAbility?.kind === 'enum' ? (characterAbility.kinds?.[ability] ?? null) : null;
 }
 
 export function characterType(character: string | null | undefined): string | null {

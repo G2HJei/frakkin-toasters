@@ -530,7 +530,7 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
 }
 
 // A label is a sentence's start: inside one its first letter is small, unless it starts with an acronym ("CAG").
-function inSentence(label: string): string {
+export function inSentence(label: string): string {
   return /^[A-Z]{2,}\b/.test(label) ? label : label.charAt(0).toLowerCase() + label.substring(1);
 }
 

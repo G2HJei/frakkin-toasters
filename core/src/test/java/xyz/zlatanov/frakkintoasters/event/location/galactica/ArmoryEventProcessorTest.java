@@ -25,7 +25,7 @@ class ArmoryEventProcessorTest extends EventTestHarness<ArmoryEvent> {
     void shouldRollToAttackTheCenturion() {
         execute(new ArmoryEvent(1, centurion.id()));
 
-        assertFollowup(rollDie(new ArmoryResultEvent(centurion.id())));
+        assertFollowup(rollDie(ArmoryResultEventProcessor.ROLL_FOR, new ArmoryResultEvent(centurion.id())));
     }
 
     @Test

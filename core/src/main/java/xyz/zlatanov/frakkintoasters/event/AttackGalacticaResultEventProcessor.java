@@ -1,13 +1,16 @@
 package xyz.zlatanov.frakkintoasters.event;
 
-import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
+import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import static xyz.zlatanov.frakkintoasters.event.AttackGalacticaEventProcessor.canAttackGalactica;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.damageGalactica;
+import static xyz.zlatanov.frakkintoasters.state.RollKind.BASESTAR_ATTACK;
+import static xyz.zlatanov.frakkintoasters.state.RollKind.RAIDER_ATTACK;
 
 public class AttackGalacticaResultEventProcessor extends EventProcessor<AttackGalacticaResultEvent> {
 
@@ -21,11 +24,18 @@ public class AttackGalacticaResultEventProcessor extends EventProcessor<AttackGa
 
     @Override
     public Followup process() {
-        val attacker = galacticaBoard.shipInSpace(event.cylonShipId(), Ship.class);
-        val lowestRoll = attacker instanceof Raider ? LOWEST_ROLL_FOR_A_RAIDER : LOWEST_ROLL_FOR_A_BASESTAR;
-        if (game.turn().dieRoll().result() < lowestRoll) {
-            return NONE;
-        }
-        return damageGalactica();
+        return hits(game, event.cylonShipId(), game.turn().dieRoll().result()) ? damageGalactica() : NONE;
+    }
+
+    public static RollFor rollFor(GameView game, int cylonShipId) {
+        return RollFor.of(byRaider(game, cylonShipId) ? RAIDER_ATTACK : BASESTAR_ATTACK, result -> hits(game, cylonShipId, result));
+    }
+
+    private static boolean hits(GameView game, int cylonShipId, int result) {
+        return result >= (byRaider(game, cylonShipId) ? LOWEST_ROLL_FOR_A_RAIDER : LOWEST_ROLL_FOR_A_BASESTAR);
+    }
+
+    private static boolean byRaider(GameView game, int cylonShipId) {
+        return game.boards().galactica().shipInSpace(cylonShipId, Ship.class) instanceof Raider;
     }
 }

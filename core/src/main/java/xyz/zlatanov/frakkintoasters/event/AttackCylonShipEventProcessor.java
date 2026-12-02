@@ -25,7 +25,8 @@ public class AttackCylonShipEventProcessor extends EventProcessor<AttackCylonShi
     @Override
     public Followup process() {
         val piloted = fighter(game, event.humanFighterId()).map(HumanFighterView::pilot).isPresent();
-        InterruptWindow before = piloted ? new BeforePilotedViperAttack() : new BeforeDieRoll();
+        val rollFor = AttackCylonShipResultEventProcessor.rollFor(game, event.humanFighterId(), event.cylonShipId());
+        InterruptWindow before = piloted ? new BeforePilotedViperAttack(rollFor) : new BeforeDieRoll(rollFor);
         return rollDie(before, new AfterDieRoll(), new AttackCylonShipResultEvent(event.humanFighterId(), event.cylonShipId()));
     }
 

@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.state.interrupt;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.util.Set;
@@ -22,8 +23,20 @@ public sealed interface InterruptWindow {
         return false;
     }
 
+    /**
+     * @return what the roll a window starts decides, null in a window that starts none, or in a journal from before
+     * the rolls were labelled
+     */
+    default RollFor rollFor() {
+        return null;
+    }
+
     // "Strategic Planning": "Play before any die roll to add 2 to the result."
-    record BeforeDieRoll() implements InterruptWindow {
+    record BeforeDieRoll(RollFor rollFor) implements InterruptWindow {
+
+        public BeforeDieRoll() {
+            this(RollFor.OTHER);
+        }
 
         @Override
         public Set<SkillCardType> cards() {
@@ -39,7 +52,7 @@ public sealed interface InterruptWindow {
     // The roll of a piloted viper's attack. "Best of the Best": "Play before a piloted viper makes an attack. Instead of
     // rolling the attack, roll a die and destroy that many raiders in the viper's space area." It is a die roll too,
     // so "Strategic Planning" can be played on it.
-    record BeforePilotedViperAttack() implements InterruptWindow {
+    record BeforePilotedViperAttack(RollFor rollFor) implements InterruptWindow {
 
         @Override
         public Set<SkillCardType> cards() {

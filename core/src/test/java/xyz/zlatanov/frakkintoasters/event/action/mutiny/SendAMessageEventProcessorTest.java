@@ -37,7 +37,7 @@ class SendAMessageEventProcessorTest extends EventTestHarness<SendAMessageEvent>
 
         execute(new SendAMessageEvent(1, centurion.id()));
 
-        assertFollowup(all(damageGalactica(), rollDie(new SendAMessageResultEvent(centurion.id())),
+        assertFollowup(all(damageGalactica(), rollDie(SendAMessageResultEventProcessor.ROLL_FOR, new SendAMessageResultEvent(centurion.id())),
                 single(new DiscardPlayedMutinyCardEvent(SEND_A_MESSAGE))));
     }
 

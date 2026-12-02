@@ -16,7 +16,8 @@ public class AttackGalacticaEventProcessor extends EventProcessor<AttackGalactic
 
     @Override
     public Followup process() {
-        return rollDie(new AttackGalacticaResultEvent(event.cylonShipId()));
+        return rollDie(AttackGalacticaResultEventProcessor.rollFor(game, event.cylonShipId()),
+                new AttackGalacticaResultEvent(event.cylonShipId()));
     }
 
     public static boolean canAttackGalactica(GameView game, int cylonShipId) {

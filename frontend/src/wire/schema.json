@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 46,
+  "formatVersion" : 47,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -926,13 +926,27 @@
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "InterruptWindow" ],
-      "components" : [ ]
+      "components" : [ {
+        "name" : "rollFor",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "RollFor"
+        }
+      } ]
     },
     "BeforePilotedViperAttack" : {
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "InterruptWindow" ],
-      "components" : [ ]
+      "components" : [ {
+        "name" : "rollFor",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "RollFor"
+        }
+      } ]
     },
     "BeforeRaidersActivate" : {
       "kind" : "record",
@@ -1817,6 +1831,107 @@
         "ABUSE_POWER" : 1,
         "INFLUENTIAL" : 1,
         "COMMAND_AUTHORITY" : 1
+      },
+      "kinds" : {
+        "INDUSTRIOUS" : "PASSIVE",
+        "METICULOUS" : "TRIGGER",
+        "VANITY" : "NEGATIVE",
+        "EFFICIENT" : "TRIGGER",
+        "FAST_LEARNER" : "TRIGGER",
+        "EMOTIONALLY_FRAGILE" : "NEGATIVE",
+        "MEMENTO" : "TRIGGER",
+        "ESCORT" : "TRIGGER",
+        "FORCED_TO_EJECT" : "NEGATIVE",
+        "QUICK_FIX" : "TRIGGER",
+        "DISCHARGE_OF_A_FIREARM" : "ACTION",
+        "IMPULSIVE" : "NEGATIVE",
+        "INTIMATE" : "MOVEMENT",
+        "HUMAN_DELUSION" : "TRIGGER",
+        "CONFLICTED_LOYALTIES" : "NEGATIVE",
+        "PRIMACY" : "ACTION",
+        "AGGRESSIVE_TACTICS" : "MOVEMENT",
+        "LIES_AND_SECRETS" : "NEGATIVE",
+        "MAINTENANCE_ENGINEER" : "TRIGGER",
+        "BLIND_DEVOTION" : "TRIGGER",
+        "RECKLESS" : "NEGATIVE",
+        "VISIONS" : "ACTION",
+        "DONT_TRUST_ANYONE" : "ACTION",
+        "HERETIC" : "NEGATIVE",
+        "POLITICALLY_ADROIT" : "TRIGGER",
+        "MANIPULATIVE" : "TRIGGER",
+        "NOTHING_BUT_TROUBLE" : "NEGATIVE",
+        "FTL_OPERATOR" : "TRIGGER",
+        "COUP" : "ACTION",
+        "MISGUIDED" : "NEGATIVE",
+        "DELUSIONAL_INTUITION" : "TRIGGER",
+        "CYLON_DETECTOR" : "ACTION",
+        "COWARD" : "NEGATIVE",
+        "CULT_LEADER" : "ACTION",
+        "BROADCAST" : "ACTION",
+        "SPIRITUAL_CRISIS" : "NEGATIVE",
+        "INTOLERANT" : "TRIGGER",
+        "BLIND_JUMP" : "ACTION",
+        "BENT_ON_REVENGE" : "NEGATIVE",
+        "ECO_OFFICER" : "TRIGGER",
+        "MORAL_COMPASS" : "TRIGGER",
+        "STRANDED" : "NEGATIVE",
+        "RAPTOR_PILOT" : "PASSIVE",
+        "NO_ONE_GETS_LEFT_BEHIND" : "TRIGGER",
+        "FAMILY_COMMITMENTS" : "NEGATIVE",
+        "EXPERT_PILOT" : "PASSIVE",
+        "SECRET_DESTINY" : "TRIGGER",
+        "INSUBORDINATE" : "NEGATIVE",
+        "RELIGIOUS_VISIONS" : "PASSIVE",
+        "SKILLED_POLITICIAN" : "ACTION",
+        "TERMINAL_ILLNESS" : "NEGATIVE",
+        "FORWARD_THINKER" : "TRIGGER",
+        "CHOOSE_A_DIFFERENT_PATH" : "TRIGGER",
+        "MORAL_DILEMMA" : "NEGATIVE",
+        "ALERT_VIPER_PILOT" : "TRIGGER",
+        "CAG" : "ACTION",
+        "HEADSTRONG" : "NEGATIVE",
+        "GLIMPSE_THE_FACE_OF_GOD" : "MOVEMENT",
+        "CRYPTIC_MESSAGE" : "ACTION",
+        "CLOUDED" : "NEGATIVE",
+        "HOTSHOT" : "TRIGGER",
+        "SACRIFICE" : "ACTION",
+        "STIM_JUNKIE" : "NEGATIVE",
+        "DUTIFUL" : "TRIGGER",
+        "ORGANIZED" : "ACTION",
+        "RELUCTANT" : "NEGATIVE",
+        "DECEITFUL" : "PASSIVE",
+        "ATTORNEY" : "ACTION",
+        "KLEPTOMANIA" : "NEGATIVE",
+        "STAR_PLAYER" : "ACTION",
+        "LONGSHOT" : "TRIGGER",
+        "STARTS_ON_THE_BENCH" : "NEGATIVE",
+        "CYLON_HATRED" : "TRIGGER",
+        "DECLARE_MARTIAL_LAW" : "ACTION",
+        "ALCOHOLIC" : "NEGATIVE",
+        "FOR_LOVE" : "TRIGGER",
+        "RESOLUTE" : "ACTION",
+        "GRIEVING" : "NEGATIVE",
+        "RECON" : "TRIGGER",
+        "MYSTERIOUS_INTUITION" : "TRIGGER",
+        "SLEEPER_AGENT" : "NEGATIVE",
+        "TREATMENT" : "ACTION",
+        "QUARANTINE" : "ACTION",
+        "SPECIALIZED" : "NEGATIVE",
+        "CALCULATING" : "PASSIVE",
+        "MODIFICATIONS" : "TRIGGER",
+        "LOGIC_BOUND" : "NEGATIVE",
+        "FRIENDS_IN_LOW_PLACES" : "TRIGGER",
+        "UNCONVENTIONAL_TACTICS" : "ACTION",
+        "CONVICTED_CRIMINAL" : "NEGATIVE",
+        "NECESSARY_STEPS" : "TRIGGER",
+        "ABUSE_POWER" : "ACTION",
+        "DISREPUTABLE" : "NEGATIVE",
+        "ADAPTABLE" : "TRIGGER",
+        "INFLUENTIAL" : "ACTION",
+        "AMORAL" : "NEGATIVE",
+        "INSPIRATIONAL_LEADER" : "PASSIVE",
+        "COMMAND_AUTHORITY" : "TRIGGER",
+        "EMOTIONALLY_ATTACHED" : "NEGATIVE"
       }
     },
     "CharacterActionEvent" : {
@@ -3609,6 +3724,37 @@
           "t" : "boolean",
           "nullable" : false
         }
+      }, {
+        "name" : "kind",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "RollKind"
+        }
+      }, {
+        "name" : "steps",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "outcome",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
+      }, {
+        "name" : "changedByOne",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : true
+        }
       } ]
     },
     "Discard1MutinyCardEvent" : {
@@ -5051,7 +5197,14 @@
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "Fact", "GameFact" ],
-      "components" : [ ]
+      "components" : [ {
+        "name" : "rollFor",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "RollFor"
+        }
+      } ]
     },
     "GameFact.DieRolled" : {
       "kind" : "record",
@@ -10667,6 +10820,34 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "RollFor" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "kind",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "RollKind"
+        }
+      }, {
+        "name" : "steps",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      } ]
+    },
+    "RollKind" : {
+      "kind" : "enum",
+      "values" : [ "RAIDER_ATTACK", "BASESTAR_ATTACK", "ATTACK_ON_RAIDER", "ATTACK_ON_HEAVY_RAIDER", "ATTACK_ON_BASESTAR", "CYLON_FLEET_PLACEMENT", "OTHER" ]
+    },
     "RuinedReputationEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -13009,6 +13190,10 @@
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "Event", "PlayerEvent" ],
+      "source" : {
+        "enum" : "QuorumCard",
+        "constant" : "ASSIGN_ARBITRATOR"
+      },
       "components" : [ {
         "name" : "playerNumber",
         "type" : {
@@ -13029,6 +13214,10 @@
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "Event", "PlayerEvent" ],
+      "source" : {
+        "enum" : "QuorumCard",
+        "constant" : "ASSIGN_CHIEF_OF_STAFF"
+      },
       "components" : [ {
         "name" : "playerNumber",
         "type" : {
@@ -13042,6 +13231,10 @@
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "Event", "PlayerEvent" ],
+      "source" : {
+        "enum" : "QuorumCard",
+        "constant" : "PROBATION"
+      },
       "components" : [ {
         "name" : "playerNumber",
         "type" : {

@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.MakeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.RevealCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.*;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
@@ -71,7 +72,11 @@ public class FollowupUtils {
     }
 
     public static Followup rollDie(Event result) {
-        return rollDie(new BeforeDieRoll(), new AfterDieRoll(), result);
+        return rollDie(RollFor.OTHER, result);
+    }
+
+    public static Followup rollDie(RollFor rollFor, Event result) {
+        return rollDie(new BeforeDieRoll(rollFor), new AfterDieRoll(), result);
     }
 
     public static Followup rollDie(InterruptWindow before, InterruptWindow after, Event result) {

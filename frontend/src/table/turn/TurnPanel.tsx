@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
-import { constantLabel, skillCardLabel, windowLabel } from '../../labels/describe';
+import { constantLabel, inSentence, skillCardLabel, windowLabel } from '../../labels/describe';
 import type { ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
 import type { InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
@@ -145,8 +145,10 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
     return null;
   }
   const die = dieArt(roll.value);
+  // what the roll decides, unless it is one the table doesn't tell apart
+  const kind = roll.kind && roll.kind !== 'OTHER' ? constantLabel('RollKind', roll.kind) : null;
   return (
-    <Frame label="Die roll" tone="rows">
+    <Frame label={kind ? `Die roll · ${inSentence(kind)}` : 'Die roll'} tone="rows">
       <div className="pile-row die-roll">
         {roll.value === null ? (
           <span className="muted">not rolled yet</span>

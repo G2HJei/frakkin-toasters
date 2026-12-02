@@ -20,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEven
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
@@ -42,6 +43,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.state.RollKind.RAIDER_ATTACK;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.ADMIRALS_QUARTERS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.FTL_CONTROL;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_4;
@@ -350,6 +352,22 @@ class GameProjectionTest extends TestHarness {
         ops.galactica().decreaseResource(FOOD, 2);
 
         assertEquals(Map.of(MORALE, 1), projection(OBSERVER).turn().lossReductions());
+    }
+
+    // what a roll is for, where its outcome changes and whether one more or less changes it show to everyone
+    @Test
+    void theRollShowsWhatItDecidesToEveryone() {
+        ops.startDieRoll(new RollFor(RAIDER_ATTACK, List.of(8)));
+        nextRoll(7);
+        ops.rollDie();
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {
+            val roll = projection(viewer).turn().dieRoll();
+            assertEquals(RAIDER_ATTACK, roll.kind());
+            assertEquals(List.of(8), roll.steps());
+            assertEquals(0, roll.outcome());
+            assertEquals(true, roll.changedByOne());
+        }
     }
 
     @Test

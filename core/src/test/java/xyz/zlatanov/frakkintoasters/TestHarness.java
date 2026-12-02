@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
@@ -151,7 +152,7 @@ public abstract class TestHarness {
 
     // The die as a result event finds it: the window before the roll started it, and RollDieEvent rolled it.
     protected void rolled(int value) {
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         nextRoll(value);
         ops.rollDie();
     }

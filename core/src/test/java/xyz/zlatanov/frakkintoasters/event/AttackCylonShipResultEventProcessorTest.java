@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event;
 
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -125,7 +126,7 @@ class AttackCylonShipResultEventProcessorTest extends EventTestHarness<AttackCyl
                 .map(Ship::id)
                 .sorted()
                 .toList();
-        ops.startDieRoll();
+        ops.startDieRoll(RollFor.OTHER);
         ops.playOnDieRoll(BEST_OF_THE_BEST, 0);
         nextRoll(2);
         ops.rollDie();

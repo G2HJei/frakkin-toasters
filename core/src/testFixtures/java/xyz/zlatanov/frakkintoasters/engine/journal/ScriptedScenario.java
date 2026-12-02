@@ -10,6 +10,8 @@ import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.Die;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -212,7 +214,7 @@ public final class ScriptedScenario {
         ops.player(2).gainMiracleToken();
         ops.player(2).sendTo(SICKBAY);
         ops.actingPlayer(3);
-        ops.startDieRoll();
+        ops.startDieRoll(new RollFor(RollKind.RAIDER_ATTACK, List.of(8)));
         ops.rollDie();
         ops.resetActingPlayer();
         ops.playOnDieRoll(STRATEGIC_PLANNING, 2);

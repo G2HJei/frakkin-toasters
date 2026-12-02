@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ShuffleAndDivideCardsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
@@ -138,7 +139,9 @@ final class GameProjector {
                 turn.endedEarly(),
                 turn.returnsToCrisisStep(),
                 dieRoll == null ? null : new DieRollProjection(dieRoll.value(), dieRoll.cards(), dieRoll.modifier(),
-                        dieRoll.value() == null ? null : dieRoll.result(), dieRoll.abilities(), dieRoll.fixed()),
+                        dieRoll.value() == null ? null : dieRoll.result(), dieRoll.abilities(), dieRoll.fixed(),
+                        dieRoll.kind(), dieRoll.steps(), dieRoll.outcome(),
+                        PlayInterruptCardEventProcessor.calculationsChangesOutcome(dieRoll)),
                 turn.interruptWindow().orElse(null),
                 turn.windowCards().stream().filter(card -> sees(card.playerNumber())).toList(),
                 turn.windowAbilities().stream().filter(used -> sees(used.playerNumber())).toList(),
