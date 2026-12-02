@@ -3,7 +3,7 @@ import { ArtImg, ArtStrip } from '../../art/Art';
 import { characterArt } from '../../art/images';
 import { partArt, partIcon, Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
-import { constantLabel } from '../../labels/describe';
+import { constantLabel, playerLabel } from '../../labels/describe';
 import type { FactContext } from '../../labels/facts';
 import { useGameStore } from '../../live/gameStore';
 import { entryTargets, useFlash } from '../flash';
@@ -26,7 +26,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
   const players = table.game?.players;
   const titles = table.game?.titles;
   // a player named in a line shows his portrait and his sheet on hover, and so does a title's holder (the story knows
-  // who held it then; these are the holders now)
+  // the characters and the holders then; these are the holders now, for the lines before the first title changes)
   const words: FactContext = useMemo(() => {
     const playerOf = (character: string | null | undefined) => players?.find((player) => player.character === character)?.number ?? null;
     const holders: Record<string, string | null | undefined> = { PRESIDENT: titles?.president, ADMIRAL: titles?.admiral, CAG: titles?.cag };
@@ -34,8 +34,6 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
       ...table,
       artOf: partArt,
       iconOf: partIcon,
-      characterOf: (playerNumber: number) => players?.find((player) => player.number === playerNumber)?.character ?? null,
-      playerOf: (character: string) => playerOf(character),
       titleHolder: (title: string) => (holders[title] ? playerOf(holders[title]) : null),
     };
   }, [table, players, titles]);
@@ -86,7 +84,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
                 {turn.turn > 0 && turn.player !== null && (
                   <>
                     {' · '}
-                    <span className="turn-player">{table.playerName(turn.player)}</span>
+                    <span className="turn-player">{playerLabel(turn.player, turn.character)}</span>
                   </>
                 )}
               </summary>
@@ -139,15 +137,14 @@ function LineWithMark({ line, withFacts, unseenFromHere, onSeen }: { line: LogLi
 function Line({ line, withFacts }: { line: LogLine; withFacts: boolean }) {
   const table = useTable();
   const flash = () => useFlash.getState().flash(entryTargets(line.entry, table.game));
-  const character = line.actor !== null ? table.game?.players?.find((player) => player.number === line.actor)?.character : null;
-  const token = character ? characterArt(character) : null;
+  const token = line.character ? characterArt(line.character) : null;
   return (
     <li className={line.actor !== null ? 'scope' : 'scope game'} onClick={flash}>
       {line.actor !== null && <span className="line-token">{token && <ArtImg art={token} />}</span>}
       <div className="line-body">
         {line.actor !== null && (
           <>
-            <span className="actor">{line.namedAs ?? (line.namesUser ? (table.userName(line.actor) ?? `Player ${line.actor}`) : table.playerName(line.actor))}</span>{' '}
+            <span className="actor">{line.namedAs ?? (line.namesUser ? (table.userName(line.actor) ?? `Player ${line.actor}`) : playerLabel(line.actor, line.character))}</span>{' '}
           </>
         )}
         {/* the server answered for him: it was his only answer, so it skipped ahead like a pass */}

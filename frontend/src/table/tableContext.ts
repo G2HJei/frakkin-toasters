@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { constantLabel, NO_CONTEXT, shortName, type LabelContext } from '../labels/describe';
+import { constantLabel, NO_CONTEXT, playerLabel, shortName, type LabelContext } from '../labels/describe';
 import type { GameProjection, PlayerProjection, ShipProjection, SkillCard } from '../wire/types';
 
 // whether the user who holds a seat is there, or nobody holds it; unknown in a sandbox
@@ -36,11 +36,7 @@ export function tableContext(
   seatStates: Partial<Record<number, SeatState>> = {},
 ): TableContext {
   const players = game?.players ?? [];
-  // a player is his character, and his seat until he has one
-  const playerName = (playerNumber: number) => {
-    const player = players.find((candidate) => candidate.number === playerNumber);
-    return player?.character ? constantLabel('Character', player.character) : `Player ${playerNumber}`;
-  };
+  const playerName = (playerNumber: number) => playerLabel(playerNumber, players.find((candidate) => candidate.number === playerNumber)?.character);
   const allShips = [
     ...(game?.galactica?.ships ?? []),
     ...(game?.galactica?.reserves ?? []),

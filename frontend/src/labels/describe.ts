@@ -257,6 +257,12 @@ export function valueParts(value: unknown, type: TypeRef | undefined, context: L
   }
 }
 
+// a player is his character, and his seat while he has none: before he chooses one, and after an execution until he
+// chooses the next
+export function playerLabel(playerNumber: number, character: string | null | undefined): string {
+  return character ? constantLabel('Character', character) : `Player ${playerNumber}`;
+}
+
 /**
  * A player by his character's name: where the context knows his character (the log), with its portrait in front and
  * its sheet on hover.

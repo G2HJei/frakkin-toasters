@@ -13,6 +13,7 @@ import {
   isPlayerEvent,
   optionLabel,
   partsText,
+  playerLabel,
   shipMovesParts,
   type ShipMove,
   unnamedSource,
@@ -31,6 +32,9 @@ export interface LogLine {
   entry: LogEntry;
   // the player it is about, named above it; null for what happens to the game
   actor: number | null;
+  // the actor's character when it happened, which names him and leads the line with its portrait: an executed player
+  // has none until he chooses the next
+  character: string | null;
   // named above it by the user in his seat instead of his character: the choice of a character
   namesUser?: boolean;
   // named above it so instead: the host who undid, led by the portrait of his seat
@@ -54,10 +58,14 @@ export interface StepStory {
 export interface TurnStory {
   // 0 for the setup
   turn: number;
-  // the current player of the turn
+  // the current player of the turn, and his character when it started
   player: number | null;
+  character: string | null;
   steps: StepStory[];
 }
+
+// A line before the story knows the character its actor played then.
+type StoryLine = Omit<LogLine, 'character'>;
 
 // Events told by their facts alone: the steps, the mechanics of a skill check, the rolls, what a card's or a roll's
 // result did. Their words would only say that something happens; the facts say what.
@@ -272,28 +280,54 @@ const KEPT_BY_CURRENT_PLAYER = new Set(['TiebreakCardsBeforeSkillCheckEvent', 'T
 // The facts that give a title, borrowed for a turn ("Manipulative") and given back too.
 const TITLES_ASSIGNED: Record<string, string> = { 'TitleFact.PresidentAssigned': 'PRESIDENT', 'TitleFact.AdmiralAssigned': 'ADMIRAL', 'TitleFact.CagAssigned': 'CAG' };
 
+const CHARACTER_SELECTED = 'PlayerFact.CharacterSelected';
+const CHARACTER_REMOVED = 'PlayerFact.CharacterRemoved';
+
+function followCharacters(characters: Map<number, string>, facts: FactProjection[]) {
+  for (const fact of facts) {
+    const kind = factKind(fact);
+    const played = fact.kind === 'Shown' ? (fact.fact as unknown as { playerNumber: number; character: string }) : null;
+    if (played && kind === CHARACTER_SELECTED) {
+      characters.set(played.playerNumber, played.character);
+    } else if (played && kind === CHARACTER_REMOVED) {
+      characters.delete(played.playerNumber);
+    }
+  }
+}
+
 // The damage tokens a player chooses among: his words say what they damage, so no token is pictured after them.
 const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDamageTokensEvent']);
 
 export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const learned = withLearnedShips(table, learnedShips(entries));
+  // the character each player played when each line happened, by the facts that gave and took it: the log holds the
+  // journal from the setup, and the table's characters would name an executed player by the one he chose next
+  const characters = new Map<number, string>();
+  const characterOf = (playerNumber: number) => characters.get(playerNumber) ?? null;
   // who held each title when each line happened, by the facts that gave it; before the first, the table's holder
   const holders = new Map<string, number | null>();
-  const context: FactContext = { ...learned, titleHolder: (title) => (holders.has(title) ? (holders.get(title) ?? null) : (learned.titleHolder?.(title) ?? null)) };
+  const context: FactContext = {
+    ...learned,
+    playerName: (playerNumber) => playerLabel(playerNumber, characterOf(playerNumber)),
+    characterOf,
+    playerOf: (character) => [...characters].find(([, played]) => played === character)?.[0] ?? null,
+    titleHolder: (title) => (holders.has(title) ? (holders.get(title) ?? null) : (learned.titleHolder?.(title) ?? null)),
+  };
   const scopes = new Map<number, ScopeLog>();
   for (const entry of entries) {
     if (entry.kind === 'ScopeLog') {
       scopes.set(entry.scopeId, entry);
     }
   }
-  const turns: TurnStory[] = [{ turn: 0, player: null, steps: [{ step: null, lines: [] }] }];
+  const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, lines: [] }] }];
+  const add = (line: StoryLine) => addLine(turns, { ...line, character: line.actor !== null ? characterOf(line.actor) : null });
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
   entries.forEach((entry, index) => {
     if (entry.kind === 'UndoLog') {
       // the lines of what was undone are gone: the log keeps only that it happened
       const seat = entry.playerNumber ?? null;
-      addLine(turns, {
+      add({
         key: `undo-${index}`,
         entry,
         actor: seat,
@@ -318,7 +352,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         chosenBy = entry.chooser;
         return;
       }
-      addLine(turns, {
+      add({
         key: `choice-${entry.scopeId}-${index}`,
         entry,
         actor: entry.chooser,
@@ -330,9 +364,13 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       });
       return;
     }
+    const facts = entry.facts ?? [];
+    // the scope that gives a character names its player by it already ("User123 chooses William Adama"), the one that
+    // takes it away still by the one he loses ("Sharon Valerii is executed")
+    followCharacters(characters, facts.filter((fact) => factKind(fact) === CHARACTER_SELECTED));
     const started = shownFact(entry, 'GameFact.TurnStarted');
     if (started) {
-      turns.push({ turn: started.turn as number, player: entry.actor, steps: [{ step: null, lines: [] }] });
+      turns.push({ turn: started.turn as number, player: entry.actor, character: entry.actor !== null ? characterOf(entry.actor) : null, steps: [{ step: null, lines: [] }] });
     }
     const changed = shownFact(entry, 'GameFact.StepChanged');
     if (changed) {
@@ -341,9 +379,10 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     // a tiebreak with one way to keep the cards asks nobody, and the current player keeps them all the same
     const by = chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
     for (const line of scopeLines(entry, index, by, scopes, context)) {
-      addLine(turns, line);
+      add(line);
     }
-    for (const fact of entry.facts ?? []) {
+    followCharacters(characters, facts);
+    for (const fact of facts) {
       const title = fact.kind === 'Shown' ? TITLES_ASSIGNED[factKind(fact)] : undefined;
       if (title) {
         const character = (fact.fact as unknown as { character?: string | null }).character ?? null;
@@ -459,7 +498,7 @@ function addLine(turns: TurnStory[], line: LogLine) {
   }
 }
 
-function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, scopes: Map<number, ScopeLog>, context: FactContext): LogLine[] {
+function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, scopes: Map<number, ScopeLog>, context: FactContext): StoryLine[] {
   const kind = entry.event ?? '';
   const details = entry.details as unknown as Record<string, unknown> | null;
   const facts = entry.facts ?? [];
@@ -544,7 +583,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
   ];
 }
 
-function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): LogLine {
+function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {
   return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, facts: [], art: unique(one.facts.flatMap(lineArt)), ships: one.ships };
 }
 
