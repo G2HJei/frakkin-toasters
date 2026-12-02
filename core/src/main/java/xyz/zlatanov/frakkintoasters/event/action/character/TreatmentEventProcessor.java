@@ -81,7 +81,7 @@ public class TreatmentEventProcessor extends CharacterActionEventProcessor<Treat
     }
 
     private static boolean canDraw(GameView game, PlayerView target, List<SkillCardColor> colors) {
-        return DrawSkillCardsEventProcessor.fitsSkillSet(target.character(), colors)
+        return DrawSkillCardsEventProcessor.inSkillSet(target.character(), colors)
                 && colors.stream().distinct()
                 .allMatch(color -> Collections.frequency(colors, color) <= game.decks().skillCardsLeft(color));
     }

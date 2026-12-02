@@ -239,11 +239,27 @@ class DrawSkillCardsEventProcessorTest extends EventTestHarness<DrawSkillCardsEv
         assertInvalid(new DrawSkillCardsEvent(2, Map.of(POLITICS, 1, TACTICS, 1), DRAW_EXACTLY_2));
     }
 
+    // A draw outside the Receive Skills step, e.g. "Support the People", isn't held to the sheet's counts:
+    // "2xTa, 2xPi, 1xL/E".
     @Test
-    void shouldGiveAnInfiltratingCylonLeaderNoExtraCardOutsideTheReceiveSkillsStep() {
-        player(2).character(CAPRICA_SIX).infiltrateGalactica();
+    void shouldDrawAnyCountOfASkillSetColorOutsideTheReceiveSkillsStep() {
         game.turn().step(MOVEMENT);
-        assertInvalid(new DrawSkillCardsEvent(2, Map.of(LEADERSHIP, 2), DRAW_EXACTLY_2));
+
+        execute(new DrawSkillCardsEvent(1, Map.of(LEADERSHIP, 2), DRAW_EXACTLY_2));
+
+        assertEquals(2, player(1).skillCards().size());
+    }
+
+    @Test
+    void shouldKeepToTheSkillSetColorsOutsideTheReceiveSkillsStep() {
+        game.turn().step(MOVEMENT);
+        assertInvalid(new DrawSkillCardsEvent(1, Map.of(LEADERSHIP, 1, POLITICS, 1), DRAW_EXACTLY_2));
+    }
+
+    @Test
+    void shouldKeepToTheSheetCountsInTheReceiveSkillsStep() {
+        game.turn().step(RECEIVE_SKILLS);
+        assertInvalid(new DrawSkillCardsEvent(1, Map.of(LEADERSHIP, 2, TACTICS, 2, PILOTING, 1), DRAW_EXACTLY_5));
     }
 
     @Test

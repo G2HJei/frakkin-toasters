@@ -14,6 +14,9 @@ different answer changes only the code named. Only the Kobol objective is in sco
   pause still shows that somebody holds one, and no pause that nobody does. Two cards of these three types conflict as
   two interrupt cards do (rule 13.3): the current player keeps one.
 - "Consolidate Power" may draw Treachery, as "Consult the Hybrid" does.
+- A draw "from the skill set" other than the Receive Skills step and the starting hand ("Support the People",
+  "Politically Adroit", "Treatment", ...) takes any colors of the skill set, as many of one as the player likes, not the
+  sheet's counts (the FFG FAQ; rule A2.1.1.4 only keeps it to the skill set).
 - A launch from the "Reserves" is the first of "Combat Veteran"'s 3 activations. "Launch Reserves" activates each
   viper once.
 - "Unorthodox Plan" works from anywhere. "Negotiation" stops whole launches and activations, not placements.

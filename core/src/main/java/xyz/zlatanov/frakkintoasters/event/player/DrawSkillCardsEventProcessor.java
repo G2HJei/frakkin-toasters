@@ -75,16 +75,22 @@ public class DrawSkillCardsEventProcessor extends EventProcessor<DrawSkillCardsE
         return player.isHuman() || player.character().type() == CYLON_LEADER;
     }
 
+    // Only the Receive Skills step and the starting hand take the counts the sheet lists (rules 8.2.2.2, A3.9). Any
+    // other draw keeps to the skill set's colors, as many of one as the player likes (rule A2.1.1.4, e.g. "Support the
+    // People").
+    private boolean fitsSkillSet(List<SkillCardColor> colors) {
+        return receivesSkills()
+                ? fits(player.character(), colors, extraCards())
+                : inSkillSet(player.character(), colors);
+    }
+
+    public static boolean inSkillSet(Character character, List<SkillCardColor> colors) {
+        return colors.stream().allMatch(color -> character.skillSet().stream()
+                .anyMatch(option -> option.colors().contains(color)));
+    }
+
     // Each card takes the place of an option that has its color. Options can share a color, as in Helena Cain's
     // "2xL, 2xTa, 1xTa/L", so a card may have to try each of them.
-    private boolean fitsSkillSet(List<SkillCardColor> colors) {
-        return fits(player.character(), colors, extraCards());
-    }
-
-    public static boolean fitsSkillSet(Character character, List<SkillCardColor> colors) {
-        return fits(character, colors, 0);
-    }
-
     private static boolean fits(Character character, List<SkillCardColor> colors, int extra) {
         val options = List.copyOf(character.skillSet());
         val room = options.stream().mapToInt(SkillSetOption::count).toArray();
@@ -112,11 +118,15 @@ public class DrawSkillCardsEventProcessor extends EventProcessor<DrawSkillCardsE
         return extra > 0 && inSkillSet && fits(colors, next + 1, options, room, extra - 1);
     }
 
+    private boolean receivesSkills() {
+        val step = game.turn().step();
+        return step == RECEIVE_SKILLS || step == SETUP;
+    }
+
     // An Infiltrating Cylon Leader draws 1 more in his Receive Skills step (rule 8.2.2.4), and at the start of the
     // game, as Sharon "Athena" Agathon does (rule 6.2.1.1).
     private int extraCards() {
-        val step = game.turn().step();
-        return player.isInfiltrating() && (step == RECEIVE_SKILLS || step == SETUP) ? 1 : 0;
+        return player.isInfiltrating() ? 1 : 0;
     }
 
     // A revealed Cylon draws each card from a different deck, 2 at most (rule 6.1.3.1).
