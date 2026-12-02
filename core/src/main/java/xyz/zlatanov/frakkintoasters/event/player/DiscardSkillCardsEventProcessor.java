@@ -31,6 +31,7 @@ public class DiscardSkillCardsEventProcessor extends EventProcessor<DiscardSkill
             case DISCARD_EXACTLY_3 -> discardsExactly(3);
             case DISCARD_EXACTLY_4 -> discardsExactly(4);
             case DISCARD_EXACTLY_5 -> discardsExactly(5);
+            case DISCARD_EXACTLY_6 -> discardsExactly(6);
             case DISCARD_DOWN_TO_HAND_LIMIT -> player.skillCards().size() - event.cards().size() == player.handLimit();
             case DISCARD_DOWN_TO_1 -> player.skillCards().size() - event.cards().size() == 1;
             case DISCARD_DOWN_TO_3 -> player.skillCards().size() - event.cards().size() == 3;

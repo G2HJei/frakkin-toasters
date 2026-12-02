@@ -22,6 +22,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardAllSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsOfColorEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
@@ -46,6 +47,8 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_3;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_5;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_6;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.RANDOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
@@ -53,6 +56,7 @@ import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
 
 class CrisisCardFollowupsTest extends TestHarness {
 
@@ -345,7 +349,7 @@ class CrisisCardFollowupsTest extends TestHarness {
     @Test
     void shouldResolveFoodShortage() {
         assertEquals(single(lose(FOOD, 2)), followup(FOOD_SHORTAGE, TOP));
-        assertEquals(all(single(lose(FOOD, 1)), presidentThenCurrentPlayerDiscard(PRESIDENT)),
+        assertEquals(all(single(lose(FOOD, 1)), holderThenCurrentPlayerDiscard(PRESIDENT)),
                 followup(FOOD_SHORTAGE, BOTTOM));
     }
 
@@ -354,14 +358,56 @@ class CrisisCardFollowupsTest extends TestHarness {
             names = {"WATER_SHORTAGE_BASESTAR_AND_JUMP", "WATER_SHORTAGE_BASESTAR_NO_JUMP", "WATER_SHORTAGE_RAIDERS"})
     void shouldResolveWaterShortage(CrisisCard card) {
         assertEquals(single(lose(FOOD, 1)), followup(card, TOP));
-        assertEquals(presidentThenCurrentPlayerDiscard(PRESIDENT), followup(card, BOTTOM));
+        assertEquals(holderThenCurrentPlayerDiscard(PRESIDENT), followup(card, BOTTOM));
     }
 
     @Test
-    void shouldLetAPresidentWhoIsTheCurrentPlayerDiscardBoth() {
+    void shouldLetAPresidentWhoIsTheCurrentPlayerDiscardBothAtOnce() {
         president(FELIX_GAETA);
 
-        assertEquals(presidentThenCurrentPlayerDiscard(CURRENT), followup(WATER_SHORTAGE_RAIDERS, BOTTOM));
+        assertEquals(single(discard(CURRENT, DISCARD_EXACTLY_5)), followup(WATER_SHORTAGE_RAIDERS, BOTTOM));
+        assertEquals(all(single(lose(FOOD, 1)), single(discard(CURRENT, DISCARD_EXACTLY_5))),
+                followup(FOOD_SHORTAGE, BOTTOM));
+    }
+
+    @Test
+    void shouldLetTheCagDiscardThenTheCurrentPlayerOnReviewCameraFootage() {
+        assertEquals(holderThenCurrentPlayerDiscard(CAG), followup(REVIEW_CAMERA_FOOTAGE, BOTTOM));
+    }
+
+    @Test
+    void shouldLetACagWhoIsTheCurrentPlayerDiscardBothAtOnce() {
+        cag(FELIX_GAETA);
+
+        assertEquals(single(discard(CURRENT, DISCARD_EXACTLY_5)), followup(REVIEW_CAMERA_FOOTAGE, BOTTOM));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CrisisCard.class, names = {"INTERROGATION", "CONSULT_THE_PRISONER"})
+    void shouldLetTheAdmiralDiscardThenTheCurrentPlayer(CrisisCard card) {
+        assertEquals(holderThenCurrentPlayerDiscard(ADMIRAL), followup(card, BOTTOM));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CrisisCard.class, names = {"INTERROGATION", "CONSULT_THE_PRISONER"})
+    void shouldLetAnAdmiralWhoIsTheCurrentPlayerDiscardBothAtOnce(CrisisCard card) {
+        admiral(FELIX_GAETA);
+
+        assertEquals(single(discard(CURRENT, DISCARD_EXACTLY_5)), followup(card, BOTTOM));
+    }
+
+    @Test
+    void shouldResolveAssassinationPlot() {
+        assertEquals(all(all(discard(ADMIRAL, DISCARD_EXACTLY_3), treachery(ADMIRAL, 3)),
+                        all(discard(CURRENT, DISCARD_EXACTLY_3), treachery(CURRENT, 3))),
+                followup(ASSASSINATION_PLOT, TOP));
+    }
+
+    @Test
+    void shouldLetAnAdmiralWhoIsTheCurrentPlayerDiscardBothBeforeDrawingTreachery() {
+        admiral(FELIX_GAETA);
+
+        assertEquals(all(discard(CURRENT, DISCARD_EXACTLY_6), treachery(CURRENT, 6)), followup(ASSASSINATION_PLOT, TOP));
     }
 
     @ParameterizedTest
@@ -412,8 +458,8 @@ class CrisisCardFollowupsTest extends TestHarness {
         return new CrisisCardFollowups(game).followup(card, section);
     }
 
-    private static Followup presidentThenCurrentPlayerDiscard(int president) {
-        return all(discard(president, DISCARD_EXACTLY_2), discard(CURRENT, DISCARD_EXACTLY_3));
+    private static Followup holderThenCurrentPlayerDiscard(int holder) {
+        return all(discard(holder, DISCARD_EXACTLY_2), discard(CURRENT, DISCARD_EXACTLY_3));
     }
 
     private static Event lose(Resource resource, int amount) {
@@ -422,5 +468,9 @@ class CrisisCardFollowupsTest extends TestHarness {
 
     private static Event discard(int playerNumber, EventConstraint limit) {
         return new PlayerDecisionEvent<>(playerNumber, DiscardSkillCardsEvent.class, limit);
+    }
+
+    private static Event treachery(int playerNumber, int count) {
+        return new DrawSkillCardsOfColorEvent(playerNumber, TREACHERY, count);
     }
 }

@@ -15,6 +15,7 @@ public enum EventConstraint {
     DISCARD_EXACTLY_3,
     DISCARD_EXACTLY_4,
     DISCARD_EXACTLY_5,
+    DISCARD_EXACTLY_6, // "Assassination Plot" on an Admiral who is the current player
     DISCARD_DOWN_TO_HAND_LIMIT,
     DISCARD_DOWN_TO_1, // "Deceitful": Romo Lampkin keeps 1 card of the hand a Crisis Card makes him discard
     DISCARD_DOWN_TO_3, // a Cylon who reveals keeps 3 Skill Cards (rule 6.1.1)
@@ -40,6 +41,7 @@ public enum EventConstraint {
             case 3 -> DISCARD_EXACTLY_3;
             case 4 -> DISCARD_EXACTLY_4;
             case 5 -> DISCARD_EXACTLY_5;
+            case 6 -> DISCARD_EXACTLY_6;
             default -> throw new FrakCallTheAdmiralException("No constraint to discard " + count);
         };
     }

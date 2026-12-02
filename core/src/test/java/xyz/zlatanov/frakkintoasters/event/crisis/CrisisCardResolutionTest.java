@@ -37,6 +37,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
 import static xyz.zlatanov.frakkintoasters.state.track.JumpPreparation.START;
 
 /**
@@ -314,6 +315,15 @@ class CrisisCardResolutionTest extends TestHarness {
         draw(ADMIRAL, 7);
         resolve(RAIDERS_INBOUND, BOTTOM);
         assertEquals(1, player(ADMIRAL).skillCards().size());
+    }
+
+    @Test
+    void shouldKeepTheTreacheryCardsOfAnAdmiralWhoIsTheCurrentPlayer() {
+        admiral(FELIX_GAETA);
+        draw(CURRENT, 4);
+        resolve(ASSASSINATION_PLOT, TOP);
+        assertEquals(6, player(CURRENT).skillCards().size());
+        assertTrue(player(CURRENT).skillCards().cards().stream().allMatch(c -> c.type().color() == TREACHERY));
     }
 
     @Test

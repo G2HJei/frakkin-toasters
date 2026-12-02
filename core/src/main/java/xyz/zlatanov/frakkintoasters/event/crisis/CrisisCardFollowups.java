@@ -174,8 +174,7 @@ public class CrisisCardFollowups {
             case DECLARE_MARTIAL_LAW -> allOf(single(lose(MORALE, 1)), then(card, TOP));
             // Pegasus
             case A_GUILTY_VERDICT -> allOf(onCurrentPlayer(new ExecuteEvent(currentPlayer())), single(discard(admiral(), 3)));
-            case ASSASSINATION_PLOT -> allOf(all(discard(admiral(), 3), treachery(admiral(), 3)),
-                    onCurrentPlayer(all(discard(currentPlayer(), 3), treachery(currentPlayer(), 3))));
+            case ASSASSINATION_PLOT -> assassinationPlot();
             case CIVILIAN_SHIP_NUKED -> allOf(single(new DrawAndDestroyCivilianShipsEvent(1)),
                     eachHuman(player -> all(discard(player, 1), treachery(player, 1))));
             case FOOD_HOARDING_IN_THE_FLEET -> allOf(single(lose(MORALE, 1)), rollDie(new ResolveCrisisRollEvent(card, TOP)));
@@ -216,8 +215,8 @@ public class CrisisCardFollowups {
             case QUESTION_PROCEDURE -> all(new DamageBattlestarEvent(), discard(president(), 3));
             case RAIDERS_INBOUND -> all(discard(cag(), 3), discard(admiral(), 3));
             case WATER_SHORTAGE_BASESTAR_AND_JUMP, WATER_SHORTAGE_BASESTAR_NO_JUMP, WATER_SHORTAGE_RAIDERS,
-                 THE_CIRCLE, TRUTH_AND_RECONCILIATION -> presidentThenCurrentPlayerDiscard();
-            case FOOD_SHORTAGE -> allOf(single(lose(FOOD, 1)), presidentThenCurrentPlayerDiscard());
+                 THE_CIRCLE, TRUTH_AND_RECONCILIATION -> holderThenCurrentPlayerDiscard(president(), 2);
+            case FOOD_SHORTAGE -> allOf(single(lose(FOOD, 1)), holderThenCurrentPlayerDiscard(president(), 2));
             case REVIEW_CAMERA_FOOTAGE -> holderThenCurrentPlayerDiscard(cag(), 2);
             case INTERROGATION, CONSULT_THE_PRISONER -> holderThenCurrentPlayerDiscard(admiral(), 2);
             case DANGEROUS_PLOTS -> allOf(single(lose(MORALE, 1)), onCurrentPlayer(discard(currentPlayer(), 3)));
@@ -358,13 +357,24 @@ public class CrisisCardFollowups {
         return canBeSentToBrig(game, currentPlayer()) ? single(new SendToBrigEvent(currentPlayer())) : NONE;
     }
 
-    // A President who is also the current player discards 5 Skill Cards (rule A2.3.9.1).
-    private Followup presidentThenCurrentPlayerDiscard() {
-        return holderThenCurrentPlayerDiscard(president(), 2);
+    // A holder who is also the current player discards both counts at once, as a President who is the current player
+    // discards 5 on "Food Shortage" (rule A2.3.9.1).
+    private Followup holderThenCurrentPlayerDiscard(int holder, int holderCards) {
+        if (holder == currentPlayer()) {
+            return single(discard(holder, holderCards + 3));
+        }
+        return allOf(single(discard(holder, holderCards)), onCurrentPlayer(discard(currentPlayer(), 3)));
     }
 
-    private Followup holderThenCurrentPlayerDiscard(int holder, int holderCards) {
-        return allOf(single(discard(holder, holderCards)), onCurrentPlayer(discard(currentPlayer(), 3)));
+    // An Admiral who is also the current player discards 6, then draws 6, as a President who is the current player
+    // discards 5 on "Food Shortage" (rule A2.3.9.1): he never discards the Treachery Cards the card gave him.
+    private Followup assassinationPlot() {
+        val admiral = admiral();
+        if (admiral == currentPlayer()) {
+            return all(discard(admiral, 6), treachery(admiral, 6));
+        }
+        return allOf(all(discard(admiral, 3), treachery(admiral, 3)),
+                onCurrentPlayer(all(discard(currentPlayer(), 3), treachery(currentPlayer(), 3))));
     }
 
     private Followup chooseTarget(CrisisCard card) {

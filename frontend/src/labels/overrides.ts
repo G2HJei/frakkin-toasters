@@ -104,6 +104,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     DISCARD_EXACTLY_3: 'Discard 3 cards',
     DISCARD_EXACTLY_4: 'Discard 4 cards',
     DISCARD_EXACTLY_5: 'Discard 5 cards',
+    DISCARD_EXACTLY_6: 'Discard 6 cards',
     DISCARD_DOWN_TO_HAND_LIMIT: 'Discard down to the hand limit',
     DISCARD_DOWN_TO_1: 'Discard down to 1 card',
     DISCARD_DOWN_TO_3: 'Discard down to 3 cards',

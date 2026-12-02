@@ -44,6 +44,10 @@ different answer changes only the code named. Only the Kobol objective is in sco
 - "Make a Deal" moves the prisoner to any Galactica location, "Sickbay" included: the card says any location on
   Galactica. "Presidential Pardon" and "Attorney" keep to locations that aren't hazardous.
 - The Mutiny Card for discarding Treachery is once a turn per player.
+- A title holder who is also the current player makes both of a Crisis Card's discards at once, as A2.3.9.1 adds up a
+  President's on "Food Shortage": the CAG on "Review Camera Footage", the Admiral on "Interrogation" and "Consult the
+  Prisoner". On "Assassination Plot" such an Admiral discards 6 Skill Cards, then draws 6 Treachery, so he never
+  discards the Treachery the card gave him.
 
 ## Cylons and Loyalty Cards
 
