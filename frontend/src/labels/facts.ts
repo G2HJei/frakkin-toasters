@@ -301,6 +301,11 @@ function pair(moves: Move[], facts: FactProjection[], at: number, out: Draft[], 
         out.push(draft('discards', facts.slice(at, end), { who: move.who, cards: known(move.cards, { ...move.cards, list: move.cards.list ?? list }) }));
         return end - at;
       }
+      // only a revealed Final Five card leaves a hand and the game (rule 5.4.1.2), face up for everyone
+      if (next?.t === 'removedFromGame' && move.cards.pile === 'LOYALTY' && next.cards.count === move.cards.count) {
+        out.push(draft('reveals', facts.slice(at, at + 2), { who: move.who, cards: known(move.cards, next.cards) }));
+        return 2;
+      }
       if (next?.t === 'placed' && next.pile === 'CARDS') {
         out.push(draft('putsIn', facts.slice(at, at + 2), { who: move.who, cards: known(move.cards, next.cards) }));
         return 2;
@@ -577,6 +582,8 @@ function sentence(one: Draft, context: FactContext): Sentence {
       return make(words(name(one.who), ` plays `, cards, ' before the skill check'), one.who, true);
     case 'gives':
       return make(words(name(one.who), ` gives `, cards, ` to `, name(one.target)), one.who, true);
+    case 'reveals':
+      return make(words(name(one.who), ` reveals `, cards, `, which ${many ? 'leave' : 'leaves'} the game`), one.who, true);
     case 'takesBack':
       return make(words(name(one.who), ` takes `, cards, ' back'), one.who);
     case 'sees':

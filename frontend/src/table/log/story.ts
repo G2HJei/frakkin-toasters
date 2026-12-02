@@ -21,7 +21,7 @@ import {
   withoutSubject,
   type Part,
 } from '../../labels/describe';
-import { cardsIntoSkillCheck, factKind, factSentences, namedCards, repeats, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
+import { cardsIntoSkillCheck, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { recordNamed } from '../../wire/schema';
 import type { FactProjection, LogEntry, ScopeLog } from '../../wire/types';
 
@@ -236,6 +236,13 @@ function changesResource(one: Sentence): boolean {
 // Told on a line of its own after the line of its scope.
 function toldApart(one: Sentence): boolean {
   return returnsInterruptCard(one) || changesResource(one);
+}
+
+// A Final Five card that an execution reveals gets a line of its own: the card says why every other player discards 2
+// Skill Cards next (rule 5.4.1.2). The event of a card seen by another player names it already.
+function revealsUnnamedFinalFive(one: Sentence, named: unknown[]): boolean {
+  const removed = one.facts.some((fact) => factKind(fact) === 'DeckFact.CardsRemovedFromGame' && fact.kind === 'Shown' && (fact.fact as unknown as { deck: string }).deck === 'LOYALTY');
+  return removed && one.given.length > 0 && !one.given.every((card) => named.some((other) => sameCard(card, other)));
 }
 
 /** Whether a fact changes the table: a ship that is destroyed, damaged or launched does. */
@@ -515,10 +522,11 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
   const named = namedCards(details);
   const source = unnamedSource(kind, details, words, context);
   const said = (one: Sentence) => repeats(one, line, named, actor, context);
+  const ownLine = (one: Sentence) => toldApart(one) || revealsUnnamedFinalFive(one, named);
   const nested = sentences.filter(
-    (one) => !toldApart(one) && !said(one) && !usesSource(one, source, actor, context) && !activationMove(one, details, line) && !(shownFaceUp && shows(one)),
+    (one) => !ownLine(one) && !said(one) && !usesSource(one, source, actor, context) && !activationMove(one, details, line) && !(shownFaceUp && shows(one)),
   );
-  const ownLines = sentences.filter((one) => toldApart(one) && !said(one));
+  const ownLines = sentences.filter((one) => ownLine(one) && !said(one));
   const apart = new Set(ownLines.flatMap((one) => one.facts));
   return [
     {
