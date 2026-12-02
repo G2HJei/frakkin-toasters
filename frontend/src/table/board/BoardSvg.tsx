@@ -57,7 +57,7 @@ import { useBoardMotion } from './motion';
 
 
 // the decks whose discard pile lies face down (Disclosure.FACEDOWN_DISCARDS in the core)
-const FACEDOWN_DISCARDS = new Set(['CIVILIAN_SHIPS', 'GALACTICA_DAMAGE', 'PEGASUS_DAMAGE', 'BASESTAR_DAMAGE', 'DESTINATION', 'DESTINY', 'LOYALTY', 'LOYALTY_NOT_CYLON', 'MOTIVE']);
+export const FACEDOWN_DISCARDS = new Set(['CIVILIAN_SHIPS', 'GALACTICA_DAMAGE', 'PEGASUS_DAMAGE', 'BASESTAR_DAMAGE', 'DESTINATION', 'DESTINY', 'LOYALTY', 'LOYALTY_NOT_CYLON', 'MOTIVE']);
 
 /**
  * board.jpg, with every component on its printed slot. The card being resolved, its skill check and the die are the turn
@@ -739,7 +739,7 @@ function DeckPile({ deck, slot, back, ships = false }: {
     const step = PILE_STEP * RESERVE_SCALE;
     return (
       <RevealGroup id={`deck-${deck.deck}`} title={constantLabel('DeckId', deck.deck)} sections={sections}>
-        <g className="deck-slot" data-deck={deck.deck} data-pile="draw">
+        <g className="deck-slot" data-deck={deck.deck} data-pile="draw" data-flight={`draw-${deck.deck}`}>
           <rect className="hotspot" x={slot.x} y={slot.y - 10} width={slot.width} height={slot.height} />
           {back &&
             Array.from({ length: shown }, (_, index) => (
@@ -752,7 +752,7 @@ function DeckPile({ deck, slot, back, ships = false }: {
   }
   return (
     <RevealGroup id={`deck-${deck.deck}`} title={constantLabel('DeckId', deck.deck)} sections={sections}>
-      <g className="deck-slot" data-deck={deck.deck} data-pile="draw">
+      <g className="deck-slot" data-deck={deck.deck} data-pile="draw" data-flight={`draw-${deck.deck}`}>
         <rect className="hotspot" x={slot.x} y={slot.y} width={slot.width} height={slot.height} />
         {back && count > 0 && <SvgArt art={back} x={slot.x + 3} y={slot.y + 3} width={slot.width - 6} height={slot.height - 6} className="card" preview={false} />}
         {/* a count past 2 digits (the Crisis deck's) grows to the left, into the gap before the deck, clear of its own
@@ -774,7 +774,7 @@ function Discard({ deck, slot }: { deck: DeckProjection | undefined; slot: Box }
   }
   return (
     <RevealGroup id={`discard-${deck.deck}`} title="Top of discard pile" sections={[{ ...deckSections(deck)[1], title: 'Discarded cards' }]}>
-      <g className="deck-slot" data-deck={deck.deck} data-pile="discard">
+      <g className="deck-slot" data-deck={deck.deck} data-pile="discard" data-flight={`discard-${deck.deck}`}>
         <SvgArt art={art} x={slot.x} y={slot.y} width={slot.width} height={slot.height} className="card" preview={false} />
         {/* its count at the top, clear of the next deck's count at the bottom */}
         {deck.discardSize > 1 && <Count x={slot.x + slot.width + 6} y={slot.y - 10} value={deck.discardSize} size={22} align="end" />}

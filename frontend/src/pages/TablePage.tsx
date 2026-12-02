@@ -11,6 +11,7 @@ import { GameSocket } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
 import { chooseMessage, injectMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
 import { BoardSvg } from '../table/board/BoardSvg';
+import { CardFlights } from '../table/CardFlights';
 import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
 import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, type Answering } from '../input/boardAnswers';
@@ -281,6 +282,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
               </div>
             </div>
           )}
+          {game && <CardFlights />}
           <ArtPreview />
           <RevealLayer />
           <AnswerPopover onMove={sendMove} />

@@ -81,6 +81,7 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
     <article
       className={classes}
       data-player={player.number}
+      data-flight={`mat-${player.number}`}
       onClick={lit ? (event) => onTarget({ type: 'player', playerNumber: player.number }, anchorOf(event)) : undefined}
     >
       <div className="mat-side">
@@ -134,17 +135,17 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
         </p>
         <Hand hand={player.skillCards} owner={player.number} />
         <div className="piles">
-          <Pile label="Loyalty" cards={player.loyaltyCards} enumName="LoyaltyCard" deck="LOYALTY" owner={player.number} seen={seen} />
-          <Pile label="Motive" cards={player.motiveCards} enumName="MotiveCard" deck="MOTIVE" owner={player.number} />
-          <Pile label="Mutiny" cards={player.mutinyCards} enumName="MutinyCard" deck="MUTINY" owner={player.number} />
-          <Pile label="Super Crisis" cards={player.superCrisisCards} enumName="SuperCrisisCard" deck="SUPER_CRISIS" owner={player.number} />
-          {president && <Pile label="Quorum" cards={game?.presidentHand ?? null} enumName="QuorumCard" deck="QUORUM" owner={player.number} />}
+          <Pile label="Loyalty" cards={player.loyaltyCards} enumName="LoyaltyCard" deck="LOYALTY" pile="LOYALTY" owner={player.number} seen={seen} />
+          <Pile label="Motive" cards={player.motiveCards} enumName="MotiveCard" deck="MOTIVE" pile="MOTIVE" owner={player.number} />
+          <Pile label="Mutiny" cards={player.mutinyCards} enumName="MutinyCard" deck="MUTINY" pile="MUTINY" owner={player.number} />
+          <Pile label="Super Crisis" cards={player.superCrisisCards} enumName="SuperCrisisCard" deck="SUPER_CRISIS" pile="SUPER_CRISIS" owner={player.number} />
+          {president && <Pile label="Quorum" cards={game?.presidentHand ?? null} enumName="QuorumCard" deck="QUORUM" pile="PRESIDENT" owner={player.number} />}
           {/* the Quorum Card "Popular Influence" left him to play or discard */}
           {(player.quorumCards?.count ?? 0) > 0 && (
-            <Pile label="Quorum to play" cards={player.quorumCards} enumName="QuorumCard" deck="QUORUM" owner={player.number} />
+            <Pile label="Quorum to play" cards={player.quorumCards} enumName="QuorumCard" deck="QUORUM" pile="QUORUM" owner={player.number} />
           )}
         </div>
-        <InPlay cards={quorumCardsInPlay(game?.quorumCardsInPlay ?? [], player.number, president)} />
+        <InPlay cards={quorumCardsInPlay(game?.quorumCardsInPlay ?? [], player.number, president)} owner={player.number} />
         <Learned player={player} />
       </div>
     </article>
@@ -183,12 +184,12 @@ function quorumCardsInPlay(cards: QuorumCardInPlay[], playerNumber: number, pres
     .flatMap((card) => (card.card ? [card.card] : []));
 }
 
-function InPlay({ cards }: { cards: string[] }) {
+function InPlay({ cards, owner }: { cards: string[]; owner: number }) {
   if (cards.length === 0) {
     return null;
   }
   return (
-    <div className="in-play" aria-label="Quorum Cards in play">
+    <div className="in-play" aria-label="Quorum Cards in play" data-flight={`pile-${owner}-IN_PLAY`}>
       {cards.map((card) => (
         <CardTile key={card} art={cardArt('QuorumCard', card)} label={constantLabel('QuorumCard', card)} />
       ))}
@@ -285,7 +286,7 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
     const drawn = drawnFlags(cards, changes.gained.get(owner) ?? []);
     // the popover shows the whole hand at once, so a card has no preview of its own
     return (
-      <Revealing id={id} title={title} sections={sections} className="hand">
+      <Revealing id={id} title={title} sections={sections} className="hand" flight={`pile-${owner}-SKILL`}>
         {cards.map((card, index) => (
           <Playable key={drawn[index] ? `${index}-${version}` : index} target={{ type: 'card', deck: 'SkillCard', card }}>
             <CardTile art={skillCardArt(card)} label={skillCardLabel(card)} className={`skill-${(card.type ?? '').toLowerCase()}${drawn[index] ? ' drawn' : ''}`} preview={false} />
@@ -295,7 +296,7 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
     );
   }
   return (
-    <Hidden id={id} title={title} sections={sections} className="hand">
+    <Hidden id={id} title={title} sections={sections} className="hand" flight={`pile-${owner}-SKILL`}>
       {(() => {
         // the backs don't show the colors: one back with how many, which slides in when the hand grew
         const drawn = (changes.gainedBacks.get(owner) ?? 0) > 0;
@@ -309,11 +310,13 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
   );
 }
 
-function Pile<T extends string>({ label, cards, enumName, deck, owner, seen = [] }: {
+function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, seen = [] }: {
   label: string;
   cards: HiddenCards<T> | null;
   enumName: CardEnum;
   deck: string;
+  // the pile's name for the card flights (table/flights.ts)
+  pile: string;
   owner: number;
   // the cards of his the viewer looked at, whether he still holds them or not: the face down cards lie in a halo, and
   // their popover lists them without telling which of the face down cards they are
@@ -343,7 +346,7 @@ function Pile<T extends string>({ label, cards, enumName, deck, owner, seen = []
     { title: `${label} Cards looked at`, cards: asTiles(looked) },
   ];
   return (
-    <div className="pile">
+    <div className="pile" data-flight={`pile-${owner}-${pile}`}>
       <span className="pile-cards">
         {revealed.map((card, index) => tile(card, `revealed-${index}`))}
         {open
@@ -389,19 +392,26 @@ function Learned({ player }: { player: PlayerProjection }) {
   );
 }
 
-function Revealing({ id, title, sections, className, children }: { id: string; title: string; sections: RevealSection[]; className: string; children: ReactNode }) {
+function Revealing({ id, title, sections, className, flight, children }: { id: string; title: string; sections: RevealSection[]; className: string; flight?: string; children: ReactNode }) {
   const handlers = useRevealHandlers(id, title, sections);
   return (
-    <div className={className} {...handlers}>
+    <div className={className} data-flight={flight} {...handlers}>
       {children}
     </div>
   );
 }
 
-function Hidden({ id, title, sections, className = '', children }: { id: string; title: string; sections: RevealSection[]; className?: string; children: ReactNode }) {
+function Hidden({ id, title, sections, className = '', flight, children }: {
+  id: string;
+  title: string;
+  sections: RevealSection[];
+  className?: string;
+  flight?: string;
+  children: ReactNode;
+}) {
   const handlers = useRevealHandlers(id, title, sections);
   return (
-    <span className={`hidden-cards ${className}`.trim()} {...handlers}>
+    <span className={`hidden-cards ${className}`.trim()} data-flight={flight} {...handlers}>
       {children}
     </span>
   );

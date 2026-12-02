@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import type { FactProjection, LogEntry, SkillCard } from '../wire/types';
+import { flightGroups, spotKey, type FlightOptions, type FlyingCard } from './flights';
+
+const LIVE: FlightOptions = { sandbox: false, asked: [], president: null };
+
+const POLITICS_2 = { type: 'CONSOLIDATE_POWER', value: 2 } as unknown as SkillCard;
+const LEADERSHIP_2 = { type: 'EXECUTIVE_ORDER', value: 2 } as unknown as SkillCard;
+
+function shown(fact: Record<string, unknown>): FactProjection {
+  return { kind: 'Shown', fact, revealed: null } as unknown as FactProjection;
+}
+
+function hidden(fact: string, fields: { playerNumber?: number; deck?: string; pile?: string; skillCheckPile?: string; count: number }): FactProjection {
+  return { kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, ...fields } as unknown as FactProjection;
+}
+
+function scope(...facts: FactProjection[]): LogEntry {
+  return { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: null, details: null, facts, automatic: false } as LogEntry;
+}
+
+function legs(groups: FlyingCard[][]): string[][] {
+  return groups.map((group) => group.map((card) => `${spotKey(card.from)} > ${spotKey(card.to)}: ${(card.face ?? card.back)?.key}`));
+}
+
+describe('flightGroups', () => {
+  it('flies the cards a player draws, face up to him, together from their decks to his hand', () => {
+    const groups = flightGroups(
+      [
+        scope(
+          shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }),
+          shown({ kind: 'PlayerFact.CardsGained', playerNumber: 1, pile: 'SKILL', cards: [POLITICS_2] }),
+          shown({ kind: 'DeckFact.CardsDrawn', deck: 'LEADERSHIP', cards: [LEADERSHIP_2] }),
+          shown({ kind: 'PlayerFact.CardsGained', playerNumber: 1, pile: 'SKILL', cards: [LEADERSHIP_2] }),
+        ),
+      ],
+      LIVE,
+    );
+    expect(legs(groups)).toEqual([
+      ['draw-POLITICS > pile-1-SKILL: SkillCardType/CONSOLIDATE_POWER_2', 'draw-LEADERSHIP > pile-1-SKILL: SkillCardType/EXECUTIVE_ORDER_2'],
+    ]);
+  });
+
+  it("shows the backs of the decks in their colors to whoever doesn't see the cards", () => {
+    const groups = flightGroups(
+      [
+        scope(
+          hidden('DeckFact.CardsDrawn', { deck: 'POLITICS', count: 1 }),
+          hidden('PlayerFact.CardsGained', { playerNumber: 2, pile: 'SKILL', count: 1 }),
+          hidden('DeckFact.CardsDrawn', { deck: 'LEADERSHIP', count: 1 }),
+          hidden('PlayerFact.CardsGained', { playerNumber: 2, pile: 'SKILL', count: 1 }),
+        ),
+      ],
+      LIVE,
+    );
+    expect(legs(groups)).toEqual([['draw-POLITICS > pile-2-SKILL: SkillCardColor/POLITICS', 'draw-LEADERSHIP > pile-2-SKILL: SkillCardColor/LEADERSHIP']]);
+    expect(groups[0].every((card) => card.face === null)).toBe(true);
+  });
+
+  it('flies the cards a hidden hand discards face up, as their discard piles show them', () => {
+    const groups = flightGroups(
+      [
+        scope(
+          hidden('PlayerFact.CardsLost', { playerNumber: 2, pile: 'SKILL', count: 2 }),
+          shown({ kind: 'DeckFact.CardsDiscarded', deck: 'POLITICS', cards: [POLITICS_2] }),
+          shown({ kind: 'DeckFact.CardsDiscarded', deck: 'LEADERSHIP', cards: [LEADERSHIP_2] }),
+        ),
+      ],
+      LIVE,
+    );
+    expect(legs(groups)).toEqual([
+      ['pile-2-SKILL > discard-POLITICS: SkillCardType/CONSOLIDATE_POWER_2', 'pile-2-SKILL > discard-LEADERSHIP: SkillCardType/EXECUTIVE_ORDER_2'],
+    ]);
+  });
+
+  it('flies the cards played face down into a skill check as plain backs, a move apart from the draw before it', () => {
+    const groups = flightGroups(
+      [
+        scope(
+          hidden('DeckFact.CardsDrawn', { deck: 'LEADERSHIP', count: 1 }),
+          hidden('PlayerFact.CardsGained', { playerNumber: 2, pile: 'SKILL', count: 1 }),
+        ),
+        scope(
+          hidden('PlayerFact.CardsLost', { playerNumber: 3, pile: 'SKILL', count: 1 }),
+          hidden('SkillCheckFact.CardsPlaced', { skillCheckPile: 'CARDS', count: 1 }),
+        ),
+      ],
+      LIVE,
+    );
+    expect(legs(groups)).toEqual([['draw-LEADERSHIP > pile-2-SKILL: SkillCardColor/LEADERSHIP'], ['pile-3-SKILL > check: Back/SKILL']]);
+  });
+
+  it("flies a Crisis Card from its deck to the turn, and no deck's cards into another deck", () => {
+    const groups = flightGroups(
+      [
+        scope(
+          shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }),
+          shown({ kind: 'DeckFact.CardsAddedOnTop', deck: 'DESTINY', cards: [POLITICS_2] }),
+          shown({ kind: 'DeckFact.CardsDrawn', deck: 'CRISIS', cards: ['WATER_SABOTAGED'] }),
+          shown({ kind: 'GameFact.CrisisCardPlayed', card: 'WATER_SABOTAGED' }),
+        ),
+      ],
+      LIVE,
+    );
+    expect(legs(groups)).toEqual([['draw-CRISIS > crisis: CrisisCard/WATER_SABOTAGED']]);
+  });
+
+  it("shows in a sandbox only what the table shows face up: the cards of the player it answers for", () => {
+    const draw = (player: number) =>
+      scope(
+        shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }),
+        shown({ kind: 'PlayerFact.CardsGained', playerNumber: player, pile: 'SKILL', cards: [POLITICS_2] }),
+      );
+    const sandbox = { sandbox: true, asked: [1], president: null };
+    expect(flightGroups([draw(1)], sandbox)[0][0].face?.key).toBe('SkillCardType/CONSOLIDATE_POWER_2');
+    expect(flightGroups([draw(2)], sandbox)[0][0].face).toBeNull();
+  });
+});

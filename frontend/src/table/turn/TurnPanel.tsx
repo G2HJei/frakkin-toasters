@@ -89,7 +89,7 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
         {side && (
           <div className="turn-side">
             {turnCards.length > 0 && (
-              <div className="turn-cards" role="group" aria-label="cards of the turn" style={{ '--cards': turnCards.length } as CSSProperties}>
+              <div className="turn-cards" role="group" aria-label="cards of the turn" data-flight="crisis" style={{ '--cards': turnCards.length } as CSSProperties}>
                 {turnCards.map((card, index) => (
                   <div
                     key={index}
@@ -212,7 +212,7 @@ function WindowCards() {
   ];
   const handlers = useRevealHandlers('interrupt-window', 'Interrupt window', sections);
   return (
-    <span className="pile-cards" {...handlers}>
+    <span className="pile-cards" data-flight="window" {...handlers}>
       {cards.length === 0 ? (
         <span className="muted">no cards yet</span>
       ) : table.sandbox ? (
@@ -274,7 +274,7 @@ function SkillCheck() {
       <CheckChips check={check} />
       <StrengthTrack check={check} />
       {/* the cards in the order they come into the check, each group in a frame named on its edge */}
-      <div className="check-piles">
+      <div className="check-piles" data-flight="check">
         {/* while the cards are played before the check, only their frame shows, lit; then the frames they go into */}
         {(playedBefore.length > 0 || stage === 'before') && (
           <Frame label="Played before" tone="rows" awaited={stage === 'before'}>

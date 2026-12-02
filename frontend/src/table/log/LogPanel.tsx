@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg, ArtStrip } from '../../art/Art';
 import { characterArt } from '../../art/images';
 import { partArt, partIcon, Words } from '../../art/Words';
@@ -8,8 +8,9 @@ import type { FactContext } from '../../labels/facts';
 import { useGameStore } from '../../live/gameStore';
 import { entryTargets, useFlash } from '../flash';
 import { useTable } from '../tableContext';
-import { logStory, type LogLine } from './story';
+import { logStory, type LogLine, type TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
+import { useStagger } from './useStagger';
 
 export interface LogPanelProps {
   // the switch to the chat, over the panel's top right; a sandbox has no chat and shows its "Facts" switch there
@@ -37,7 +38,9 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
       titleHolder: (title: string) => (holders[title] ? playerOf(holders[title]) : null),
     };
   }, [table, players, titles]);
-  const turns = useMemo(() => logStory(log, words), [log, words]);
+  const story = useMemo(() => logStory(log, words), [log, words]);
+  const { hidden, entering } = useStagger(log, story);
+  const turns = useMemo(() => shownStory(story, hidden), [story, hidden]);
   // the first line of an entry the viewer hadn't seen at his last decision
   const firstUnseen = useMemo(() => {
     if (seenBefore === null || seenBefore >= log.length) {
@@ -93,7 +96,14 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
                   {step.step && <h4 className="step-name">{constantLabel('GameStep', step.step)}</h4>}
                   <ol className="lines">
                     {step.lines.map((line) => (
-                      <LineWithMark key={line.key} line={line} withFacts={withFacts} unseenFromHere={line.key === firstUnseen} onSeen={onSeen} />
+                      <LineWithMark
+                        key={line.key}
+                        line={line}
+                        withFacts={withFacts}
+                        unseenFromHere={line.key === firstUnseen}
+                        onSeen={onSeen}
+                        entering={entering.has(line.key)}
+                      />
                     ))}
                   </ol>
                 </div>
@@ -119,7 +129,27 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
   );
 }
 
-function LineWithMark({ line, withFacts, unseenFromHere, onSeen }: { line: LogLine; withFacts: boolean; unseenFromHere: boolean; onSeen?(): void }) {
+// What shows of the story: the lines still to come, and a step or a turn that has none of its lines yet.
+function shownStory(turns: TurnStory[], hidden: ReadonlySet<string>): TurnStory[] {
+  if (hidden.size === 0) {
+    return turns;
+  }
+  return turns.flatMap((turn) => {
+    const steps = turn.steps.flatMap((step) => {
+      const lines = step.lines.filter((line) => !hidden.has(line.key));
+      return lines.length === 0 && step.lines.length > 0 ? [] : [{ ...step, lines }];
+    });
+    return steps.length === 0 && turn.steps.length > 0 ? [] : [{ ...turn, steps }];
+  });
+}
+
+function LineWithMark({ line, withFacts, unseenFromHere, onSeen, entering }: {
+  line: LogLine;
+  withFacts: boolean;
+  unseenFromHere: boolean;
+  onSeen?(): void;
+  entering: boolean;
+}) {
   return (
     <>
       {unseenFromHere && (
@@ -129,17 +159,32 @@ function LineWithMark({ line, withFacts, unseenFromHere, onSeen }: { line: LogLi
           </button>
         </li>
       )}
-      <Line line={line} withFacts={withFacts} />
+      <Line line={line} withFacts={withFacts} entering={entering} />
     </>
   );
 }
 
-function Line({ line, withFacts }: { line: LogLine; withFacts: boolean }) {
+// a line that came after the ones before it slides in, lit for a moment
+const ENTER: Keyframe[] = [
+  { opacity: 0, transform: 'translateY(6px)', backgroundColor: 'rgba(143, 208, 255, 0.18)' },
+  { opacity: 1, transform: 'none', offset: 0.25 },
+  { backgroundColor: 'rgba(143, 208, 255, 0)' },
+];
+
+function Line({ line, withFacts, entering }: { line: LogLine; withFacts: boolean; entering: boolean }) {
   const table = useTable();
   const flash = () => useFlash.getState().flash(entryTargets(line.entry, table.game));
   const token = line.character ? characterArt(line.character) : null;
+  const ref = useRef<HTMLLIElement>(null);
+  // once, as it comes: a turn closed and opened again shows it as it is
+  const enters = useRef(entering);
+  useLayoutEffect(() => {
+    if (enters.current && typeof ref.current?.animate === 'function') {
+      ref.current.animate(ENTER, { duration: 1200, easing: 'ease-out' });
+    }
+  }, []);
   return (
-    <li className={line.actor !== null ? 'scope' : 'scope game'} onClick={flash}>
+    <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'} onClick={flash}>
       {line.actor !== null && <span className="line-token">{token && <ArtImg art={token} />}</span>}
       <div className="line-body">
         {line.actor !== null && (

@@ -69,6 +69,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - A click on a line lights what it names on the board for a moment (`table/flash.ts`, `entryTargets`, `useFlash`). The
   log follows the newest entry until the user scrolls up (`useFollowBottom`: only a scroll up leaves the end, since a
   scroll event arrives a frame late).
+- The lines of an update come one after another, a second apart (closer in a long run, which takes 5 seconds at most),
+  each sliding in lit (`useStagger`); a log that came whole (a page opened, a reconnect, an undo) shows at once.
 
 ## The chat
 
@@ -111,6 +113,17 @@ animates nothing.
 
 The board's pieces follow the game (`board/motion.ts`): a ship or a standee that changed its place glides from where it
 was, at the size it had there (between space areas, the reserves, the damaged vipers and the locations).
+
+The cards follow it too (`table/CardFlights.tsx`): `flights.ts` pairs each fact that takes cards from a place (a draw, a
+loss from a hand or pile, the skill check's or the turn's cards cleared) with the next one that puts cards of its kind
+somewhere, and the elements marked `data-flight` are the places (a deck's draw or discard pile, a mat's hand and piles,
+the skill check, the interrupt window, the turn's Crisis Cards). A card leaves its place, grows to full size at a stop
+between the two, beside the other cards of its move for a moment, then shrinks into its new place; the moves of a
+message follow each other. A deck's cards that go into a deck don't fly. The face shows to whom the facts show it (in a
+sandbox to the player it answered for before or after the message, as the mats do, and on the face-up piles), the back
+of its deck to the others, in its color for a Skill Card drawn or discarded. A card that leaves a face-up hand takes off
+from its tile, measured as the message comes, and one that comes into it lands on its tile, hidden until then, also when
+a later message shows the hand anew.
 
 ## The board
 

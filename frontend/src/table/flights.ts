@@ -1,0 +1,232 @@
+// The cards a game message moved from one place to another, for the table's card flights (CardFlights.tsx), read from
+// the message's facts in their order. A fact that takes cards from a place (a draw, a loss from a hand, the skill
+// check's or the turn's cards cleared) waits for the next fact that puts cards of its kind somewhere, which takes as
+// many of them as it puts. The cards that move one after another from or to the same place fly together. The facts
+// say what the viewer saw: a card the viewer saw shows its face, and a card he didn't see shows the back of its deck,
+// in its color for a Skill Card drawn or discarded.
+import { deckBackArt, deckCardArt, deckCards, skillBackArt, skillColorBackArt, type ArtRef } from '../art/images';
+import { factKind } from '../labels/facts';
+import type { FactProjection, LogEntry } from '../wire/types';
+import { FACEDOWN_DISCARDS } from './board/BoardSvg';
+
+// Where a card is: a deck's draw or discard pile on the board, one of a player's piles on his mat (SKILL is his hand,
+// PRESIDENT the President's Quorum Cards, IN_PLAY the Quorum Cards in play before him), the skill check, the
+// interrupt window or the turn's Crisis Cards.
+export type Spot =
+  | { at: 'draw' | 'discard'; deck: string }
+  | { at: 'pile'; player: number; pile: string }
+  | { at: 'check' | 'window'; open: boolean }
+  | { at: 'crisis' };
+
+export interface FlyingCard {
+  from: Spot;
+  to: Spot;
+  // the face the viewer saw, or null: the back then
+  face: ArtRef | null;
+  back: ArtRef | null;
+}
+
+export interface FlightOptions {
+  sandbox: boolean;
+  // the players a sandbox answered for, before the message and after it, whose cards it shows face up: who just drew
+  // sees what he drew
+  asked: number[];
+  // the President, whose Quorum Cards the facts don't name him for
+  president: number | null;
+}
+
+// the kinds of cards that fly: a deck's other pieces (ships, damage tokens) move on the board
+const CARD_KINDS = new Set(['SkillCard', 'CrisisCard', 'SuperCrisisCard', 'QuorumCard', 'LoyaltyCard', 'MutinyCard', 'MotiveCard', 'DestinationCard']);
+
+const PILE_KINDS: Record<string, string> = {
+  SKILL: 'SkillCard',
+  LOYALTY: 'LoyaltyCard',
+  MOTIVE: 'MotiveCard',
+  MUTINY: 'MutinyCard',
+  SUPER_CRISIS: 'SuperCrisisCard',
+  QUORUM: 'QuorumCard',
+};
+
+const KIND_DECKS: Record<string, string> = {
+  CrisisCard: 'CRISIS',
+  SuperCrisisCard: 'SUPER_CRISIS',
+  QuorumCard: 'QUORUM',
+  LoyaltyCard: 'LOYALTY',
+  MutinyCard: 'MUTINY',
+  MotiveCard: 'MOTIVE',
+  DestinationCard: 'DESTINATION',
+};
+
+const SKILL_DECKS = new Set(['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING', 'TREACHERY']);
+
+interface Move {
+  way: 'from' | 'to';
+  spot: Spot;
+  kind: string;
+  // a card the fact shows, or null for one it hides
+  cards: unknown[];
+  deck: string | null;
+}
+
+interface Waiting {
+  from: Spot;
+  kind: string;
+  card: unknown;
+  deck: string | null;
+}
+
+export function spotKey(spot: Spot): string {
+  switch (spot.at) {
+    case 'draw':
+    case 'discard':
+      return `${spot.at}-${spot.deck}`;
+    case 'pile':
+      return `pile-${spot.player}-${spot.pile}`;
+    default:
+      return spot.at;
+  }
+}
+
+/** The groups of cards that fly, in the order the facts moved them. */
+export function flightGroups(entries: LogEntry[], options: FlightOptions): FlyingCard[][] {
+  const waiting: Waiting[] = [];
+  const groups: FlyingCard[][] = [];
+  let last: FlyingCard | null = null;
+  const facts = entries.flatMap((entry) => (entry.kind === 'ScopeLog' ? (entry.facts ?? []) : []));
+  for (const fact of facts) {
+    const move = moveOf(fact, options);
+    if (!move) {
+      continue;
+    }
+    if (move.way === 'from') {
+      move.cards.forEach((card) => waiting.push({ from: move.spot, kind: move.kind, card, deck: move.deck }));
+      continue;
+    }
+    let flew = false;
+    for (const card of move.cards) {
+      const at = waiting.findIndex((candidate) => candidate.kind === move.kind);
+      if (at < 0) {
+        break;
+      }
+      const [source] = waiting.splice(at, 1);
+      const flying = flyingCard(source, move, card ?? source.card, options);
+      // a deck's cards that go to a deck (the Destiny deck built anew, a card revealed and discarded) or stay in their
+      // place (a skill check's card that changes its pile) don't fly
+      if (!flying) {
+        continue;
+      }
+      if (last && (spotKey(last.from) === spotKey(flying.from) || spotKey(last.to) === spotKey(flying.to))) {
+        groups[groups.length - 1].push(flying);
+      } else {
+        groups.push([flying]);
+      }
+      last = flying;
+      flew = true;
+    }
+    if (!flew) {
+      last = null;
+    }
+  }
+  return groups;
+}
+
+function flyingCard(source: Waiting, move: Move, card: unknown, options: FlightOptions): FlyingCard | null {
+  const decks = [source.from, move.spot].every((spot) => spot.at === 'draw' || spot.at === 'discard');
+  if (decks || spotKey(source.from) === spotKey(move.spot)) {
+    return null;
+  }
+  // a sandbox's facts show every card, and it shows face up what the table does: the asked player's, the open piles'
+  const seen = card !== null && card !== undefined && (!options.sandbox || isOpen(source.from, options) || isOpen(move.spot, options));
+  return {
+    from: source.from,
+    to: move.spot,
+    face: seen ? deckCardArt(card, move.kind) : null,
+    back: backOf(move.kind, move.deck ?? source.deck),
+  };
+}
+
+function backOf(kind: string, deck: string | null): ArtRef | null {
+  if (kind === 'SkillCard') {
+    return deck && SKILL_DECKS.has(deck) ? skillColorBackArt(deck) : skillBackArt();
+  }
+  return deckBackArt(deck ?? KIND_DECKS[kind] ?? null);
+}
+
+function isOpen(spot: Spot, options: FlightOptions): boolean {
+  switch (spot.at) {
+    case 'draw':
+      return false;
+    case 'discard':
+      return !FACEDOWN_DISCARDS.has(spot.deck);
+    case 'pile':
+      return spot.pile === 'IN_PLAY' || options.asked.includes(spot.player);
+    case 'check':
+    case 'window':
+      return spot.open;
+    case 'crisis':
+      return true;
+  }
+}
+
+function moveOf(fact: FactProjection, options: FlightOptions): Move | null {
+  const shown = fact.kind === 'Shown' ? (fact.fact as unknown as Record<string, unknown> | null) : null;
+  const field = (name: string) => shown?.[name] ?? null;
+  const deck = ((fact.kind === 'Hidden' ? fact.deck : field('deck')) as string | null) ?? null;
+  const pile = ((fact.kind === 'Hidden' ? fact.pile : field('pile')) as string | null) ?? null;
+  const player = ((fact.kind === 'Hidden' ? fact.playerNumber : field('playerNumber')) as number | null) ?? null;
+  const cards = (name: string): unknown[] => {
+    if (fact.kind === 'Hidden') {
+      return Array.from({ length: fact.count }, () => null);
+    }
+    const value = field(name);
+    return Array.isArray(value) ? value : value === null ? [] : [value];
+  };
+  const ofDeck = (way: Move['way'], at: 'draw' | 'discard'): Move | null => {
+    const kind = deckCards(deck);
+    return deck && kind && CARD_KINDS.has(kind) ? { way, spot: { at, deck }, kind, cards: cards('cards'), deck } : null;
+  };
+  const ofPlayer = (way: Move['way'], number: number | null, pileName: string, kind: string, list: unknown[]): Move | null =>
+    number === null ? null : { way, spot: { at: 'pile', player: number, pile: pileName }, kind, cards: list, deck: null };
+  const played = field('card') as { playerNumber: number; card: unknown } | null;
+  switch (factKind(fact)) {
+    case 'DeckFact.CardsDrawn':
+    case 'DeckFact.CardsPulled':
+      return ofDeck('from', 'draw');
+    case 'DeckFact.CardsDiscarded':
+      return ofDeck('to', 'discard');
+    case 'DeckFact.CardsAddedOnTop':
+    case 'DeckFact.CardsAddedToBottom':
+      return ofDeck('to', 'draw');
+    case 'PlayerFact.CardsLost':
+    case 'PlayerFact.CardsGained':
+      return pile && PILE_KINDS[pile] ? ofPlayer(factKind(fact) === 'PlayerFact.CardsLost' ? 'from' : 'to', player, pile, PILE_KINDS[pile], cards('cards')) : null;
+    case 'SkillCheckFact.CardsPlaced': {
+      // face down until the shuffle, face up on the piles it divides them into
+      const into = (fact.kind === 'Hidden' ? fact.skillCheckPile : field('pile')) ?? 'CARDS';
+      return { way: 'to', spot: { at: 'check', open: into !== 'CARDS' }, kind: 'SkillCard', cards: cards('cards'), deck: null };
+    }
+    case 'SkillCheckFact.CardsPlayedBefore':
+      return { way: 'to', spot: { at: 'check', open: false }, kind: 'SkillCard', cards: cards('cards'), deck: null };
+    case 'SkillCheckFact.CardRemoved':
+      return { way: 'from', spot: { at: 'check', open: true }, kind: 'SkillCard', cards: cards('card'), deck: null };
+    case 'InterruptFact.InterruptCardPlayed':
+      return { way: 'to', spot: { at: 'window', open: false }, kind: 'SkillCard', cards: fact.kind === 'Hidden' ? cards('card') : [played?.card ?? null], deck: null };
+    // the window shows its cards once it closes
+    case 'InterruptFact.InterruptCardResolved':
+    case 'InterruptFact.InterruptCardReturned':
+      return { way: 'from', spot: { at: 'window', open: true }, kind: 'SkillCard', cards: fact.kind === 'Hidden' ? cards('card') : [played?.card ?? null], deck: null };
+    case 'GameFact.CrisisCardPlayed':
+      return { way: 'to', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('card'), deck: 'CRISIS' };
+    case 'GameFact.CrisisCardsCleared':
+      return { way: 'from', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('cards'), deck: 'CRISIS' };
+    case 'TitleFact.PresidentQuorumCardGained':
+      return ofPlayer('to', options.president, 'PRESIDENT', 'QuorumCard', cards('card'));
+    case 'TitleFact.PresidentQuorumCardsLost':
+      return ofPlayer('from', options.president, 'PRESIDENT', 'QuorumCard', cards('cards'));
+    // one without a holder lies before the President
+    case 'TitleFact.QuorumCardPutInPlay':
+      return ofPlayer('to', (field('holderPlayerNumber') as number | null) ?? options.president, 'IN_PLAY', 'QuorumCard', cards('card'));
+    default:
+      return null;
+  }
+}
