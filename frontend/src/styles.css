@@ -3089,7 +3089,7 @@ details[open] > summary::before {
     grid-column: 1 / -1;
 }
 
-.pick-widget .order {
+:is(.pick-widget, .full-hand) .order {
     position: absolute;
     top: 4px;
     left: 4px;
@@ -3100,6 +3100,105 @@ details[open] > summary::before {
     color: var(--accent-text);
     font-size: 12px;
     line-height: 20px;
+}
+
+/* the button under a picker of Skill Cards that opens them full size */
+.full-hand-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+/* a picker's Skill Cards as large as they are printed (input/FullHand.tsx), a modal dialog over the table: its own
+   panel, which scrolls the cards a small window can't hold */
+.full-hand {
+    max-width: min(1180px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+}
+
+.full-hand::backdrop {
+    background: #050a10c4;
+}
+
+.full-hand-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: calc(100vh - 32px);
+}
+
+.full-hand-head h2 {
+    margin: 0;
+}
+
+.full-hand-head .constraint {
+    margin: 4px 0 0;
+}
+
+.full-hand-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel-500) transparent;
+}
+
+.full-hand-section .part-name {
+    margin: 0 0 6px;
+}
+
+.full-hand-cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.table-page .full-hand button.tile.full-card {
+    --c: 12px;
+    position: relative;
+    display: block;
+    padding: 6px;
+}
+
+.table-page .full-hand button.tile.full-card:is(:hover, :focus-visible):not(:disabled) {
+    --edge: var(--dradis-glow);
+    outline: none;
+}
+
+.table-page .full-hand button.tile.full-card.picked {
+    --bw: 4px;
+}
+
+/* the images' own size, 200 by 310 */
+.full-card .art {
+    width: 200px;
+    height: auto;
+    border-radius: 8px;
+}
+
+.full-card-name {
+    display: grid;
+    place-items: center;
+    width: 200px;
+    height: 310px;
+    color: var(--steel-300);
+}
+
+.full-hand .actions {
+    margin-top: 0;
+}
+
+.full-hand-close {
+    margin-left: auto;
 }
 
 .selection-bar {

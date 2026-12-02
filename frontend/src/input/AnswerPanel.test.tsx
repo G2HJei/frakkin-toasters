@@ -234,6 +234,55 @@ describe('the answers', () => {
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: listed }), listed);
   });
 
+  it("pick a shape's cards full size, the panel's tiles pressed alike, and send them from there", () => {
+    const cards = [card('REPAIR', 1), card('CONSOLIDATE_POWER', 2), card('BAIT', 0)];
+    const example = { kind: 'DiscardSkillCardsEvent', playerNumber: 1, cards: [cards[0], cards[1]], discardLimit: 'DISCARD_EXACTLY_2' };
+    const { onMove, container } = renderPanel(
+      game({
+        kind: 'Decide',
+        player: 1,
+        action: 'DiscardSkillCardsEvent',
+        constraints: ['DISCARD_EXACTLY_2'],
+        answers: { events: [], shapes: [{ example, pick: { kind: 'SkillCardPick', component: 'cards', cards, min: 2, max: 2, ordered: false, minStrength: 0 } }] },
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Discard Skill Cards/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    const full = within(screen.getByRole('dialog', { name: 'Discard Skill Cards' }));
+    // sorted as the panel's tiles, as the hand lies
+    const labels = (tiles: NodeListOf<Element>) => [...tiles].map((tile) => tile.getAttribute('aria-label'));
+    expect(labels(screen.getByRole('dialog').querySelectorAll('button.full-card'))).toEqual(labels(container.querySelectorAll('.pick-widget .card-pick')));
+    fireEvent.click(full.getByRole('button', { name: 'Bait 0' }));
+    fireEvent.click(full.getByRole('button', { name: 'Repair 1' }));
+    expect(full.getByText(/2 picked/)).toBeInTheDocument();
+    expect(container.querySelector('.pick-widget .card-pick[aria-label="Bait 0"]')).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(full.getByRole('button', { name: 'Send' }));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ pick: expect.anything() }), { ...example, cards: [card('BAIT', 0), card('REPAIR', 1)] });
+    expect(screen.queryByRole('dialog', { name: 'Discard Skill Cards' })).toBeNull();
+  });
+
+  it("pick the Engine Room's two cards full size, held to the answers as in the panel", () => {
+    const hand = [card('REPAIR', 1), card('BAIT', 0), card('EXECUTIVE_ORDER', 2), card('LAUNCH_SCOUT', 3)];
+    const { onMove } = renderPanel(game(engineRoom(hand)));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    const full = within(screen.getByRole('dialog', { name: 'Engine Room' }));
+    fireEvent.click(full.getByRole('button', { name: 'Bait 0' }));
+    fireEvent.click(full.getByRole('button', { name: 'Repair 1' }));
+    expect(full.getByRole('button', { name: 'Launch Scout 3' })).toBeDisabled();
+    // closed, the panel holds the same picks
+    fireEvent.click(full.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Repair 1' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Engine Room' }));
+    const listed = { kind: 'EngineRoomEvent', playerNumber: 1, discardCard1: hand[0], discardCard2: hand[1] };
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: listed }), listed);
+  });
+
   it('leave three pairs of the Engine Room as chips, each pair once', () => {
     const { container } = renderPanel(game(engineRoom([card('REPAIR', 1), card('BAIT', 0), card('EXECUTIVE_ORDER', 2)])));
 
@@ -437,6 +486,23 @@ describe('a card of the hand to pick', () => {
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ option: 0, submits: true, event: consolidate }), consolidate);
     fireEvent.click(tiles(container)[0]);
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: consolidate }), consolidate);
+  });
+
+  it('opens full size, where a click on a copy gives the card and closes it', () => {
+    const { onMove, container } = renderPanel(holding(adroit(distinctCards.map((given) => give(2, given)))));
+
+    fireEvent.click(container.querySelector('button.section-head')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    const dialog = screen.getByRole('dialog', { name: 'Give a Skill Card' });
+    const full = [...dialog.querySelectorAll('button.full-card')] as HTMLElement[];
+    expect(full.map((tile) => tile.getAttribute('aria-label'))).toEqual(tiles(container).map((tile) => tile.getAttribute('aria-label')));
+    // a click sends rather than picks
+    expect(full[0]).not.toHaveAttribute('aria-pressed');
+
+    fireEvent.click(full[1]);
+    const consolidate = give(2, card('CONSOLIDATE_POWER', 2));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: consolidate }), consolidate);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows each copy among the values of a part, when a target is picked too', () => {

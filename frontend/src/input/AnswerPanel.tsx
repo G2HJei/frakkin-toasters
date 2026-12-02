@@ -52,6 +52,7 @@ import {useSelection} from './selection';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
 import {passOf, togglesToPass, useAutoPass} from './autoPass';
+import {FullHand, type FullHandSection} from './FullHand';
 
 export interface AnswerPanelProps {
     onMove(move: Move, event: Answer | null): void;
@@ -408,19 +409,26 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
                     </div>
                 ))
             ) : hand ? (
-                <div className="picker hand-cards">
-                    {hand.map(({move, card}, index) => {
-                        const art = skillCardArt(card);
-                        const label = skillCardLabel(card);
-                        return (
-                            <button key={index} type="button" className="tile card-pick hand-card" aria-label={label}
-                                    title={moveSentence(move, table)} onClick={() => start(move)}>
-                                {art && <ArtImg art={art}/>}
-                                <span className="pick-label">{label}</span>
-                            </button>
-                        );
-                    })}
-                </div>
+                <>
+                    <div className="picker hand-cards">
+                        {hand.map(({move, card}, index) => {
+                            const art = skillCardArt(card);
+                            const label = skillCardLabel(card);
+                            return (
+                                <button key={index} type="button" className="tile card-pick hand-card" aria-label={label}
+                                        title={moveSentence(move, table)} onClick={() => start(move)}>
+                                    {art && <ArtImg art={art}/>}
+                                    <span className="pick-label">{label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <div className="actions">
+                        <FullHand title={title} sends sections={[{
+                            cards: hand.map(({move, card}) => ({card, title: moveSentence(move, table), onClick: () => start(move)}))
+                        }]}/>
+                    </div>
+                </>
             ) : (
                 <div className={chipsClass}>{group.moves.map(chip)}</div>
             )}
@@ -651,34 +659,70 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
         parts.filter(onBoard).forEach((part) => (positions[part.key] ?? []).forEach((at) => useSelection.getState().unpick({type: 'ship', id: part.values[at] as number})));
     };
     const title = groupTitle(group, table);
+    // a part's values as they lie, each pressed, implied or closed by the picks
+    const values = (part: Part) => {
+        const own = positions[part.key] ?? [];
+        const implied = own.length === 0 ? impliedPositions(part, shared(left, part)) : [];
+        const order = isSkillCard(part.type) ? cardOrder(part.values) : part.values.map((_, at) => at);
+        return order.map((at) => ({
+            at,
+            pressed: own.includes(at),
+            implied: implied.includes(at),
+            disabled: !own.includes(at) && !allows(group.moves, parts, picks, part, part.values[at]),
+        }));
+    };
+    const heading = (part: Part) => (
+        <>
+            {partName(part)}
+            {part.many && <small className="detail">{partHint(part, sizes(left.length > 0 ? left : group.moves, part))}</small>}
+        </>
+    );
+    // the Skill Cards of the hand, full size
+    const cardSections: FullHandSection[] = parts.filter((part) => isSkillCard(part.type)).map((part) => ({
+        name: heading(part),
+        cards: values(part).map(({at, ...state}) => ({
+            card: part.values[at] as SkillCard | null,
+            ...state,
+            onClick: () => toggle(part, at)
+        })),
+    }));
+    // a send from the full size view closes it first
+    const buttons = (before?: () => void) => (
+        <>
+            <button type="button" className="primary" disabled={done.length !== 1} onClick={() => {
+                if (done.length === 1) {
+                    before?.();
+                    onMove(done[0]);
+                }
+            }}>
+                {title}
+            </button>
+            <button type="button" className="link"
+                    disabled={Object.values(positions).every((own) => own.length === 0)}
+                    onClick={clear}>
+                Clear
+            </button>
+        </>
+    );
     return (
         <div className="parts-widget">
             {parts.map((part) => {
-                const own = positions[part.key] ?? [];
-                const implied = own.length === 0 ? impliedPositions(part, shared(left, part)) : [];
-                const order = isSkillCard(part.type) ? cardOrder(part.values) : part.values.map((_, at) => at);
-                const tiles = order.map((at) => ({at, ...valueTile(part.values[at], part.type, table, part.key)}));
                 // cards and tokens lie as tiles, one without an image too; anything else is a row
                 const asTiles = isCardLike(part.type);
-                const name = partName(part);
                 return (
-                    <div key={part.key} className="part" role="group" aria-label={name}>
-                        <p className="part-name">
-                            {name}
-                            {part.many && <small
-                                className="detail">{partHint(part, sizes(left.length > 0 ? left : group.moves, part))}</small>}
-                        </p>
+                    <div key={part.key} className="part" role="group" aria-label={partName(part)}>
+                        <p className="part-name">{heading(part)}</p>
                         <div className={asTiles ? 'picker' : 'chips'}>
-                            {tiles.map(({at, arts, label}) => {
-                                const pressed = own.includes(at);
+                            {values(part).map(({at, pressed, implied, disabled}) => {
+                                const {arts, label} = valueTile(part.values[at], part.type, table, part.key);
                                 return (
                                     <button
                                         key={at}
                                         type="button"
-                                        className={[asTiles ? 'tile card-pick' : 'chip answer-row', 'part-value', pressed ? 'picked' : '', implied.includes(at) ? 'implied' : ''].filter((name) => name).join(' ')}
+                                        className={[asTiles ? 'tile card-pick' : 'chip answer-row', 'part-value', pressed ? 'picked' : '', implied ? 'implied' : ''].filter((name) => name).join(' ')}
                                         aria-pressed={pressed}
                                         aria-label={label}
-                                        disabled={!pressed && !allows(group.moves, parts, picks, part, part.values[at])}
+                                        disabled={disabled}
                                         onClick={() => toggle(part, at)}
                                     >
                                         {asTiles ? arts[0] && <ArtImg art={arts[0]}/> :
@@ -707,15 +751,8 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
                 </div>
             )}
             <div className="actions">
-                <button type="button" className="primary" disabled={done.length !== 1}
-                        onClick={() => done.length === 1 && onMove(done[0])}>
-                    {title}
-                </button>
-                <button type="button" className="link"
-                        disabled={Object.values(positions).every((own) => own.length === 0)}
-                        onClick={clear}>
-                    Clear
-                </button>
+                {buttons()}
+                {cardSections.length > 0 && <FullHand title={title} sections={cardSections} actions={buttons}/>}
             </div>
         </div>
     );
@@ -771,10 +808,35 @@ function PickWidget({move, onSend}: { move: Move; onSend(event: Answer | null): 
     };
     const ordered = 'ordered' in pick && pick.ordered;
     const group = groupMoves([move])[0];
+    const title = groupTitle(group, table);
+    const status = (
+        <>
+            {pickName(pick)}: {pickHint(pick)}
+            <span className={ok ? 'count-ok' : 'count-off'}>
+                {' · '}
+                {picked.length} picked
+                {minStrength > 0 && `, strength ${strength} of ${minStrength}`}
+            </span>
+        </>
+    );
+    // a send from the full size view closes it first
+    const buttons = (before?: () => void) => (
+        <>
+            <button type="button" className="primary" disabled={!ok} onClick={() => {
+                before?.();
+                onSend(fillPick(move, picked.map((position) => elements[position])));
+            }}>
+                Send
+            </button>
+            <button type="button" className="link" disabled={picked.length === 0} onClick={() => setPicked([])}>
+                Clear
+            </button>
+        </>
+    );
     return (
         <div className="pick-widget">
             <p className="group-title">
-                {groupTitle(group, table)}
+                {title}
                 {(() => {
                     const detail = moveDetail({
                         ...move,
@@ -783,14 +845,7 @@ function PickWidget({move, onSend}: { move: Move; onSend(event: Answer | null): 
                     return detail && detail !== 'Pass' ? <small className="detail">{detail}</small> : null;
                 })()}
             </p>
-            <p className="constraint">
-                {pickName(pick)}: {pickHint(pick)}
-                <span className={ok ? 'count-ok' : 'count-off'}>
-          {' · '}
-                    {picked.length} picked
-                    {minStrength > 0 && `, strength ${strength} of ${minStrength}`}
-        </span>
-            </p>
+            <p className="constraint">{status}</p>
             <div className="picker">
                 {order.map((position) => {
                     const element = elements[position];
@@ -813,13 +868,17 @@ function PickWidget({move, onSend}: { move: Move; onSend(event: Answer | null): 
                 })}
             </div>
             <div className="actions">
-                <button type="button" className="primary" disabled={!ok}
-                        onClick={() => onSend(fillPick(move, picked.map((position) => elements[position])))}>
-                    Send
-                </button>
-                <button type="button" className="link" disabled={picked.length === 0} onClick={() => setPicked([])}>
-                    Clear
-                </button>
+                {buttons()}
+                {cards && (
+                    <FullHand title={title} detail={status} actions={buttons} sections={[{
+                        cards: order.map((position) => ({
+                            card: cards[position],
+                            pressed: picked.includes(position),
+                            order: ordered && picked.includes(position) ? picked.indexOf(position) + 1 : undefined,
+                            onClick: () => toggle(position),
+                        })),
+                    }]}/>
+                )}
             </div>
         </div>
     );

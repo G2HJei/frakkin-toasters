@@ -113,6 +113,9 @@ option of a choice, and an option that asks a decision first into one per answer
   sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill Cards shows each copy
   too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers take theirs ("Quick
   Fix", "Dogfight"), stay rows.
+- "Full size" under the hand's tiles, a shape's Skill Cards and a part's (`input/FullHand.tsx`) opens them as large as
+  they are printed in a modal `<dialog>` (the top layer, which the panel's chamfer doesn't cut): a click there picks or
+  sends as its tile does, the picks are the panel's, and the picker's own actions lie under them; a send closes it.
 - Every other answer is a row with its images in a slot (`ArtSlot`), and every answer has one. `input/answerArt.ts`
   picks them: what the answer names (`recordArt` with a `ValueArt`), the event's `@Source` and the Quorum or Mutiny
   Card it plays, a location's action at its pin, what its kind does where its fields don't say (`KIND_ART`), the cards
