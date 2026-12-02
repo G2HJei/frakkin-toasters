@@ -7,10 +7,10 @@ import type { GameProjection } from '../wire/types';
 
 describe('the auto-pass toggles', () => {
   const interrupt = (card: { type: string; value: number } | null) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, card, calculationsModifier: null });
-  const asked = (viewer: unknown) =>
+  const asked = (viewer: unknown, player: Record<string, unknown> = {}) =>
     ({
       viewer,
-      players: [{ number: 1, character: 'KARA_STARBUCK_THRACE', miracleTokens: 1 }],
+      players: [{ number: 1, character: 'KARA_STARBUCK_THRACE', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false, ...player }],
       input: {
         kind: 'Decide',
         player: 1,
@@ -52,6 +52,30 @@ describe('the auto-pass toggles', () => {
       'Support the People',
     ]);
     expect(within(within(pop).getByRole('region', { name: 'Miracle ability' })).getByRole('radiogroup', { name: 'Secret Destiny' })).toBeTruthy();
+  });
+
+  // Revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3), and their character's are ignored (rule
+  // 6.1.2.2): nothing is left to pass on.
+  it('show no auto-pass to a revealed Cylon', () => {
+    renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, { human: false, revealedCylon: true, miracleTokens: 0 }));
+
+    expect(screen.queryByRole('button', { name: 'Auto-pass' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Auto-pass' })).toBeNull();
+  });
+
+  // A Cylon Leader's character abilities always apply (rule 6.2.1.2), the abilities of Skill Cards only while he is
+  // Infiltrating (rules 6.2.1, 6.2.3.2).
+  it("list a Cylon Leader's miracle ability, and the cards only while he is Infiltrating", () => {
+    const leader = { character: 'CAPRICA_SIX', human: false };
+    const sections = () => within(screen.getByRole('dialog', { name: 'Auto-pass' })).getAllByRole('region').map((region) => region.getAttribute('aria-label'));
+
+    const outside = renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, leader));
+    expect(sections()).toEqual(['Miracle ability']);
+    expect(screen.getByRole('radiogroup', { name: 'Human Delusion' })).toBeTruthy();
+    outside.unmount();
+
+    renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, { ...leader, human: true, infiltrating: true }));
+    expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Miracle ability']);
   });
 
   it('pass for the viewer once a toggle skips every card offered', () => {

@@ -15,6 +15,9 @@ public class PlayCardsBeforeSkillCheckEventProcessor extends EventProcessor<Play
         if (!holdsSkillCards(event.skillCards())) {
             return false;
         }
+        if (!event.skillCards().isEmpty() && !player.isHuman()) {
+            return false; // revealed Cylons can't use the abilities of Skill Cards (rules 6.1.2.3, 6.2.1)
+        }
         val playableBeforeSkillCheck = event.skillCards().stream()
                 .map(SkillCard::type)
                 .allMatch(SkillCardType::playableBeforeSkillCheck);

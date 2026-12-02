@@ -4,7 +4,7 @@ import {constantLabel, type Part} from '../labels/describe';
 import {placeAtButton} from '../table/placePopover';
 import {sortSkillCards} from '../table/skillCards';
 import {useTable} from '../table/tableContext';
-import {abilityCharacter, skillCardColor} from '../wire/schema';
+import {abilityCharacter, characterType, skillCardColor} from '../wire/schema';
 import {
     abilityToggle,
     BEFORE_CHECK_CARDS,
@@ -46,14 +46,21 @@ export function AutoPassButton() {
     const viewer = table.game?.viewer;
     // the players the viewer answers for: his own, every one in a sandbox
     const own = (table.game?.players ?? []).filter((player) => table.sandbox || (viewer?.kind === 'PlayerViewer' && viewer.playerNumber === player.number));
-    const miracles = [...new Set(own.flatMap((player) => skippableMiracles(player.character)))];
+    // revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3), so they are never asked to play one; a
+    // Cylon Leader is human only while Infiltrating (rules 6.2.1, 6.2.3.2)
+    const playsCards = own.some((player) => player.human === true);
+    // a revealed Cylon's character abilities are ignored (rule 6.1.2.2), a Cylon Leader's always apply (rule 6.2.1.2),
+    // as PlayerView.hasAbility in core
+    const miracles = [...new Set(own
+        .filter((player) => !player.revealedCylon || characterType(player.character) === 'CYLON_LEADER')
+        .flatMap((player) => skippableMiracles(player.character)))];
     const card = (type: string): Toggle => {
         const label = constantLabel('SkillCardType', type);
         return {toggle: cardToggle(type), parts: [{text: label, skillColor: skillCardColor(type)}], label};
     };
     const sections: { title: string; toggles: Toggle[] }[] = [
-        {title: 'Interrupt cards', toggles: byColor(INTERRUPT_CARDS).map(card)},
-        {title: 'Before a skill check', toggles: byColor(BEFORE_CHECK_CARDS).map(card)},
+        {title: 'Interrupt cards', toggles: playsCards ? byColor(INTERRUPT_CARDS).map(card) : []},
+        {title: 'Before a skill check', toggles: playsCards ? byColor(BEFORE_CHECK_CARDS).map(card) : []},
         {
             title: miracles.length > 1 ? 'Miracle abilities' : 'Miracle ability',
             toggles: miracles.map((ability) => {
@@ -69,6 +76,9 @@ export function AutoPassButton() {
         },
     ].filter((section) => section.toggles.length > 0);
     const skipping = sections.some((section) => section.toggles.some(({toggle}) => modeOf(modes, toggle) !== 'ASK'));
+    if (sections.length === 0) {
+        return null;
+    }
 
     const place = (event: ToggleEvent<HTMLDivElement>) => placeAtButton(event, button.current, WIDTH);
     return (

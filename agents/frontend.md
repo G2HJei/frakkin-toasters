@@ -139,8 +139,11 @@ option of a choice, and an option that asks a decision first into one per answer
   right of the input's heading (a player's, not an observer's) opens a native popover of toggles, Ask, Pass once or
   Pass, one per interrupt card, the skill check's "Political Prowess", "Declare Emergency" and "Change of Plans"
   included (`INTERRUPT_CARDS`), and per card played before a skill check (`BEFORE_CHECK_CARDS`, both
-  copied from `core`; each section by color, as a hand lies), and one per miracle ability of the characters the viewer
-  answers for that is offered rather than taken as an action or a move (`skippableMiracles`). Each section's heading
+  copied from `core`; each section by color, as a hand lies; only while the viewer answers for a human, an
+  Infiltrating Cylon Leader included, as revealed Cylons play no Skill Card's ability), and one per miracle ability of
+  the characters the viewer answers for that is offered rather than taken as an action or a move (`skippableMiracles`),
+  where the abilities apply (`PlayerView.hasAbility`: not a revealed Cylon's, a Cylon Leader's always). Without a
+  toggle the button isn't shown. Each section's heading
   has the same switch for all its options (`setAll`), which shows a mode only while all of them have it. `skippedPass` finds the pass of an input that offers only what
   toggles skip: a `PlayInterruptCardEvent` without a card, a `PlayCardsBeforeSkillCheckEvent` with none (its shape
   filled empty, checked by `covers`), or the one other way on beside the answers of a single miracle ability (a

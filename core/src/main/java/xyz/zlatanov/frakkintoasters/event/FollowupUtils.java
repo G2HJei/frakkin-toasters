@@ -150,12 +150,12 @@ public class FollowupUtils {
     }
 
     /**
-     * @return every player's decision at once, from the left of the current player: the reveal settles what they
-     * played between them (rule 13.3)
+     * @return every human's decision at once, from the left of the current player: the reveal settles what they played
+     * between them (rule 13.3). Revealed Cylons can't use the abilities of Skill Cards (rules 6.1.2.3, 6.2.1).
      */
     public static Followup playCardsBeforeSkillCheck(GameView game) {
         return all(
-                simultaneous(fromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class, player -> true)),
+                simultaneous(fromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class, PlayerView::isHuman)),
                 single(new RevealCardsBeforeSkillCheckEvent()));
     }
 

@@ -9,9 +9,9 @@ the state at that moment what follows.
   `ops.skillCheck().start(type)` and returns
   `FollowupUtils.beforeSkillCheckFollowups(game)`: "Mysterious Intuition" for a Crisis Card's check when Boomer can
   use it, the interrupt window of "Political Prowess" for a location check, then `MakeSkillCheckEvent`. That skips the
-  check when one of them decided it, and otherwise asks every player at once for the cards played before the check
+  check when one of them decided it, and otherwise asks every human at once for the cards played before the check
   (`FollowupUtils.playCardsBeforeSkillCheck`: a set of decisions from the player to the left of the current player, see
-  [Engine](engine.md#engine)). An answer only lays its cards face down, which lie by seat whoever answered first, and
+  [Engine](engine.md#engine); revealed Cylons can't use Skill Cards' abilities, rule 6.1.2.3). An answer only lays its cards face down, which lie by seat whoever answered first, and
   `RevealCardsBeforeSkillCheckEvent` settles the conflicts between them (rule 13.3).
   `PlayCardsBeforeSkillCheckEvent` is a `SecretEvent`: the engine passes for a player without such a card, so the
   others see only that someone decides (`Waiting` with the `MakeSkillCheckEvent` topic), and nothing of the answers

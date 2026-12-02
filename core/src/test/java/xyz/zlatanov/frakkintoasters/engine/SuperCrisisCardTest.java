@@ -153,15 +153,16 @@ class SuperCrisisCardTest {
         assertFalse(game().player(1).superCrisisCards().cards().contains(card));
     }
 
-    // Nobody plays a card before the check, where everyone is asked at once, or into it, from the player to the left of
-    // the current player. Two Engineering cards from the Destiny deck count against it.
+    // Nobody plays a card before the check, where every human is asked at once (not the revealed Cylon, rule 6.1.2.3),
+    // or into it, from the player to the left of the current player. Two Engineering cards from the Destiny deck count
+    // against it.
     private void failTheCheck() {
         assertEquals(1, engine.view().activeSkillCheck().playedBy());
-        assertEquals(new AwaitingDecisions(Stream.of(2, 3, 1)
+        assertEquals(new AwaitingDecisions(Stream.of(2, 3)
                         .<PlayerDecisionEvent<?>>map(player -> new PlayerDecisionEvent<>(player, PlayCardsBeforeSkillCheckEvent.class))
                         .toList()),
                 engine.pendingInput().orElseThrow());
-        for (val player : List.of(2, 3, 1)) {
+        for (val player : List.of(2, 3)) {
             play(engine -> engine.submit(player, new PlayCardsBeforeSkillCheckEvent(player)));
         }
         for (val player : List.of(2, 3, 1)) {

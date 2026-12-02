@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event;
 
 import lombok.val;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.TestHarness;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -17,10 +18,18 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.ADMIRALS_QUARTERS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.POWER_FAILURE;
 
 class FollowupUtilsTest extends TestHarness {
+
+    @BeforeEach
+    void setUpCharacters() {
+        player(1).character(WILLIAM_ADAMA);
+        player(2).character(LAURA_ROSLIN);
+        player(3).character(KARA_STARBUCK_THRACE);
+    }
 
     @Test
     void aCrisisSkillCheckIsMadeRightAway() {
@@ -47,6 +56,19 @@ class FollowupUtilsTest extends TestHarness {
                                 new PlayerDecisionEvent<>(2, PlayCardsBeforeSkillCheckEvent.class),
                                 new PlayerDecisionEvent<>(3, PlayCardsBeforeSkillCheckEvent.class),
                                 new PlayerDecisionEvent<>(1, PlayCardsBeforeSkillCheckEvent.class)))),
+                        single(new RevealCardsBeforeSkillCheckEvent())),
+                FollowupUtils.playCardsBeforeSkillCheck(game));
+    }
+
+    // Revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3).
+    @Test
+    void revealedCylonsAreNotAskedForCardsBeforeTheCheck() {
+        revealCylon();
+        assertEquals(
+                all(
+                        single(new SimultaneousDecisionsEvent(List.of(
+                                new PlayerDecisionEvent<>(2, PlayCardsBeforeSkillCheckEvent.class),
+                                new PlayerDecisionEvent<>(3, PlayCardsBeforeSkillCheckEvent.class)))),
                         single(new RevealCardsBeforeSkillCheckEvent())),
                 FollowupUtils.playCardsBeforeSkillCheck(game));
     }
