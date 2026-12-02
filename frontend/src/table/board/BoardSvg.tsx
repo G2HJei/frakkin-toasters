@@ -656,7 +656,7 @@ function DeckRack({ game }: { game: GameProjection }) {
   return (
     <g className="deck-rack">
       {rack.map(([id, slot]) => (
-        <DeckPile key={id} deck={deck(id)} slot={slot} back={deckBackArt(id) ?? skillBackArt()} extra={id === 'LOYALTY' ? deck('LOYALTY_NOT_CYLON') : undefined} />
+        <DeckPile key={id} deck={deck(id)} slot={slot} back={deckBackArt(id) ?? skillBackArt()} />
       ))}
       {/* each face-up discard pile lies over its deck, clear of the next one */}
       {rack
@@ -722,18 +722,17 @@ export function deckSections(deck: DeckProjection | undefined): RevealSection[] 
   ];
 }
 
-function DeckPile({ deck, slot, back, ships = false, extra }: {
+function DeckPile({ deck, slot, back, ships = false }: {
   deck: DeckProjection | undefined;
   slot: Box;
   back: ArtRef | null;
   ships?: boolean;
-  extra?: DeckProjection | undefined;
 }) {
   if (!deck) {
     return null;
   }
-  const sections = [...deckSections(deck), ...deckSections(extra)];
-  const count = deck.size + (extra?.size ?? 0);
+  const sections = deckSections(deck);
+  const count = deck.size;
   if (ships) {
     const [width, height] = SHIP_SIZE.CIVILIAN.map((side) => side * RESERVE_SCALE);
     const shown = Math.min(count, CIVILIAN_SHOWN);
