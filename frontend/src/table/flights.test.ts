@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FactProjection, LogEntry, SkillCard } from '../wire/types';
-import { flightGroups, spotKey, type FlightOptions, type FlyingCard } from './flights';
+import { flightGroups, flyingCards, spotKey, type FlightOptions, type FlyingCard } from './flights';
 
 const LIVE: FlightOptions = { sandbox: false, asked: [], president: null };
 
@@ -19,13 +19,17 @@ function scope(...facts: FactProjection[]): LogEntry {
   return { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: null, details: null, facts, automatic: false } as LogEntry;
 }
 
+function grouped(entries: LogEntry[], options: FlightOptions): FlyingCard[][] {
+  return flightGroups(flyingCards(entries, options));
+}
+
 function legs(groups: FlyingCard[][]): string[][] {
   return groups.map((group) => group.map((card) => `${spotKey(card.from)} > ${spotKey(card.to)}: ${(card.face ?? card.back)?.key}`));
 }
 
 describe('flightGroups', () => {
   it('flies the cards a player draws, face up to him, together from their decks to his hand', () => {
-    const groups = flightGroups(
+    const groups = grouped(
       [
         scope(
           shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }),
@@ -42,7 +46,7 @@ describe('flightGroups', () => {
   });
 
   it("shows the backs of the decks in their colors to whoever doesn't see the cards", () => {
-    const groups = flightGroups(
+    const groups = grouped(
       [
         scope(
           hidden('DeckFact.CardsDrawn', { deck: 'POLITICS', count: 1 }),
@@ -58,7 +62,7 @@ describe('flightGroups', () => {
   });
 
   it('flies the cards a hidden hand discards face up, as their discard piles show them', () => {
-    const groups = flightGroups(
+    const groups = grouped(
       [
         scope(
           hidden('PlayerFact.CardsLost', { playerNumber: 2, pile: 'SKILL', count: 2 }),
@@ -74,7 +78,7 @@ describe('flightGroups', () => {
   });
 
   it('flies the cards played face down into a skill check as plain backs, a move apart from the draw before it', () => {
-    const groups = flightGroups(
+    const groups = grouped(
       [
         scope(
           hidden('DeckFact.CardsDrawn', { deck: 'LEADERSHIP', count: 1 }),
@@ -91,7 +95,7 @@ describe('flightGroups', () => {
   });
 
   it("flies a Crisis Card from its deck to the turn, and no deck's cards into another deck", () => {
-    const groups = flightGroups(
+    const groups = grouped(
       [
         scope(
           shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }),
@@ -112,7 +116,7 @@ describe('flightGroups', () => {
         shown({ kind: 'PlayerFact.CardsGained', playerNumber: player, pile: 'SKILL', cards: [POLITICS_2] }),
       );
     const sandbox = { sandbox: true, asked: [1], president: null };
-    expect(flightGroups([draw(1)], sandbox)[0][0].face?.key).toBe('SkillCardType/CONSOLIDATE_POWER_2');
-    expect(flightGroups([draw(2)], sandbox)[0][0].face).toBeNull();
+    expect(grouped([draw(1)], sandbox)[0][0].face?.key).toBe('SkillCardType/CONSOLIDATE_POWER_2');
+    expect(grouped([draw(2)], sandbox)[0][0].face).toBeNull();
   });
 });

@@ -43,6 +43,8 @@ export interface LogLine {
   // the card or ability it comes from, when its words don't name it
   source: Part | null;
   facts: Part[][];
+  // the journal's facts it tells, for the cards it moves on the table
+  told: FactProjection[];
   art: ArtRef[];
   automatic: boolean;
   // ships that moved alike, which the next such line joins
@@ -342,6 +344,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         words: [{ text: seat !== null ? UNDO_WORDS : `${UNDO_BY} ${UNDO_WORDS}` }],
         source: null,
         facts: [],
+        told: [],
         art: [],
         automatic: false,
       });
@@ -366,6 +369,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         words: [{ text: option ? `chooses: ${optionLabel(option, context)}` : 'makes a choice' }],
         source: null,
         facts: [],
+        told: [],
         art: [],
         automatic: false,
       });
@@ -499,7 +503,7 @@ function addLine(turns: TurnStory[], line: LogLine) {
   if (previous && previous.actor === line.actor && previous.ships && line.ships && sameShipMove(previous.ships.move, line.ships.move)) {
     // "Raider #1016, Raider #1017 and Raider #1018 move to Space 4", one activation each
     const ships = { ...previous.ships, names: [...previous.ships.names, ...line.ships.names] };
-    lines[lines.length - 1] = { ...previous, ships, words: shipMovesParts(ships.names, ships.move), art: [...previous.art, ...line.art] };
+    lines[lines.length - 1] = { ...previous, ships, words: shipMovesParts(ships.names, ships.move), told: [...previous.told, ...line.told], art: [...previous.art, ...line.art] };
   } else {
     lines.push(line);
   }
@@ -548,7 +552,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
     const parentDetails = (parent?.details as unknown as Record<string, unknown> | null) ?? null;
     const source = parent ? eventSource(parent.event ?? '', parentDetails) : null;
     const words = [{ text: noOpWords(parent?.event ?? null, parentDetails, source !== null) }];
-    return [{ ...base, key, actor, words, source: source ? sourcePart(source, context) : null, facts: [], art: [] }];
+    return [{ ...base, key, actor, words, source: source ? sourcePart(source, context) : null, facts: [], told: [], art: [] }];
   }
 
   if (sentences.length === 0) {
@@ -589,6 +593,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
       words: line,
       source,
       facts: storyFirst(nested).map((one) => sentenceParts(one, actor, context)),
+      told: facts.filter((fact) => !apart.has(fact)),
       art: unique([...recordArt(details), ...facts.filter((fact) => !apart.has(fact)).flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/'))),
     },
     ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, context)),
@@ -596,7 +601,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
 }
 
 function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {
-  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, facts: [], art: unique(one.facts.flatMap(lineArt)), ships: one.ships };
+  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, facts: [], told: one.facts, art: unique(one.facts.flatMap(lineArt)), ships: one.ships };
 }
 
 // The scopes that asked every player in turn whether he plays a card ("Political Prowess" before a location's check,

@@ -69,8 +69,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - A click on a line lights what it names on the board for a moment (`table/flash.ts`, `entryTargets`, `useFlash`). The
   log follows the newest entry until the user scrolls up (`useFollowBottom`: only a scroll up leaves the end, since a
   scroll event arrives a frame late).
-- The lines of an update come one after another, a second apart (closer in a long run, which takes 5 seconds at most),
-  each sliding in lit (`useStagger`); a log that came whole (a page opened, a reconnect, an undo) shows at once.
+- The log shows the story as far as the table has played it (`table/playback.ts`, see [Animations](#animations)): the
+  lines of an update come one after another, each sliding in lit; a log that came whole (a page opened, a reconnect, an
+  undo) shows at once. The story is built once, for the playback and the log (`useLogStory`), and each line keeps the
+  facts it tells (`told`).
 
 ## The chat
 
@@ -114,16 +116,26 @@ animates nothing.
 The board's pieces follow the game (`board/motion.ts`): a ship or a standee that changed its place glides from where it
 was, at the size it had there (between space areas, the reserves, the damaged vipers and the locations).
 
-The cards follow it too (`table/CardFlights.tsx`): `flights.ts` pairs each fact that takes cards from a place (a draw, a
-loss from a hand or pile, the skill check's or the turn's cards cleared) with the next one that puts cards of its kind
-somewhere, and the elements marked `data-flight` are the places (a deck's draw or discard pile, a mat's hand and piles,
-the skill check, the interrupt window, the turn's Crisis Cards). A card leaves its place, grows to full size at a stop
-between the two, beside the other cards of its move for a moment, then shrinks into its new place; the moves of a
-message follow each other. A deck's cards that go into a deck don't fly. The face shows to whom the facts show it (in a
-sandbox to the player it answered for before or after the message, as the mats do, and on the face-up piles), the back
-of its deck to the others, in its color for a Skill Card drawn or discarded. A card that leaves a face-up hand takes off
-from its tile, measured as the message comes, and one that comes into it lands on its tile, hidden until then, also when
-a later message shows the hand anew.
+The log and the cards play the messages one line at a time (`table/TablePlayback.tsx`, mounted with the table, since
+the log panel isn't while the chat takes its place): a new line shows with the cards it moves flying, and the next one
+waits until they have landed and the line has shown a second (closer in a long run, which takes about 5 seconds, its
+cards flying faster: `gapOf`, `paceOf`). The table itself shows each message at once. An update's lines hide as it
+comes and wait for its game, which the cards fly by; a snapshot or a log that came whole empties the queue.
+
+Which cards move: `flights.ts` pairs each fact that takes cards from a place (a draw, a loss from a hand or pile, the
+skill check's or the turn's cards cleared) with the next one that puts cards of its kind somewhere. `beatsOf` gives each
+card to the line that tells the fact that put it (or took it, or else the first line of its entry); the cards of an
+entry without a line (a secret answer's) fly on their own where its line would be. A deck's cards that go into a deck
+don't fly. The face shows to whom the facts show it (in a sandbox to the player it answered for before or after the
+message, as the mats do, and on the face-up piles), the back of its deck to the others, in its color for a Skill Card
+drawn or discarded.
+
+How they fly (`table/cardFlights.ts`): the elements marked `data-flight` are the places (a deck's draw or discard pile,
+a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards). A card leaves its place, grows
+to full size at a stop between the two, beside the other cards of its move for a moment, then shrinks into its new
+place; the moves of a line follow each other, each once the one before has landed. A card that leaves a face-up hand
+takes off from its tile, measured as the message comes; one that comes into it lands on its tile, which is hidden from
+the message on until it lands, also when a later message shows the hand anew.
 
 ## The board
 

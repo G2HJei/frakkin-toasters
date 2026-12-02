@@ -1,4 +1,4 @@
-// The cards a game message moved from one place to another, for the table's card flights (CardFlights.tsx), read from
+// The cards a game message moved from one place to another, for the table's card flights (cardFlights.ts), read from
 // the message's facts in their order. A fact that takes cards from a place (a draw, a loss from a hand, the skill
 // check's or the turn's cards cleared) waits for the next fact that puts cards of its kind somewhere, which takes as
 // many of them as it puts. The cards that move one after another from or to the same place fly together. The facts
@@ -24,6 +24,10 @@ export interface FlyingCard {
   // the face the viewer saw, or null: the back then
   face: ArtRef | null;
   back: ArtRef | null;
+  // the fact that took it and the one that put it, and the entry of the latter: the log line that tells them flies it
+  took: FactProjection;
+  put: FactProjection;
+  entry: LogEntry;
 }
 
 export interface FlightOptions {
@@ -73,6 +77,7 @@ interface Waiting {
   kind: string;
   card: unknown;
   deck: string | null;
+  fact: FactProjection;
 }
 
 export function spotKey(spot: Spot): string {
@@ -87,50 +92,53 @@ export function spotKey(spot: Spot): string {
   }
 }
 
-/** The groups of cards that fly, in the order the facts moved them. */
-export function flightGroups(entries: LogEntry[], options: FlightOptions): FlyingCard[][] {
+/** The cards that fly, in the order the facts moved them. */
+export function flyingCards(entries: LogEntry[], options: FlightOptions): FlyingCard[] {
   const waiting: Waiting[] = [];
-  const groups: FlyingCard[][] = [];
-  let last: FlyingCard | null = null;
-  const facts = entries.flatMap((entry) => (entry.kind === 'ScopeLog' ? (entry.facts ?? []) : []));
-  for (const fact of facts) {
-    const move = moveOf(fact, options);
-    if (!move) {
-      continue;
-    }
-    if (move.way === 'from') {
-      move.cards.forEach((card) => waiting.push({ from: move.spot, kind: move.kind, card, deck: move.deck }));
-      continue;
-    }
-    let flew = false;
-    for (const card of move.cards) {
-      const at = waiting.findIndex((candidate) => candidate.kind === move.kind);
-      if (at < 0) {
-        break;
-      }
-      const [source] = waiting.splice(at, 1);
-      const flying = flyingCard(source, move, card ?? source.card, options);
-      // a deck's cards that go to a deck (the Destiny deck built anew, a card revealed and discarded) or stay in their
-      // place (a skill check's card that changes its pile) don't fly
-      if (!flying) {
+  const flying: FlyingCard[] = [];
+  for (const entry of entries) {
+    for (const fact of entry.kind === 'ScopeLog' ? (entry.facts ?? []) : []) {
+      const move = moveOf(fact, options);
+      if (!move) {
         continue;
       }
-      if (last && (spotKey(last.from) === spotKey(flying.from) || spotKey(last.to) === spotKey(flying.to))) {
-        groups[groups.length - 1].push(flying);
-      } else {
-        groups.push([flying]);
+      if (move.way === 'from') {
+        move.cards.forEach((card) => waiting.push({ from: move.spot, kind: move.kind, card, deck: move.deck, fact }));
+        continue;
       }
-      last = flying;
-      flew = true;
-    }
-    if (!flew) {
-      last = null;
+      for (const card of move.cards) {
+        const at = waiting.findIndex((candidate) => candidate.kind === move.kind);
+        if (at < 0) {
+          break;
+        }
+        const [source] = waiting.splice(at, 1);
+        const one = flyingCard(source, move, card ?? source.card, options);
+        // a deck's cards that go to a deck (the Destiny deck built anew, a card revealed and discarded) or stay in
+        // their place (a skill check's card that changes its pile) don't fly
+        if (one) {
+          flying.push({ ...one, took: source.fact, put: fact, entry });
+        }
+      }
     }
   }
+  return flying;
+}
+
+/** The cards that fly together: those that move one after another from or to the same place. */
+export function flightGroups(cards: FlyingCard[]): FlyingCard[][] {
+  const groups: FlyingCard[][] = [];
+  cards.forEach((card, at) => {
+    const last = cards[at - 1];
+    if (last && (spotKey(last.from) === spotKey(card.from) || spotKey(last.to) === spotKey(card.to))) {
+      groups[groups.length - 1].push(card);
+    } else {
+      groups.push([card]);
+    }
+  });
   return groups;
 }
 
-function flyingCard(source: Waiting, move: Move, card: unknown, options: FlightOptions): FlyingCard | null {
+function flyingCard(source: Waiting, move: Move, card: unknown, options: FlightOptions): Pick<FlyingCard, 'from' | 'to' | 'face' | 'back'> | null {
   const decks = [source.from, move.spot].every((spot) => spot.at === 'draw' || spot.at === 'discard');
   if (decks || spotKey(source.from) === spotKey(move.spot)) {
     return null;

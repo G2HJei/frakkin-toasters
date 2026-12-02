@@ -1,16 +1,15 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg, ArtStrip } from '../../art/Art';
 import { characterArt } from '../../art/images';
-import { partArt, partIcon, Words } from '../../art/Words';
+import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
 import { constantLabel, playerLabel } from '../../labels/describe';
-import type { FactContext } from '../../labels/facts';
 import { useGameStore } from '../../live/gameStore';
 import { entryTargets, useFlash } from '../flash';
+import { usePlayback } from '../playback';
 import { useTable } from '../tableContext';
-import { logStory, type LogLine, type TurnStory } from './story';
+import type { LogLine, TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
-import { useStagger } from './useStagger';
 
 export interface LogPanelProps {
   // the switch to the chat, over the panel's top right; a sandbox has no chat and shows its "Facts" switch there
@@ -24,22 +23,10 @@ export interface LogPanelProps {
 export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = {}) {
   const table = useTable();
   const log = useGameStore((state) => state.log);
-  const players = table.game?.players;
-  const titles = table.game?.titles;
-  // a player named in a line shows his portrait and his sheet on hover, and so does a title's holder (the story knows
-  // the characters and the holders then; these are the holders now, for the lines before the first title changes)
-  const words: FactContext = useMemo(() => {
-    const playerOf = (character: string | null | undefined) => players?.find((player) => player.character === character)?.number ?? null;
-    const holders: Record<string, string | null | undefined> = { PRESIDENT: titles?.president, ADMIRAL: titles?.admiral, CAG: titles?.cag };
-    return {
-      ...table,
-      artOf: partArt,
-      iconOf: partIcon,
-      titleHolder: (title: string) => (holders[title] ? playerOf(holders[title]) : null),
-    };
-  }, [table, players, titles]);
-  const story = useMemo(() => logStory(log, words), [log, words]);
-  const { hidden, entering } = useStagger(log, story);
+  // the story as far as the table has played it (TablePlayback)
+  const story = usePlayback((state) => state.story);
+  const hidden = usePlayback((state) => state.hidden);
+  const entering = usePlayback((state) => state.entering);
   const turns = useMemo(() => shownStory(story, hidden), [story, hidden]);
   // the first line of an entry the viewer hadn't seen at his last decision
   const firstUnseen = useMemo(() => {
@@ -102,7 +89,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
                         withFacts={withFacts}
                         unseenFromHere={line.key === firstUnseen}
                         onSeen={onSeen}
-                        entering={entering.has(line.key)}
+                        entering={line.key === entering}
                       />
                     ))}
                   </ol>
