@@ -32,7 +32,9 @@ test('a seeded sandbox is played through a turn, undone, exported and imported',
   await expectTurn(page, 'T1 · William Adama', 'Movement');
   // the line after its player's name
   const automatic = page.getByRole('region', { name: 'log' }).locator('.scope', { has: page.locator('.auto-icon') }).last();
-  await expect(automatic).toContainText('draws');
+  // the log plays the starting draws and the turn's first lines one at a time, their cards flying (TablePlayback): the
+  // table shows the turn some 13 seconds before the log gets to its line
+  await expect(automatic).toContainText('draws', { timeout: 30_000 });
   await expect(automatic.locator('.actor')).toHaveText('William Adama');
   // the Movement step's move opens on a click: its destinations are the answers
   await openSection(page, 'Move');
