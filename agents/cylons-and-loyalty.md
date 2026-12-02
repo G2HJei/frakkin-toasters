@@ -51,7 +51,8 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
 
 - The player discards his Skill and Mutiny Cards, his miracle tokens, and the Quorum Cards given to him
   (`TitleOps.discardQuorumCardsGivenTo`, also for an Infiltrating Cylon Leader, rule 6.2.3.5).
-- A human: lose 1 morale (`MoraleLostToExecution` when the loss happens, `GameView.moraleLostToExecution()`, which
+- A human reveals his face down Loyalty Cards first (a `LoyaltyCardRevealed` each; the Mutineer card lies face up), then:
+  lose 1 morale (`MoraleLostToExecution` when the loss happens, `GameView.moraleLostToExecution()`, which
   "Eulogy" asks for), the character leaves the game (`CharacterRemoved`, into `GameView.removedComponents()`), the
   Loyalty Cards are discarded but the Mutineer card stays, and the player chooses a new character. Each Final Five card
   among them makes every other human with Skill Cards discard 2 (rule 5.4.1.2), then leaves the game

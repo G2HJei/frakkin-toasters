@@ -110,7 +110,7 @@ interface DeckMove {
 
 type Move =
   | DeckMove
-  | { t: 'gained' | 'lost' | 'seen' | 'playedBefore' | 'played' | 'interruptResolved' | 'interruptReturned'; who: number | null; cards: Cards }
+  | { t: 'gained' | 'lost' | 'seen' | 'revealed' | 'playedBefore' | 'played' | 'interruptResolved' | 'interruptReturned'; who: number | null; cards: Cards }
   | { t: 'placed'; pile: string | null; cards: Cards }
   | { t: 'checkDrawn' }
   | { t: 'removed'; who: number | null; cards: Cards }
@@ -158,6 +158,8 @@ function moveOf(fact: FactProjection): Move {
       return { t: 'lost', who, cards: cardsOf(fact, field('cards'), cardType(null, pile), null, pile) };
     case 'PlayerFact.CardsSeen':
       return { t: 'seen', who, cards: cardsOf(fact, field('cards'), cardType(deck), deck, null) };
+    case 'PlayerFact.LoyaltyCardRevealed':
+      return { t: 'revealed', who, cards: cardsOf(fact, field('card'), cardType(null, 'LOYALTY'), null, 'LOYALTY') };
     case 'GameFact.SkillCardPlayed':
       return { t: 'played', who, cards: cardsOf(fact, field('card'), SKILL_CARD, null, 'SKILL') };
     case 'InterruptFact.InterruptCardResolved':
@@ -390,6 +392,9 @@ function pair(moves: Move[], facts: FactProjection[], at: number, out: Draft[], 
     case 'seen':
       out.push(draft('sees', [facts[at]], { who: move.who, cards: move.cards }));
       return 1;
+    case 'revealed':
+      out.push(draft('revealsLoyalty', [facts[at]], { who: move.who, cards: move.cards }));
+      return 1;
     case 'discarded':
     case 'onTop':
     case 'toBottom':
@@ -455,10 +460,11 @@ function drawnList(drawn: DeckMove[], into: Cards | null): unknown[] | null {
   return drawn.every((one) => one.cards.list !== null) ? drawn.flatMap((one) => one.cards.list ?? []) : null;
 }
 
-// Drafts of a kind in a row as one: "draws A and B" for two draws, every shuffled deck in one sentence.
+// Drafts of a kind in a row as one: "draws A and B" for two draws, every shuffled deck in one sentence, all the Loyalty
+// Cards an executed player reveals.
 function combine(drafts: Draft[]): Draft[] {
   const out: Draft[] = [];
-  const joins = new Set(['draws', 'discards', 'plays', 'putsIn', 'playsBefore', 'gets', 'loses', 'discarded', 'matching', 'notMatching', 'toMatching', 'toNotMatching', 'intoCheck', 'presidentDraws', 'presidentDiscards']);
+  const joins = new Set(['draws', 'discards', 'plays', 'putsIn', 'playsBefore', 'gets', 'loses', 'revealsLoyalty', 'discarded', 'matching', 'notMatching', 'toMatching', 'toNotMatching', 'intoCheck', 'presidentDraws', 'presidentDiscards']);
   for (const one of drafts) {
     const last = out[out.length - 1];
     if (last?.seen && one.seen && last.who === one.who) {
@@ -584,6 +590,8 @@ function sentence(one: Draft, context: FactContext): Sentence {
       return make(words(name(one.who), ` gives `, cards, ` to `, name(one.target)), one.who, true);
     case 'reveals':
       return make(words(name(one.who), ` reveals `, cards, `, which ${many ? 'leave' : 'leaves'} the game`), one.who, true);
+    case 'revealsLoyalty':
+      return make(words(name(one.who), ` reveals `, cards), one.who, true);
     case 'takesBack':
       return make(words(name(one.who), ` takes `, cards, ' back'), one.who);
     case 'sees':

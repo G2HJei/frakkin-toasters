@@ -2,7 +2,7 @@
 // about. A choice is told by the event it picked, bookkeeping is left out, and an event whose facts say everything is
 // told by them.
 import { recordArt, unique, factArt } from '../../art/refs';
-import type { ArtRef } from '../../art/images';
+import { deckBackArt, type ArtRef } from '../../art/images';
 import {
   chosenParts,
   constantLabel,
@@ -241,13 +241,20 @@ function changesResource(one: Sentence): boolean {
   return one.facts.some((fact) => RESOURCES.has(factKind(fact)));
 }
 
+// The Loyalty Cards a player reveals where his event doesn't name them: an executed human's, all of them (rule 7.1).
+// Who was a Cylon and who wasn't is never only under a line.
+function revealsLoyaltyCards(one: Sentence): boolean {
+  return one.facts.some((fact) => factKind(fact) === 'PlayerFact.LoyaltyCardRevealed');
+}
+
 // Told on a line of its own after the line of its scope.
 function toldApart(one: Sentence): boolean {
-  return returnsInterruptCard(one) || changesResource(one);
+  return returnsInterruptCard(one) || changesResource(one) || revealsLoyaltyCards(one);
 }
 
 // A Final Five card that an execution reveals gets a line of its own: the card says why every other player discards 2
-// Skill Cards next (rule 5.4.1.2). The event of a card seen by another player names it already.
+// Skill Cards next (rule 5.4.1.2). The event of a card seen by another player names it already, and so does the line of
+// the executed player's Loyalty Cards (a journal from before he revealed them has none).
 function revealsUnnamedFinalFive(one: Sentence, named: unknown[]): boolean {
   const removed = one.facts.some((fact) => factKind(fact) === 'DeckFact.CardsRemovedFromGame' && fact.kind === 'Shown' && (fact.fact as unknown as { deck: string }).deck === 'LOYALTY');
   return removed && one.given.length > 0 && !one.given.every((card) => named.some((other) => sameCard(card, other)));
@@ -561,12 +568,17 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
   const named = namedCards(details);
   const source = unnamedSource(kind, details, words, context);
   const said = (one: Sentence) => repeats(one, line, named, actor, context);
-  const ownLine = (one: Sentence) => toldApart(one) || revealsUnnamedFinalFive(one, named);
+  const revealed = sentences.filter(revealsLoyaltyCards).flatMap((one) => one.given);
+  const ownLine = (one: Sentence) => toldApart(one) || revealsUnnamedFinalFive(one, [...named, ...revealed]);
   const nested = sentences.filter(
     (one) => !ownLine(one) && !said(one) && !usesSource(one, source, actor, context) && !activationMove(one, details, line) && !(shownFaceUp && shows(one)),
   );
   const ownLines = sentences.filter((one) => ownLine(one) && !said(one));
   const apart = new Set(ownLines.flatMap((one) => one.facts));
+  // a card a line of its own shows isn't pictured on this one again: the Loyalty Cards an execution reveals, which it
+  // then discards face down or removes from the game
+  const loyaltyBack = ownLines.some(revealsLoyaltyCards) ? deckBackArt('LOYALTY') : null;
+  const apartArt = new Set([...ownLines.flatMap((one) => one.facts.flatMap(lineArt)), ...(loyaltyBack ? [loyaltyBack] : [])].map((ref) => ref.key));
   return [
     {
       ...base,
@@ -577,7 +589,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
       words: line,
       source,
       facts: storyFirst(nested).map((one) => sentenceParts(one, actor, context)),
-      art: unique([...recordArt(details), ...facts.filter((fact) => !apart.has(fact)).flatMap(lineArt)]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/'))),
+      art: unique([...recordArt(details), ...facts.filter((fact) => !apart.has(fact)).flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/'))),
     },
     ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, context)),
   ];

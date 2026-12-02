@@ -4,6 +4,8 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.ResourceDecreased;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.LoyaltyCardRevealed;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -14,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
@@ -72,6 +75,25 @@ class ExecuteEventProcessorTest extends EventTestHarness<ExecuteEvent> {
         assertTrue(player(2).loyaltyCards().isEmpty());
         assertEquals(List.of(NOT_CYLON), loyaltyDeck.discardedCards());
         assertFalse(game.turn().endedEarly());
+        assertFollowupSelection();
+    }
+
+    // "If all of the player's Loyalty Cards are "You Are Not a Cylon" cards, he reveals all of them" before he loses the
+    // morale: the face down ones, as the Mutineer card lies face up already.
+    @Test
+    void shouldRevealTheLoyaltyCardsOfAnExecutedHuman() {
+        player(2).loyaltyCards().addOnTop(NOT_CYLON, FINAL_FIVE_THEY_ARE_EXECUTED, MUTINEER);
+
+        execute(new ExecuteEvent(2));
+
+        val facts = journal.facts();
+        val revealed = facts.stream().filter(LoyaltyCardRevealed.class::isInstance).map(LoyaltyCardRevealed.class::cast).toList();
+        assertEquals(Set.of(new LoyaltyCardRevealed(2, NOT_CYLON), new LoyaltyCardRevealed(2, FINAL_FIVE_THEY_ARE_EXECUTED)),
+                Set.copyOf(revealed));
+        assertEquals(2, revealed.size());
+        assertTrue(facts.indexOf(revealed.getLast()) < facts.indexOf(new ResourceDecreased(MORALE, 1)));
+        assertEquals(List.of(MUTINEER), player(2).loyaltyCards().cards());
+        assertTrue(player(2).loyaltyCards().revealedCards().isEmpty());
         assertFollowupSelection();
     }
 

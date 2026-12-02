@@ -63,7 +63,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - Facts stay hidden, but a sandbox shows them under each line with the "Facts" switch: the ones that change the table
   first (`isStoryFact`; a ship destroyed, damaged or launched counts), without the ones the words say already. What the
   fleet gains or loses is never only under a line: it gets a line of its own after it ("is executed", then "The fleet
-  loses 1 morale"), as an interrupt card a tiebreak sends back does.
+  loses 1 morale"), as an interrupt card a tiebreak sends back does, and the Loyalty Cards a player reveals where his
+  event doesn't name them ("is executed", then "reveals You Are Not a Cylon and ...", which then names a Final Five card
+  among them; the scope's line pictures none of them again, nor the Loyalty Card back of their discard).
 - A click on a line lights what it names on the board for a moment (`table/flash.ts`, `entryTargets`, `useFlash`). The
   log follows the newest entry until the user scrolls up (`useFollowBottom`: only a scroll up leaves the end, since a
   scroll event arrives a frame late).

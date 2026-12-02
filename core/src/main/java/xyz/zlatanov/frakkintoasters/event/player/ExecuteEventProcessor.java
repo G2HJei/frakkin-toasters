@@ -84,19 +84,24 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
     private Followup human() {
         val playerNumber = player.number();
         val character = player.character();
+        val playerOps = ops.player(playerNumber);
         val loyaltyCards = player.loyaltyCards().cards().stream().filter(card -> card != MUTINEER).toList();
         val finalFive = loyaltyCards.stream().filter(LoyaltyCard::isFinalFive).toList();
+        val revealedGoals = player.loyaltyCards().revealedCards().stream()
+                .filter(card -> card.personalGoalResource() != null)
+                .toList();
+        // "If all of the player's Loyalty Cards are "You Are Not a Cylon" cards, he reveals all of them" (rule 7.1): the
+        // face down ones, as the Mutineer card lies face up.
+        loyaltyCards.forEach(playerOps::revealLoyaltyCard);
         if (!event.withoutMoraleLoss() && ops.galactica().decreaseMorale(1) > 0) {
             ops.moraleLostToExecution(); // unless a "Preventative Policy" took the loss
         }
-        ops.player(playerNumber).removeCharacter();
+        playerOps.removeCharacter();
         // A Final Five card the execution reveals resolves, then leaves the game (rule 5.4.1.2).
-        ops.player(playerNumber).removeLoyaltyCardsFromGame(finalFive);
-        ops.player(playerNumber).discardLoyaltyCards(loyaltyCards.stream().filter(card -> !card.isFinalFive()).toList());
-        // "He discards all his Loyalty Cards", the Personal Goals he revealed too.
-        ops.player(playerNumber).discardLoyaltyCards(player.loyaltyCards().revealedCards().stream()
-                .filter(card -> card.personalGoalResource() != null)
-                .toList());
+        playerOps.removeLoyaltyCardsFromGame(finalFive);
+        playerOps.discardLoyaltyCards(loyaltyCards.stream().filter(card -> !card.isFinalFive()).toList());
+        // "He discards all his Loyalty Cards", the Personal Goals he revealed before too.
+        playerOps.discardLoyaltyCards(revealedGoals);
         if (Arrays.stream(Character.values()).noneMatch(c -> canBeSelected(game, c))) {
             // "If a human is executed and there are no available characters left to be selected, then the humans
             // immediately lose the game." (rule 7.2)
