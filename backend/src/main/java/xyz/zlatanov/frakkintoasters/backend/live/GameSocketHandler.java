@@ -16,8 +16,10 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameNotAvailableException;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.backend.wire.FrontendBuild;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
+import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,16 +29,32 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class GameSocketHandler extends TextWebSocketHandler {
 
+    /**
+     * The page runs another build of the frontend than this server serves, e.g. once the app is redeployed: it reloads
+     * to get this one.
+     */
+    public static final CloseStatus NEW_BUILD = new CloseStatus(4002, "New build");
+
     private final GameSessions                         sessions;
     private final ConnectionPool                       pool;
     private final Chat                                 chat;
     private final Messages                             messages;
+    private final FrontendBuild                        frontend;
     private final Map<String, LiveConnection>          connections = new ConcurrentHashMap<>();
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         session.setTextMessageSizeLimit(512 * 1024); // an injected event, at most
         val attributes = session.getAttributes();
+        if (frontend.replaced((String) attributes.get(GameHandshakeInterceptor.BUILD))) {
+            // before the game: the page reloads, and the connection of the new build is the one that plays
+            try {
+                session.close(NEW_BUILD);
+            } catch (IOException e) {
+                log.debug("Closing {} failed", session.getId(), e);
+            }
+            return;
+        }
         val connection = new LiveConnection(session, (UUID) attributes.get(GameHandshakeInterceptor.GAME),
                 (UUID) attributes.get(GameHandshakeInterceptor.USER), (Viewer) attributes.get(GameHandshakeInterceptor.VIEWER));
         connections.put(session.getId(), connection);

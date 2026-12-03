@@ -205,3 +205,64 @@ describe('the game store, fed by a socket', () => {
     expect(sockets).toHaveLength(2);
   });
 });
+
+describe('a page of another build than the server serves', () => {
+  let sockets: FakeSocket[];
+  let timers: (() => void)[];
+  let reloads: number;
+
+  // a page of build b1, opening its table
+  const page = () => {
+    const socket = new GameSocket('g1', () => {}, () => {}, {
+      createSocket: (url) => {
+        const fake = new FakeSocket(url);
+        sockets.push(fake);
+        return fake;
+      },
+      setTimer: (callback) => {
+        timers.push(callback);
+        return callback;
+      },
+      clearTimer: (timer) => {
+        timers = timers.filter((pending) => pending !== timer);
+      },
+      build: 'b1',
+      reload: () => {
+        reloads += 1;
+      },
+    });
+    socket.connect();
+    sockets[sockets.length - 1].open();
+  };
+
+  beforeEach(() => {
+    sockets = [];
+    timers = [];
+    reloads = 0;
+    window.sessionStorage.clear();
+  });
+
+  it('names its build and reloads once the server closes for a new one', () => {
+    page();
+    expect(sockets[0].url).toContain('build=b1');
+
+    sockets[0].drop(4002);
+
+    expect(reloads).toBe(1);
+    expect(timers).toHaveLength(0); // no reconnect, and no heartbeat: the page goes
+  });
+
+  it('plays on without naming its build when the reload brought the same build again', () => {
+    page();
+    sockets[0].drop(4002);
+    page();
+
+    sockets[1].drop(4002);
+
+    expect(reloads).toBe(1);
+    expect(timers).toHaveLength(1);
+    timers.shift()?.();
+    expect(sockets).toHaveLength(3);
+    expect(sockets[2].url).not.toContain('build=');
+  });
+});

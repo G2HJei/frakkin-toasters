@@ -64,8 +64,21 @@ final class TestClient implements AutoCloseable {
         return check(response);
     }
 
-    @SneakyThrows
     void connect(UUID game, int serverPort) {
+        open("/ws/games/" + game, serverPort);
+    }
+
+    void connect(UUID game) {
+        connect(game, port);
+    }
+
+    // as a page of that build of the frontend
+    void connect(UUID game, String build) {
+        open("/ws/games/" + game + "?build=" + build, port);
+    }
+
+    @SneakyThrows
+    private void open(String path, int serverPort) {
         inbox.clear(); // what the old connection had left
         chats.clear();
         closeCode = new CompletableFuture<>();
@@ -76,12 +89,8 @@ final class TestClient implements AutoCloseable {
         socket = HttpClient.newHttpClient().newWebSocketBuilder()
                 .header("Cookie", cookieHeader)
                 .header("Origin", "http://localhost:" + port)
-                .buildAsync(uri("ws", "/ws/games/" + game), new Listener())
+                .buildAsync(uri("ws", path), new Listener())
                 .get(10, TimeUnit.SECONDS);
-    }
-
-    void connect(UUID game) {
-        connect(game, port);
     }
 
     void send(JsonNode message) {

@@ -67,7 +67,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     refuses every command and projects no input and no `anytime`. The engine stays as it was: nothing is revealed.
 - `live/` - `/ws/games/{id}`: the handshake needs a participant, or any user but a banned one for a finished standard
   game (watched as an observer: the table's URL is a read-only link), and an allowed `Origin`, and gives the connection
-  its `Viewer`. `ConnectionPool` is the `ProjectionSink`; each `LiveConnection` sends from its own queue. Client messages:
+  its `Viewer`. A page that names another build of the frontend (`?build=`) than the one served (`wire/FrontendBuild`,
+  read from `index.html`'s stamp at startup) is closed with `4002` (`GameSocketHandler.NEW_BUILD`) before it gets
+  anything, and reloads; a page that names none (the dev server's) isn't checked. `ConnectionPool` is the `ProjectionSink`; each `LiveConnection` sends from its own queue. Client messages:
   `ping` (answered with `pong`; the client pings every 20 s, and `ConnectionPool.closeSilent` closes a connection
   silent for `frakkin.socket-silence`, 60 s, so its user shows as away), `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
@@ -121,7 +123,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
   `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `SeatsLiveTest` the reconnect on a seat change and the read-only
-  link. `LiveGameTest`, `SandboxLiveTest` and `GameSessionsTest` play `ScriptedTurns`
+  link, `NewBuildLiveTest` the close of a page of another build. `LiveGameTest`, `SandboxLiveTest` and `GameSessionsTest` play `ScriptedTurns`
   beside an engine in memory, which asks for every answer, so they turn `frakkin.take-only-answers` off;
   `OnlyAnswersTest` plays with it on.
 - CI and deploy (`.github/workflows/ci.yml`, its header lists the secrets): `build` runs `./gradlew build` and keeps

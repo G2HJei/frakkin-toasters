@@ -1,4 +1,5 @@
 import { tabUser } from '../api/devTab';
+import { mayReloadFrom, pageBuild } from './build';
 import type { ClientMessage, ServerMessage } from '../wire/types';
 
 export type ConnectionState = 'connecting' | 'open' | 'reconnecting' | 'closed';
@@ -22,6 +23,9 @@ export interface GameSocketOptions {
   pingEvery?: number;
   deadAfter?: number;
   now?: () => number;
+  // the build the handshake names (pageBuild by default), and how the page reloads once the server serves another one
+  build?: string | null;
+  reload?: () => void;
 }
 
 const OPEN = 1;
@@ -29,10 +33,13 @@ const OPEN = 1;
 const REFUSED = 1008;
 // the user's seat changed: the next connection gets the viewer of the new one, at once
 const SEAT_CHANGED = 4001;
+// the server serves another build than the page's, e.g. after a redeploy: the page reloads to get it
+const NEW_BUILD = 4002;
 
 /**
  * The web socket of one open table. It reconnects with backoff when the connection drops; on a new connection the
- * server sends the game and then the whole log, so nothing is lost. Messages sent while it is down are dropped: the
+ * server sends the game and then the whole log, so nothing is lost. A connection to a server that serves another build
+ * than the page's, e.g. once the app is redeployed, reloads the page. Messages sent while it is down are dropped: the
  * caller sends again with the token of the latest game. A game the server refuses isn't tried again. It pings while
  * open, so the server knows the user is there, and a connection that hears nothing back for long has lost its network:
  * it is dropped and opened again.
@@ -51,6 +58,8 @@ export class GameSocket {
   private readonly now: () => number;
   private heartbeat: unknown = null;
   private heardAt = 0;
+  private build: string | null;
+  private readonly reload: () => void;
 
   constructor(
     private readonly gameId: string,
@@ -65,13 +74,23 @@ export class GameSocket {
     this.pingEvery = options.pingEvery ?? 20_000;
     this.deadAfter = options.deadAfter ?? 50_000;
     this.now = options.now ?? (() => Date.now());
+    this.build = options.build === undefined ? pageBuild() : options.build;
+    this.reload = options.reload ?? (() => window.location.reload());
   }
 
-  static url(gameId: string): string {
+  static url(gameId: string, build: string | null = null): string {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const query = new URLSearchParams();
     // a tab with a dev user of its own names him: a handshake sends no header
     const devUser = tabUser();
-    return `${protocol}//${window.location.host}/ws/games/${gameId}${devUser ? `?devUser=${encodeURIComponent(devUser)}` : ''}`;
+    if (devUser) {
+      query.set('devUser', devUser);
+    }
+    if (build) {
+      query.set('build', build);
+    }
+    const search = query.toString();
+    return `${protocol}//${window.location.host}/ws/games/${gameId}${search ? `?${search}` : ''}`;
   }
 
   connect(): void {
@@ -101,7 +120,7 @@ export class GameSocket {
 
   private open(): void {
     this.onState(this.attempt === 0 ? 'connecting' : 'reconnecting', this.attempt);
-    const socket = this.createSocket(GameSocket.url(this.gameId));
+    const socket = this.createSocket(GameSocket.url(this.gameId, this.build));
     this.socket = socket;
     socket.onopen = () => {
       this.attempt = 0;
@@ -127,7 +146,18 @@ export class GameSocket {
         this.onState('closed', this.attempt);
         return;
       }
-      this.reconnect(event.code === SEAT_CHANGED ? 0 : this.backoff[Math.min(this.attempt, this.backoff.length - 1)]);
+      if (event.code === NEW_BUILD && this.build !== null) {
+        if (mayReloadFrom(this.build)) {
+          this.closed = true;
+          this.socket = null;
+          this.reload();
+          return;
+        }
+        // the reload brought this build again: it plays on as it is
+        this.build = null;
+      }
+      const atOnce = event.code === SEAT_CHANGED || event.code === NEW_BUILD;
+      this.reconnect(atOnce ? 0 : this.backoff[Math.min(this.attempt, this.backoff.length - 1)]);
     };
   }
 

@@ -4,7 +4,10 @@
 `./gradlew build` type checks, builds and tests it, and the backend's `bootJar` packs `frontend/dist` under `static/`,
 with `AppRoutesController` forwarding the app's routes to `index.html`. `StaticResources` serves them: `assets/` (Vite's
 hashed names) cached for a year as immutable, the rest (`index.html`, `public/`) `no-cache` with an ETag of the content,
-since a file's modification time is the jar's (fixed in a reproducible image). React Router, TanStack Query for REST (the lobby
+since a file's modification time is the jar's (fixed in a reproducible image). The build stamps its id into
+`index.html` (`<meta name="frakkin-build">`, `vite.config.ts`: a hash of the names of the files it made, each named by
+its content, so the same sources stamp the same id), which the page (`live/build.ts`) and the backend (`FrontendBuild`)
+read; the dev server stamps none. React Router, TanStack Query for REST (the lobby
 lists poll), Zustand for the game. The table, the board and the art are in [frontend-table.md](frontend-table.md).
 
 The browser holds no game rules: a picker only narrows to plausible answers, the engine judges them.
@@ -38,7 +41,10 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   user in this tab"), sent as `X-Dev-User` and the socket's `?devUser=`, and carried to the game tabs it opens
   (`withTabUser`); its "Log out" forgets it, leaving the browser's session alone.
 - `src/live/`: `GameSocket` reconnects with backoff (at once after a `4001`, the seat changed), pings every 20 s and
-  drops a connection that heard nothing for 50 s (a lost network), opening a new one at once; `gameStore` holds the
+  drops a connection that heard nothing for 50 s (a lost network), opening a new one at once. Its handshake names the
+  page's build, and a `4002` (the server serves another one, e.g. after a redeploy) reloads the page, once per tab and
+  build (`mayReloadFrom`, in sessionStorage): should the reload bring the same build again (a cache in between), it
+  plays on without naming it; `gameStore` holds the
   game, its token, the log, the last rejection and the `intent` (an answer to submit once the option just chosen asks
   its decision); `chatStore` the chat's messages (each once, by id) and the last refusal, fed the `chat`, `chatLog` and
   `chatRejected` messages by `TablePage`.

@@ -8,6 +8,7 @@ import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
+import org.springframework.web.util.UriComponentsBuilder;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameMode;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
@@ -26,6 +27,7 @@ public class GameHandshakeInterceptor implements HandshakeInterceptor {
     static final String GAME   = "gameBundleId";
     static final String USER   = "userId";
     static final String VIEWER = "viewer";
+    static final String BUILD  = "build";
 
     private final Participants participants;
     private final GameBundles  bundles;
@@ -58,6 +60,11 @@ public class GameHandshakeInterceptor implements HandshakeInterceptor {
         attributes.put(GAME, gameBundleId);
         attributes.put(USER, userId);
         attributes.put(VIEWER, participant.map(seated -> viewer(bundle.get().mode(), seated)).orElse(Viewer.observer()));
+        // the frontend's build the page runs (FrontendBuild), which a page from before the stamp doesn't name
+        val build = UriComponentsBuilder.fromUri(request.getURI()).build().getQueryParams().getFirst(BUILD);
+        if (build != null) {
+            attributes.put(BUILD, build);
+        }
         return true;
     }
 
