@@ -6141,6 +6141,74 @@ button.avatar-button {
     }
 }
 
+/* the trailer: a button on its poster, then YouTube's player in the same frame. The poster's button wears the site's
+   button edge, which lights up on hover */
+.trailer {
+    width: min(100% - 48px, 980px);
+    margin: 72px auto 0;
+}
+
+.site .trailer .trailer-frame {
+    --c: 18px;
+    --bw: 2px;
+    --fill: var(--space-950);
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    padding: var(--bw);
+    line-height: 0;
+}
+
+.trailer-frame :is(img, iframe) {
+    --c: 17px;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    clip-path: var(--chamfer);
+}
+
+.trailer-frame img {
+    transition: filter 0.2s ease;
+}
+
+.trailer-frame:is(:hover, :focus-visible) img {
+    filter: brightness(1.15);
+}
+
+/* under the poster's words, in its empty bottom */
+.trailer-label {
+    --c: 0.6em;
+    position: absolute;
+    bottom: 6%;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.9em 1.8em;
+    background: var(--amber);
+    clip-path: var(--chamfer);
+    color: var(--accent-text);
+    font: 700 clamp(11px, 1.6vw, 16px) / 1 var(--display);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    transition: filter 0.2s ease;
+}
+
+.trailer-label::before {
+    content: '';
+    width: 0.75em;
+    height: 0.85em;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.trailer-frame:is(:hover, :focus-visible) .trailer-label {
+    filter: brightness(1.2);
+}
+
 .showcase {
     display: grid;
     gap: 80px;

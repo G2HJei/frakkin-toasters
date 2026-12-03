@@ -3,7 +3,7 @@ import {Link, useLocation} from 'react-router';
 import {REPOSITORY_URL} from './Site';
 
 const FANTASY_FLIGHT_URL = 'https://www.fantasyflightgames.com';
-const UPDATED = '28 November 2026';
+const UPDATED = '3 December 2026';
 
 export function AboutPage() {
     const {hash} = useLocation();
@@ -117,6 +117,10 @@ export function AboutPage() {
                     <dt>Login providers</dt>
                     <dd>Google and Discord handle your login under their own privacy policies. A login code goes to
                         your email address through our mail provider.
+                    </dd>
+                    <dt>The trailer</dt>
+                    <dd>The home page's trailer is a YouTube video. Nothing is loaded from YouTube until you press
+                        play; then YouTube plays it in its privacy-enhanced mode, under Google's privacy policy.
                     </dd>
                     <dt>How long</dt>
                     <dd>As long as your account exists. A game stays with its moves and chat, so that its players can

@@ -1,9 +1,12 @@
-import type {ReactNode} from 'react';
+import {type ReactNode, useState} from 'react';
 import {Link} from 'react-router';
 import {useMe} from '../api/queries';
 import {type ArtRef, characterSheetArt, deckBackArt, dieArt, tokenArt} from '../art/images';
 import boardUrl from '../table/board/board.jpg';
 import {REPOSITORY_URL} from './Site';
+import trailerPosterUrl from './trailer-poster.jpg';
+
+export const TRAILER_URL = 'https://www.youtube-nocookie.com/embed/8FTXibxVr8s?autoplay=1&rel=0';
 
 // board.jpg's size, and the parts of it the page shows: x, y, width and height in its pixels
 const BOARD_SIZE = [2003, 2317] as const;
@@ -116,6 +119,32 @@ const FEATURES: { art: ArtRef | null; title: string; text: ReactNode }[] = [
 
 const CHARACTERS = ['LAURA_ROSLIN', 'KARA_STARBUCK_THRACE', 'WILLIAM_ADAMA', 'GAIUS_BALTAR', 'SHARON_BOOMER_VALERII'];
 
+// our own poster until the visitor plays it: the page asks nothing of YouTube before that (the privacy policy's "no
+// tracking")
+function Trailer() {
+    const [playing, setPlaying] = useState(false);
+    return (
+        <section className="trailer" aria-label="the trailer">
+            {playing ? (
+                <div className="trailer-frame cf">
+                    <iframe
+                        src={TRAILER_URL}
+                        title="Frakkin Toasters trailer"
+                        allow="autoplay; encrypted-media; picture-in-picture; web-share"
+                        allowFullScreen
+                        referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                </div>
+            ) : (
+                <button type="button" className="trailer-frame" onClick={() => setPlaying(true)}>
+                    <img src={trailerPosterUrl} alt="" loading="lazy"/>
+                    <span className="trailer-label">Play the trailer</span>
+                </button>
+            )}
+        </section>
+    );
+}
+
 export function HomePage() {
     const me = useMe();
     const characters = CHARACTERS.map(characterSheetArt).filter((art): art is ArtRef => art !== null);
@@ -161,6 +190,8 @@ export function HomePage() {
                     </>
                 )}
             </section>
+
+            <Trailer/>
 
             <section className="showcase" aria-label="the game">
                 {SHOWCASE.map((item) => (
