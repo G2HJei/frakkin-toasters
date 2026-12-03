@@ -965,6 +965,11 @@ const SHIP_SIZE: Record<string, [number, number]> = {
 const SHIP_ORDER = Object.keys(SHIP_SIZE);
 const PILE_STEP = 12;
 const PILE_MAX = 4;
+// A pilot's token lies on its ship's top left corner, reaching PILOT_LEFT past its left end and PILOT_ABOVE above it: on
+// the top right, the pile's count chip and the ship stepping up next in a pile would cover it.
+const PILOT_TOKEN = 50;
+const PILOT_LEFT = 20;
+const PILOT_ABOVE = 30;
 // A ship is as large in every Galactica space area, alone or piled: a basestar just fits the strips at its bow and stern.
 const GALACTICA_SPACE_SCALE = 0.8;
 // On the Cylon Fleet board, raiders and heavy raiders are as large as in the Cylon reserves, and a basestar larger: as
@@ -1075,10 +1080,11 @@ interface SizedPile {
   group: ShipGroup;
   width: number;
   height: number;
-  // the room the pile takes: the ships stepping up to the right, a pilot's token above, damage tokens below
+  // the room the pile takes: the ships stepping up to the right, a pilot's token on the top left, damage tokens below
   outerWidth: number;
   outerHeight: number;
-  pilot: number;
+  pilotLeft: number;
+  pilotAbove: number;
   // how far each ship of the pile steps up to the right
   step: number;
 }
@@ -1096,10 +1102,21 @@ const rowGapOf = (scale: number) => 14 * scale;
 function sizePile(group: ShipGroup, scale: number): SizedPile {
   const [width, height] = (SHIP_SIZE[group.type] ?? [90, 50]).map((side) => side * scale);
   const shown = Math.min(group.ships.length, PILE_MAX);
-  const pilot = group.ships.some((ship) => ship.pilot) ? 30 : 0;
+  const piloted = group.ships.some((ship) => ship.pilot);
+  const pilotLeft = piloted ? PILOT_LEFT : 0;
+  const pilotAbove = piloted ? PILOT_ABOVE : 0;
   const damage = group.ships.some((ship) => (ship.damage ?? []).length > 0) ? 44 : 0;
   const step = PILE_STEP * scale;
-  return { group, width, height, pilot, step, outerWidth: width + (shown - 1) * step, outerHeight: pilot + height + (shown - 1) * 6 + damage };
+  return {
+    group,
+    width,
+    height,
+    pilotLeft,
+    pilotAbove,
+    step,
+    outerWidth: pilotLeft + width + (shown - 1) * step,
+    outerHeight: pilotAbove + height + (shown - 1) * 6 + damage,
+  };
 }
 
 // The piles in rows as wide as the box, each pile in the first row it fits.
@@ -1288,8 +1305,8 @@ function lineUp(room: Point[], frame: Frame, groups: ShipGroup[]): { placed: Pla
       let x = at.middle - (lengthOf(row) - closing) / 2;
       for (const lined of row) {
         const box = boxOutOfFrame(frame, { x, y: at.y + (thickness - lined.across) / 2, width: lined.along, height: lined.across });
-        const { group, width, height, pilot, step } = lined.pile;
-        placed.set(group, { group, x: box.x, y: box.y + lined.above + pilot, width, height, step });
+        const { group, width, height, pilotLeft, pilotAbove, step } = lined.pile;
+        placed.set(group, { group, x: box.x + pilotLeft, y: box.y + lined.above + pilotAbove, width, height, step });
         x += lined.along + spacing;
       }
       top = at.y + thickness + rowGapOf(CYLON_FLEET_GAPS);
@@ -1451,7 +1468,7 @@ function placeRows(box: Box, rows: SizedPile[][], heights: number[], tops: numbe
     let x = centred ? box.x + (box.width - width) / 2 : box.x;
     return row.map((pile) => {
       const top = centred ? tops[index] + (heights[index] - pile.outerHeight) / 2 : tops[index];
-      const placed = { group: pile.group, x, y: top + pile.pilot, width: pile.width, height: pile.height, step };
+      const placed = { group: pile.group, x: x + pile.pilotLeft, y: top + pile.pilotAbove, width: pile.width, height: pile.height, step };
       x += pile.outerWidth + gap;
       return placed;
     });
@@ -1654,7 +1671,17 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
               {label}
             </text>
           )}
-          {pilot && <SvgArt art={pilot} x={x + width - 30} y={y - 30} width={50} height={50} className="pilot-token" title={label} />}
+          {pilot && (
+            <SvgArt
+              art={pilot}
+              x={x - PILOT_LEFT}
+              y={y - PILOT_ABOVE}
+              width={PILOT_TOKEN}
+              height={PILOT_TOKEN}
+              className="pilot-token"
+              title={label}
+            />
+          )}
           {(ship.damage ?? []).map((damage, index) => {
             const token = damageArt('BasestarDamage', damage);
             return token ? <SvgArt key={index} art={token} x={x + 8 + index * 46} y={y + height + 2} width={42} height={42} className="piece" /> : null;
