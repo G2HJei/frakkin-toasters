@@ -938,9 +938,13 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 4px #ffd25a) drop-shadow(0 0 16px rgba(255, 190, 60, 0.6));
 }
 
-.board-svg .piece,
-.board-svg .character image {
+.board-svg .piece {
     filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.8));
+}
+
+/* a standee stands off its location's panel: a pale edge and two shadows (StandeeLiftDef in board/BoardSvg) */
+.board-svg .standee {
+    filter: url(#standee-lift);
 }
 
 .board-svg .pilot-token {

@@ -83,6 +83,7 @@ export function BoardSvg() {
     <svg ref={svg} className="board-svg" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
       <image href={boardUrl} x={0} y={0} width={BOARD_WIDTH} height={BOARD_HEIGHT} className="board-image" />
       <SpaceSectorDefs />
+      <StandeeLiftDef />
       <GalacticaNumbers />
       <SectionLabels />
       <Resources game={game} changes={changes} version={version} />
@@ -810,6 +811,36 @@ function SpaceSectorDefs() {
   );
 }
 
+// A standee is as grey as the location panel it stands on, so it stands off the board: a pale edge along its outline, a
+// dark shadow close under it and a wide soft one (`.standee` in styles.css). In the board's pixels, about 2 a screen
+// pixel.
+function StandeeLiftDef() {
+  return (
+    <defs>
+      <filter id="standee-lift" x="-50%" y="-50%" width="200%" height="240%" colorInterpolationFilters="sRGB">
+        <feMorphology in="SourceAlpha" operator="dilate" radius={1.6} result="grown" />
+        <feGaussianBlur in="grown" stdDeviation={0.9} result="edge" />
+        <feFlood floodColor="#c8dcf2" floodOpacity={0.45} />
+        <feComposite in2="edge" operator="in" result="rim" />
+        <feGaussianBlur in="SourceAlpha" stdDeviation={2.5} />
+        <feOffset dy={4} result="near" />
+        <feFlood floodColor="#000" floodOpacity={0.9} />
+        <feComposite in2="near" operator="in" result="contact" />
+        <feGaussianBlur in="SourceAlpha" stdDeviation={9} />
+        <feOffset dy={12} result="far" />
+        <feFlood floodColor="#000" floodOpacity={0.6} />
+        <feComposite in2="far" operator="in" result="ambient" />
+        <feMerge>
+          <feMergeNode in="ambient" />
+          <feMergeNode in="contact" />
+          <feMergeNode in="rim" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  );
+}
+
 // a lit space area's glow from its outer side (0) to the centre its lines converge on (1): most of it near the outside
 const SECTOR_FADE: [offset: number, opacity: number][] = [
   [0, 1],
@@ -931,7 +962,10 @@ function Standees({ place, title, characters, acting, nameOf, game }: {
                     className="token-ring"
                     points={topCutBox(x - TOKEN_RING_OUT, top - TOKEN_RING_OUT, width + 2 * TOKEN_RING_OUT, height + 2 * TOKEN_RING_OUT, outsideCut(width * PORTRAIT_CUT, TOKEN_RING_OUT))}
                   />
-                  <SvgArt art={art} x={x} y={top} width={width} height={height} title={name} previewExtra={player ? <PlayerMatOf playerNumber={player.number} /> : undefined} />
+                  {/* the portrait's clip would cut off a filter of its own: the lift goes around it */}
+                  <g className="standee">
+                    <SvgArt art={art} x={x} y={top} width={width} height={height} title={name} previewExtra={player ? <PlayerMatOf playerNumber={player.number} /> : undefined} />
+                  </g>
                 </>
               ) : (
                 <>
