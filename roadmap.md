@@ -1,297 +1,276 @@
 # Roadmap
 
-Where the project stands and what is left, in order: first what a full, playable online game with the Kobol objective
-still needs (milestones A to F), then the long term (G onwards). Written 2026-11-21 against `master` (`4606f76`); the
-open questions were answered on 2026-11-22. Updated 2026-11-23 against `88e3d61`: milestones A to C are done.
-Updated 2026-11-25 against `cba4390`: D is done, E and F are next.
+What is left after the Kobol game, in order: first what a public launch still needs (milestones E and F), then the
+long term (G onwards). What is done is in `CLAUDE.md` ("Status") and the `agents/` topic files, and the finished
+milestones A to D are in this file's history. Rewritten 2026-12-03 against `master` (`47e2968`), with the done parts
+of E and F taken out.
 
 This is a roadmap, not a work order: each milestone gets its own `<topic>-plan.md` (context, decisions, phases that
 end green) before it is built, and the file is deleted once the plan is executed: what it decided lives on in
-`CLAUDE.md` and its `agents/` topic files, and in its milestone's "Where it differs from the plan" here.
-`CLAUDE.md`'s "Status" section says which milestones are done; fix it per milestone, not at the end.
+`CLAUDE.md` and its `agents/` topic files. When a milestone is done, remove it from here and fix `CLAUDE.md`'s "Status"
+section in the same change.
 
-## Where we are
+The site's `/roadmap` page (`frontend/src/pages/RoadmapPage.tsx`, its `WAYPOINTS`) is the players' version of Part 2.
+It is shorter and has no technical detail. When a plan is added, dropped or changed in one, change the other too.
 
-Done, and covered by tests:
+## Principles
 
-- **Rules engine** (`core`): every component of the Kobol game (all Crisis, Super Crisis, Destination, Skill, Quorum,
-  Mutiny, Loyalty and Motive Cards, every location and Title Card action, Pegasus, 99 character abilities), the turn
-  loop, the jump and the end game. Fact-sourced journal, restore, rollback, undo, seeded randomness, per-viewer
-  projections. The engine takes an input's only answer itself (`takeOnlyAnswers`).
-- **Completable** (A): `./gradlew :core:fuzz` plays seeded random games to an ending; 10,000 seeds per player count
-  leave no finding but a valid stall.
-- **Legal answers** (B): `LegalAnswers` lists the answers of every decision, the asked viewer's `input` carries them,
-  and the fuzzer answers from them.
-- **Backend**: Google and Discord logins, lobby (host, join, observe, leave, start with 3 to 7), a live web socket per
-  game with the state token, Postgres journal, sandbox with undo, export and import, regression journals (the fuzzer's
-  findings among them).
-- **Frontend** (C): the table (board image with the components on it, turn panel, log, players' mats, hover reveals),
-  played through the engine's answers in the answers panel, on the board and on the mats, with every pause said in
-  words, a log by step, deltas and animations, and a reference drawer; the lobby and room pages, the sandbox tools,
-  e2e specs for a sandbox turn, a five-user lobby and a whole game played through the answers.
-
-- **Sessions** (D): presence, seats that change hands by a vote or the host, host tools, chat, notifications,
-  last-seen lines, results with a report, a read-only link and a rematch, problem reports, the dev login per tab.
-
-What stands between this and "a group of friends can play a whole game online" is no longer the engine, the inputs or
-the session, but the replays and a place to run it:
-
-1. **A finished game can't be stepped through** (E): the read-only link shows its end and its log, no slider yet.
-2. **Nothing runs it for real players** (F). The CI deploys master to the VPS, but there is no staging, no HTTPS, no
-   backups, no frozen journal format, no privacy notice.
-
-## Principles for the milestones
-
-- **Legal moves come from the engine.** The browser holds no rules (`CLAUDE.md`, "Architecture"). Every UX improvement
-  that needs "what
-  can this player do now" asks `core` (`LegalAnswers`), and the same list drives the random-playout fuzzer.
+- **Legal moves come from the engine.** The browser holds no rules (`CLAUDE.md`, "Architecture"). Whatever needs "what
+  can this player do now" asks `core` (`LegalAnswers`): the table, the fuzzer, and later the bots and the push
+  notifications.
 - **Every input sends one of the engine's answers** as it was listed (`input/answers.ts`), and the engine judges it
-  again. The generic `EventBuilder` under "Advanced" was removed on 2026-11-24; only the sandbox's setup still builds
-  an event from the schema (`sandbox/SetupForm.tsx`).
-- **Each milestone ends green** (`./gradlew build`, e2e where it touches the table) and updates `CLAUDE.md` and the
-  `agents/` topic files.
+  again. A bot is one more client of that path, not a way around it.
+- **Options and variants are setup, judged by `core`.** The lobby only collects them. The game's start records them
+  in the journal, the processors read them, and the projections show them. An option that could leave a decision
+  without a legal answer is refused when the game starts, not discovered mid-game.
+- **Each milestone ends green** (`./gradlew build`, e2e where it touches the table, the fuzzer where it touches the
+  rules) and updates `CLAUDE.md` and the `agents/` topic files.
 
 ---
 
-## Part 1: to a full playable online game
+## Part 1: to a public launch
 
-### A. Prove the game is completable: done 2026-11-22
+The rules, the table and the sessions are done. What stands between them and "anyone can sign up and play a whole game"
+is looking back on a game (E) and a place that runs it for real players (F).
 
-`./gradlew :core:fuzz` (the `fuzz/` test fixtures, "Random playouts" in `agents/testing.md`) plays seeded games of 3 to
-7
-players with random legal answers until they end. It restores them on the way and compares the twins, probes the checks
-with hostile inputs, and rewrites `fuzzer-report.md`: the findings, the endings, the rounds to finish and the wins by
-team. A finding exports as a regression journal with the input that failed (`FuzzJournalExportTest`), beside a core
-test of its fix. The fix loop took four batches.
+### E. Replays, review and bug reports
 
-*Exit met:* 10,000 seeds per player count (last run 2026-11-22, `78a0421`) leave one finding, `NO_END`: 332 of 50,000
-games, nearly all with 3 players, stall with every human in the "Brig", where nobody draws a Crisis Card. That is a
-valid game, not an engine error.
-
-Where it differs from the plan:
-
-- The fuzzer runs by hand, not nightly: the nightly run comes with F's CI.
-- Random play says nothing about balance: the Cylons win 49,654 of 50,000 games, in 5 rounds (median). The readout
-  only shows that the endings are reachable: every one but "no character left to choose" happened, the humans' win at
-  Kobol in 14 games.
-- Decided on the way: "Political Prowess", "Change of Plans" and "Declare Emergency" are still asked of every player,
-  so nobody learns who holds one, and a player without the card is offered only the pass.
-
-### B. Legal-move hints: done 2026-11-22
-
-`LegalAnswers` (`engine/answer/`, "Legal answers" in `agents/engine.md`) lists the answers of every decision for the
-player it
-asks: concrete events, and where the set is too large, shaped answers (an example and a `Pick` of cards or ships, with
-`min`, `max` and whether the order counts). The asked viewer's `input` carries them (`Decide.answers`, and
-`Choose.answers` for each option that asks a decision at once), and `anytime` the `AnytimeEvent`s a player may submit
-at any pause, e.g. a Motive Card. The fuzzer answers from them and checks them: over 10,000 seeds per player count no
-decision is without an answer, no option leads to a dead end, and the game takes no input they don't cover.
-
-Where it differs from the plan: there is no enumeration per kind of decision. One search tries the values of each
-answer record's components (`AnswerClasses`, `Domains`, `Shapes`, `AnswerSearch`), skips a record when the check the
-game asks before it offers one says no (`canPlay`, `canAct`, ...), and lets the processor's own `prepare` judge every
-candidate, so no rule is written twice.
-
-### C. A table that is pleasant to play: done 2026-11-22
-
-What the table has now (`agents/frontend.md` and `agents/frontend-table.md`):
-
-- **C1, inputs**: the answers panel (a choice's options in order, the answers grouped by kind, a draw as a card per
-  color, a picker for a shape, an answer made of several parts picked part by part, "Back" and "Clear", the builder
-  under "Advanced"), the board and the mats answering (targets that light up, "Act" chips, a viper's activations, card
-  plays from the mat, a popover next to the click), sorted hands, and the characters to choose grouped by pool.
-- **C2, turn flow**: a red edge on the asked viewer's board, a sentence for every pause from the input's `topic`, led
-  by the card or ability that asks (`@Source`), the log by step with a flash on the board, deltas at the resources,
-  the tracks and the nukes, and small animations (ships, the die, cards, damage).
-- **C3, reference**: a drawer (the R key) with every card by deck and a search, the character sheets, the rulebook's
-  sections and cheat sheets (the turn, a skill check, the Attack Table from the engine's thresholds, the Crisis Card
-  icons, loyalty), and a link to the article to read beside each pause. The rulebook PDFs ship with the app.
-
-*Exit met:* `playthrough.spec.ts` plays a seeded four-player sandbox from setup to an ending through the answers
-alone, and "Advanced" never opens (seed 7: a Cylon win in 254 pauses).
-
-Where it differs from the plan:
-
-- The log's filter to what changed for the viewer ("Mine") was built and then removed.
-- During an interrupt window the pause says only that someone may play a card or use an ability: naming the window
-  or who has answered would tell who holds a card.
-- Ordering is by numbered clicks, not drag and drop. The animations always play (no setting yet).
-
-### D. Sessions that survive real people: done 2026-11-25
-
-What a session has now (`agents/backend.md` "lobby/", "chat/", "problem/"; `agents/frontend-table.md`):
-
-- **Presence**: in a lobby whoever's room page polls, in a running game whoever has a socket; the client pings every 20
-  s and the server closes a connection silent for a minute. A dot per user in the room, on the mats and in the seats
-  panel, "away" and "vacant seat" chips, and a line under the pause when the game waits for such a seat.
-- **Seats**: a seat belongs to the game and a user holds it (`seat_holder` keeps who and why he left). A player leaves
-  his seat and watches on; anyone not banned takes a vacant one, a former holder only his own, and sees what the seat
-  sees. A vote of more than half of the other seated players hands a seat over, the host's passes at once. The users
-  whose seat changed reconnect at once (`4001`) with their new viewer. No clock: the engine never passes for anyone.
-- **Host tools**: remove or ban a user (before or after the start), cancel a lobby (`end_reason = 'CANCELLED'`),
-  abandon a game (also by a vote of more than half of the players: `FINISHED`, `ABANDONED`, no input, nothing revealed).
-- **Notifications**: "your move" as a browser notification while the tab is hidden (asked for by "Notify me", never on
-  load), the tab's title flashing until it shows, and the favicon.
-- **Chat**: one public chat for everyone at the table, players and observers, over the game socket, stored in
-  `chat_message`, 500 characters, 5 messages per 10 s; the log panel switches to it and back, with a count of what came
-  while it was closed.
-- **Last seen**: a red line in the log above what came after the viewer's last decision, and in the chat under what he
-  had seen when he opened it.
-- **Game end**: `GameReport` in `core` (winners, every player's cards, statistics per player and per game, the
-  resources per turn, the story), sent as `report`; a results dialog over the table with the winners by every user who
-  held their seat and a resources chart; the table's URL as a read-only link for anyone logged in; the host's rematch
-  with the same seats.
-- **Report a problem**: under "Reference", a drawer with 1000 characters, stored with the game and its journal sequence.
-- **Dev simulation**: the dev login per tab (`X-Dev-User`, `?as=<name>`, "Another user in this tab"), beside incognito
-  windows and other browsers.
-
-*Exit met:* `SessionExitTest` plays a seeded four-player game through `GameSessions`, restored from the rows every 40
-inputs, hands the second seat to an observer by a vote mid-game and finishes with the engine's winner, the report and
-the seat's history; `sessions.spec.ts` plays presence, chat, a hand-over and an abandon in four browsers.
-
-Where it differs from the plan:
-
-- No clock: the exit line once said "after the clock ran out"; a vote hands the seat over instead.
-- The room is polled (every 3 s) for presence, seats and votes; the socket carries the game, the chat, the report and
-  the pings. The client's heartbeat came forward from F.
-- Standard games stay unseeded: the room shows a game's seed, which would tell the decks.
-- An abandoned game reveals nothing, and its results name only who held each seat.
-- One chat, not a players' and an observers' one (decided on 2026-11-25): observers write at the table too. A sandbox
-  has no chat and no last-seen lines.
-
-### E. Replays, review and "learn from the game"
-
-- **Replay viewer**: any finished game, from the journal, for any viewer's projection, step through the scopes with a
-  slider (the sandbox and `LiveUpdateProjection` already do the hard part). All-reveal mode once the game has ended.
-- **Export** a game's journal for a bug report, with the format version, from the table (exists for sandboxes only).
-- **"Report a bug at this point"**: a button that attaches the journal position and the viewer's last rejection.
+- **Replay viewer**: any finished game, stepped through scope by scope with a slider and the log beside the board,
+  from any viewer's projection (each seat, an observer), and with every card revealed once the game has ended. Today the
+  read-only link shows a finished game's end and its log. Replay only applies facts and never re-runs processors (the
+  journal's rule), so a viewer is a restore to scope N plus `LiveUpdateProjection` per step. A long game has thousands
+  of facts, so scrubbing needs keyframes (states kept every N scopes) or a forward cache, not a replay from the start
+  on every move of the slider.
+- **Export a game's journal** from the table, with its format version, for a bug report. Only a sandbox exports today
+  (`SandboxController`).
+- **Report a problem at this point**: "Report a problem" (D) stores the text with the journal's last sequence. Still
+  missing: the viewer's last rejection attached to it, and a way to turn a report into a regression journal.
 
 *Exit:* a bug report from a player can be turned into a `RegressionJournals` test by pasting it.
 
 ### F. Ship it (ops and compliance)
 
-- **CI**: GitHub Actions (`.github/workflows/ci.yml`): `./gradlew build` (Testcontainers on the hosted runner's
-  Docker, the `FormatLockTest` with it), the e2e job against the built jar with the `dev` profile, and on master the
-  deploy of that jar to the VPS (`deploy/deploy.sh`). Still missing: the nightly fuzzer from A.
-- **Environments**: a staging and a production, self-hosted on a single small VPS (open question 6), `TOKEN_SECRET`
-  set, Google and Discord client ids, HTTPS and the allowed origins, a reverse proxy that supports web sockets with
-  idle timeouts above the heartbeat. A single node is
-  enough (the `GameSessions` lock is per node); document that scaling out needs sticky routing by game id or moving
-  the lock into Postgres (advisory locks).
-- **Heartbeats and limits**: a web socket ping so proxies don't close idle tables; per-user rate limits on the lobby and
-  the sandbox endpoints; a maximum of open lobbies, sandboxes and games per user; sandbox cleanup (nothing in the code
-  expires a sandbox).
-- **Data and backups**: Postgres backups with a restore test; a **journal-format migration story**: `FORMAT_VERSION`
-  refuses to open old games today (`UNAVAILABLE`), which is acceptable in development and not for real games. The
-  format is frozen at launch, as late as possible: after that only additions (new facts and events), and no game is
-  ever refused (open question 3).
-- **Observability**: structured logs with the game id, a metric for rejected inputs and rollbacks (a rollback is a bug:
-  alert on it), the `FrakCallTheAdmiralException` stack with the journal position kept.
-- **Privacy and legal**: an app that stores a Google or Discord identity (name, a provider subject id) and the
-  game history is processing personal data. It needs a privacy notice, an account deletion that keeps other players'
-  finished games intact (replace the name by "deleted player" in projections), and a retention rule for sandboxes and
-  journals. If this is hosted for people in the EU, this is GDPR territory: the final wording and the lawful basis
-  need review by whoever acts as the DPO or legal counsel, not by this document. The game, its artwork and text belong
-  to their rights holders; the card and board images and the rulebook in `materials-sorted/` are used as they are,
-  because the project is for private play (open question 2).
-- **Moderation**: anyone can sign up for free (open question 6), so at minimum: report a user, and ban from a lobby (D's
-  host tools).
+Done already: the CI (`.github/workflows/ci.yml`: build, e2e against the built jar, deploy of master to the VPS with a
+rollback, `deploy/deploy.sh`), the socket heartbeat, the email login, the Terms of Service and the Privacy Policy on
+`/about`, and the host's remove and ban. Left:
 
-*Exit:* a public staging environment where an invited group plays a full game and a rollback or error pages the
+- **Nightly fuzzer**: a scheduled workflow that runs `./gradlew :core:fuzz` in batches and keeps `fuzzer-report.md`.
+  A finding other than the valid "Brig" stall fails the run.
+- **Environments**: there is only production, the CI's `production` environment. Missing: a staging environment, and
+  HTTPS and the reverse proxy in the repository (`deploy/` runs the app on a plain port). The proxy has to pass web
+  sockets with idle timeouts above the heartbeat (the client pings every 20 s, the server sweeps every 15 s). One node is
+  enough, because the `GameSessions` lock is per node. Scaling out needs sticky routing by game id or the lock in
+  Postgres (see M).
+- **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports and the
+  email login codes are limited today); a maximum of open lobbies, sandboxes and games per user; sandbox cleanup
+  (nothing expires a sandbox; the only scheduled job is `ConnectionPool`'s socket sweep).
+- **Data and backups**: Postgres backups with a restore test. A **journal-format migration story**: `JournalCodec`'s
+  `FORMAT_VERSION` (47 now) refuses to open games saved by another version (`UNAVAILABLE`). That is acceptable in
+  development but not for real games. Freeze the format at launch, as late as possible. After that, only additions
+  (new facts and events), and no game is ever refused.
+- **Observability**: structured logs with the game id, a metric for rejected inputs and for rollbacks (a rollback is a
+  bug: alert on it), and the `FrakCallTheAdmiralException` stack kept with the journal position.
+- **Privacy and legal**:
+  - The policy's "Your rights" and the footer point at a contact link with no address yet (`SiteFooter`); it needs one.
+  - Account deletion that keeps other players' finished games intact: the projections name the user "deleted player".
+  - A copy of a user's data on request.
+  - A retention rule for sandboxes and abandoned lobbies.
+  - The final wording and the lawful basis need review by whoever acts as DPO or legal counsel.
+- **Moderation**: report a user, and an admin's tools to remove content, games or accounts, which the terms reserve but
+  nothing implements.
+
+*Exit:* a public staging environment where an invited group plays a full game, and a rollback or an error pages the
 author.
 
-### Milestone order and dependencies
+### Order
 
 ```text
-A fuzzer ──► B legal hints ──► C table UX ──► D sessions ──► E replays
-  done          done             done           done
-                                                 └── E builds on D's results screen and replay link
-F (CI, ops, compliance) runs alongside D; its staging is the gate for inviting players.
+E replays ───────────────────────► launch
+F CI ✓ ── staging, limits, backups, format freeze ──┘
 ```
 
-A to D are done, in that order: A made the engine sound, B gave A its answers, C its inputs and D its sessions. F was
-to start alongside C and started after D (the heartbeat came with D), with the CI and the deploy to the VPS. The rule for
-"playable" is the exit line of D plus F's staging.
+E and F are independent. F's staging gates inviting players, and the format freeze is the last step before launch.
 
 ---
 
 ## Part 2: long term
 
-High level only. Each is a separate project; order is by how much of the rest it needs.
+High level only. Each is a separate project. They are ordered by how much of the rest each one needs.
 
-### G. More of the base game's surroundings
+### G. Lobby options and official variants
 
-- **Game options at the lobby**: choose which expansions' components are in the decks (base only, Pegasus, Exodus
-  and Daybreak added one by one; today every component of the in-scope set is in), with the rules consequences (the
-  Crisis deck's 141 composition, which characters are picked from, Pegasus in play or not). A variant list: the
-  optional rules the rulebook gives (e.g. no Cylon Leaders, the 3-player handling).
-- **Teams, ratings and history**: a player's finished games, a character and role statistics page, optional ratings.
-  Only with E's results and replays.
-- **Spectators with delay**: observers see a delayed stream so they can't leak to players; today an observer is sent
-  updates at once (check, then add the delay in `ConnectionPool`).
-- **Tournaments and private groups**: invites, groups, scheduled games.
-- **Sound and music**: an optional soundscape (the table is fully silent now), per-event sounds, a muted default.
-- **Localization**: the labels are already one place (`src/labels/`) and never carry a card's printed text; that makes
-  other languages cheap for the UI and hard for the cards (needs the printed text first).
+The host chooses them before the start. Nothing is uploaded: every option and variant is built into `core` and covered
+like the base game. All of them need the same groundwork first:
+
+- **Game options as a setup parameter**: a record carried by `StartGameEvent` (in its fact, so a restore and a replay
+  know it), read by the setup (`StartGameEventProcessor`), the deck builders and the processors a variant changes. The
+  lobby stores it, the room and the table show it, and the labels word it.
+- **The fuzzer and the regression journals per option and variant**, because each one is a different game that has to
+  end. The format freeze (F) makes a later option an addition: an unknown option can't appear in an old journal.
+
+On that groundwork:
+
+- **Character bans**: characters the table leaves out of the pool before the first pick. `SelectCharacterEvent`'s
+  pools (military leader, political leader, pilot, support, Cylon Leader) shrink. Rule A3.7.2 (Choose and Place
+  Characters) makes a player pick from the type that is most plentiful among the characters left (support characters
+  and Cylon Leaders aside), so the start refuses a ban list that could leave a seat with no legal pick. Variant A4.2 (Character Selection: choose freely, without A3.7.2) can be a separate option.
+- **Extra starting resources**: a starting value per resource (fuel, food, morale, population) above the rulebook's,
+  within the dials' 15. Choose it for new players or as a handicap. The start's facts already set the resources, so only
+  the values change.
+- **Expansions' components**: base only, Pegasus, Exodus and Daybreak, added one by one. Today every component of the
+  in-scope set is in. Each brings its rules: the Crisis deck's composition (141 cards today), which characters are
+  picked from, Pegasus in play or not.
+- **Official variants** from the Appendix's section A4, each a set of setup and rules changes:
+  - *Cylon Attack Cards* (A4.1): play without the Cylon Fleet board. The "CAG Chooses" Crisis and Super Crisis Cards
+    come out, and 19 Cylon attack cards go into the Crisis deck and 2 into the Super Crisis deck. The CAG's Title
+    Card and Exodus' alternate Admiral Title Card come out, as do the vipers Mk VII. There are 8 vipers and 16 raiders,
+    no pursuit track, and civilian ships can't be escorted. A nuke aims at a basestar, with a new row in the Attack
+    Table. The combined rulebook removed these cards (A2.7.2), so their constants, their followups and their images
+    are all new: `materials-sorted/` holds 136 Crisis and 11 Super Crisis Cards, none of them attack cards.
+  - *Fully cooperative* (A4.6): no Loyalty deck and no Cylon player. Five Quorum Cards are removed ("Encourage Mutiny",
+    "Release Cylon Mugshots", "Assign Arbitrator", both "Arrest Order"). The fleet starts with 8 fuel, 7 food, 9 morale
+    and 10 population, and the Admiral with one nuke. Each player draws one Skill Card fewer and chooses which. A player
+    in the "Brig" still draws a Crisis Card.
+  - *Two players* (A4.7): one character each, and no "Sharon 'Boomer' Valerii". No Loyalty Card is dealt at setup. At
+    the Sleeper Agent phase, a deck of one "You Are a Cylon", two "You Are Not a Cylon" and one more "Not" for each
+    resource in the red is dealt one card each.
+  - *One player* (A4.8): a main character who holds both the Admiral and the President, and an assist character who
+    is never on the board. The assist character lends his once-per-game ability and a Skill Card draw, and holds
+    Loyalty Cards that may be revealed after a heavy raider activation. Negative abilities are ignored.
+  - Variants for one and two players need the lobby to start below `Lobby.MIN_PLAYERS` (3) when one is chosen.
+  - Candidates, if wanted: the unofficial Research Lab (A4.3) and Pegasus (A4.4) variants, and any optional rule the
+    combined rulebook marks that isn't in yet. Allies for All Seasons (A4.5) waits for the Ionian Nebula's allies (H).
 
 ### H. The other objectives
 
-All of this is out of scope today (`CLAUDE.md` "Scope"). Each objective is a bundle of rules, components and
-setup; the engine has the seams (`ObjectiveCard`, setup by objective, the `Location` enum, boards by `BoardsHolder`).
-Start by listing what each one touches, as the Kobol work did.
+All of this is out of scope today (`CLAUDE.md` "Scope"). Each objective is a bundle of rules, components and setup.
+The engine has the seams: `ObjectiveCard`, setup by objective, the `Location` enum, and the boards in `BoardsHolder`.
+The setup skips what Kobol doesn't use (`StartGameEventProcessor`: Objective Set Up, A3.6, and Trauma and Allies).
+Start by listing what each objective touches, as the Kobol work did.
 
-1. **New Caprica**: the New Caprica board and its locations (Detention, Resistance HQ, ...), its crisis cards,
-   occupation forces. New board, new locations, new damage and loss rules; the largest change to `Location` and the
-   board layout.
-2. **Ionian Nebula**: trauma tokens, allies, crossroads cards, the alternate basestar damage tokens. New per-player
-   state (trauma), new decks, an "ally" component, new decision types; touches the projections.
-3. **Earth**: the Demetrius and Rebel Basestar boards, mission cards, the basestar allegiance marker, the Hub Destroyed
-   overlay. Two more boards, a new win path, new boards in `BoardSvg`.
+1. **New Caprica**: the New Caprica board and its locations (Detention, Resistance HQ, ...), its Crisis Cards and the
+   occupation forces. A new board, new locations, new damage and loss rules: the largest change to `Location` and to
+   the board's layout.
+2. **Ionian Nebula**: trauma tokens, allies, Crossroads Cards and the alternate basestar damage tokens. New state per
+   player (trauma), new decks, an "ally" component and new kinds of decision. It touches the projections: a player's
+   trauma is hidden.
+3. **Earth**: the Demetrius and Rebel Basestar boards, mission cards, the basestar allegiance marker and the Hub
+   Destroyed overlay. Two more boards, a new way to win, and new boards in `BoardSvg`.
 
-Before any of these: make the objective a first-class setup parameter (`StartGameEvent`, the Crisis/Destination deck
-builders and the winner check read it), and move the Kobol-specific rules behind it, with a regression pass that the
-Kobol game is byte-for-byte unchanged (the journals are the check). The deleted rules the code notes as "out of
-scope" would come back with their rulebook sections (the blue, green and orange backgrounds).
+Before any of these, make the objective one of G's game options, with the Kobol-specific rules behind it. A regression
+pass then shows that the Kobol game is unchanged byte for byte (the journals are the check). The rules the code notes
+as "out of scope" come back with their rulebook sections, the ones with blue, green and orange backgrounds. After all
+three: the **BSG Campaign** (Appendix A5), which plays the objectives one after the other with the changes between them.
 
-### I. Content and rules beyond the combined rulebook
+### I. Ranked games, history and tournaments
 
-- **Daybreak, Exodus and Pegasus variants and optional rules** the combined rulebook marks, if any are not in.
-- **Custom content**: a scenario/variant file format (a Crisis deck, a character set, a house rule) so a group can
-  play variants without code. This forces the cards out of enums and into data; a big refactor that only pays off if
-  it is wanted.
-- **Challenge scenarios and a tutorial**: a guided first game (a fixed seed, a scripted setup, tips at each step),
-  the single biggest lever for new players, built on the sandbox's setup events and the hints of B.
+These need E's replays and a launched site (F).
 
-### J. Platform
+- **A player's history**: their finished games, the characters they played, their side and the outcome, with links to
+  the replays. It is read from the journals and `GameReport` (D), and kept as a table so the profile and the user list
+  don't replay games.
+- **Ratings**: hidden teams make this harder than a duel. The rating is per side (human or Cylon), and a player's side
+  is known only at the end (a Sleeper Agent changes it mid-game). Decide which games count: finished, not abandoned,
+  never a sandbox. Decide too what a seat that changed hands counts for (an open question). A ranked game fixes its
+  options (G) and stays unseeded (D: the room would tell the decks).
+- **Spectators with a delay**: an observer is sent every update at once, so in a ranked game or a tournament an
+  observer could pass hidden moves to a player. Delay the observers' stream (in `ConnectionPool`).
+- **Tournaments and private groups**: invites, groups, scheduled rounds of many tables at once, and the standings.
+  Tournaments need a **clock**, which D left out on purpose. A seat whose time runs out needs a rule: a vote as today,
+  or a bot (J).
 
-- **Native/PWA wrapper** with push notifications, installable, offline reading of finished replays.
-- **Public API for other clients** (the wire schema is already published at `GET /api/schema`).
-- **Horizontal scale**: Postgres advisory locks per game instead of the in-process lock, a socket fan-out through
-  Postgres `LISTEN/NOTIFY` or Redis, so more than one node serves a game.
-- **Analytics and balance**: from E's data, which characters, cards and objectives decide games.
+### J. Bot players
+
+Out of scope until 2026-12-03 (the old open question 7). They are now on the public roadmap.
+
+- **A seat a bot holds**: `seat_holder` with a bot instead of a user. A bot fills a seat at the start, or takes one its
+  player left, by the vote or the host as D's hand-over does. Practice games are all bots but one seat, and this
+  interacts with G's one-player variant.
+- **Fair by construction**: a bot reads its seat's projection (`GameProjection` for its viewer), never the `GameView`.
+  It picks from the `LegalAnswers` of its `input` and submits through the same path as a player, with the state token,
+  so a stale answer is refused. The fuzzer's random player (`fuzz/` test fixtures) is this loop at level zero.
+- **Determinism**: a bot's choices are inputs, recorded like any other, so a replay never runs the bot. Its own
+  randomness must never come from `Game.randomness()`, which would shift the game's dice and decks for every later
+  draw.
+- **Running it**: in the backend, after an update that asks a bot. Its thinking stays off the per-game lock. Interrupt
+  windows and simultaneous decisions are answered at once, and a short pause before a bot acts lets the humans follow
+  it. The auto-pass toggles (`input/autoPass.ts`) are a cheap first policy for the windows.
+- **Playing well**: heuristics per decision kind (what to play into a skill check, crisis choices, where to move,
+  combat), then search with determinization over the hidden cards. The Cylon side needs its own policy: when to
+  reveal, and what to sabotage. Measure the policies with the fuzzer's harness, bot against bot.
+- Bots in ranked games and tournaments are an open question.
+
+### K. Mobile app and push notifications
+
+- **Push notifications**: today the "your move" notification is the browser's own, and only while the tab is open and
+  hidden (`table/notify.tsx`). Web Push (a service worker and VAPID keys) reaches a closed tab or an installed app. A
+  subscription is stored per user and device. The backend sends a push when the game asks someone with no live socket:
+  their move, a vote on their table, a game they joined starting. On iOS, Web Push needs the site installed on the home
+  screen.
+- **An installable app**: a web app manifest and a service worker first (a PWA). A store app through a wrapper later,
+  if the stores are wanted.
+- **The table on a phone**: the table has rules for screens down to 1100 px wide and for touch (`any-pointer`), but no
+  layout for a phone in portrait. The website's pages already have one.
+- **Finished replays offline**: the service worker caches a replay's journal.
+
+### L. Learning and the table's comfort
+
+- **A tutorial and challenge scenarios**: a guided first game (a fixed seed, a scripted setup, a tip at each step) is
+  the biggest help for new players. It is built on the sandbox's setup events and the engine's answers, and later with
+  bots in the other seats (J).
+- **Table settings**: the animations always play (no setting yet), and ordering is by numbered clicks (drag and drop
+  was left out in C). Settings live in the user's `settings` like the rest.
+- **Sound and music**: an optional soundscape (the table is silent), sounds per event, muted by default.
+- **Localization**: all wording is in `src/labels/` and never carries a card's printed text. That makes other
+  languages cheap for the UI and hard for the cards, which need their printed text first.
+
+### M. Platform
+
+- **Public API for other clients**: the wire schema is already published at `GET /api/schema`.
+- **Horizontal scale**: Postgres advisory locks per game instead of the in-process lock, and the sockets' fan-out
+  through Postgres `LISTEN/NOTIFY` or Redis, so more than one node serves a game.
+- **Analytics and balance**: from E's data, which characters, cards, options and objectives decide games. Random play
+  says nothing about balance: the fuzzer's Cylons win nearly every game. Bots (J) give the first useful numbers before
+  enough humans have played.
+
+### Order and dependencies
+
+```text
+G options and variants ──► H objectives ──► BSG Campaign
+E replays + F launch ──► I ranked, history, tournaments ◄── J bots (clock fallback)
+                    └──► K mobile and push
+J bots ──► L tutorial with bots, M balance numbers
+```
 
 ---
 
-## Open questions (answered 2026-11-22)
+## Decisions that stand
 
-1. **Rules reminders on the table** (C1/C3). A link to the rulebook page with quoted article to read there. Built in C
-   (`labels/rules.ts`, the reference drawer).
-2. **Redistributing the artwork and the rulebook** (C3, F). `materials-sorted/` holds card images and the rules PDF
-   that are not ours. Fine for private play as is the intent of this entire project. The PDFs ship with the app since C.
-3. **Format migration** (F). Freeze `FORMAT_VERSION` at launch (add-only, new facts only). Freeze the format as late as
-   possible and never refuse a game after that.
-4. **Timeouts and defaults** (D). Default only when it is the only option that is visible to all players. For example
-   auto-drawing skill cards when the skill set of the character is fixed. Built ahead of D as the engine's only
-   answers (`takeOnlyAnswers`); D has no clock.
-5. **Chat and hidden information** (D). Only public chat will be available.
-6. **Hosting and who pays** (F). Self-hosted, a single small VPS, free to sign up.
-7. **Bots in a ranked/open game** (G). Bots are out of the scope for this project.
+- **The artwork and the rulebook** (2026-11-22): `materials-sorted/` holds card images and the rulebook PDFs that are
+  not ours. They are fine for private play, which is the intent of the whole project. The PDFs ship with the app.
+- **Format migration** (2026-11-22): freeze `FORMAT_VERSION` at launch, as late as possible. After that, only
+  additions (new facts and events), and a game is never refused.
+- **Defaults** (2026-11-22): the engine answers for a player only when the answer is the only option, and visible to
+  all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A clock (I) would need a new rule.
+- **Chat** (2026-11-22): only public chat. One chat for players and observers (2026-11-25).
+- **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
+- **Bots** (2026-12-03): in, as seats and as practice opponents (J). This reverses "out of scope" from 2026-11-22.
+
+## Open questions
+
+1. **Ratings and seats that change hands** (I): who a game counts for when a seat was handed over, and whether an
+   abandoned game counts at all.
+2. **The clock** (I): only in tournaments, or in ranked games too, and what happens when a seat's time runs out (a
+   vote, a pass, or a bot).
+3. **Bots in ranked games and tournaments** (I, J): never, or only to finish a seat whose player left.
+4. **A store app** (K): a PWA only, or a wrapper in the app stores as well.
 
 ## Not in this roadmap
 
 - Any rule change to Kobol play beyond what the fuzzer finds; the choices in `choices.md` stand until a playtest
   contradicts one.
-- Private channels between hidden Cylons (the rules ban out-of-table communication; see open question 5).
-- Bots and AI seats (open question 7). The fuzzer's random player only tests the engine.
+- Private channels between hidden Cylons: the rules ban communication away from the table (see "Chat" above).
+- Content that users provide: a file format for scenarios, decks or house rules. The options and variants are built in
+  (G).
 - Real-money features, ads, or a marketplace.
 - Rewriting the engine's architecture (events, processors, ops, journal): it is the reason the rest is cheap.
