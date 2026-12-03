@@ -79,7 +79,7 @@ class DeceitfulEventProcessorTest extends EventTestHarness<DeceitfulEvent> {
         assertFollowup(discard(2, 2));
     }
 
-    // Romo Lampkin was executed before his discard came, e.g. by the same "A Guilty Verdict": the player discards in
+    // Romo Lampkin was executed before his discard came, e.g. by the same "A Verdict of Guilty": the player discards in
     // full (F-040758).
     @Test
     void inFullOnceRomoLampkinIsGone() {

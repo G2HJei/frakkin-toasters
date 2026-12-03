@@ -173,12 +173,12 @@ public class CrisisCardFollowups {
             // Galactica
             case DECLARE_MARTIAL_LAW -> allOf(single(lose(MORALE, 1)), then(card, TOP));
             // Pegasus
-            case A_GUILTY_VERDICT -> allOf(onCurrentPlayer(new ExecuteEvent(currentPlayer())), single(discard(admiral(), 3)));
+            case A_VERDICT_OF_GUILTY -> allOf(onCurrentPlayer(new ExecuteEvent(currentPlayer())), single(discard(admiral(), 3)));
             case ASSASSINATION_PLOT -> assassinationPlot();
             case CIVILIAN_SHIP_NUKED -> allOf(single(new DrawAndDestroyCivilianShipsEvent(1)),
                     eachHuman(player -> all(discard(player, 1), treachery(player, 1))));
             case FOOD_HOARDING_IN_THE_FLEET -> allOf(single(lose(MORALE, 1)), rollDie(new ResolveCrisisRollEvent(card, TOP)));
-            case PRESSURE_SUPPLY_SHIPS ->
+            case PRESSURE_THE_SUPPLY_SHIPS ->
                     all(gain(FOOD, 1), lose(MORALE, 1), discard(admiral(), 2), treachery(admiral(), 2));
             case SUSPICIOUS_ELECTION_RESULTS -> single(new DetermineNextPresidentEvent(president()));
             default -> throw new FrakCallTheAdmiralException("The top of " + card + " is its skill check");
@@ -192,7 +192,7 @@ public class CrisisCardFollowups {
                  FAMILIAR_FACE, HERA_RESCUED, MYSTERIOUS_GUIDE, ADMIRAL_GRILLED, COLONIAL_DAY, UNSETTLING_STORIES ->
                     single(lose(MORALE, 1));
             case TRACKED_BY_RADIATION -> single(lose(FUEL, 1));
-            case FOOD_HOARDING_IN_THE_FLEET, PRESSURE_SUPPLY_SHIPS -> single(lose(FOOD, 2));
+            case FOOD_HOARDING_IN_THE_FLEET, PRESSURE_THE_SUPPLY_SHIPS -> single(lose(FOOD, 2));
             case SCOUTING_FOR_WATER, WATER_SABOTAGED -> single(lose(FOOD, 1));
             case RIOTS_JUMP, RIOTS_NO_JUMP -> all(lose(POPULATION, 1), lose(FUEL, 1));
             case WIDESPREAD_STARVATION -> all(lose(FOOD, 1), lose(POPULATION, 1));
@@ -203,7 +203,7 @@ public class CrisisCardFollowups {
                     all(gain(MORALE, 1), new DamageBattlestarEvent(), new DamageBattlestarEvent());
             case LABOR_DISPUTE -> all(lose(FUEL, 1), new DecreaseJumpPreparationEvent());
             case APPOINT_HEAD_OF_SECURITY, UNWELCOME_FACES -> all(lose(MORALE, 1), new DamageBattlestarEvent());
-            case A_GUILTY_VERDICT, ENEMY_OF_MY_ENEMY -> all(new DamageBattlestarEvent(), new DamageBattlestarEvent());
+            case A_VERDICT_OF_GUILTY, ENEMY_OF_MY_ENEMY -> all(new DamageBattlestarEvent(), new DamageBattlestarEvent());
             case RESCUE_THE_FLEET -> all(lose(MORALE, 1), new PlaceShipsEvent(1, 3, 3));
             case RESCUE_MISSION_BASESTAR, RESCUE_MISSION_RAIDER -> all(lose(FUEL, 1), new DestroyRaptorEvent());
             case TRAINING_A_ROOKIE -> single(new DamageVipersEvent(2, SPACE_OR_RESERVES));

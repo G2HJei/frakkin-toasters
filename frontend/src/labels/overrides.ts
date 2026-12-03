@@ -40,13 +40,17 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     MINUS_1: '−1 distance',
   },
   CrisisCard: {
+    DETENTE: 'Détente',
     JOES_BAR: "Joe's Bar",
-    REVIEW_GALACTICAS_LOGS: "Review Galactica's Logs",
+    REVIEW_GALACTICAS_LOG: "Review Galactica's Log",
+  },
+  SuperCrisisCard: {
+    DEMAND_PEACE_MANIFESTO: '"Demand Peace" Manifesto',
   },
   SkillCheckType: {
     ADMIRALS_QUARTERS: "Admiral's Quarters",
     JOES_BAR: "Joe's Bar",
-    REVIEW_GALACTICAS_LOGS: "Review Galactica's Logs",
+    REVIEW_GALACTICAS_LOG: "Review Galactica's Log",
   },
   DestinationCard: {
     LIONS_HEAD_NEBULA: "Lion's Head Nebula",

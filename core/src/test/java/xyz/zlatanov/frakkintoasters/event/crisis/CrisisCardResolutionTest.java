@@ -201,7 +201,7 @@ class CrisisCardResolutionTest extends TestHarness {
 
     @Test
     void shouldExecuteTheCurrentPlayer() {
-        resolve(A_GUILTY_VERDICT, TOP);
+        resolve(A_VERDICT_OF_GUILTY, TOP);
         assertEquals(9, galacticaBoard.morale());
         assertEquals(SAUL_TIGH, player(CURRENT).character());
         assertTrue(game.removedComponents().contains(FELIX_GAETA));

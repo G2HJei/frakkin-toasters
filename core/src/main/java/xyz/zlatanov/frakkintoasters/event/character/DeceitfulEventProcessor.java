@@ -16,7 +16,7 @@ public class DeceitfulEventProcessor extends EventProcessor<DeceitfulEvent> {
     @Override
     public Followup process() {
         if (!player.hasAbility(DECEITFUL)) {
-            // Romo Lampkin was executed before the discard came, e.g. by the same "A Guilty Verdict": the new character
+            // Romo Lampkin was executed before the discard came, e.g. by the same "A Verdict of Guilty": the new character
             // discards in full.
             return single(ForcedDiscards.discard(game, player.number(), event.discard(), event.count()));
         }

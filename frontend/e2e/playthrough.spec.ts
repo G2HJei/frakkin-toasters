@@ -50,7 +50,7 @@ function input(page: Page): Locator {
 }
 
 // what changes when the game moves on, or refuses an answer: the log too, because the next input can look like the
-// last, e.g. the second hit of "A Guilty Verdict" asks again which battlestar
+// last, e.g. the second hit of "A Verdict of Guilty" asks again which battlestar
 async function signature(page: Page): Promise<string> {
   return page.evaluate(() => {
     const panel = document.querySelector('[aria-label="input"]');

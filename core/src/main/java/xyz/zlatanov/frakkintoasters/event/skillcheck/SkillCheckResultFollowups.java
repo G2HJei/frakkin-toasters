@@ -120,8 +120,8 @@ public class SkillCheckResultFollowups {
                  CYLON_TRACKING_DEVICE, CYLON_VIRUS, DETECTOR_SABOTAGE, ELECTIONS_LOOM, HANGAR_ACCIDENT,
                  JUMP_COMPUTER_FAILURE, KEEP_TABS_ON_VISITOR, LOSS_OF_A_FRIEND, LOW_SUPPLIES, MISSING_G4_EXPLOSIVES,
                  PRISONER_REVOLT, PRISON_LABOR, RESISTANCE, SECURITY_BREACH, SEND_SURVEY_TEAM, TERRORIST_BOMBER,
-                 THE_OLYMPIC_CARRIER, UNEXPECTED_REUNION, UNIDENTIFIED_SHIP, WATER_SABOTAGED, WEAPONS_MALFUNCTION,
-                 WITCH_HUNT, AN_OFFER_OF_PEACE, DEFENDING_A_PRISONER, REVIEW_GALACTICAS_LOGS, TRAINING_SNAFU,
+                 THE_OLYMPIC_CARRIER, UNEXPECTED_REUNION, UNIDENTIFIED_SHIP, WATER_SABOTAGED, WEAPON_MALFUNCTION,
+                 WITCH_HUNT, AN_OFFER_OF_PEACE, DEFENDING_A_PRISONER, REVIEW_GALACTICAS_LOG, TRAINING_SNAFU,
                  UNSETTLING_STORIES, AIRLOCK_LEAK, CENTURION_ASSAULT, DIVISIVE_BEHAVIOR, GUILTY_CONSCIENCE,
                  HAUNTED_BY_THE_PAST, HERA_RESCUED, HIDDEN_IDENTITY, POWER_FAILURE, RAPTOR_MALFUNCTION,
                  THREAT_OF_SUPER_NOVA, UNEXPLAINED_DEATHS, UNFAIR_BIAS, A_DESPERATE_PACT, DOMESTIC_DISPUTE,
@@ -139,7 +139,7 @@ public class SkillCheckResultFollowups {
             case RESISTANCE, THE_FARM -> single(lose(FOOD, 1));
             case GIVE_IN_TO_DESPAIR -> all(lose(FOOD, 1), treachery(currentPlayer(), 3));
             case LOSS_OF_A_FRIEND, HYBRID_IN_PANIC -> onCurrentPlayer(discard(currentPlayer(), 2));
-            case REVIEW_GALACTICAS_LOGS -> single(discard(admiral(), 3));
+            case REVIEW_GALACTICAS_LOG -> single(discard(admiral(), 3));
             case AN_OFFER_OF_PEACE, INCITEMENT_TO_MUTINY -> single(new ShuffleTreacheryIntoDestinyDeckEvent(2));
             case CYLON_INTRUDERS -> single(new PlaceCenturionsEvent(1));
             case FOOTAGE_TRANSMITTED -> each(p -> !p.isHuman(), p -> single(treachery(p, 2)));
@@ -180,7 +180,7 @@ public class SkillCheckResultFollowups {
             case WITCH_HUNT -> allOf(single(lose(MORALE, 1)), chooseCharacterForSickbay(game));
             case SECURITY_BREACH -> allOf(single(lose(MORALE, 1)), sendCharactersIn(SICKBAY, COMMAND));
             case MISSING_G4_EXPLOSIVES -> allOf(single(lose(FOOD, 1)), sendCharactersIn(Location.BRIG, ARMORY));
-            case WEAPONS_MALFUNCTION ->
+            case WEAPON_MALFUNCTION ->
                     allOf(single(new DamageVipersEvent(2, SPACE)), sendCharactersIn(SICKBAY, WEAPONS_CONTROL));
             case CYLON_VIRUS -> allOf(sendCharactersIn(SICKBAY, FTL_CONTROL), single(new PlaceCenturionsEvent(1)));
             case DETECTOR_SABOTAGE ->
@@ -193,7 +193,7 @@ public class SkillCheckResultFollowups {
             case ADMIRAL_GRILLED -> all(lose(MORALE, 1), discard(admiral(), 2));
             case ELECTIONS_LOOM -> all(lose(MORALE, 1), discard(president(), 4));
             case LOSS_OF_A_FRIEND -> allOf(single(lose(MORALE, 1)), onCurrentPlayer(discard(currentPlayer(), 2)));
-            case REVIEW_GALACTICAS_LOGS -> all(lose(MORALE, 1), discard(admiral(), 5));
+            case REVIEW_GALACTICAS_LOG -> all(lose(MORALE, 1), discard(admiral(), 5));
             case RELIGIOUS_TURMOIL -> allOf(single(lose(MORALE, 1)), eachHuman(p -> single(discard(p, 1))));
             case MEDICAL_BREAKTHROUGH, REUNITE_THE_FLEET, UNSETTLING_STORIES ->
                     allOf(single(lose(MORALE, 1)), eachPlayerDiscardsAndDrawsTreachery());
