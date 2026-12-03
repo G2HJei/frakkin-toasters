@@ -176,13 +176,15 @@ option of a choice, and an option that asks a decision first into one per answer
 
 ## Website
 
-Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (Play, Users, About, and the user's menu
+Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (Play, Users, Roadmap, About, and the user's menu
 with the profile, the dev profile's "Another user in this tab" and the logout, or "Log in" while nobody is) and the
 footer. A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
 follows them.
 
 - Anyone: `HomePage` (`/`: the way in (register or log in, or Play when logged in) and what the site offers),
   `AboutPage` (`/about`: what the site is, `#terms` and `#privacy`; registering confirms the user owns the game),
+  `RoadmapPage` (`/roadmap`: the plans after Kobol as a course of jumps, each a card of its details beside a scene
+  from the game's art; an entry of `WAYPOINTS`),
   `LoginPage` (each provider's button with its mark from its brand kit, `public/icons/<provider>.svg`; then the email
   login: the address, then the code mailed to it; a provider login that came back says why,
   `?error=unverified-email`; a login lands on `/play`).

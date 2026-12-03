@@ -1,0 +1,404 @@
+import type {CSSProperties, ReactNode} from 'react';
+import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon, tokenArt} from '../art/images';
+import boardUrl from '../table/board/board.jpg';
+import {REPOSITORY_URL} from './Site';
+
+interface Detail {
+    title: string;
+    text: string;
+    // the colour of the detail's edge, where it has one of its own
+    tone?: string;
+}
+
+interface Waypoint {
+    id: string;
+    kicker: string;
+    title: string;
+    text: string;
+    details: Detail[];
+    scene: () => ReactNode;
+}
+
+// the backgrounds the rulebook prints each objective's rules on
+const NEW_CAPRICA = '#5b9be6';
+const IONIAN_NEBULA = '#5fbf86';
+const EARTH = '#ea8f3e';
+
+const WAYPOINTS: Waypoint[] = [
+    {
+        id: 'objectives',
+        kicker: 'New destinations',
+        title: 'The other objectives',
+        text: 'Kobol is one of four objectives. Each of the other three changes where the fleet is going and how the game ends, with boards, cards and rules of its own.',
+        details: [
+            {
+                title: 'New Caprica',
+                tone: NEW_CAPRICA,
+                text: 'The fleet settles, and the Cylons come: the New Caprica board with Detention, Resistance HQ and its other locations, the occupation forces and its own Crisis Cards.',
+            },
+            {
+                title: 'Ionian Nebula',
+                tone: IONIAN_NEBULA,
+                text: 'The journey wears on everyone: trauma tokens, the allies met on the way, and the Crossroads Cards that put every player to the test at the end.',
+            },
+            {
+                title: 'Earth',
+                tone: EARTH,
+                text: 'The Demetrius and the Rebel Basestar boards, missions to fly, a basestar whose allegiance can turn, and the Hub Destroyed overlay.',
+            },
+        ],
+        scene: ObjectivesScene,
+    },
+    {
+        id: 'mobile',
+        kicker: 'In your pocket',
+        title: 'A mobile app with push notifications',
+        text: 'The table on a phone, and a ping when the game needs you, so a game can run over days without anyone keeping a tab open.',
+        details: [
+            {title: 'Push notifications', text: 'Your move, a decision only you can make, a vote at your table, a game you joined starting.'},
+            {title: 'Made for a phone', text: 'The board, your hand and your answers laid out for a small screen.'},
+            {title: 'Your games at hand', text: 'The lobby, your seats and the chat, a tap away.'},
+        ],
+        scene: PhoneScene,
+    },
+    {
+        id: 'replays',
+        kicker: 'The record',
+        title: 'Replays of finished games',
+        text: 'Look back on a finished game move by move, and find out who was a Cylon all along, and when they turned.',
+        details: [
+            {title: 'Step by step', text: 'Every move of the game, forward and back, with the log beside the board.'},
+            {title: 'From any seat', text: 'What each player saw at the time, or what the observers saw.'},
+            {title: 'Cards on the table', text: 'Once the game is over, every hand and every Loyalty Card face up.'},
+        ],
+        scene: ReplayScene,
+    },
+    {
+        id: 'ranked',
+        kicker: 'Rank and file',
+        title: 'Ranked games and tournaments',
+        text: 'Games that count, for the players who want them to: a rating, a record and tournaments to play for.',
+        details: [
+            {title: 'Ranked games', text: 'A rating from the games you play to the end, as a human and as a Cylon.'},
+            {title: 'Your record', text: 'Your finished games, the characters you played and how often your side won.'},
+            {title: 'Tournaments', text: 'Rounds of tables played at once, a schedule and the standings.'},
+        ],
+        scene: BracketScene,
+    },
+    {
+        id: 'lobby',
+        kicker: 'Setting the table',
+        title: 'More lobby options',
+        text: 'The host shapes the game before anyone sits down.',
+        details: [
+            {title: 'Character bans', text: 'Characters the table leaves out of the game, before the first pick.'},
+            {
+                title: 'Extra starting resources',
+                text: 'More fuel, food, morale or population at the start, for a gentler game or a table of new players.',
+            },
+        ],
+        scene: LobbyScene,
+    },
+    {
+        id: 'variants',
+        kicker: 'Official variants',
+        title: 'Game variants',
+        text: "The variants of the rulebook's appendix, chosen at the lobby like any other option and played by the same rules engine: nothing to upload, nothing to referee.",
+        details: [
+            {
+                title: 'Two players',
+                text: "Each player takes one character, and nobody holds a Loyalty Card until the Sleeper Agent phase, whose deck gets another “You Are Not a Cylon” for each resource in the red.",
+            },
+            {
+                title: 'Single player',
+                text: 'Lead the fleet alone, as Admiral and President, with a second character assisting you who may turn out to be a Cylon.',
+            },
+            {
+                title: 'Cylon Attack Cards',
+                text: "Play without the Cylon Fleet board: the base game's Cylon attack cards go back into the Crisis and Super Crisis decks.",
+            },
+            {
+                title: 'Fully cooperative',
+                text: 'No Cylon players and no Loyalty deck: everyone works together, in a fleet that starts with less.',
+            },
+        ],
+        scene: VariantsScene,
+    },
+    {
+        id: 'bots',
+        kicker: 'Machines at the table',
+        title: 'Bot players',
+        text: 'Fill a table when the players are short, or play a whole game against the machines.',
+        details: [
+            {title: 'Fill a seat', text: 'A bot sits in where a player is missing: at the start, or in a seat its player left.'},
+            {title: 'Practice', text: 'Learn the game at a table of bots, at your own pace.'},
+            {title: 'Fair play', text: 'A bot plays by the same rules and sees only what its seat may see.'},
+        ],
+        scene: DradisScene,
+    },
+];
+
+export function RoadmapPage() {
+    const kobol = cardArt('ObjectiveCard', 'KOBOL');
+    return (
+        <main className="page wide roadmap">
+            <header className="page-head">
+                <h1 className="label">Roadmap</h1>
+                <p className="flavour">Good hunting.</p>
+            </header>
+            <p className="roadmap-lead muted">
+                Kobol is in reach today. These are the jumps plotted after it, with no dates: the fleet jumps when the
+                jump is ready.
+            </p>
+
+            <ol className="route">
+                <li className="waypoint here" id="kobol">
+                    <span className="waypoint-marker" aria-hidden="true">
+                        <span>
+                            <img src="/logo.svg" alt=""/>
+                        </span>
+                    </span>
+                    <article className="waypoint-card cf">
+                        <p className="kicker">
+                            You are here <span className="badge">Playable now</span>
+                        </p>
+                        <h2>Kobol</h2>
+                        <p className="waypoint-text">
+                            The whole game, played to the Kobol objective: every Crisis, Super Crisis, Destination,
+                            Skill, Quorum, Mutiny, Loyalty and Motive Card, the 99 character abilities, Pegasus and the
+                            Cylon Leaders, at a live table or in the sandbox.
+                        </p>
+                    </article>
+                    <div className="waypoint-scene" aria-hidden="true">
+                        {kobol && <img className="scene-card" src={kobol.url} alt=""/>}
+                    </div>
+                </li>
+                {WAYPOINTS.map((waypoint, index) => (
+                    <li key={waypoint.id} className="waypoint" id={waypoint.id}>
+                        <span className="waypoint-marker" aria-hidden="true">
+                            <span>{index + 1}</span>
+                        </span>
+                        <article className="waypoint-card cf">
+                            <p className="kicker">{waypoint.kicker}</p>
+                            <h2>{waypoint.title}</h2>
+                            <p className="waypoint-text">{waypoint.text}</p>
+                            <ul className="waypoint-details">
+                                {waypoint.details.map((detail) => (
+                                    <li
+                                        key={detail.title}
+                                        className="waypoint-detail cf"
+                                        style={detail.tone ? ({'--tone': detail.tone} as CSSProperties) : undefined}
+                                    >
+                                        <h3>{detail.title}</h3>
+                                        <p>{detail.text}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        </article>
+                        <div className="waypoint-scene" aria-hidden="true">
+                            <waypoint.scene/>
+                        </div>
+                    </li>
+                ))}
+            </ol>
+
+            <p className="route-end">
+                The course is plotted, not fixed. Missing a jump? Tell us on{' '}
+                <a href={`${REPOSITORY_URL}/issues`} target="_blank" rel="noreferrer">
+                    GitHub
+                </a>
+                .
+            </p>
+        </main>
+    );
+}
+
+// Kobol, where the game is played today, and a course to each of the other objectives
+function ObjectivesScene() {
+    return (
+        <svg className="scene-chart" viewBox="0 0 420 280">
+            <defs>
+                <radialGradient id="roadmap-caprica" cx="35%" cy="35%">
+                    <stop offset="0" stopColor="#cfe4ff"/>
+                    <stop offset="0.45" stopColor={NEW_CAPRICA}/>
+                    <stop offset="1" stopColor="#13284a"/>
+                </radialGradient>
+                <radialGradient id="roadmap-earth" cx="35%" cy="35%">
+                    <stop offset="0" stopColor="#ffe2bd"/>
+                    <stop offset="0.45" stopColor={EARTH}/>
+                    <stop offset="1" stopColor="#4a2008"/>
+                </radialGradient>
+                <filter id="roadmap-haze" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="9"/>
+                </filter>
+            </defs>
+            <path className="course" d="M64 214 C 96 120, 130 86, 182 82" stroke={NEW_CAPRICA}/>
+            <path className="course" d="M64 214 C 150 236, 230 236, 292 196" stroke={IONIAN_NEBULA}/>
+            <path className="course" d="M64 214 C 200 200, 280 120, 346 80" stroke={EARTH}/>
+
+            <g className="nebula" filter="url(#roadmap-haze)">
+                <ellipse cx="300" cy="192" rx="46" ry="24" fill={IONIAN_NEBULA} opacity="0.55"/>
+                <ellipse cx="320" cy="180" rx="26" ry="20" fill="#9be0c2" opacity="0.45"/>
+                <ellipse cx="282" cy="204" rx="22" ry="12" fill="#2f7a63" opacity="0.6"/>
+            </g>
+            <circle cx="300" cy="192" r="3" fill="#e9fff4"/>
+            <circle cx="188" cy="82" r="22" fill="url(#roadmap-caprica)"/>
+            <circle cx="362" cy="66" r="18" fill="url(#roadmap-earth)"/>
+
+            <circle className="kobol-ring" cx="64" cy="214" r="17"/>
+            <circle cx="64" cy="214" r="7" fill="var(--amber)"/>
+
+            <text x="64" y="252" textAnchor="middle" className="chart-label here-label">Kobol</text>
+            <text x="188" y="124" textAnchor="middle" className="chart-label">New Caprica</text>
+            <text x="300" y="238" textAnchor="middle" className="chart-label">Ionian Nebula</text>
+            <text x="362" y="106" textAnchor="middle" className="chart-label">Earth</text>
+        </svg>
+    );
+}
+
+// a phone over the board, with the notification of a move
+function PhoneScene() {
+    return (
+        <div className="scene-phone">
+            <div className="phone-screen" style={{backgroundImage: `url(${boardUrl})`}}>
+                <div className="phone-toast">
+                    <img src="/logo.svg" alt=""/>
+                    <div>
+                        <strong>Your move</strong>
+                        <span>The Crisis step waits for you.</span>
+                    </div>
+                    <small>now</small>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// the board in a frame with a timeline under it, part way through the game
+function ReplayScene() {
+    return (
+        <div className="scene-replay cf">
+            <div className="replay-frame" style={{backgroundImage: `url(${boardUrl})`}}>
+                <span className="replay-chip">Replay</span>
+                <span className="replay-move">Move 214 / 388</span>
+            </div>
+            <div className="replay-bar">
+                <span className="replay-played">
+                    <span className="replay-head"/>
+                </span>
+            </div>
+            <div className="replay-controls">
+                <ControlIcon path="M6 5v14M19 5l-9 7 9 7z"/>
+                <ControlIcon path="M17 5l-9 7 9 7z"/>
+                <ControlIcon path="M8 5l11 7-11 7z" lit/>
+                <ControlIcon path="M7 5l9 7-9 7z"/>
+                <ControlIcon path="M18 5v14M5 5l9 7-9 7z"/>
+            </div>
+        </div>
+    );
+}
+
+function ControlIcon({path, lit}: { path: string; lit?: boolean }) {
+    return (
+        <svg className={lit ? 'lit' : undefined} viewBox="0 0 24 24">
+            <path d={path}/>
+        </svg>
+    );
+}
+
+const ENTRANTS = ['KARA_STARBUCK_THRACE', 'GAIUS_BALTAR', 'LAURA_ROSLIN', 'SAUL_TIGH'];
+
+// four seats played down to one, under the Admiral's insignia
+function BracketScene() {
+    const tokens = ENTRANTS.map(characterArt);
+    const admiral = titleIcon('ADMIRAL');
+    const slots = [28, 88, 168, 228];
+    return (
+        <svg className="scene-bracket" viewBox="0 0 400 260">
+            <defs>
+                <clipPath id="roadmap-token">
+                    <rect x="0" y="0" width="34" height="40" rx="4"/>
+                </clipPath>
+            </defs>
+            <path className="bracket-line" d="M150 28 H176 V58 H200 M150 88 H176 V58"/>
+            <path className="bracket-line" d="M150 168 H176 V198 H200 M150 228 H176 V198"/>
+            <path className="bracket-line final" d="M300 58 H322 V128 H340 M300 198 H322 V128"/>
+            {slots.map((y, index) => (
+                <g key={y} transform={`translate(10 ${y - 20})`}>
+                    <rect className="bracket-slot" width="140" height="40" rx="3"/>
+                    {tokens[index] && (
+                        <image href={tokens[index]!.url} width="34" height="40" clipPath="url(#roadmap-token)"
+                               preserveAspectRatio="xMidYMid slice"/>
+                    )}
+                    <rect className="bracket-name" x="46" y="14" width={index % 2 ? 58 : 74} height="5" rx="2"/>
+                    <rect className="bracket-name dim" x="46" y="24" width="36" height="4" rx="2"/>
+                </g>
+            ))}
+            {[58, 198].map((y) => (
+                <g key={y} transform={`translate(200 ${y - 16})`}>
+                    <rect className="bracket-slot" width="100" height="32" rx="3"/>
+                    <rect className="bracket-name" x="12" y="13" width="60" height="5" rx="2"/>
+                </g>
+            ))}
+            <g transform="translate(340 98)">
+                <rect className="bracket-slot winner" width="52" height="60" rx="3"/>
+                {admiral && <image href={admiral} x="6" y="8" width="40" height="44"/>}
+            </g>
+        </svg>
+    );
+}
+
+const BANNABLE = ['WILLIAM_ADAMA', 'GAIUS_BALTAR', 'CAPRICA_SIX'];
+const RESOURCES = ['FUEL', 'FOOD', 'MORALE', 'POPULATION'];
+
+// characters to pick from, one of them banned, and the resources with more of each
+function LobbyScene() {
+    const characters = BANNABLE.map(characterArt).filter((art): art is ArtRef => art !== null);
+    const resources = RESOURCES.map(resourceIconArt).filter((art): art is ArtRef => art !== null);
+    return (
+        <div className="scene-lobby">
+            <div className="lobby-picks">
+                {characters.map((art, index) => (
+                    <span key={art.key} className={index === 1 ? 'lobby-pick banned' : 'lobby-pick'}>
+                        <img src={art.url} alt=""/>
+                    </span>
+                ))}
+            </div>
+            <div className="lobby-resources">
+                {resources.map((art) => (
+                    <span key={art.key} className="lobby-resource cf">
+                        <img src={art.url} alt=""/>
+                        <b>+1</b>
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+const VARIANT_DECKS = ['LOYALTY', 'CRISIS', 'SUPER_CRISIS'];
+
+function VariantsScene() {
+    const backs = VARIANT_DECKS.map(deckBackArt).filter((art): art is ArtRef => art !== null);
+    return (
+        <div className="scene-fan">
+            {backs.map((art) => (
+                <img key={art.key} src={art.url} alt=""/>
+            ))}
+        </div>
+    );
+}
+
+// a Centurion on the dradis, swept like any other contact
+function DradisScene() {
+    const centurion = tokenArt('CENTURION');
+    return (
+        <div className="scene-dradis">
+            <span className="dradis-sweep"/>
+            <span className="dradis-blip" style={{left: '24%', top: '30%'}}/>
+            <span className="dradis-blip" style={{left: '72%', top: '64%', animationDelay: '-1.4s'}}/>
+            <span className="dradis-blip" style={{left: '64%', top: '22%', animationDelay: '-2.6s'}}/>
+            {centurion && <img src={centurion.url} alt=""/>}
+        </div>
+    );
+}

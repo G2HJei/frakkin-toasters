@@ -4987,6 +4987,8 @@ button.avatar-button {
     --c: 14px;
     /* the content's width: the header's, the pages' and the home page's sections' */
     --site-width: 1200px;
+    /* the header's height with its border: what of the screen it leaves the home page's first two screens */
+    --site-header-height: 63px;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -6141,19 +6143,53 @@ button.avatar-button {
     }
 }
 
+/* the first screen holds only the line from the series and the way in; the trailer has the second to itself */
+.home-intro {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--site-header-height));
+    padding-bottom: 40px;
+}
+
+/* it grows to fill what the way in leaves of the screen, rather than taking its own share of it, which would push the
+   way in under the fold on a phone */
+.home-intro .hero {
+    flex: 1;
+    min-height: 0;
+}
+
+/* a laptop's screen: the hero closer, so the way in still ends above the fold */
+@media (max-height: 760px) {
+    .hero {
+        padding-top: 32px;
+    }
+
+    .hero-logo {
+        width: 84px;
+        height: 84px;
+    }
+
+    .quote {
+        margin-top: 28px;
+    }
+}
+
 /* the trailer: a button on its poster, then YouTube's player in the same frame. The poster's button wears the site's
    button edge, which lights up on hover */
 .trailer {
-    width: min(100% - 48px, 980px);
-    margin: 72px auto 0;
+    display: grid;
+    place-items: center;
+    min-height: calc(100svh - var(--site-header-height));
+    padding: 40px 24px;
 }
 
+/* as wide as the screen's height lets it be whole */
 .site .trailer .trailer-frame {
     --c: 18px;
     --bw: 2px;
     --fill: var(--space-950);
     display: block;
-    width: 100%;
+    width: min(100%, 980px, (100svh - var(--site-header-height) - 80px) * 16 / 9);
     aspect-ratio: 16 / 9;
     padding: var(--bw);
     line-height: 0;
@@ -6407,6 +6443,844 @@ button.avatar-button {
     transform: translateY(-14px) scale(1.06);
 }
 
+/* the roadmap: the fleet's course down the page, from Kobol, where it is now, through a jump per plan. A jump's card
+   and a scene from the game lie on either side of the course, turn about; on a narrow screen the course runs down the
+   left, each scene under its card */
+
+/* the jumps slide in from the sides: no scrolling sideways while they do */
+.site .page.roadmap {
+    overflow-x: clip;
+}
+
+.roadmap-lead {
+    max-width: 72ch;
+    margin: -4px 0 48px;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.route {
+    --rail: 96px;
+    --marker: 48px;
+    --gap: 64px;
+    display: grid;
+    gap: var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.waypoint {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--rail) minmax(0, 1fr);
+    grid-template-areas: 'card marker scene';
+    align-items: center;
+}
+
+.waypoint:nth-child(even) {
+    grid-template-areas: 'scene marker card';
+}
+
+/* the course: a dashed dradis line through the markers, each jump drawing its part. It leaves Kobol in amber and
+   fades out past the last jump */
+.waypoint::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--gap) / -2);
+    bottom: calc(var(--gap) / -2);
+    left: 50%;
+    width: 2px;
+    translate: -50% 0;
+    background: var(--dradis);
+    box-shadow: 0 0 8px var(--dradis);
+    mask: repeating-linear-gradient(#000 0 10px, transparent 10px 18px);
+}
+
+.waypoint:first-child::before {
+    top: 50%;
+    background: linear-gradient(var(--amber), var(--dradis) 160px);
+}
+
+.waypoint:last-child::before {
+    bottom: -96px;
+    mask: repeating-linear-gradient(#000 0 10px, transparent 10px 18px), linear-gradient(#000 calc(100% - 200px), transparent);
+    mask-composite: intersect;
+}
+
+/* a diamond on the course, lit like the dradis, with its jump's number; Kobol's is amber, with the logo */
+.waypoint-marker {
+    --edge: var(--dradis-glow);
+    --fill: #0b1423;
+    --glow: #4fa3e099;
+    grid-area: marker;
+    justify-self: center;
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--marker);
+    height: var(--marker);
+    filter: drop-shadow(0 0 10px var(--glow));
+}
+
+.waypoint-marker::before,
+.waypoint-marker > span {
+    position: absolute;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.waypoint-marker::before {
+    content: '';
+    inset: 0;
+    background: var(--edge);
+}
+
+.waypoint-marker > span {
+    inset: 2px;
+    display: grid;
+    place-items: center;
+    background: var(--fill);
+    color: var(--dradis-glow);
+    font: 700 18px/1 var(--display);
+}
+
+.waypoint-marker img {
+    width: 26px;
+    height: 26px;
+}
+
+/* the line from the marker to its card */
+.waypoint-marker::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 4px);
+    width: calc((var(--rail) - var(--marker)) / 2 - 4px);
+    height: 2px;
+    translate: 0 -50%;
+    background: linear-gradient(90deg, transparent, var(--edge));
+}
+
+.waypoint:nth-child(even) .waypoint-marker::after {
+    right: auto;
+    left: calc(100% + 4px);
+    background: linear-gradient(90deg, var(--edge), transparent);
+}
+
+.waypoint.here .waypoint-marker {
+    --edge: var(--amber);
+    --fill: #2a2010;
+    --glow: #f2b44199;
+    --marker: 60px;
+}
+
+.site .waypoint-card {
+    --c: 16px;
+    --fill: linear-gradient(#ffffff0a, transparent 120px), repeating-linear-gradient(90deg, #ffffff04 0 1px, transparent 1px 4px), var(--gunmetal);
+    --bw: 1.5px;
+    grid-area: card;
+    container-type: inline-size;
+    padding: 22px 24px 24px;
+}
+
+.site .waypoint:hover .waypoint-card {
+    --edge: var(--dradis-glow);
+}
+
+.site .waypoint.here .waypoint-card {
+    --edge: var(--amber);
+    --bw: 2px;
+    --fill: linear-gradient(90deg, #3b2d10, #1d2329 70%), var(--gunmetal);
+}
+
+.waypoint-card .kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.site .waypoint-card h2 {
+    margin: 0 0 8px;
+    font: 700 clamp(22px, 2.4vw, 28px)/1.15 var(--display);
+}
+
+.waypoint-text {
+    margin: 0;
+    color: var(--steel-300);
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.waypoint-details {
+    display: grid;
+    gap: 10px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* two by two where the card has the room, an odd one out across the card */
+@container (min-width: 440px) {
+    .waypoint-details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .waypoint-detail:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+
+/* a detail: a tile with a bar of its tone down its left, the dradis blue unless it has a tone of its own */
+.site .waypoint-detail {
+    --tone: var(--dradis);
+    --c: 8px;
+    --edge: #ffffff24;
+    --fill: linear-gradient(90deg, color-mix(in srgb, var(--tone) 16%, transparent), transparent 75%), #192027;
+    --bw: 1px;
+    padding: 12px 14px 13px 18px;
+}
+
+.waypoint-detail::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 1px;
+    width: 3px;
+    background: var(--tone);
+}
+
+.waypoint-detail h3 {
+    margin: 0 0 4px;
+    color: color-mix(in srgb, var(--tone) 45%, #fff);
+    font: 700 13px/1.25 var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.waypoint-detail p {
+    margin: 0;
+    color: var(--steel-300);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.waypoint-scene {
+    grid-area: scene;
+    display: grid;
+    place-items: center;
+    padding: 0 16px;
+}
+
+.route-end {
+    max-width: 60ch;
+    margin: 112px auto 0;
+    color: var(--steel-300);
+    font-size: 15px;
+    text-align: center;
+}
+
+/* Kobol: its objective card, as it lies by the board */
+.scene-card {
+    width: 190px;
+    border-radius: 8px;
+    box-shadow: 0 18px 40px #000d, 0 0 32px #f2b44133;
+    transform: rotate(4deg);
+}
+
+/* the other objectives: a chart of courses from Kobol, in the colours of their rules */
+.scene-chart {
+    width: min(100%, 420px);
+    height: auto;
+    overflow: visible;
+}
+
+.scene-chart .course {
+    fill: none;
+    stroke-width: 2;
+    stroke-dasharray: 4 7;
+    stroke-linecap: round;
+    animation: course-flow 1.4s linear infinite;
+}
+
+@keyframes course-flow {
+    to {
+        stroke-dashoffset: -22;
+    }
+}
+
+.kobol-ring {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 1.5;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ring-pulse 2.4s ease-out infinite;
+}
+
+@keyframes ring-pulse {
+    from {
+        opacity: 1;
+        transform: scale(0.6);
+    }
+    to {
+        opacity: 0;
+        transform: scale(1.6);
+    }
+}
+
+.chart-label {
+    fill: var(--steel-300);
+    font: 600 11px var(--display);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.chart-label.here-label {
+    fill: var(--amber);
+}
+
+/* the app: a phone over the board, a notification of a move dropping in */
+.scene-phone {
+    width: 190px;
+    aspect-ratio: 9 / 18.5;
+    padding: 8px;
+    border-radius: 30px;
+    background: linear-gradient(145deg, #3a434c, #14181c);
+    box-shadow: inset 0 0 0 1px #ffffff26, 0 24px 48px #000c, 0 0 48px #4fa3e026;
+    transform: rotate(-5deg);
+}
+
+.phone-screen {
+    position: relative;
+    isolation: isolate;
+    height: 100%;
+    padding: 30px 8px;
+    overflow: hidden;
+    border-radius: 23px;
+    background: 36% 74% / 340% auto no-repeat;
+}
+
+.phone-screen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(#07080de6, #07080d40 45%, #07080d99);
+}
+
+.phone-screen::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 52px;
+    height: 13px;
+    translate: -50% 0;
+    border-radius: 8px;
+    background: #05060a;
+}
+
+.phone-toast {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: #1d242bf2;
+    box-shadow: inset 0 0 0 1px #ffffff1f, 0 8px 18px #000b;
+    animation: toast-drop 5s ease-in-out infinite;
+}
+
+.phone-toast img {
+    width: 24px;
+    height: 24px;
+}
+
+.phone-toast strong,
+.phone-toast span {
+    display: block;
+}
+
+.phone-toast strong {
+    color: var(--amber);
+    font: 700 11px/1.2 var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.phone-toast span {
+    margin-top: 2px;
+    color: var(--steel-100);
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.phone-toast small {
+    color: var(--steel-500);
+    font-size: 9px;
+}
+
+@keyframes toast-drop {
+    0% {
+        opacity: 0;
+        transform: translateY(-120%);
+    }
+    12%,
+    86% {
+        opacity: 1;
+        transform: none;
+    }
+    100% {
+        opacity: 0;
+        transform: none;
+    }
+}
+
+/* replays: the board in a frame, a timeline with a move for each tick, and the controls */
+.site .scene-replay {
+    --c: 12px;
+    --fill: #0e141a;
+    width: min(100%, 380px);
+    padding: 10px 10px 12px;
+}
+
+.replay-frame {
+    --c: 7px;
+    position: relative;
+    aspect-ratio: 16 / 9;
+    /* Galactica, from the bottom of the board */
+    background: 50% 99% / 140% auto no-repeat;
+    clip-path: var(--chamfer);
+}
+
+.replay-chip {
+    --c: 4px;
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 4px 8px;
+    background: var(--amber);
+    clip-path: var(--notch);
+    color: var(--accent-text);
+    font: 700 10px/1 var(--display);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.replay-move {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 7px;
+    background: #07080dd9;
+    color: var(--steel-100);
+    font: 600 10px/1 var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.replay-bar {
+    position: relative;
+    height: 14px;
+    margin: 12px 6px 0;
+    background: repeating-linear-gradient(90deg, #ffffff38 0 1px, transparent 1px 9px) center / 100% 8px no-repeat;
+}
+
+.replay-played {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 55%;
+    height: 3px;
+    translate: 0 -50%;
+    background: linear-gradient(90deg, var(--dradis), var(--dradis-glow));
+    box-shadow: 0 0 8px var(--dradis);
+    animation: replay-play 9s linear infinite;
+}
+
+.replay-head {
+    position: absolute;
+    top: 50%;
+    right: -7px;
+    width: 14px;
+    height: 14px;
+    translate: 0 -50%;
+    background: var(--amber);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+@keyframes replay-play {
+    from {
+        width: 8%;
+    }
+    to {
+        width: 96%;
+    }
+}
+
+.replay-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 10px;
+}
+
+.replay-controls svg {
+    width: 16px;
+    height: 16px;
+    color: var(--steel-300);
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.replay-controls svg.lit {
+    width: 22px;
+    height: 22px;
+    color: var(--amber);
+    filter: drop-shadow(0 0 6px #f2b44188);
+}
+
+/* ranked games and tournaments: four seats played down to the Admiral's insignia */
+.scene-bracket {
+    width: min(100%, 400px);
+    height: auto;
+}
+
+.bracket-line {
+    fill: none;
+    stroke: var(--steel-500);
+    stroke-width: 2;
+}
+
+.bracket-line.final {
+    stroke: var(--amber);
+}
+
+.bracket-slot {
+    fill: #1a2129;
+    stroke: #5d6773;
+    stroke-width: 1.5;
+}
+
+.bracket-slot.winner {
+    fill: #2a2010;
+    stroke: var(--amber);
+    stroke-width: 2;
+    filter: drop-shadow(0 0 8px #f2b44166);
+}
+
+.bracket-name {
+    fill: var(--steel-300);
+}
+
+.bracket-name.dim {
+    fill: var(--steel-500);
+}
+
+/* the lobby: characters to choose from, one banned, and a resource more of each */
+.scene-lobby {
+    display: grid;
+    justify-items: center;
+    gap: 26px;
+}
+
+.lobby-picks {
+    display: flex;
+    gap: 14px;
+}
+
+.lobby-pick {
+    position: relative;
+    width: 100px;
+}
+
+.lobby-pick:first-child {
+    transform: rotate(-6deg) translateY(8px);
+}
+
+.lobby-pick:last-child {
+    transform: rotate(6deg) translateY(8px);
+}
+
+.lobby-pick img {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+    box-shadow: 0 10px 24px #000c;
+}
+
+.lobby-pick.banned img {
+    filter: grayscale(1) brightness(0.5);
+}
+
+/* the ban: a red circle with a stroke through it */
+.lobby-pick.banned::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 72%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 4px solid var(--alert);
+    border-radius: 50%;
+    background: linear-gradient(45deg, transparent calc(50% - 2px), var(--alert) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px));
+    filter: drop-shadow(0 0 8px #c8322bcc);
+}
+
+.lobby-resources {
+    display: flex;
+    gap: 10px;
+}
+
+.site .lobby-resource {
+    --c: 7px;
+    --fill: #141a20;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    width: 58px;
+    padding: 10px 0 8px;
+}
+
+.lobby-resource img {
+    width: 28px;
+    height: 28px;
+}
+
+.lobby-resource b {
+    color: #8fd49a;
+    font: 700 12px/1 var(--display);
+    letter-spacing: 0.06em;
+}
+
+/* the variants: the decks they change */
+.scene-fan {
+    display: flex;
+    justify-content: center;
+    padding: 16px 0 24px;
+}
+
+.scene-fan img {
+    width: clamp(96px, 11vw, 132px);
+    margin: 0 -18px;
+    border-radius: 7px;
+    box-shadow: 0 14px 30px #000d;
+    transform: rotate(var(--turn, 0deg)) translateY(var(--drop, 0px));
+    transition: transform 0.25s ease;
+}
+
+.scene-fan img:nth-child(1) {
+    --turn: -9deg;
+    --drop: 16px;
+}
+
+.scene-fan img:nth-child(2) {
+    z-index: 1;
+    --drop: -4px;
+}
+
+.scene-fan img:nth-child(3) {
+    --turn: 9deg;
+    --drop: 16px;
+}
+
+.waypoint:hover .scene-fan img:nth-child(1) {
+    --turn: -15deg;
+}
+
+.waypoint:hover .scene-fan img:nth-child(3) {
+    --turn: 15deg;
+}
+
+/* bots: a Centurion on the dradis, under its sweep */
+.scene-dradis {
+    position: relative;
+    width: min(100%, 280px);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, transparent 32.4%, #4fa3e055 32.6% 33.4%, transparent 33.6% 65.6%, #4fa3e055 65.8% 66.6%, transparent 66.8%),
+    linear-gradient(#4fa3e030, #4fa3e030) center / 1px 100% no-repeat,
+    linear-gradient(#4fa3e030, #4fa3e030) center / 100% 1px no-repeat,
+    radial-gradient(circle closest-side, #0c1b2e, #050a12);
+    box-shadow: 0 0 0 2px #4fa3e066, 0 0 48px #4fa3e033, inset 0 0 40px #000;
+}
+
+.dradis-sweep {
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(transparent 70%, #8fd0ff40 99%, #cfeaff 100%);
+    animation: dradis-sweep 4s linear infinite;
+}
+
+@keyframes dradis-sweep {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+.dradis-blip {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--dradis-glow);
+    box-shadow: 0 0 10px var(--dradis-glow);
+    animation: dradis-blip 4s linear infinite;
+}
+
+@keyframes dradis-blip {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    70% {
+        opacity: 0.1;
+    }
+}
+
+.scene-dradis img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 34%;
+    translate: -50% -50%;
+    filter: drop-shadow(0 6px 10px #000);
+}
+
+/* the contact the dradis marks as hostile */
+.scene-dradis::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 50%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 2px solid var(--alert);
+    border-radius: 50%;
+    box-shadow: 0 0 14px #c8322b99, inset 0 0 14px #c8322b66;
+    animation: hostile-pulse 2s ease-in-out infinite;
+}
+
+@keyframes hostile-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+/* each jump comes in from its side of the course as it scrolls into view */
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .waypoint > :is(.waypoint-card, .waypoint-scene) {
+            animation: waypoint-in linear both;
+            animation-timeline: view();
+            animation-range: entry 0% cover 30%;
+        }
+
+        .waypoint:nth-child(odd) > .waypoint-card,
+        .waypoint:nth-child(even) > .waypoint-scene {
+            --from: -40px;
+        }
+    }
+}
+
+@keyframes waypoint-in {
+    from {
+        opacity: 0;
+        translate: var(--from, 40px) 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(.scene-chart .course, .kobol-ring, .phone-toast, .replay-played, .dradis-sweep, .dradis-blip),
+    .scene-dradis::after {
+        animation: none;
+    }
+}
+
+/* the course down the left, each scene under its card */
+@media (max-width: 900px) {
+    .route {
+        --rail: 40px;
+        --marker: 36px;
+        --gap: 48px;
+    }
+
+    .waypoint,
+    .waypoint:nth-child(even) {
+        grid-template-columns: var(--rail) minmax(0, 1fr);
+        grid-template-areas: 'marker card' '. scene';
+        gap: 24px 12px;
+    }
+
+    .waypoint::before {
+        left: calc(var(--rail) / 2);
+    }
+
+    /* from the middle of Kobol's marker */
+    .waypoint:first-child::before {
+        top: 34px;
+    }
+
+    .waypoint-marker {
+        align-self: start;
+        margin-top: 18px;
+    }
+
+    .waypoint.here .waypoint-marker {
+        --marker: 44px;
+        margin-top: 12px;
+    }
+
+    .waypoint-marker::after {
+        content: none;
+    }
+
+    .waypoint-marker > span {
+        font-size: 15px;
+    }
+
+    .waypoint.here .waypoint-marker img {
+        width: 20px;
+        height: 20px;
+    }
+
+    .waypoint-scene {
+        padding: 0;
+    }
+
+    .scene-phone {
+        width: 150px;
+    }
+
+    .scene-card {
+        width: 150px;
+    }
+
+    .scene-dradis {
+        width: min(100%, 220px);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        @supports (animation-timeline: view()) {
+            .waypoint > :is(.waypoint-card, .waypoint-scene) {
+                --from: 0;
+            }
+        }
+    }
+}
+
 /* a narrow screen: one column, the header in two rows */
 
 @media (max-width: 900px) {
@@ -6500,6 +7374,17 @@ button.avatar-button {
     .site .cta {
         width: min(100% - 32px, 980px);
         padding: 22px 22px;
+    }
+
+    /* the header in two rows */
+    .site {
+        --site-header-height: 95px;
+    }
+
+    /* a screen of its own would leave the trailer, as wide as the phone, lost in its middle */
+    .trailer {
+        min-height: 0;
+        padding: 40px 16px 0;
     }
 
     /* the host form on a line of its own, its field taking what the button leaves */

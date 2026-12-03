@@ -151,45 +151,47 @@ export function HomePage() {
 
     return (
         <main className="home">
-            <section className="hero">
-                <BoardCrop part="basestar" className="hero-basestar"/>
-                <div className="hero-content">
-                    <img className="hero-logo" src="/logo.svg" alt=""/>
-                    <h1 className="hero-brand">Frakkin Toasters</h1>
-                    <figure className="quote">
-                        <blockquote>All of this has happened before, and all of this will happen again.</blockquote>
-                        <figcaption>The Book of Pythia</figcaption>
-                    </figure>
-                </div>
-            </section>
+            <div className="home-intro">
+                <section className="hero">
+                    <BoardCrop part="basestar" className="hero-basestar"/>
+                    <div className="hero-content">
+                        <img className="hero-logo" src="/logo.svg" alt=""/>
+                        <h1 className="hero-brand">Frakkin Toasters</h1>
+                        <figure className="quote">
+                            <blockquote>All of this has happened before, and all of this will happen again.</blockquote>
+                            <figcaption>The Book of Pythia</figcaption>
+                        </figure>
+                    </div>
+                </section>
 
-            <section className="cta cf" aria-label="get started">
-                {me.data ? (
-                    <>
-                        <div>
-                            <p className="cta-kicker">God has a plan for you, {me.data.name}</p>
-                        </div>
-                        <Link className="button primary cta-play" to="/play">
-                            Play
-                        </Link>
-                    </>
-                ) : (
-                    <>
-                        <div>
-                            <p className="cta-kicker">Are you alive?</p>
-                            <p className="cta-text"> Prove it. Register and take a seat. </p>
-                        </div>
-                        <div className="cta-buttons">
-                            <Link className="button primary" to="/login">
-                                Register
+                <section className="cta cf" aria-label="get started">
+                    {me.data ? (
+                        <>
+                            <div>
+                                <p className="cta-kicker">God has a plan for you, {me.data.name}</p>
+                            </div>
+                            <Link className="button primary cta-play" to="/play">
+                                Play
                             </Link>
-                            <Link className="button" to="/login">
-                                Log in
-                            </Link>
-                        </div>
-                    </>
-                )}
-            </section>
+                        </>
+                    ) : (
+                        <>
+                            <div>
+                                <p className="cta-kicker">Are you alive?</p>
+                                <p className="cta-text"> Prove it. Register and take a seat. </p>
+                            </div>
+                            <div className="cta-buttons">
+                                <Link className="button primary" to="/login">
+                                    Register
+                                </Link>
+                                <Link className="button" to="/login">
+                                    Log in
+                                </Link>
+                            </div>
+                        </>
+                    )}
+                </section>
+            </div>
 
             <Trailer/>
 

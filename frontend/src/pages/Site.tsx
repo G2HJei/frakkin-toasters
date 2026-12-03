@@ -39,6 +39,7 @@ export function SiteHeader() {
         <nav className="site-nav" aria-label="site">
           <NavLink to="/play">Play</NavLink>
           <NavLink to="/users">Users</NavLink>
+          <NavLink to="/roadmap">Roadmap</NavLink>
           <NavLink to="/about">About</NavLink>
         </nav>
         <span className="spacer" />

@@ -6,6 +6,7 @@ import { LoginPage } from './pages/LoginPage';
 import { NewSandboxPage } from './pages/NewSandboxPage';
 import { PlayPage } from './pages/PlayPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { RoadmapPage } from './pages/RoadmapPage';
 import { Site } from './pages/Site';
 import { TablePage } from './pages/TablePage';
 import { UsersPage } from './pages/UsersPage';
@@ -16,6 +17,7 @@ export function App() {
       <Route element={<Site />}>
         {/* anyone may read these */}
         <Route path="/" element={<HomePage />} />
+        <Route path="/roadmap" element={<RoadmapPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route element={<LoggedIn />}>
