@@ -3693,14 +3693,14 @@ button.playable.picked .art {
     text-decoration: underline;
 }
 
-/* Ask, Pass once, Pass: one segmented control, the chosen one amber; the radios themselves out of sight */
-.auto-pass-pop .pass-modes {
+/* Ask, Pass once, Pass (and the settings' sound): one segmented control, the chosen one amber; the radios themselves out of sight */
+:is(.auto-pass-pop, .settings-pop) .pass-modes {
     display: flex;
     flex: none;
     border: 1px solid var(--steel-500);
 }
 
-.auto-pass-pop .pass-modes label {
+:is(.auto-pass-pop, .settings-pop) .pass-modes label {
     position: relative;
     padding: 4px 8px;
     font: 600 10px/1 var(--display);
@@ -3712,11 +3712,11 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-.auto-pass-pop .pass-modes label + label {
+:is(.auto-pass-pop, .settings-pop) .pass-modes label + label {
     border-left: 1px solid var(--steel-500);
 }
 
-.auto-pass-pop .pass-modes input {
+:is(.auto-pass-pop, .settings-pop) .pass-modes input {
     position: absolute;
     inset: 0;
     margin: 0;
@@ -3724,17 +3724,17 @@ button.playable.picked .art {
     cursor: pointer;
 }
 
-.auto-pass-pop .pass-modes label:hover {
+:is(.auto-pass-pop, .settings-pop) .pass-modes label:hover {
     color: var(--dradis-glow);
     background: #16263a;
 }
 
-.auto-pass-pop .pass-modes label:has(input:focus-visible) {
+:is(.auto-pass-pop, .settings-pop) .pass-modes label:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;
 }
 
-.auto-pass-pop .pass-modes label.on {
+:is(.auto-pass-pop, .settings-pop) .pass-modes label.on {
     color: var(--amber);
     background: #3b2d10;
 }
@@ -3822,6 +3822,15 @@ button.playable.picked .art {
 
 .settings-pop .sandbox details {
     margin-top: 8px;
+}
+
+.settings-pop .settings-sound {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--steel-300);
 }
 
 .settings-pop .settings-links {

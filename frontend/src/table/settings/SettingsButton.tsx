@@ -9,6 +9,7 @@ import { useReference } from '../reference/ReferenceDrawer';
 import { useResults } from '../results/ResultsDialog';
 import { HostToolbar } from '../session/HostToolbar';
 import { SessionPanel } from '../session/SessionPanel';
+import { SoundSwitch } from '../sound';
 import { useTable } from '../tableContext';
 
 const WIDTH = 420;
@@ -25,7 +26,7 @@ export interface SettingsButtonProps {
 
 /**
  * A gear at the top right of the board, with everything about the game rather than its play behind it: the sandbox's
- * tools, the host's undo, the seats of a standard game, the notifications and the report of a problem. A native popover
+ * tools, the host's undo, the seats of a standard game, the sound, the notifications and the report of a problem. A native popover
  * in the top layer, like the auto-pass toggles. The gear counts the vacant seats and the open votes, which need the
  * players while the seats are out of sight.
  */
@@ -79,6 +80,7 @@ export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onIn
         {table.sandbox && <SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} />}
         {hosting && <HostToolbar onUndo={onUndo} />}
         {seats && <SessionPanel room={seats} myId={myId} />}
+        {!table.sandbox && <SoundSwitch />}
         <div className="settings-links">
           {!table.sandbox && <NotifyButton />}
           <button type="button" className="link" onClick={() => useProblem.getState().show()}>

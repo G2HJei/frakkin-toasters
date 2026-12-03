@@ -18,6 +18,7 @@ import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, type Answering } f
 import { pauseLineText, pauseOf } from '../labels/pause';
 import { ChatPanel } from '../table/chat/ChatPanel';
 import { useYourMoveNotice } from '../table/notify';
+import { useYourMoveSound } from '../table/sound';
 import { readLastSeen, writeLastSeen } from '../table/lastSeen';
 import { LogPanel } from '../table/log/LogPanel';
 import { PlayersPanel } from '../table/players/PlayersPanel';
@@ -210,6 +211,10 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
   // what the game asks, for the notification while the tab is in the background
   const asks = yourMove ? [pauseOf(game?.input, context).heading, pauseLineText(pauseOf(game?.input, context))].filter(Boolean).join(': ') : null;
   useYourMoveNotice(yourMove, name || 'Frakkin Toasters', asks, gameId, sandbox);
+  // an observer holds no seat: no turn of his; a sandbox's user is asked for every seat
+  const seat = game?.viewer?.kind === 'PlayerViewer' ? game.viewer.playerNumber : null;
+  const sounds = !!game && !sandbox;
+  useYourMoveSound(sounds ? yourMove : null, sounds ? seat !== null && game.turn?.currentPlayer === seat : null);
   useEffect(() => {
     document.title = `${yourMove ? '● ' : ''}${name || 'Frakkin Toasters'}`;
     // the tab's icon marks an input for you too

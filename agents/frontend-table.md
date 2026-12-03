@@ -20,8 +20,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once
   abandoned), the seats of a standard game (`table/session/SessionPanel`: each seat's character and user, "Take this
   seat" for whoever holds none, votes to hand a seat over or to abandon with their tally, the host's "Hand over", "Ban"
-  and "Abandon the game", which pass at once, "Leave my seat", "Leave the table"), then "Notify me" and "Report a
-  problem". The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
+  and "Abandon the game", which pass at once, "Leave my seat", "Leave the table"), the sound (not in a sandbox), then
+  "Notify me" and "Report a problem". The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):
   title badges (`table/players/icons/`), the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
   of any colors). Another player's hand is only a count (`SkillCardBack`), like the face down cards of a skill check.
@@ -91,6 +91,11 @@ shows under it.
 - "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer becomes asked, a browser notification (once
   per move, if allowed: the settings' "Notify me" asks on a click, never on load), the tab's title flashing until the
   tab shows and the favicon. Not in a sandbox.
+- The sound (`table/sound.tsx`, `table/your-move.mp3`): the settings' "Sound" picks when it plays, kept in this browser
+  for every game (`frakkin:sound`): "Every decision" (whenever the viewer becomes asked, as the notification),
+  "Your turn" (the turn passes to his seat; the default) or "Off". With the tab in front or not; not when the page
+  opens while he is asked, never for an observer's turn or in a sandbox. Picking a mode plays it, and a browser plays
+  nothing before the page's first click.
 
 ## Report a problem
 
