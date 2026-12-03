@@ -60,7 +60,7 @@ rollback, `deploy/deploy.sh`), the socket heartbeat, the email login, the Terms 
   HTTPS and the reverse proxy in the repository (`deploy/` runs the app on a plain port). The proxy has to pass web
   sockets with idle timeouts above the heartbeat (the client pings every 20 s, the server sweeps every 15 s). One node is
   enough, because the `GameSessions` lock is per node. Scaling out needs sticky routing by game id or the lock in
-  Postgres (see M).
+  Postgres (see N).
 - **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports and the
   email login codes are limited today); a maximum of open lobbies, sandboxes and games per user; sandbox cleanup
   (nothing expires a sandbox; the only scheduled job is `ConnectionPool`'s socket sweep).
@@ -95,7 +95,8 @@ E and F are independent. F's staging gates inviting players, and the format free
 
 ## Part 2: long term
 
-High level only. Each is a separate project. They are ordered by how much of the rest each one needs.
+High level only. Each is a separate project. They are in the order they are planned: the other objectives, then play
+by email with the bots right behind it. What each one needs is in "Order and dependencies" at the end.
 
 ### G. Lobby options and official variants
 
@@ -162,7 +163,61 @@ pass then shows that the Kobol game is unchanged byte for byte (the journals are
 as "out of scope" come back with their rulebook sections, the ones with blue, green and orange backgrounds. After all
 three: the **BSG Campaign** (Appendix A5), which plays the objectives one after the other with the changes between them.
 
-### I. Ranked games, history and tournaments
+### I. Play by email
+
+A game that runs over days or weeks: nobody has to be at the table at the same time, each player answers when they
+can, and a mail tells them when the game waits for them. It needs a launched site (F). The site already sends mail
+for the email login (`SmtpLoginMail`).
+
+- **The pace belongs to the session, not to the rules.** The host opens a lobby "by email" with a deadline per move
+  (in days), and the lobby lists those games apart from the live ones. `core` doesn't know the difference: a game by
+  email has the same journal. An idle game already costs nothing: `GameSessions` drops a game from its cache after 30
+  minutes without access and restores it from the journal on the next request.
+- **"Your move" by mail**: when the game asks a seat whose user has no connection (`Presence`), the backend mails them
+  a link to the table. One mail per game until they answer, never one per interrupt window, and as an option a daily
+  digest of every game that waits for them. The mail names the game and the step it waits at, never a hidden card.
+  The answer is given at the table, like any other (Principles). Today the only "your move" is the browser's
+  notification while the tab is open (`table/notify.tsx`), set per browser. The mail settings are the user's, on the
+  server (`users.settings`): on or off, per game or for all, the digest, and an unsubscribe link in every mail.
+- **Standing passes on the server**: the auto-pass toggles (`input/autoPass.ts`) live in the browser, and the server
+  never hears of them. A player away from the table holds up every interrupt window and every optional card before a
+  skill check, and in a game by email each of those costs a mail and a day. The toggles move to the server, per game
+  and user, and the backend sends the pass from the `LegalAnswers` of a seat whose user has no connection, through the
+  same path and with the state token, as the browser does today. It is the bots' loop (J) with the player's own
+  policy, and not a default (see "Defaults" below): the player chose it.
+- **Deadlines and silent seats**: a reminder before a move's deadline. Once it passes, the room puts the vote to vacate
+  the seat (`VACATE`, D's seats) to the other players, and with the bots (J) a bot can take the seat instead of the
+  game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
+  rule, like the clock (K).
+- **Coming back to a game**: the log marks the first entry since the player's last visit, and the chat they missed.
+  The lobby's "my games" lists the games that wait for the player first, with since when. F's cap on open games per
+  user has to allow for players who keep several games by email going.
+
+*Exit:* a game played to its end over several days by players who were never at the table at the same time, with the
+mails as their only prompt.
+
+### J. Bot players
+
+Out of scope until 2026-12-03 (the old open question 7). They are now on the public roadmap.
+
+- **A seat a bot holds**: `seat_holder` with a bot instead of a user. A bot fills a seat at the start, or takes one its
+  player left, by the vote or the host as D's hand-over does, or one whose player went silent in a game by email (I).
+  Practice games are all bots but one seat, and this interacts with G's one-player variant.
+- **Fair by construction**: a bot reads its seat's projection (`GameProjection` for its viewer), never the `GameView`.
+  It picks from the `LegalAnswers` of its `input` and submits through the same path as a player, with the state token,
+  so a stale answer is refused. The fuzzer's random player (`fuzz/` test fixtures) is this loop at level zero.
+- **Determinism**: a bot's choices are inputs, recorded like any other, so a replay never runs the bot. Its own
+  randomness must never come from `Game.randomness()`, which would shift the game's dice and decks for every later
+  draw.
+- **Running it**: in the backend, after an update that asks a bot. Its thinking stays off the per-game lock. Interrupt
+  windows and simultaneous decisions are answered at once, and a short pause before a bot acts lets the humans follow
+  it. The standing passes (I) are a cheap first policy for the windows.
+- **Playing well**: heuristics per decision kind (what to play into a skill check, crisis choices, where to move,
+  combat), then search with determinization over the hidden cards. The Cylon side needs its own policy: when to
+  reveal, and what to sabotage. Measure the policies with the fuzzer's harness, bot against bot.
+- Bots in ranked games and tournaments are an open question.
+
+### K. Ranked games, history and tournaments
 
 These need E's replays and a launched site (F).
 
@@ -179,41 +234,20 @@ These need E's replays and a launched site (F).
   Tournaments need a **clock**, which D left out on purpose. A seat whose time runs out needs a rule: a vote as today,
   or a bot (J).
 
-### J. Bot players
-
-Out of scope until 2026-12-03 (the old open question 7). They are now on the public roadmap.
-
-- **A seat a bot holds**: `seat_holder` with a bot instead of a user. A bot fills a seat at the start, or takes one its
-  player left, by the vote or the host as D's hand-over does. Practice games are all bots but one seat, and this
-  interacts with G's one-player variant.
-- **Fair by construction**: a bot reads its seat's projection (`GameProjection` for its viewer), never the `GameView`.
-  It picks from the `LegalAnswers` of its `input` and submits through the same path as a player, with the state token,
-  so a stale answer is refused. The fuzzer's random player (`fuzz/` test fixtures) is this loop at level zero.
-- **Determinism**: a bot's choices are inputs, recorded like any other, so a replay never runs the bot. Its own
-  randomness must never come from `Game.randomness()`, which would shift the game's dice and decks for every later
-  draw.
-- **Running it**: in the backend, after an update that asks a bot. Its thinking stays off the per-game lock. Interrupt
-  windows and simultaneous decisions are answered at once, and a short pause before a bot acts lets the humans follow
-  it. The auto-pass toggles (`input/autoPass.ts`) are a cheap first policy for the windows.
-- **Playing well**: heuristics per decision kind (what to play into a skill check, crisis choices, where to move,
-  combat), then search with determinization over the hidden cards. The Cylon side needs its own policy: when to
-  reveal, and what to sabotage. Measure the policies with the fuzzer's harness, bot against bot.
-- Bots in ranked games and tournaments are an open question.
-
-### K. Mobile app and push notifications
+### L. Mobile app and push notifications
 
 - **Push notifications**: today the "your move" notification is the browser's own, and only while the tab is open and
-  hidden (`table/notify.tsx`). Web Push (a service worker and VAPID keys) reaches a closed tab or an installed app. A
-  subscription is stored per user and device. The backend sends a push when the game asks someone with no live socket:
-  their move, a vote on their table, a game they joined starting. On iOS, Web Push needs the site installed on the home
-  screen.
+  hidden (`table/notify.tsx`); play by email (I) adds the mail. Web Push (a service worker and VAPID keys) reaches a
+  closed tab or an installed app at once. It is one more channel for I's prompt, sent when the game asks someone with
+  no live socket and set in the same settings, and it adds a vote on their table and a game they joined starting. A
+  subscription is stored per user and device. On iOS, Web Push needs the site installed on the home screen.
 - **An installable app**: a web app manifest and a service worker first (a PWA). A store app through a wrapper later,
   if the stores are wanted.
 - **The table on a phone**: the table has rules for screens down to 1100 px wide and for touch (`any-pointer`), but no
   layout for a phone in portrait. The website's pages already have one.
 - **Finished replays offline**: the service worker caches a replay's journal.
 
-### L. Learning and the table's comfort
+### M. Learning and the table's comfort
 
 - **A tutorial and challenge scenarios**: a guided first game (a fixed seed, a scripted setup, a tip at each step) is
   the biggest help for new players. It is built on the sandbox's setup events and the engine's answers, and later with
@@ -224,7 +258,7 @@ Out of scope until 2026-12-03 (the old open question 7). They are now on the pub
 - **Localization**: all wording is in `src/labels/` and never carries a card's printed text. That makes other
   languages cheap for the UI and hard for the cards, which need their printed text first.
 
-### M. Platform
+### N. Platform
 
 - **Public API for other clients**: the wire schema is already published at `GET /api/schema`.
 - **Horizontal scale**: Postgres advisory locks per game instead of the in-process lock, and the sockets' fan-out
@@ -237,9 +271,10 @@ Out of scope until 2026-12-03 (the old open question 7). They are now on the pub
 
 ```text
 G options and variants ──► H objectives ──► BSG Campaign
-E replays + F launch ──► I ranked, history, tournaments ◄── J bots (clock fallback)
-                    └──► K mobile and push
-J bots ──► L tutorial with bots, M balance numbers
+F launch ──► I play by email ──► L push (the same prompt on another channel)
+J bots ──► I (a silent seat), K (the clock's fallback), M tutorial with bots, N balance numbers
+E replays + F launch ──► K ranked, history, tournaments
+                    └──► L mobile and push
 ```
 
 ---
@@ -251,19 +286,22 @@ J bots ──► L tutorial with bots, M balance numbers
 - **Format migration** (2026-11-22): freeze `FORMAT_VERSION` at launch, as late as possible. After that, only
   additions (new facts and events), and a game is never refused.
 - **Defaults** (2026-11-22): the engine answers for a player only when the answer is the only option, and visible to
-  all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A clock (I) would need a new rule.
+  all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A clock (K) would need a new rule.
 - **Chat** (2026-11-22): only public chat. One chat for players and observers (2026-11-25).
 - **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
 - **Bots** (2026-12-03): in, as seats and as practice opponents (J). This reverses "out of scope" from 2026-11-22.
+- **Play by email** (2026-12-03): in (I), right after the other objectives, with the bots (J) right behind it.
 
 ## Open questions
 
-1. **Ratings and seats that change hands** (I): who a game counts for when a seat was handed over, and whether an
+1. **Ratings and seats that change hands** (K): who a game counts for when a seat was handed over, and whether an
    abandoned game counts at all.
-2. **The clock** (I): only in tournaments, or in ranked games too, and what happens when a seat's time runs out (a
+2. **The clock** (K): only in tournaments, or in ranked games too, and what happens when a seat's time runs out (a
    vote, a pass, or a bot).
-3. **Bots in ranked games and tournaments** (I, J): never, or only to finish a seat whose player left.
-4. **A store app** (K): a PWA only, or a wrapper in the app stores as well.
+3. **Bots in ranked games and tournaments** (J, K): never, or only to finish a seat whose player left.
+4. **A store app** (L): a PWA only, or a wrapper in the app stores as well.
+5. **Deadlines by email** (I): the deadline a lobby offers by default, and whether a passed deadline only opens the
+   vote or, once there are bots, hands the seat to one at once.
 
 ## Not in this roadmap
 

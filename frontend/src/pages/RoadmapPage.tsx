@@ -50,10 +50,40 @@ const WAYPOINTS: Waypoint[] = [
         scene: ObjectivesScene,
     },
     {
+        id: 'email',
+        kicker: 'In your own time',
+        title: 'Play by email',
+        text: 'A game that runs over days or weeks: nobody has to be online at the same time, and an email tells you when the game waits for you.',
+        details: [
+            {
+                title: 'Your move, by email',
+                text: 'An email when the game needs you, a reminder before your move is due, and a link straight back to the table.',
+            },
+            {
+                title: 'Standing orders',
+                text: "The interrupts and optional cards you'd rather pass are passed for you, so the game doesn't wait on you for them.",
+            },
+            {title: 'Catching up', text: 'What happened since your last visit, marked in the log, with the chat you missed.'},
+        ],
+        scene: MailScene,
+    },
+    {
+        id: 'bots',
+        kicker: 'Machines at the table',
+        title: 'Bot players',
+        text: 'Fill a table when the players are short, or play a whole game against the machines.',
+        details: [
+            {title: 'Fill a seat', text: 'A bot sits in where a player is missing: at the start, or in a seat its player left.'},
+            {title: 'Practice', text: 'Learn the game at a table of bots, at your own pace.'},
+            {title: 'Fair play', text: 'A bot plays by the same rules and sees only what its seat may see.'},
+        ],
+        scene: DradisScene,
+    },
+    {
         id: 'mobile',
         kicker: 'In your pocket',
         title: 'A mobile app with push notifications',
-        text: 'The table on a phone, and a ping when the game needs you, so a game can run over days without anyone keeping a tab open.',
+        text: 'The table on a phone, and a ping the moment the game needs you, in a live game or one played by email.',
         details: [
             {title: 'Push notifications', text: 'Your move, a decision only you can make, a vote at your table, a game you joined starting.'},
             {title: 'Made for a phone', text: 'The board, your hand and your answers laid out for a small screen.'},
@@ -123,18 +153,6 @@ const WAYPOINTS: Waypoint[] = [
             },
         ],
         scene: VariantsScene,
-    },
-    {
-        id: 'bots',
-        kicker: 'Machines at the table',
-        title: 'Bot players',
-        text: 'Fill a table when the players are short, or play a whole game against the machines.',
-        details: [
-            {title: 'Fill a seat', text: 'A bot sits in where a player is missing: at the start, or in a seat its player left.'},
-            {title: 'Practice', text: 'Learn the game at a table of bots, at your own pace.'},
-            {title: 'Fair play', text: 'A bot plays by the same rules and sees only what its seat may see.'},
-        ],
-        scene: DradisScene,
     },
 ];
 
@@ -253,6 +271,81 @@ function ObjectivesScene() {
             <text x="300" y="238" textAnchor="middle" className="chart-label">Ionian Nebula</text>
             <text x="362" y="106" textAnchor="middle" className="chart-label">Earth</text>
         </svg>
+    );
+}
+
+// the stamp's perforation: holes along its edges, in the paper's colour
+const STAMP = {x: 222, y: 20, width: 58, height: 70};
+const PERFORATION = [
+    ...Array.from({length: 7}, (_, index) => STAMP.x + 1 + index * 9.3).flatMap((cx) => [
+        {cx, cy: STAMP.y},
+        {cx, cy: STAMP.y + STAMP.height},
+    ]),
+    ...Array.from({length: 8}, (_, index) => STAMP.y + 1 + index * 9.7).flatMap((cy) => [
+        {cx: STAMP.x, cy},
+        {cx: STAMP.x + STAMP.width, cy},
+    ]),
+];
+
+// an airmail envelope stamped with a move that waits, and another game's letter under it
+function MailScene() {
+    return (
+        <svg className="scene-mail" viewBox="0 0 420 280">
+            <defs>
+                <pattern id="roadmap-airmail" width="28" height="28" patternUnits="userSpaceOnUse"
+                         patternTransform="rotate(45)">
+                    <rect className="mail-paper" width="28" height="28"/>
+                    <rect className="mail-stripe red" width="9" height="28"/>
+                    <rect className="mail-stripe blue" x="14" width="9" height="28"/>
+                </pattern>
+            </defs>
+            <g className="mail-letter behind" transform="translate(96 26) rotate(8)">
+                <Envelope/>
+                <rect className="mail-stamp" x={STAMP.x} y={STAMP.y} width={STAMP.width} height={STAMP.height}/>
+            </g>
+            <g className="mail-letter" transform="translate(40 72) rotate(-4)">
+                <Envelope/>
+                <image href="/logo.svg" x="22" y="22" width="24" height="24"/>
+                <rect className="mail-ink" x="54" y="26" width="72" height="5" rx="2"/>
+                <rect className="mail-ink" x="54" y="36" width="48" height="4" rx="2"/>
+
+                <rect className="mail-stamp" x={STAMP.x} y={STAMP.y} width={STAMP.width} height={STAMP.height}/>
+                {PERFORATION.map(({cx, cy}) => (
+                    <circle key={`${cx} ${cy}`} className="mail-paper" cx={cx} cy={cy} r="2.6"/>
+                ))}
+                <rect className="mail-stamp-art" x={STAMP.x + 6} y={STAMP.y + 6} width={STAMP.width - 12}
+                      height={STAMP.height - 12}/>
+                <image href="/logo.svg" x={STAMP.x + 11} y={STAMP.y + 17} width="36" height="36"/>
+
+                <g className="mail-postmark">
+                    <circle cx="214" cy="92" r="24"/>
+                    <circle cx="214" cy="92" r="19"/>
+                    <text x="214" y="95" textAnchor="middle">DAY 3</text>
+                    <path d="M118 84 q8 -5 16 0 t16 0 t16 0 t16 0 M118 92 q8 -5 16 0 t16 0 t16 0 t16 0 M118 100 q8 -5 16 0 t16 0 t16 0 t16 0"/>
+                </g>
+
+                <rect className="mail-ink" x="146" y="124" width="110" height="6" rx="2"/>
+                <rect className="mail-ink" x="146" y="138" width="80" height="6" rx="2"/>
+                <rect className="mail-ink" x="146" y="152" width="96" height="6" rx="2"/>
+
+                <g transform="rotate(-10 74 129)">
+                    <g className="mail-mark">
+                        <rect x="16" y="112" width="116" height="34" rx="3"/>
+                        <text x="74" y="134" textAnchor="middle">Your move</text>
+                    </g>
+                </g>
+            </g>
+        </svg>
+    );
+}
+
+// the airmail border, with the paper inside it
+function Envelope() {
+    return (
+        <>
+            <rect width="300" height="184" rx="6" fill="url(#roadmap-airmail)"/>
+            <rect className="mail-paper" x="9" y="9" width="282" height="166" rx="2"/>
+        </>
     );
 }
 
