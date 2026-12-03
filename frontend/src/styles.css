@@ -3693,7 +3693,7 @@ button.playable.picked .art {
     text-decoration: underline;
 }
 
-/* Ask, Pass once, Pass (and the settings' sound): one segmented control, the chosen one amber; the radios themselves out of sight */
+/* Ask, Pass once, Pass (and the settings' notifications): one segmented control, the chosen one amber; the radios themselves out of sight */
 :is(.auto-pass-pop, .settings-pop) .pass-modes {
     display: flex;
     flex: none;
@@ -3824,13 +3824,17 @@ button.playable.picked .art {
     margin-top: 8px;
 }
 
-.settings-pop .settings-sound {
+.settings-pop .settings-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     font-size: 12px;
     color: var(--steel-300);
+}
+
+.settings-pop .settings-row + .settings-row {
+    margin-top: 6px;
 }
 
 .settings-pop .settings-links {

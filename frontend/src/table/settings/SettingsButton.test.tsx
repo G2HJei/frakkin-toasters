@@ -81,7 +81,9 @@ describe('SettingsButton', () => {
     expect(settings().getByRole('region', { name: 'seats', hidden: true })).toHaveTextContent('1 vacant');
     fireEvent.click(within(settings().getByRole('region', { name: 'host', hidden: true })).getByRole('button', { name: 'Undo', hidden: true }));
     expect(onUndo).toHaveBeenCalled();
-    expect(settings().getByRole('button', { name: 'Notify me', hidden: true })).toBeInTheDocument();
+    const notifications = within(settings().getByRole('region', { name: 'notifications', hidden: true }));
+    expect(notifications.getByRole('radiogroup', { name: 'Sound', hidden: true })).toBeInTheDocument();
+    expect(notifications.getByRole('radiogroup', { name: 'Browser notifications', hidden: true })).toBeInTheDocument();
     expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
 
     fireEvent.click(settings().getByRole('button', { name: 'Report a problem', hidden: true }));
@@ -96,6 +98,6 @@ describe('SettingsButton', () => {
     expect(settings().getByRole('region', { name: 'sandbox', hidden: true })).toHaveTextContent('seed 7');
     expect(settings().queryByRole('region', { name: 'seats', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'host', hidden: true })).toBeNull();
-    expect(settings().queryByRole('button', { name: 'Notify me', hidden: true })).toBeNull();
+    expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
   });
 });

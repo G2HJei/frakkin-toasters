@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type ToggleEvent } from 'react';
 import type { Room } from '../../api/queries';
 import type { EventValue } from '../../input/eventModel';
 import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
-import { NotifyButton } from '../notify';
+import { NotifySwitch } from '../notify';
 import { placeAtButton } from '../placePopover';
 import { useProblem } from '../problem/ProblemDrawer';
 import { useReference } from '../reference/ReferenceDrawer';
@@ -26,9 +26,9 @@ export interface SettingsButtonProps {
 
 /**
  * A gear at the top right of the board, with everything about the game rather than its play behind it: the sandbox's
- * tools, the host's undo, the seats of a standard game, the sound, the notifications and the report of a problem. A native popover
- * in the top layer, like the auto-pass toggles. The gear counts the vacant seats and the open votes, which need the
- * players while the seats are out of sight.
+ * tools, the host's undo, the seats of a standard game, the notifications (the sound and the browser's) and the report
+ * of a problem. A native popover in the top layer, like the auto-pass toggles. The gear counts the vacant seats and the
+ * open votes, which need the players while the seats are out of sight.
  */
 export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onInject }: SettingsButtonProps) {
   const table = useTable();
@@ -80,9 +80,14 @@ export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onIn
         {table.sandbox && <SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} />}
         {hosting && <HostToolbar onUndo={onUndo} />}
         {seats && <SessionPanel room={seats} myId={myId} />}
-        {!table.sandbox && <SoundSwitch />}
+        {!table.sandbox && (
+          <section aria-label="notifications">
+            <h3 className="settings-head">Notifications</h3>
+            <SoundSwitch />
+            <NotifySwitch />
+          </section>
+        )}
         <div className="settings-links">
-          {!table.sandbox && <NotifyButton />}
           <button type="button" className="link" onClick={() => useProblem.getState().show()}>
             Report a problem
           </button>

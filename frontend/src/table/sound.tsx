@@ -71,7 +71,7 @@ export function SoundSwitch() {
   const mode = useSound((state) => state.mode);
   const name = useId();
   return (
-    <div className="settings-sound">
+    <div className="settings-row">
       <span>Sound</span>
       <div className="pass-modes" role="radiogroup" aria-label="Sound">
         {SOUND_MODES.map((option) => (

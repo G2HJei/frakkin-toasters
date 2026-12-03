@@ -1,10 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { create } from 'zustand';
 
 const FLASH_EVERY = 1000;
+const KEY = 'frakkin:notify';
+const HINT = "A notification from the browser when it's your move while this tab is in the background";
 
 function notificationsSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
 }
+
+// a page can't take back the browser's permission, so turning them off is kept here, in this browser for every game;
+// storage can be off or full (a private window), and the table then forgets
+function readOn(): boolean {
+  try {
+    return window.localStorage.getItem(KEY) !== 'OFF';
+  } catch {
+    return true;
+  }
+}
+
+interface NotifyState {
+  on: boolean;
+  set(on: boolean): void;
+}
+
+export const useNotify = create<NotifyState>((set) => ({
+  on: readOn(),
+  set: (on) => {
+    try {
+      window.localStorage.setItem(KEY, on ? 'ON' : 'OFF');
+    } catch {
+      // forgotten, see above
+    }
+    set({ on });
+  },
+}));
 
 /**
  * Nothing while the tab is in front, and nothing in a sandbox, whose user is always asked. The favicon changes too, see
@@ -24,7 +54,14 @@ export function useYourMoveNotice(yourMove: boolean, title: string, body: string
   useEffect(() => {
     const became = yourMove && !was.current;
     was.current = yourMove;
-    if (!became || sandbox || document.visibilityState !== 'hidden' || !notificationsSupported() || Notification.permission !== 'granted') {
+    if (
+      !became ||
+      sandbox ||
+      document.visibilityState !== 'hidden' ||
+      !notificationsSupported() ||
+      Notification.permission !== 'granted' ||
+      !useNotify.getState().on
+    ) {
       return;
     }
     try {
@@ -56,23 +93,74 @@ export function useYourMoveNotice(yourMove: boolean, title: string, body: string
 }
 
 /**
- * Asks the browser to allow the notifications, on a click: never on load. Shown only while the user hasn't decided.
+ * On, Off as one control, like the sound's. On asks the browser to allow them, on the click: never on load. On only while
+ * the browser allows them too, and a browser that blocks them says so instead. Nothing in a browser without them.
  */
-export function NotifyButton() {
-  const [permission, setPermission] = useState(() => (notificationsSupported() ? Notification.permission : 'denied'));
-  if (permission !== 'default') {
+export function NotifySwitch() {
+  const on = useNotify((state) => state.on);
+  const name = useId();
+  const [permission, setPermission] = useState<NotificationPermission | null>(() => (notificationsSupported() ? Notification.permission : null));
+
+  // the user can allow or block them in the browser's own settings while the table is open
+  useEffect(() => {
+    if (!notificationsSupported() || !navigator.permissions) {
+      return;
+    }
+    let status: PermissionStatus | null = null;
+    let gone = false;
+    const sync = () => setPermission(Notification.permission);
+    navigator.permissions.query({ name: 'notifications' }).then(
+      (found) => {
+        if (!gone) {
+          status = found;
+          found.addEventListener('change', sync);
+        }
+      },
+      () => {},
+    );
+    return () => {
+      gone = true;
+      status?.removeEventListener('change', sync);
+    };
+  }, []);
+
+  if (permission === null) {
     return null;
   }
+  const shown = permission === 'granted' && on;
+  const turnOn = () => {
+    if (permission === 'granted') {
+      useNotify.getState().set(true);
+      return;
+    }
+    void Notification.requestPermission().then((answer) => {
+      setPermission(answer);
+      if (answer === 'granted') {
+        useNotify.getState().set(true);
+      }
+    });
+  };
   return (
-    <button
-      type="button"
-      className="link notify-ask"
-      title="Get a browser notification when it's your move while this tab is in the background"
-      onClick={() => {
-        void Notification.requestPermission().then(setPermission);
-      }}
-    >
-      Notify me
-    </button>
+    <div className="settings-row" title={HINT}>
+      <span>Browser notifications</span>
+      {permission === 'denied' ? (
+        <span title="Allow notifications for this site in the browser's settings">Blocked by the browser</span>
+      ) : (
+        <div className="pass-modes" role="radiogroup" aria-label="Browser notifications">
+          {[true, false].map((option) => (
+            <label key={String(option)} className={option === shown ? 'on' : undefined}>
+              <input
+                type="radio"
+                name={name}
+                value={option ? 'ON' : 'OFF'}
+                checked={option === shown}
+                onChange={() => (option ? turnOn() : useNotify.getState().set(false))}
+              />
+              {option ? 'On' : 'Off'}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
