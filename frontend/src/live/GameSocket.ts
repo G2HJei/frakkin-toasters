@@ -2,12 +2,14 @@ import { tabUser } from '../api/devTab';
 import { mayReloadFrom, pageBuild } from './build';
 import type { ClientMessage, ServerMessage } from '../wire/types';
 
-// disconnected: the connection dropped, replaced: the user opened a game in another tab or window (a user has one
-// connection), idle: he didn't use the page for long; each stays down until the page connects again. left, removed and
-// banned: the user is out of the game; cancelled: the host cancelled the lobby; deleted: the server deleted the game
+// reconnecting: the connection dropped and it tries again by itself; disconnected: those tries failed too, replaced: the
+// user opened a game in another tab or window (a user has one connection), idle: he didn't use the page for long; each
+// stays down until the page connects again. left, removed and banned: the user is out of the game; cancelled: the host
+// cancelled the lobby; deleted: the server deleted the game
 export type ConnectionState =
   | 'connecting'
   | 'open'
+  | 'reconnecting'
   | 'disconnected'
   | 'replaced'
   | 'idle'
@@ -41,6 +43,9 @@ export interface GameSocketOptions {
   // the heartbeat: a ping this often, and a connection that heard nothing for this long is given up
   pingEvery?: number;
   deadAfter?: number;
+  // the waits before each try to connect again after a drop, as many as it tries; and how long a try has to open
+  retryAfter?: readonly number[];
+  openWithin?: number;
   now?: () => number;
   // the build the handshake names (pageBuild by default), and how the page reloads once the server serves another one
   build?: string | null;
@@ -58,6 +63,8 @@ function watchPage(onActive: () => void): () => void {
 }
 
 const OPEN = 1;
+// a dropped connection tries again 3 times, a little later each time, before it stays down
+const RETRY_AFTER = [1_000, 3_000, 6_000];
 // the server can't open the game (e.g. saved by another version), and said why in a rejection before closing
 const REFUSED = 1008;
 // the user's seat changed, or the game started: the next connection gets the viewer of his seat, at once
@@ -72,9 +79,10 @@ const DOWN: Partial<Record<number, ConnectionState>> = { 4008: 'replaced', 4009:
 
 /**
  * The web socket of one game's tab, from its lobby on. On a new connection the server sends the game, the whole log and
- * the room (in a lobby, only the room), so nothing is lost. A connection that drops stays down: the page says so, and
- * connect() opens it again when the user asks. It opens again by itself only when the server closed it to give the
- * user the viewer of his new seat, or of the game that just started. A
+ * the room (in a lobby, only the room), so nothing is lost. A connection that drops tries again by itself a few times
+ * (reconnecting), and then stays down: the page says so, and connect() opens it again when the user asks. One the
+ * server closed for another tab or for a user who is away stays down at once. It opens again at once when the server
+ * closed it to give the user the viewer of his new seat, or of the game that just started. A
  * connection to a server that serves another build than the page's, e.g. once the app is redeployed, reloads the page.
  * Messages sent while it is down are dropped: the caller sends again with the token of the latest game. A game the
  * server refuses, or one the user is out of, isn't tried again. It pings while open, so the server knows the page is
@@ -90,8 +98,13 @@ export class GameSocket {
   private readonly clearTimer: (timer: unknown) => void;
   private readonly pingEvery: number;
   private readonly deadAfter: number;
+  private readonly retryAfter: readonly number[];
+  private readonly openWithin: number;
   private readonly now: () => number;
+  // the next ping, or while the socket opens, the end of the time it has for that
   private heartbeat: unknown = null;
+  // the tries since the connection dropped
+  private retries = 0;
   private heardAt = 0;
   private build: string | null;
   private readonly reload: () => void;
@@ -110,6 +123,8 @@ export class GameSocket {
     this.clearTimer = options.clearTimer ?? ((timer) => clearTimeout(timer as ReturnType<typeof setTimeout>));
     this.pingEvery = options.pingEvery ?? 20_000;
     this.deadAfter = options.deadAfter ?? 50_000;
+    this.retryAfter = options.retryAfter ?? RETRY_AFTER;
+    this.openWithin = options.openWithin ?? 10_000;
     this.now = options.now ?? (() => Date.now());
     this.build = options.build === undefined ? pageBuild() : options.build;
     this.reload = options.reload ?? (() => window.location.reload());
@@ -137,6 +152,7 @@ export class GameSocket {
       return;
     }
     this.closed = false;
+    this.retries = 0;
     this.stopWatching ??= this.watchActivity(() => {
       this.active = true;
     });
@@ -156,12 +172,21 @@ export class GameSocket {
     this.stop('closed');
   }
 
-  private open(): void {
-    this.onState('connecting');
+  private open(state: 'connecting' | 'reconnecting' = 'connecting'): void {
+    this.onState(state);
     const socket = this.createSocket(GameSocket.url(this.gameId, this.build));
     this.socket = socket;
+    // a try that doesn't open in time is given up, without waiting for the browser to give up on it
+    this.heartbeat = this.setTimer(() => {
+      this.heartbeat = null;
+      if (!this.closed && this.socket === socket && socket.readyState !== OPEN) {
+        this.giveUp(socket, 'Timed out');
+      }
+    }, this.openWithin);
     socket.onopen = () => {
+      this.stopHeartbeat();
       this.heardAt = this.now();
+      this.retries = 0;
       this.onState('open');
       this.beat(socket);
     };
@@ -193,8 +218,39 @@ export class GameSocket {
         this.reopen();
         return;
       }
-      this.stop(event.code === REFUSED ? 'closed' : (OUT[event.code] ?? DOWN[event.code] ?? 'disconnected'));
+      const state = event.code === REFUSED ? 'closed' : (OUT[event.code] ?? DOWN[event.code]);
+      if (state) {
+        this.stop(state);
+      } else {
+        this.dropped();
+      }
     };
+  }
+
+  // the connection dropped: it tries again after a while, until it has tried enough
+  private dropped(): void {
+    if (this.retries >= this.retryAfter.length) {
+      this.stop('disconnected');
+      return;
+    }
+    const wait = this.retryAfter[this.retries];
+    this.retries += 1;
+    this.onState('reconnecting');
+    this.timer = this.setTimer(() => {
+      this.timer = null;
+      if (!this.closed) {
+        this.open('reconnecting');
+      }
+    }, wait);
+  }
+
+  // closes a socket that has lost its network, as a drop
+  private giveUp(socket: SocketLike, reason: string): void {
+    socket.onclose = null;
+    socket.close(4000, reason);
+    this.stopHeartbeat();
+    this.socket = null;
+    this.dropped();
   }
 
   // the server closed the connection for another one to open at once
@@ -229,9 +285,7 @@ export class GameSocket {
         return;
       }
       if (this.now() - this.heardAt > this.deadAfter) {
-        socket.onclose = null;
-        socket.close(4000, 'Silent');
-        this.stop('disconnected');
+        this.giveUp(socket, 'Silent');
         return;
       }
       if (socket.readyState === OPEN) {

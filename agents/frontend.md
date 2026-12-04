@@ -43,12 +43,15 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   (`withTabUser`); its "Log out" forgets it, leaving the browser's session alone.
 - `src/live/`: one `GameSocket` per game tab, from its lobby on: `TablePage` opens it (`useGameSocket`) above the lobby
   and the table, so the start keeps the tab's socket. The server keeps one connection per user, so only the game tab
-  opened last is connected. It reconnects by itself only at once after a `4001` (the seat changed, or the game
-  started). Any other drop, and a connection that heard nothing for 50 s (it pings every 20 s), leaves it
-  `disconnected`; a `4008` leaves it `replaced` (the user opened a game in another tab or window) and a `4009` `idle`
-  (30 minutes without the user: each ping says whether he used the page since the last, `active`, from
-  `pointerdown`, `pointermove`, `keydown` and `wheel`). These are `isDown`: the room page and the turn panel say why
-  (`labels/connection.ts`) with a "Reconnect" button (`connect()`), and the page stands still meanwhile. After `4003`,
+  opened last is connected. It reconnects at once after a `4001` (the seat changed, or the game started). Any other
+  drop, a connection that heard nothing for 50 s (it pings every 20 s) and a try that doesn't open within 10 s leave
+  it `reconnecting`: it tries again 3 times, after 1, 3 and 6 s (`RETRY_AFTER`, counted anew once one opens), the turn
+  panel and the room page say "reconnecting", and then it is `disconnected`. A `4008` leaves it `replaced` at once (the
+  user opened a game in another tab or window) and a `4009` `idle` (30 minutes without the user: each ping says
+  whether he used the page since the last, `active`, from `pointerdown`, `pointermove`, `keydown` and `wheel`). These
+  are `isDown`: a modal dialog over the lobby or the table (`pages/ConnectionLost.tsx`, which Escape doesn't close)
+  says why (`labels/connection.ts`), its backdrop greys out the page, which stands still meanwhile, and it offers
+  "Reconnect" (`connect()`, which tries 3 times again) and the way back to the games. After `4003`,
   `4004`, `4005`, `4006` or `4007` the user is out of the game (`left`, `removed`, `banned`, `cancelled`, `deleted`: a
   lobby that didn't start within a day, a sandbox done with), and the page gives way to one that says why. Its
   handshake names the

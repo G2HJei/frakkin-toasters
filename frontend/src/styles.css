@@ -239,6 +239,10 @@ input[type='number'] {
     color: var(--ok);
 }
 
+.connection.reconnecting {
+    color: var(--amber);
+}
+
 .connection.disconnected,
 .connection.replaced,
 .connection.idle,
@@ -811,16 +815,43 @@ details[open] > summary::before {
     text-transform: uppercase;
 }
 
-/* the way back once the connection dropped, beside what says so */
-.table-page .turn .tab .reconnect {
-    flex: none;
-    padding: 3px 8px;
-    font: 600 11px/1 var(--display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--accent-text);
-    background: var(--accent);
-    border-color: var(--accent);
+/* a connection that is down, over the lobby or the table (pages/ConnectionLost.tsx): a modal dialog whose backdrop
+   greys out the page that stands still behind it */
+.connection-lost {
+    width: min(440px, calc(100vw - 32px));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+}
+
+.connection-lost::backdrop {
+    background: #050a10b0;
+    backdrop-filter: grayscale(1);
+}
+
+.connection-lost .connection-lost-body {
+    --edge: var(--alert);
+    --bw: 2px;
+    margin: 0;
+    padding: 18px 22px 20px;
+}
+
+.connection-lost h2 {
+    margin: 0 0 10px;
+    font: 700 22px/1.2 var(--display);
+    letter-spacing: 0.04em;
+    color: var(--steel-100);
+}
+
+.connection-lost p {
+    margin: 0 0 8px;
+}
+
+.connection-lost .actions {
+    gap: 16px;
+    margin-top: 14px;
 }
 
 .table-page .connecting {

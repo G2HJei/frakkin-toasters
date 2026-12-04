@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import { useMe, type Participant, type Room } from '../api/queries';
-import { DOWN_NOTICE } from '../labels/connection';
 import { isDown, type ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
+import { ConnectionLost } from './ConnectionLost';
 
 export interface RoomPageProps {
   room: Room;
@@ -97,14 +97,12 @@ export function RoomPage({ room, connection, onReconnect }: RoomPageProps) {
         )}
       </div>
       {refused && <p className="error">{refused}</p>}
-      {isDown(connection) && (
-        <p className="error" role="alert">
-          {DOWN_NOTICE[connection].sentence} The room stands still.{' '}
-          <button type="button" className="link" onClick={onReconnect}>
-            Reconnect
-          </button>
+      {connection === 'reconnecting' && (
+        <p className="muted" role="status">
+          Reconnecting…
         </p>
       )}
+      {isDown(connection) && <ConnectionLost connection={connection} onReconnect={onReconnect} />}
     </main>
   );
 }

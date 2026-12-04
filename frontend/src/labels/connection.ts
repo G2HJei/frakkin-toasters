@@ -1,10 +1,19 @@
 import type { DownState } from '../live/GameSocket';
 
-// why the connection is down until the user connects again: the turn panel's short word and the sentence everywhere else
-export const DOWN_NOTICE: Record<DownState, { short: string; sentence: string }> = {
-  disconnected: { short: 'Disconnected', sentence: 'The connection to the game dropped.' },
-  replaced: { short: 'Elsewhere', sentence: 'You opened a game in another tab or window: only one is connected at a time.' },
-  idle: { short: 'Idle', sentence: 'Disconnected after 30 minutes without activity.' },
+// why the connection is down until the user connects again: the turn panel's short word, the heading of the dialog over
+// the page and the sentence under it
+export const DOWN_NOTICE: Record<DownState, { short: string; heading: string; sentence: string }> = {
+  disconnected: {
+    short: 'Disconnected',
+    heading: 'Disconnected',
+    sentence: "The connection to the game dropped, and trying again didn't bring it back.",
+  },
+  replaced: {
+    short: 'Elsewhere',
+    heading: 'Open in another tab',
+    sentence: 'You opened a game in another tab or window: only one is connected at a time.',
+  },
+  idle: { short: 'Idle', heading: 'Disconnected while away', sentence: 'Disconnected after 30 minutes without activity.' },
 };
 
 // why the server deleted the game

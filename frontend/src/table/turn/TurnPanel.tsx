@@ -14,7 +14,7 @@ import { useReference } from '../reference/ReferenceDrawer';
 
 const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
 
-export function TurnPanel({ name, connection, onReconnect }: { name: string; connection: ConnectionState; onReconnect: () => void }) {
+export function TurnPanel({ name, connection }: { name: string; connection: ConnectionState }) {
   const table = useTable();
   const game = table.game;
   if (!game) {
@@ -46,16 +46,9 @@ export function TurnPanel({ name, connection, onReconnect }: { name: string; con
       <div className="tab">
         <img src="/logo.svg" alt="" className="logo" />
         <span title={name}>{name || 'Game'}</span>
-        {/* a dropped connection stays down, and the table with it, until the viewer connects again */}
+        {/* a connection that is down says why in the dialog over the table (ConnectionLost) */}
         {isDown(connection) ? (
-          <>
-            <small className={`connection ${connection}`} role="alert" title={`${DOWN_NOTICE[connection].sentence} The table doesn't change until it connects again.`}>
-              {DOWN_NOTICE[connection].short}
-            </small>
-            <button type="button" className="reconnect" onClick={onReconnect}>
-              Reconnect
-            </button>
-          </>
+          <small className={`connection ${connection}`}>{DOWN_NOTICE[connection].short}</small>
         ) : (
           connection !== 'open' && <small className={`connection ${connection}`}>{connection}</small>
         )}

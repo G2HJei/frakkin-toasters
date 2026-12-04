@@ -33,6 +33,7 @@ import { SettingsButton } from '../table/settings/SettingsButton';
 import { Table, tableContext, type SeatState } from '../table/tableContext';
 import { TurnPanel } from '../table/turn/TurnPanel';
 import type { ClientMessage } from '../wire/types';
+import { ConnectionLost } from './ConnectionLost';
 import { RoomPage } from './RoomPage';
 import { SiteFrame } from './Site';
 
@@ -374,7 +375,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               <div className="table-side left">
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
                 <div className={`turn-input ${yourMove ? 'your-move' : ''}`.trim()}>
-                  <TurnPanel name={name} connection={connection} onReconnect={reconnect} />
+                  <TurnPanel name={name} connection={connection} />
                   <InputPanel onMove={sendMove} />
                 </div>
                 <AnytimePanel
@@ -417,6 +418,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
             </div>
           )}
           {game && <TablePlayback />}
+          {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
           <ArtPreview />
           <RevealLayer />
           <AnswerPopover onMove={sendMove} />
