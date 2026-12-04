@@ -20,9 +20,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   browser's now, ticking only while the popover is open; worded by `labels/clock.ts`, days in front of a game played
   over days), the sandbox's tools in a sandbox, the host's in a standard game
   (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once
-  abandoned), the seats of a standard game (`table/session/SessionPanel`: each seat's character and user, "Take this
-  seat" for whoever holds none, votes to hand a seat over or to abandon with their tally, the host's "Hand over", "Ban"
-  and "Abandon the game", which pass at once, "Leave my seat", "Leave the table"; sent over the game's socket as room
+  the game is over, by the room's status or the game's `outcome`, whichever comes first), the seats of a standard game
+  (`table/session/SessionPanel`: each seat's character and user, "Take this seat" for whoever holds none, votes to
+  hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
+  once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Notifications" (not in a sandbox:
   "Sound" and "Browser notifications"), then "Report a problem". The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):

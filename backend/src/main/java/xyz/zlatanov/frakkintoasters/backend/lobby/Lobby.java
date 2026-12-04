@@ -140,7 +140,7 @@ public class Lobby {
 
     /**
      * In a lobby the connection gets only the room, as the seats change. An observer who joins a running game connects
-     * again, to get the game.
+     * again, to get the game. A finished game keeps who was in it: anyone watches it without joining.
      */
     public Room join(UUID gameBundleId, UUID userId, Role role) {
         return change(gameBundleId, () -> {
@@ -151,6 +151,7 @@ public class Lobby {
             if (bundle.endReason() == EndReason.CANCELLED) {
                 throw refused(HttpStatus.CONFLICT, "The host cancelled this game");
             }
+            requireNotOver(bundle);
             if (seats.banned(gameBundleId, userId)) {
                 throw refused(HttpStatus.FORBIDDEN, "The host banned you from this game");
             }
@@ -191,6 +192,7 @@ public class Lobby {
             val bundle = lock(gameBundleId);
             val me = find(participants.of(gameBundleId), userId)
                     .orElseThrow(() -> refused(HttpStatus.CONFLICT, "You aren't in this game"));
+            requireNotOver(bundle);
             val host = bundle.hostUserId().equals(userId);
             if (bundle.status() == GameStatus.LOBBY) {
                 if (host) {
@@ -200,9 +202,6 @@ public class Lobby {
                 return Change.none();
             }
             if (me.isPlayer()) {
-                if (bundle.status() != GameStatus.RUNNING) {
-                    throw refused(HttpStatus.CONFLICT, "The game is over");
-                }
                 vacate(gameBundleId, me, LeaveReason.LEFT);
                 return Change.disconnect(userId, Disconnect.SEAT_CHANGED);
             }
@@ -322,7 +321,7 @@ public class Lobby {
 
     public Room withdraw(UUID gameBundleId, UUID userId, VoteKind kind, int playerNumber) {
         transaction.executeWithoutResult(ignored -> {
-            lock(gameBundleId);
+            requireRunningGame(lock(gameBundleId));
             seats.withdraw(gameBundleId, kind, kind == VoteKind.ABANDON ? 0 : playerNumber, userId);
         });
         return changed(gameBundleId);
@@ -488,6 +487,13 @@ public class Lobby {
     private static void requireHost(GameBundle bundle, UUID userId, String reason) {
         if (!bundle.hostUserId().equals(userId)) {
             throw refused(HttpStatus.FORBIDDEN, reason);
+        }
+    }
+
+    // A finished game keeps its seats, observers and votes as they were: only its chat goes on, and its host's rematch.
+    private static void requireNotOver(GameBundle bundle) {
+        if (bundle.status() == GameStatus.FINISHED) {
+            throw refused(HttpStatus.CONFLICT, "The game is over");
         }
     }
 

@@ -14,20 +14,24 @@ export interface SandboxToolbarProps {
   onInject(event: EventValue): void;
 }
 
+// A sandbox that ended takes no command, as any finished game: it keeps the export, the restart and the inspector.
 export function SandboxToolbar({ gameId, seed, onUndo, onInject }: SandboxToolbarProps) {
   const game = useGameStore((state) => state.game);
   const version = useGameStore((state) => state.version);
   const navigate = useNavigate();
   const restart = useCreateSandbox();
   const [setup, setSetup] = useState<string>(schema.lists.sandboxEvents[0] ?? '');
+  const over = !!game?.outcome;
 
   return (
     <section className="sandbox" aria-label="sandbox">
       <h3 className="settings-head">Sandbox</h3>
       <div className="toolbar">
-        <button type="button" onClick={onUndo}>
-          Undo
-        </button>
+        {!over && (
+          <button type="button" onClick={onUndo}>
+            Undo
+          </button>
+        )}
         <a className="button" href={`/api/games/${gameId}/journal`} download={`sandbox-${gameId}.json`}>
           Export
         </a>
@@ -45,20 +49,22 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject }: SandboxToolba
           Restart with this seed
         </button>
       </div>
-      <details>
-        <summary>Setup</summary>
-        <label className="field">
-          <span className="field-name">Setup</span>
-          <select value={setup} onChange={(event) => setSetup(event.target.value)} aria-label="setup">
-            {schema.lists.sandboxEvents.map((name) => (
-              <option key={name} value={name}>
-                {typeLabel(name)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {setup && <SetupForm key={`${setup}-${version}`} kind={setup} onSubmit={onInject} />}
-      </details>
+      {!over && (
+        <details>
+          <summary>Setup</summary>
+          <label className="field">
+            <span className="field-name">Setup</span>
+            <select value={setup} onChange={(event) => setSetup(event.target.value)} aria-label="setup">
+              {schema.lists.sandboxEvents.map((name) => (
+                <option key={name} value={name}>
+                  {typeLabel(name)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {setup && <SetupForm key={`${setup}-${version}`} kind={setup} onSubmit={onInject} />}
+        </details>
+      )}
       <details>
         <summary>Inspector</summary>
         <pre className="inspector">{JSON.stringify({ input: game?.input, game }, null, 2)}</pre>

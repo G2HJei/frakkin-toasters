@@ -239,8 +239,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const version = useGameStore((state) => state.version);
 
   const sandbox = game?.viewer?.kind === 'Sandbox';
-  // an abandoned game takes no command
-  const hosting = room.mode === 'STANDARD' && room.hostUserId === myId && room.endReason !== 'ABANDONED';
+  // a finished game takes no command, not even an undo: the game's ending may come before the room's
+  const hosting = room.mode === 'STANDARD' && room.hostUserId === myId && room.status !== 'FINISHED' && !game?.outcome;
   const asked = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' ? game.input.player : null;
   const wide = useWide();
   const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, wide);

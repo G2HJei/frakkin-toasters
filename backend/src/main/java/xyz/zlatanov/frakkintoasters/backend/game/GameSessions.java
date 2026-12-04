@@ -58,6 +58,7 @@ import static xyz.zlatanov.frakkintoasters.backend.game.CommandResult.rejected;
 public class GameSessions {
 
     static final String ABANDONED = "The game was abandoned";
+    static final String GAME_OVER = "The game is over";
 
     private final GameBundles                         bundles;
     private final JournalStore                        store;
@@ -192,7 +193,6 @@ public class GameSessions {
         }
         val undoer = viewer instanceof Viewer.PlayerViewer(int player) ? player : null;
         return toolCommand(gameBundleId, viewer, token, session -> {
-            val ended = ended(session);
             try {
                 session.engine().undo(undoer);
             } catch (InvalidActionException e) {
@@ -213,10 +213,6 @@ public class GameSessions {
                 return rejected(Reason.FAILURE, "The game couldn't be saved");
             }
             publish(session, session.sequence(), true);
-            if (ended && !ended(session)) {
-                // the room's status and game clock run again
-                events.publishEvent(new RoomChanged(id));
-            }
             return accepted();
         });
     }
@@ -252,8 +248,9 @@ public class GameSessions {
             } catch (GameNotAvailableException e) {
                 return rejected(Reason.INVALID, e.getMessage());
             }
-            if (session.closed()) {
-                return rejected(Reason.INVALID, ABANDONED);
+            val over = over(session);
+            if (over.isPresent()) {
+                return over.get();
             }
             if (!tokens.matches(token, gameBundleId, session.sequence()) && !seesTheSame(session, viewer, token)) {
                 return new Rejected(Reason.STALE, "The game has moved on", handOut(session, viewer));
@@ -263,7 +260,8 @@ public class GameSessions {
     }
 
     /**
-     * The engine stays as it was, so nothing is revealed.
+     * The engine stays as it was, so nothing is revealed. A game that ended before the abandon came stays as it ended: a
+     * vote passes before the game's lock is taken, so a command may end the game in between.
      */
     public void abandon(UUID gameBundleId) {
         withLock(gameBundleId, () -> {
@@ -272,6 +270,9 @@ public class GameSessions {
                 session = session(gameBundleId);
             } catch (GameNotAvailableException e) {
                 bundles.end(gameBundleId, EndReason.ABANDONED);
+                return null;
+            }
+            if (over(session).isPresent()) {
                 return null;
             }
             transaction.executeWithoutResult(ignored -> bundles.end(gameBundleId, EndReason.ABANDONED));
@@ -339,8 +340,9 @@ public class GameSessions {
             } catch (GameNotAvailableException e) {
                 return rejected(Reason.INVALID, e.getMessage());
             }
-            if (session.closed()) {
-                return rejected(Reason.INVALID, ABANDONED);
+            val over = over(session);
+            if (over.isPresent()) {
+                return over.get();
             }
             if (!tokens.matches(token, gameBundleId, session.sequence()) && !seesTheSame(session, viewer, token)) {
                 return new Rejected(Reason.STALE, "The game has moved on", handOut(session, viewer));
@@ -350,7 +352,7 @@ public class GameSessions {
             }
             val pending = session.engine().pendingInput();
             if (pending.isEmpty()) {
-                return rejected(Reason.INVALID, "The game is over");
+                return rejected(Reason.INVALID, GAME_OVER);
             }
             return command.apply(session, pending.get().players().getFirst()); // a sandbox answers a set in its order
         });
@@ -401,6 +403,14 @@ public class GameSessions {
 
     private static boolean ended(GameSession session) {
         return session.view().outcome().isPresent();
+    }
+
+    // A finished game, won or abandoned, takes no command: not even an undo. Its chat goes on, outside the game.
+    private static Optional<CommandResult> over(GameSession session) {
+        if (session.closed()) {
+            return Optional.of(rejected(Reason.INVALID, ABANDONED));
+        }
+        return ended(session) ? Optional.of(rejected(Reason.INVALID, GAME_OVER)) : Optional.empty();
     }
 
     private GameSession session(UUID gameBundleId) {

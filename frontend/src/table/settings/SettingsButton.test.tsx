@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
+import { useGameStore } from '../../live/gameStore';
 import type { GameProjection } from '../../wire/types';
 import { useProblem } from '../problem/ProblemDrawer';
 import { Table, tableContext } from '../tableContext';
@@ -80,6 +81,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   useProblem.getState().hide();
+  useGameStore.getState().reset();
 });
 
 describe('SettingsButton', () => {
@@ -107,10 +109,24 @@ describe('SettingsButton', () => {
     renderButton({ sandbox: true });
 
     expect(screen.getByRole('button', { name: 'Settings' })).not.toHaveTextContent(/\d/);
-    expect(settings().getByRole('region', { name: 'sandbox', hidden: true })).toHaveTextContent('seed 7');
+    const sandbox = settings().getByRole('region', { name: 'sandbox', hidden: true });
+    expect(sandbox).toHaveTextContent('seed 7');
+    expect(within(sandbox).getByRole('button', { name: 'Undo', hidden: true })).toBeInTheDocument();
+    expect(within(sandbox).getByText('Setup', { selector: 'summary' })).toBeInTheDocument();
     expect(settings().queryByRole('region', { name: 'seats', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'host', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
+  });
+
+  it('leaves a sandbox that ended without undo and setup, as any finished game', () => {
+    useGameStore.setState({ game: { ...game, outcome: { winner: 'CYLONS', winners: [] } } as unknown as GameProjection });
+    renderButton({ sandbox: true });
+
+    const sandbox = within(settings().getByRole('region', { name: 'sandbox', hidden: true }));
+    expect(sandbox.queryByRole('button', { name: 'Undo', hidden: true })).toBeNull();
+    expect(sandbox.queryByText('Setup')).toBeNull();
+    expect(sandbox.getByRole('link', { name: 'Export', hidden: true })).toBeInTheDocument();
+    expect(sandbox.getByRole('button', { name: 'Restart with this seed', hidden: true })).toBeInTheDocument();
   });
 
   it('shows how long the game has run, ticking while it is open', () => {

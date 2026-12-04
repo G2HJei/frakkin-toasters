@@ -18,8 +18,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the players of a set of decisions answer with the token they were asked with, and a rejection never tells anyone
   that another player answered in secret. The summary's `waiting_for_player_numbers` (`V8`) lists every asked player,
   a secret input's too: the lobby only tells a user whether the game waits for him. Its `started_at` and `ended_at`
-  (`V9`, the table's game clock): the first summary sets the start, a summary of a finished game or `end` (abandoned,
-  cancelled) the ending, and a summary of a running one clears it (an undo took the ending back).
+  (`V9`, the table's game clock): the first summary sets the start, the summary of the command that ends the game or
+  `end` (abandoned, cancelled) the ending. A finished game takes no command (`GameSessions.over`, `INVALID`: "The game
+  is over" once won, "The game was abandoned"): no answer, anytime event, `undo` or `inject`, so an ending is never
+  undone. An abandon that comes after the game ended (the vote passes before the game's lock) leaves it as it ended,
+  and `end` never rewrites a finished game.
   Every engine it starts or restores takes only answers while `frakkin.take-only-answers` is on (the default, see
   [Engine](engine.md#engine)). `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed).
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
@@ -51,7 +54,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   host's tools: `kick` (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban`
   keeps him out), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `rematch` a finished game (a new lobby
   named "Rematch: …" with the final holders in the same seats, `rematch_id` on the old one), and `undo` at the table
-  (see `sandbox/` below). A refusal is a `ResponseStatusException`, whose reason the socket sends back.
+  (see `sandbox/` below). A refusal is a `ResponseStatusException`, whose reason the socket sends back. A finished
+  game keeps who was in it (`requireNotOver`): `join`, `leave`, `kick`, `takeSeat`, `vote` and `withdrawVote` are
+  refused (anyone watches it without joining), and only its chat, a problem report and the host's `rematch` go on.
   - `GameLimit`: a user plays at most 8 games at once (`MAX_GAMES`): a seat in a lobby or a running game, and a
     sandbox that isn't finished; watching doesn't count. Hosting, joining as a player, `takeSeat` and a new or
     imported sandbox are refused beyond it (409), in the transaction that gives the game, which locks the user's
@@ -107,9 +112,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`. A new connection at the table gets `game`,
   then `log` (then `report`), then `chatLog`, then `room`; in a lobby, the `room` alone. The socket is the only way
   the page hears of the room (a rename isn't pushed). `RoomBroadcast` sends `room` to every connection of the game on a `RoomChanged` event: `Lobby` publishes one
-  after each change it commits, `GameSessions` when a command ends the game or an undo takes the ending back, and the
-  handler when a user's first connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is
-  online). It builds and queues a
+  after each change it commits, `GameSessions` when a command ends the game, and the handler when a user's first
+  connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is online). It builds and queues a
   game's rooms one at a time (striped locks), so two changes at once never leave a table with the older one; a room
   that can't be built closes the connections it was for (1011), and none is pushed once the server stops. A closing
   connection's writer runs the handler's close in its own thread, so `LiveConnection.close` doesn't interrupt it there:
@@ -136,7 +140,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked, a set's
   players in its order). The socket
   takes `undo` in a sandbox and from the host of a standard game (`GameSessions.undo`, the connection's user against
-  `game_bundle.host_user_id`; not once abandoned): the engine goes back as [Engine](engine.md#engine) says and leaves
+  `game_bundle.host_user_id`; not once the game is over): the engine goes back as [Engine](engine.md#engine) says and leaves
   its `Undone` trace with the host's seat (none in a sandbox), the rows after the kept entries are deleted and the
   trace appended, and every connection gets `game` and `log` again. `inject` (a `SandboxEvent`) only in a sandbox.
   `GET /api/games/{id}/journal` exports a sandbox (`formatVersion`, `seed`,

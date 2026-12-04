@@ -50,7 +50,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
 - Sandbox: `inject(SandboxEvent)` runs a setup event at once, ahead of the pending input, through the same run loop
   (win checks included). `JournalEntry.EventInjected(event)` before its scope tells `AgendaReplayer` to push it, with
   the root as its parent. `submit` never takes a `SandboxEvent`.
-- Undo (the sandbox's and the host's, see [Backend](backend.md)): `undo(playerNumber)` goes back input by input to the
+- Undo (the sandbox's and the host's, see [Backend](backend.md), which takes none once the game is over):
+  `undo(playerNumber)` goes back input by input to the
   last pause that asks a player for one of at least two answers: a choice of two options or more, or a decision that
   isn't a `SecretEvent` and whose `LegalAnswers` aren't one `only()` answer (a search that couldn't judge every class
   counts, as the player was asked). A secret pause is always undone, a set's too: standing at it would show the table

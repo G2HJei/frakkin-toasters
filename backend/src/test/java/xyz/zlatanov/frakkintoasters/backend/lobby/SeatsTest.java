@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
+import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
@@ -30,6 +31,8 @@ class SeatsTest extends BackendTest {
     Lobby        lobby;
     @Autowired
     GameSessions sessions;
+    @Autowired
+    Chat         chat;
 
     @Test
     void theHostRemovesAUserBeforeTheStartAndABanKeepsHimOut() {
@@ -195,6 +198,27 @@ class SeatsTest extends BackendTest {
 
         assertEquals(List.of(), lobby.room(game.id()).vacantSeats());
         assertRefused(() -> lobby.takeSeat(game.id(), createUser("Ellen"), 3));
+    }
+
+    // Who was in it stays as it was when it ended (anyone watches it without joining), and only its chat goes on.
+    @Test
+    void aFinishedGameKeepsWhoWasInItAndOnlyItsChatGoesOn() {
+        val game = runningGame(3);
+        val users = game.users();
+        val dualla = createUser("Dualla");
+        lobby.join(game.id(), dualla, Role.OBSERVER);
+        lobby.vote(game.id(), users.getFirst(), VoteKind.ABANDON, 0);
+        val ended = lobby.room(game.id());
+
+        assertRefused(() -> lobby.join(game.id(), createUser("Gaeta"), Role.OBSERVER));
+        assertRefused(() -> lobby.leave(game.id(), dualla));
+        assertRefused(() -> lobby.leave(game.id(), users.get(2)));
+        assertRefused(() -> lobby.withdraw(game.id(), users.get(1), VoteKind.ABANDON, 0));
+        assertRefused(() -> lobby.kick(game.id(), users.getFirst(), dualla, true));
+
+        assertEquals(ended, lobby.room(game.id()));
+        assertEquals("Good game", chat.post(game.id(), users.get(1), "Good game").text());
+        assertEquals("So say we all", chat.post(game.id(), dualla, "So say we all").text());
     }
 
     @Test

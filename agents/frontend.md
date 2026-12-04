@@ -67,8 +67,8 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   player the viewer acts for has one, sent as listed.
 - `src/table/`: the board and the panels around it ([frontend-table.md](frontend-table.md)).
 - `src/sandbox/`: undo, export, restart with the seed, setup by injecting a `SandboxEvent` that `SetupForm` builds from
-  the schema (exactly the codec's JSON), the inspector. The host of a standard game has the same undo
-  (`table/session/HostToolbar`).
+  the schema (exactly the codec's JSON), the inspector; once the game has an `outcome`, no undo and no setup, as a
+  finished game takes no command. The host of a standard game has the same undo (`table/session/HostToolbar`).
 - `src/art/`: the images ([Art](frontend-table.md#art)). `src/pages/`: the website.
 
 ## Labels

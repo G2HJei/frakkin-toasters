@@ -244,29 +244,53 @@ class GameSessionsTest extends BackendTest {
         assertEquals(List.of(new RoomChanged(game)), events.stream(RoomChanged.class).toList());
     }
 
-    // The table's game clock runs from the start to the ending, and again once an undo took the ending back.
+    // The table's game clock runs from the start to the ending.
     @Test
     void theGameIsTimedFromItsStartToItsEnding() {
-        sessions.start(game, TestEngines.start(3, Randomness.seeded(1),
-                new ScriptEvent(one(single(new NoOpEvent(1)), single(new CylonsWinEvent())))));
+        startAGameThatEndsOnTheSecondOption();
         val started = bundles.find(game).orElseThrow();
         assertNotNull(started.startedAt());
         assertNull(started.endedAt());
 
         assertInstanceOf(Accepted.class, sessions.choose(game, Viewer.player(1),
                 sessions.status(game, Viewer.player(1)).token(), 1));
+
         val ended = bundles.find(game).orElseThrow();
         assertEquals(started.startedAt(), ended.startedAt());
         assertNotNull(ended.endedAt());
         assertFalse(ended.endedAt().isBefore(ended.startedAt()));
+    }
 
-        assertInstanceOf(Accepted.class, sessions.undo(game, Viewer.player(1), host,
-                sessions.status(game, Viewer.player(1)).token()));
-        val undone = bundles.find(game).orElseThrow();
-        assertEquals(GameStatus.RUNNING, undone.status());
-        assertEquals(started.startedAt(), undone.startedAt());
-        assertNull(undone.endedAt());
-        assertEquals(List.of(new RoomChanged(game), new RoomChanged(game)), events.stream(RoomChanged.class).toList());
+    // Not even the host's undo or a sandbox's goes back past the ending, and an abandon that comes after it (a vote passes
+    // before the game's lock is taken) leaves the game as it ended.
+    @Test
+    void aFinishedGameTakesNoCommand() {
+        startAGameThatEndsOnTheSecondOption();
+        assertInstanceOf(Accepted.class, sessions.choose(game, Viewer.player(1),
+                sessions.status(game, Viewer.player(1)).token(), 1));
+        val ended = bundles.find(game).orElseThrow();
+        val rows = rows();
+        val token = sessions.status(game, Viewer.player(1)).token();
+
+        for (val result : List.of(
+                sessions.undo(game, Viewer.player(1), host, token),
+                sessions.undo(game, Viewer.sandbox(), null, token),
+                sessions.submit(game, Viewer.player(2), token, codec.writeEvent(new AnytimeTestEvent(3))),
+                sessions.choose(game, Viewer.player(1), token, 0))) {
+            val rejected = (Rejected) result;
+            assertEquals(Reason.INVALID, rejected.reason());
+            assertEquals(GameSessions.GAME_OVER, rejected.message());
+        }
+        sessions.abandon(game);
+
+        assertEquals(rows, rows());
+        assertEquals(ended, bundles.find(game).orElseThrow());
+        assertNotNull(sessions.status(game, Viewer.player(1)).game().outcome());
+    }
+
+    private void startAGameThatEndsOnTheSecondOption() {
+        sessions.start(game, TestEngines.start(3, Randomness.seeded(1),
+                new ScriptEvent(one(single(new NoOpEvent(1)), single(new CylonsWinEvent())))));
     }
 
     // A sandbox answers whoever is asked, a set's players in its order.

@@ -69,8 +69,8 @@ public class GameBundles {
     }
 
     /**
-     * The first summary is the start's. An undo that takes back the ending clears its time, and the next ending sets it
-     * again.
+     * The first summary is the start's, and the one of the command that ends the game is the last: a finished game takes
+     * no command.
      */
     public void updateSummary(UUID id, GameStatus status, int turn, Team winnerTeam,
                               List<Integer> waitingForPlayerNumbers) {
@@ -80,7 +80,7 @@ public class GameBundles {
                             updated_at = :now,
                             started_at = COALESCE(started_at, :now),
                             end_reason = CASE WHEN :status = 'FINISHED' THEN 'WON' END,
-                            ended_at = CASE WHEN :status = 'FINISHED' THEN COALESCE(ended_at, :now) END
+                            ended_at = CASE WHEN :status = 'FINISHED' THEN CAST(:now AS timestamptz) END
                         WHERE id = :id""")
                 .param("id", id)
                 .param("status", status.name())
@@ -91,12 +91,15 @@ public class GameBundles {
                 .update();
     }
 
+    /**
+     * A game that finished already keeps how and when it ended.
+     */
     public void end(UUID id, EndReason reason) {
         jdbc.sql("""
                         UPDATE game_bundle
                         SET status = 'FINISHED', end_reason = :reason, waiting_for_player_numbers = '{}', updated_at = :now,
                             ended_at = :now
-                        WHERE id = :id""")
+                        WHERE id = :id AND status <> 'FINISHED'""")
                 .param("id", id)
                 .param("reason", reason.name())
                 .param("now", Timestamp.from(Instant.now()))
