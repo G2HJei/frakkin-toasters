@@ -247,8 +247,6 @@ These need E's replays and a launched site (F).
   subscription is stored per user and device. On iOS, Web Push needs the site installed on the home screen.
 - **An installable app**: a web app manifest and a service worker first (a PWA). A store app through a wrapper later,
   if the stores are wanted.
-- **The table on a phone**: the table has rules for screens down to 1100 px wide and for touch (`any-pointer`), but no
-  layout for a phone in portrait. The website's pages already have one.
 - **Finished replays offline**: the service worker caches a replay's journal.
 
 ### M. Learning and the table's comfort

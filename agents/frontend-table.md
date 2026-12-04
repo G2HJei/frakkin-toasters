@@ -8,11 +8,13 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   them it is as high as the screen: `sides` (a column on each side, 340px and 300px at least), `wide` (the log in a
   column of its own, the chat open), `zoom-board` (the sides at their least widths, the board as wide as they leave it,
   scrolling down its column, `.board-view`, under the gear and the glow); `stacked` lays it across the screen's width
-  with the panels under it, the page scrolling (as on a phone). The settings' "Layout" picks one (`LayoutChoice`, kept
+  with the panels under it, the page scrolling: Auto's choice on a phone in portrait, which is how the table plays on
+  a phone. The settings' "Layout" picks one (`LayoutChoice`, kept
   in this browser, `frakkin:layout`), or "Auto": `wide` where its columns have room to grow, then `sides`, then
   `stacked`. A layout the screen has no room for beside a board as high as it (`spaceOf`: the screen's width less the
   board's, which no media query can say) can't be picked, and one picked earlier gives way to Auto's until the room
-  comes back. The styles are the "table" section of `styles.css`.
+  comes back. The styles are the "table" section of `styles.css`. Without a mouse (`any-pointer: fine` doesn't match),
+  a long press opens no menu on the table (`TablePage`'s `noMenuWithoutMouse`, and `-webkit-touch-callout` for iOS).
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
   do, then the log. The panel's top is `TurnPanel`: the turn's number, the current character and the acting one, the
   steps, and the skill check beside the turn's Crisis Card: the colors that count and what changed how they count (the
@@ -31,7 +33,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
   once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
-  Auto, Wide, Sides, Stacked, Zoom board; the open popover follows the gear to its new place), "Notifications" (not in a sandbox:
+  Auto, Wide, Sides, Stacked, Zoom board; the open popover follows the gear to its new place) and under it how to
+  make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
+  touch points, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
+  browser's font size leaves alone, or the steps through each phone or tablet browser's menus), "Notifications" (not in a sandbox:
   "Sound" and "Browser notifications"), then "Report a problem". The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):
   title badges (`table/players/icons/`), the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
