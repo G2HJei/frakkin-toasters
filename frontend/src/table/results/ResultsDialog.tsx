@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { create } from 'zustand';
-import { useLobbyAction, type Room } from '../../api/queries';
+import type { Room } from '../../api/queries';
 import { ArtImg, CardTile } from '../../art/Art';
 import { cardArt, characterArt } from '../../art/images';
 import { constantLabel } from '../../labels/describe';
 import { endingHeading, gameSummary, momentLabel, PLAYER_STATISTICS, teamLabel } from '../../labels/results';
 import { useGameStore } from '../../live/gameStore';
+import { useRoomStore } from '../../live/roomStore';
 import type { GameReport, PlayerReport } from '../../wire/types';
 import { useTable } from '../tableContext';
 import { ResourcesChart } from './ResourcesChart';
@@ -65,7 +66,7 @@ export function ResultsDialog({ gameId, room, myId }: ResultsDialogProps) {
         <div className="results-body">
           {report ? <Report report={report} room={room} /> : <Abandoned room={room} />}
         </div>
-        <Actions gameId={gameId} room={room} myId={myId} />
+        <Actions room={room} myId={myId} />
       </section>
     </div>
   );
@@ -230,10 +231,19 @@ function Abandoned({ room }: { room: Room | null }) {
   );
 }
 
-function Actions({ gameId, room, myId }: { gameId: string; room: Room | null; myId: string | undefined }) {
-  const action = useLobbyAction();
+function Actions({ room, myId }: { room: Room | null; myId: string | undefined }) {
+  const act = useRoomStore((state) => state.act);
+  const refused = useRoomStore((state) => state.refused);
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
+  // the host goes to the rematch he opened once the room names it
+  const [rematching, setRematching] = useState(false);
+  const rematchId = room?.rematchId;
+  useEffect(() => {
+    if (rematching && rematchId) {
+      navigate(`/games/${rematchId}`);
+    }
+  }, [rematching, rematchId, navigate]);
   const isHost = room?.hostUserId === myId;
   const standard = room?.mode === 'STANDARD';
   return (
@@ -256,14 +266,17 @@ function Actions({ gameId, room, myId }: { gameId: string; room: Room | null; my
         <button
           type="button"
           className="primary"
-          disabled={action.isPending}
-          onClick={() => action.mutate({ path: `/api/games/${gameId}/rematch` }, { onSuccess: (rematch) => navigate(`/games/${rematch.id}`) })}
+          disabled={rematching && !refused}
+          onClick={() => {
+            setRematching(true);
+            act({ type: 'rematch' });
+          }}
         >
           Rematch with the same seats
         </button>
       )}
       {standard && !room?.rematchId && !isHost && <span className="muted">The host can open a rematch.</span>}
-      {action.error && <span className="error">{action.error.message}</span>}
+      {refused && <span className="error">{refused}</span>}
     </footer>
   );
 }

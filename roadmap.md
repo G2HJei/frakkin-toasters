@@ -52,7 +52,10 @@ is looking back on a game (E) and a place that runs it for real players (F).
 
 Done already: the CI (`.github/workflows/ci.yml`: build, e2e against the built jar, deploy of master to the VPS with a
 rollback, `deploy/deploy.sh`), the socket heartbeat, the email login, the Terms of Service and the Privacy Policy on
-`/about`, and the host's remove and ban. Left:
+`/about`, the host's remove and ban, one socket per user that closes after 30 minutes without him, at most 8 games per
+user (sandboxes included, `GameLimit`), the deletion of lobbies that don't start within a day and of sandboxes that are
+finished or had no move for a day (`housekeeping/Cleanup`), and a summary of the cached games and the connections in
+the log every 5 minutes (`ActivityLog`). Left:
 
 - **Nightly fuzzer**: a scheduled workflow that runs `./gradlew :core:fuzz` in batches and keeps `fuzzer-report.md`.
   A finding other than the valid "Brig" stall fails the run.
@@ -61,9 +64,8 @@ rollback, `deploy/deploy.sh`), the socket heartbeat, the email login, the Terms 
   sockets with idle timeouts above the heartbeat (the client pings every 20 s, the server sweeps every 15 s). One node is
   enough, because the `GameSessions` lock is per node. Scaling out needs sticky routing by game id or the lock in
   Postgres (see N).
-- **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports and the
-  email login codes are limited today); a maximum of open lobbies, sandboxes and games per user; sandbox cleanup
-  (nothing expires a sandbox; the only scheduled job is `ConnectionPool`'s socket sweep).
+- **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports, the email
+  login codes and the number of games a user plays at once are limited today).
 - **Data and backups**: Postgres backups with a restore test. A **journal-format migration story**: `JournalCodec`'s
   `FORMAT_VERSION` (47 now) refuses to open games saved by another version (`UNAVAILABLE`). That is acceptable in
   development but not for real games. Freeze the format at launch, as late as possible. After that, only additions
@@ -74,7 +76,8 @@ rollback, `deploy/deploy.sh`), the socket heartbeat, the email login, the Terms 
   - The policy's "Your rights" and the footer point at a contact link with no address yet (`SiteFooter`); it needs one.
   - Account deletion that keeps other players' finished games intact: the projections name the user "deleted player".
   - A copy of a user's data on request.
-  - A retention rule for sandboxes and abandoned lobbies.
+  - The Privacy Policy doesn't say yet how long games are kept: a lobby that doesn't start and a sandbox that is done
+    with are deleted after a day (`Cleanup`), every other game is kept.
   - The final wording and the lawful basis need review by whoever acts as DPO or legal counsel.
 - **Moderation**: report a user, and an admin's tools to remove content, games or accounts, which the terms reserve but
   nothing implements.
@@ -177,7 +180,8 @@ for the email login (`SmtpLoginMail`).
   a link to the table. One mail per game until they answer, never one per interrupt window, and as an option a daily
   digest of every game that waits for them. The mail names the game and the step it waits at, never a hidden card.
   The answer is given at the table, like any other (Principles). Today the only "your move" is the browser's
-  notification while the tab is open (`table/notify.tsx`), set per browser. The mail settings are the user's, on the
+  notification while the tab is open and connected (`table/notify.tsx`), set per browser: a tab whose user doesn't use
+  it for 30 minutes loses its connection, and with it the notification. The mail settings are the user's, on the
   server (`users.settings`): on or off, per game or for all, the digest, and an unsubscribe link in every mail.
 - **Standing passes on the server**: the auto-pass toggles (`input/autoPass.ts`) live in the browser, and the server
   never hears of them. A player away from the table holds up every interrupt window and every optional card before a
@@ -190,8 +194,8 @@ for the email login (`SmtpLoginMail`).
   game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
   rule, like the clock (K).
 - **Coming back to a game**: the log marks the first entry since the player's last visit, and the chat they missed.
-  The lobby's "my games" lists the games that wait for the player first, with since when. F's cap on open games per
-  user has to allow for players who keep several games by email going.
+  The lobby's "my games" lists the games that wait for the player first, with since when. The cap of 8 games per
+  user (`GameLimit`) has to allow for players who keep several games by email going.
 
 *Exit:* a game played to its end over several days by players who were never at the table at the same time, with the
 mails as their only prompt.
@@ -236,9 +240,9 @@ These need E's replays and a launched site (F).
 
 ### L. Mobile app and push notifications
 
-- **Push notifications**: today the "your move" notification is the browser's own, and only while the tab is open and
-  hidden (`table/notify.tsx`); play by email (I) adds the mail. Web Push (a service worker and VAPID keys) reaches a
-  closed tab or an installed app at once. It is one more channel for I's prompt, sent when the game asks someone with
+- **Push notifications**: today the "your move" notification is the browser's own, and only while the tab is open,
+  hidden and still connected (`table/notify.tsx`); play by email (I) adds the mail. Web Push (a service worker and
+  VAPID keys) reaches a closed tab or an installed app at once. It is one more channel for I's prompt, sent when the game asks someone with
   no live socket and set in the same settings, and it adds a vote on their table and a game they joined starting. A
   subscription is stored per user and device. On iOS, Web Push needs the site installed on the home screen.
 - **An installable app**: a web app manifest and a service worker first (a PWA). A store app through a wrapper later,

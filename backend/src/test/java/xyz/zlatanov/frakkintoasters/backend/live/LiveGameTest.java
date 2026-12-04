@@ -228,11 +228,8 @@ class LiveGameTest {
             client.login(name + " " + suffix);
             clients.add(client);
         }
-        val room = clients.get(0).post("/api/games", "{\"name\":\"Live " + suffix + "\"}");
-        currentGame = UUID.fromString(room.get("id").stringValue());
-        clients.get(1).post("/api/games/" + currentGame + "/join", "{\"as\":\"PLAYER\"}");
-        clients.get(2).post("/api/games/" + currentGame + "/join", "{\"as\":\"PLAYER\"}");
-        clients.get(3).post("/api/games/" + currentGame + "/join", "{\"as\":\"OBSERVER\"}");
+        currentGame = TestClient.lobby("Live " + suffix, clients, List.of("PLAYER", "PLAYER", "OBSERVER"));
+        // the scripted engine in place of the host's start: each connects again, as the table
         sessions.start(currentGame, engine);
         for (val client : clients) {
             client.connect(currentGame);

@@ -27,6 +27,8 @@ public final class LiveConnection {
     private final BlockingQueue<Outgoing> queue = new LinkedBlockingQueue<>(MAX_QUEUED);
     private final Thread                  writer;
     private volatile long                 heardAt = System.nanoTime();
+    // opening the game counts: the user just did
+    private volatile long                 interactedAt = heardAt;
 
     private sealed interface Outgoing {
     }
@@ -45,6 +47,10 @@ public final class LiveConnection {
         this.writer = Thread.ofVirtual().name("ws-" + session.getId()).start(this::write);
     }
 
+    String sessionId() {
+        return session.getId();
+    }
+
     public UUID gameBundleId() {
         return gameBundleId;
     }
@@ -53,6 +59,9 @@ public final class LiveConnection {
         return userId;
     }
 
+    /**
+     * @return none while the connection gets only the room: in a lobby, or for a user who isn't in the running game
+     */
     public Viewer viewer() {
         return viewer;
     }
@@ -63,6 +72,14 @@ public final class LiveConnection {
 
     Duration silence() {
         return Duration.ofNanos(System.nanoTime() - heardAt);
+    }
+
+    void interacted() {
+        interactedAt = System.nanoTime();
+    }
+
+    Duration idle() {
+        return Duration.ofNanos(System.nanoTime() - interactedAt);
     }
 
     /**
@@ -76,7 +93,11 @@ public final class LiveConnection {
     }
 
     public void close(CloseStatus status) {
-        writer.interrupt();
+        // The writer closes the session itself, and the container runs the handler's close in its thread, which goes on
+        // to push the room: interrupted, that thread's database calls would fail.
+        if (Thread.currentThread() != writer) {
+            writer.interrupt();
+        }
         closeSession(status);
     }
 

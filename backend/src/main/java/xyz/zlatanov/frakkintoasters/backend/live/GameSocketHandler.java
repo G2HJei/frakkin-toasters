@@ -3,7 +3,9 @@ package xyz.zlatanov.frakkintoasters.backend.live;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -14,8 +16,17 @@ import xyz.zlatanov.frakkintoasters.backend.game.CommandResult;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameNotAvailableException;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
+import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Admission;
+import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Admitted;
+import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Refused;
+import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Shut;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.backend.wire.FrontendBuild;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
@@ -23,7 +34,13 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
+/**
+ * One socket per user, to the game he opened last, from its lobby on: the room, its commands (seats, votes, the host's
+ * tools), the game and the chat.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -36,8 +53,11 @@ public class GameSocketHandler extends TextWebSocketHandler {
     public static final CloseStatus NEW_BUILD = new CloseStatus(4002, "New build");
 
     private final GameSessions                         sessions;
+    private final Lobby                                lobby;
     private final ConnectionPool                       pool;
+    private final RoomBroadcast                        rooms;
     private final Chat                                 chat;
+    private final ProblemReports                       problems;
     private final Messages                             messages;
     private final FrontendBuild                        frontend;
     private final Map<String, LiveConnection>          connections = new ConcurrentHashMap<>();
@@ -48,24 +68,39 @@ public class GameSocketHandler extends TextWebSocketHandler {
         val attributes = session.getAttributes();
         if (frontend.replaced((String) attributes.get(GameHandshakeInterceptor.BUILD))) {
             // before the game: the page reloads, and the connection of the new build is the one that plays
-            try {
-                session.close(NEW_BUILD);
-            } catch (IOException e) {
-                log.debug("Closing {} failed", session.getId(), e);
-            }
+            close(session, NEW_BUILD);
             return;
         }
-        val connection = new LiveConnection(session, (UUID) attributes.get(GameHandshakeInterceptor.GAME),
-                (UUID) attributes.get(GameHandshakeInterceptor.USER), (Viewer) attributes.get(GameHandshakeInterceptor.VIEWER));
-        connections.put(session.getId(), connection);
+        val gameBundleId = (UUID) attributes.get(GameHandshakeInterceptor.GAME);
+        val userId = (UUID) attributes.get(GameHandshakeInterceptor.USER);
+        switch ((Admission) attributes.get(GameHandshakeInterceptor.ADMISSION)) {
+            case Shut(var why) -> close(session, ConnectionPool.status(why));
+            case Refused(var reason) -> {
+                val connection = new LiveConnection(session, gameBundleId, userId, null);
+                connection.send(messages.rejected("UNAVAILABLE", reason));
+                // the client doesn't reconnect after this close, so the rejection has to reach it first
+                connection.closeAfterSending(CloseStatus.POLICY_VIOLATION.withReason("The game can't be opened"));
+            }
+            case Admitted(var viewer) -> admit(new LiveConnection(session, gameBundleId, userId, viewer));
+        }
+    }
+
+    private void admit(LiveConnection connection) {
+        connections.put(connection.sessionId(), connection);
+        if (connection.viewer() == null) {
+            rooms.connected(connection, pool.add(connection));
+            return;
+        }
         try {
+            val arrived = new AtomicBoolean();
             sessions.connect(connection.gameBundleId(), connection.viewer(), frames -> {
-                pool.add(connection);
+                arrived.set(pool.add(connection));
                 messages.of(frames).forEach(connection::send);
             });
             // read once the connection is in the pool, so a message that comes meanwhile is in both: the client keeps
             // each once
             connection.send(messages.chatLog(chat.history(connection.gameBundleId(), connection.viewer())));
+            rooms.connected(connection, arrived.get());
         } catch (GameNotAvailableException e) {
             connection.send(messages.rejected("UNAVAILABLE", e.getMessage()));
             // the client doesn't reconnect after this close, so the rejection has to reach it first
@@ -81,7 +116,11 @@ public class GameSocketHandler extends TextWebSocketHandler {
         }
         connection.heard();
         try {
-            handle(connection, JournalCodec.parse(text.getPayload()));
+            val message = JournalCodec.parse(text.getPayload());
+            if (byTheUser(message)) {
+                connection.interacted();
+            }
+            handle(connection, message);
         } catch (CodecException e) {
             connection.send(messages.rejected("INVALID", e.getMessage()));
         } catch (GameNotAvailableException e) {
@@ -92,27 +131,64 @@ public class GameSocketHandler extends TextWebSocketHandler {
         }
     }
 
+    // A ping only keeps the connection, unless the page says its user used it since the last one (ConnectionPool's idle
+    // close).
+    private static boolean byTheUser(JsonNode message) {
+        return !"ping".equals(message.path("type").asString("")) || message.path("active").asBoolean(false);
+    }
+
     private void handle(LiveConnection connection, JsonNode message) {
         val game = connection.gameBundleId();
-        val viewer = connection.viewer();
+        val user = connection.userId();
         val type = message.path("type").asString("");
         switch (type) {
             case "ping" -> connection.send(messages.pong());
-            case "status" -> connection.send(messages.game(sessions.status(game, viewer)));
-            case "history" -> messages.of(sessions.history(game, viewer)).forEach(connection::send);
-            case "submit" -> reply(connection, sessions.submit(game, viewer, token(message), message.get("event")));
-            case "choose" -> {
+            // the room's commands: everyone with the game open gets the room they change (RoomBroadcast)
+            case "join" -> command(connection, () -> lobby.join(game, user, role(message)));
+            case "leave" -> command(connection, () -> lobby.leave(game, user));
+            case "start" -> command(connection, () -> lobby.start(game, user));
+            case "kick" -> command(connection, () -> lobby.kick(game, user, kicked(message), message.path("ban").asBoolean(false)));
+            case "cancel" -> command(connection, () -> lobby.cancel(game, user));
+            case "takeSeat" -> command(connection, () -> lobby.takeSeat(game, user, message.path("playerNumber").asInt(0)));
+            case "vote" -> command(connection, () -> lobby.vote(game, user, voteKind(message), message.path("playerNumber").asInt(0)));
+            case "withdrawVote" ->
+                    command(connection, () -> lobby.withdraw(game, user, voteKind(message), message.path("playerNumber").asInt(0)));
+            case "rematch" -> command(connection, () -> lobby.rematch(game, user));
+            // the game's
+            case "status" -> atTable(connection, viewer -> connection.send(messages.game(sessions.status(game, viewer))));
+            case "history" -> atTable(connection, viewer -> messages.of(sessions.history(game, viewer)).forEach(connection::send));
+            case "submit" -> atTable(connection, viewer -> reply(connection, sessions.submit(game, viewer, token(message), message.get("event"))));
+            case "choose" -> atTable(connection, viewer -> {
                 val option = message.get("option");
                 if (option == null || !option.isInt()) {
                     throw new CodecException("A choice needs the index of an option");
                 }
                 reply(connection, sessions.choose(game, viewer, token(message), option.intValue()));
-            }
-            case "say" -> say(connection, message);
-            case "undo" -> reply(connection, sessions.undo(game, viewer, connection.userId(), token(message)));
-            case "inject" -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event")));
+            });
+            case "say" -> atTable(connection, viewer -> say(connection, message));
+            case "reportProblem" -> atTable(connection, viewer -> reportProblem(connection, message));
+            case "undo" -> atTable(connection, viewer -> reply(connection, sessions.undo(game, viewer, user, token(message))));
+            case "inject" -> atTable(connection, viewer -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event"))));
             default -> throw new CodecException("Unknown message type '" + type + "'");
         }
+    }
+
+    // A change that commits reaches everyone as the room; a refusal only the connection that asked, with why.
+    private void command(LiveConnection connection, Runnable command) {
+        try {
+            command.run();
+        } catch (ResponseStatusException e) {
+            connection.send(messages.refused(e.getReason()));
+        }
+    }
+
+    // A connection that gets only the room has no game to play or chat to write in.
+    private void atTable(LiveConnection connection, Consumer<Viewer> command) {
+        if (connection.viewer() == null) {
+            connection.send(messages.rejected("INVALID", "You aren't at this game's table"));
+            return;
+        }
+        command.accept(connection.viewer());
     }
 
     private void say(LiveConnection connection, JsonNode message) {
@@ -121,6 +197,15 @@ public class GameSocketHandler extends TextWebSocketHandler {
             pool.broadcast(connection.gameBundleId(), Chat::reads, messages.chat(line));
         } catch (Chat.Refused e) {
             connection.send(messages.chatRejected(e.getMessage()));
+        }
+    }
+
+    private void reportProblem(LiveConnection connection, JsonNode message) {
+        try {
+            val id = problems.report(connection.gameBundleId(), connection.userId(), message.path("text").asString(""));
+            connection.send(messages.problemReported(id));
+        } catch (ResponseStatusException e) {
+            connection.send(messages.problemRefused(e.getReason()));
         }
     }
 
@@ -139,12 +224,47 @@ public class GameSocketHandler extends TextWebSocketHandler {
         return token != null && token.isString() ? token.stringValue() : null;
     }
 
+    private static Role role(JsonNode message) {
+        return constant(Role.class, message.path("as").asString("PLAYER"), "Join as a player or an observer");
+    }
+
+    private static VoteKind voteKind(JsonNode message) {
+        return constant(VoteKind.class, message.path("kind").asString(""), "A vote needs a kind");
+    }
+
+    private static UUID kicked(JsonNode message) {
+        try {
+            return UUID.fromString(message.path("userId").asString(""));
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Whom to remove?");
+        }
+    }
+
+    private static <E extends Enum<E>> E constant(Class<E> type, String name, String refusal) {
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, refusal);
+        }
+    }
+
+    private static void close(WebSocketSession session, CloseStatus status) {
+        try {
+            session.close(status);
+        } catch (IOException e) {
+            log.debug("Closing {} failed", session.getId(), e);
+        }
+    }
+
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         val connection = connections.remove(session.getId());
         if (connection != null) {
-            pool.remove(connection);
+            val left = pool.remove(connection);
             connection.close(status);
+            if (left) {
+                rooms.changed(new RoomChanged(connection.gameBundleId()));
+            }
         }
     }
 

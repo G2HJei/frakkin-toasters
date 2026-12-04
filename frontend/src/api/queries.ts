@@ -57,6 +57,7 @@ export interface Participant {
   playerNumber: number | null;
 }
 
+// a game's room, as its socket sends it from the lobby on
 export interface Room {
   id: string;
   name: string;
@@ -119,7 +120,7 @@ export function useLogins() {
   return useQuery<Logins>({ queryKey: ['logins'], queryFn: () => api<Logins>('GET', '/api/login/providers') });
 }
 
-// The lobby has no socket of its own, so its lists refetch every few seconds.
+// The play page has no socket, so its lists refetch every few seconds. A game's tab has one, from its lobby on.
 export function useGames() {
   return useQuery<Games>({ queryKey: ['games'], queryFn: () => api<Games>('GET', '/api/games'), refetchInterval: 4000 });
 }
@@ -151,10 +152,6 @@ export function useSayInLobby() {
       return client.invalidateQueries({ queryKey: LOBBY_CHAT });
     },
   });
-}
-
-export function useRoom(id: string) {
-  return useQuery<Room>({ queryKey: ['room', id], queryFn: () => api<Room>('GET', `/api/games/${id}`), refetchInterval: 3000 });
 }
 
 export function useDevLogin() {
@@ -208,10 +205,11 @@ export function useImportSandbox() {
   });
 }
 
-export function useLobbyAction() {
+// The game opens in a tab of its own, whose socket does everything from the lobby on.
+export function useHostGame() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ path, body }: { path: string; body?: unknown }) => api<Room>('POST', path, body ?? {}),
-    onSuccess: () => client.invalidateQueries(),
+    mutationFn: (game: { name: string }) => api<Room>('POST', '/api/games', game),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['games'] }),
   });
 }

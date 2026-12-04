@@ -441,6 +441,10 @@ export interface CagPilotActionEvent {
   activation: ViperActivation | null;
 }
 
+export interface CancelMessage {
+  type: 'cancel';
+}
+
 export interface CapricaDrawAndResolveCrisisCardsEvent {
   kind: 'CapricaDrawAndResolveCrisisCardsEvent';
   playerNumber: number;
@@ -613,7 +617,7 @@ export interface CivilianShip {
   populationCost: number;
 }
 
-export type ClientMessage = ChooseMessage | HistoryMessage | InjectMessage | PingMessage | SayMessage | StatusMessage | SubmitMessage | UndoMessage;
+export type ClientMessage = CancelMessage | ChooseMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | PingMessage | RematchMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
 
 export interface ClippedWingsEvent {
   kind: 'ClippedWingsEvent';
@@ -1214,6 +1218,9 @@ export interface EndOfMovementStepEvent {
   kind: 'EndOfMovementStepEvent';
 }
 
+export type EndReason = 'WON' | 'ABANDONED' | 'CANCELLED';
+export const EndReason_VALUES: readonly EndReason[] = ['WON', 'ABANDONED', 'CANCELLED'];
+
 export interface EndRemoteActionEvent {
   kind: 'EndRemoteActionEvent';
   playerNumber: number;
@@ -1581,6 +1588,9 @@ export interface GameMessage {
   game: GameProjection | null;
 }
 
+export type GameMode = 'STANDARD' | 'SANDBOX';
+export const GameMode_VALUES: readonly GameMode[] = ['STANDARD', 'SANDBOX'];
+
 export interface GameProjection {
   viewer: Viewer | null;
   objective: ObjectiveCard | null;
@@ -1626,6 +1636,9 @@ export interface GameStatistics {
   locationsDamaged: number;
   nukesUsed: number;
 }
+
+export type GameStatus = 'LOBBY' | 'RUNNING' | 'FINISHED';
+export const GameStatus_VALUES: readonly GameStatus[] = ['LOBBY', 'RUNNING', 'FINISHED'];
 
 export type GameStep = 'SETUP' | 'RECEIVE_SKILLS' | 'MOVEMENT' | 'ACTION' | 'CRISIS' | 'ACTIVATE_CYLON_SHIPS' | 'PREPARE_FOR_JUMP' | 'DISCARD';
 export const GameStep_VALUES: readonly GameStep[] = ['SETUP', 'RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
@@ -1888,6 +1901,11 @@ export interface IronWillEvent {
   kind: 'IronWillEvent';
 }
 
+export interface JoinMessage {
+  type: 'join';
+  as: Role | null;
+}
+
 export type JournalEntry = ChoiceMade | EventInjected | FactRecorded | OnlyAnswerTaken | ScopeClosed | ScopeOpened | Undone;
 
 export type JumpPreparation = 'START' | 'POSITION_1' | 'POSITION_2' | 'MINUS_3' | 'MINUS_1';
@@ -1909,6 +1927,12 @@ export interface KeepTabsOnVisitorFailEvent {
 
 export interface KeepTabsOnVisitorFailResultEvent {
   kind: 'KeepTabsOnVisitorFailResultEvent';
+}
+
+export interface KickMessage {
+  type: 'kick';
+  userId: string | null;
+  ban: boolean;
 }
 
 export interface KleptomaniaBrigEvent {
@@ -1963,6 +1987,13 @@ export interface LeaveBrigEvent {
   destination: Location | null;
   destinationLimit: EventConstraint | null;
 }
+
+export interface LeaveMessage {
+  type: 'leave';
+}
+
+export type LeaveReason = 'LEFT' | 'VOTED_OUT' | 'KICKED' | 'BANNED';
+export const LeaveReason_VALUES: readonly LeaveReason[] = ['LEFT', 'VOTED_OUT', 'KICKED', 'BANNED'];
 
 export interface LegalAnswers {
   events: Array<Event> | null;
@@ -2320,6 +2351,12 @@ export interface PanicEvent {
   playerNumber: number;
 }
 
+export interface Participant {
+  userId: string | null;
+  name: string | null;
+  playerNumber: number | null;
+}
+
 export interface PassCagTitleEvent {
   kind: 'PassCagTitleEvent';
   playerNumber: number;
@@ -2371,6 +2408,7 @@ export type Pick = QuorumCardPick | ShipPick | SkillCardPick;
 
 export interface PingMessage {
   type: 'ping';
+  active: boolean;
 }
 
 export interface PlaceCenturionsEvent {
@@ -2757,6 +2795,16 @@ export interface ProbationEvent {
   holderPlayerNumber: number;
 }
 
+export interface ProblemRefusedMessage {
+  type: 'problemRefused';
+  message: string | null;
+}
+
+export interface ProblemReportedMessage {
+  type: 'problemReported';
+  id: number;
+}
+
 export interface ProtectTheFleetEvent {
   kind: 'ProtectTheFleetEvent';
   playerNumber: number;
@@ -2870,6 +2918,11 @@ export interface RedTapeEvent {
   kind: 'RedTapeEvent';
 }
 
+export interface RefusedMessage {
+  type: 'refused';
+  message: string | null;
+}
+
 export interface RejectedMessage {
   type: 'rejected';
   reason: string | null;
@@ -2891,6 +2944,10 @@ export interface ReligiousVisionsEvent {
   playerNumber: number;
   crisisCardToPlay: CrisisCard | null;
   crisisCardToPutAtBottom: CrisisCard | null;
+}
+
+export interface RematchMessage {
+  type: 'rematch';
 }
 
 export interface RemoveMutinyCardFromGameEvent {
@@ -2925,6 +2982,11 @@ export interface ReplaceMutinousPresidentEvent {
 export interface ReportMessage {
   type: 'report';
   report: GameReport | null;
+}
+
+export interface ReportProblemMessage {
+  type: 'reportProblem';
+  text: string | null;
 }
 
 export interface ResearchLabEvent {
@@ -3109,6 +3171,9 @@ export interface RiskShipsEvent {
   risk: Risk | null;
 }
 
+export type Role = 'PLAYER' | 'OBSERVER';
+export const Role_VALUES: readonly Role[] = ['PLAYER', 'OBSERVER'];
+
 export interface RollDieEvent {
   kind: 'RollDieEvent';
 }
@@ -3120,6 +3185,32 @@ export interface RollFor {
 
 export type RollKind = 'RAIDER_ATTACK' | 'BASESTAR_ATTACK' | 'ATTACK_ON_RAIDER' | 'ATTACK_ON_HEAVY_RAIDER' | 'ATTACK_ON_BASESTAR' | 'CYLON_FLEET_PLACEMENT' | 'OTHER';
 export const RollKind_VALUES: readonly RollKind[] = ['RAIDER_ATTACK', 'BASESTAR_ATTACK', 'ATTACK_ON_RAIDER', 'ATTACK_ON_HEAVY_RAIDER', 'ATTACK_ON_BASESTAR', 'CYLON_FLEET_PLACEMENT', 'OTHER'];
+
+export interface Room {
+  id: string | null;
+  name: string | null;
+  status: GameStatus | null;
+  mode: GameMode | null;
+  hostUserId: string | null;
+  players: Array<Participant> | null;
+  observers: Array<Participant> | null;
+  winnerTeam: Team | null;
+  openable: boolean;
+  unavailableReason: string | null;
+  seed: number | null;
+  endReason: EndReason | null;
+  playerCount: number | null;
+  vacantSeats: Array<number> | null;
+  votes: Array<Vote> | null;
+  seatHistory: Array<SeatHolder> | null;
+  rematchId: string | null;
+  online: Array<string> | null;
+}
+
+export interface RoomMessage {
+  type: 'room';
+  room: Room | null;
+}
 
 export interface RuinedReputationEvent {
   kind: 'RuinedReputationEvent';
@@ -3190,6 +3281,15 @@ export interface ScoutForFuelResultEvent {
   kind: 'ScoutForFuelResultEvent';
 }
 
+export interface SeatHolder {
+  playerNumber: number;
+  userId: string | null;
+  name: string | null;
+  since: string | null;
+  until: string | null;
+  reason: LeaveReason | null;
+}
+
 export interface SecretDestinyEvent {
   kind: 'SecretDestinyEvent';
   playerNumber: number;
@@ -3238,7 +3338,7 @@ export interface SendToSickbayEvent {
   targetPlayerNumber: number;
 }
 
-export type ServerMessage = ChatLogMessage | ChatMessage | ChatRejectedMessage | GameMessage | LogMessage | PongMessage | RejectedMessage | ReportMessage | UpdateMessage;
+export type ServerMessage = ChatLogMessage | ChatMessage | ChatRejectedMessage | GameMessage | LogMessage | PongMessage | ProblemRefusedMessage | ProblemReportedMessage | RefusedMessage | RejectedMessage | ReportMessage | RoomMessage | UpdateMessage;
 
 export interface SetATrapPassEvent {
   kind: 'SetATrapPassEvent';
@@ -3568,6 +3668,10 @@ export interface StartGameEvent {
   kind: 'StartGameEvent';
 }
 
+export interface StartMessage {
+  type: 'start';
+}
+
 export interface StartTurnEvent {
   kind: 'StartTurnEvent';
 }
@@ -3594,6 +3698,11 @@ export interface SubmitMessage {
 
 export type SuperCrisisCard = 'FIGHTING_BLIND' | 'HUMAN_PRISONER' | 'FIRE_ALL_MISSILES' | 'THE_FARM' | 'PSYCHOLOGICAL_WARFARE' | 'FOOTAGE_TRANSMITTED' | 'DEMAND_PEACE_MANIFESTO' | 'INBOUND_NUKES' | 'FLEET_MOBILIZATION' | 'CYLON_INTRUDERS' | 'BOMB_ON_COLONIAL_1';
 export const SuperCrisisCard_VALUES: readonly SuperCrisisCard[] = ['FIGHTING_BLIND', 'HUMAN_PRISONER', 'FIRE_ALL_MISSILES', 'THE_FARM', 'PSYCHOLOGICAL_WARFARE', 'FOOTAGE_TRANSMITTED', 'DEMAND_PEACE_MANIFESTO', 'INBOUND_NUKES', 'FLEET_MOBILIZATION', 'CYLON_INTRUDERS', 'BOMB_ON_COLONIAL_1'];
+
+export interface TakeSeatMessage {
+  type: 'takeSeat';
+  playerNumber: number;
+}
 
 export type Team = 'HUMANS' | 'CYLONS';
 export const Team_VALUES: readonly Team[] = ['HUMANS', 'CYLONS'];
@@ -3845,6 +3954,22 @@ export interface VisionsEvent {
   targetPlayerNumber: number;
 }
 
+export interface Vote {
+  kind: VoteKind | null;
+  playerNumber: number;
+  voters: Array<string> | null;
+  needed: number;
+}
+
+export type VoteKind = 'VACATE' | 'ABANDON';
+export const VoteKind_VALUES: readonly VoteKind[] = ['VACATE', 'ABANDON'];
+
+export interface VoteMessage {
+  type: 'vote';
+  kind: VoteKind | null;
+  playerNumber: number;
+}
+
 export interface Waiting {
   kind: 'Waiting';
   topic: Topic | null;
@@ -3867,6 +3992,12 @@ export interface WeaponsControlEvent {
   playerNumber: number;
   cylonShipId: number;
   anywhere: boolean;
+}
+
+export interface WithdrawVoteMessage {
+  type: 'withdrawVote';
+  kind: VoteKind | null;
+  playerNumber: number;
 }
 
 export type DeckCard = string | CivilianShip | SkillCard;

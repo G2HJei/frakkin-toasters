@@ -1,5 +1,5 @@
-import { useNavigate } from 'react-router';
-import { useLobbyAction, type Room, type Vote, type VoteKind } from '../../api/queries';
+import type { Room, Vote, VoteKind } from '../../api/queries';
+import { useRoomStore } from '../../live/roomStore';
 import { SeatPresence } from '../players/PlayersPanel';
 import { useResults } from '../results/ResultsDialog';
 import { useTable } from '../tableContext';
@@ -10,14 +10,13 @@ export interface SessionPanelProps {
 }
 
 /**
- * The game waits at a vacant seat like at anyone's; the server decides who may do what and says why it refuses.
+ * The game waits at a vacant seat like at anyone's; the server decides who may do what and says why it refuses. A
+ * change comes back as the room, and a user whose seat changed connects again, as the viewer of his new seat.
  */
 export function SessionPanel({ room, myId }: SessionPanelProps) {
   const table = useTable();
-  const action = useLobbyAction();
-  const navigate = useNavigate();
-  const post = (path: string, body?: unknown, then?: () => void) =>
-    action.mutate({ path: `/api/games/${room.id}/${path}`, body }, { onSuccess: () => then?.() });
+  const act = useRoomStore((state) => state.act);
+  const refused = useRoomStore((state) => state.refused);
   const isHost = room.hostUserId === myId;
   const mySeat = room.players.find((player) => player.userId === myId)?.playerNumber ?? null;
   const observing = room.observers.some((observer) => observer.userId === myId);
@@ -33,7 +32,7 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
       return (
         <>
           {vote && <span className="muted">{tally(vote)}</span>}
-          <button type="button" onClick={() => window.confirm(confirmText) && post('votes', { kind, playerNumber: seat })}>
+          <button type="button" onClick={() => window.confirm(confirmText) && act({ type: 'vote', kind, playerNumber: seat })}>
             {hostLabel}
           </button>
         </>
@@ -47,7 +46,7 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
         type="button"
         className={mine ? 'on' : undefined}
         aria-pressed={mine}
-        onClick={() => post(mine ? 'votes/withdraw' : 'votes', { kind, playerNumber: seat })}
+        onClick={() => act({ type: mine ? 'withdrawVote' : 'vote', kind, playerNumber: seat })}
       >
         {mine ? 'Withdraw my vote' : label}
         {vote ? ` (${tally(vote)})` : ''}
@@ -84,14 +83,14 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
               </span>
               <span className="seat-actions toolbar">
                 {running && vacant && mySeat === null && (
-                  <button type="button" className="primary" onClick={() => post('seat', { playerNumber: seat })}>
+                  <button type="button" className="primary" onClick={() => act({ type: 'takeSeat', playerNumber: seat })}>
                     Take this seat
                   </button>
                 )}
                 {running && !vacant && holder.userId === myId && (
                   <button
                     type="button"
-                    onClick={() => window.confirm('Leave your seat? You watch on, and anyone may take it.') && post('leave')}
+                    onClick={() => window.confirm('Leave your seat? You watch on, and anyone may take it.') && act({ type: 'leave' })}
                   >
                     Leave my seat
                   </button>
@@ -111,7 +110,7 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
                     type="button"
                     onClick={() =>
                       window.confirm(`Ban ${holder.name}? The seat becomes vacant, and they can't come back.`) &&
-                      post('kick', { userId: holder.userId, ban: true })
+                      act({ type: 'kick', userId: holder.userId, ban: true })
                     }
                   >
                     Ban
@@ -138,14 +137,15 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
           {(mySeat !== null || isHost) &&
             voteButton('ABANDON', 0, 'Vote to abandon', 'Abandon the game', 'Abandon the game? It ends without a winner.')}
           {mySeat === null && !isHost && abandon && <span className="muted">Abandon: {tally(abandon)}</span>}
+          {/* the server closes his connections, and the page says he left */}
           {observing && !isHost && (
-            <button type="button" onClick={() => post('leave', undefined, () => navigate('/'))}>
+            <button type="button" onClick={() => act({ type: 'leave' })}>
               Leave the table
             </button>
           )}
         </div>
       )}
-      {action.error && <p className="error">{action.error.message}</p>}
+      {refused && <p className="error">{refused}</p>}
     </section>
   );
 }

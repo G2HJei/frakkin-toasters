@@ -103,11 +103,8 @@ class ChatLiveTest {
             client.login(name + " " + UUID.randomUUID().toString().substring(0, 6));
             clients.add(client);
         }
-        val game = UUID.fromString(clients.get(0).post("/api/games", "{\"name\":\"Chat\"}").get("id").stringValue());
-        clients.get(1).post("/api/games/" + game + "/join", "{\"as\":\"PLAYER\"}");
-        clients.get(2).post("/api/games/" + game + "/join", "{\"as\":\"PLAYER\"}");
-        clients.get(3).post("/api/games/" + game + "/join", "{\"as\":\"OBSERVER\"}");
-        clients.get(0).post("/api/games/" + game + "/start", "{}");
+        val game = TestClient.lobby("Chat", clients, List.of("PLAYER", "PLAYER", "OBSERVER"));
+        TestClient.start(clients);
         for (val client : clients) {
             client.connect(game);
             client.next("game");

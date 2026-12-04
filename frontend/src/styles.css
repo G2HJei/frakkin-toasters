@@ -239,7 +239,9 @@ input[type='number'] {
     color: var(--ok);
 }
 
-.connection.reconnecting,
+.connection.disconnected,
+.connection.replaced,
+.connection.idle,
 .connection.closed {
     color: var(--danger);
 }
@@ -807,6 +809,18 @@ details[open] > summary::before {
     font: 600 11px/1 var(--display);
     letter-spacing: 0.12em;
     text-transform: uppercase;
+}
+
+/* the way back once the connection dropped, beside what says so */
+.table-page .turn .tab .reconnect {
+    flex: none;
+    padding: 3px 8px;
+    font: 600 11px/1 var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+    background: var(--accent);
+    border-color: var(--accent);
 }
 
 .table-page .connecting {

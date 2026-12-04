@@ -1,0 +1,4 @@
+# The tests only. Their contexts share one database, and a context's cleanup sees only its own connections: it could
+# delete a sandbox another context's test has open. CleanupTest runs the sweep itself.
+frakkin:
+  cleanup-cron: "-"

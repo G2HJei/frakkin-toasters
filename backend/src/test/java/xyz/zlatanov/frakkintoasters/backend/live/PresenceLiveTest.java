@@ -21,8 +21,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
-// The silence is short, so the sweep comes within the test.
-@SpringBootTest(webEnvironment = RANDOM_PORT, properties = {"frakkin.socket-silence=3s", "frakkin.socket-sweep=250ms"})
+// The silence and the idle time are short, so the sweep comes within the test. A connection that doesn't ping is closed
+// as silent before it is idle.
+@SpringBootTest(webEnvironment = RANDOM_PORT,
+        properties = {"frakkin.socket-silence=3s", "frakkin.socket-idle=4s", "frakkin.socket-sweep=250ms"})
 @ActiveProfiles("dev")
 @Import(TestcontainersConfiguration.class)
 class PresenceLiveTest {
@@ -32,77 +34,153 @@ class PresenceLiveTest {
 
     private final List<TestClient> clients = new ArrayList<>();
     private final List<UUID>       users   = new ArrayList<>();
+    private final List<String>     names   = new ArrayList<>();
 
     @AfterEach
     void close() {
         clients.forEach(TestClient::close);
     }
 
+    // In the lobby as at the table, whoever has the game open is there: lobby() returns once all three are.
     @Test
-    void aLobbyShowsWhoPollsItsRoomAndARunningGameWhoIsConnected() {
+    void aLobbyAndARunningGameShowWhoIsConnected() {
         val game = lobby();
-        clients.get(1).get("/api/games/" + game); // the others' room pages poll too
+        val adama = clients.getFirst();
 
-        assertEquals(Set.of(users.get(0), users.get(1)), online(clients.get(0).get("/api/games/" + game)));
+        clients.get(2).close();
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(1))));
 
-        clients.get(2).get("/api/games/" + game);
-        clients.get(0).post("/api/games/" + game + "/start", "{}");
-        clients.get(0).connect(game);
-        clients.get(0).next("game");
-        clients.get(1).connect(game);
-        clients.get(1).next("game");
-
-        assertEquals(Set.of(users.get(0), users.get(1)), online(clients.get(2).get("/api/games/" + game)));
+        start(game);
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(1))));
         clients.get(1).close();
-        awaitOnline(game, Set.of(users.get(0)));
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
     }
 
     @Test
     void aConnectionThatStopsPingingIsClosedAndOnePingingStays() throws Exception {
         val game = lobby();
-        clients.get(0).post("/api/games/" + game + "/start", "{}");
+        // one silent connection: two closed at once could push the room of the one into the other's closing
+        clients.get(2).close();
+        start(game);
         val pinging = clients.get(0);
         val silent = clients.get(1);
-        for (val client : List.of(pinging, silent)) {
-            client.connect(game);
-            client.next("game");
-            client.next("log");
-        }
 
         for (int i = 0; i < 8; i++) {
-            pinging.send(JsonNodeFactory.instance.objectNode().put("type", "ping"));
+            pinging.send(ping(true));
             assertEquals("pong", pinging.next("pong").get("type").stringValue());
             Thread.sleep(500);
         }
 
         assertEquals(CloseStatus.SESSION_NOT_RELIABLE.getCode(), silent.awaitClose());
-        awaitOnline(game, Set.of(users.get(0)));
-        pinging.send(JsonNodeFactory.instance.objectNode().put("type", "ping"));
+        pinging.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
+        pinging.send(ping(true));
         pinging.next("pong");
     }
 
+    // A ping keeps the connection, but only one that says its user used the page keeps it open for him.
+    @Test
+    void aConnectionWhoseUserIsAwayIsClosedAndOneWhoseUserIsThereStays() throws Exception {
+        val game = lobby();
+        clients.get(2).close();
+        start(game);
+        val there = clients.get(0);
+        val away = clients.get(1);
+
+        for (int i = 0; i < 12; i++) {
+            there.send(ping(true));
+            there.next("pong");
+            if (!away.closedByServer()) {
+                away.send(ping(false));
+            }
+            Thread.sleep(500);
+        }
+
+        assertEquals(ConnectionPool.IDLE.getCode(), away.awaitClose());
+        there.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
+        there.send(ping(false));
+        there.next("pong");
+    }
+
+    // A user has one connection: the game he opened last. Opening the same game again never shows him away; opening
+    // another one takes him away from the first.
+    @Test
+    void aUserHasOneConnectionToTheGameHeOpenedLast() {
+        val game = lobby();
+        val adama = clients.get(0);
+        val roslin = clients.get(1);
+        clients.get(2).close();
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(1))));
+
+        val otherTab = tab(1);
+        otherTab.connect(game);
+
+        assertEquals(ConnectionPool.REPLACED.getCode(), roslin.awaitClose());
+        otherTab.awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(1))));
+        adama.assertNoRoom();
+
+        val elsewhere = otherTab.host("Elsewhere");
+        val thirdTab = tab(1);
+        thirdTab.connect(elsewhere);
+
+        assertEquals(ConnectionPool.REPLACED.getCode(), otherTab.awaitClose());
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
+    }
+
+    // Who is online is part of the room: the others at the table get it when a user's connection opens and when it
+    // closes.
+    @Test
+    void theTableGetsTheRoomWhenSomeoneComesOrGoes() {
+        val game = lobby();
+        val adama = clients.get(0);
+        clients.get(1).close();
+        clients.get(2).close();
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
+        adama.start();
+        assertEquals(ConnectionPool.SEAT_CHANGED.getCode(), adama.awaitClose());
+        adama.connect(game);
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
+
+        clients.get(1).connect(game);
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(1))));
+
+        clients.get(1).close();
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
+    }
+
+    // every client connected to the lobby
     private UUID lobby() {
         for (val name : List.of("Adama", "Roslin", "Starbuck")) {
             val client = new TestClient(port);
-            users.add(client.login(name + " " + UUID.randomUUID().toString().substring(0, 6)));
+            names.add(name + " " + UUID.randomUUID().toString().substring(0, 6));
+            users.add(client.login(names.getLast()));
             clients.add(client);
         }
-        val game = UUID.fromString(clients.get(0).post("/api/games", "{\"name\":\"Presence\"}").get("id").stringValue());
-        clients.get(1).post("/api/games/" + game + "/join", "{\"as\":\"PLAYER\"}");
-        clients.get(2).post("/api/games/" + game + "/join", "{\"as\":\"PLAYER\"}");
-        return game;
+        return TestClient.lobby("Presence", clients, List.of("PLAYER", "PLAYER"));
     }
 
-    private void awaitOnline(UUID game, Set<UUID> expected) {
-        val until = System.currentTimeMillis() + 10_000;
-        Set<UUID> online;
-        do {
-            online = online(clients.get(2).get("/api/games/" + game));
-            if (online.equals(expected)) {
-                return;
+    // another tab of the user
+    private TestClient tab(int index) {
+        val client = new TestClient(port);
+        client.login(names.get(index));
+        clients.add(client);
+        return client;
+    }
+
+    private static JsonNode ping(boolean active) {
+        return JsonNodeFactory.instance.objectNode().put("type", "ping").put("active", active);
+    }
+
+    // the clients still connected to the lobby connect again to the game
+    private void start(UUID game) {
+        clients.getFirst().start();
+        for (val client : clients) {
+            if (client.connected()) {
+                assertEquals(ConnectionPool.SEAT_CHANGED.getCode(), client.awaitClose());
+                client.connect(game);
+                client.next("game");
+                client.next("log");
             }
-        } while (System.currentTimeMillis() < until);
-        assertEquals(expected, online);
+        }
     }
 
     private static Set<UUID> online(JsonNode room) {

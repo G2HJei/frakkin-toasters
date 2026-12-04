@@ -20,7 +20,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once
   abandoned), the seats of a standard game (`table/session/SessionPanel`: each seat's character and user, "Take this
   seat" for whoever holds none, votes to hand a seat over or to abandon with their tally, the host's "Hand over", "Ban"
-  and "Abandon the game", which pass at once, "Leave my seat", "Leave the table"), "Notifications" (not in a sandbox:
+  and "Abandon the game", which pass at once, "Leave my seat", "Leave the table"; sent over the game's socket as room
+  commands, `roomStore`'s `act`, whose refusal shows under the seats), "Notifications" (not in a sandbox:
   "Sound" and "Browser notifications"), then "Report a problem". The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):
   title badges (`table/players/icons/`), the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
@@ -102,8 +103,8 @@ shows under it.
 
 ## Report a problem
 
-"Report a problem" in the settings (`table/problem/ProblemDrawer.tsx`): a box of 1000 characters at most, sent to
-`POST /api/games/{id}/problems`.
+"Report a problem" in the settings (`table/problem/ProblemDrawer.tsx`): a box of 1000 characters at most, sent over the
+game's socket (`reportProblem`), which answers `problemReported` or `problemRefused` with why.
 
 ## Results
 
@@ -113,7 +114,8 @@ and its summary, the winners by every user who held their seat (`seatHistory`: "
 (his character and the ones before, the users, Cylon or human and when revealed, his Loyalty and Motive Cards, turns
 and statistics), the game's statistics, the resources over the turns (`ResourcesChart`) and the story. An abandoned game
 names only who held each seat. Its actions: copy the link (the table's URL: anyone logged in watches a finished game),
-the host's "Rematch with the same seats" and everyone's "Go to the rematch". The words are in `labels/results.ts`.
+the host's "Rematch with the same seats" (a room command: the host goes to the rematch once the room names it) and
+everyone's "Go to the rematch". The words are in `labels/results.ts`.
 
 ## Animations
 

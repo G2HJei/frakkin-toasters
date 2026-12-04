@@ -2,7 +2,28 @@ import { tabUser } from '../api/devTab';
 import { mayReloadFrom, pageBuild } from './build';
 import type { ClientMessage, ServerMessage } from '../wire/types';
 
-export type ConnectionState = 'connecting' | 'open' | 'reconnecting' | 'closed';
+// disconnected: the connection dropped, replaced: the user opened a game in another tab or window (a user has one
+// connection), idle: he didn't use the page for long; each stays down until the page connects again. left, removed and
+// banned: the user is out of the game; cancelled: the host cancelled the lobby; deleted: the server deleted the game
+export type ConnectionState =
+  | 'connecting'
+  | 'open'
+  | 'disconnected'
+  | 'replaced'
+  | 'idle'
+  | 'closed'
+  | 'left'
+  | 'removed'
+  | 'banned'
+  | 'cancelled'
+  | 'deleted';
+
+// a connection that is down until the user connects again
+export type DownState = 'disconnected' | 'replaced' | 'idle';
+
+export function isDown(state: ConnectionState): state is DownState {
+  return state === 'disconnected' || state === 'replaced' || state === 'idle';
+}
 
 export interface SocketLike {
   readyState: number;
@@ -15,42 +36,56 @@ export interface SocketLike {
 
 export interface GameSocketOptions {
   createSocket?: (url: string) => SocketLike;
-  // the delays between reconnects, the last one repeats
-  backoff?: number[];
   setTimer?: (callback: () => void, delay: number) => unknown;
   clearTimer?: (timer: unknown) => void;
-  // the heartbeat: a ping this often, and a connection that heard nothing for this long is dropped and opened again
+  // the heartbeat: a ping this often, and a connection that heard nothing for this long is given up
   pingEvery?: number;
   deadAfter?: number;
   now?: () => number;
   // the build the handshake names (pageBuild by default), and how the page reloads once the server serves another one
   build?: string | null;
   reload?: () => void;
+  // calls back whenever the user uses the page, until the returned function stops it
+  watchActivity?: (onActive: () => void) => () => void;
+}
+
+// what tells the server that the user is there: a connection whose user doesn't use the page for long is closed
+const ACTIVITY = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
+
+function watchPage(onActive: () => void): () => void {
+  ACTIVITY.forEach((type) => window.addEventListener(type, onActive, { passive: true }));
+  return () => ACTIVITY.forEach((type) => window.removeEventListener(type, onActive));
 }
 
 const OPEN = 1;
 // the server can't open the game (e.g. saved by another version), and said why in a rejection before closing
 const REFUSED = 1008;
-// the user's seat changed: the next connection gets the viewer of the new one, at once
+// the user's seat changed, or the game started: the next connection gets the viewer of his seat, at once
 const SEAT_CHANGED = 4001;
 // the server serves another build than the page's, e.g. after a redeploy: the page reloads to get it
 const NEW_BUILD = 4002;
+// the user is out of the game: he left as an observer, the host removed or banned him or cancelled the lobby, or the
+// server deleted the game (a lobby that didn't start, a sandbox done with)
+const OUT: Partial<Record<number, ConnectionState>> = { 4003: 'left', 4004: 'removed', 4005: 'banned', 4006: 'cancelled', 4007: 'deleted' };
+// down until the user connects again: he opened a game elsewhere, or didn't use the page for long
+const DOWN: Partial<Record<number, ConnectionState>> = { 4008: 'replaced', 4009: 'idle' };
 
 /**
- * The web socket of one open table. It reconnects with backoff when the connection drops; on a new connection the
- * server sends the game and then the whole log, so nothing is lost. A connection to a server that serves another build
- * than the page's, e.g. once the app is redeployed, reloads the page. Messages sent while it is down are dropped: the
- * caller sends again with the token of the latest game. A game the server refuses isn't tried again. It pings while
- * open, so the server knows the user is there, and a connection that hears nothing back for long has lost its network:
- * it is dropped and opened again.
+ * The web socket of one game's tab, from its lobby on. On a new connection the server sends the game, the whole log and
+ * the room (in a lobby, only the room), so nothing is lost. A connection that drops stays down: the page says so, and
+ * connect() opens it again when the user asks. It opens again by itself only when the server closed it to give the
+ * user the viewer of his new seat, or of the game that just started. A
+ * connection to a server that serves another build than the page's, e.g. once the app is redeployed, reloads the page.
+ * Messages sent while it is down are dropped: the caller sends again with the token of the latest game. A game the
+ * server refuses, or one the user is out of, isn't tried again. It pings while open, so the server knows the page is
+ * there, and a connection that hears nothing back for long has lost its network: it is given up. A ping says whether
+ * the user used the page since the last one: the server closes the connection of a user who is away.
  */
 export class GameSocket {
   private socket: SocketLike | null = null;
-  private attempt = 0;
   private timer: unknown = null;
   private closed = false;
   private readonly createSocket: (url: string) => SocketLike;
-  private readonly backoff: number[];
   private readonly setTimer: (callback: () => void, delay: number) => unknown;
   private readonly clearTimer: (timer: unknown) => void;
   private readonly pingEvery: number;
@@ -60,15 +95,17 @@ export class GameSocket {
   private heardAt = 0;
   private build: string | null;
   private readonly reload: () => void;
+  private readonly watchActivity: (onActive: () => void) => () => void;
+  private stopWatching: (() => void) | null = null;
+  private active = false;
 
   constructor(
     private readonly gameId: string,
     private readonly onMessage: (message: ServerMessage) => void,
-    private readonly onState: (state: ConnectionState, attempt: number) => void,
+    private readonly onState: (state: ConnectionState) => void,
     options: GameSocketOptions = {},
   ) {
     this.createSocket = options.createSocket ?? ((url) => new WebSocket(url) as unknown as SocketLike);
-    this.backoff = options.backoff ?? [500, 1000, 2000, 4000, 8000];
     this.setTimer = options.setTimer ?? ((callback, delay) => setTimeout(callback, delay));
     this.clearTimer = options.clearTimer ?? ((timer) => clearTimeout(timer as ReturnType<typeof setTimeout>));
     this.pingEvery = options.pingEvery ?? 20_000;
@@ -76,6 +113,7 @@ export class GameSocket {
     this.now = options.now ?? (() => Date.now());
     this.build = options.build === undefined ? pageBuild() : options.build;
     this.reload = options.reload ?? (() => window.location.reload());
+    this.watchActivity = options.watchActivity ?? watchPage;
   }
 
   static url(gameId: string, build: string | null = null): string {
@@ -93,8 +131,15 @@ export class GameSocket {
     return `${protocol}//${window.location.host}/ws/games/${gameId}${search ? `?${search}` : ''}`;
   }
 
+  // Opens the connection, or opens it again once it dropped.
   connect(): void {
+    if (this.socket !== null || this.timer !== null) {
+      return;
+    }
     this.closed = false;
+    this.stopWatching ??= this.watchActivity(() => {
+      this.active = true;
+    });
     this.open();
   }
 
@@ -107,25 +152,17 @@ export class GameSocket {
   }
 
   close(): void {
-    this.closed = true;
-    this.stopHeartbeat();
-    if (this.timer !== null) {
-      this.clearTimer(this.timer);
-      this.timer = null;
-    }
     this.socket?.close(1000, 'Left the table');
-    this.socket = null;
-    this.onState('closed', this.attempt);
+    this.stop('closed');
   }
 
   private open(): void {
-    this.onState(this.attempt === 0 ? 'connecting' : 'reconnecting', this.attempt);
+    this.onState('connecting');
     const socket = this.createSocket(GameSocket.url(this.gameId, this.build));
     this.socket = socket;
     socket.onopen = () => {
-      this.attempt = 0;
       this.heardAt = this.now();
-      this.onState('open', 0);
+      this.onState('open');
       this.beat(socket);
     };
     socket.onmessage = (event) => {
@@ -140,36 +177,48 @@ export class GameSocket {
         return;
       }
       this.stopHeartbeat();
-      if (event.code === REFUSED) {
+      this.socket = null;
+      if (event.code === NEW_BUILD && this.build !== null && mayReloadFrom(this.build)) {
         this.closed = true;
-        this.socket = null;
-        this.onState('closed', this.attempt);
+        this.reload();
         return;
       }
-      if (event.code === NEW_BUILD && this.build !== null) {
-        if (mayReloadFrom(this.build)) {
-          this.closed = true;
-          this.socket = null;
-          this.reload();
-          return;
-        }
+      if (event.code === NEW_BUILD) {
         // the reload brought this build again: it plays on as it is
         this.build = null;
+        this.reopen();
+        return;
       }
-      const atOnce = event.code === SEAT_CHANGED || event.code === NEW_BUILD;
-      this.reconnect(atOnce ? 0 : this.backoff[Math.min(this.attempt, this.backoff.length - 1)]);
+      if (event.code === SEAT_CHANGED) {
+        this.reopen();
+        return;
+      }
+      this.stop(event.code === REFUSED ? 'closed' : (OUT[event.code] ?? DOWN[event.code] ?? 'disconnected'));
     };
   }
 
-  private reconnect(delay: number): void {
-    this.attempt += 1;
-    this.onState('reconnecting', this.attempt);
+  // the server closed the connection for another one to open at once
+  private reopen(): void {
+    this.onState('connecting');
     this.timer = this.setTimer(() => {
       this.timer = null;
       if (!this.closed) {
         this.open();
       }
-    }, delay);
+    }, 0);
+  }
+
+  private stop(state: ConnectionState): void {
+    this.closed = true;
+    this.stopHeartbeat();
+    if (this.timer !== null) {
+      this.clearTimer(this.timer);
+      this.timer = null;
+    }
+    this.socket = null;
+    this.stopWatching?.();
+    this.stopWatching = null;
+    this.onState(state);
   }
 
   // A ping while the socket is open; one that heard nothing for too long is given up, without waiting for its close.
@@ -182,12 +231,12 @@ export class GameSocket {
       if (this.now() - this.heardAt > this.deadAfter) {
         socket.onclose = null;
         socket.close(4000, 'Silent');
-        this.socket = null;
-        this.reconnect(0);
+        this.stop('disconnected');
         return;
       }
       if (socket.readyState === OPEN) {
-        socket.send(JSON.stringify({ type: 'ping' } satisfies ClientMessage));
+        socket.send(JSON.stringify({ type: 'ping', active: this.active } satisfies ClientMessage));
+        this.active = false;
       }
       this.beat(socket);
     }, this.pingEvery);

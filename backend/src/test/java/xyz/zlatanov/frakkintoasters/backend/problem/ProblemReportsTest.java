@@ -7,8 +7,6 @@ import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
-import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports.Problem;
-import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,7 +25,7 @@ class ProblemReportsTest extends BackendTest {
         lobby.join(room.id(), createUser("Starbuck"), Role.PLAYER);
         lobby.start(room.id(), host);
 
-        val id = problems.report(new AppUserPrincipal(host), room.id(), new Problem("  The die rolled twice  ")).get("id");
+        val id = problems.report(room.id(), host, "  The die rolled twice  ");
 
         val stored = jdbc.sql("SELECT text, sequence FROM problem_report WHERE id = :id")
                 .param("id", id)
@@ -45,13 +43,11 @@ class ProblemReportsTest extends BackendTest {
     void aReportIsShortAndOnlyFromSomeoneAtTheTable() {
         val host = createUser("Cain");
         val room = lobby.host(host, "Pegasus");
-        val me = new AppUserPrincipal(host);
 
-        assertThrows(ResponseStatusException.class, () -> problems.report(me, room.id(), new Problem(" ")));
+        assertThrows(ResponseStatusException.class, () -> problems.report(room.id(), host, " "));
         assertThrows(ResponseStatusException.class,
-                () -> problems.report(me, room.id(), new Problem("x".repeat(ProblemReports.MAX_LENGTH + 1))));
-        assertThrows(ResponseStatusException.class,
-                () -> problems.report(new AppUserPrincipal(createUser("Stranger")), room.id(), new Problem("Hi")));
-        assertNotNull(problems.report(me, room.id(), new Problem("x".repeat(ProblemReports.MAX_LENGTH))).get("id"));
+                () -> problems.report(room.id(), host, "x".repeat(ProblemReports.MAX_LENGTH + 1)));
+        assertThrows(ResponseStatusException.class, () -> problems.report(room.id(), createUser("Stranger"), "Hi"));
+        assertTrue(problems.report(room.id(), host, "x".repeat(ProblemReports.MAX_LENGTH)) > 0);
     }
 }

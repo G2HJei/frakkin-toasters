@@ -117,6 +117,18 @@ public class GameBundles {
                 .update();
     }
 
+    /**
+     * Deletes the game with everything that belongs to it. A finished game whose rematch it was offers a new one.
+     */
+    public void delete(UUID id) {
+        jdbc.sql("UPDATE game_bundle SET rematch_id = NULL WHERE rematch_id = :id").param("id", id).update();
+        for (var table : List.of("journal_entry", "participant", "seat_holder", "game_ban", "vote", "chat_message",
+                "problem_report")) {
+            jdbc.sql("DELETE FROM " + table + " WHERE game_bundle_id = :id").param("id", id).update();
+        }
+        jdbc.sql("DELETE FROM game_bundle WHERE id = :id").param("id", id).update();
+    }
+
     public static GameBundle map(ResultSet row, int ignored) throws SQLException {
         var winner = row.getString("winner_team");
         var endReason = row.getString("end_reason");

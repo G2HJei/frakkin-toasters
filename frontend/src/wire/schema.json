@@ -1247,6 +1247,12 @@
         }
       } ]
     },
+    "CancelMessage" : {
+      "kind" : "record",
+      "type" : "cancel",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ ]
+    },
     "CapricaDrawAndResolveCrisisCardsEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -2465,7 +2471,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "ChooseMessage", "HistoryMessage", "InjectMessage", "PingMessage", "SayMessage", "StatusMessage", "SubmitMessage", "UndoMessage" ]
+      "members" : [ "CancelMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "PingMessage", "RematchMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -4333,6 +4339,10 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "EndReason" : {
+      "kind" : "enum",
+      "values" : [ "WON", "ABANDONED", "CANCELLED" ]
+    },
     "EndRemoteActionEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -5482,6 +5492,10 @@
         }
       } ]
     },
+    "GameMode" : {
+      "kind" : "enum",
+      "values" : [ "STANDARD", "SANDBOX" ]
+    },
     "GameProjection" : {
       "kind" : "record",
       "tagged" : false,
@@ -5829,6 +5843,10 @@
           "role" : "count"
         }
       } ]
+    },
+    "GameStatus" : {
+      "kind" : "enum",
+      "values" : [ "LOBBY", "RUNNING", "FINISHED" ]
     },
     "GameStep" : {
       "kind" : "enum",
@@ -6691,6 +6709,19 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "JoinMessage" : {
+      "kind" : "record",
+      "type" : "join",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "as",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Role"
+        }
+      } ]
+    },
     "JournalEntry" : {
       "kind" : "union",
       "discriminator" : "kind",
@@ -6736,6 +6767,24 @@
       "tagged" : true,
       "interfaces" : [ "Event" ],
       "components" : [ ]
+    },
+    "KickMessage" : {
+      "kind" : "record",
+      "type" : "kick",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "userId",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "ban",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      } ]
     },
     "KleptomaniaBrigEvent" : {
       "kind" : "record",
@@ -6937,6 +6986,16 @@
           "name" : "EventConstraint"
         }
       } ]
+    },
+    "LeaveMessage" : {
+      "kind" : "record",
+      "type" : "leave",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ ]
+    },
+    "LeaveReason" : {
+      "kind" : "enum",
+      "values" : [ "LEFT", "VOTED_OUT", "KICKED", "BANNED" ]
     },
     "LegalAnswers" : {
       "kind" : "record",
@@ -8131,6 +8190,31 @@
         }
       } ]
     },
+    "Participant" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "userId",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "name",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      } ]
+    },
     "PassCagTitleEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -8286,7 +8370,13 @@
       "kind" : "record",
       "type" : "ping",
       "interfaces" : [ "ClientMessage" ],
-      "components" : [ ]
+      "components" : [ {
+        "name" : "active",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      } ]
     },
     "PlaceCenturionsEvent" : {
       "kind" : "record",
@@ -9724,6 +9814,31 @@
         }
       } ]
     },
+    "ProblemRefusedMessage" : {
+      "kind" : "record",
+      "type" : "problemRefused",
+      "interfaces" : [ "ServerMessage" ],
+      "components" : [ {
+        "name" : "message",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
+    "ProblemReportedMessage" : {
+      "kind" : "record",
+      "type" : "problemReported",
+      "interfaces" : [ "ServerMessage" ],
+      "components" : [ {
+        "name" : "id",
+        "type" : {
+          "t" : "long",
+          "nullable" : false,
+          "role" : "ship"
+        }
+      } ]
+    },
     "ProtectTheFleetEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -10062,6 +10177,18 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "RefusedMessage" : {
+      "kind" : "record",
+      "type" : "refused",
+      "interfaces" : [ "ServerMessage" ],
+      "components" : [ {
+        "name" : "message",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
     "RejectedMessage" : {
       "kind" : "record",
       "type" : "rejected",
@@ -10137,6 +10264,12 @@
           "name" : "CrisisCard"
         }
       } ]
+    },
+    "RematchMessage" : {
+      "kind" : "record",
+      "type" : "rematch",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ ]
     },
     "RemoveMutinyCardFromGameEvent" : {
       "kind" : "record",
@@ -10253,6 +10386,18 @@
           "nullable" : true,
           "t" : "ref",
           "name" : "GameReport"
+        }
+      } ]
+    },
+    "ReportProblemMessage" : {
+      "kind" : "record",
+      "type" : "reportProblem",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "text",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
         }
       } ]
     },
@@ -10814,6 +10959,10 @@
         }
       } ]
     },
+    "Role" : {
+      "kind" : "enum",
+      "values" : [ "PLAYER", "OBSERVER" ]
+    },
     "RollDieEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -10847,6 +10996,168 @@
     "RollKind" : {
       "kind" : "enum",
       "values" : [ "RAIDER_ATTACK", "BASESTAR_ATTACK", "ATTACK_ON_RAIDER", "ATTACK_ON_HEAVY_RAIDER", "ATTACK_ON_BASESTAR", "CYLON_FLEET_PLACEMENT", "OTHER" ]
+    },
+    "Room" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "id",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "name",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "status",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "GameStatus"
+        }
+      }, {
+        "name" : "mode",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "GameMode"
+        }
+      }, {
+        "name" : "hostUserId",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "players",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "Participant"
+          }
+        }
+      }, {
+        "name" : "observers",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "Participant"
+          }
+        }
+      }, {
+        "name" : "winnerTeam",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Team"
+        }
+      }, {
+        "name" : "openable",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "unavailableReason",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "seed",
+        "type" : {
+          "t" : "long",
+          "nullable" : true,
+          "role" : null
+        }
+      }, {
+        "name" : "endReason",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "EndReason"
+        }
+      }, {
+        "name" : "playerCount",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
+      }, {
+        "name" : "vacantSeats",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "player"
+          }
+        }
+      }, {
+        "name" : "votes",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "Vote"
+          }
+        }
+      }, {
+        "name" : "seatHistory",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "SeatHolder"
+          }
+        }
+      }, {
+        "name" : "rematchId",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "online",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "string",
+            "nullable" : false
+          }
+        }
+      } ]
+    },
+    "RoomMessage" : {
+      "kind" : "record",
+      "type" : "room",
+      "interfaces" : [ "ServerMessage" ],
+      "components" : [ {
+        "name" : "room",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "Room"
+        }
+      } ]
     },
     "RuinedReputationEvent" : {
       "kind" : "record",
@@ -11092,6 +11403,50 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "SeatHolder" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "userId",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "name",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "since",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "until",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "reason",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "LeaveReason"
+        }
+      } ]
+    },
     "SecretDestinyEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -11242,7 +11597,7 @@
     "ServerMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "PongMessage", "RejectedMessage", "ReportMessage", "UpdateMessage" ]
+      "members" : [ "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
     },
     "SetATrapPassEvent" : {
       "kind" : "record",
@@ -12445,6 +12800,12 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "StartMessage" : {
+      "kind" : "record",
+      "type" : "start",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ ]
+    },
     "StartTurnEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -12505,6 +12866,19 @@
     "SuperCrisisCard" : {
       "kind" : "enum",
       "values" : [ "FIGHTING_BLIND", "HUMAN_PRISONER", "FIRE_ALL_MISSILES", "THE_FARM", "PSYCHOLOGICAL_WARFARE", "FOOTAGE_TRANSMITTED", "DEMAND_PEACE_MANIFESTO", "INBOUND_NUKES", "FLEET_MOBILIZATION", "CYLON_INTRUDERS", "BOMB_ON_COLONIAL_1" ]
+    },
+    "TakeSeatMessage" : {
+      "kind" : "record",
+      "type" : "takeSeat",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      } ]
     },
     "Team" : {
       "kind" : "enum",
@@ -13456,6 +13830,67 @@
         }
       } ]
     },
+    "Vote" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "kind",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "VoteKind"
+        }
+      }, {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "voters",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "string",
+            "nullable" : false
+          }
+        }
+      }, {
+        "name" : "needed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
+    },
+    "VoteKind" : {
+      "kind" : "enum",
+      "values" : [ "VACATE", "ABANDON" ]
+    },
+    "VoteMessage" : {
+      "kind" : "record",
+      "type" : "vote",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "kind",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "VoteKind"
+        }
+      }, {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      } ]
+    },
     "Waiting" : {
       "kind" : "record",
       "tagged" : true,
@@ -13534,6 +13969,26 @@
         "type" : {
           "t" : "boolean",
           "nullable" : false
+        }
+      } ]
+    },
+    "WithdrawVoteMessage" : {
+      "kind" : "record",
+      "type" : "withdrawVote",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "kind",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "VoteKind"
+        }
+      }, {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
         }
       } ]
     }
@@ -13648,6 +14103,7 @@
     "CAG" : [ "LEE_APOLLO_ADAMA", "KARA_STARBUCK_THRACE", "LOUANNE_KAT_KATRAINE", "KARL_HELO_AGATHON_ALT", "SHARON_BOOMER_VALERII", "BRENDAN_HOTDOG_COSTANZA", "SAMUEL_T_ANDERS", "LEE_ADAMA", "KARL_HELO_AGATHON", "WILLIAM_ADAMA", "HELENA_CAIN", "SAUL_TIGH", "FELIX_GAETA", "ANASTASIA_DEE_DUALLA", "LOUIS_HOSHI", "TOM_ZAREK_ALT", "CHIEF_GALEN_TYROL", "CALLANDRA_CALLY_TYROL", "SHERMAN_DOC_COTTLE", "TOM_ZAREK", "ELLEN_TIGH", "GAIUS_BALTAR_ALT", "GAIUS_BALTAR", "TORY_FOSTER", "ROMO_LAMPKIN", "LAURA_ROSLIN" ]
   },
   "messages" : {
+    "cancel" : "CancelMessage",
     "chat" : "ChatMessage",
     "chatLog" : "ChatLogMessage",
     "chatRejected" : "ChatRejectedMessage",
@@ -13655,15 +14111,28 @@
     "game" : "GameMessage",
     "history" : "HistoryMessage",
     "inject" : "InjectMessage",
+    "join" : "JoinMessage",
+    "kick" : "KickMessage",
+    "leave" : "LeaveMessage",
     "log" : "LogMessage",
     "ping" : "PingMessage",
     "pong" : "PongMessage",
+    "problemRefused" : "ProblemRefusedMessage",
+    "problemReported" : "ProblemReportedMessage",
+    "refused" : "RefusedMessage",
     "rejected" : "RejectedMessage",
+    "rematch" : "RematchMessage",
     "report" : "ReportMessage",
+    "reportProblem" : "ReportProblemMessage",
+    "room" : "RoomMessage",
     "say" : "SayMessage",
+    "start" : "StartMessage",
     "status" : "StatusMessage",
     "submit" : "SubmitMessage",
+    "takeSeat" : "TakeSeatMessage",
     "undo" : "UndoMessage",
-    "update" : "UpdateMessage"
+    "update" : "UpdateMessage",
+    "vote" : "VoteMessage",
+    "withdrawVote" : "WithdrawVoteMessage"
   }
 }

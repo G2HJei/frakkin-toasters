@@ -65,6 +65,9 @@ describe('the play page', () => {
     }
     const watch = screen.getByRole('region', { name: 'Watch' });
     expect(within(watch).queryByRole('link', { name: 'Open' })).toBeNull();
-    expect(within(watch).getByRole('button', { name: 'Watch' })).toBeInTheDocument();
+    // the game's tab joins as an observer over its socket
+    const watching = within(watch).getByRole('link', { name: 'Watch' });
+    expect(watching).toHaveAttribute('href', '/games/g2?join=observer');
+    expect(watching).toHaveAttribute('target', '_blank');
   });
 });

@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.live;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLine;
@@ -11,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.Frames;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.GameMessage;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.WireCodec;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Room;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 
@@ -23,7 +25,8 @@ public class Messages {
 
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
-    private final WireCodec codec;
+    private final WireCodec  codec;
+    private final JsonMapper json;
 
     public List<String> of(Frames frames) {
         val messages = new ArrayList<String>();
@@ -71,6 +74,14 @@ public class Messages {
         return JournalCodec.stringify(message);
     }
 
+    // as Spring's JsonMapper writes it, as the REST answers are: the page reads it as the Room of api/queries.ts
+    public String room(Room room) {
+        val message = NODES.objectNode();
+        message.put("type", "room");
+        message.set("room", json.valueToTree(room));
+        return JournalCodec.stringify(message);
+    }
+
     public String chat(ChatLine line) {
         val message = NODES.objectNode();
         message.put("type", "chat");
@@ -111,6 +122,27 @@ public class Messages {
     public String pong() {
         val message = NODES.objectNode();
         message.put("type", "pong");
+        return JournalCodec.stringify(message);
+    }
+
+    public String problemReported(long id) {
+        val message = NODES.objectNode();
+        message.put("type", "problemReported");
+        message.put("id", id);
+        return JournalCodec.stringify(message);
+    }
+
+    public String problemRefused(String text) {
+        val message = NODES.objectNode();
+        message.put("type", "problemRefused");
+        message.put("message", text);
+        return JournalCodec.stringify(message);
+    }
+
+    public String refused(String text) {
+        val message = NODES.objectNode();
+        message.put("type", "refused");
+        message.put("message", text);
         return JournalCodec.stringify(message);
     }
 

@@ -7,8 +7,9 @@ hashed names) cached for a year as immutable, the rest (`index.html`, `public/`)
 since a file's modification time is the jar's (fixed in a reproducible image). The build stamps its id into
 `index.html` (`<meta name="frakkin-build">`, `vite.config.ts`: a hash of the names of the files it made, each named by
 its content, so the same sources stamp the same id), which the page (`live/build.ts`) and the backend (`FrontendBuild`)
-read; the dev server stamps none. React Router, TanStack Query for REST (the lobby
-lists poll), Zustand for the game. The table, the board and the art are in [frontend-table.md](frontend-table.md).
+read; the dev server stamps none. React Router, TanStack Query for REST (the play page's lists poll, hosting a game,
+the user; a game's tab does everything over its socket from the lobby on, see `src/live/`), Zustand for the game and
+its room. The table, the board and the art are in [frontend-table.md](frontend-table.md).
 
 The browser holds no game rules: a picker only narrows to plausible answers, the engine judges them.
 
@@ -40,14 +41,26 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   tab's own dev user (sessionStorage, set by `?as=<name>`, the login page's "This tab only" or the user menu's "Another
   user in this tab"), sent as `X-Dev-User` and the socket's `?devUser=`, and carried to the game tabs it opens
   (`withTabUser`); its "Log out" forgets it, leaving the browser's session alone.
-- `src/live/`: `GameSocket` reconnects with backoff (at once after a `4001`, the seat changed), pings every 20 s and
-  drops a connection that heard nothing for 50 s (a lost network), opening a new one at once. Its handshake names the
+- `src/live/`: one `GameSocket` per game tab, from its lobby on: `TablePage` opens it (`useGameSocket`) above the lobby
+  and the table, so the start keeps the tab's socket. The server keeps one connection per user, so only the game tab
+  opened last is connected. It reconnects by itself only at once after a `4001` (the seat changed, or the game
+  started). Any other drop, and a connection that heard nothing for 50 s (it pings every 20 s), leaves it
+  `disconnected`; a `4008` leaves it `replaced` (the user opened a game in another tab or window) and a `4009` `idle`
+  (30 minutes without the user: each ping says whether he used the page since the last, `active`, from
+  `pointerdown`, `pointermove`, `keydown` and `wheel`). These are `isDown`: the room page and the turn panel say why
+  (`labels/connection.ts`) with a "Reconnect" button (`connect()`), and the page stands still meanwhile. After `4003`,
+  `4004`, `4005`, `4006` or `4007` the user is out of the game (`left`, `removed`, `banned`, `cancelled`, `deleted`: a
+  lobby that didn't start within a day, a sandbox done with), and the page gives way to one that says why. Its
+  handshake names the
   page's build, and a `4002` (the server serves another one, e.g. after a redeploy) reloads the page, once per tab and
   build (`mayReloadFrom`, in sessionStorage): should the reload bring the same build again (a cache in between), it
   plays on without naming it; `gameStore` holds the
   game, its token, the log, the last rejection and the `intent` (an answer to submit once the option just chosen asks
   its decision); `chatStore` the chat's messages (each once, by id) and the last refusal, fed the `chat`, `chatLog` and
-  `chatRejected` messages by `TablePage`.
+  `chatRejected` messages by `TablePage`; `roomStore` the room (`room` messages; none until the first, which is the
+  first message in a lobby, after the game at the table) and the last `refused` command of the room, until the next:
+  its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`,
+  `rematch`) over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
   moves (`anytimeMoves`) in the answers' `Groups` (e.g. the Motive Cards whose requirement is met), shown only while a
@@ -195,17 +208,21 @@ follows them.
   login: the address, then the code mailed to it; a provider login that came back says why,
   `?error=unverified-email`; a login lands on `/play`).
 - Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby: my games with hosting, my sandboxes with
-  a new one, each of mine with "Open" to its tab, open lobbies, games to watch with their vacant seats, and
+  a new one, each of mine with "Open" to its tab, open lobbies ("Join", "Observe") and games to watch ("Watch") with
+  their vacant seats, links to the game's tab with `?join=player` or `?join=observer`, which the tab sends over its
+  socket once the room comes, unless the user is in the game, and drops from its address (`useJoinFromLink`), and
   `LobbyChat`: everyone's chat, polled every 10 s while the tab shows (`useLobbyChat`), Enter sends), `UsersPage`
   (`/users`, `GET /api/users`),
-  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage`, and in a game's tab `RoomPage` (seats and observers with a
-  dot for who is there, join, leave, start; the host removes or bans a user and cancels the game).
+  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage`, and in a game's tab `RoomPage` (the
+  lobby, on the game's socket: seats and observers with a dot for who has the game open, join, leave, start; the host
+  removes or bans a user and cancels the game).
 
-The table page shows why it doesn't open a game: saved by another version, cancelled by the host, or a running game the
-user isn't in (a finished one anyone may watch). A game opens in a tab of its own: the links to it, and hosting,
-joining, a new or imported sandbox go through `openGameTab` (`src/pages/gameTab.ts`), which opens the tab on the click,
-while the browser allows it, and points it at the game when the request answers. A sandbox's "Restart with this seed"
-stays in its tab.
+The table page shows why it doesn't open a game: the server's refusal (no such game, someone else's sandbox, saved by
+another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room:
+"Watch" joins it as an observer (a finished one anyone watches). A game opens in a tab of its own: the links to it
+open one, and hosting, a new or imported sandbox go through `openGameTab` (`src/pages/gameTab.ts`), which opens the tab
+on the click, while the browser allows it, and points it at the game when the request answers. A sandbox's "Restart
+with this seed" stays in its tab.
 
 ## e2e
 

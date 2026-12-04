@@ -13,7 +13,6 @@ export interface Intent {
 
 export interface GameState {
   connection: ConnectionState;
-  attempt: number;
   token: string | null;
   game: GameProjection | null;
   // the game before the latest one, for the table's animations (table/changes.ts); none after a snapshot
@@ -34,13 +33,12 @@ export interface GameState {
   receive(message: ServerMessage): void;
   setIntent(intent: Intent | null): void;
   expectSnapshot(): void;
-  setConnection(state: ConnectionState, attempt: number): void;
+  setConnection(state: ConnectionState): void;
   reset(): void;
 }
 
 const initial = {
   connection: 'connecting' as ConnectionState,
-  attempt: 0,
   token: null,
   game: null,
   previous: null,
@@ -90,7 +88,7 @@ export const useGameStore = create<GameState>((set) => ({
       }
     }),
   // a connection that opens gets the game anew, as a snapshot
-  setConnection: (connection, attempt) => set((state) => ({ connection, attempt, snapshotNext: connection === 'open' ? true : state.snapshotNext })),
+  setConnection: (connection) => set((state) => ({ connection, snapshotNext: connection === 'open' ? true : state.snapshotNext })),
   expectSnapshot: () => set({ snapshotNext: true }),
   setIntent: (intent) => set({ intent }),
   reset: () => set({ ...initial }),

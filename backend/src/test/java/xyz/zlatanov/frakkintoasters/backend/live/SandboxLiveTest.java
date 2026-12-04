@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.web.socket.CloseStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
@@ -177,8 +178,7 @@ class SandboxLiveTest {
         val others = List.of(client(), client());
         others.get(0).login("Other " + suffix);
         others.get(1).login("Third " + suffix);
-        val game = UUID.fromString(host.post("/api/games", "{\"name\":\"Standard " + suffix + "\"}").get("id").stringValue());
-        others.forEach(other -> other.post("/api/games/" + game + "/join", "{\"as\":\"PLAYER\"}"));
+        val game = TestClient.lobby("Standard " + suffix, List.of(host, others.get(0), others.get(1)), List.of("PLAYER", "PLAYER"));
         sessions.start(game, ScriptedTurns.start());
         host.connect(game);
         host.next("game");
@@ -194,9 +194,11 @@ class SandboxLiveTest {
         assertEquals("INVALID", host.next("rejected").get("reason").stringValue());
         val export = assertThrows(AssertionError.class, () -> host.get("/api/games/" + game + "/journal"));
         assertTrue(export.getMessage().startsWith("403"), export.getMessage());
+        // nobody else opens a sandbox, nor joins it
         val sandbox = startSandbox(others.get(0), 3);
-        val join = assertThrows(AssertionError.class, () -> host.post("/api/games/" + sandbox + "/join", "{\"as\":\"OBSERVER\"}"));
-        assertTrue(join.getMessage().startsWith("403"), join.getMessage());
+        host.connect(sandbox);
+        assertEquals("This sandbox is someone else's", host.next("rejected").get("message").stringValue());
+        assertEquals(CloseStatus.POLICY_VIOLATION.getCode(), host.awaitClose());
     }
 
     @Test

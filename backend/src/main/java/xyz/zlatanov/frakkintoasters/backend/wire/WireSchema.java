@@ -33,6 +33,7 @@ import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -42,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 
 import static xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec.raw;
 import static xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec.typeArgument;
@@ -255,7 +257,8 @@ public final class WireSchema {
             node.put("nullable", !raw.isPrimitive());
             return node;
         }
-        if (raw == String.class) {
+        // the room's ids and times, which Jackson writes as strings
+        if (raw == String.class || raw == UUID.class || raw == Instant.class) {
             node.put("t", "string");
             node.put("nullable", true);
             return node;

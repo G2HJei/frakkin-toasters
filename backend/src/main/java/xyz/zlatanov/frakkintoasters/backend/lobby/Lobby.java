@@ -2,17 +2,20 @@ package xyz.zlatanov.frakkintoasters.backend.lobby;
 
 import lombok.RequiredArgsConstructor;
 import lombok.val;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import xyz.zlatanov.frakkintoasters.backend.game.Disconnect;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameMode;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
+import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.Ballot;
@@ -23,11 +26,12 @@ import xyz.zlatanov.frakkintoasters.state.Team;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -43,13 +47,15 @@ public class Lobby {
     public static final int MAX_PLAYERS = 7;
     static final int        MAX_NAME    = 60;
 
-    private final GameBundles         bundles;
-    private final Participants        participants;
-    private final Seats               seats;
-    private final Presence            presence;
-    private final GameSessions        sessions;
-    private final TransactionTemplate transaction;
-    private final JdbcClient          jdbc;
+    private final GameBundles               bundles;
+    private final Participants              participants;
+    private final Seats                     seats;
+    private final GameLimit                 limit;
+    private final Presence                  presence;
+    private final GameSessions              sessions;
+    private final TransactionTemplate       transaction;
+    private final JdbcClient                jdbc;
+    private final ApplicationEventPublisher events;
 
     public enum Role {
         PLAYER,
@@ -75,16 +81,25 @@ public class Lobby {
     public record Games(List<GameSummary> open, List<GameSummary> mine, List<GameSummary> running) {
     }
 
-    // What a change of the seats leaves to do once its transaction is committed: the connections whose viewer changed
-    // reconnect, and an abandon ends the game under its lock, which mustn't wait for the row this transaction locks.
-    private record Change(Set<UUID> reconnect, boolean abandon) {
+    // What a change of the seats leaves to do once its transaction is committed: the connections of the user it moved
+    // close (everyone's, after a cancel), and an abandon ends the game under its lock, which mustn't wait for the row this
+    // transaction locks.
+    private record Change(Map<UUID, Disconnect> disconnect, Disconnect everyone, boolean abandon) {
 
         static Change none() {
-            return new Change(Set.of(), false);
+            return new Change(Map.of(), null, false);
         }
 
-        static Change reconnect(UUID userId) {
-            return new Change(Set.of(userId), false);
+        static Change disconnect(UUID userId, Disconnect why) {
+            return new Change(Map.of(userId, why), null, false);
+        }
+
+        static Change abandon(boolean abandon) {
+            return new Change(Map.of(), null, abandon);
+        }
+
+        static Change everyone(Disconnect why) {
+            return new Change(Map.of(), why, false);
         }
     }
 
@@ -94,6 +109,7 @@ public class Lobby {
             throw refused(HttpStatus.BAD_REQUEST, "A name has at most " + MAX_NAME + " characters");
         }
         val id = transaction.execute(ignored -> {
+            limit.requireRoom(userId);
             val created = bundles.create(gameName, userId, JournalCodec.FORMAT_VERSION);
             participants.add(created, userId, 1);
             return created;
@@ -108,7 +124,7 @@ public class Lobby {
         val unavailable = bundle.formatVersion() == JournalCodec.FORMAT_VERSION
                 ? null
                 : "Saved by another version of the game (format " + bundle.formatVersion() + ")";
-        val here = presence.online(gameBundleId, bundle.status());
+        val here = presence.online(gameBundleId);
         return new Room(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.hostUserId(),
                 players, everyone.stream().filter(participant -> !participant.isPlayer()).toList(),
                 bundle.winnerTeam(), unavailable == null, unavailable, bundle.seed(), bundle.endReason(),
@@ -119,15 +135,11 @@ public class Lobby {
     }
 
     /**
-     * The user's room page polls: in a lobby, that is what tells he is there.
+     * In a lobby the connection gets only the room, as the seats change. An observer who joins a running game connects
+     * again, to get the game.
      */
-    public Room roomFor(UUID gameBundleId, UUID userId) {
-        presence.polled(gameBundleId, userId);
-        return room(gameBundleId);
-    }
-
     public Room join(UUID gameBundleId, UUID userId, Role role) {
-        transaction.executeWithoutResult(ignored -> {
+        return change(gameBundleId, () -> {
             val bundle = lock(gameBundleId);
             if (bundle.mode() == GameMode.SANDBOX) {
                 throw refused(HttpStatus.FORBIDDEN, "Nobody else can join a sandbox");
@@ -152,7 +164,7 @@ public class Lobby {
                 } else {
                     participants.add(gameBundleId, userId, null);
                 }
-                return;
+                return bundle.status() == GameStatus.LOBBY ? Change.none() : Change.disconnect(userId, Disconnect.SEAT_CHANGED);
             }
             if (bundle.status() != GameStatus.LOBBY) {
                 throw refused(HttpStatus.CONFLICT, "Only observers can join once the game has started");
@@ -160,13 +172,14 @@ public class Lobby {
             val taken = everyone.stream().filter(Participant::isPlayer).map(Participant::playerNumber).toList();
             val seat = IntStream.rangeClosed(1, MAX_PLAYERS).filter(n -> !taken.contains(n)).findFirst()
                     .orElseThrow(() -> refused(HttpStatus.CONFLICT, "The game is full"));
+            limit.requireRoom(userId);
             if (me.isPresent()) {
                 participants.seat(gameBundleId, userId, seat);
             } else {
                 participants.add(gameBundleId, userId, seat);
             }
+            return Change.none();
         });
-        return room(gameBundleId);
     }
 
     public Room leave(UUID gameBundleId, UUID userId) {
@@ -187,13 +200,13 @@ public class Lobby {
                     throw refused(HttpStatus.CONFLICT, "The game is over");
                 }
                 vacate(gameBundleId, me, LeaveReason.LEFT);
-                return Change.reconnect(userId);
+                return Change.disconnect(userId, Disconnect.SEAT_CHANGED);
             }
             if (host) {
                 throw refused(HttpStatus.CONFLICT, "The host can't leave his game");
             }
             participants.remove(gameBundleId, userId);
-            return Change.reconnect(userId);
+            return Change.disconnect(userId, Disconnect.LEFT);
         });
     }
 
@@ -217,20 +230,20 @@ public class Lobby {
             if (ban) {
                 seats.ban(gameBundleId, userId);
             }
-            return Change.reconnect(userId);
+            return Change.disconnect(userId, ban ? Disconnect.BANNED : Disconnect.REMOVED);
         });
     }
 
     public Room cancel(UUID gameBundleId, UUID hostId) {
-        transaction.executeWithoutResult(ignored -> {
+        return change(gameBundleId, () -> {
             val bundle = lock(gameBundleId);
             requireHost(bundle, hostId, "Only the host cancels the game");
             if (bundle.status() != GameStatus.LOBBY) {
                 throw refused(HttpStatus.CONFLICT, "Only a game that hasn't started can be cancelled");
             }
             bundles.end(gameBundleId, EndReason.CANCELLED);
+            return Change.everyone(Disconnect.CANCELLED);
         });
-        return room(gameBundleId);
     }
 
     public Room takeSeat(UUID gameBundleId, UUID userId, int playerNumber) {
@@ -259,13 +272,14 @@ public class Lobby {
             if (held.isPresent()) {
                 throw refused(HttpStatus.CONFLICT, "You held seat " + held.get() + ": only that one can be yours");
             }
+            limit.requireRoom(userId);
             if (me.isPresent()) {
                 participants.seat(gameBundleId, userId, playerNumber);
             } else {
                 participants.add(gameBundleId, userId, playerNumber);
             }
             seats.take(gameBundleId, playerNumber, userId);
-            return Change.reconnect(userId);
+            return Change.disconnect(userId, Disconnect.SEAT_CHANGED);
         });
     }
 
@@ -282,7 +296,7 @@ public class Lobby {
                 if (!host) {
                     seats.vote(gameBundleId, kind, 0, userId);
                 }
-                return new Change(Set.of(), host || passes(gameBundleId, kind, 0, players));
+                return Change.abandon(host || passes(gameBundleId, kind, 0, players));
             }
             val holder = players.stream()
                     .filter(player -> player.playerNumber() == playerNumber)
@@ -296,7 +310,7 @@ public class Lobby {
             }
             if (host || passes(gameBundleId, kind, playerNumber, players)) {
                 vacate(gameBundleId, holder, LeaveReason.VOTED_OUT);
-                return Change.reconnect(holder.userId());
+                return Change.disconnect(holder.userId(), Disconnect.SEAT_CHANGED);
             }
             return Change.none();
         });
@@ -307,7 +321,7 @@ public class Lobby {
             lock(gameBundleId);
             seats.withdraw(gameBundleId, kind, kind == VoteKind.ABANDON ? 0 : playerNumber, userId);
         });
-        return room(gameBundleId);
+        return changed(gameBundleId);
     }
 
     public Room rematch(UUID gameBundleId, UUID hostId) {
@@ -324,14 +338,22 @@ public class Lobby {
             val name = bundle.name().startsWith("Rematch: ") ? bundle.name() : "Rematch: " + bundle.name();
             val created = bundles.create(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, hostId,
                     JournalCodec.FORMAT_VERSION);
-            val players = participants.of(gameBundleId).stream().filter(Participant::isPlayer).toList();
-            players.forEach(player -> participants.add(created, player.userId(), player.playerNumber()));
-            if (find(players, hostId).isEmpty()) {
+            // A holder who plays as many games as there may be is left out, and can join once he has room. The users' rows
+            // are locked in one order, so two rematches at once don't wait for each other.
+            val seated = participants.of(gameBundleId).stream()
+                    .filter(Participant::isPlayer)
+                    .sorted(Comparator.comparing(Participant::userId))
+                    .filter(player -> limit.hasRoom(player.userId()))
+                    .toList();
+            seated.forEach(player -> participants.add(created, player.userId(), player.playerNumber()));
+            if (find(seated, hostId).isEmpty()) {
                 participants.add(created, hostId, null);
             }
             bundles.rematch(gameBundleId, created);
             return created;
         });
+        // the old game's table offers the way to the rematch
+        events.publishEvent(new RoomChanged(gameBundleId));
         return room(id);
     }
 
@@ -355,7 +377,9 @@ public class Lobby {
             return players.size();
         });
         sessions.start(gameBundleId, playerCount);
-        return room(gameBundleId);
+        // The lobby's connections have no game: each connects again, and the handshake gives it the viewer of its seat.
+        sessions.disconnectEveryone(gameBundleId, Disconnect.SEAT_CHANGED);
+        return changed(gameBundleId);
     }
 
     public Games games(UUID userId) {
@@ -401,9 +425,18 @@ public class Lobby {
         if (done.abandon()) {
             sessions.abandon(gameBundleId);
         }
-        if (!done.reconnect().isEmpty()) {
-            sessions.reconnect(gameBundleId, done.reconnect());
+        // First, so the room his connections are queued after the close never reaches them: a user out of the game hears
+        // only why, and one whose seat changed gets the room on the connection he opens next.
+        done.disconnect().forEach((userId, why) -> sessions.disconnect(gameBundleId, userId, why));
+        if (done.everyone() != null) {
+            sessions.disconnectEveryone(gameBundleId, done.everyone());
         }
+        return changed(gameBundleId);
+    }
+
+    // Everyone who has the game open, in its lobby or at its table, hears of the change over his socket.
+    private Room changed(UUID gameBundleId) {
+        events.publishEvent(new RoomChanged(gameBundleId));
         return room(gameBundleId);
     }
 

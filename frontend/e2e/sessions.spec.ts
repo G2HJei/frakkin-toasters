@@ -45,7 +45,7 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   }
   await dualla.page.goto(url);
   await dualla.page.getByRole('button', { name: 'Observe' }).click();
-  // the room shows who is there: their room pages poll
+  // the room shows who is there: whoever has the game open
   await expect(host.page.getByRole('region', { name: 'seats' }).getByRole('img', { name: 'here' })).toHaveCount(4);
 
   await host.page.getByRole('button', { name: 'Start with 3 players' }).click();
@@ -113,6 +113,36 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   }
   await expect(host.page.getByRole('dialog', { name: 'results' })).toContainText(`Starbuck ${suffix}, then Dualla ${suffix}`);
   for (const someone of [host, roslin, dualla]) {
+    await someone.context.close();
+  }
+});
+
+test('a banned player is told so, and the others see the seat vacant', async ({ browser }) => {
+  const suffix = `${Date.now()}`;
+  const host = await user(browser, `Adama ${suffix}`);
+  const roslin = await user(browser, `Roslin ${suffix}`);
+  const starbuck = await user(browser, `Starbuck ${suffix}`);
+
+  await host.page.getByLabel('game name').fill(`Ban ${suffix}`);
+  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  for (const joiner of [roslin, starbuck]) {
+    await joiner.page.goto(host.page.url());
+    await joiner.page.getByRole('button', { name: 'Take a seat' }).click();
+  }
+  await host.page.getByRole('button', { name: 'Start with 3 players' }).click();
+  for (const someone of [host, roslin, starbuck]) {
+    await expect(someone.page.getByRole('region', { name: 'turn' })).toBeVisible();
+  }
+
+  await openSettings(host.page);
+  await seat(host.page, 3).getByRole('button', { name: 'Ban' }).click();
+
+  // the socket closes for good, with why
+  await expect(starbuck.page.getByText('The host banned you from this game.')).toBeVisible();
+  // the room comes over the others' sockets
+  await openSettings(roslin.page);
+  await expect(seat(roslin.page, 3)).toContainText('vacant');
+  for (const someone of [host, roslin, starbuck]) {
     await someone.context.close();
   }
 });

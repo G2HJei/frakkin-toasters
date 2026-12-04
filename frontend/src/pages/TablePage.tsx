@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useParams } from 'react-router';
-import { useMe, useRoom, type Room } from '../api/queries';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { useMe, type Room } from '../api/queries';
 import { AnytimePanel } from '../input/AnytimePanel';
 import { InputPanel } from '../input/InputPanel';
 import { intentDue, moves, plan, type Answer, type Move } from '../input/answers';
 import { useAutoPass, useSkippedPass } from '../input/autoPass';
 import { useSelection } from '../input/selection';
 import type { EventValue } from '../input/eventModel';
-import { GameSocket } from '../live/GameSocket';
+import { DOWN_NOTICE, deletedNotice } from '../labels/connection';
+import { GameSocket, isDown, type ConnectionState } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
 import { chooseMessage, injectMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
+import { isRoomMessage, useRoomStore } from '../live/roomStore';
 import { BoardSvg } from '../table/board/BoardSvg';
 import { TablePlayback } from '../table/TablePlayback';
 import { ArtPreview } from '../art/Art';
@@ -24,7 +26,7 @@ import { LogPanel } from '../table/log/LogPanel';
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
 import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
-import { ProblemDrawer } from '../table/problem/ProblemDrawer';
+import { isProblemMessage, ProblemDrawer, useProblem } from '../table/problem/ProblemDrawer';
 import { ResultsDialog } from '../table/results/ResultsDialog';
 import { SettingsButton } from '../table/settings/SettingsButton';
 import { Table, tableContext, type SeatState } from '../table/tableContext';
@@ -35,15 +37,20 @@ import { SiteFrame } from './Site';
 
 export function TablePage() {
   const { id = '' } = useParams();
-  const room = useRoom(id);
+  const socket = useGameSocket(id);
+  const room = useRoomStore((state) => state.room);
+  const connection = useGameStore((state) => state.connection);
+  const rejected = useGameStore((state) => state.rejected);
   const me = useMe();
-  const seats = room.data?.players;
+  const myId = me.data?.id;
+  useJoinFromLink(room, myId);
+  const seats = room?.players;
   const userNames = useMemo(
     () => Object.fromEntries((seats ?? []).filter((seat) => seat.playerNumber !== null).map((seat) => [seat.playerNumber as number, seat.name])),
     [seats],
   );
-  const online = room.data?.online;
-  const playerCount = room.data?.mode === 'STANDARD' ? (room.data.playerCount ?? 0) : 0;
+  const online = room?.online;
+  const playerCount = room?.mode === 'STANDARD' ? (room.playerCount ?? 0) : 0;
   const seatStates = useMemo(() => {
     const states: Partial<Record<number, SeatState>> = {};
     for (let seat = 1; seat <= playerCount; seat++) {
@@ -52,75 +59,192 @@ export function TablePage() {
     }
     return states;
   }, [seats, online, playerCount]);
-  if (room.data && room.data.status === 'LOBBY') {
+  const out = connection === 'deleted' ? deletedNotice(room?.mode === 'SANDBOX') : OUT_OF_THE_GAME[connection];
+  if (out) {
+    return <Unavailable reason={out} />;
+  }
+  if (!room) {
+    // the room comes first in a lobby, after the game at the table; before it, only a refusal is rejected: the server
+    // says why it can't open the game
+    return rejected ? (
+      <Unavailable reason={rejected.message ?? 'The game can\'t be opened.'} />
+    ) : (
+      <main className="table-page">
+        <Connecting connection={connection} onReconnect={socket.reconnect} />
+      </main>
+    );
+  }
+  if (room.status === 'LOBBY') {
     return (
       <SiteFrame>
-        <RoomPage room={room.data} />
+        <RoomPage room={room} connection={connection} onReconnect={socket.reconnect} />
       </SiteFrame>
     );
   }
-  // a game saved by another version can't be opened, so no socket is tried; nor one the host cancelled, nor a running
-  // game the user was removed from (a finished one anyone may watch)
-  const myId = me.data?.id;
-  const inGame = !!room.data && [...room.data.players, ...room.data.observers].some((participant) => participant.userId === myId);
-  const unavailable =
-    room.error?.message ??
-    room.data?.unavailableReason ??
-    (room.data?.endReason === 'CANCELLED' ? 'The host cancelled this game.' : null) ??
-    (room.data?.status === 'RUNNING' && room.data.mode === 'STANDARD' && myId && !inGame ? 'You are not in this game: join it from the games to watch.' : null);
-  if (unavailable) {
-    return (
-      <SiteFrame>
-        <main className="page">
-          <p className="error">{unavailable}</p>
-          <Link to="/play">Back to the games</Link>
-        </main>
-      </SiteFrame>
-    );
+  if (room.unavailableReason) {
+    return <Unavailable reason={room.unavailableReason} />;
   }
-  return <LiveTable gameId={id} room={room.data ?? null} myId={myId} userNames={userNames} seatStates={seatStates} />;
+  // a running game the user isn't in shows only its room: he may watch it (a finished one anyone watches)
+  const inGame = [...room.players, ...room.observers].some((participant) => participant.userId === myId);
+  if (room.status === 'RUNNING' && room.mode === 'STANDARD' && myId && !inGame) {
+    return <NotInTheGame />;
+  }
+  return <LiveTable gameId={id} room={room} myId={myId} userNames={userNames} seatStates={seatStates} send={socket.send} reconnect={socket.reconnect} />;
 }
+
+interface Socket {
+  send(message: ClientMessage): boolean;
+  reconnect(): void;
+}
+
+/**
+ * The tab's one socket to the game, from its lobby on: the room, then the game once it started, and the chat. The room's
+ * commands go out over it too (useRoomStore's act).
+ */
+function useGameSocket(gameId: string): Socket {
+  const socket = useRef<GameSocket | null>(null);
+  useEffect(() => {
+    useGameStore.getState().reset();
+    useChatStore.getState().reset();
+    useRoomStore.getState().reset();
+    const live = new GameSocket(
+      gameId,
+      (message) => {
+        if (isRoomMessage(message)) {
+          useRoomStore.getState().receive(message);
+        } else if (isProblemMessage(message)) {
+          useProblem.getState().receive(message);
+        } else if (isChatMessage(message)) {
+          useChatStore.getState().receive(message);
+        } else {
+          useGameStore.getState().receive(message);
+        }
+      },
+      (state) => useGameStore.getState().setConnection(state),
+    );
+    socket.current = live;
+    useRoomStore.getState().setSender((message) => live.send(message));
+    live.connect();
+    return () => {
+      useRoomStore.getState().setSender(null);
+      live.close();
+    };
+  }, [gameId]);
+  return useMemo(
+    () => ({
+      send: (message) => socket.current?.send(message) ?? false,
+      reconnect: () => socket.current?.connect(),
+    }),
+    [],
+  );
+}
+
+/**
+ * The games' list links to a game with how to join it (?join=player or observer): the tab joins once the room comes,
+ * unless the user is in the game already, and drops the word from its address, so a reload doesn't join again.
+ */
+function useJoinFromLink(room: Room | null, myId: string | undefined) {
+  const [params, setParams] = useSearchParams();
+  const join = params.get('join');
+  // once per game: a room may come again before the address drops the word
+  const sent = useRef<string | null>(null);
+  useEffect(() => {
+    if (!join || !room || !myId || sent.current === room.id) {
+      return;
+    }
+    sent.current = room.id;
+    const inGame = [...room.players, ...room.observers].some((participant) => participant.userId === myId);
+    if (!inGame && room.status !== 'FINISHED') {
+      useRoomStore.getState().act({ type: 'join', as: join === 'observer' ? 'OBSERVER' : 'PLAYER' });
+    }
+    setParams(
+      (current) => {
+        current.delete('join');
+        return current;
+      },
+      { replace: true },
+    );
+  }, [join, room, myId, setParams]);
+}
+
+function Connecting({ connection, onReconnect }: { connection: ConnectionState; onReconnect: () => void }) {
+  return isDown(connection) ? (
+    <div className="connecting" role="alert">
+      <p className="error">{connection === 'disconnected' ? "Couldn't connect to the game." : DOWN_NOTICE[connection].sentence}</p>
+      <button type="button" onClick={onReconnect}>
+        {connection === 'disconnected' ? 'Try again' : 'Connect here'}
+      </button>
+    </div>
+  ) : (
+    <p className="muted connecting">Connecting…</p>
+  );
+}
+
+function Unavailable({ reason }: { reason: string }) {
+  return (
+    <SiteFrame>
+      <main className="page">
+        <p className="error">{reason}</p>
+        <Link to="/play">Back to the games</Link>
+      </main>
+    </SiteFrame>
+  );
+}
+
+// An observer who joins connects again, and gets the game.
+function NotInTheGame() {
+  const act = useRoomStore((state) => state.act);
+  const refused = useRoomStore((state) => state.refused);
+  return (
+    <SiteFrame>
+      <main className="page">
+        <p>You are not in this game.</p>
+        <div className="page-actions">
+          <button type="button" className="primary" onClick={() => act({ type: 'join', as: 'OBSERVER' })}>
+            Watch
+          </button>
+          <Link to="/play">Back to the games</Link>
+        </div>
+        {refused && <p className="error">{refused}</p>}
+      </main>
+    </SiteFrame>
+  );
+}
+
+// the socket stays closed once the user is out of the game
+const OUT_OF_THE_GAME: Partial<Record<ConnectionState, string>> = {
+  left: 'You left this game.',
+  removed: 'The host removed you from this game.',
+  banned: 'The host banned you from this game.',
+  cancelled: 'The host cancelled this game.',
+};
 
 interface LiveTableProps {
   gameId: string;
-  room: Room | null;
+  room: Room;
   myId: string | undefined;
   userNames: Partial<Record<number, string>>;
   seatStates: Partial<Record<number, SeatState>>;
+  send(message: ClientMessage): boolean;
+  reconnect(): void;
 }
 
-function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps) {
-  const name = room?.name ?? '';
-  const seed = room?.seed ?? null;
+function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect }: LiveTableProps) {
+  const name = room.name;
+  const seed = room.seed;
   const game = useGameStore((state) => state.game);
   const token = useGameStore((state) => state.token);
   const connection = useGameStore((state) => state.connection);
   const rejected = useGameStore((state) => state.rejected);
   const version = useGameStore((state) => state.version);
-  const socket = useRef<GameSocket | null>(null);
-
-  useEffect(() => {
-    const store = useGameStore.getState();
-    store.reset();
-    useChatStore.getState().reset();
-    const live = new GameSocket(
-      gameId,
-      (message) => (isChatMessage(message) ? useChatStore.getState().receive(message) : useGameStore.getState().receive(message)),
-      (state, attempt) => useGameStore.getState().setConnection(state, attempt),
-    );
-    socket.current = live;
-    live.connect();
-    return () => live.close();
-  }, [gameId]);
 
   const sandbox = game?.viewer?.kind === 'Sandbox';
   // an abandoned game takes no command
-  const hosting = !!room && room.mode === 'STANDARD' && room.hostUserId === myId && room.endReason !== 'ABANDONED';
+  const hosting = room.mode === 'STANDARD' && room.hostUserId === myId && room.endReason !== 'ABANDONED';
   const asked = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' ? game.input.player : null;
   const wide = useWide();
   const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, wide);
   const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
-  const send = (message: ClientMessage) => socket.current?.send(message);
   // the sandbox's and the host's: the game comes back as it was, nothing to animate
   const undo = () => {
     useGameStore.getState().expectSnapshot();
@@ -240,7 +364,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
                 <Link to="/">Back</Link>
               </div>
             ) : (
-              <p className="muted connecting">Connecting…</p>
+              <Connecting connection={connection} onReconnect={reconnect} />
             )
           ) : (
             <div className={`table-main ${wide ? 'wide' : ''}`.trim()}>
@@ -248,7 +372,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
               <div className="table-side left">
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
                 <div className={`turn-input ${yourMove ? 'your-move' : ''}`.trim()}>
-                  <TurnPanel name={name} connection={connection} />
+                  <TurnPanel name={name} connection={connection} onReconnect={reconnect} />
                   <InputPanel onMove={sendMove} />
                 </div>
                 <AnytimePanel
@@ -263,7 +387,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
                     toggle={toggle}
                     writes={writes(room, myId)}
                     seenBefore={chatSeenBefore}
-                    send={(text: string) => !!send({ type: 'say', text })}
+                    send={(text: string) => send({ type: 'say', text })}
                     autoFocus={!wide}
                   />
                 ) : (
@@ -293,7 +417,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates }: LiveTableProps
           <AnswerPopover onMove={sendMove} />
           <ReferenceDrawer />
           <ResultsDialog gameId={gameId} room={room} myId={myId} />
-          <ProblemDrawer gameId={gameId} />
+          <ProblemDrawer send={(text) => send({ type: 'reportProblem', text })} />
         </main>
       </AnsweringContext.Provider>
     </Table.Provider>
@@ -310,8 +434,8 @@ function noMenuWithoutMouse(event: React.MouseEvent) {
 }
 
 // The players and observers of a game write in its chat; whoever only watches a finished game reads it.
-function writes(room: Room | null, myId: string | undefined): boolean {
-  return !!room && room.mode === 'STANDARD' && [...room.players, ...room.observers].some((participant) => participant.userId === myId);
+function writes(room: Room, myId: string | undefined): boolean {
+  return room.mode === 'STANDARD' && [...room.players, ...room.observers].some((participant) => participant.userId === myId);
 }
 
 interface ChatSwitch {

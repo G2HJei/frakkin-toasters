@@ -30,17 +30,17 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
   await expect(host.page.getByRole('heading', { name: game })).toBeVisible();
 
-  // the others find it among the open lobbies, which poll
+  // the others find it among the open lobbies, which poll; the game's tab joins over its socket
   for (const joiner of [second, third]) {
     await joiner.page.goto('/play');
-    joiner.page = await openGame(joiner.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('button', { name: 'Join' }).click());
+    joiner.page = await openGame(joiner.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: 'Join' }).click());
     await expect(joiner.page.getByRole('heading', { name: game })).toBeVisible();
   }
   await third.page.getByRole('button', { name: 'Leave' }).click();
   await expect(host.page.getByRole('region', { name: 'seats' })).not.toContainText(`Starbuck ${suffix}`);
   await third.page.getByRole('button', { name: 'Take a seat' }).click();
   await observer.page.goto('/play');
-  observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('button', { name: 'Observe' }).click());
+  observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: 'Observe' }).click());
   await expect(host.page.getByRole('region', { name: 'seats' })).toContainText(`Dualla ${suffix}`);
 
   await host.page.getByRole('button', { name: 'Start with 3 players' }).click();

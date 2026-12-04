@@ -5,6 +5,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
@@ -43,14 +45,17 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 
 // The scripted turns answer every pause, so the sessions ask for every answer, as the engine in memory does.
 @TestPropertySource(properties = "frakkin.take-only-answers=false")
+@RecordApplicationEvents
 class GameSessionsTest extends BackendTest {
 
     @Autowired
-    GameSessions sessions;
+    GameSessions      sessions;
     @Autowired
-    GameBundles  bundles;
+    GameBundles       bundles;
     @Autowired
-    JournalCodec codec;
+    JournalCodec      codec;
+    @Autowired
+    ApplicationEvents events;
 
     private UUID host;
     private UUID game;
@@ -223,6 +228,20 @@ class GameSessionsTest extends BackendTest {
 
         assertFalse(liveGame().player(2).hasMiracleToken());
         assertEquals(GameStatus.FINISHED, bundles.find(game).orElseThrow().status());
+    }
+
+    // The room shows the game's status and winner, so the table hears of the ending.
+    @Test
+    void anEndingChangesTheRoom() {
+        sessions.start(game, TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
+                single(new PlayerDecisionEvent<>(1, NoOpEvent.class)), single(new CylonsWinEvent())))));
+        assertEquals(0, events.stream(RoomChanged.class).count());
+
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(1),
+                sessions.status(game, Viewer.player(1)).token(), codec.writeEvent(new NoOpEvent(1))));
+
+        assertEquals(GameStatus.FINISHED, bundles.find(game).orElseThrow().status());
+        assertEquals(List.of(new RoomChanged(game)), events.stream(RoomChanged.class).toList());
     }
 
     // A sandbox answers whoever is asked, a set's players in its order.

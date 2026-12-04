@@ -21,7 +21,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 final class TestClient implements AutoCloseable {
 
@@ -32,9 +35,13 @@ final class TestClient implements AutoCloseable {
     private final LinkedBlockingQueue<JsonNode> inbox   = new LinkedBlockingQueue<>();
     // the chat's messages, apart from the game's, so a test of the game doesn't see them
     private final LinkedBlockingQueue<JsonNode> chats   = new LinkedBlockingQueue<>();
+    // the room's too, which comes whenever a seat, a vote or who is online changes
+    private final LinkedBlockingQueue<JsonNode> rooms   = new LinkedBlockingQueue<>();
     private final List<JsonNode>               received = new ArrayList<>();
     private       int                          port;
     private       WebSocket                    socket;
+    // the listener of the socket opened last: one opened before it is ignored, its late close included
+    private volatile Listener                  current;
     private       String                       token;
     private       JsonNode                     game;
     private       CompletableFuture<Integer>   closeCode = new CompletableFuture<>();
@@ -46,6 +53,37 @@ final class TestClient implements AutoCloseable {
     UUID login(String name) {
         get("/api/login/providers");
         return UUID.fromString(post("/api/dev/login", "{\"name\":\"" + name + "\"}").get("id").stringValue());
+    }
+
+    UUID host(String name) {
+        return UUID.fromString(post("/api/games", "{\"name\":\"" + name + "\"}").get("id").stringValue());
+    }
+
+    /**
+     * The first client hosts a game, and the others join it over their sockets as the roles say ({@code PLAYER} or
+     * {@code OBSERVER}): it returns once the host's room shows them all in the game, and there.
+     */
+    static UUID lobby(String name, List<TestClient> clients, List<String> roles) {
+        val host = clients.getFirst();
+        val game = host.host(name);
+        host.connect(game);
+        for (int i = 1; i < clients.size(); i++) {
+            clients.get(i).connect(game);
+            clients.get(i).join(roles.get(i - 1));
+        }
+        host.awaitRoom(room -> room.get("players").size() + room.get("observers").size() == clients.size()
+                && room.get("online").size() == clients.size());
+        return game;
+    }
+
+    /**
+     * The host starts the lobby: every connection to it closes, for each client to connect again as the table.
+     */
+    static void start(List<TestClient> clients) {
+        clients.getFirst().start();
+        for (val client : clients) {
+            assertEquals(ConnectionPool.SEAT_CHANGED.getCode(), client.awaitClose());
+        }
     }
 
     @SneakyThrows
@@ -79,8 +117,13 @@ final class TestClient implements AutoCloseable {
 
     @SneakyThrows
     private void open(String path, int serverPort) {
+        if (socket != null) {
+            socket.abort();
+        }
+        current = new Listener();
         inbox.clear(); // what the old connection had left
         chats.clear();
+        rooms.clear();
         closeCode = new CompletableFuture<>();
         port = serverPort;
         val cookieHeader = cookies.getCookieStore().getCookies().stream()
@@ -89,7 +132,7 @@ final class TestClient implements AutoCloseable {
         socket = HttpClient.newHttpClient().newWebSocketBuilder()
                 .header("Cookie", cookieHeader)
                 .header("Origin", "http://localhost:" + port)
-                .buildAsync(uri("ws", path), new Listener())
+                .buildAsync(uri("ws", path), current)
                 .get(10, TimeUnit.SECONDS);
     }
 
@@ -134,6 +177,47 @@ final class TestClient implements AutoCloseable {
         return message;
     }
 
+    // the room's commands
+    void join(String as) {
+        send(command("join").put("as", as));
+    }
+
+    void leave() {
+        send(command("leave"));
+    }
+
+    void start() {
+        send(command("start"));
+    }
+
+    void cancel() {
+        send(command("cancel"));
+    }
+
+    void rematch() {
+        send(command("rematch"));
+    }
+
+    void kick(UUID userId, boolean ban) {
+        send(command("kick").put("userId", userId.toString()).put("ban", ban));
+    }
+
+    void takeSeat(int playerNumber) {
+        send(command("takeSeat").put("playerNumber", playerNumber));
+    }
+
+    void vote(String kind, int playerNumber) {
+        send(command("vote").put("kind", kind).put("playerNumber", playerNumber));
+    }
+
+    void withdrawVote(String kind, int playerNumber) {
+        send(command("withdrawVote").put("kind", kind).put("playerNumber", playerNumber));
+    }
+
+    private static ObjectNode command(String type) {
+        return NODES.objectNode().put("type", type);
+    }
+
     void say(String text) {
         val message = NODES.objectNode();
         message.put("type", "say");
@@ -158,6 +242,52 @@ final class TestClient implements AutoCloseable {
         val message = chats.poll(500, TimeUnit.MILLISECONDS);
         if (message != null) {
             throw new AssertionError("No chat message should have come, but got " + message);
+        }
+    }
+
+    /**
+     * The first room to come that the condition holds for: one change can push it more than once, e.g. a seat change
+     * that closes a connection and opens another.
+     */
+    @SneakyThrows
+    JsonNode awaitRoom(Predicate<JsonNode> condition) {
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        JsonNode last = null;
+        while (true) {
+            val message = rooms.poll(Math.max(0, until - System.nanoTime()), TimeUnit.NANOSECONDS);
+            if (message == null) {
+                throw new AssertionError("No such room came, the last was " + last);
+            }
+            last = message.get("room");
+            if (condition.test(last)) {
+                return last;
+            }
+        }
+    }
+
+    /**
+     * The last room that came, once none came for a second.
+     */
+    @SneakyThrows
+    JsonNode lastRoom() {
+        JsonNode last = null;
+        while (true) {
+            val message = rooms.poll(1, TimeUnit.SECONDS);
+            if (message == null) {
+                if (last == null) {
+                    throw new AssertionError("No room came");
+                }
+                return last;
+            }
+            last = message.get("room");
+        }
+    }
+
+    @SneakyThrows
+    void assertNoRoom() {
+        val message = rooms.poll(500, TimeUnit.MILLISECONDS);
+        if (message != null) {
+            throw new AssertionError("No room should have come, but got " + message);
         }
     }
 
@@ -209,6 +339,15 @@ final class TestClient implements AutoCloseable {
         return closeCode.get(10, TimeUnit.SECONDS);
     }
 
+    boolean closedByServer() {
+        return closeCode.isDone();
+    }
+
+    // a socket open, or not closed by this client yet
+    boolean connected() {
+        return socket != null;
+    }
+
     boolean loggedIn() {
         return cookies.getCookieStore().getCookies().stream().anyMatch(cookie -> cookie.getName().equals("SESSION"));
     }
@@ -255,6 +394,9 @@ final class TestClient implements AutoCloseable {
 
         @Override
         public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
+            if (this != current) {
+                return null;
+            }
             partial.append(data);
             if (last) {
                 val message = (ObjectNode) JournalCodec.parse(partial.toString());
@@ -264,6 +406,8 @@ final class TestClient implements AutoCloseable {
                 }
                 if (message.get("type").stringValue().startsWith("chat")) {
                     chats.add(message);
+                } else if (message.get("type").stringValue().equals("room")) {
+                    rooms.add(message);
                 } else {
                     inbox.add(message);
                 }
@@ -274,6 +418,9 @@ final class TestClient implements AutoCloseable {
 
         @Override
         public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+            if (this != current) {
+                return null;
+            }
             closeCode.complete(statusCode);
             return null;
         }

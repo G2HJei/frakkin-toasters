@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
+import { useRoomStore } from '../../live/roomStore';
 import { Table, tableContext } from '../tableContext';
 import type { GameProjection } from '../../wire/types';
 import { SessionPanel } from './SessionPanel';
@@ -40,10 +41,11 @@ const room: Room = {
   online: ['adama'],
 };
 
-const fetchMock = vi.fn(async () => new Response(JSON.stringify(room), { status: 200 }));
+// the game's socket
+const sent = vi.fn(() => true);
 
 function renderPanel(myId: string) {
-  vi.stubGlobal('fetch', fetchMock);
+  useRoomStore.getState().setSender(sent);
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
@@ -60,22 +62,20 @@ function seat(number: number) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
-  fetchMock.mockClear();
+  useRoomStore.getState().setSender(null);
+  useRoomStore.getState().reset();
+  sent.mockClear();
 });
 
 describe('SessionPanel', () => {
-  it('shows a vacant seat, which an observer may take', async () => {
+  it('shows a vacant seat, which an observer may take', () => {
     renderPanel('dualla');
 
     expect(screen.getByText('1 vacant')).toBeVisible();
     expect(seat(3).getByText('vacant')).toBeVisible();
     fireEvent.click(seat(3).getByRole('button', { name: 'Take this seat' }));
 
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
-    expect(url).toBe('/api/games/g1/seat');
-    expect(JSON.parse(String(init.body))).toEqual({ playerNumber: 3 });
+    expect(sent).toHaveBeenLastCalledWith({ type: 'takeSeat', playerNumber: 3 });
     // an observer has no vote, only the tally
     expect(seat(2).getByText('1 of 1')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Leave the table' })).toBeVisible();
@@ -84,7 +84,8 @@ describe('SessionPanel', () => {
   it('lets a player vote on another seat and leave their own', () => {
     renderPanel('roslin');
 
-    expect(seat(1).getByRole('button', { name: 'Vote to hand over' })).toBeVisible();
+    fireEvent.click(seat(1).getByRole('button', { name: 'Vote to hand over' }));
+    expect(sent).toHaveBeenLastCalledWith({ type: 'vote', kind: 'VACATE', playerNumber: 1 });
     expect(seat(2).getByRole('button', { name: 'Leave my seat' })).toBeVisible();
     expect(seat(3).queryByRole('button', { name: 'Take this seat' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Vote to abandon' })).toBeVisible();
@@ -96,5 +97,17 @@ describe('SessionPanel', () => {
     expect(seat(2).getByRole('button', { name: 'Hand over' })).toBeVisible();
     expect(seat(2).getByRole('button', { name: 'Ban' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Abandon the game' })).toBeVisible();
+  });
+});
+
+describe('a refused command', () => {
+  it('says why under the seats until the next one goes out', () => {
+    renderPanel('roslin');
+
+    act(() => useRoomStore.getState().receive({ type: 'refused', message: 'The seat is taken' }));
+
+    expect(screen.getByText('The seat is taken')).toBeVisible();
+    fireEvent.click(seat(1).getByRole('button', { name: 'Vote to hand over' }));
+    expect(screen.queryByText('The seat is taken')).toBeNull();
   });
 });

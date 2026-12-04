@@ -1,21 +1,23 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { withTabUser } from '../api/devTab';
-import { useGames, useLobbyAction, type GameSummary } from '../api/queries';
+import { useGames, useHostGame, type GameSummary } from '../api/queries';
 import { openGameTab } from './gameTab';
 import { InfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 
 export function PlayPage() {
   const games = useGames();
-  const action = useLobbyAction();
+  const host = useHostGame();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const mine = games.data?.mine ?? [];
-  const join = (game: GameSummary, as: 'PLAYER' | 'OBSERVER') => {
-    const tab = openGameTab(navigate);
-    action.mutate({ path: `/api/games/${game.id}/join`, body: { as } }, { onSuccess: () => tab.go(game.id), onError: tab.close });
-  };
+  // the game's tab joins over its socket (TablePage's useJoinFromLink)
+  const join = (game: GameSummary, as: 'player' | 'observer', label: string, primary = false) => (
+    <Link className={`button ${primary ? 'primary' : ''}`.trim()} to={withTabUser(`/games/${game.id}?join=${as}`)} target="_blank">
+      {label}
+    </Link>
+  );
   const open = (game: GameSummary) => (
     <Link className="button primary" to={withTabUser(`/games/${game.id}`)} target="_blank">
       Open
@@ -28,7 +30,7 @@ export function PlayPage() {
         <h1 className="label">Play</h1>
         <p className="flavour">The Cylons were created by man. They rebelled. They evolved. … And they have a plan.</p>
       </header>
-      {action.error && <p className="error">{action.error.message}</p>}
+      {host.error && <p className="error">{host.error.message}</p>}
       <div className="play-grid">
         <div className="play-column">
           <LobbyChat />
@@ -43,8 +45,8 @@ export function PlayPage() {
                 onSubmit={(event) => {
                   event.preventDefault();
                   const tab = openGameTab(navigate);
-                  action.mutate(
-                    { path: '/api/games', body: { name } },
+                  host.mutate(
+                    { name },
                     {
                       onSuccess: (room) => {
                         tab.go(room.id);
@@ -67,7 +69,8 @@ export function PlayPage() {
             info={
               <InfoTip label="What is a sandbox?">
                 A game of your own to try things out: you play every seat and see every card, and you can undo moves, set up
-                scenarios and export the journal.
+                scenarios and export the journal. A sandbox is deleted once it is finished and you close it, or after 24
+                hours without a move.
               </InfoTip>
             }
             empty="No sandbox yet."
@@ -87,12 +90,8 @@ export function PlayPage() {
             games={games.data?.open ?? []}
             action={(game) => (
               <>
-                <button type="button" className="primary" onClick={() => join(game, 'PLAYER')}>
-                  Join
-                </button>
-                <button type="button" onClick={() => join(game, 'OBSERVER')}>
-                  Observe
-                </button>
+                {join(game, 'player', 'Join', true)}
+                {join(game, 'observer', 'Observe')}
               </>
             )}
           />
@@ -100,11 +99,7 @@ export function PlayPage() {
             title="Watch"
             empty="No game is running right now."
             games={games.data?.running ?? []}
-            action={(game) => (
-              <button type="button" onClick={() => join(game, 'OBSERVER')}>
-                Watch
-              </button>
-            )}
+            action={(game) => join(game, 'observer', 'Watch')}
           />
         </div>
       </div>

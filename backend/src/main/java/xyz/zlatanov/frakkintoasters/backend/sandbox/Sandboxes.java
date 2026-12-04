@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.backend.lobby.GameLimit;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
@@ -35,6 +36,7 @@ public class Sandboxes {
 
     private final GameBundles         bundles;
     private final Participants        participants;
+    private final GameLimit           limit;
     private final GameSessions        sessions;
     private final JournalCodec        codec;
     private final TransactionTemplate transaction;
@@ -93,6 +95,7 @@ public class Sandboxes {
 
     private UUID store(UUID userId, String name, GameEngine engine) {
         val id = transaction.execute(ignored -> {
+            limit.requireRoom(userId);
             val created = bundles.createSandbox(name, userId, JournalCodec.FORMAT_VERSION);
             participants.add(created, userId, null);
             return created;

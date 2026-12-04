@@ -17,7 +17,10 @@ public interface ProjectionSink {
      */
     void publish(UUID gameBundleId, Publication publication);
 
-    default void reconnect(UUID gameBundleId, Set<UUID> userIds) {
+    default void disconnect(UUID gameBundleId, UUID userId, Disconnect why) {
+    }
+
+    default void disconnectEveryone(UUID gameBundleId, Disconnect why) {
     }
 
     default Set<UUID> connected(UUID gameBundleId) {

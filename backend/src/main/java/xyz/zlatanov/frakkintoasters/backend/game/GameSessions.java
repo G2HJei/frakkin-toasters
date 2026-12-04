@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
@@ -42,10 +43,10 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -65,6 +66,7 @@ public class GameSessions {
     private final RandomnessSource                    randomness;
     private final TransactionTemplate                 transaction;
     private final ObjectProvider<ProjectionSink>      sinks;
+    private final ApplicationEventPublisher           events;
     private final boolean                             takeOnlyAnswers;
     private final Cache<UUID, GameSession>            cache = Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofMinutes(30))
@@ -73,7 +75,7 @@ public class GameSessions {
 
     public GameSessions(GameBundles bundles, JournalStore store, JournalCodec codec, StateTokens tokens,
                         RandomnessSource randomness, TransactionTemplate transaction,
-                        ObjectProvider<ProjectionSink> sinks,
+                        ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events,
                         @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers) {
         this.bundles = bundles;
         this.store = store;
@@ -82,6 +84,7 @@ public class GameSessions {
         this.randomness = randomness;
         this.transaction = transaction;
         this.sinks = sinks;
+        this.events = events;
         this.takeOnlyAnswers = takeOnlyAnswers;
     }
 
@@ -273,8 +276,12 @@ public class GameSessions {
         });
     }
 
-    public void reconnect(UUID gameBundleId, Set<UUID> userIds) {
-        sinks.getIfAvailable(() -> ProjectionSink.NONE).reconnect(gameBundleId, userIds);
+    public void disconnect(UUID gameBundleId, UUID userId, Disconnect why) {
+        sinks.getIfAvailable(() -> ProjectionSink.NONE).disconnect(gameBundleId, userId, why);
+    }
+
+    public void disconnectEveryone(UUID gameBundleId, Disconnect why) {
+        sinks.getIfAvailable(() -> ProjectionSink.NONE).disconnectEveryone(gameBundleId, why);
     }
 
     public Journal journal(UUID gameBundleId) {
@@ -283,6 +290,33 @@ public class GameSessions {
 
     public void evict(UUID gameBundleId) {
         cache.invalidate(gameBundleId);
+    }
+
+    /**
+     * Deletes a game under its lock, so no command runs meanwhile, and closes the connections of whoever still has it
+     * open.
+     *
+     * @param rows in the transaction: deletes the game's rows if it still is one to delete, and says whether it did
+     */
+    public boolean delete(UUID gameBundleId, BooleanSupplier rows) {
+        val deleted = withLock(gameBundleId, () -> {
+            val done = Boolean.TRUE.equals(transaction.execute(ignored -> rows.getAsBoolean()));
+            if (done) {
+                cache.invalidate(gameBundleId);
+            }
+            return done;
+        });
+        if (deleted) {
+            locks.remove(gameBundleId);
+            disconnectEveryone(gameBundleId, Disconnect.DELETED);
+        }
+        return deleted;
+    }
+
+    // the games played in the last 30 minutes, which stay in memory
+    public long cachedGames() {
+        cache.cleanUp();
+        return cache.estimatedSize();
     }
 
     private interface PlayerCommand {
@@ -330,6 +364,7 @@ public class GameSessions {
     private CommandResult run(GameSession session, Runnable input) {
         val id = session.gameBundleId();
         val before = session.sequence();
+        val ended = ended(session);
         try {
             input.run();
         } catch (InvalidActionException e) {
@@ -352,7 +387,15 @@ public class GameSessions {
             return rejected(Reason.FAILURE, "The game couldn't be saved");
         }
         publish(session, before, false);
+        if (!ended && ended(session)) {
+            // the room shows the game's status and winner
+            events.publishEvent(new RoomChanged(id));
+        }
         return accepted();
+    }
+
+    private static boolean ended(GameSession session) {
+        return session.view().outcome().isPresent();
     }
 
     private GameSession session(UUID gameBundleId) {

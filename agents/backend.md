@@ -43,44 +43,78 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the app with the `dev` profile, log in in one tab, and in each other tab open `/?as=<name>` (or "Another user in
   this tab" in the user menu, or "This tab only" on the login page); incognito windows and other browsers work with the
   plain dev login too (Chrome's incognito windows share one cookie jar between them).
-- `lobby/` - `/api/games`: host, list (open lobbies, mine, running ones to watch; a cancelled lobby in none), join as a
-  player (next free seat, 7 at most) or an observer, leave, and start by the host with 3 to 7 players (the seats close
-  up to 1..n). The host's tools: `kick` (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a
-  ban in `game_ban` keeps him out), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `rematch` a finished
-  game (a new lobby named "Rematch: …" with the final holders in the same seats, `rematch_id` on the old one), and the
-  socket's `undo` at the table (see `sandbox/` below).
+- `lobby/` - `/api/games`: list (open lobbies, mine, running ones to watch; a cancelled lobby in none) and host. Everything
+  else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
+  seat, 7 at most) or an observer, `leave`, and `start` by the host with 3 to 7 players (the seats close up to 1..n). The
+  host's tools: `kick` (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban`
+  keeps him out), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `rematch` a finished game (a new lobby
+  named "Rematch: …" with the final holders in the same seats, `rematch_id` on the old one), and `undo` at the table
+  (see `sandbox/` below). A refusal is a `ResponseStatusException`, whose reason the socket sends back.
+  - `GameLimit`: a user plays at most 8 games at once (`MAX_GAMES`): a seat in a lobby or a running game, and a
+    sandbox that isn't finished; watching doesn't count. Hosting, joining as a player, `takeSeat` and a new or
+    imported sandbox are refused beyond it (409), in the transaction that gives the game, which locks the user's
+    `app_user` row first. A rematch leaves out a holder at the limit (the host then joins it as an observer).
   - Seats of a running game (`Seats`, `V4__seats.sql`): a seat is the `participant` row with its `player_number`, and
     `game_bundle.player_count` the seats; a seat nobody holds is vacant and the game waits there. `seat_holder` keeps
     who held each seat, since and until when, and why he left (`LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`). A player who
-    `leave`s keeps watching as an observer. Anyone not banned takes a vacant seat (`POST /{id}/seat {playerNumber}`),
-    but a user who held a seat of the game may only take that one back.
-  - Votes (`POST /{id}/votes {kind, playerNumber}`, `/votes/withdraw`): `VACATE` a seat needs more than half of the
+    `leave`s keeps watching as an observer. Anyone not banned takes a vacant seat (`takeSeat {playerNumber}`), but a
+    user who held a seat of the game may only take that one back.
+  - Votes (`vote {kind, playerNumber}`, `withdrawVote`): `VACATE` a seat needs more than half of the
     other seated players, `ABANDON` more than half of all of them; only seated players vote, and the host's vote passes
     at once (his "host action"). The room lists the open votes with the seated voters and what they need.
   - A change commits first, then `GameSessions` acts: an abandon (under the game's lock, which mustn't wait for the
-    row the transaction locked) and `reconnect`: the connections of the users whose seat changed close with `4001`
-    (`ConnectionPool.SEAT_CHANGED`) and the client reconnects at once, getting the viewer of his new seat.
-  - `Presence`: who is there, in memory. In a lobby a user is online while his room page polls (`GET /api/games/{id}`,
-    within 10 s); once the game runs, while he has a connection to it (`ProjectionSink.connected`). The room's
-    `online` lists them.
+    row the transaction locked), then `disconnect` closes the moved user's connections with why (`game/Disconnect`,
+    mapped by `ConnectionPool`; `disconnectEveryone` all of the game's), then the room goes out, which his closing
+    connections never send: `4001` (`SEAT_CHANGED`: he took, left or was voted out of a seat, joined a running game as
+    an observer, or, for everyone, the start; `RoomBroadcast` closes so a connection with only the room once the game
+    ended, which anyone watches), after which the client reconnects at once, getting the viewer of his seat and the
+    room; `4003` (`LEFT`, an observer who left), `4004` (`REMOVED`) and `4005`
+    (`BANNED`) by the host, `4006` (`CANCELLED`, everyone's, once the host cancelled the lobby) and `4007` (`DELETED`,
+    everyone's, see `housekeeping/`), after which it stays
+    closed and says why (a room without him would only tell the page he isn't in the game). Leaving a lobby closes
+    nothing: the connection stays, with the room.
+  - `Presence`: who is there, in memory: a user with a connection to the game, in its lobby or at its table
+    (`ProjectionSink.connected`). The room's `online` lists the participants among them.
   - `GameSessions.abandon`: `FINISHED` as `ABANDONED`, the session `closed()` (also once restored from the rows), so it
     refuses every command and projects no input and no `anytime`. The engine stays as it was: nothing is revealed.
-- `live/` - `/ws/games/{id}`: the handshake needs a participant, or any user but a banned one for a finished standard
-  game (watched as an observer: the table's URL is a read-only link), and an allowed `Origin`, and gives the connection
-  its `Viewer`. A page that names another build of the frontend (`?build=`) than the one served (`wire/FrontendBuild`,
-  read from `index.html`'s stamp at startup) is closed with `4002` (`GameSocketHandler.NEW_BUILD`) before it gets
-  anything, and reloads; a page that names none (the dev server's) isn't checked. `ConnectionPool` is the `ProjectionSink`; each `LiveConnection` sends from its own queue. Client messages:
-  `ping` (answered with `pong`; the client pings every 20 s, and `ConnectionPool.closeSilent` closes a connection
-  silent for `frakkin.socket-silence`, 60 s, so its user shows as away), `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
+- `live/` - `/ws/games/{id}`: one socket per user, from the game's lobby on: `ConnectionPool.add` closes the one he had
+  with `4008` (`REPLACED`) once the new one is in, so opening the same game again never shows him away, and only his
+  game tab opened last is connected. The handshake needs a logged-in user and
+  an allowed `Origin`, and `GameHandshakeInterceptor` gives the connection its `Admission`, which says why the page
+  can't open the game over the socket, as a failed handshake can't: `Refused` (no such game, someone else's sandbox:
+  `rejected` `UNAVAILABLE` with why, then 1008), `Shut` (a cancelled lobby, `4006`; a banned user, `4005`), or
+  `Admitted` with its `Viewer`: none in a lobby, for anyone, and for a user who isn't in a running standard game (the
+  connection gets only the room, and may `join`), the seat's for a participant, an observer for anyone watching a
+  finished standard game (the table's URL is a read-only link). A page that names another build of the frontend
+  (`?build=`) than the one served (`wire/FrontendBuild`, read from `index.html`'s stamp at startup) is closed with
+  `4002` (`GameSocketHandler.NEW_BUILD`) before it gets anything, and reloads; a page that names none (the dev
+  server's) isn't checked. `ConnectionPool` is the `ProjectionSink`; each `LiveConnection` sends from its own queue,
+  and one without a viewer gets neither the game's frames nor the chat. Client messages: `ping` (answered with `pong`;
+  the client pings every 20 s, and `ConnectionPool.sweep` closes a connection silent for
+  `frakkin.socket-silence`, 60 s, so its user shows as away, and with `4009` (`IDLE`) one whose user didn't touch the
+  game for `frakkin.socket-idle`, 30 minutes: any message but a ping is his, and a ping with `active` (he used the page
+  since the last one)); the room's commands (`join {as}`, `leave`, `start`,
+  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`: a change reaches everyone as the room, a refusal
+  only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
+  `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
-  option index). Server messages: `game` (token,
+  option index), `say`, `undo`, `inject`, `reportProblem` (see `problem/`). Server messages: `game` (token,
   projection), `update`, `log`, `report` (the `GameReport` of an ended game: on a new connection after the log, and to
   everyone with the command whose entries hold `GameEnded`; `GameSession.report()` reads it once per sequence, so an
-  undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`. A new connection gets `game`, then `log`
-  (then `report`), then `chatLog`. A game that can't be opened
+  undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by
+  Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`. A new connection at the table gets `game`,
+  then `log` (then `report`), then `chatLog`, then `room`; in a lobby, the `room` alone. The socket is the only way
+  the page hears of the room (a rename isn't pushed). `RoomBroadcast` sends `room` to every connection of the game on a `RoomChanged` event: `Lobby` publishes one
+  after each change it commits, `GameSessions` when a command ends the game, and the handler when a user's first
+  connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is online). It builds and queues a
+  game's rooms one at a time (striped locks), so two changes at once never leave a table with the older one; a room
+  that can't be built closes the connections it was for (1011), and none is pushed once the server stops. A closing
+  connection's writer runs the handler's close in its own thread, so `LiveConnection.close` doesn't interrupt it there:
+  the room's database calls would fail. Any other close (a lost network, a server that stopped) leaves `GameSocket`
+  closed until its user reconnects. A game that can't be opened
   (e.g. saved by another `FORMAT_VERSION`) gets `rejected` (`UNAVAILABLE`, with the reason) and then the close 1008
-  (`LiveConnection.closeAfterSending`), after which `GameSocket` doesn't reconnect; the table shows the reason, and the
-  room's `unavailableReason` before any socket.
+  (`LiveConnection.closeAfterSending`), after which `GameSocket` doesn't reconnect; the page shows the reason, and a
+  lobby's room its `unavailableReason`.
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game
   without being in it only reads. A message carries the seat its writer held then (none for an observer). At most 500
@@ -91,9 +125,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   logged in, in memory only (the last 64 messages, gone with a restart): `GET /api/lobby/chat` lists them oldest first,
   `POST /api/lobby/chat {text}` posts one under the user's name, with the same length and rate limits. No socket: the
   page polls.
-- `problem/` - `ProblemReports`: `POST /api/games/{id}/problems {text}` ("Report a problem" on the table) stores the
+- `problem/` - `ProblemReports`: the socket's `reportProblem {text}` ("Report a problem" on the table) stores the
   text (1 to 1000 characters), the game, the user and the journal's last sequence in `problem_report`
-  (`V6__problem_report.sql`); whoever can open the table may report, 20 times per game at most.
+  (`V6__problem_report.sql`), and answers `problemReported {id}` or `problemRefused` with why; whoever can open the
+  table may report, 20 times per game at most.
 - `sandbox/` - `POST /api/sandbox {playerCount, seed?}` starts a sandbox (`game_bundle.mode = SANDBOX`, a seeded
   engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked, a set's
   players in its order). The socket
@@ -120,10 +155,23 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `restore`: a set of decisions partly answered in an interrupt window (`set-interrupt-window.json`) and before a skill
   check (`set-cards-before-check.json`), and "Political Prowess"' choice after its window
   (`window-political-prowess.json`).
+- `housekeeping/` - `Cleanup` (`frakkin.cleanup-cron`, every 5 minutes) deletes a lobby that didn't start within
+  `frakkin.lobby-age` (24 h, from its creation; a cancelled one too) and a sandbox that is finished or had no move for
+  `frakkin.sandbox-rest` (24 h, `updated_at`), the latter only while nobody has it open and never once a problem was
+  reported from it (the report needs its journal). `GameSessions.delete` checks again and deletes under the game's
+  lock (`GameBundles.delete`: every row of the game; a finished game whose rematch it was offers a new one), drops the
+  session and closes the connections with `4007`. `ActivityLog` logs at INFO every 5 minutes (`frakkin.activity-log`)
+  the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `SeatsLiveTest` the reconnect on a seat change and the read-only
-  link, `NewBuildLiveTest` the close of a page of another build. `LiveGameTest`, `SandboxLiveTest` and `GameSessionsTest` play `ScriptedTurns`
+  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `GameLimitTest` the games per user, `CleanupTest` what the
+  cleanup deletes and `CleanupLiveTest` the connections it closes (the tests' `config/application.yaml` turns its
+  schedule off: the contexts share the database, and each sees only its own connections), `PresenceLiveTest` who is
+  online, the silent and the idle close and the one connection per user, `SeatsLiveTest` the reconnect on a seat change, the
+  room pushes, the closes of a user out of the game, an outsider of a running game and the read-only link,
+  `LobbyLiveTest` the lobby over the socket (joining, a refusal, the start's reconnect, the cancel, a ban, the
+  rematch), `NewBuildLiveTest` the close of a page of another build. `TestClient.lobby` and `start` set a game up
+  through the sockets. `LiveGameTest`, `SandboxLiveTest` and `GameSessionsTest` play `ScriptedTurns`
   beside an engine in memory, which asks for every answer, so they turn `frakkin.take-only-answers` off;
   `OnlyAnswersTest` plays with it on.
 - CI and deploy (`.github/workflows/ci.yml`, its header lists the secrets): `build` runs `./gradlew build` and keeps

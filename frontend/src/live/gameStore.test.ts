@@ -44,16 +44,19 @@ describe('the game store, fed by a socket', () => {
   let timers: (() => void)[];
   let clock: number;
   let socket: GameSocket;
+  // the user's use of the page, while the socket watches it
+  let use: (() => void) | null;
 
   beforeEach(() => {
     useGameStore.getState().reset();
     sockets = [];
     timers = [];
     clock = 0;
+    use = null;
     socket = new GameSocket(
       'g1',
       (message) => useGameStore.getState().receive(message),
-      (state, attempt) => useGameStore.getState().setConnection(state, attempt),
+      (state) => useGameStore.getState().setConnection(state),
       {
         createSocket: (url) => {
           const fake = new FakeSocket(url);
@@ -70,6 +73,12 @@ describe('the game store, fed by a socket', () => {
         pingEvery: 20,
         deadAfter: 50,
         now: () => clock,
+        watchActivity: (onActive) => {
+          use = onActive;
+          return () => {
+            use = null;
+          };
+        },
       },
     );
     socket.connect();
@@ -129,12 +138,14 @@ describe('the game store, fed by a socket', () => {
     expect(JSON.parse(sockets[0].sent[0])).toEqual({ type: 'choose', token: 't7', option: 2 });
   });
 
-  it('reconnects with backoff, and the new connection gets the game and the log again', () => {
-    sockets[0].drop();
-    expect(useGameStore.getState().connection).toBe('reconnecting');
+  it('stays down when the connection drops, until connect opens it again and the game and the log come anew', () => {
+    sockets[0].drop(1006);
+    expect(useGameStore.getState().connection).toBe('disconnected');
     expect(socket.send(chooseMessage('t', 0))).toBe(false); // nothing goes out while it is down
+    expect(timers).toHaveLength(0); // no reconnect, and no heartbeat
+    expect(sockets).toHaveLength(1);
 
-    timers.shift()?.();
+    socket.connect();
     expect(sockets).toHaveLength(2);
     expect(sockets[1].url).toContain('/ws/games/g1');
     sockets[1].open();
@@ -178,31 +189,73 @@ describe('the game store, fed by a socket', () => {
     clock = 20;
     timers.shift()?.(); // the heartbeat
 
-    expect(JSON.parse(sockets[0].sent.at(-1) ?? '')).toEqual({ type: 'ping' });
+    expect(JSON.parse(sockets[0].sent.at(-1) ?? '')).toEqual({ type: 'ping', active: false });
     sockets[0].receive({ type: 'pong' });
     expect(useGameStore.getState().version).toBe(0);
     expect(timers).toHaveLength(1); // the next beat
   });
 
-  it('drops a connection that heard nothing for too long and opens a new one at once', () => {
+  it('says in its next ping that the user used the page, once', () => {
+    use?.();
+    clock = 20;
+    timers.shift()?.();
+    expect(JSON.parse(sockets[0].sent.at(-1) ?? '')).toEqual({ type: 'ping', active: true });
+
+    sockets[0].receive({ type: 'pong' });
+    clock = 40;
+    timers.shift()?.();
+    expect(JSON.parse(sockets[0].sent.at(-1) ?? '')).toEqual({ type: 'ping', active: false });
+  });
+
+  it.each([
+    [4008, 'replaced'],
+    [4009, 'idle'],
+  ])('stays down when the server closes it for another tab or for a user who is away (%i), until connect opens it again', (code, state) => {
+    sockets[0].drop(code);
+
+    expect(useGameStore.getState().connection).toBe(state);
+    expect(timers).toHaveLength(0);
+    expect(use).toBeNull(); // nothing to tell while it is down
+
+    socket.connect();
+    expect(sockets).toHaveLength(2);
+    expect(use).not.toBeNull();
+  });
+
+  it('gives up a connection that heard nothing for too long', () => {
     clock = 20;
     timers.shift()?.();
     clock = 60;
     timers.shift()?.();
 
     expect(sockets[0].readyState).toBe(3);
-    expect(useGameStore.getState().connection).toBe('reconnecting');
-    timers.shift()?.();
-    expect(sockets).toHaveLength(2);
+    expect(useGameStore.getState().connection).toBe('disconnected');
+    expect(timers).toHaveLength(0);
+    expect(sockets).toHaveLength(1);
   });
 
   it('reconnects at once when the seat changed', () => {
     sockets[0].drop(4001);
     expect(timers).toHaveLength(1);
+    socket.connect(); // the one it opens is enough
+    expect(sockets).toHaveLength(1);
 
     timers.shift()?.();
 
     expect(sockets).toHaveLength(2);
+  });
+
+  it.each([
+    [4003, 'left'],
+    [4004, 'removed'],
+    [4005, 'banned'],
+    [4006, 'cancelled'],
+    [4007, 'deleted'],
+  ])('stays closed and says why once the user is out of the game (%i)', (code, state) => {
+    sockets[0].drop(code);
+
+    expect(useGameStore.getState().connection).toBe(state);
+    expect(timers).toHaveLength(0);
   });
 });
 

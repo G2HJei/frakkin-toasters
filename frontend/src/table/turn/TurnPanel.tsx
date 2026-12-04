@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
 import { constantLabel, inSentence, skillCardLabel, windowLabel } from '../../labels/describe';
-import type { ConnectionState } from '../../live/GameSocket';
+import { DOWN_NOTICE } from '../../labels/connection';
+import { isDown, type ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
 import type { InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
 import { useRevealHandlers, type RevealSection } from '../reveal';
@@ -13,7 +14,7 @@ import { useReference } from '../reference/ReferenceDrawer';
 
 const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
 
-export function TurnPanel({ name, connection }: { name: string; connection: ConnectionState }) {
+export function TurnPanel({ name, connection, onReconnect }: { name: string; connection: ConnectionState; onReconnect: () => void }) {
   const table = useTable();
   const game = table.game;
   if (!game) {
@@ -45,7 +46,19 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
       <div className="tab">
         <img src="/logo.svg" alt="" className="logo" />
         <span title={name}>{name || 'Game'}</span>
-        {connection !== 'open' && <small className={`connection ${connection}`}>{connection}</small>}
+        {/* a dropped connection stays down, and the table with it, until the viewer connects again */}
+        {isDown(connection) ? (
+          <>
+            <small className={`connection ${connection}`} role="alert" title={`${DOWN_NOTICE[connection].sentence} The table doesn't change until it connects again.`}>
+              {DOWN_NOTICE[connection].short}
+            </small>
+            <button type="button" className="reconnect" onClick={onReconnect}>
+              Reconnect
+            </button>
+          </>
+        ) : (
+          connection !== 'open' && <small className={`connection ${connection}`}>{connection}</small>
+        )}
         <span className="tab-links">
           <button type="button" className="link reference-open" aria-keyshortcuts="R" onClick={() => useReference.getState().show()}>
             Reference <kbd aria-hidden="true">R</kbd>

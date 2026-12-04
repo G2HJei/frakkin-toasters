@@ -1,22 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProblemDrawer, useProblem } from './ProblemDrawer';
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   useProblem.getState().hide();
 });
 
 describe('ProblemDrawer', () => {
-  it('opens, sends the words with the game, and thanks', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 1 }), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <ProblemDrawer gameId="g1" />
-      </QueryClientProvider>,
-    );
+  it('opens, sends the words over the game\'s socket, and thanks once the server stored them', () => {
+    const send = vi.fn(() => true);
+    render(<ProblemDrawer send={send} />);
 
     expect(screen.queryByLabelText('problem')).toBeNull();
     act(() => useProblem.getState().show());
@@ -25,9 +18,21 @@ describe('ProblemDrawer', () => {
     fireEvent.change(field, { target: { value: 'The die rolled twice' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Thank you');
-    const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
-    expect(url).toBe('/api/games/g1/problems');
-    expect(JSON.parse(String(init.body))).toEqual({ text: 'The die rolled twice' });
+    expect(send).toHaveBeenCalledWith('The die rolled twice');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    act(() => useProblem.getState().receive({ type: 'problemReported', id: 1 }));
+    expect(screen.getByRole('status')).toHaveTextContent('Thank you');
+  });
+
+  it('says why the server refused the report', () => {
+    render(<ProblemDrawer send={() => true} />);
+    act(() => useProblem.getState().show());
+    fireEvent.change(screen.getByLabelText('problem'), { target: { value: 'Again' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    act(() => useProblem.getState().receive({ type: 'problemRefused', message: 'You reported 20 problems in this game already' }));
+
+    expect(screen.getByText('You reported 20 problems in this game already')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
   });
 });

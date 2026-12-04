@@ -1,12 +1,15 @@
 package xyz.zlatanov.frakkintoasters.backend.wire;
 
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The messages of the game socket as records, so the wire schema lists them: {@code Messages} and
@@ -47,10 +50,26 @@ public final class WireMessages {
     public record ChatRejectedMessage(String message) implements ServerMessage {
     }
 
+    public record RoomMessage(Lobby.Room room) implements ServerMessage {
+    }
+
+    // why the room's command of this connection was refused
+    public record RefusedMessage(String message) implements ServerMessage {
+    }
+
+    public record ProblemReportedMessage(long id) implements ServerMessage {
+    }
+
+    public record ProblemRefusedMessage(String message) implements ServerMessage {
+    }
+
     public sealed interface ClientMessage {
     }
 
-    public record PingMessage() implements ClientMessage {
+    /**
+     * @param active the user used the page since the last ping: a connection whose user doesn't closes after a while
+     */
+    public record PingMessage(boolean active) implements ClientMessage {
     }
 
     public record SayMessage(String text) implements ClientMessage {
@@ -74,6 +93,38 @@ public final class WireMessages {
     public record InjectMessage(String token, Event event) implements ClientMessage {
     }
 
+    public record JoinMessage(Lobby.Role as) implements ClientMessage {
+    }
+
+    public record LeaveMessage() implements ClientMessage {
+    }
+
+    public record StartMessage() implements ClientMessage {
+    }
+
+    public record KickMessage(UUID userId, boolean ban) implements ClientMessage {
+    }
+
+    public record CancelMessage() implements ClientMessage {
+    }
+
+    public record TakeSeatMessage(int playerNumber) implements ClientMessage {
+    }
+
+    // playerNumber 0 for an abandon
+    public record VoteMessage(Seats.VoteKind kind, int playerNumber) implements ClientMessage {
+    }
+
+    public record WithdrawVoteMessage(Seats.VoteKind kind, int playerNumber) implements ClientMessage {
+    }
+
+    public record RematchMessage() implements ClientMessage {
+    }
+
+    // "Report a problem" at the table
+    public record ReportProblemMessage(String text) implements ClientMessage {
+    }
+
     public static final java.util.Map<Class<?>, String> TYPES = java.util.Map.ofEntries(
             java.util.Map.entry(GameMessage.class, "game"),
             java.util.Map.entry(UpdateMessage.class, "update"),
@@ -84,6 +135,10 @@ public final class WireMessages {
             java.util.Map.entry(ChatMessage.class, "chat"),
             java.util.Map.entry(ChatLogMessage.class, "chatLog"),
             java.util.Map.entry(ChatRejectedMessage.class, "chatRejected"),
+            java.util.Map.entry(RoomMessage.class, "room"),
+            java.util.Map.entry(RefusedMessage.class, "refused"),
+            java.util.Map.entry(ProblemReportedMessage.class, "problemReported"),
+            java.util.Map.entry(ProblemRefusedMessage.class, "problemRefused"),
             java.util.Map.entry(PingMessage.class, "ping"),
             java.util.Map.entry(SayMessage.class, "say"),
             java.util.Map.entry(StatusMessage.class, "status"),
@@ -91,6 +146,16 @@ public final class WireMessages {
             java.util.Map.entry(SubmitMessage.class, "submit"),
             java.util.Map.entry(ChooseMessage.class, "choose"),
             java.util.Map.entry(UndoMessage.class, "undo"),
-            java.util.Map.entry(InjectMessage.class, "inject"));
+            java.util.Map.entry(InjectMessage.class, "inject"),
+            java.util.Map.entry(JoinMessage.class, "join"),
+            java.util.Map.entry(LeaveMessage.class, "leave"),
+            java.util.Map.entry(StartMessage.class, "start"),
+            java.util.Map.entry(KickMessage.class, "kick"),
+            java.util.Map.entry(CancelMessage.class, "cancel"),
+            java.util.Map.entry(TakeSeatMessage.class, "takeSeat"),
+            java.util.Map.entry(VoteMessage.class, "vote"),
+            java.util.Map.entry(WithdrawVoteMessage.class, "withdrawVote"),
+            java.util.Map.entry(RematchMessage.class, "rematch"),
+            java.util.Map.entry(ReportProblemMessage.class, "reportProblem"));
 
 }
