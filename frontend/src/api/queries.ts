@@ -71,6 +71,9 @@ export interface Room {
   unavailableReason: string | null;
   seed: number | null;
   endReason: EndReason | null;
+  // the game clock's, none before the start; an undo that takes back the ending clears endedAt
+  startedAt: string | null;
+  endedAt: string | null;
   playerCount: number | null;
   vacantSeats: number[];
   votes: Vote[];

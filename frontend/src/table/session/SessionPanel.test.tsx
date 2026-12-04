@@ -33,6 +33,8 @@ const room: Room = {
   unavailableReason: null,
   seed: null,
   endReason: null,
+  startedAt: '2026-11-26T12:00:00Z',
+  endedAt: null,
   playerCount: 3,
   vacantSeats: [3],
   votes: [{ kind: 'VACATE', playerNumber: 2, voters: ['adama'], needed: 1 }],

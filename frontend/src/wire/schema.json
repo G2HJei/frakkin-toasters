@@ -11089,6 +11089,18 @@
           "name" : "EndReason"
         }
       }, {
+        "name" : "startedAt",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "endedAt",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
         "name" : "playerCount",
         "type" : {
           "t" : "int",

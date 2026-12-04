@@ -68,13 +68,19 @@ public class GameBundles {
                 .optional();
     }
 
+    /**
+     * The first summary is the start's. An undo that takes back the ending clears its time, and the next ending sets it
+     * again.
+     */
     public void updateSummary(UUID id, GameStatus status, int turn, Team winnerTeam,
                               List<Integer> waitingForPlayerNumbers) {
         jdbc.sql("""
                         UPDATE game_bundle
                         SET status = :status, turn = :turn, winner_team = :winner, waiting_for_player_numbers = :waiting,
                             updated_at = :now,
-                            end_reason = CASE WHEN :status = 'FINISHED' THEN 'WON' END
+                            started_at = COALESCE(started_at, :now),
+                            end_reason = CASE WHEN :status = 'FINISHED' THEN 'WON' END,
+                            ended_at = CASE WHEN :status = 'FINISHED' THEN COALESCE(ended_at, :now) END
                         WHERE id = :id""")
                 .param("id", id)
                 .param("status", status.name())
@@ -88,7 +94,8 @@ public class GameBundles {
     public void end(UUID id, EndReason reason) {
         jdbc.sql("""
                         UPDATE game_bundle
-                        SET status = 'FINISHED', end_reason = :reason, waiting_for_player_numbers = '{}', updated_at = :now
+                        SET status = 'FINISHED', end_reason = :reason, waiting_for_player_numbers = '{}', updated_at = :now,
+                            ended_at = :now
                         WHERE id = :id""")
                 .param("id", id)
                 .param("reason", reason.name())
@@ -147,6 +154,12 @@ public class GameBundles {
                 (Long) row.getObject("seed"),
                 endReason == null ? null : EndReason.valueOf(endReason),
                 row.getObject("rematch_id", UUID.class),
-                (Integer) row.getObject("player_count"));
+                (Integer) row.getObject("player_count"),
+                instant(row.getTimestamp("started_at")),
+                instant(row.getTimestamp("ended_at")));
+    }
+
+    private static Instant instant(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
     }
 }

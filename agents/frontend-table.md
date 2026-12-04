@@ -16,7 +16,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   matching, abilities resolved). Its bottom is the decision (`InputPanel`) and its prompts, with the auto-pass toggles
   ([Answers](frontend.md#answers)) and the pause line.
 - Settings: a gear over the board (`table/settings/SettingsButton`) opens a popover (`table/placePopover.ts`) with what
-  is about the game rather than its play: the sandbox's tools in a sandbox, the host's in a standard game
+  is about the game rather than its play: the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the
+  browser's now, ticking only while the popover is open; worded by `labels/clock.ts`, days in front of a game played
+  over days), the sandbox's tools in a sandbox, the host's in a standard game
   (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once
   abandoned), the seats of a standard game (`table/session/SessionPanel`: each seat's character and user, "Take this
   seat" for whoever holds none, votes to hand a seat over or to abandon with their tally, the host's "Hand over", "Ban"

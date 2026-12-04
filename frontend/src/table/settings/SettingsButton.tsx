@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ToggleEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ToggleEvent } from 'react';
 import type { Room } from '../../api/queries';
 import type { EventValue } from '../../input/eventModel';
 import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
@@ -11,6 +11,7 @@ import { HostToolbar } from '../session/HostToolbar';
 import { SessionPanel } from '../session/SessionPanel';
 import { SoundSwitch } from '../sound';
 import { useTable } from '../tableContext';
+import { GameClock } from './GameClock';
 
 const WIDTH = 420;
 
@@ -25,17 +26,18 @@ export interface SettingsButtonProps {
 }
 
 /**
- * A gear at the top right of the board, with everything about the game rather than its play behind it: the sandbox's
- * tools, the host's undo, the seats of a standard game, the notifications (the sound and the browser's) and the report
- * of a problem. A native popover in the top layer, like the auto-pass toggles. The gear counts the vacant seats and the
- * open votes, which need the players while the seats are out of sight.
+ * A gear at the top right of the board, with everything about the game rather than its play behind it: how long it has
+ * run, the sandbox's tools, the host's undo, the seats of a standard game, the notifications (the sound and the
+ * browser's) and the report of a problem. A native popover in the top layer, like the auto-pass toggles. The gear counts
+ * the vacant seats and the open votes, which need the players while the seats are out of sight.
  */
 export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onInject }: SettingsButtonProps) {
   const table = useTable();
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
-  const seats = room && room.mode === 'STANDARD' && room.status !== 'LOBBY' ? room : null;
+  const [open, setOpen] = useState(false);
+  const seats =room && room.mode === 'STANDARD' && room.status !== 'LOBBY' ? room : null;
   const vacant = seats?.vacantSeats.length ?? 0;
   const votes = seats?.votes.length ?? 0;
   const attention = [vacant > 0 ? `${vacant} vacant ${vacant === 1 ? 'seat' : 'seats'}` : '', votes > 0 ? `${votes} ${votes === 1 ? 'vote' : 'votes'}` : '']
@@ -76,8 +78,10 @@ export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onIn
         aria-label="settings"
         className="settings-pop"
         onBeforeToggle={(event: ToggleEvent<HTMLDivElement>) => placeAtButton(event, button.current, WIDTH)}
+        onToggle={(event: ToggleEvent<HTMLDivElement>) => setOpen(event.newState === 'open')}
       >
-        {table.sandbox && <SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} />}
+        {room && <GameClock startedAt={room.startedAt} endedAt={room.endedAt} ticking={open} />}
+        {table.sandbox &&<SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} />}
         {hosting && <HostToolbar onUndo={onUndo} />}
         {seats && <SessionPanel room={seats} myId={myId} />}
         {!table.sandbox && (

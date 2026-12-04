@@ -17,7 +17,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   was last sent, and a token of that sequence stays good while the game he may see is the same (`seesTheSame`), so
   the players of a set of decisions answer with the token they were asked with, and a rejection never tells anyone
   that another player answered in secret. The summary's `waiting_for_player_numbers` (`V8`) lists every asked player,
-  a secret input's too: the lobby only tells a user whether the game waits for him.
+  a secret input's too: the lobby only tells a user whether the game waits for him. Its `started_at` and `ended_at`
+  (`V9`, the table's game clock): the first summary sets the start, a summary of a finished game or `end` (abandoned,
+  cancelled) the ending, and a summary of a running one clears it (an undo took the ending back).
   Every engine it starts or restores takes only answers while `frakkin.take-only-answers` is on (the default, see
   [Engine](engine.md#engine)). `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed).
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
@@ -105,8 +107,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`. A new connection at the table gets `game`,
   then `log` (then `report`), then `chatLog`, then `room`; in a lobby, the `room` alone. The socket is the only way
   the page hears of the room (a rename isn't pushed). `RoomBroadcast` sends `room` to every connection of the game on a `RoomChanged` event: `Lobby` publishes one
-  after each change it commits, `GameSessions` when a command ends the game, and the handler when a user's first
-  connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is online). It builds and queues a
+  after each change it commits, `GameSessions` when a command ends the game or an undo takes the ending back, and the
+  handler when a user's first connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is
+  online). It builds and queues a
   game's rooms one at a time (striped locks), so two changes at once never leave a table with the older one; a room
   that can't be built closes the connections it was for (1011), and none is pushed once the server stops. A closing
   connection's writer runs the handler's close in its own thread, so `LiveConnection.close` doesn't interrupt it there:

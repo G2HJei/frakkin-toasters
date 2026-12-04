@@ -3199,6 +3199,8 @@ export interface Room {
   unavailableReason: string | null;
   seed: number | null;
   endReason: EndReason | null;
+  startedAt: string | null;
+  endedAt: string | null;
   playerCount: number | null;
   vacantSeats: Array<number> | null;
   votes: Array<Vote> | null;

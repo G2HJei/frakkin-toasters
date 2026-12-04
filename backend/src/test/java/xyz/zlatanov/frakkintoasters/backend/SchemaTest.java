@@ -42,7 +42,9 @@ class SchemaTest {
                 "end_reason text YES",
                 "rematch_id uuid YES",
                 "player_count integer YES",
-                "waiting_for_player_numbers ARRAY NO"), columns("game_bundle"));
+                "waiting_for_player_numbers ARRAY NO",
+                "started_at timestamp with time zone YES",
+                "ended_at timestamp with time zone YES"), columns("game_bundle"));
         assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO", "player_number integer YES"),
                 columns("participant"));
         assertEquals(List.of("game_bundle_id uuid NO", "sequence integer NO", "entry jsonb NO"),

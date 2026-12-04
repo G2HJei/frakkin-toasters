@@ -62,9 +62,13 @@ public class Lobby {
         OBSERVER
     }
 
+    /**
+     * @param startedAt the table's game clock runs from it, to {@code endedAt} once the game ended
+     */
     public record Room(UUID id, String name, GameStatus status, GameMode mode, UUID hostUserId,
                        List<Participant> players, List<Participant> observers, Team winnerTeam,
                        boolean openable, String unavailableReason, Long seed, EndReason endReason,
+                       Instant startedAt, Instant endedAt,
                        Integer playerCount, List<Integer> vacantSeats, List<Vote> votes, List<SeatHolder> seatHistory,
                        UUID rematchId, List<UUID> online) {
     }
@@ -128,7 +132,7 @@ public class Lobby {
         return new Room(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.hostUserId(),
                 players, everyone.stream().filter(participant -> !participant.isPlayer()).toList(),
                 bundle.winnerTeam(), unavailable == null, unavailable, bundle.seed(), bundle.endReason(),
-                bundle.playerCount(), vacantSeats(bundle, players),
+                bundle.startedAt(), bundle.endedAt(), bundle.playerCount(), vacantSeats(bundle, players),
                 bundle.status() == GameStatus.RUNNING ? votes(gameBundleId, players) : List.of(),
                 seats.history(gameBundleId), bundle.rematchId(),
                 everyone.stream().map(Participant::userId).filter(here::contains).toList());

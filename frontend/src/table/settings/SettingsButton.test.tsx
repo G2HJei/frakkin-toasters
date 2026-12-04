@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
@@ -33,6 +33,8 @@ const room: Room = {
   unavailableReason: null,
   seed: 7,
   endReason: null,
+  startedAt: '2026-11-26T12:00:00Z',
+  endedAt: null,
   playerCount: 3,
   vacantSeats: [3],
   votes: [{ kind: 'VACATE', playerNumber: 2, voters: ['adama'], needed: 1 }],
@@ -41,14 +43,14 @@ const room: Room = {
   online: ['adama'],
 };
 
-function renderButton({ sandbox = false, hosting = false, onUndo = () => {} } = {}) {
+function renderButton({ sandbox = false, hosting = false, onUndo = () => {}, times = {} as Partial<Room> } = {}) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <Table.Provider value={tableContext(game, sandbox, null)}>
           <SettingsButton
             gameId="g1"
-            room={sandbox ? { ...room, mode: 'SANDBOX', vacantSeats: [], votes: [] } : room}
+            room={sandbox ? { ...room, mode: 'SANDBOX', vacantSeats: [], votes: [], ...times } : { ...room, ...times }}
             myId="adama"
             seed={7}
             hosting={hosting}
@@ -65,7 +67,17 @@ function settings() {
   return within(screen.getByRole('dialog', { name: 'settings', hidden: true }));
 }
 
+// jsdom has no popovers: the toggle the browser fires as it opens or closes
+function toggle(newState: 'open' | 'closed') {
+  const event = new Event('toggle');
+  Object.defineProperty(event, 'newState', { value: newState });
+  act(() => {
+    screen.getByRole('dialog', { name: 'settings', hidden: true }).dispatchEvent(event);
+  });
+}
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   useProblem.getState().hide();
 });
@@ -99,5 +111,35 @@ describe('SettingsButton', () => {
     expect(settings().queryByRole('region', { name: 'seats', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'host', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
+  });
+
+  it('shows how long the game has run, ticking while it is open', () => {
+    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2026-11-26T13:02:05Z'));
+    renderButton({ times: { startedAt: '2026-11-26T12:00:00Z' } });
+    const clock = () => settings().getByRole('timer', { name: 'Game time', hidden: true });
+    expect(clock()).toHaveTextContent('1:02:05');
+
+    vi.setSystemTime(new Date('2026-11-26T13:10:00Z'));
+    toggle('open');
+    expect(clock()).toHaveTextContent('1:10:00');
+    act(() => vi.advanceTimersByTime(2000));
+    expect(clock()).toHaveTextContent('1:10:02');
+    expect(clock().querySelector('time')).toHaveAttribute('datetime', 'PT1H10M2S');
+
+    toggle('closed');
+    act(() => vi.advanceTimersByTime(5000));
+    expect(clock()).toHaveTextContent('1:10:02');
+  });
+
+  it('shows how long a game that ended lasted, days first, and nothing before the start', () => {
+    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
+    const { unmount } = renderButton({ times: { status: 'FINISHED', startedAt: '2026-11-26T12:00:00Z', endedAt: '2026-11-28T15:04:05Z' } });
+    expect(settings().getByRole('timer', { name: 'Game lasted', hidden: true })).toHaveTextContent('2 days, 3:04:05');
+    unmount();
+
+    renderButton({ sandbox: true, times: { startedAt: null } });
+    expect(settings().queryByRole('timer', { hidden: true })).toBeNull();
   });
 });

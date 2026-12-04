@@ -11,6 +11,8 @@ import java.util.UUID;
  *
  * @param seed                   a restore needs it to go on like the original
  * @param waitingForPlayerNumbers a secret input's too: the lobby only tells a user whether a game waits for him
+ * @param startedAt              when it left its lobby, none before
+ * @param endedAt                none while it runs, also after an undo took back its ending
  */
 public record GameBundle(UUID id,
                          String name,
@@ -26,7 +28,9 @@ public record GameBundle(UUID id,
                          Long seed,
                          EndReason endReason,
                          UUID rematchId,
-                         Integer playerCount) {
+                         Integer playerCount,
+                         Instant startedAt,
+                         Instant endedAt) {
 
     public enum GameMode {
         STANDARD,

@@ -3855,6 +3855,14 @@ button.playable.picked .art {
     margin-top: 6px;
 }
 
+/* the digits keep their places as they tick */
+.settings-pop .game-clock time {
+    font: 600 13px var(--display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    color: var(--steel-100);
+}
+
 .settings-pop .settings-links {
     display: flex;
     justify-content: flex-end;

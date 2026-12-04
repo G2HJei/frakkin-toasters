@@ -192,6 +192,7 @@ public class GameSessions {
         }
         val undoer = viewer instanceof Viewer.PlayerViewer(int player) ? player : null;
         return toolCommand(gameBundleId, viewer, token, session -> {
+            val ended = ended(session);
             try {
                 session.engine().undo(undoer);
             } catch (InvalidActionException e) {
@@ -212,6 +213,10 @@ public class GameSessions {
                 return rejected(Reason.FAILURE, "The game couldn't be saved");
             }
             publish(session, session.sequence(), true);
+            if (ended && !ended(session)) {
+                // the room's status and game clock run again
+                events.publishEvent(new RoomChanged(id));
+            }
             return accepted();
         });
     }

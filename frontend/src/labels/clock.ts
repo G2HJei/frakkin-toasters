@@ -1,0 +1,37 @@
+// The game clock's words: how long a game has run, as hours, minutes and seconds, with the days in front once it has
+// run for one ("2 days, 3:04:05": a game played over days).
+
+const SECOND = 1000;
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+export function clockHeading(ended: boolean): string {
+  return ended ? 'Game lasted' : 'Game time';
+}
+
+export function gameTime(milliseconds: number): string {
+  const { days, hours, minutes, seconds } = parts(milliseconds);
+  const clock = `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}`;
+  return days > 0 ? `${days} ${days === 1 ? 'day' : 'days'}, ${clock}` : clock;
+}
+
+// the same for a <time> element's machine-readable duration
+export function isoDuration(milliseconds: number): string {
+  const { days, hours, minutes, seconds } = parts(milliseconds);
+  return `P${days > 0 ? `${days}D` : ''}T${hours}H${minutes}M${seconds}S`;
+}
+
+function parts(milliseconds: number) {
+  const total = Math.max(0, Math.floor(milliseconds / SECOND));
+  return {
+    days: Math.floor(total / DAY),
+    hours: Math.floor((total % DAY) / HOUR),
+    minutes: Math.floor((total % HOUR) / MINUTE),
+    seconds: total % MINUTE,
+  };
+}
+
+function twoDigits(value: number): string {
+  return String(value).padStart(2, '0');
+}

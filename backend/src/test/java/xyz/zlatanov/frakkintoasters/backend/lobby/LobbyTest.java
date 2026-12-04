@@ -69,10 +69,13 @@ class LobbyTest extends BackendTest {
         lobby.join(room.id(), apollo, Role.PLAYER);
         lobby.leave(room.id(), roslin);
         assertConflict(() -> lobby.start(room.id(), starbuck)); // not the host
+        assertNull(room.startedAt());
 
         val started = lobby.start(room.id(), host);
 
         assertEquals(GameStatus.RUNNING, started.status());
+        assertNotNull(started.startedAt());
+        assertNull(started.endedAt());
         assertEquals(List.of(1, 2, 3), seats(started));
         assertEquals(List.of(host, starbuck, apollo), started.players().stream().map(Participant::userId).toList());
         // after the start, only observers join

@@ -170,6 +170,7 @@ class SeatsTest extends BackendTest {
 
         assertEquals(GameStatus.FINISHED, room.status());
         assertEquals(EndReason.ABANDONED, room.endReason());
+        assertNotNull(room.endedAt());
         assertNull(room.winnerTeam());
         for (int seat = 1; seat <= 4; seat++) {
             val game1 = sessions.status(game.id(), Viewer.player(seat)).game();
