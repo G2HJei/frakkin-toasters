@@ -4,9 +4,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 
 ## The table
 
-- Layout: the board in the middle, a column on each side. On a wide screen (`useWide` in `TablePage`: the screen's
-  width less the board's, which no media query can say) the log gets a column of its own and the chat stays open. The
-  styles are the "table" section of `styles.css`.
+- Layout: the board in the middle, as high as the screen and never narrower, a column on each side. `useLayout` in
+  `TablePage` picks it from the screen's width less the board's, which no media query can say: on a wide screen the
+  log gets a column of its own and the chat stays open; where the two columns (340px and 300px at least) don't fit
+  beside the board, the board goes across the screen's width with the panels under it, the page scrolling
+  (`.table-main.stacked`, as on a phone). The styles are the "table" section of `styles.css`.
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
   do, then the log. The panel's top is `TurnPanel`: the turn's number, the current character and the acting one, the
   steps, and the skill check beside the turn's Crisis Card: the colors that count and what changed how they count (the

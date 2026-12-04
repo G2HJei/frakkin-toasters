@@ -242,7 +242,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   // a finished game takes no command, not even an undo: the game's ending may come before the room's
   const hosting = room.mode === 'STANDARD' && room.hostUserId === myId && room.status !== 'FINISHED' && !game?.outcome;
   const asked = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' ? game.input.player : null;
-  const wide = useWide();
+  const layout = useLayout();
+  const wide = layout === 'wide';
   const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, wide);
   const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
   // the sandbox's and the host's: the game comes back as it was, nothing to animate
@@ -367,7 +368,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               <Connecting connection={connection} onReconnect={reconnect} />
             )
           ) : (
-            <div className={`table-main ${wide ? 'wide' : ''}`.trim()}>
+            <div className={`table-main ${layout === 'sides' ? '' : layout}`.trim()}>
               {wide && <div className="table-side log-column">{log}</div>}
               <div className="table-side left">
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
@@ -458,19 +459,27 @@ function ChatToggle({ chat, unread }: { chat: ChatSwitch; unread: number }) {
   );
 }
 
-// The board is as high as the screen and as wide as its picture then. Where that leaves this much of the screen's width
-// beside it, the log gets a column of its own (styles.css: .table-main.wide, whose columns' least widths, gaps and
-// padding take 1040px of it).
+// The board never gives way to the panels. Beside them it is as high as the screen and as wide as its picture then; the
+// screen's width less that, which no media query can say, picks where the panels go. Where it leaves this much, the log
+// gets a column of its own (styles.css: .table-main.wide, whose columns' least widths, gaps and padding take 1040px of
+// it); where it leaves less than the two columns take (.table-main: 688px, and a little to spare), the board goes
+// across the screen and the panels under it (.table-main.stacked), to scroll to.
 const WIDE_SIDES = 1180;
+const SIDES = 700;
 const BOARD_RATIO = 2003 / 2317;
+
+type Layout = 'wide' | 'sides' | 'stacked';
 
 function onResize(changed: () => void) {
   window.addEventListener('resize', changed);
   return () => window.removeEventListener('resize', changed);
 }
 
-function useWide(): boolean {
-  return useSyncExternalStore(onResize, () => window.innerWidth - window.innerHeight * BOARD_RATIO >= WIDE_SIDES);
+function useLayout(): Layout {
+  return useSyncExternalStore(onResize, () => {
+    const beside = window.innerWidth - window.innerHeight * BOARD_RATIO;
+    return beside >= WIDE_SIDES ? 'wide' : beside >= SIDES ? 'sides' : 'stacked';
+  });
 }
 
 /**

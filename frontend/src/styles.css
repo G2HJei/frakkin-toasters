@@ -850,12 +850,14 @@ details[open] > summary::before {
     }
 }
 
+/* the board as high as the screen, never narrower; the sides at least 340px and 300px, or TablePage's useLayout stacks
+   them under the board */
 .table-main {
     flex: 1;
     min-height: 0;
     container-type: size;
     display: grid;
-    grid-template-columns: minmax(0, 3fr) auto minmax(0, 2fr);
+    grid-template-columns: minmax(340px, 3fr) auto minmax(300px, 2fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 12px;
     padding: 0 12px;
@@ -876,19 +878,14 @@ details[open] > summary::before {
     position: relative;
     line-height: 0;
     align-self: center;
-    /* as high as the screen, as long as the sides keep 340px and 300px */
-    width: min(calc(100cqh * 2003 / 2317), calc(100cqw - 676px));
+    width: calc(100cqh * 2003 / 2317);
 }
 
-/* a wide screen (TablePage's useWide): the log in a column of its own left of the turn, the chat under the turn. The
+/* a wide screen (TablePage's useLayout): the log in a column of its own left of the turn, the chat under the turn. The
    columns grow up to the widths their panels fill, and the rest goes into margins outside them */
 .table-main.wide {
     grid-template-columns: minmax(340px, 560px) minmax(340px, 520px) auto minmax(300px, 440px);
     justify-content: center;
-}
-
-.table-main.wide > .board {
-    width: min(calc(100cqh * 2003 / 2317), calc(100cqw - 1028px));
 }
 
 .table-side.log-column > .log {
@@ -896,35 +893,33 @@ details[open] > summary::before {
     min-height: 0;
 }
 
-/* a narrow screen: the board across the width, the panels under it */
-@media (max-width: 1100px) {
-    #root:has(> .table-page) {
-        display: block;
-        height: auto;
-    }
+/* no room for the sides beside the board (useLayout): the board across the width, the panels under it, the page
+   scrolling */
+#root:has(> .table-page > .table-main.stacked) {
+    display: block;
+    height: auto;
+}
 
-    .table-page {
-        display: block;
-    }
+.table-page:has(> .table-main.stacked) {
+    display: block;
+}
 
-    .table-main {
-        container-type: normal;
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-        padding: 12px;
-    }
+.table-main.stacked {
+    container-type: normal;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 12px;
+}
 
-    .table-main > .board {
-        order: -1;
-        width: min(100%, 900px);
-        align-self: center;
-    }
+.table-main.stacked > .board {
+    order: -1;
+    width: 100%;
+}
 
-    .table-side {
-        overflow: visible;
-        padding: 12px 0 0;
-    }
+.table-main.stacked > .table-side {
+    overflow: visible;
+    padding: 12px 0 0;
 }
 
 .board-svg {
@@ -1849,15 +1844,13 @@ details[open] > summary::before {
     scrollbar-color: var(--steel-500) transparent;
 }
 
-@media (max-width: 1100px) {
-    .table-side.left > .turn-input > .input-panel,
-    .table-side.left > .log {
-        flex: none;
-    }
+.table-main.stacked > .table-side.left > .turn-input > .input-panel,
+.table-main.stacked > .table-side.left > .log {
+    flex: none;
+}
 
-    .table-page .log-body {
-        max-height: 34rem;
-    }
+.table-main.stacked .log-body {
+    max-height: 34rem;
 }
 
 /* the player a line is about: amber, in the weight of its words */
@@ -1984,10 +1977,8 @@ details[open] > summary::before {
     gap: 12px;
 }
 
-@media (max-width: 1100px) {
-    .players .mats {
-        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-    }
+.table-main.stacked .players .mats {
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
 }
 
 .table-page .mat {
