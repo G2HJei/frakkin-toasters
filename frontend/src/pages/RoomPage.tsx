@@ -1,8 +1,17 @@
+import { useId } from 'react';
 import { Link } from 'react-router';
 import { useMe, type Participant, type Room } from '../api/queries';
+import { constantLabel } from '../labels/describe';
 import { isDown, type ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
+import { ObjectiveCard_VALUES } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
+
+// The four Objective Cards. Only the ones core plays (its ObjectiveCard) can be picked, so each objective lights up
+// once the engine has it.
+const OBJECTIVES = ['KOBOL', 'EARTH', 'IONIAN_NEBULA', 'NEW_CAPRICA'];
+const DEFAULT_OBJECTIVE = 'KOBOL';
+const COMING_SOON = new Set(['EARTH']);
 
 export interface RoomPageProps {
   room: Room;
@@ -53,6 +62,7 @@ export function RoomPage({ room, connection, onReconnect }: RoomPageProps) {
         <h1 className="label">{room.name}</h1>
         <p className="muted">The lobby: take a seat or observe. The host starts the game with 3 to 7 players.</p>
       </header>
+      <ObjectivePicker isHost={isHost} />
       <section className="panel cf" aria-label="seats">
         <h2>Seats</h2>
         <ol className="seats">
@@ -104,5 +114,31 @@ export function RoomPage({ room, connection, onReconnect }: RoomPageProps) {
       )}
       {isDown(connection) && <ConnectionLost connection={connection} onReconnect={onReconnect} />}
     </main>
+  );
+}
+
+// The host's to choose. With Kobol the only one the engine plays, the choice stays in the page: the game starts with
+// Kobol whatever is checked.
+function ObjectivePicker({ isHost }: { isHost: boolean }) {
+  const name = useId();
+  return (
+    <section className="panel cf" aria-label="objective">
+      <h2>Objective</h2>
+      <fieldset className="objectives" role="radiogroup" aria-label="Objective" disabled={!isHost}>
+        {OBJECTIVES.map((objective) => (
+          <label key={objective}>
+            <input
+              type="radio"
+              name={name}
+              value={objective}
+              defaultChecked={objective === DEFAULT_OBJECTIVE}
+              disabled={!(ObjectiveCard_VALUES as readonly string[]).includes(objective)}
+            />
+            <span className="objective-name">{constantLabel('ObjectiveCard', objective)}</span>
+            {COMING_SOON.has(objective) && <span className="badge soon">coming soon</span>}
+          </label>
+        ))}
+      </fieldset>
+    </section>
   );
 }

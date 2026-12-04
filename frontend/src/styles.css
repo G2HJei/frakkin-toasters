@@ -5846,6 +5846,80 @@ button.avatar-button {
     --edge: var(--amber);
 }
 
+/* the lobby's objective: a tile per Objective Card, the checked one amber as in the settings' segmented controls, the
+   radios themselves out of sight. One the engine doesn't play yet is greyed out, its sticker left bright */
+.room .objectives {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.room .objectives label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--steel-500);
+    background: #1a2129;
+    color: var(--steel-300);
+    font: 600 12px/1 var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.room .objectives input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.room .objectives label:has(input:enabled:not(:checked)):hover {
+    color: var(--dradis-glow);
+    background: #16263a;
+}
+
+.room .objectives label:has(input:focus-visible) {
+    outline: 1px solid var(--dradis-glow);
+    outline-offset: -1px;
+}
+
+.room .objectives label:has(input:checked) {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: #3b2d10;
+}
+
+/* everyone but the host sees the host's choice */
+.room .objectives label:has(input:disabled) {
+    cursor: default;
+}
+
+.room .objectives label:has(input:disabled:not(:checked)) {
+    border-color: #ffffff1f;
+    cursor: not-allowed;
+}
+
+.room .objectives label:has(input:disabled:not(:checked)) .objective-name {
+    opacity: 0.45;
+}
+
+.room .objectives .badge.soon {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+    transform: rotate(-3deg);
+}
+
 /* the users: a tag each, with the initial on a printed plate */
 
 .user-list {
