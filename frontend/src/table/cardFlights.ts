@@ -1,8 +1,9 @@
 // The cards fly between their places (flights.ts says which, playback.ts when): each leaves where it was, grows to full
 // size on its way and stops there a moment beside the others of its move, to be read, then shrinks into where it went.
 // The places are the elements marked data-flight: where a card was is measured as its message comes, before the table
-// shows it, and where it went as it flies. A card that leaves a face-up hand takes off from its own tile, and one that
-// comes into a face-up hand lands on its own tile, which the table shows from the message on but hides until it lands.
+// shows it, and where it went as it flies. A card that leaves a face-up hand or the turn's Crisis Cards takes off from
+// its own tile, and one that comes into them lands on its own tile, which the table shows from the message on but hides
+// until it lands.
 import type { ArtRef } from '../art/images';
 import { spotKey, type FlyingCard, type Spot } from './flights';
 
@@ -15,11 +16,11 @@ interface Point {
 
 export interface Places {
   spots: Map<string, Point>;
-  // the cards of the face-up hands, by the hand's place and the card's image
+  // the cards of the face-up hands and the turn's Crisis Cards, by their place and the card's image
   tiles: Map<string, Point[]>;
 }
 
-// a card on its way to a tile of a face-up hand
+// a card on its way to its tile in a face-up hand or the turn's Crisis Cards
 export interface Landing {
   spot: string;
   art: string;
@@ -64,6 +65,7 @@ const MARGIN = 12;
 const TO_MIDDLE = 0.4;
 // the hover popovers show a mat again
 const POPOVERS = '.hover-pop, .reveal-pop';
+const CRISIS = 'crisis';
 const LANDING = 'landing';
 // longer than any line waits
 const WAITING = 10 * 60_000;
@@ -81,7 +83,7 @@ export function measure(): Places {
     if (point) {
       spots.set(key, point);
     }
-    if (key.endsWith('-SKILL')) {
+    if (key.endsWith('-SKILL') || key === CRISIS) {
       element.querySelectorAll('img[data-art]').forEach((image) => {
         const at = pointOf(image);
         const tile = `${key}|${image.getAttribute('data-art')}`;
@@ -95,8 +97,8 @@ export function measure(): Places {
 }
 
 /**
- * The cards of a message, ready to fly once the table shows it: where each was, and the new tile of a face-up hand it
- * lands on, hidden from now on. A card with no place to leave from doesn't fly.
+ * The cards of a message, ready to fly once the table shows it: where each was, and the new tile it lands on in a
+ * face-up hand or the turn's Crisis Cards, hidden from now on. A card with no place to leave from doesn't fly.
  */
 export function prepare(cards: FlyingCard[], was: Places, landings: Landing[]): Map<FlyingCard, Flight> {
   const flights = new Map<FlyingCard, Flight>();
@@ -109,7 +111,7 @@ export function prepare(cards: FlyingCard[], was: Places, landings: Landing[]): 
       continue;
     }
     const spot = spotKey(card.to);
-    const tile = card.face ? ([...(find(spot)?.querySelectorAll(`.drawn img[data-art="${card.face.key}"]`) ?? [])].find((one) => !taken.has(one)) ?? null) : null;
+    const tile = card.face ? (tilesOf(spot, card.face.key, true).find((one) => !taken.has(one)) ?? null) : null;
     let landing: Landing | null = null;
     if (card.face && tile) {
       taken.add(tile);
@@ -166,7 +168,7 @@ export function keepLandings(landings: Landing[], now: number): Landing[] {
     if (landing.tile?.isConnected) {
       continue;
     }
-    const tile = [...(find(landing.spot)?.querySelectorAll(`img[data-art="${landing.art}"]`) ?? [])].find((one) => !taken.has(one)) ?? null;
+    const tile = tilesOf(landing.spot, landing.art, false).find((one) => !taken.has(one)) ?? null;
     landing.tile = tile;
     if (tile) {
       taken.add(tile);
@@ -305,6 +307,15 @@ function fallbacks(spot: Spot): string[] {
 
 function find(key: string): Element | null {
   return [...document.querySelectorAll(`[data-flight="${key}"]`)].find((element) => !element.closest(POPOVERS)) ?? null;
+}
+
+// The tiles of a card's image in a place, the one it lands on first: in a hand one of the cards it just drew, if
+// `drawn`; among the turn's Crisis Cards the last, as a card played comes after the turn's others.
+function tilesOf(spot: string, art: string, drawn: boolean): Element[] {
+  if (spot === CRISIS) {
+    return [...(find(spot)?.querySelectorAll(`img[data-art="${art}"]`) ?? [])].reverse();
+  }
+  return [...(find(spot)?.querySelectorAll(`${drawn ? '.drawn ' : ''}img[data-art="${art}"]`) ?? [])];
 }
 
 // A place's middle, with the height of its card: a board pile's slot or image (not its count), the first card of a
