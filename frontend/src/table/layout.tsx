@@ -1,0 +1,128 @@
+import { useId, useSyncExternalStore } from 'react';
+import { create } from 'zustand';
+
+/**
+ * Where the panels go around the board, which never gives way to them. Beside them the board is as high as the screen
+ * and as wide as its picture then: "wide" gives the log a column of its own (styles.css: .table-main.wide), "sides" a
+ * column on each side (.table-main), and "zoom board" keeps those two at their least widths and the board as wide as
+ * they leave it, scrolling down its own column (.table-main.zoom-board). "stacked" lays the board across the screen and
+ * the panels under it, to scroll to (.table-main.stacked, as on a phone).
+ */
+export type Layout = 'wide' | 'sides' | 'zoom-board' | 'stacked';
+
+/** The settings' "Layout": one of the layouts, or "Auto", which picks by the room the screen has. */
+export type LayoutChoice = 'AUTO' | 'WIDE' | 'SIDES' | 'STACKED' | 'ZOOM_BOARD';
+
+const CHOICES: LayoutChoice[] = ['AUTO', 'WIDE', 'SIDES', 'STACKED', 'ZOOM_BOARD'];
+const CHOICE_LABELS: Record<LayoutChoice, string> = { AUTO: 'Auto', WIDE: 'Wide', SIDES: 'Sides', STACKED: 'Stacked', ZOOM_BOARD: 'Zoom board' };
+const LAYOUTS: Record<Exclude<LayoutChoice, 'AUTO'>, Layout> = { WIDE: 'wide', SIDES: 'sides', STACKED: 'stacked', ZOOM_BOARD: 'zoom-board' };
+const NO_ROOM = 'No room for it beside a board as high as this screen: the table lays out as Auto would until there is';
+const KEY = 'frakkin:layout';
+
+/**
+ * How much of the screen's width a board as high as the screen leaves, which no media query can say: 3 where Auto gives
+ * the log a column of its own, 2 for that layout at its columns' least widths, 1 for a column on each side, 0 for none.
+ */
+export type Space = 0 | 1 | 2 | 3;
+
+const BOARD_RATIO = 2003 / 2317;
+// the columns' least widths, gaps and padding (styles.css: 1040px for .table-main.wide, 688px for .table-main), and a
+// little to spare
+const WIDE = 1052;
+const SIDES = 700;
+// past its least widths, so its columns have room to grow
+const AUTO_WIDE = 1180;
+
+// the least space each layout takes, so none makes the board narrower than as high as the screen
+const NEEDS: Record<Layout, Space> = { wide: 2, sides: 1, 'zoom-board': 1, stacked: 0 };
+
+export function spaceOf(width: number, height: number): Space {
+  const beside = width - height * BOARD_RATIO;
+  return beside >= AUTO_WIDE ? 3 : beside >= WIDE ? 2 : beside >= SIDES ? 1 : 0;
+}
+
+export function fits(choice: LayoutChoice, space: Space): boolean {
+  return choice === 'AUTO' || space >= NEEDS[LAYOUTS[choice]];
+}
+
+/** The layout chosen where the screen has room for it, else Auto's: the log's column where it has room to grow, then the sides, then stacked. */
+export function layoutOf(choice: LayoutChoice, space: Space): Layout {
+  if (choice !== 'AUTO' && fits(choice, space)) {
+    return LAYOUTS[choice];
+  }
+  return space === 3 ? 'wide' : space > 0 ? 'sides' : 'stacked';
+}
+
+// kept in this browser for every game; storage can be off or full (a private window), and the table then forgets
+function readChoice(): LayoutChoice {
+  try {
+    const value = window.localStorage.getItem(KEY);
+    return CHOICES.find((choice) => choice === value) ?? 'AUTO';
+  } catch {
+    return 'AUTO';
+  }
+}
+
+interface LayoutState {
+  choice: LayoutChoice;
+  set(choice: LayoutChoice): void;
+}
+
+export const useLayoutChoice = create<LayoutState>((set) => ({
+  choice: readChoice(),
+  set: (choice) => {
+    try {
+      window.localStorage.setItem(KEY, choice);
+    } catch {
+      // forgotten, see above
+    }
+    set({ choice });
+  },
+}));
+
+function onResize(changed: () => void) {
+  window.addEventListener('resize', changed);
+  return () => window.removeEventListener('resize', changed);
+}
+
+function screenSpace(): Space {
+  return spaceOf(window.innerWidth, window.innerHeight);
+}
+
+export function useLayout(): Layout {
+  const choice = useLayoutChoice((state) => state.choice);
+  return layoutOf(choice, useSyncExternalStore(onResize, screenSpace));
+}
+
+/**
+ * Auto, Wide, Sides, Stacked, Zoom board as one control, like the sound's. A layout the screen has no room for can't be
+ * picked; one picked before keeps its place and comes back with the room.
+ */
+export function LayoutSwitch() {
+  const choice = useLayoutChoice((state) => state.choice);
+  const space = useSyncExternalStore(onResize, screenSpace);
+  const name = useId();
+  return (
+    <div className="settings-row">
+      <span>Layout</span>
+      <div className="pass-modes" role="radiogroup" aria-label="Layout">
+        {CHOICES.map((option) => {
+          const room = fits(option, space);
+          return (
+            <label key={option} className={option === choice ? 'on' : undefined} title={room ? undefined : NO_ROOM}>
+              <input
+                type="radio"
+                name={name}
+                value={option}
+                checked={option === choice}
+                disabled={!room}
+                onChange={() => useLayoutChoice.getState().set(option)}
+              />
+              {CHOICE_LABELS[option]}
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

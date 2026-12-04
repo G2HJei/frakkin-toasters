@@ -98,6 +98,7 @@ describe('SettingsButton', () => {
     const notifications = within(settings().getByRole('region', { name: 'notifications', hidden: true }));
     expect(notifications.getByRole('radiogroup', { name: 'Sound', hidden: true })).toBeInTheDocument();
     expect(notifications.getByRole('radiogroup', { name: 'Browser notifications', hidden: true })).toBeInTheDocument();
+    expect(within(settings().getByRole('region', { name: 'display', hidden: true })).getByRole('radiogroup', { name: 'Layout', hidden: true })).toBeInTheDocument();
     expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
 
     fireEvent.click(settings().getByRole('button', { name: 'Report a problem', hidden: true }));
@@ -116,6 +117,7 @@ describe('SettingsButton', () => {
     expect(settings().queryByRole('region', { name: 'seats', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'host', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
+    expect(settings().getByRole('region', { name: 'display', hidden: true })).toBeInTheDocument();
   });
 
   it('leaves a sandbox that ended without undo and setup, as any finished game', () => {

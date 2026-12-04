@@ -850,8 +850,8 @@ details[open] > summary::before {
     }
 }
 
-/* the board as high as the screen, never narrower; the sides at least 340px and 300px, or TablePage's useLayout stacks
-   them under the board */
+/* the board as high as the screen, never narrower; the sides at least 340px and 300px, or useLayout (table/layout.tsx)
+   stacks them under the board */
 .table-main {
     flex: 1;
     min-height: 0;
@@ -881,11 +881,29 @@ details[open] > summary::before {
     width: calc(100cqh * 2003 / 2317);
 }
 
-/* a wide screen (TablePage's useLayout): the log in a column of its own left of the turn, the chat under the turn. The
-   columns grow up to the widths their panels fill, and the rest goes into margins outside them */
+/* a wide screen (useLayout): the log in a column of its own left of the turn, the chat under the turn. The columns grow
+   up to the widths their panels fill, and the rest goes into margins outside them */
 .table-main.wide {
     grid-template-columns: minmax(340px, 560px) minmax(340px, 520px) auto minmax(300px, 440px);
     justify-content: center;
+}
+
+/* zoom board (useLayout): the sides at their least widths, the board as wide as they leave it and higher than the
+   screen, scrolling down its own column under the gear and the glow, which stay at its visible edges */
+.table-main.zoom-board {
+    grid-template-columns: 340px minmax(0, 1fr) 300px;
+}
+
+.table-main.zoom-board > .board {
+    align-self: stretch;
+    width: auto;
+}
+
+.table-main.zoom-board > .board > .board-view {
+    height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel-500) transparent;
 }
 
 .table-side.log-column > .log {
@@ -3702,7 +3720,7 @@ button.playable.picked .art {
     text-decoration: underline;
 }
 
-/* Ask, Pass once, Pass (and the settings' notifications): one segmented control, the chosen one amber; the radios themselves out of sight */
+/* Ask, Pass once, Pass (and the settings' layout and notifications): one segmented control, the chosen one amber; the radios themselves out of sight */
 :is(.auto-pass-pop, .settings-pop) .pass-modes {
     display: flex;
     flex: none;
@@ -3746,6 +3764,21 @@ button.playable.picked .art {
 :is(.auto-pass-pop, .settings-pop) .pass-modes label.on {
     color: var(--amber);
     background: #3b2d10;
+}
+
+/* a layout the screen has no room for: dimmed and not lit by the pointer, its title saying why */
+.settings-pop .pass-modes label:has(input:disabled) {
+    opacity: 0.45;
+}
+
+.settings-pop .pass-modes label:has(input:disabled),
+.settings-pop .pass-modes input:disabled {
+    cursor: not-allowed;
+}
+
+.settings-pop .pass-modes label:not(.on):has(input:disabled):hover {
+    color: var(--steel-300);
+    background: #1a2129;
 }
 
 /* the settings' gear over the top right corner of the board, past the pursuit track, where it prints nothing: steel like the auto-pass

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useMe, type Room } from '../api/queries';
 import { AnytimePanel } from '../input/AnytimePanel';
@@ -22,6 +22,7 @@ import { ChatPanel } from '../table/chat/ChatPanel';
 import { useYourMoveNotice } from '../table/notify';
 import { useYourMoveSound } from '../table/sound';
 import { readLastSeen, writeLastSeen } from '../table/lastSeen';
+import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
@@ -368,7 +369,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               <Connecting connection={connection} onReconnect={reconnect} />
             )
           ) : (
-            <div className={`table-main ${layout === 'sides' ? '' : layout}`.trim()}>
+            <div className={`table-main ${layout}`}>
               {wide && <div className="table-side log-column">{log}</div>}
               <div className="table-side left">
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
@@ -396,7 +397,10 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 )}
               </div>
               <div className={`board ${yourMove ? 'your-move' : ''}`.trim()}>
-                <BoardSvg />
+                {/* what scrolls in the zoomed board's column, under the gear and the glow */}
+                <div className="board-view">
+                  <BoardSvg />
+                </div>
                 <SettingsButton
                   gameId={gameId}
                   room={room}
@@ -457,29 +461,6 @@ function ChatToggle({ chat, unread }: { chat: ChatSwitch; unread: number }) {
       )}
     </button>
   );
-}
-
-// The board never gives way to the panels. Beside them it is as high as the screen and as wide as its picture then; the
-// screen's width less that, which no media query can say, picks where the panels go. Where it leaves this much, the log
-// gets a column of its own (styles.css: .table-main.wide, whose columns' least widths, gaps and padding take 1040px of
-// it); where it leaves less than the two columns take (.table-main: 688px, and a little to spare), the board goes
-// across the screen and the panels under it (.table-main.stacked), to scroll to.
-const WIDE_SIDES = 1180;
-const SIDES = 700;
-const BOARD_RATIO = 2003 / 2317;
-
-type Layout = 'wide' | 'sides' | 'stacked';
-
-function onResize(changed: () => void) {
-  window.addEventListener('resize', changed);
-  return () => window.removeEventListener('resize', changed);
-}
-
-function useLayout(): Layout {
-  return useSyncExternalStore(onResize, () => {
-    const beside = window.innerWidth - window.innerHeight * BOARD_RATIO;
-    return beside >= WIDE_SIDES ? 'wide' : beside >= SIDES ? 'sides' : 'stacked';
-  });
 }
 
 /**

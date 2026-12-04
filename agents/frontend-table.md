@@ -4,11 +4,15 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 
 ## The table
 
-- Layout: the board in the middle, as high as the screen and never narrower, a column on each side. `useLayout` in
-  `TablePage` picks it from the screen's width less the board's, which no media query can say: on a wide screen the
-  log gets a column of its own and the chat stays open; where the two columns (340px and 300px at least) don't fit
-  beside the board, the board goes across the screen's width with the panels under it, the page scrolling
-  (`.table-main.stacked`, as on a phone). The styles are the "table" section of `styles.css`.
+- Layout (`table/layout.tsx`, `useLayout`, a class on `.table-main`): the board never gives way to the panels. Beside
+  them it is as high as the screen: `sides` (a column on each side, 340px and 300px at least), `wide` (the log in a
+  column of its own, the chat open), `zoom-board` (the sides at their least widths, the board as wide as they leave it,
+  scrolling down its column, `.board-view`, under the gear and the glow); `stacked` lays it across the screen's width
+  with the panels under it, the page scrolling (as on a phone). The settings' "Layout" picks one (`LayoutChoice`, kept
+  in this browser, `frakkin:layout`), or "Auto": `wide` where its columns have room to grow, then `sides`, then
+  `stacked`. A layout the screen has no room for beside a board as high as it (`spaceOf`: the screen's width less the
+  board's, which no media query can say) can't be picked, and one picked earlier gives way to Auto's until the room
+  comes back. The styles are the "table" section of `styles.css`.
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
   do, then the log. The panel's top is `TurnPanel`: the turn's number, the current character and the acting one, the
   steps, and the skill check beside the turn's Crisis Card: the colors that count and what changed how they count (the
@@ -26,7 +30,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   (`table/session/SessionPanel`: each seat's character and user, "Take this seat" for whoever holds none, votes to
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
   once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
-  commands, `roomStore`'s `act`, whose refusal shows under the seats), "Notifications" (not in a sandbox:
+  commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
+  Auto, Wide, Sides, Stacked, Zoom board; the open popover follows the gear to its new place), "Notifications" (not in a sandbox:
   "Sound" and "Browser notifications"), then "Report a problem". The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):
   title badges (`table/players/icons/`), the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
