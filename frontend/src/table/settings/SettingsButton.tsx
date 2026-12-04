@@ -13,6 +13,7 @@ import { SessionPanel } from '../session/SessionPanel';
 import { SoundSwitch } from '../sound';
 import { useTable } from '../tableContext';
 import { GameClock } from './GameClock';
+import { ZoomHint } from './ZoomHint';
 
 const WIDTH = 420;
 
@@ -28,9 +29,10 @@ export interface SettingsButtonProps {
 
 /**
  * A gear at the top right of the board, with everything about the game rather than its play behind it: how long it has
- * run, the sandbox's tools, the host's undo, the seats of a standard game, the table's layout, the notifications (the
- * sound and the browser's) and the report of a problem. A native popover in the top layer, like the auto-pass toggles. The gear counts
- * the vacant seats and the open votes, which need the players while the seats are out of sight.
+ * run, the sandbox's tools, the host's undo, the seats of a standard game, the table's layout and how to zoom it, the
+ * notifications (the sound and the browser's) and the report of a problem. A native popover in the top layer, like the
+ * auto-pass toggles. The gear counts the vacant seats and the open votes, which need the players while the seats are out
+ * of sight.
  */
 export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onInject }: SettingsButtonProps) {
   const table = useTable();
@@ -92,9 +94,10 @@ export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onIn
         {table.sandbox &&<SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} />}
         {hosting && <HostToolbar onUndo={onUndo} />}
         {seats && <SessionPanel room={seats} myId={myId} />}
-        <section aria-label="display">
+        <section aria-label="display" className="settings-grid">
           <h3 className="settings-head">Display</h3>
           <LayoutSwitch />
+          <ZoomHint />
         </section>
         {!table.sandbox && (
           <section aria-label="notifications">

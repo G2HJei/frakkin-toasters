@@ -98,7 +98,9 @@ describe('SettingsButton', () => {
     const notifications = within(settings().getByRole('region', { name: 'notifications', hidden: true }));
     expect(notifications.getByRole('radiogroup', { name: 'Sound', hidden: true })).toBeInTheDocument();
     expect(notifications.getByRole('radiogroup', { name: 'Browser notifications', hidden: true })).toBeInTheDocument();
-    expect(within(settings().getByRole('region', { name: 'display', hidden: true })).getByRole('radiogroup', { name: 'Layout', hidden: true })).toBeInTheDocument();
+    const display = settings().getByRole('region', { name: 'display', hidden: true });
+    expect(within(display).getByRole('radiogroup', { name: 'Layout', hidden: true })).toBeInTheDocument();
+    expect(display).toHaveTextContent('to zoom in/out');
     expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
 
     fireEvent.click(settings().getByRole('button', { name: 'Report a problem', hidden: true }));

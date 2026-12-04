@@ -5,8 +5,9 @@ import { create } from 'zustand';
  * Where the panels go around the board, which never gives way to them. Beside them the board is as high as the screen
  * and as wide as its picture then: "wide" gives the log a column of its own (styles.css: .table-main.wide), "sides" a
  * column on each side (.table-main), and "zoom board" keeps those two at their least widths and the board as wide as
- * they leave it, scrolling down its own column (.table-main.zoom-board). "stacked" lays the board across the screen and
- * the panels under it, to scroll to (.table-main.stacked, as on a phone).
+ * they leave it, scrolling down its own column, though never more than twice as high as the screen, the sides taking the
+ * rest (.table-main.zoom-board). "stacked" lays the board across the screen and the panels under it, to scroll to
+ * (.table-main.stacked, as on a phone).
  */
 export type Layout = 'wide' | 'sides' | 'zoom-board' | 'stacked';
 
