@@ -9,12 +9,13 @@ import {
   shipArt,
   skillCheckArt,
   tokenArt,
+  type ArtRef,
 } from '../../art/images';
-import { InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
+import { ArtImg, InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
 import { SvgGlyph } from '../../art/Glyph';
 import { BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
 import { constantLabel, shortName } from '../../labels/describe';
-import type { Character, DeckProjection, GameProjection, Location, ShipProjection } from '../../wire/types';
+import type { Character, DeckProjection, GameProjection, Location, MissionOutcome, ShipProjection } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
 import { useFlash } from '../flash';
@@ -50,6 +51,9 @@ import {
 } from './layout';
 import { CargoIcons, inRedZone, RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } from './resources';
 import { useBoardMotion } from './motion';
+import { boardHoldsTarget, boardLocations, MissionPlate, missionPlate, ShipBoxImage, ShipButton, shipBoards } from './ShipBox';
+import { useShipView } from './shipView';
+import { cutBox, notchBox, outsideCut, topCutBox } from './shapes';
 
 /**
  * board.jpg, with every component on its printed slot, and the Cylon locations' overlay where the objective lays it. The
@@ -63,13 +67,23 @@ export function BoardSvg() {
   const { changes, version } = useChanges();
   const svg = useRef<SVGSVGElement>(null);
   useBoardMotion(svg, version);
+  const chosenShip = useShipView((state) => state.shown);
   const game = table.game;
   if (!game) {
     return null;
   }
   const layout = layoutFor(game.objective);
+  const shipBox = layout.shipBox;
+  const shipView = shipBox ? shipBoards(game, chosenShip) : null;
   const galactica = game.galactica;
-  const locations = [...(galactica?.locations ?? []), ...(game.pegasus?.locations ?? []), ...(game.cylonFleet?.locations ?? [])];
+  // of Earth's two ship boards, only the shown one's locations: the other is a button
+  const locations = [
+    ...(galactica?.locations ?? []),
+    ...(game.pegasus?.locations ?? []),
+    ...(game.cylonFleet?.locations ?? []),
+    ...(shipView ? boardLocations(game, shipView.shown) : []),
+  ];
+  const plate = missionPlate(game);
   const ships = [...(galactica?.ships ?? []), ...(game.cylonFleet?.ships ?? [])];
   const actingCharacter = game.players?.find((player) => player.number === game.turn?.actingPlayer)?.character ?? null;
 
@@ -77,6 +91,7 @@ export function BoardSvg() {
     <svg ref={svg} className="board-svg" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
       <image href={boardUrl} x={0} y={0} width={BOARD_WIDTH} height={BOARD_HEIGHT} className="board-image" />
       <image href={cylonLocationsUrl} {...layout.cylonLocations} className="board-image cylon-locations" />
+      {shipBox && shipView && <ShipBoxImage shipBox={shipBox} shown={shipView.shown} allegiance={game.rebelBasestar?.allegiance ?? null} />}
       <SpaceSectorDefs />
       <StandeeLiftDef />
       <GalacticaNumbers />
@@ -105,8 +120,10 @@ export function BoardSvg() {
         const space = place.area === 'galacticaSpace' || place.area === 'cylonFleetSpace';
         const destroyed = (place.area === 'colonialOne' && (galactica?.colonialOneDestroyed ?? false))
           || (place.area === 'pegasus' && (game.pegasus?.destroyed ?? false));
-        // the location's card, large enough to read, on hover; the space areas have none
+        // the location's card, large enough to read, on hover; the space areas have none. The Bridge shows a completed
+        // mission's card beside it.
         const card = locationArt(name);
+        const mission = name === 'BRIDGE' && plate === 'PASSED' ? cardArt('MissionCard', game.missions?.active) : null;
         return (
           <g
             key={name}
@@ -121,22 +138,39 @@ export function BoardSvg() {
               changes.damaged.includes(name) ? 'just-damaged' : '',
             ].join(' ')}
             data-location={name}
+            // the active mission lies on the Bridge until the jump, whose cards fly from there
+            data-flight={name === 'BRIDGE' ? 'mission' : undefined}
             onClick={isTarget ? (event) => onTarget({ type: 'location', location: name }, anchorOf(event)) : undefined}
             role={isTarget ? 'button' : undefined}
             aria-label={isTarget ? constantLabel('Location', name) : undefined}
           >
             {lit && <TargetHint text={hintOf(lit, table)} />}
             <InTarget value={isTarget}>
+              {name === 'HUB_DESTROYED' && card && <HubDestroyedCard place={place} art={card} />}
               {/* a space area has no frame: it lights as a whole while it is a target, picked or flashed */}
               {!space && <polygon className="frame" points={cutBox(place.x - 6, place.y - 6, place.width + 12, place.height + 12, outsideCut(LOCATION_CUT, 6))} />}
               {space && (isTarget || picked || flash) && <SpaceSector name={name} model={place.area === 'cylonFleetSpace' ? 'basestar' : 'galactica'} />}
               {space ? (
                 <Ships name={name} place={place} ships={ships.filter((ship) => ship.location === name)} toMiss={game.turn?.raidersToMiss?.[name] ?? 0} />
               ) : (
-                <LocationMarks place={place} destroyed={destroyed} engineRoom={name === 'ENGINE_ROOM' && (game.pegasus?.engineRoomActivated ?? false)} />
+                <LocationMarks
+                  place={place}
+                  destroyed={destroyed}
+                  engineRoom={name === 'ENGINE_ROOM' && (game.pegasus?.engineRoomActivated ?? false)}
+                  mission={name === 'BRIDGE' ? plate : null}
+                />
               )}
               {/* under the standees, which show their own cards */}
-              {card && <rect className="location-hotspot" x={place.x} y={place.y} width={place.width} height={place.height} {...previewHandlers(card)} />}
+              {card && (
+                <rect
+                  className="location-hotspot"
+                  x={place.x}
+                  y={place.y}
+                  width={place.width}
+                  height={place.height}
+                  {...previewHandlers(card, mission ? <MissionBeside art={mission} /> : undefined)}
+                />
+              )}
               <Standees place={place} title={layout.titles[name]} characters={(location.characters ?? []) as Character[]} acting={actingCharacter} nameOf={table.playerName} game={game} />
               {!space && location.damaged && <DamagedLabel place={place} title={layout.titles[name]} />}
               {act && (
@@ -160,8 +194,37 @@ export function BoardSvg() {
           </g>
         );
       })}
+      {shipBox && shipView?.hidden && (
+        <ShipButton shipBox={shipBox} board={shipView.hidden} game={game} lit={boardHoldsTarget(offer, shipBox.boards[shipView.hidden])} />
+      )}
       <Deltas changes={changes} version={version} />
     </svg>
+  );
+}
+
+// The overlay prints the "Resurrection Ship": once the hub is destroyed, "Hub Destroyed"'s card lies over it, without
+// the hazard band of its image (HUB_DESTROYED_CARD, in the image's pixels), since the overlay prints one around it.
+const HUB_DESTROYED_CARD = { x: 11, y: 11, width: 181, height: 299, imageWidth: 203, imageHeight: 321 };
+
+function HubDestroyedCard({ place, art }: { place: Place; art: ArtRef }) {
+  const card = HUB_DESTROYED_CARD;
+  return (
+    <>
+      <rect className="hub-destroyed-backing" x={place.x} y={place.y} width={place.width} height={place.height} rx={10} />
+      <svg x={place.x} y={place.y} width={place.width} height={place.height} viewBox={`${card.x} ${card.y} ${card.width} ${card.height}`}>
+        <image href={art.url} width={card.imageWidth} height={card.imageHeight} data-art={art.key} />
+      </svg>
+    </>
+  );
+}
+
+// a completed mission's card, which the Bridge's hover shows beside the Bridge's
+function MissionBeside({ art }: { art: ArtRef }) {
+  return (
+    <figure className="preview-mission">
+      <figcaption>Mission completed</figcaption>
+      <ArtImg art={art} preview={false} />
+    </figure>
   );
 }
 
@@ -531,56 +594,6 @@ const HALO_GAP = 7;
 const PORTRAIT_CUT = 14 / 87;
 const TOKEN_RING_OUT = 2.5;
 
-function topCutBox(left: number, top: number, width: number, height: number, cut: number): string {
-  const [right, bottom] = [left + width, top + height];
-  return [
-    [left + cut, top],
-    [right - cut, top],
-    [right, top + cut],
-    [right, bottom],
-    [left, bottom],
-    [left, top + cut],
-  ]
-    .map(([x, y]) => `${x},${y}`)
-    .join(' ');
-}
-
-/** An outline parallel to a box with corners cut by `cut`, moved out by `out`: its cut grows by out times (2 - √2). */
-function outsideCut(cut: number, out: number): number {
-  return cut + out * (2 - Math.SQRT2);
-}
-
-function cutBox(left: number, top: number, width: number, height: number, cut: number): string {
-  const [right, bottom] = [left + width, top + height];
-  return [
-    [left + cut, top],
-    [right - cut, top],
-    [right, top + cut],
-    [right, bottom - cut],
-    [right - cut, bottom],
-    [left + cut, bottom],
-    [left, bottom - cut],
-    [left, top + cut],
-  ]
-    .map(([x, y]) => `${x},${y}`)
-    .join(' ');
-}
-
-/** Cut at the top left and the bottom right only, like the board's chips and the mats' badges. */
-function notchBox(left: number, top: number, width: number, height: number, cut: number): string {
-  const [right, bottom] = [left + width, top + height];
-  return [
-    [left + cut, top],
-    [right, top],
-    [right, bottom - cut],
-    [right - cut, bottom],
-    [left, bottom],
-    [left, top + cut],
-  ]
-    .map(([x, y]) => `${x},${y}`)
-    .join(' ');
-}
-
 /**
  * A highlight around a track's space, its corners cut as the space's, at the same 45 degrees. The one `leaving` the
  * space the marker moved from only fades out, and names no space.
@@ -701,17 +714,22 @@ function DecksButton({ game }: { game: GameProjection }) {
 function Objective({ game }: { game: GameProjection }) {
   const slot = SLOTS.objective;
   const objective = cardArt('ObjectiveCard', game.objective);
-  const destinations = game.destinations ?? [];
+  // the Mission Cards reached lie among the destinations, each showing its distance on its strip as a destination does:
+  // after them, since the game keeps the two apart
+  const destinations = [
+    ...(game.destinations ?? []).map((card) => ({ card: card as string, art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })),
+    ...(game.missions?.reached ?? []).map((card) => ({ card: card as string, art: cardArt('MissionCard', card), label: constantLabel('MissionCard', card) })),
+  ];
   // the strips close up when more cards are reached than the printed space holds
   const strip = destinations.length > DISTANCE.count ? (DISTANCE.strip * DISTANCE.count) / destinations.length : DISTANCE.strip;
   return (
     <g className="objective">
-      <RevealGroup id="distance" title="Destinations reached" sections={[{ title: 'Reached, first first', cards: destinations.map((card) => ({ art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })) }]}>
-        <g data-slot="distance">
+      <RevealGroup id="distance" title="Destinations reached" sections={[{ title: 'Reached, first first', cards: destinations.map(({ art, label }) => ({ art, label })) }]}>
+        <g data-slot="distance" data-flight="distance">
           <rect className="hotspot" x={DISTANCE.x} y={DISTANCE.y} width={DISTANCE.width} height={Math.max(strip * destinations.length, DISTANCE.strip)} />
           {/* the later cards lie under the earlier ones, so each shows its own strip */}
           {destinations
-            .map((card, index) => ({ card, index, art: cardArt('DestinationCard', card) }))
+            .map(({ card, art }, index) => ({ card, index, art }))
             .reverse()
             .map(({ card, index, art }) =>
               art ? (
@@ -859,11 +877,15 @@ function SpaceSector({ name, model }: { name: Location; model: ShipModel }) {
   );
 }
 
-function LocationMarks({ place, destroyed, engineRoom }: { place: Place; destroyed: boolean; engineRoom: boolean }) {
+// the size of the Bridge's plate: "completed" at a third larger fits the card's width with the Engine Room's margins
+const MISSION_PLATE = 17;
+
+function LocationMarks({ place, destroyed, engineRoom, mission }: { place: Place; destroyed: boolean; engineRoom: boolean; mission: MissionOutcome | null }) {
   return (
     <>
       {destroyed && <rect className="destroyed-veil" x={place.x} y={place.y} width={place.width} height={place.height} rx={10} />}
       {engineRoom && <Count x={place.x + 10} y={place.y + 20} value="activated" size={26} accent />}
+      <MissionPlate outcome={mission} x={place.x + place.width / 2} y={place.y + 20} size={MISSION_PLATE} />
     </>
   );
 }

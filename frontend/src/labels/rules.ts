@@ -1,6 +1,6 @@
 // Where to read a rule: the combined rulebook and its Appendix ship with the app (the project is for private play),
 // and a reminder names the article and the page to open, never the rule's text. The pages are the PDFs' own page
-// numbers, which `#page=` opens. Only the sections of the Kobol game are listed (CLAUDE.md "Scope").
+// numbers, which `#page=` opens. Only the sections of the Kobol and the Earth game are listed (CLAUDE.md "Scope").
 import rulebookUrl from '../../../materials-sorted/bsg-rules/Battlestar_Galactica_CR2-0.pdf?url';
 import appendixUrl from '../../../materials-sorted/bsg-rules/Battlestar_Galactica_CR2-0_Appendix.pdf?url';
 import { recordNamed } from '../wire/schema';
@@ -38,6 +38,7 @@ const MAIN: [string, string, number][] = [
   ['8.3', 'Movement step', 18],
   ['8.4', 'Action step', 19],
   ['8.5', 'Crisis step', 20],
+  ['8.5.3', 'No Crisis Card after the Bridge', 20],
   ['8.6', 'Activate Cylon Ships step', 20],
   ['8.7', 'Prepare for Jump step', 21],
   ['8.8', 'Discard step', 21],
@@ -46,8 +47,11 @@ const MAIN: [string, string, number][] = [
   ['9.3', 'Sickbay', 22],
   ['9.4', 'Colonial One', 22],
   ['9.5', 'The Resurrection Ship', 22],
+  ['9.5.1', 'Hub Destroyed', 22],
   ['9.6', 'The Cylon Fleet board', 22],
   ['9.7', 'The Basestar Bridge', 23],
+  ['9.9', 'Demetrius and the missions', 23],
+  ['9.10', 'The Rebel Basestar', 24],
   ['10.1', 'The Destiny deck', 24],
   ['10.2', 'Treachery cards', 24],
   ['10.3', 'Skill checks', 25],
@@ -63,6 +67,7 @@ const MAIN: [string, string, number][] = [
   ['12.2', 'Jumping from FTL Control', 32],
   ['12.3', 'Destination Cards', 32],
   ['12.4', 'The Objective Card', 32],
+  ['12.4.5', 'The Earth objective', 32],
   ['13.1', 'Changing die rolls', 33],
   ['13.2', 'Losing and gaining resources', 33],
   ['13.3', 'Timing', 33],
@@ -78,9 +83,11 @@ const APPENDIX: [string, string, number][] = [
   ['A2.1', 'The character sheets, one by one', 6],
   ['A2.2', 'The game boards', 8],
   ['A2.3', 'The cards', 9],
+  ['A2.3.12', 'The Mission Cards', 11],
   ['A2.5', 'Tokens and markers', 13],
   ['A2.7', 'Components left out', 14],
   ['A3.1', 'Setting up', 15],
+  ['A3.6.3', 'Setting up for Earth', 17],
   ['A3.7', 'Choosing characters', 17],
   ['A3.8', 'The Loyalty deck', 17],
   ['A3.9', 'The starting Skill Cards', 18],
@@ -162,6 +169,28 @@ const BY_KIND: Record<string, string> = {
   RiskShipsEvent: '13.5',
   DestroyCivilianShipEvent: '13.6',
   EndGameEvent: '16.1',
+  // Earth
+  BridgeEvent: '9.9',
+  TacticalPlotEvent: '9.9',
+  CaptainsCabinEvent: '9.9',
+  MissionResolvedEvent: '9.9',
+  TurnMissionFaceDownEvent: '9.9',
+  RemoveMissionCardEvent: '12.1',
+  AttackOnTheColonyPassEvent: 'A2.3.12',
+  TheRedStripesPassEvent: 'A2.3.12',
+  TheRedStripesFailEvent: 'A2.3.12',
+  RescueHeraPassEvent: 'A2.3.12',
+  NeedsOfThePeoplePassEvent: 'A2.3.12',
+  PlaceMissionCardOnTopEvent: 'A2.3.12',
+  PlaceMissionCardAtBottomEvent: 'A2.3.12',
+  PlaceRebelBasestarEvent: '9.10',
+  HybridTankEvent: '9.10',
+  DatastreamEvent: '9.10',
+  DatastreamPickEvent: '9.10',
+  RaiderBayEvent: '9.10',
+  FlipCylonOverlayEvent: '9.5.1',
+  HubDestroyedEvent: '9.5.1',
+  HubDestroyedDrawEvent: '9.5.1',
 };
 
 function ruleOfKind(kind: string | null | undefined): Rule | null {

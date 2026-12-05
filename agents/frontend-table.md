@@ -157,7 +157,9 @@ drawn or discarded.
 
 How they fly (`table/cardFlights.ts`): the elements marked `data-flight` are the places (a deck's draw or discard pile,
 for which the decks button stands in, as the board shows no deck: a card drawn flies out of it and a discarded one into
-it; a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards). A card leaves its place, grows
+it; a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards, the Bridge and the destination
+strips). A Mission Card flies from its deck into the turn, as a Crisis Card does, and at the jump from the Bridge to the
+strips, the discard pile or back into the deck; a fact that moves a card on its own is both moves. A card leaves its place, grows
 to full size at a stop between the two, beside the other cards of its move for a moment, then shrinks into its new
 place; the moves of a line follow each other, each once the one before has landed. A card that leaves a face-up hand
 takes off from its tile, measured as the message comes; one that comes into it lands on its tile, which is hidden from
@@ -175,6 +177,15 @@ the objective, and so does the Cylon reserves' frame, which the board draws in t
 supply's piles at offsets inside it (`CYLON_SUPPLY`). `layoutFor(objective)` gives a game's places, the same for all of
 the board (under Kobol the frame above the overlay's right end and the overlay on the basestar's centre line, under
 Earth the overlay at the top and the frame on the Cylon Fleet board), and `layout.test.ts` checks each objective's.
+Under Earth the ship box under the overlay (`slots.shipBox`, `ShipBox.tsx`) shows Demetrius or the Rebel Basestar in
+full, each measured in its own image (`demetrius.layout.json`, `rebel-basestar.layout.json`); its locations work as
+any other. Once the Rebel Basestar is in play, the other board is a button at the box's top left (`slots.shipButton`):
+its name, the allegiance marker and side or Demetrius' thumbnail and the Bridge's plate, and round portraits of who is
+aboard (up to four, else three and "+n"), which carry `data-character` so a standee glides to and from them. A click
+swaps the two; the choice is the viewer's, kept per game in the browser (`shipView.ts`, Demetrius by default), and the
+table never swaps by itself: the button lights while an answer names a location on the hidden board. The Rebel
+Basestar shown takes its side's colour on its frame (amber for the humans, red for the Cylons), its marker and side in
+the image's free right part. "Hub Destroyed" lays its card over the "Resurrection Ship" the overlay prints.
 Section names aren't printed: `labels/board.ts` names them, drawn where the layout's `labels` say (the Cylon reserves'
 on its frame's top edge). Nor are Galactica's area numbers: the board draws them where the Cylon Fleet board prints its
 own (`GALACTICA_NUMBERS`), and the ships of the side areas (7–8, 1) close up above and below theirs.
@@ -190,8 +201,11 @@ own (`GALACTICA_NUMBERS`), and the ships of the side areas (7–8, 1) close up a
   the Motive deck only with cards in it), each its back with the draw pile's count and the top of its discard pile over
   it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back marked "face down", an empty one an
   outline. Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
-- Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance, Crisis
-  Cards kept in play by the jump track.
+- Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance (the Mission
+  Cards reached after them, as the game keeps the two apart), Crisis Cards kept in play by the jump track.
+- From a mission's result until the jump the Bridge carries a plate, "mission" over "completed" (amber) or "failed"
+  (red), where the Engine Room shows "activated", none while the check runs (the turn panel shows the mission's card
+  and check as a Crisis Card's). Hovering the Bridge after a completed mission shows the card beside the Bridge's.
 - Left out: the card being resolved, its skill check and the die (the turn panel shows them), the damage token piles
   (only the tokens in play show) and the nukes (the Admiral's mat).
 - Hovering a location shows its card, a standee its character sheet with its player's mat (`PlayerMatOf`, the preview's
@@ -263,7 +277,7 @@ our words.
 ## Art
 
 `src/art/`: the images of `materials-sorted/`, a folder per enum and a file per constant (a Skill Card as `TYPE_value`,
-a dial as `RESOURCE_value`; for what no enum names, `Title/`, `Token/`, `Die/` and `Back/SKILL`).
+a dial as `RESOURCE_value`; for what no enum names, `Title/`, `Token/`, `Die/` and `Back/`).
 
 - `images.ts` loads the folders with `import.meta.glob` (not the full board scan at the root), so Vite copies them into
   the build, and gives an `ArtRef` per component (`cardArt`, `skillCardArt`, `characterArt` (the standee, the sheet as

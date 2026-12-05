@@ -109,6 +109,25 @@ describe('flightGroups', () => {
     expect(legs(groups)).toEqual([['draw-CRISIS > crisis: CrisisCard/WATER_SABOTAGED']]);
   });
 
+  it('flies a Mission Card from its deck to the turn, and at the jump from the Bridge to where it goes', () => {
+    const drawn = grouped(
+      [scope(shown({ kind: 'DeckFact.CardsDrawn', deck: 'MISSION', cards: ['RESCUE_HERA'] }), shown({ kind: 'MissionFact.Activated', card: 'RESCUE_HERA' }))],
+      LIVE,
+    );
+    expect(legs(drawn)).toEqual([['draw-MISSION > crisis: MissionCard/RESCUE_HERA']]);
+
+    const jumps = [
+      { kind: 'MissionFact.Reached', card: 'THE_SEARCH_FOR_HOME' },
+      { kind: 'MissionFact.Discarded', card: 'RESCUE_HERA' },
+      { kind: 'MissionFact.ShuffledBack', card: 'DESTROY_THE_HUB', drawOrder: ['DESTROY_THE_HUB'] },
+    ].map((fact) => legs(grouped([scope(shown(fact))], LIVE)));
+    expect(jumps).toEqual([
+      [['mission > distance: MissionCard/THE_SEARCH_FOR_HOME']],
+      [['mission > discard-MISSION: MissionCard/RESCUE_HERA']],
+      [['mission > draw-MISSION: MissionCard/DESTROY_THE_HUB']],
+    ]);
+  });
+
   it("shows in a sandbox only what the table shows face up: the cards of the player it answers for", () => {
     const draw = (player: number) =>
       scope(

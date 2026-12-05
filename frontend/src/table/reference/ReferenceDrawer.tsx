@@ -102,7 +102,8 @@ function constantLabelOfEnum(enumName: string): string {
         MotiveCard: 'Motive Cards',
         MutinyCard: 'Mutiny Cards',
         QuorumCard: 'Quorum Cards',
-        ObjectiveCard: 'Objectives'
+        ObjectiveCard: 'Objectives',
+        MissionCard: 'Mission Cards'
     }[enumName] ?? enumName;
 }
 

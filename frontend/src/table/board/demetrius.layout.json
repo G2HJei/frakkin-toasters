@@ -1,0 +1,49 @@
+{
+ "image": "demetrius.png",
+ "note": "pixels of the image, rebuilt from the render without the Active Mission space; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; the board lays the image in slots.shipBox under Earth",
+ "width": 957,
+ "height": 350,
+ "locations": {
+  "BRIDGE": [
+   174,
+   101,
+   176,
+   243,
+   "demetrius"
+  ],
+  "TACTICAL_PLOT": [
+   380,
+   101,
+   176,
+   243,
+   "demetrius"
+  ],
+  "CAPTAINS_CABIN": [
+   586,
+   101,
+   175,
+   243,
+   "demetrius"
+  ]
+ },
+ "locationTitles": {
+  "BRIDGE": [
+   181,
+   220,
+   162,
+   117
+  ],
+  "TACTICAL_PLOT": [
+   387,
+   220,
+   162,
+   117
+  ],
+  "CAPTAINS_CABIN": [
+   593,
+   220,
+   161,
+   117
+  ]
+ }
+}

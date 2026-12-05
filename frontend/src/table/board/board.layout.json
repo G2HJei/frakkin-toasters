@@ -1,6 +1,6 @@
 {
  "image": "board.jpg",
- "note": "pixels of the image; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; decks is the decks button at the top of the objective's column, and objective the Objective Card under it (nothing is printed there); distanceTraveled is where destinations tuck under the objective (nothing is printed there); cylonReserves is the Cylon reserves' frame the board draws, and cylonLocations where the top left of cylon-locations.png lies, each per objective (default for any but EARTH); launch.* are the printed launch strips; boardingParty is not printed: boarding-party.png lies there while a centurion is on the track, and tracks.boarding are the centres of its spaces; criticalDamage is not printed: the warning plate lies on the hull plating above the Armory while Galactica is critically damaged; labels are the middles of the section labels the board draws where the picture once printed them; areaNumbers are the middles of the area numbers printed on the Cylon fleet board; galacticaNumbers are the middles of the ones the board draws for Galactica's space areas, in the same places: by the ends of the sector lines, and halfway down the sides (nothing is printed there);cylonSectors is the centre and slope of the Cylon fleet board's sector lines; galacticaSectors is the same for the Galactica board's, whose lines run off the board; spaceSectors are the polygons the sector lines cut out for each space area: from the centre to the lines' ends, the board's edges, or (where the top is open) just under the printed jump and pursuit tracks; shipOutlines are the outlines of the Galactica model (its location cards included, its launch tubes not) and of the basestar, traced from the image, as SVG paths; resources are the boxes of each resource's icon and the strip of pips after it, in a row centred on the jump track's line (nothing is printed there)",
+ "note": "pixels of the image; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; decks is the decks button at the top of the objective's column, and objective the Objective Card under it (nothing is printed there); distanceTraveled is where destinations tuck under the objective (nothing is printed there); cylonReserves is the Cylon reserves' frame the board draws, and cylonLocations where the top left of cylon-locations.png lies, each per objective (default for any but EARTH); shipBox is where the shown board of Demetrius or the Rebel Basestar lies under Earth, and shipButton the other's button over its top left corner (nothing is printed there); launch.* are the printed launch strips; boardingParty is not printed: boarding-party.png lies there while a centurion is on the track, and tracks.boarding are the centres of its spaces; criticalDamage is not printed: the warning plate lies on the hull plating above the Armory while Galactica is critically damaged; labels are the middles of the section labels the board draws where the picture once printed them; areaNumbers are the middles of the area numbers printed on the Cylon fleet board; galacticaNumbers are the middles of the ones the board draws for Galactica's space areas, in the same places: by the ends of the sector lines, and halfway down the sides (nothing is printed there);cylonSectors is the centre and slope of the Cylon fleet board's sector lines; galacticaSectors is the same for the Galactica board's, whose lines run off the board; spaceSectors are the polygons the sector lines cut out for each space area: from the centre to the lines' ends, the board's edges, or (where the top is open) just under the printed jump and pursuit tracks; shipOutlines are the outlines of the Galactica model (its location cards included, its launch tubes not) and of the basestar, traced from the image, as SVG paths; resources are the boxes of each resource's icon and the strip of pips after it, in a row centred on the jump track's line (nothing is printed there)",
  "width": 2003,
  "height": 2317,
  "locations": {
@@ -450,6 +450,18 @@
    1673,
    292,
    38
+  ],
+  "shipBox": [
+   196,
+   316,
+   957,
+   350
+  ],
+  "shipButton": [
+   206,
+   326,
+   112,
+   212
   ]
  },
  "cells": {},

@@ -52,6 +52,7 @@ export const CARD_ENUMS = [
   'MutinyCard',
   'QuorumCard',
   'ObjectiveCard',
+  'MissionCard',
 ] as const;
 
 export type CardEnum = (typeof CARD_ENUMS)[number];
@@ -145,9 +146,16 @@ export function isTitleName(constant: Constant): constant is TitleName {
   return constant === 'PRESIDENT' || constant === 'ADMIRAL' || constant === 'CAG' || constant === 'INFILTRATING';
 }
 
-export type TokenName = 'CURRENT_PLAYER' | 'MIRACLE' | 'NUKE' | 'CENTURION';
+export type TokenName = 'CURRENT_PLAYER' | 'MIRACLE' | 'NUKE' | 'CENTURION' | 'REBEL_BASESTAR_HUMAN' | 'REBEL_BASESTAR_CYLON';
 
-const TOKEN_LABELS: Record<TokenName, string> = { CURRENT_PLAYER: 'Current player', MIRACLE: 'Miracle token', NUKE: 'Nuke', CENTURION: 'Centurion' };
+const TOKEN_LABELS: Record<TokenName, string> = {
+  CURRENT_PLAYER: 'Current player',
+  MIRACLE: 'Miracle token',
+  NUKE: 'Nuke',
+  CENTURION: 'Centurion',
+  REBEL_BASESTAR_HUMAN: 'Allegiance: human side',
+  REBEL_BASESTAR_CYLON: 'Allegiance: Cylon side',
+};
 
 export function tokenArt(token: TokenName): ArtRef | null {
   return art(`Token/${token}`, TOKEN_LABELS[token], 'token', []);
@@ -247,7 +255,13 @@ export function trackArt(enumName: 'JumpPreparation' | 'Pursuit', position: Cons
   return position ? art(`${enumName}/${position}`, constantLabel(enumName, position), 'track') : null;
 }
 
+// a mission's check is named after its card: MISSION_RESCUE_HERA is the check of RESCUE_HERA
+const MISSION_CHECK = 'MISSION_';
+
 export function skillCheckArt(type: Constant): ArtRef | null {
+  if (type?.startsWith(MISSION_CHECK)) {
+    return cardArt('MissionCard', type.slice(MISSION_CHECK.length));
+  }
   return cardArt('CrisisCard', type) ?? cardArt('SuperCrisisCard', type) ?? locationArt(type);
 }
 
@@ -298,6 +312,8 @@ export function deckCards(deck: Constant): string | null {
       return 'MotiveCard';
     case 'DESTINATION':
       return 'DestinationCard';
+    case 'MISSION':
+      return 'MissionCard';
     case 'GALACTICA_DAMAGE':
       return 'GalacticaDamage';
     case 'PEGASUS_DAMAGE':

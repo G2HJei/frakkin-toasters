@@ -718,6 +718,26 @@ details[open] > summary::before {
     width: 340px;
 }
 
+/* a completed mission's card beside the Bridge's, under its outcome in the plate's amber */
+.art-preview-extra .preview-mission {
+    margin: 0;
+    width: 280px;
+}
+
+.art-preview-extra .preview-mission figcaption {
+    margin-bottom: 6px;
+    color: var(--amber);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.art-preview-extra .preview-mission img {
+    display: block;
+    width: 100%;
+    border-radius: 8px;
+}
+
 .table-page {
     --c: 14px;
     padding: 0;
@@ -1096,6 +1116,120 @@ details[open] > summary::before {
 .board-svg .flight-stand-in {
     fill: none;
     pointer-events: none;
+}
+
+/* Earth's ship box: the Rebel Basestar's frame and side take its side's colour, the table's amber for the humans and
+   the Cylons' red */
+.board-svg .ship-box-frame {
+    fill: none;
+    stroke-width: 3;
+    pointer-events: none;
+}
+
+.board-svg .side-human {
+    --side: var(--amber);
+}
+
+.board-svg .side-cylon {
+    --side: var(--cylon);
+}
+
+.board-svg .ship-box-frame,
+.board-svg .ship-button.rebel polygon {
+    stroke: var(--side, #56606c);
+}
+
+.board-svg .side-name {
+    fill: var(--side);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.board-svg .ship-box .side-name {
+    font-size: 19px;
+}
+
+/* the board the box doesn't show, floating over its top left corner */
+.board-svg .ship-button {
+    cursor: pointer;
+    outline: none;
+}
+
+.board-svg .ship-button polygon {
+    fill: rgba(13, 19, 29, 0.94);
+    stroke: #8fb3d9;
+    stroke-width: 2.5;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
+}
+
+.board-svg .ship-button .ship-name {
+    fill: #dfe6ee;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.board-svg .ship-button:hover polygon,
+.board-svg .ship-button:focus-visible polygon {
+    fill: #142033;
+}
+
+/* a pending answer names a location on the hidden board */
+.board-svg .ship-button.lit polygon {
+    stroke: var(--dradis-glow);
+    filter: drop-shadow(0 0 6px var(--dradis-glow)) drop-shadow(0 0 14px rgba(143, 208, 255, 0.6));
+}
+
+.board-svg .ship-button .portrait-ring {
+    fill: #1b2430;
+    stroke: #c9d3de;
+    stroke-width: 1.5;
+}
+
+.board-svg .ship-button .portrait.more text {
+    fill: #dfe6ee;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* behind "Hub Destroyed"'s card, which is narrower than the "Resurrection Ship" the overlay prints */
+.board-svg .hub-destroyed-backing {
+    fill: #10141b;
+}
+
+/* the Bridge's plate: amber once the mission is completed, the Cylons' red once it failed */
+.board-svg .mission-plate polygon {
+    fill: rgba(6, 12, 24, 0.92);
+    stroke-width: 2;
+}
+
+.board-svg .mission-plate text {
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.board-svg .mission-plate .plate-head {
+    fill: #c9d3de;
+}
+
+.board-svg .mission-plate.completed polygon {
+    stroke: var(--amber);
+}
+
+.board-svg .mission-plate.completed .plate-outcome {
+    fill: var(--amber);
+}
+
+.board-svg .mission-plate.failed polygon {
+    stroke: var(--cylon);
+}
+
+.board-svg .mission-plate.failed .plate-outcome {
+    fill: var(--cylon);
 }
 
 /* in the face and blue of the area numbers printed on the Cylon Fleet board */

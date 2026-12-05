@@ -5,6 +5,7 @@ import { AnytimePanel } from '../input/AnytimePanel';
 import { InputPanel } from '../input/InputPanel';
 import { intentDue, moves, plan, type Answer, type Move } from '../input/answers';
 import { useAutoPass, useSkippedPass } from '../input/autoPass';
+import { useShipView } from '../table/board/shipView';
 import { useSelection } from '../input/selection';
 import type { EventValue } from '../input/eventModel';
 import { DOWN_NOTICE, deletedNotice } from '../labels/connection';
@@ -256,6 +257,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   };
   // the viewer's auto-pass toggles, kept per game and user in this browser
   useEffect(() => useAutoPass.getState().load(gameId, myId), [gameId, myId]);
+  useEffect(() => useShipView.getState().load(gameId), [gameId]);
   const skipped = useSkippedPass(game?.input, game?.players?.find((player) => player.number === asked), game?.turn?.dieRoll, version);
   // a pass the toggles send offers nothing on the board
   const all = useMemo(() => (skipped ? [] : moves(game?.input)), [game, skipped]);

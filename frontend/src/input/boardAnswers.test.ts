@@ -53,8 +53,8 @@ const keys = (map: Map<string, unknown>) => [...map.keys()].sort();
 
 describe('the board', () => {
   it.each(['KOBOL', 'EARTH'])('places every location of the schema under %s', (objective) => {
-    // the Rebel Basestar's and Demetrius' locations lie on boards of their own, which the table doesn't draw yet
-    const offBoard = ['HYBRID_TANK', 'DATASTREAM', 'RAIDER_BAY', 'BRIDGE', 'TACTICAL_PLOT', 'CAPTAINS_CABIN'];
+    // Demetrius and the Rebel Basestar come only with Earth, in its ship box
+    const offBoard = objective === 'EARTH' ? [] : ['HYBRID_TANK', 'DATASTREAM', 'RAIDER_BAY', 'BRIDGE', 'TACTICAL_PLOT', 'CAPTAINS_CABIN'];
     const locations = (schema.types.Location as { values: string[] }).values
       .filter((location) => !offBoard.includes(location));
     const placed = layoutFor(objective).locations;

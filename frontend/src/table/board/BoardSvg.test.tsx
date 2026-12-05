@@ -9,6 +9,9 @@ import {useReveal} from '../reveal';
 import {Table, tableContext} from '../tableContext';
 import type {GameProjection} from '../../wire/types';
 import {useGameStore} from '../../live/gameStore';
+import {usePreview} from '../../art/Art';
+import {layoutFor} from './layout';
+import {useShipView} from './shipView';
 
 const location = (name: string, characters: string[] = [], damaged = false) => ({location: name, damaged, characters});
 
@@ -454,5 +457,145 @@ describe('the board', () => {
         expect(board.querySelector('[data-location="GALACTICA_SPACE_2"] .space-sector')).toBeNull();
         fireEvent.click(board.querySelector('[data-location="GALACTICA_SPACE_7_8"] .sector-fill')!);
         expect(onTarget).toHaveBeenLastCalledWith({type: 'location', location: 'GALACTICA_SPACE_7_8'}, expect.anything());
+    });
+});
+
+describe('the board under Earth', () => {
+    // Demetrius is in play from the start; the Rebel Basestar comes with "Cylon Civil War"
+    const earth = (extra: Record<string, unknown> = {}) => ({
+        ...game,
+        objective: 'EARTH',
+        demetrius: [location('BRIDGE', ['LEE_APOLLO_ADAMA']), location('TACTICAL_PLOT'), location('CAPTAINS_CABIN')],
+        rebelBasestar: null,
+        missions: {active: null, activeFaceDown: false, outcome: null, reached: [], discards: []},
+        ...extra,
+    }) as unknown as GameProjection;
+    const rebels = (allegiance: string) => ({
+        allegiance,
+        locations: [location('HYBRID_TANK', ['GAIUS_BALTAR']), location('DATASTREAM'), location('RAIDER_BAY', ['TORY_FOSTER'])],
+    });
+    const mission = (active: string | null, outcome: string | null) => ({missions: {active, activeFaceDown: outcome === 'FAILED', outcome, reached: [], discards: []}});
+    const portraits = (button: Element) => [...button.querySelectorAll('[data-character]')].map((portrait) => portrait.getAttribute('data-character'));
+
+    afterEach(() => {
+        useShipView.setState({gameId: null, shown: 'DEMETRIUS'});
+        usePreview.setState({art: null, extra: null});
+        window.localStorage.clear();
+    });
+
+    it('lays the Cylon locations at the top and Demetrius under them, with nothing to swap before "Cylon Civil War"', () => {
+        const layout = layoutFor('EARTH');
+        expect(layout.locations.BRIDGE.y).toBeGreaterThan(layout.cylonLocations.y + layout.cylonLocations.height);
+
+        const board = renderBoard(NO_OFFER, earth());
+        expect(board.querySelector('image.cylon-locations')!.getAttribute('y')).toBe(String(layout.cylonLocations.y));
+        expect(board.querySelector('.ship-box')!.getAttribute('data-ship-board')).toBe('DEMETRIUS');
+        expect(board.querySelector('[data-location="BRIDGE"] [data-character="LEE_APOLLO_ADAMA"]')).not.toBeNull();
+        expect(board.querySelector('[data-ship-button]')).toBeNull();
+        // the Kobol board has no ship box
+        expect(renderBoard(NO_OFFER).querySelector('.ship-box')).toBeNull();
+    });
+
+    it('swaps the two boards, the button showing the side and who is aboard', () => {
+        const board = renderBoard(NO_OFFER, earth({rebelBasestar: rebels('CYLON')}));
+        const button = () => board.querySelector('[data-ship-button]')!;
+        expect(button().getAttribute('data-ship-button')).toBe('REBEL_BASESTAR');
+        expect(button().getAttribute('class')).toContain('side-cylon');
+        expect(button().querySelector('.side-name')!.textContent).toBe('Cylon side');
+        expect(button().querySelector('image[data-art="Token/REBEL_BASESTAR_CYLON"]')).not.toBeNull();
+        expect(portraits(button())).toEqual(['GAIUS_BALTAR', 'TORY_FOSTER']);
+        expect(board.querySelector('[data-location="HYBRID_TANK"]')).toBeNull();
+
+        fireEvent.click(button());
+        expect(board.querySelector('.ship-box')!.getAttribute('data-ship-board')).toBe('REBEL_BASESTAR');
+        expect(board.querySelector('.ship-box .side-name')!.textContent).toBe('Cylon side');
+        expect(board.querySelector('[data-location="HYBRID_TANK"] [data-character="GAIUS_BALTAR"]')).not.toBeNull();
+        expect(board.querySelector('[data-location="BRIDGE"]')).toBeNull();
+        expect(button().getAttribute('data-ship-button')).toBe('DEMETRIUS');
+        expect(portraits(button())).toEqual(['LEE_APOLLO_ADAMA']);
+    });
+
+    it('keeps the choice per game in this browser, Demetrius by default', () => {
+        useShipView.getState().load('one');
+        useShipView.getState().swap();
+        expect(window.localStorage.getItem('frakkin:shipView:one')).toBe('REBEL_BASESTAR');
+        useShipView.getState().load('two');
+        expect(useShipView.getState().shown).toBe('DEMETRIUS');
+        useShipView.getState().load('one');
+        expect(useShipView.getState().shown).toBe('REBEL_BASESTAR');
+    });
+
+    it('shows more than four aboard as three portraits and the rest counted', () => {
+        const crowded = {allegiance: 'HUMAN', locations: [location('HYBRID_TANK', ['GAIUS_BALTAR', 'TORY_FOSTER']), location('DATASTREAM', ['SAUL_TIGH', 'ELLEN_TIGH']), location('RAIDER_BAY', ['TOM_ZAREK'])]};
+        const button = renderBoard(NO_OFFER, earth({rebelBasestar: crowded})).querySelector('[data-ship-button]')!;
+        expect(button.getAttribute('class')).toContain('side-human');
+        expect(button.querySelector('.side-name')!.textContent).toBe('human side');
+        expect(portraits(button)).toEqual(['GAIUS_BALTAR', 'TORY_FOSTER', 'SAUL_TIGH']);
+        expect(button.querySelector('.portrait.more')!.textContent).toBe('+2');
+    });
+
+    it('lights the button while a pending answer names a location on the hidden board', () => {
+        const move = {option: 0, event: {kind: 'MoveEvent'}} as unknown as Move;
+        const lit = (offer: Offer) => renderBoard(offer, earth({rebelBasestar: rebels('HUMAN')})).querySelector('[data-ship-button]')!.getAttribute('class')!.includes('lit');
+        expect(lit(NO_OFFER)).toBe(false);
+        expect(lit({...NO_OFFER, targets: new Map([['location:DATASTREAM', [move]]])})).toBe(true);
+        expect(lit({...NO_OFFER, acts: new Map([['RAIDER_BAY', {kind: 'RaiderBayEvent', moves: [move]}]])})).toBe(true);
+        // a location of the shown board lights on it
+        expect(lit({...NO_OFFER, targets: new Map([['location:BRIDGE', [move]]])})).toBe(false);
+    });
+
+    it("shows the Bridge's plate from a mission's result until the jump, none while its check runs", () => {
+        const plate = (extra: Record<string, unknown>) => renderBoard(NO_OFFER, earth(extra)).querySelector('[data-location="BRIDGE"] .mission-plate');
+        expect(plate(mission('RESCUE_HERA', 'PASSED'))!.getAttribute('class')).toBe('mission-plate completed');
+        expect(plate(mission('RESCUE_HERA', 'PASSED'))!.getAttribute('aria-label')).toBe('mission completed');
+        expect(plate(mission('THE_SEARCH_FOR_HOME', 'FAILED'))!.getAttribute('class')).toBe('mission-plate failed');
+        expect(plate(mission('RESCUE_HERA', null))).toBeNull();
+        expect(plate(mission(null, null))).toBeNull();
+        // the button stands for Demetrius with its plate
+        const swapped = renderBoard(NO_OFFER, earth({...mission('RESCUE_HERA', 'FAILED'), rebelBasestar: rebels('CYLON')}));
+        fireEvent.click(swapped.querySelector('[data-ship-button]')!);
+        expect(swapped.querySelector('[data-ship-button="DEMETRIUS"] .mission-plate')!.getAttribute('aria-label')).toBe('mission failed');
+    });
+
+    it("shows a completed mission's card beside the Bridge's on hover, and only the Bridge's after a failed one", () => {
+        const hover = (outcome: string) => {
+            const board = renderBoard(NO_OFFER, earth(mission('RESCUE_HERA', outcome)));
+            fireEvent.mouseEnter(board.querySelector('[data-location="BRIDGE"] .location-hotspot')!);
+            return usePreview.getState();
+        };
+        const passed = hover('PASSED');
+        expect(passed.art?.key).toBe('Location/BRIDGE');
+        const beside = render(<>{passed.extra}</>).container;
+        expect(beside.querySelector('figcaption')!.textContent).toBe('Mission completed');
+        expect(beside.querySelector('img')!.getAttribute('data-art')).toBe('MissionCard/RESCUE_HERA');
+        expect(hover('FAILED').extra).toBeNull();
+    });
+
+    it('lays "Hub Destroyed"\'s card where the overlay prints the Resurrection Ship', () => {
+        const flipped = {...game.galactica, locations: [...game.galactica!.locations!, location('HUB_DESTROYED')]};
+        const board = renderBoard(NO_OFFER, earth({galactica: flipped}));
+        expect(board.querySelector('[data-location="HUB_DESTROYED"] image[data-art="Location/HUB_DESTROYED"]')).not.toBeNull();
+        expect(layoutFor('EARTH').locations.HUB_DESTROYED).toEqual(layoutFor('EARTH').locations.RESURRECTION_SHIP);
+    });
+
+    it('lays the Mission Cards reached among the destinations, and the Mission deck in the dialog', () => {
+        const reached = earth({missions: {active: null, activeFaceDown: false, outcome: null, reached: ['THE_SEARCH_FOR_HOME'], discards: []}});
+        const strips = renderBoard(NO_OFFER, reached).querySelector('[data-flight="distance"]')!;
+        expect([...strips.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'))).toEqual([
+            'MissionCard/THE_SEARCH_FOR_HOME',
+            'DestinationCard/ALGAE_PLANET',
+            'ObjectiveCard/EARTH',
+        ]);
+
+        useDecks.getState().toggle();
+        const withMissions = {...reached, decks: [...game.decks!, {deck: 'MISSION', size: 7, discardSize: 0, discardTop: null, drawPile: null}]} as GameProjection;
+        const dialog = render(
+            <Table.Provider value={tableContext(withMissions, false, null)}>
+                <DecksDialog/>
+            </Table.Provider>,
+        ).getByRole('dialog', {name: 'Decks'});
+        const mission = dialog.querySelector('[data-deck="MISSION"]')!;
+        expect(mission.closest('.decks-row')!.querySelector('[data-deck]')).toBe(mission);
+        expect(mission.querySelector('[data-pile="draw"] img')!.getAttribute('data-art')).toBe('DeckId/MISSION');
     });
 });

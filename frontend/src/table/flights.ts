@@ -11,12 +11,13 @@ import { FACEDOWN_DISCARDS } from './board/decks';
 
 // Where a card is: a deck's draw or discard pile on the board, one of a player's piles on his mat (SKILL is his hand,
 // PRESIDENT the President's Quorum Cards, IN_PLAY the Quorum Cards in play before him), the skill check, the
-// interrupt window or the turn's Crisis Cards.
+// interrupt window, the turn's Crisis Cards, the active mission (on the Bridge) or the distance reached (the strips under
+// the objective).
 export type Spot =
   | { at: 'draw' | 'discard'; deck: string }
   | { at: 'pile'; player: number; pile: string }
   | { at: 'check' | 'window'; open: boolean }
-  | { at: 'crisis' };
+  | { at: 'crisis' | 'mission' | 'distance' };
 
 export interface FlyingCard {
   from: Spot;
@@ -40,7 +41,7 @@ export interface FlightOptions {
 }
 
 // the kinds of cards that fly: a deck's other pieces (ships, damage tokens) move on the board
-const CARD_KINDS = new Set(['SkillCard', 'CrisisCard', 'SuperCrisisCard', 'QuorumCard', 'LoyaltyCard', 'MutinyCard', 'MotiveCard', 'DestinationCard']);
+const CARD_KINDS = new Set(['SkillCard', 'CrisisCard', 'SuperCrisisCard', 'QuorumCard', 'LoyaltyCard', 'MutinyCard', 'MotiveCard', 'DestinationCard', 'MissionCard']);
 
 const PILE_KINDS: Record<string, string> = {
   SKILL: 'SkillCard',
@@ -59,6 +60,7 @@ const KIND_DECKS: Record<string, string> = {
   MutinyCard: 'MUTINY',
   MotiveCard: 'MOTIVE',
   DestinationCard: 'DESTINATION',
+  MissionCard: 'MISSION',
 };
 
 const SKILL_DECKS = new Set(['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING', 'TREACHERY']);
@@ -98,25 +100,23 @@ export function flyingCards(entries: LogEntry[], options: FlightOptions): Flying
   const flying: FlyingCard[] = [];
   for (const entry of entries) {
     for (const fact of entry.kind === 'ScopeLog' ? (entry.facts ?? []) : []) {
-      const move = moveOf(fact, options);
-      if (!move) {
-        continue;
-      }
-      if (move.way === 'from') {
-        move.cards.forEach((card) => waiting.push({ from: move.spot, kind: move.kind, card, deck: move.deck, fact }));
-        continue;
-      }
-      for (const card of move.cards) {
-        const at = waiting.findIndex((candidate) => candidate.kind === move.kind);
-        if (at < 0) {
-          break;
+      for (const move of movesOf(fact, options)) {
+        if (move.way === 'from') {
+          move.cards.forEach((card) => waiting.push({ from: move.spot, kind: move.kind, card, deck: move.deck, fact }));
+          continue;
         }
-        const [source] = waiting.splice(at, 1);
-        const one = flyingCard(source, move, card ?? source.card, options);
-        // a deck's cards that go to a deck (the Destiny deck built anew, a card revealed and discarded) or stay in
-        // their place (a skill check's card that changes its pile) don't fly
-        if (one) {
-          flying.push({ ...one, took: source.fact, put: fact, entry });
+        for (const card of move.cards) {
+          const at = waiting.findIndex((candidate) => candidate.kind === move.kind);
+          if (at < 0) {
+            break;
+          }
+          const [source] = waiting.splice(at, 1);
+          const one = flyingCard(source, move, card ?? source.card, options);
+          // a deck's cards that go to a deck (the Destiny deck built anew, a card revealed and discarded) or stay in
+          // their place (a skill check's card that changes its pile) don't fly
+          if (one) {
+            flying.push({ ...one, took: source.fact, put: fact, entry });
+          }
         }
       }
     }
@@ -172,11 +172,20 @@ function isOpen(spot: Spot, options: FlightOptions): boolean {
     case 'window':
       return spot.open;
     case 'crisis':
+    case 'mission':
+    case 'distance':
       return true;
   }
 }
 
-function moveOf(fact: FactProjection, options: FlightOptions): Move | null {
+// A fact that moves a card from one place to another on its own, as the jump does with the active mission, is both
+// moves.
+function movesOf(fact: FactProjection, options: FlightOptions): Move[] {
+  const move = moveOf(fact, options);
+  return move === null ? [] : Array.isArray(move) ? move : [move];
+}
+
+function moveOf(fact: FactProjection, options: FlightOptions): Move | Move[] | null {
   const shown = fact.kind === 'Shown' ? (fact.fact as unknown as Record<string, unknown> | null) : null;
   const field = (name: string) => shown?.[name] ?? null;
   const deck = ((fact.kind === 'Hidden' ? fact.deck : field('deck')) as string | null) ?? null;
@@ -227,6 +236,16 @@ function moveOf(fact: FactProjection, options: FlightOptions): Move | null {
       return { way: 'to', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('card'), deck: 'CRISIS' };
     case 'GameFact.CrisisCardsCleared':
       return { way: 'from', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('cards'), deck: 'CRISIS' };
+    // the Bridge draws a mission into the turn, where its check runs as a Crisis Card's does; the card then lies on
+    // the Bridge until the jump's step 3 takes it to the distance, the discard pile or back into the deck
+    case 'MissionFact.Activated':
+      return { way: 'to', spot: { at: 'crisis' }, kind: 'MissionCard', cards: cards('card'), deck: 'MISSION' };
+    case 'MissionFact.Reached':
+      return fromMission(cards('card'), { at: 'distance' });
+    case 'MissionFact.Discarded':
+      return fromMission(cards('card'), { at: 'discard', deck: 'MISSION' });
+    case 'MissionFact.ShuffledBack':
+      return fromMission(cards('card'), { at: 'draw', deck: 'MISSION' });
     case 'TitleFact.PresidentQuorumCardGained':
       return ofPlayer('to', options.president, 'PRESIDENT', 'QuorumCard', cards('card'));
     case 'TitleFact.PresidentQuorumCardsLost':
@@ -237,4 +256,11 @@ function moveOf(fact: FactProjection, options: FlightOptions): Move | null {
     default:
       return null;
   }
+}
+
+function fromMission(cards: unknown[], to: Spot): Move[] {
+  return [
+    { way: 'from', spot: { at: 'mission' }, kind: 'MissionCard', cards, deck: 'MISSION' },
+    { way: 'to', spot: to, kind: 'MissionCard', cards, deck: 'MISSION' },
+  ];
 }

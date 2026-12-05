@@ -4,7 +4,9 @@
 // the tracks, the resources and the reserves. The Cylon locations are an overlay of their own (cylon-locations.png,
 // measured in cylon-locations.layout.json), as the Cylon Locations overlay is a piece of its own on the table: where it
 // lies, and the Cylon reserves' frame with it, depends on the objective (layoutFor). The free starfield for the little
-// that has no printed slot is below. A test checks that every Location of the schema has a place here.
+// that has no printed slot is below. Under Earth the ship box under the Cylon locations shows Demetrius or the Rebel
+// Basestar, each measured in its own image's layout (demetrius.layout.json, rebel-basestar.layout.json). A test checks
+// that every Location of the schema has a place here.
 //
 // Galactica's bow points left: the area in front of it (Space 7–8, at 9 o'clock, where Cylon ships appear) is the
 // strip at the bow, the one behind it (Space 1, at 3 o'clock, where civilian ships appear) the strip at the stern, the
@@ -14,12 +16,23 @@ import type { BoardLabel } from '../../labels/board';
 import type { Location } from '../../wire/types';
 import printed from './board.layout.json';
 import overlay from './cylon-locations.layout.json';
+import demetrius from './demetrius.layout.json';
+import rebelBasestar from './rebel-basestar.layout.json';
 import type { ResourceName } from './resources';
 
 export const BOARD_WIDTH = printed.width;
 export const BOARD_HEIGHT = printed.height;
 
-export type BoardArea = 'galactica' | 'galacticaSpace' | 'colonialOne' | 'pegasus' | 'cylon' | 'cylonFleet' | 'cylonFleetSpace';
+export type BoardArea =
+  | 'galactica'
+  | 'galacticaSpace'
+  | 'colonialOne'
+  | 'pegasus'
+  | 'cylon'
+  | 'cylonFleet'
+  | 'cylonFleetSpace'
+  | 'demetrius'
+  | 'rebelBasestar';
 
 export interface Place {
   x: number;
@@ -70,6 +83,28 @@ function forObjective<T>(slot: PerObjective<T>, objective: string | null | undef
 
 const moved = (at: Box, by: Point): Box => ({ ...at, x: at.x + by.x, y: at.y + by.y });
 
+// an image's locations and their name panels, moved from its own pixels to where it lies on the board
+function placed(image: { locations: Record<string, Printed>; locationTitles: Record<string, Printed> }, at: Point) {
+  return {
+    locations: Object.fromEntries(Object.entries(byName(image.locations, printedPlace)).map(([name, place]) => [name, { ...place, ...moved(place, at) }])),
+    titles: Object.fromEntries(Object.entries(byName(image.locationTitles, printedBox)).map(([name, title]) => [name, moved(title, at)])),
+  };
+}
+
+export type ShipBoard = 'DEMETRIUS' | 'REBEL_BASESTAR';
+
+export const SHIP_BOARDS: ShipBoard[] = ['DEMETRIUS', 'REBEL_BASESTAR'];
+
+/** Under Earth: the box that shows one of the two ships' boards in full, and the button that stands for the other. */
+export interface ShipBox {
+  box: Box;
+  button: Box;
+  // the Rebel Basestar's allegiance marker, while its board is shown
+  marker: Box;
+  // the locations on each board
+  boards: Record<ShipBoard, Location[]>;
+}
+
 export interface BoardLayout {
   // the location cards and the space areas, the Cylon locations at the overlay's place
   locations: Record<Location, Place>;
@@ -81,6 +116,21 @@ export interface BoardLayout {
   cylonReserves: Box;
   // the middle of each section's label, the Cylon reserves' on its frame's top edge
   labels: Record<BoardLabel, Point>;
+  // Earth's ship box, whose two boards' locations lie in the same place: the table draws the shown one's
+  shipBox: ShipBox | null;
+}
+
+function shipBoxOf(objective: string | null | undefined): ShipBox | null {
+  if (objective !== 'EARTH') {
+    return null;
+  }
+  const box = printedBox(printed.slots.shipBox);
+  return {
+    box,
+    button: printedBox(printed.slots.shipButton),
+    marker: moved(printedBox(rebelBasestar.marker), box),
+    boards: { DEMETRIUS: Object.keys(demetrius.locations) as Location[], REBEL_BASESTAR: Object.keys(rebelBasestar.locations) as Location[] },
+  };
 }
 
 const layouts = new Map<string, BoardLayout>();
@@ -95,18 +145,15 @@ export function layoutFor(objective: string | null | undefined): BoardLayout {
   const [x, y] = forObjective(printed.slots.cylonLocations as PerObjective<number[]>, objective);
   const at = { x, y };
   const reserves = printedBox(forObjective(printed.slots.cylonReserves as PerObjective<number[]>, objective));
+  const shipBox = shipBoxOf(objective);
+  const parts = [placed(overlay, at), ...(shipBox ? [placed(demetrius, shipBox.box), placed(rebelBasestar, shipBox.box)] : [])];
   const layout: BoardLayout = {
-    locations: {
-      ...BOARD_PLACES,
-      ...Object.fromEntries(Object.entries(byName(overlay.locations, printedPlace)).map(([name, place]) => [name, { ...place, ...moved(place, at) }])),
-    } as Record<Location, Place>,
-    titles: {
-      ...BOARD_TITLES,
-      ...Object.fromEntries(Object.entries(byName(overlay.locationTitles, printedBox)).map(([name, title]) => [name, moved(title, at)])),
-    },
+    locations: Object.assign({ ...BOARD_PLACES }, ...parts.map((part) => part.locations)) as Record<Location, Place>,
+    titles: Object.assign({ ...BOARD_TITLES }, ...parts.map((part) => part.titles)) as Partial<Record<Location, Box>>,
     cylonLocations: box(x, y, overlay.width, overlay.height),
     cylonReserves: reserves,
     labels: { ...printed.labels, cylonReserves: { x: reserves.x + reserves.width / 2, y: reserves.y - 3 } } as Record<BoardLabel, Point>,
+    shipBox,
   };
   layouts.set(key, layout);
   return layout;
