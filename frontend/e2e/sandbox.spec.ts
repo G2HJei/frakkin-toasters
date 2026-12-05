@@ -45,9 +45,14 @@ test('a seeded sandbox is played through a turn, undone, exported and imported',
   await page.getByRole('region', { name: 'sandbox' }).getByLabel('card').selectOption('RIOTS_NO_JUMP');
   await page.getByRole('button', { name: 'Inject' }).click();
   await closeSettings(page);
-  // the sandbox shows the Crisis deck's draw pile on hover, top first
-  await page.locator('[data-reveal="deck-CRISIS"]').hover();
+  // the decks lie in the decks dialog, where the sandbox shows the Crisis deck's draw pile on hover, top first
+  await page.getByRole('button', { name: 'Decks', exact: true }).click();
+  const decks = page.getByRole('dialog', { name: 'Decks' });
+  // the discard pile covers the draw pile's right part: the pointer goes to its left edge
+  await decks.locator('[data-reveal="deck-CRISIS"]').hover({ position: { x: 20, y: 60 } });
   await expect(page.locator('.reveal-pop ol.pile li img').first()).toHaveAttribute('alt', 'Riots No Jump');
+  await page.keyboard.press('Escape');
+  await expect(decks).toBeHidden();
   // the Action step's action opens on a click, and the Research Lab's row on another: its colors
   await openSection(page, 'Take an action');
   await openGroup(page, 'Research Lab');

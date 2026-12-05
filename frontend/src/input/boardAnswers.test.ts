@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { afterPick, goesOnOnBoard, offerOf } from './boardAnswers';
 import { moves } from './answers';
-import { LAYOUT } from '../table/board/layout';
+import { layoutFor } from '../table/board/layout';
 import { schema } from '../wire/schema';
 import type { InputProjection, SkillCard } from '../wire/types';
 
@@ -52,14 +52,15 @@ const viperDecision = {
 const keys = (map: Map<string, unknown>) => [...map.keys()].sort();
 
 describe('the board', () => {
-  it('places every location of the schema', () => {
+  it.each(['KOBOL', 'EARTH'])('places every location of the schema under %s', (objective) => {
     // the Rebel Basestar's and Demetrius' locations lie on boards of their own, which the table doesn't draw yet
     const offBoard = ['HYBRID_TANK', 'DATASTREAM', 'RAIDER_BAY', 'BRIDGE', 'TACTICAL_PLOT', 'CAPTAINS_CABIN'];
     const locations = (schema.types.Location as { values: string[] }).values
       .filter((location) => !offBoard.includes(location));
+    const placed = layoutFor(objective).locations;
 
-    expect(locations.filter((location) => !(location in LAYOUT))).toEqual([]);
-    expect(Object.keys(LAYOUT).filter((location) => !locations.includes(location))).toEqual([]);
+    expect(locations.filter((location) => !(location in placed))).toEqual([]);
+    expect(Object.keys(placed).filter((location) => !locations.includes(location))).toEqual([]);
   });
 
   it("lights a move's destinations, also while the Movement step offers it beside a card", () => {

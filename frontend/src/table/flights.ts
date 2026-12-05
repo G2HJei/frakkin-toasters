@@ -7,7 +7,7 @@
 import { deckBackArt, deckCardArt, deckCards, skillBackArt, skillColorBackArt, type ArtRef } from '../art/images';
 import { factKind } from '../labels/facts';
 import type { FactProjection, LogEntry } from '../wire/types';
-import { FACEDOWN_DISCARDS } from './board/BoardSvg';
+import { FACEDOWN_DISCARDS } from './board/decks';
 
 // Where a card is: a deck's draw or discard pile on the board, one of a player's piles on his mat (SKILL is his hand,
 // PRESIDENT the President's Quorum Cards, IN_PLAY the Quorum Cards in play before him), the skill check, the

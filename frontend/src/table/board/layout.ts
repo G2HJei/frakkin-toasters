@@ -1,8 +1,10 @@
 // Where everything lies on board.jpg, in the image's own pixels (2003×2317). board.layout.json, measured with the
 // image, has what is printed: the location cards and the panels their names are printed in, the space areas (the box
 // their ships lie in, and the whole sector the printed lines cut out), the outlines of the Galactica and basestar models,
-// the tracks, the resources, the deck rack and the reserves. The free starfield for the little that has no printed slot
-// is below. A test checks that every Location of the schema has a place here.
+// the tracks, the resources and the reserves. The Cylon locations are an overlay of their own (cylon-locations.png,
+// measured in cylon-locations.layout.json), as the Cylon Locations overlay is a piece of its own on the table: where it
+// lies, and the Cylon reserves' frame with it, depends on the objective (layoutFor). The free starfield for the little
+// that has no printed slot is below. A test checks that every Location of the schema has a place here.
 //
 // Galactica's bow points left: the area in front of it (Space 7–8, at 9 o'clock, where Cylon ships appear) is the
 // strip at the bow, the one behind it (Space 1, at 3 o'clock, where civilian ships appear) the strip at the stern, the
@@ -11,6 +13,7 @@
 import type { BoardLabel } from '../../labels/board';
 import type { Location } from '../../wire/types';
 import printed from './board.layout.json';
+import overlay from './cylon-locations.layout.json';
 import type { ResourceName } from './resources';
 
 export const BOARD_WIDTH = printed.width;
@@ -49,14 +52,65 @@ function byName<T>(entries: Record<string, Printed>, read: (value: Printed) => T
   return Object.fromEntries(Object.entries(entries).map(([name, value]) => [name, read(value)]));
 }
 
-// the location cards, and the space areas: the box their ships are laid out in
-export const LAYOUT = {
+// the location cards printed on the board, and the space areas: the box their ships are laid out in
+const BOARD_PLACES = {
   ...byName(printed.locations, printedPlace),
   ...byName(printed.spaceAreas, printedPlace),
-} as Record<Location, Place>;
+} as Partial<Record<Location, Place>>;
 
 // the panel each location's name is printed in, under its picture
-export const TITLES = byName(printed.locationTitles, printedBox) as Partial<Record<Location, Box>>;
+const BOARD_TITLES = byName(printed.locationTitles, printedBox) as Partial<Record<Location, Box>>;
+
+// a slot whose place depends on the objective: the EARTH entry, or the default for any other
+type PerObjective<T> = { default: T; EARTH: T };
+
+function forObjective<T>(slot: PerObjective<T>, objective: string | null | undefined): T {
+  return objective === 'EARTH' ? slot.EARTH : slot.default;
+}
+
+const moved = (at: Box, by: Point): Box => ({ ...at, x: at.x + by.x, y: at.y + by.y });
+
+export interface BoardLayout {
+  // the location cards and the space areas, the Cylon locations at the overlay's place
+  locations: Record<Location, Place>;
+  // the panel each location's name is printed in
+  titles: Partial<Record<Location, Box>>;
+  // where cylon-locations.png lies
+  cylonLocations: Box;
+  // the Cylon reserves' frame, which the board draws
+  cylonReserves: Box;
+  // the middle of each section's label, the Cylon reserves' on its frame's top edge
+  labels: Record<BoardLabel, Point>;
+}
+
+const layouts = new Map<string, BoardLayout>();
+
+/** The board's places under an objective: the table reads it once per game, so everything uses the same one. */
+export function layoutFor(objective: string | null | undefined): BoardLayout {
+  const key = objective === 'EARTH' ? 'EARTH' : 'default';
+  const known = layouts.get(key);
+  if (known) {
+    return known;
+  }
+  const [x, y] = forObjective(printed.slots.cylonLocations as PerObjective<number[]>, objective);
+  const at = { x, y };
+  const reserves = printedBox(forObjective(printed.slots.cylonReserves as PerObjective<number[]>, objective));
+  const layout: BoardLayout = {
+    locations: {
+      ...BOARD_PLACES,
+      ...Object.fromEntries(Object.entries(byName(overlay.locations, printedPlace)).map(([name, place]) => [name, { ...place, ...moved(place, at) }])),
+    } as Record<Location, Place>,
+    titles: {
+      ...BOARD_TITLES,
+      ...Object.fromEntries(Object.entries(byName(overlay.locationTitles, printedBox)).map(([name, title]) => [name, moved(title, at)])),
+    },
+    cylonLocations: box(x, y, overlay.width, overlay.height),
+    cylonReserves: reserves,
+    labels: { ...printed.labels, cylonReserves: { x: reserves.x + reserves.width / 2, y: reserves.y - 3 } } as Record<BoardLabel, Point>,
+  };
+  layouts.set(key, layout);
+  return layout;
+}
 
 // the whole of each space area, as the printed sector lines cut it out of its board: polygon points
 export const SPACE_SECTORS = printed.spaceSectors as Partial<Record<Location, string>>;
@@ -76,8 +130,6 @@ export const JUMP_TRACK: Record<string, Point> = printed.tracks.jump;
 export const PURSUIT_TRACK: Record<string, Point> = printed.tracks.pursuit;
 export const BOARDING_TRACK: Record<string, Point> = printed.tracks.boarding;
 
-// the middle of each section's label, which the board draws where the picture once printed it
-export const LABELS: Record<BoardLabel, Point> = printed.labels;
 
 // the resources in a row, each its icon and the strip of pips after it (nothing is printed there)
 export const RESOURCES: Record<ResourceName, Box> = {
@@ -87,12 +139,6 @@ export const RESOURCES: Record<ResourceName, Box> = {
   population: printedBox(printed.resources.population),
 };
 
-// the deck rack: a printed slot per deck, by DeckId ("deck.superCrisis" is SUPER_CRISIS)
-export const DECK_SLOTS: Record<string, Box> = Object.fromEntries(
-  Object.entries(printed.slots)
-    .filter(([name]) => name.startsWith('deck.'))
-    .map(([name, value]) => [name.slice('deck.'.length).replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase(), printedBox(value as Printed)]),
-);
 
 // the printed launch tubes at the stern, which the ships of their area leave free
 export const LAUNCH_TUBES: Partial<Record<Location, Box>> = Object.fromEntries(
@@ -118,8 +164,9 @@ export const GALACTICA_NUMBERS = Object.fromEntries(
 export const DISTANCE = printed.slots.distanceTraveled;
 
 export const SLOTS = {
+  // not printed: the decks button, at the top of the objective's column, and the Objective Card under it
+  decks: printedBox(printed.slots.decks),
   objective: printedBox(printed.slots.objective),
-  cylonReserves: printedBox(printed.slots.cylonReserves),
   damagedVipers: printedBox(printed.slots.damagedVipers),
   shipReserves: printedBox(printed.slots.shipReserves),
   // not printed: the Boarding Party track lies over Galactica's hull while a centurion is on it
@@ -131,7 +178,17 @@ export const SLOTS = {
   inPlay: box(785, 1262, 110, 155),
 };
 
+// The supply in the Cylon reserves, a pile per kind side by side: how far into the frame the pile lies and the size of
+// its pieces.
+export const CYLON_SUPPLY: { type: string; dx: number; size: [number, number] }[] = [
+  { type: 'BASESTAR', dx: 12, size: [110, 58] },
+  { type: 'RAIDER', dx: 148, size: [64, 42] },
+  { type: 'HEAVY_RAIDER', dx: 258, size: [86, 27] },
+  { type: 'CENTURION', dx: 386, size: [32, 50] },
+];
+
+// the space areas lie where they are printed, whatever the objective
 export function isSpace(location: string | null | undefined): boolean {
-  const place = location ? LAYOUT[location as Location] : undefined;
+  const place = location ? BOARD_PLACES[location as Location] : undefined;
   return place?.area === 'galacticaSpace' || place?.area === 'cylonFleetSpace';
 }

@@ -26,6 +26,7 @@ import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
+import { DecksDialog } from '../table/board/DecksDialog';
 import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
 import { isProblemMessage, ProblemDrawer, useProblem } from '../table/problem/ProblemDrawer';
 import { ResultsDialog } from '../table/results/ResultsDialog';
@@ -420,6 +421,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
           {game && <TablePlayback />}
           {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
           <ArtPreview />
+          <DecksDialog />
           <RevealLayer />
           <AnswerPopover onMove={sendMove} />
           <ReferenceDrawer />

@@ -4,41 +4,38 @@ import {
   cardArt,
   characterArt,
   damageArt,
-  deckBackArt,
-  deckCardArt,
-  deckCards,
   locationArt,
   pilotArt,
   shipArt,
-  skillBackArt,
   skillCheckArt,
   tokenArt,
-  type ArtRef,
 } from '../../art/images';
 import { InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
+import { SvgGlyph } from '../../art/Glyph';
 import { BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
-import { cardLabel, constantLabel, shortName } from '../../labels/describe';
-import type { CivilianShip, Character, DeckProjection, GameProjection, Location, ShipProjection } from '../../wire/types';
+import { constantLabel, shortName } from '../../labels/describe';
+import type { Character, DeckProjection, GameProjection, Location, ShipProjection } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
 import { useFlash } from '../flash';
 import type { Target } from '../../input/answers';
 import { shipsApart, shipsOf } from '../../input/shipsApart';
-import { useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
+import { useRevealHandlers, type RevealSection } from '../reveal';
 import { knowingPlayer, shipMarks, useTable, type TableContext } from '../tableContext';
 import boardUrl from './board.jpg';
 import boardingPartyUrl from './boarding-party.png';
+import cylonLocationsUrl from './cylon-locations.png';
+import { deckRows, deckSections, useDecks } from './decks';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
   BOARDING_TRACK,
-  DECK_SLOTS,
+  CYLON_SUPPLY,
   DISTANCE,
   GALACTICA_NUMBERS,
   JUMP_TRACK,
-  LABELS,
   LAUNCH_TUBES,
-  LAYOUT,
+  layoutFor,
   PURSUIT_TRACK,
   RESOURCES,
   SHIP_OUTLINES,
@@ -46,22 +43,18 @@ import {
   SLOTS,
   SPACE_NUMBERS,
   SPACE_SECTORS,
-  TITLES,
   type Box,
   type Place,
   type Point,
   type ShipModel,
 } from './layout';
-import { CargoIcons, cargoText, inRedZone, RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } from './resources';
+import { CargoIcons, inRedZone, RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } from './resources';
 import { useBoardMotion } from './motion';
 
-
-// the decks whose discard pile lies face down (Disclosure.FACEDOWN_DISCARDS in the core)
-export const FACEDOWN_DISCARDS = new Set(['CIVILIAN_SHIPS', 'GALACTICA_DAMAGE', 'PEGASUS_DAMAGE', 'BASESTAR_DAMAGE', 'DESTINATION', 'DESTINY', 'LOYALTY', 'LOYALTY_NOT_CYLON', 'MOTIVE']);
-
 /**
- * board.jpg, with every component on its printed slot. The card being resolved, its skill check and the die are the turn
- * panel's, and the nukes the Admiral's mat's.
+ * board.jpg, with every component on its printed slot, and the Cylon locations' overlay where the objective lays it. The
+ * card being resolved, its skill check and the die are the turn panel's, the nukes the Admiral's mat's, and the decks
+ * the decks dialog's.
  */
 export function BoardSvg() {
   const table = useTable();
@@ -74,6 +67,7 @@ export function BoardSvg() {
   if (!game) {
     return null;
   }
+  const layout = layoutFor(game.objective);
   const galactica = game.galactica;
   const locations = [...(galactica?.locations ?? []), ...(game.pegasus?.locations ?? []), ...(game.cylonFleet?.locations ?? [])];
   const ships = [...(galactica?.ships ?? []), ...(game.cylonFleet?.ships ?? [])];
@@ -82,21 +76,23 @@ export function BoardSvg() {
   return (
     <svg ref={svg} className="board-svg" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
       <image href={boardUrl} x={0} y={0} width={BOARD_WIDTH} height={BOARD_HEIGHT} className="board-image" />
+      <image href={cylonLocationsUrl} {...layout.cylonLocations} className="board-image cylon-locations" />
       <SpaceSectorDefs />
       <StandeeLiftDef />
       <GalacticaNumbers />
-      <SectionLabels />
+      <CylonReservesFrame frame={layout.cylonReserves} />
+      <SectionLabels labels={layout.labels} />
       <Resources game={game} changes={changes} version={version} />
       <Tracks game={game} changes={changes} version={version} />
-      <Reserves game={game} />
-      <DeckRack game={game} />
+      <Reserves game={game} cylon={layout.cylonReserves} />
+      <DecksButton game={game} />
       <Objective game={game} />
       <FreeSpace game={game} />
       <CriticalDamage game={game} changes={changes} />
 
       {locations.map((location) => {
         const name = location.location as Location;
-        const place = LAYOUT[name];
+        const place = layout.locations[name];
         if (!place) {
           return null;
         }
@@ -141,8 +137,8 @@ export function BoardSvg() {
               )}
               {/* under the standees, which show their own cards */}
               {card && <rect className="location-hotspot" x={place.x} y={place.y} width={place.width} height={place.height} {...previewHandlers(card)} />}
-              <Standees place={place} title={TITLES[name]} characters={(location.characters ?? []) as Character[]} acting={actingCharacter} nameOf={table.playerName} game={game} />
-              {!space && location.damaged && <DamagedLabel place={place} title={TITLES[name]} />}
+              <Standees place={place} title={layout.titles[name]} characters={(location.characters ?? []) as Character[]} acting={actingCharacter} nameOf={table.playerName} game={game} />
+              {!space && location.damaged && <DamagedLabel place={place} title={layout.titles[name]} />}
               {act && (
                 <g
                   className="act"
@@ -213,12 +209,12 @@ const LABEL_LETTER = 0.7;
 const LABEL_PAD = 12;
 const LABEL_CUT = 7;
 
-function SectionLabels() {
+function SectionLabels({ labels }: { labels: Record<BoardLabel, Point> }) {
   return (
     <g className="section-labels">
       {(Object.keys(BOARD_LABELS) as BoardLabel[]).map((key) => {
         const name = BOARD_LABELS[key];
-        const at = LABELS[key];
+        const at = labels[key];
         const width = name.length * LABEL_FONT * LABEL_LETTER + 2 * LABEL_PAD;
         return (
           <g key={key} className="section-label" data-label={key}>
@@ -609,15 +605,28 @@ function Marker(props: { track: string; at: Point; size: number } & ({ leaving: 
   );
 }
 
-// The supply in the Cylon reserves, a pile per kind side by side: where the pile lies and the size of its pieces.
-const SUPPLY: { type: string; x: number; size: [number, number] }[] = [
-  { type: 'BASESTAR', x: 1356, size: [110, 58] },
-  { type: 'RAIDER', x: 1492, size: [64, 42] },
-  { type: 'HEAVY_RAIDER', x: 1602, size: [86, 27] },
-  { type: 'CENTURION', x: 1730, size: [32, 50] },
-];
 
-function Reserves({ game }: { game: GameProjection }) {
+// The Cylon reserves' frame, in the style of the board's printed frames: a thin outer line, a heavier one inside it.
+const FRAME_INSET = 7;
+const FRAME_RADIUS = 12;
+
+function CylonReservesFrame({ frame }: { frame: Box }) {
+  return (
+    <g className="reserves-frame" aria-hidden="true">
+      <rect className="outer" x={frame.x + 0.75} y={frame.y + 0.75} width={frame.width - 1.5} height={frame.height - 1.5} rx={FRAME_RADIUS} />
+      <rect
+        className="inner"
+        x={frame.x + FRAME_INSET}
+        y={frame.y + FRAME_INSET}
+        width={frame.width - 2 * FRAME_INSET}
+        height={frame.height - 2 * FRAME_INSET}
+        rx={FRAME_RADIUS - FRAME_INSET / 2}
+      />
+    </g>
+  );
+}
+
+function Reserves({ game, cylon }: { game: GameProjection; cylon: Box }) {
   const supply = game.cylonSupply;
   const counts: Record<string, number> = {
     BASESTAR: supply?.basestars ?? 0,
@@ -625,7 +634,6 @@ function Reserves({ game }: { game: GameProjection }) {
     HEAVY_RAIDER: supply?.heavyRaiders ?? 0,
     CENTURION: supply?.centurions ?? 0,
   };
-  const cylon = SLOTS.cylonReserves;
   const reserves = inset(SLOTS.shipReserves, 14, 24);
   // the civilian ships lie face down at the right end of the ship reserves
   const civilians = { ...reserves, x: reserves.x + reserves.width - CIVILIAN_PILE, width: CIVILIAN_PILE };
@@ -633,14 +641,14 @@ function Reserves({ game }: { game: GameProjection }) {
     <g className="reserves">
       <g data-slot="reserves">
         <ShipPiles box={{ ...reserves, width: reserves.width - CIVILIAN_PILE - 18 }} ships={game.galactica?.reserves ?? []} />
-        <DeckPile deck={game.decks?.find((deck) => deck.deck === 'CIVILIAN_SHIPS')} slot={civilians} back={shipArt('CIVILIAN')} ships />
+        <CivilianPile deck={game.decks?.find((deck) => deck.deck === 'CIVILIAN_SHIPS')} slot={civilians} />
       </g>
       <g data-slot="damaged-vipers">
         <ShipPiles box={inset(SLOTS.damagedVipers, 14, 24)} ships={game.galactica?.damagedVipers ?? []} />
       </g>
       <g data-slot="cylon-supply">
-        {SUPPLY.map(({ type, x, size }) => (
-          <CountedPile key={type} type={type} count={counts[type]} x={x} y={cylon.y + (cylon.height - size[1]) / 2 + 6} size={size} />
+        {CYLON_SUPPLY.map(({ type, dx, size }) => (
+          <CountedPile key={type} type={type} count={counts[type]} x={cylon.x + dx} y={cylon.y + (cylon.height - size[1]) / 2 + 6} size={size} />
         ))}
       </g>
     </g>
@@ -651,19 +659,40 @@ function inset(box: Box, dx: number, dy: number): Box {
   return { x: box.x + dx, y: box.y + dy, width: box.width - 2 * dx, height: box.height - dy };
 }
 
-function DeckRack({ game }: { game: GameProjection }) {
-  const deck = (id: string) => game.decks?.find((candidate) => candidate.deck === id);
-  const rack = Object.entries(DECK_SLOTS).filter(([id]) => id !== 'MOTIVE' || (deck(id)?.size ?? 0) > 0);
+const DECKS_CUT = 12;
+const DECKS_GLYPH = 64;
+
+/**
+ * The decks button at the top of the objective's column, which opens the decks dialog: the decks lie only there. It
+ * stands in for each deck of the dialog as a card's place, so a card drawn flies out of it and a discarded one into it.
+ */
+function DecksButton({ game }: { game: GameProjection }) {
+  const slot = SLOTS.decks;
+  const open = useDecks((state) => state.open);
+  const toggle = () => useDecks.getState().toggle();
   return (
-    <g className="deck-rack">
-      {rack.map(([id, slot]) => (
-        <DeckPile key={id} deck={deck(id)} slot={slot} back={deckBackArt(id) ?? skillBackArt()} />
-      ))}
-      {/* each face-up discard pile lies over its deck, clear of the next one */}
-      {rack
-        .filter(([id]) => !FACEDOWN_DISCARDS.has(id))
-        .map(([id, slot]) => (
-          <Discard key={id} deck={deck(id)} slot={{ ...slot, x: slot.x + slot.width * 0.3, y: slot.y + 6 }} />
+    <g
+      className={open ? 'decks-button open' : 'decks-button'}
+      role="button"
+      tabIndex={0}
+      aria-label="Decks"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      onClick={toggle}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggle();
+        }
+      }}
+    >
+      <title>Decks</title>
+      <polygon points={notchBox(slot.x, slot.y, slot.width, slot.height, DECKS_CUT)} />
+      <SvgGlyph name="DECKS" x={slot.x + (slot.width - DECKS_GLYPH) / 2} y={slot.y + (slot.height - DECKS_GLYPH) / 2} size={DECKS_GLYPH} />
+      {deckRows(game)
+        .flat()
+        .map((deck) => (
+          <rect key={deck.deck} className="flight-stand-in" data-flight={`draw-${deck.deck}`} x={slot.x} y={slot.y} width={slot.width} height={slot.height} />
         ))}
     </g>
   );
@@ -697,88 +726,25 @@ function Objective({ game }: { game: GameProjection }) {
   );
 }
 
-function pileCards(cards: unknown[], kind: string | null): RevealCard[] {
-  return cards.map((card) => ({
-    art: deckCardArt(card, kind),
-    label: kind === 'CivilianShip' ? `${cardLabel(card)}: ${cargoText(card as CivilianShip)}` : cardLabel(card),
-  }));
-}
-
-// The draw pile top first, which only a sandbox sees, and the top of the discard pile, face up or not, with the pile's
-// size: no one sees the cards under it.
-export function deckSections(deck: DeckProjection | undefined): RevealSection[] {
-  if (!deck) {
-    return [];
-  }
-  const kind = deckCards(deck.deck);
-  const name = constantLabel('DeckId', deck.deck);
-  return [
-    { title: `${name}: draw pile, top first`, cards: pileCards(deck.drawPile ?? [], kind), hidden: true },
-    {
-      title: `${name}: top of discard pile`,
-      count: deck.discardSize,
-      cards: pileCards(deck.discardTop === null ? [] : [deck.discardTop], kind),
-      hidden: FACEDOWN_DISCARDS.has(deck.deck ?? ''),
-    },
-  ];
-}
-
-function DeckPile({ deck, slot, back, ships = false }: {
-  deck: DeckProjection | undefined;
-  slot: Box;
-  back: ArtRef | null;
-  ships?: boolean;
-}) {
+// the civilian ships' draw pile, which lies face down at the end of the ship reserves
+function CivilianPile({ deck, slot }: { deck: DeckProjection | undefined; slot: Box }) {
+  const back = shipArt('CIVILIAN');
   if (!deck) {
     return null;
   }
-  const sections = deckSections(deck);
   const count = deck.size;
-  if (ships) {
-    const [width, height] = SHIP_SIZE.CIVILIAN.map((side) => side * RESERVE_SCALE);
-    const shown = Math.min(count, CIVILIAN_SHOWN);
-    const step = PILE_STEP * RESERVE_SCALE;
-    return (
-      <RevealGroup id={`deck-${deck.deck}`} title={constantLabel('DeckId', deck.deck)} sections={sections}>
-        <g className="deck-slot" data-deck={deck.deck} data-pile="draw" data-flight={`draw-${deck.deck}`}>
-          <rect className="hotspot" x={slot.x} y={slot.y - 10} width={slot.width} height={slot.height} />
-          {back &&
-            Array.from({ length: shown }, (_, index) => (
-              <SvgArt key={index} art={back} x={slot.x + index * step} y={slot.y + (shown - 1 - index) * 6} width={width} height={height} className="piece" preview={false} />
-            ))}
-          <Count x={slot.x + width + Math.max(shown - 1, 0) * step + 8} y={slot.y - 18} value={count} size={24} align="end" />
-        </g>
-      </RevealGroup>
-    );
-  }
+  const [width, height] = SHIP_SIZE.CIVILIAN.map((side) => side * RESERVE_SCALE);
+  const shown = Math.min(count, CIVILIAN_SHOWN);
+  const step = PILE_STEP * RESERVE_SCALE;
   return (
-    <RevealGroup id={`deck-${deck.deck}`} title={constantLabel('DeckId', deck.deck)} sections={sections}>
+    <RevealGroup id={`deck-${deck.deck}`} title={constantLabel('DeckId', deck.deck)} sections={deckSections(deck)}>
       <g className="deck-slot" data-deck={deck.deck} data-pile="draw" data-flight={`draw-${deck.deck}`}>
-        <rect className="hotspot" x={slot.x} y={slot.y} width={slot.width} height={slot.height} />
-        {back && count > 0 && <SvgArt art={back} x={slot.x + 3} y={slot.y + 3} width={slot.width - 6} height={slot.height - 6} className="card" preview={false} />}
-        {/* a count past 2 digits (the Crisis deck's) grows to the left, into the gap before the deck, clear of its own
-            discard pile; a digit is 0.56 of the size, as in Count */}
-        <Count x={slot.x - 8 - Math.max(String(count).length - 2, 0) * 26 * 0.56} y={slot.y + slot.height - 34} value={count} size={26} />
-      </g>
-    </RevealGroup>
-  );
-}
-
-function Discard({ deck, slot }: { deck: DeckProjection | undefined; slot: Box }) {
-  if (!deck) {
-    return null;
-  }
-  const top = deck.discardTop;
-  const art = top !== null ? deckCardArt(top, deckCards(deck.deck)) : null;
-  if (!art) {
-    return null;
-  }
-  return (
-    <RevealGroup id={`discard-${deck.deck}`} title="Top of discard pile" sections={[{ ...deckSections(deck)[1], title: 'Discarded cards' }]}>
-      <g className="deck-slot" data-deck={deck.deck} data-pile="discard" data-flight={`discard-${deck.deck}`}>
-        <SvgArt art={art} x={slot.x} y={slot.y} width={slot.width} height={slot.height} className="card" preview={false} />
-        {/* its count at the top, clear of the next deck's count at the bottom */}
-        {deck.discardSize > 1 && <Count x={slot.x + slot.width + 6} y={slot.y - 10} value={deck.discardSize} size={22} align="end" />}
+        <rect className="hotspot" x={slot.x} y={slot.y - 10} width={slot.width} height={slot.height} />
+        {back &&
+          Array.from({ length: shown }, (_, index) => (
+            <SvgArt key={index} art={back} x={slot.x + index * step} y={slot.y + (shown - 1 - index) * 6} width={width} height={height} className="piece" preview={false} />
+          ))}
+        <Count x={slot.x + width + Math.max(shown - 1, 0) * step + 8} y={slot.y - 18} value={count} size={24} align="end" />
       </g>
     </RevealGroup>
   );
@@ -1017,7 +983,7 @@ const CYLON_FLEET_SCALE: Record<string, number> = {
 const CYLON_FLEET_GAPS = GALACTICA_SPACE_SCALE;
 
 function supplyScale(type: string): number {
-  return SUPPLY.find((pile) => pile.type === type)!.size[0] / SHIP_SIZE[type][0];
+  return CYLON_SUPPLY.find((pile) => pile.type === type)!.size[0] / SHIP_SIZE[type][0];
 }
 // the reserves are a narrow strip: smaller ships
 const RESERVE_SCALE = 0.7;

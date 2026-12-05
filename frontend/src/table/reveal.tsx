@@ -113,6 +113,16 @@ export function useRevealHandlers(id: string, title: string, sections: RevealSec
       useReveal.getState().refresh(owner, title, shown);
     }
   });
+  // an element that goes away under the pointer, e.g. in the decks dialog closed with Escape, takes its popover with it:
+  // no mouse leaves it
+  useEffect(
+    () => () => {
+      if (useReveal.getState().open?.owner === owner) {
+        useReveal.getState().hide();
+      }
+    },
+    [owner],
+  );
   if (shown.length === 0) {
     return {};
   }

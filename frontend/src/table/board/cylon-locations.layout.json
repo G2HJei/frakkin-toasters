@@ -1,0 +1,88 @@
+{
+ "image": "cylon-locations.png",
+ "note": "pixels of the image, cut from board.jpg along the cards' outline at x 190, y 394; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; the board lays the image where slots.cylonLocations says for the objective",
+ "width": 966,
+ "height": 280,
+ "locations": {
+  "CAPRICA": [
+   5,
+   18,
+   173,
+   242,
+   "cylon"
+  ],
+  "CYLON_FLEET": [
+   191,
+   18,
+   176,
+   242,
+   "cylon"
+  ],
+  "HUMAN_FLEET": [
+   380,
+   19,
+   178,
+   242,
+   "cylon"
+  ],
+  "RESURRECTION_SHIP": [
+   585,
+   19,
+   174,
+   242,
+   "cylon"
+  ],
+  "HUB_DESTROYED": [
+   585,
+   19,
+   174,
+   242,
+   "cylon"
+  ],
+  "BASESTAR_BRIDGE": [
+   788,
+   18,
+   173,
+   242,
+   "cylonFleet"
+  ]
+ },
+ "locationTitles": {
+  "CAPRICA": [
+   12,
+   137,
+   159,
+   117
+  ],
+  "CYLON_FLEET": [
+   198,
+   137,
+   162,
+   117
+  ],
+  "HUMAN_FLEET": [
+   387,
+   138,
+   164,
+   117
+  ],
+  "RESURRECTION_SHIP": [
+   592,
+   138,
+   160,
+   117
+  ],
+  "HUB_DESTROYED": [
+   592,
+   138,
+   160,
+   117
+  ],
+  "BASESTAR_BRIDGE": [
+   795,
+   137,
+   159,
+   117
+  ]
+ }
+}

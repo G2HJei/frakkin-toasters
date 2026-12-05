@@ -8,6 +8,11 @@ const GLYPHS = {
   DECK_TOP: '<path d="M12 2.5v7M8.5 6 12 9.5 15.5 6"/><path d="M4 13.5h16M4 17h16M4 20.5h16"/>',
   // a card pushed in under a deck seen from the side
   DECK_BOTTOM: '<path d="M4 3.5h16M4 7h16M4 10.5h16"/><path d="M12 21.5v-7M8.5 18 12 14.5 15.5 18"/>',
+  // three cards fanned out, each behind showing its top and left edges: the decks
+  DECKS:
+    '<path d="M6 17H4.5A1.5 1.5 0 0 1 3 15.5v-11A1.5 1.5 0 0 1 4.5 3h8A1.5 1.5 0 0 1 14 4.5V5"/>' +
+    '<path d="M9 19H7.5A1.5 1.5 0 0 1 6 17.5v-11A1.5 1.5 0 0 1 7.5 5h8A1.5 1.5 0 0 1 17 6.5V7"/>' +
+    '<rect x="9" y="7" width="11" height="14" rx="1.5"/>',
 };
 
 export type GlyphName = keyof typeof GLYPHS;
@@ -41,4 +46,25 @@ export function StrokedIcon({ markup, className }: { markup: string; className: 
 
 export function Glyph({ name, className = '' }: { name: GlyphName; className?: string }) {
   return <StrokedIcon markup={GLYPHS[name]} className={`glyph ${className}`.trim()} />;
+}
+
+// a glyph inside an SVG, e.g. the board's, at a place of its own
+export function SvgGlyph({ name, x, y, size, className = '' }: { name: GlyphName; x: number; y: number; size: number; className?: string }) {
+  return (
+    <svg
+      className={`glyph ${className}`.trim()}
+      x={x}
+      y={y}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: GLYPHS[name] }}
+    />
+  );
 }

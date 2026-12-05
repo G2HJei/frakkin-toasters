@@ -156,7 +156,8 @@ message, as the mats do, and on the face-up piles), the back of its deck to the 
 drawn or discarded.
 
 How they fly (`table/cardFlights.ts`): the elements marked `data-flight` are the places (a deck's draw or discard pile,
-a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards). A card leaves its place, grows
+for which the decks button stands in, as the board shows no deck: a card drawn flies out of it and a discarded one into
+it; a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards). A card leaves its place, grows
 to full size at a stop between the two, beside the other cards of its move for a moment, then shrinks into its new
 place; the moves of a line follow each other, each once the one before has landed. A card that leaves a face-up hand
 takes off from its tile, measured as the message comes; one that comes into it lands on its tile, which is hidden from
@@ -167,18 +168,30 @@ the message on until it lands, also when a later message shows the hand anew.
 `src/table/board/`: `board.jpg` is the surface, and `BoardSvg` lays the components on its printed slots, in the image's
 pixels. `board.layout.json`, measured with the image, holds what is printed; `layout.ts` reads it (a place for every
 `Location`, which a test checks, the title panels, the space areas' sectors (`SPACE_SECTORS`), the outlines of the
-Galactica and basestar models (`SHIP_OUTLINES`), the tracks, the resources, the deck rack, the launch tubes) and adds
-the free starfield (`SLOTS`). Section names aren't printed: `labels/board.ts` names them, drawn where `LABELS` says.
-Nor are Galactica's area numbers: the board draws them where the Cylon Fleet board prints its own (`GALACTICA_NUMBERS`),
-and the ships of the side areas (7–8, 1) close up above and below theirs.
+Galactica and basestar models (`SHIP_OUTLINES`), the tracks, the resources, the launch tubes) and adds the free
+starfield (`SLOTS`). The Cylon locations are an overlay of their own, as on the table: `cylon-locations.png`, cut from
+the board along the cards' outline, measured in its own pixels (`cylon-locations.layout.json`). Where it lies depends on
+the objective, and so does the Cylon reserves' frame, which the board draws in the printed frames' style with the
+supply's piles at offsets inside it (`CYLON_SUPPLY`). `layoutFor(objective)` gives a game's places, the same for all of
+the board (under Kobol the frame above the overlay's right end and the overlay on the basestar's centre line, under
+Earth the overlay at the top and the frame on the Cylon Fleet board), and `layout.test.ts` checks each objective's.
+Section names aren't printed: `labels/board.ts` names them, drawn where the layout's `labels` say (the Cylon reserves'
+on its frame's top edge). Nor are Galactica's area numbers: the board draws them where the Cylon Fleet board prints its
+own (`GALACTICA_NUMBERS`), and the ships of the side areas (7–8, 1) close up above and below theirs.
 
 - From 4 damaged Galactica locations (`isCriticallyDamaged`) a "Critical damage" plate shows; hovering it explains that
   6 destroy Galactica.
 - Resources (`RESOURCES`, `resources.tsx`) mark their red zone. While "Preventive Policy" makes a resource's next loss
   this turn smaller (`TurnProjection.lossReductions`) it shows, explained in the popover.
 - The Boarding Party track isn't printed: `boarding-party.png` lies over the hull while a centurion is on it.
-- The decks show their counts and top discard. Civilian ships lie at the end of the ship reserves, destinations under
-  the objective with their distance, Crisis Cards kept in play by the jump track.
+- The decks aren't on the board: the decks button at the top of the objective's column (above the Objective Card and
+  the destination strips under it) opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
+  click outside it or its ✕. Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
+  the Motive deck only with cards in it), each its back with the draw pile's count and the top of its discard pile over
+  it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back marked "face down", an empty one an
+  outline. Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
+- Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance, Crisis
+  Cards kept in play by the jump track.
 - Left out: the card being resolved, its skill check and the die (the turn panel shows them), the damage token piles
   (only the tokens in play show) and the nukes (the Admiral's mat).
 - Hovering a location shows its card, a standee its character sheet with its player's mat (`PlayerMatOf`, the preview's

@@ -1,8 +1,11 @@
-import {fireEvent, render} from '@testing-library/react';
+import {fireEvent, render, within} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AnsweringContext, NO_OFFER, type Offer} from '../../input/boardAnswers';
 import type {Move} from '../../input/answers';
 import {BoardSvg} from './BoardSvg';
+import {DecksDialog} from './DecksDialog';
+import {useDecks} from './decks';
+import {useReveal} from '../reveal';
 import {Table, tableContext} from '../tableContext';
 import type {GameProjection} from '../../wire/types';
 import {useGameStore} from '../../live/gameStore';
@@ -73,6 +76,8 @@ function renderBoard(offer: Offer, projection: GameProjection = game, onTarget =
 
 afterEach(() => {
     useGameStore.getState().reset();
+    useDecks.getState().hide();
+    useReveal.getState().hide();
 });
 
 const inSpace = (id: number, type: string, location: string, extra: object = {}) => ({
@@ -321,6 +326,113 @@ describe('the board', () => {
         fireEvent.click(vipers.querySelector('[data-ship="136"]')!);
         expect(onTarget).toHaveBeenLastCalledWith({type: 'ship', id: 131}, expect.anything());
         expect(onStack).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the decks dialog from the decks button, and closes it on Escape, a click outside it and its ✕', () => {
+        const view = render(
+            <Table.Provider value={tableContext(game, false, null)}>
+                <AnsweringContext.Provider value={{offer: NO_OFFER, onTarget: vi.fn()}}>
+                    <BoardSvg/>
+                    <DecksDialog/>
+                </AnsweringContext.Provider>
+            </Table.Provider>,
+        );
+        const button = view.getByRole('button', {name: 'Decks'});
+        const dialog = () => view.queryByRole('dialog', {name: 'Decks'});
+        expect(dialog()).toBeNull();
+        // no deck lies on the board any more: a card drawn flies out of the button, a discarded one into it
+        expect([...button.querySelectorAll('[data-flight]')].map((place) => place.getAttribute('data-flight'))).toEqual(['draw-CRISIS', 'draw-POLITICS']);
+
+        fireEvent.click(button);
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+        fireEvent.keyDown(window, {key: 'Escape'});
+        expect(dialog()).toBeNull();
+
+        fireEvent.click(button);
+        fireEvent.click(dialog()!);
+        expect(dialog()).not.toBeNull();
+        fireEvent.click(view.container.querySelector('.decks-backdrop')!);
+        expect(dialog()).toBeNull();
+
+        fireEvent.click(button);
+        fireEvent.click(within(dialog()!).getByRole('button', {name: 'Close'}));
+        expect(dialog()).toBeNull();
+    });
+
+    it("shows each deck's draw pile and the top of its discard pile, face down or empty, in the dialog's rows", () => {
+        const deck = (id: string, size: number, discardSize: number, discardTop: unknown = null) =>
+            ({deck: id, size, discardSize, discardTop, drawPile: null});
+        const projection = {
+            ...game,
+            decks: [
+                deck('CIVILIAN_SHIPS', 10, 0),
+                deck('CRISIS', 70, 2, 'WATER_SABOTAGED'),
+                deck('DESTINATION', 20, 3),
+                deck('QUORUM', 15, 0),
+                deck('MOTIVE', 0, 0),
+                deck('LOYALTY', 2, 0),
+                deck('POLITICS', 12, 1, {type: 'RED_TAPE', value: 0}),
+            ],
+        } as unknown as GameProjection;
+        useDecks.getState().toggle();
+        const dialog = render(
+            <Table.Provider value={tableContext(projection, false, null)}>
+                <DecksDialog/>
+            </Table.Provider>,
+        ).getByRole('dialog', {name: 'Decks'});
+        const cell = (id: string) => dialog.querySelector(`[data-deck="${id}"]`)!;
+        const pile = (id: string, which: string) => cell(id).querySelector(`[data-pile="${which}"]`)!;
+
+        // the rack's rows: Destination before Crisis, the player cards next (no Motive Cards in this game), then the
+        // colours; the civilian ships lie on the board
+        expect([...dialog.querySelectorAll('.decks-row')].map((row) =>
+            [...row.querySelectorAll('[data-deck]')].map((each) => each.getAttribute('data-deck')))).toEqual([
+            ['DESTINATION', 'CRISIS', 'QUORUM'],
+            ['LOYALTY'],
+            ['POLITICS'],
+        ]);
+        expect(within(cell('CRISIS') as HTMLElement).getByLabelText('70 in the draw pile')).toBeTruthy();
+        expect(within(cell('CRISIS') as HTMLElement).getByLabelText('2 in the discard pile')).toBeTruthy();
+        expect(pile('CRISIS', 'discard').querySelector('img')?.getAttribute('data-art')).toBe('CrisisCard/WATER_SABOTAGED');
+        expect(pile('POLITICS', 'discard').querySelector('img')?.getAttribute('data-art')).toContain('RED_TAPE');
+        // a face-down discard pile shows its back, marked; an empty one its outline
+        expect(pile('DESTINATION', 'discard').textContent).toContain('face down');
+        expect(pile('DESTINATION', 'discard').querySelector('img')?.getAttribute('data-art')).toBe('DeckId/DESTINATION');
+        expect(pile('QUORUM', 'discard').textContent).toBe('no discards');
+    });
+
+    it("reveals a deck's draw pile on hover only in a sandbox, and the top of a face-up discard pile to everyone", () => {
+        const projection = {
+            ...game,
+            decks: [
+                {deck: 'CRISIS', size: 2, discardSize: 1, discardTop: 'WATER_SABOTAGED', drawPile: ['WATER_SABOTAGED', 'RIOTS_NO_JUMP']},
+                {deck: 'DESTINATION', size: 1, discardSize: 3, discardTop: null, drawPile: ['ALGAE_PLANET']},
+            ],
+        } as unknown as GameProjection;
+        const open = (sandbox: boolean) => {
+            useDecks.getState().toggle();
+            const view = render(
+                <Table.Provider value={tableContext(projection, sandbox, null)}>
+                    <DecksDialog/>
+                </Table.Provider>,
+            );
+            return {dialog: view.getByRole('dialog', {name: 'Decks'}), unmount: view.unmount};
+        };
+        const titles = () => useReveal.getState().open?.sections.map((section) => section.title);
+
+        const live = open(false);
+        // nothing of the Destination deck shows to a player: neither pile reveals anything
+        expect(live.dialog.querySelector('[data-deck="DESTINATION"] [data-reveal]')).toBeNull();
+        fireEvent.mouseEnter(live.dialog.querySelector('[data-reveal="deck-CRISIS"]')!);
+        expect(titles()).toEqual(['Crisis: top of discard pile']);
+        // the dialog closed under the pointer takes the popover with it
+        live.unmount();
+        expect(useReveal.getState().open).toBeNull();
+
+        const {dialog: sandbox} = open(true);
+        fireEvent.mouseEnter(sandbox.querySelector('[data-reveal="deck-CRISIS"]')!);
+        expect(titles()).toEqual(['Crisis: draw pile, top first', 'Crisis: top of discard pile']);
+        expect(sandbox.querySelector('[data-reveal="deck-DESTINATION"]')).not.toBeNull();
     });
 
     it('lights a space area only while an answer names it, and takes the click on it', () => {
