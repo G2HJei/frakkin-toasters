@@ -24,6 +24,8 @@ export function InputPanel({ onMove }: InputPanelProps) {
   const version = useGameStore((state) => state.version);
   // a move chose its option and answers the decision it asks next: the panel waits for it
   const sending = useGameStore((state) => state.intent !== null);
+  // a move is on its way: the answers shown are the last game's until its reply comes
+  const awaiting = useGameStore((state) => state.awaiting);
   const input = table.game?.input ?? null;
   const outcome = table.game?.outcome ?? null;
   const hasReport = useGameStore((state) => state.report !== null);
@@ -48,7 +50,7 @@ export function InputPanel({ onMove }: InputPanelProps) {
   }, [version]);
   return (
     // the lower part of the turn's panel, which lights up while the viewer is asked (TablePage)
-    <section className={`panel cf input-panel ${sending ? 'sending' : ''}`.trim()} aria-label="input" aria-busy={sending || skipped !== null}>
+    <section className={`panel cf input-panel ${sending ? 'sending' : ''}`.trim()} aria-label="input" aria-busy={sending || awaiting || skipped !== null}>
       <div className="input-head">
         <div className="input-title">
           <div className="input-who">

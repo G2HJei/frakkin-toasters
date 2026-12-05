@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useCreateSandbox, useImportSandbox } from '../api/queries';
+import { constantLabel } from '../labels/describe';
+import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { openGameTab } from './gameTab';
 
 export function NewSandboxPage() {
@@ -9,6 +11,7 @@ export function NewSandboxPage() {
   const importJournal = useImportSandbox();
   const [players, setPlayers] = useState(4);
   const [seed, setSeed] = useState('');
+  const [objective, setObjective] = useState<ObjectiveCard>('KOBOL');
 
   return (
     <main className="page narrow">
@@ -25,7 +28,7 @@ export function NewSandboxPage() {
           event.preventDefault();
           const tab = openGameTab(navigate);
           create.mutate(
-            { playerCount: players, seed: seed.trim() === '' ? null : Number(seed) },
+            { playerCount: players, seed: seed.trim() === '' ? null : Number(seed), objective },
             {
               onSuccess: ({ id }) => {
                 navigate('/play');
@@ -42,6 +45,16 @@ export function NewSandboxPage() {
             {[3, 4, 5, 6, 7].map((count) => (
               <option key={count} value={count}>
                 {count}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field-name">Objective</span>
+          <select value={objective} onChange={(event) => setObjective(event.target.value as ObjectiveCard)} aria-label="objective">
+            {ObjectiveCard_VALUES.map((each) => (
+              <option key={each} value={each}>
+                {constantLabel('ObjectiveCard', each)}
               </option>
             ))}
           </select>

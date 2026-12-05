@@ -1,6 +1,6 @@
 # Roadmap
 
-What is left after the Kobol game, in order: first what a public launch still needs (milestones E and F), then the
+What is left after the Kobol and the Earth game, in order: first what a public launch still needs (milestones E and F), then the
 long term (G onwards). What is done is in `CLAUDE.md` ("Status") and the `agents/` topic files, and the finished
 milestones A to D are in this file's history. Rewritten 2026-12-03 against `master` (`47e2968`), with the done parts
 of E and F taken out.
@@ -108,7 +108,8 @@ like the base game. All of them need the same groundwork first:
 
 - **Game options as a setup parameter**: a record carried by `StartGameEvent` (in its fact, so a restore and a replay
   know it), read by the setup (`StartGameEventProcessor`), the deck builders and the processors a variant changes. The
-  lobby stores it, the room and the table show it, and the labels word it.
+  lobby stores it, the room and the table show it, and the labels word it. The objective is the first such parameter
+  already, on its own (`GameStarted` holds it, the room's pick sets it): the record takes it over.
 - **The fuzzer and the regression journals per option and variant**, because each one is a different game that has to
   end. The format freeze (F) makes a later option an addition: an unknown option can't appear in an old journal.
 
@@ -147,10 +148,12 @@ On that groundwork:
 
 ### H. The other objectives
 
-All of this is out of scope today (`CLAUDE.md` "Scope"). Each objective is a bundle of rules, components and setup.
-The engine has the seams: `ObjectiveCard`, setup by objective, the `Location` enum, and the boards in `BoardsHolder`.
-The setup skips what Kobol doesn't use (`StartGameEventProcessor`: Objective Set Up, A3.6, and Trauma and Allies).
-Start by listing what each objective touches, as the Kobol work did.
+Both are out of scope today (`CLAUDE.md` "Scope"); Earth is done (2026-12-05). Each objective is a bundle of rules,
+components and setup. The engine has the seams Earth used: the objective as a start parameter (`ObjectiveCard`, the
+lobby's pick), setup by objective (`StartGameEventProcessor`), `Location`'s areas, the boards in `BoardsHolder`, and the
+table's layout per objective (`layoutFor`). Earth's way is the model: list what the objective touches, show after each
+phase that a Kobol game's journal doesn't change by a byte (the fuzzer's digests per seed), and open it in the lobby
+last.
 
 1. **New Caprica**: the New Caprica board and its locations (Detention, Resistance HQ, ...), its Crisis Cards and the
    occupation forces. A new board, new locations, new damage and loss rules: the largest change to `Location` and to
@@ -158,13 +161,10 @@ Start by listing what each objective touches, as the Kobol work did.
 2. **Ionian Nebula**: trauma tokens, allies, Crossroads Cards and the alternate basestar damage tokens. New state per
    player (trauma), new decks, an "ally" component and new kinds of decision. It touches the projections: a player's
    trauma is hidden.
-3. **Earth**: the Demetrius and Rebel Basestar boards, mission cards, the basestar allegiance marker and the Hub
-   Destroyed overlay. Two more boards, a new way to win, and new boards in `BoardSvg`.
 
-Before any of these, make the objective one of G's game options, with the Kobol-specific rules behind it. A regression
-pass then shows that the Kobol game is unchanged byte for byte (the journals are the check). The rules the code notes
-as "out of scope" come back with their rulebook sections, the ones with blue, green and orange backgrounds. After all
-three: the **BSG Campaign** (Appendix A5), which plays the objectives one after the other with the changes between them.
+The rules the code notes as "out of scope" come back with their rulebook sections, the ones with blue and green
+backgrounds. After both: the **BSG Campaign** (Appendix A5), which plays the objectives one after the other with the
+changes between them (Earth at 13 distance).
 
 ### I. Play by email
 

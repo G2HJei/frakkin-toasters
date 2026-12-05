@@ -10,9 +10,10 @@ topic file wrong fixes that line in the same change.
 ## Scope
 
 The rules and card images are in `materials-sorted/` (`bsg-rules/Battlestar_Galactica_CR2-0.pdf` and its Appendix are the
-combined rulebook v2). The first version covers the full game with the Kobol objective. The Earth objective (the
-rulebook's orange background: Demetrius, the Rebel Basestar, the Mission Cards, the basestar allegiance marker and the
-Hub Destroyed overlay) is being added, phase by phase, as `earth-plan.md` says.
+combined rulebook v2). The game covers the full game with the Kobol and the Earth objective, which the host picks (the
+start parameter `ObjectiveCard`). Earth's rules are the rulebook's orange background: Demetrius, the Rebel Basestar,
+the Mission Cards, the basestar allegiance marker and the Hub Destroyed overlay. A Kobol game doesn't change by a byte
+for Earth's parts: no Mission deck, no new randomness, offer or fact.
 
 Out of scope: everything that only applies with the New Caprica or Ionian Nebula Objective Cards, and the BSG Campaign
 (Appendix A5). The rulebook marks these rules with a blue or green background. Don't model them, and remove them if
@@ -26,12 +27,14 @@ you find them in the code. That includes:
 
 Built and covered by tests: every component of the Kobol game (every Crisis, Super Crisis, Destination, Skill, Quorum,
 Mutiny, Loyalty and Motive Card, every location and Title Card action, Pegasus' destruction, the 99 character
-abilities), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs, and
-the session around a game (seats that change hands, votes, presence, chat, notifications, results and rematch).
-Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending (`./gradlew :core:fuzz`; 10,000 seeds per
-player count leave only `NO_END` games that are a valid stall: every human in the "Brig", where nobody draws a Crisis
-Card), legal-move hints, the table's inputs (`playthrough.spec.ts` plays a game to an ending through the answers), and
-sessions that survive real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
+abilities) and of the Earth game (Demetrius, the Mission Cards, the Rebel Basestar, "Hub Destroyed", the Earth
+Objective Card), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
+and the session around a game (seats that change hands, votes, presence, chat, notifications, results and rematch).
+Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending
+(`./gradlew :core:fuzz`, also `-Pobjective=EARTH`; 10,000 seeds per player count leave only `NO_END` games that are a
+valid stall: every human in the "Brig", where nobody draws a Crisis Card), legal-move hints, the table's inputs
+(`playthrough.spec.ts` plays a Kobol and an Earth game to an ending through the answers), and sessions that survive
+real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
 Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`. `choices.md` records the choices made where the cards
 and rules are silent.
 

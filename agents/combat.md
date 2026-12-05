@@ -48,6 +48,8 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   instead (rule 11.4.1.2, `PlaceShipOnCylonFleetBoardEvent`), and nothing when there is none.
 - The raiders of an activation activate one space area at a time, in the order the current player chooses (rule 11.5):
   `ActivateRaiderAreasEvent` offers the areas left as `ActivateRaiderAreaEvent` options, without a choice for one area.
+  It carries the raiders it activates, so Earth's "Raider Bay" activates only the 2 it placed (rule 9.10.2), and its 4
+  vipers each get one `ViperActivationRoundEvent` (see [Actions](actions.md)).
   Basestars and heavy raiders activate clockwise, where the order can't change the outcome. A basestar with a "Disabled
   Hangar" launches no raider or heavy raider, wherever the launch comes from (`LaunchRaidersEventProcessor.canLaunch`,
   rule 11.7.3).

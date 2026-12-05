@@ -29,9 +29,12 @@ export interface GameState {
   version: number;
   // an answer to send once the option just chosen asks its decision (answers.ts)
   intent: Intent | null;
+  // a move went out and its game or its rejection hasn't come yet: the input it answered is no longer the game's
+  awaiting: boolean;
   report: GameReport | null;
   receive(message: ServerMessage): void;
   setIntent(intent: Intent | null): void;
+  moveSent(): void;
   expectSnapshot(): void;
   setConnection(state: ConnectionState): void;
   reset(): void;
@@ -49,6 +52,7 @@ const initial = {
   rejected: null,
   version: 0,
   intent: null,
+  awaiting: false,
   report: null as GameReport | null,
 };
 
@@ -69,6 +73,7 @@ export const useGameStore = create<GameState>((set) => ({
             fresh: state.arriving,
             arriving: [],
             rejected: null,
+            awaiting: false,
             version: state.version + 1,
             // a sandbox's undo can take the ending back
             report: message.game?.outcome ? state.report : null,
@@ -80,7 +85,7 @@ export const useGameStore = create<GameState>((set) => ({
         case 'log':
           return { log: [...(message.log?.entries ?? [])], arriving: [] };
         case 'rejected':
-          return { rejected: message, intent: null };
+          return { rejected: message, intent: null, awaiting: false };
         case 'report':
           return { report: message.report ?? null };
         default:
@@ -91,6 +96,7 @@ export const useGameStore = create<GameState>((set) => ({
   setConnection: (connection) => set((state) => ({ connection, snapshotNext: connection === 'open' ? true : state.snapshotNext })),
   expectSnapshot: () => set({ snapshotNext: true }),
   setIntent: (intent) => set({ intent }),
+  moveSent: () => set({ awaiting: true }),
   reset: () => set({ ...initial }),
 }));
 

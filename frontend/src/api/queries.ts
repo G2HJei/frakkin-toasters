@@ -200,7 +200,7 @@ export function useUpdateMe() {
 
 export function useCreateSandbox() {
   return useMutation({
-    mutationFn: (sandbox: { playerCount: number; seed: number | null; name?: string }) =>
+    mutationFn: (sandbox: { playerCount: number; seed: number | null; name?: string; objective?: ObjectiveCard }) =>
       api<{ id: string }>('POST', '/api/sandbox', sandbox),
   });
 }

@@ -71,8 +71,8 @@ const SHOWCASE: { part: BoardPart; label: string; kicker: string; title: string;
         part: 'jumpTrack',
         label: 'The jump preparation track on the board',
         kicker: 'The jump',
-        title: 'Find Kobol',
-        text: 'Prepare the FTL, choose the Destination Cards and cover the distance to Kobol, with the fleet, the morale and the population intact.',
+        title: 'Find Kobol, or Earth',
+        text: 'Prepare the FTL, choose the Destination Cards and cover the distance to Kobol or, flying missions from Demetrius, to Earth, with the fleet, the morale and the population intact.',
     },
 ];
 
@@ -215,9 +215,9 @@ export function HomePage() {
                     <span>The whole game, every rule</span>
                 </h2>
                 <p className="section-lead muted">
-                    Every Crisis, Super Crisis, Destination, Skill, Quorum, Mutiny, Loyalty and Motive Card, the 99
-                    character abilities, the Cylon
-                    Leaders and Pegasus, played to the Kobol objective.
+                    Every Crisis, Super Crisis, Destination, Skill, Quorum, Mutiny, Loyalty, Motive and Mission Card,
+                    the 99 character abilities, the Cylon Leaders, Pegasus, Demetrius and the Rebel Basestar, played to
+                    the Kobol or the Earth objective.
                 </p>
                 <ul className="feature-grid">
                     {FEATURES.map((feature) => (

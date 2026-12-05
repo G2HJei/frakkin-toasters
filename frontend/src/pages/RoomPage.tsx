@@ -7,10 +7,9 @@ import { useRoomStore } from '../live/roomStore';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
 
-// The four Objective Cards. Only the ones core plays (its ObjectiveCard) can be picked, so each objective lights up
-// once the engine has it, and once the table draws it (COMING_SOON).
+// The four Objective Cards. Only the ones core plays (its ObjectiveCard) can be picked: the others are out of scope
+// (CLAUDE.md "Scope"), shown so the host knows the game has them.
 const OBJECTIVES = ['KOBOL', 'EARTH', 'IONIAN_NEBULA', 'NEW_CAPRICA'];
-const COMING_SOON = new Set(['EARTH']);
 
 export interface RoomPageProps {
   room: Room;
@@ -146,7 +145,7 @@ function ObjectivePicker({
               disabled={!pickable(objective)}
             />
             <span className="objective-name">{constantLabel('ObjectiveCard', objective)}</span>
-            {COMING_SOON.has(objective) && <span className="badge soon">coming soon</span>}
+
           </label>
         ))}
       </fieldset>
@@ -155,5 +154,5 @@ function ObjectivePicker({
 }
 
 function pickable(objective: string): boolean {
-  return (ObjectiveCard_VALUES as readonly string[]).includes(objective) && !COMING_SOON.has(objective);
+  return (ObjectiveCard_VALUES as readonly string[]).includes(objective);
 }

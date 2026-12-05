@@ -136,6 +136,19 @@ describe('the game store, fed by a socket', () => {
     expect(useGameStore.getState().token).toBe('t9');
   });
 
+  it('waits from a move sent until its game or its rejection, not for the update that comes before the game', () => {
+    sockets[0].receive({ type: 'game', token: 't1', game: game('SETUP') });
+    useGameStore.getState().moveSent();
+    sockets[0].receive({ type: 'update', update: { entries: [scope(1)] } });
+    expect(useGameStore.getState().awaiting).toBe(true);
+    sockets[0].receive({ type: 'game', token: 't2', game: game('ACTION') });
+    expect(useGameStore.getState().awaiting).toBe(false);
+
+    useGameStore.getState().moveSent();
+    sockets[0].receive({ type: 'rejected', reason: 'INVALID', message: 'Invalid action!' });
+    expect(useGameStore.getState().awaiting).toBe(false);
+  });
+
   it('sends commands with the token of the latest game', () => {
     sockets[0].receive({ type: 'game', token: 't7', game: game('ACTION') });
 

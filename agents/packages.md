@@ -46,7 +46,9 @@
     marker, `null` until it is in play), `DemetriusBoard`, `BoardsHolder` (all boards). The `Location` enum has the 42
     board spaces in scope, Colonial One as in Daybreak; `HUB_DESTROYED` is the Cylon Locations overlay's other side,
     `HYBRID_TANK`, `DATASTREAM` and `RAIDER_BAY` the Rebel Basestar's, `BRIDGE`, `TACTICAL_PLOT` and `CAPTAINS_CABIN`
-    Demetrius'. `GameView.inPlay(location)` says which are on the table.
+    Demetrius'. Each lies in a `LocationsArea` of its own, and `isCylonLocation()` asks the area, not the declaration
+    order (the codec writes enums by name, so a new constant shifts no journal). `GameView.inPlay(location)` says which
+    are on the table.
   - `state/ship/`: `Ship` with `Viper`, `ViperMarkVII`, `Raptor`, `AssaultRaptor`, `Basestar`, `Raider`,
     `HeavyRaider`, `Centurion`, `CivilianShip`. `CylonShips` manages the Cylon ship supply. Ships have unique int ids.
   - `state/deck/`: generic `Deck<T>` (draw/discard/shuffle); `DecksHolder` holds all decks and routes discards.

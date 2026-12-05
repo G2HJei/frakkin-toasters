@@ -6263,12 +6263,6 @@ button.avatar-button {
     opacity: 0.45;
 }
 
-.room .objectives .badge.soon {
-    --edge: var(--dradis-glow);
-    --fill: #16263a;
-    color: var(--dradis-glow);
-    transform: rotate(-3deg);
-}
 
 /* the users: a tag each, with the initial on a printed plate */
 
@@ -7243,12 +7237,23 @@ button.avatar-button {
     text-align: center;
 }
 
-/* Kobol: its objective card, as it lies by the board */
+/* Kobol and Earth: their objective cards, fanned as they lie by the board */
 .scene-card {
     width: 190px;
     border-radius: 8px;
     box-shadow: 0 18px 40px #000d, 0 0 32px #f2b44133;
-    transform: rotate(4deg);
+    transform: rotate(-5deg);
+}
+
+.waypoint-scene.scene-cards {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.scene-card + .scene-card {
+    margin-left: -70px;
+    transform: rotate(6deg) translateY(18px);
 }
 
 /* the other objectives: a chart of courses from Kobol, in the colours of their rules */
@@ -7272,7 +7277,12 @@ button.avatar-button {
     }
 }
 
-.kobol-ring {
+.scene-chart .course.flown {
+    stroke-dasharray: none;
+    animation: none;
+}
+
+.here-ring {
     fill: none;
     stroke: var(--amber);
     stroke-width: 1.5;
@@ -7852,7 +7862,7 @@ button.avatar-button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(.scene-chart .course, .kobol-ring, .phone-toast, .replay-played, .dradis-sweep, .dradis-blip, .mail-mark),
+    :is(.scene-chart .course, .here-ring, .phone-toast, .replay-played, .dradis-sweep, .dradis-blip, .mail-mark),
     .scene-dradis::after {
         animation: none;
     }

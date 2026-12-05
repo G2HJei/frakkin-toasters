@@ -29,7 +29,7 @@ const WAYPOINTS: Waypoint[] = [
         id: 'objectives',
         kicker: 'New destinations',
         title: 'The other objectives',
-        text: 'Kobol is one of four objectives. Each of the other three changes where the fleet is going and how the game ends, with boards, cards and rules of its own.',
+        text: 'Kobol and Earth are two of four objectives. Each of the other two changes where the fleet is going and how the game ends, with boards, cards and rules of its own.',
         details: [
             {
                 title: 'New Caprica',
@@ -40,11 +40,6 @@ const WAYPOINTS: Waypoint[] = [
                 title: 'Ionian Nebula',
                 tone: IONIAN_NEBULA,
                 text: 'The journey wears on everyone: trauma tokens, the allies met on the way, and the Crossroads Cards that put every player to the test at the end.',
-            },
-            {
-                title: 'Earth',
-                tone: EARTH,
-                text: 'The Demetrius and the Rebel Basestar boards, missions to fly, a basestar whose allegiance can turn, and the Hub Destroyed overlay.',
             },
         ],
         scene: ObjectivesScene,
@@ -157,7 +152,7 @@ const WAYPOINTS: Waypoint[] = [
 ];
 
 export function RoadmapPage() {
-    const kobol = cardArt('ObjectiveCard', 'KOBOL');
+    const objectives = [cardArt('ObjectiveCard', 'KOBOL'), cardArt('ObjectiveCard', 'EARTH')].filter((art) => art !== null);
     return (
         <main className="page wide roadmap">
             <header className="page-head">
@@ -165,8 +160,8 @@ export function RoadmapPage() {
                 <p className="flavour">Good hunting.</p>
             </header>
             <p className="roadmap-lead muted">
-                Kobol is in reach today. These are the jumps plotted after it, with no dates: the fleet jumps when the
-                jump is ready.
+                Kobol and Earth are in reach today. These are the jumps plotted after them, with no dates: the fleet
+                jumps when the jump is ready.
             </p>
 
             <ol className="route">
@@ -180,15 +175,18 @@ export function RoadmapPage() {
                         <p className="kicker">
                             You are here <span className="badge">Playable now</span>
                         </p>
-                        <h2>Kobol</h2>
+                        <h2>Kobol and Earth</h2>
                         <p className="waypoint-text">
-                            The whole game, played to the Kobol objective: every Crisis, Super Crisis, Destination,
-                            Skill, Quorum, Mutiny, Loyalty and Motive Card, the 99 character abilities, Pegasus and the
-                            Cylon Leaders, at a live table or in the sandbox.
+                            The whole game, played to the Kobol or the Earth objective: every Crisis, Super Crisis,
+                            Destination, Skill, Quorum, Mutiny, Loyalty, Motive and Mission Card, the 99 character
+                            abilities, Pegasus, the Cylon Leaders, Demetrius and the Rebel Basestar, whose allegiance
+                            can turn, at a live table or in the sandbox.
                         </p>
                     </article>
-                    <div className="waypoint-scene" aria-hidden="true">
-                        {kobol && <img className="scene-card" src={kobol.url} alt=""/>}
+                    <div className="waypoint-scene scene-cards" aria-hidden="true">
+                        {objectives.map((art) => (
+                            <img key={art.key} className="scene-card" src={art.url} alt=""/>
+                        ))}
                     </div>
                 </li>
                 {WAYPOINTS.map((waypoint, index) => (
@@ -231,7 +229,7 @@ export function RoadmapPage() {
     );
 }
 
-// Kobol, where the game is played today, and a course to each of the other objectives
+// Kobol, where the game started, the course to Earth flown, and a course to each of the other objectives
 function ObjectivesScene() {
     return (
         <svg className="scene-chart" viewBox="0 0 420 280">
@@ -252,7 +250,7 @@ function ObjectivesScene() {
             </defs>
             <path className="course" d="M64 214 C 96 120, 130 86, 182 82" stroke={NEW_CAPRICA}/>
             <path className="course" d="M64 214 C 150 236, 230 236, 292 196" stroke={IONIAN_NEBULA}/>
-            <path className="course" d="M64 214 C 200 200, 280 120, 346 80" stroke={EARTH}/>
+            <path className="course flown" d="M64 214 C 200 200, 280 120, 346 80" stroke={EARTH}/>
 
             <g className="nebula" filter="url(#roadmap-haze)">
                 <ellipse cx="300" cy="192" rx="46" ry="24" fill={IONIAN_NEBULA} opacity="0.55"/>
@@ -262,14 +260,15 @@ function ObjectivesScene() {
             <circle cx="300" cy="192" r="3" fill="#e9fff4"/>
             <circle cx="188" cy="82" r="22" fill="url(#roadmap-caprica)"/>
             <circle cx="362" cy="66" r="18" fill="url(#roadmap-earth)"/>
+            <circle className="here-ring" cx="362" cy="66" r="26"/>
 
-            <circle className="kobol-ring" cx="64" cy="214" r="17"/>
+            <circle className="here-ring" cx="64" cy="214" r="17"/>
             <circle cx="64" cy="214" r="7" fill="var(--amber)"/>
 
             <text x="64" y="252" textAnchor="middle" className="chart-label here-label">Kobol</text>
             <text x="188" y="124" textAnchor="middle" className="chart-label">New Caprica</text>
             <text x="300" y="238" textAnchor="middle" className="chart-label">Ionian Nebula</text>
-            <text x="362" y="106" textAnchor="middle" className="chart-label">Earth</text>
+            <text x="362" y="106" textAnchor="middle" className="chart-label here-label">Earth</text>
         </svg>
     );
 }

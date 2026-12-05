@@ -63,7 +63,7 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   `chatRejected` messages by `TablePage`; `roomStore` the room (`room` messages; none until the first, which is the
   first message in a lobby, after the game at the table) and the last `refused` command of the room, until the next:
   its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective` (the host's pick in
-  `RoomPage`, which shows the room's; Earth waits behind its "coming soon" sticker), `takeSeat`, `vote`, `withdrawVote`,
+  `RoomPage`, which shows the room's: Kobol or Earth, the other two shown but out of scope), `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
@@ -120,7 +120,8 @@ option of a choice, and an option that asks a decision first into one per answer
   chosen with the answer as the `intent`. `TablePage` submits the intent on the next game only when `intentDue` (a later
   game, the same player, a decision whose answers `cover` it), then keeps it as `sent` until the game after (the input
   panel is `aria-busy` meanwhile). An update with an `automatic` scope of its player drops it: the server took that only
-  answer itself.
+  answer itself. Any move sent keeps the panel `aria-busy` until its game or its rejection (`awaiting`): the answers it
+  shows meanwhile are the last game's, and the e2e waits on it.
 - `AnswerPanel` shows a choice's options in order, an option's decision as a section of its answers (all closed
   until clicked, or until the board's picks narrow to one), the answers grouped by kind (`groupMoves`; a group's moves differ in `varyingComponents`, worded by
   `moveLabels.ts`). A group among other answers is one row (`GroupRow`: what every answer shows, its name and a
@@ -217,7 +218,7 @@ follows them.
   socket once the room comes, unless the user is in the game, and drops from its address (`useJoinFromLink`), and
   `LobbyChat`: everyone's chat, polled every 10 s while the tab shows (`useLobbyChat`), Enter sends), `UsersPage`
   (`/users`, `GET /api/users`),
-  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage`, and in a game's tab `RoomPage` (the
+  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's tab `RoomPage` (the
   lobby, on the game's socket: seats and observers with a dot for who has the game open, join, leave, start; the host
   removes or bans a user and cancels the game).
 
@@ -234,12 +235,13 @@ with this seed" stays in its tab.
 
 - `sandbox.spec.ts` plays a seeded sandbox through a turn (reading the stacked Crisis Card from the Crisis deck's
   hover, Starbuck's "Secret Destiny" letting it resolve; the seed seats the first player), undoes, exports and imports.
-- `lobby.spec.ts`: five users host, join, observe, leave and start a game; nobody sees another player's cards, an
-  observer gets no input, two users race for the last seat.
+- `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see,
+  and Demetrius on every table); nobody sees another player's cards, an observer gets no input, two users race for the
+  last seat.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat with a player's and
   an observer's message, a player who goes away, a vote and the host's hand-over of the seat to the observer, who sees it
   as hers, and the host's abandon, which shows everyone the results.
-- `playthrough.spec.ts` plays a seeded four-player sandbox (`PLAYTHROUGH_SEED`, 7 by default) to an ending through the
-  answers alone, picked at random from a seeded generator (a choice's sections, which start closed, options, answers by
-  kind, counters, parts, pickers), so an
-  input without answers fails it. It takes minutes.
+- `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol and Earth (`PLAYTHROUGH_SEED`, 7 by
+  default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator
+  (a choice's sections, which start closed, options, answers by kind, counters, parts, pickers), so an input without
+  answers fails it. Each answer waits for the panel to stop being `aria-busy`. It takes minutes.

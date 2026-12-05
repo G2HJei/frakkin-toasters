@@ -267,13 +267,12 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const sendMove = (move: Move, event: Answer | null) => {
     decided();
     const { choose, submit, intent } = plan(move, event);
-    if (choose !== null) {
-      if (intent && asked !== null) {
-        useGameStore.getState().setIntent({ player: asked, event: intent, afterVersion: version });
-      }
-      send(chooseMessage(token, choose));
-    } else if (submit) {
-      send(submitMessage(token, submit));
+    if (choose !== null && intent && asked !== null) {
+      useGameStore.getState().setIntent({ player: asked, event: intent, afterVersion: version });
+    }
+    const sent = choose !== null ? send(chooseMessage(token, choose)) : submit ? send(submitMessage(token, submit)) : false;
+    if (sent) {
+      useGameStore.getState().moveSent();
     }
   };
 
