@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event;
 
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CylonFleetEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.HubDestroyedEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.ResurrectionShipEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.PressRoomEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.QuorumChamberEventProcessor;
@@ -41,6 +42,9 @@ public interface LocationEvent extends ActionEvent {
      * "Unorthodox Plan"
      */
     static boolean canActIgnoringDamage(GameView game, PlayerView player, Location location) {
+        if (!game.inPlay(location)) {
+            return false; // e.g. the "Resurrection Ship" once the hub is destroyed
+        }
         if (!CharacterBans.canActivate(game, player, location) || !ActionCosts.canPayLocationCost(game, player, location)) {
             return false;
         }
@@ -58,6 +62,7 @@ public interface LocationEvent extends ActionEvent {
             case AIRLOCK -> AirlockEventProcessor.canAct(game);
             case CYLON_FLEET -> CylonFleetEventProcessor.canAct(game);
             case RESURRECTION_SHIP -> ResurrectionShipEventProcessor.canAct(game);
+            case HUB_DESTROYED -> HubDestroyedEventProcessor.canAct(player);
             case COMMAND, COMMUNICATIONS, PRESIDENTS_OFFICE, MAIN_BATTERIES, CAPRICA, HUMAN_FLEET,
                  BASESTAR_BRIDGE, BRIG, ADMINISTRATION -> true;
             // No action.

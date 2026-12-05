@@ -6,7 +6,9 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.*;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedToBottom;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsDiscarded;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.CylonOverlayFlipped;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.DestinationReached;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CharacterMoved;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact.ShipMoved;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -123,6 +125,16 @@ public class GalacticaOps extends BattlestarOps {
 
     public void reachDestination(DestinationCard card) {
         record(new DestinationReached(card));
+    }
+
+    /**
+     * The Cylon Locations overlay turns to its "Hub Destroyed" side, and whoever stood on the "Resurrection Ship" stands
+     * on "Hub Destroyed" (rule 9.5.1).
+     */
+    public void flipCylonOverlay() {
+        val onTheShip = game.boards().galactica().charactersIn(RESURRECTION_SHIP);
+        record(new CylonOverlayFlipped());
+        onTheShip.forEach(character -> record(new CharacterMoved(character, HUB_DESTROYED)));
     }
 
     public void advanceBoardingParty() {

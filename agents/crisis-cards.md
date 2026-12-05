@@ -48,7 +48,9 @@ instruction.
 
 ## Super Crisis Cards
 
-A revealed Cylon draws one when he reveals (not on an execution) and with the "Resurrection Ship"'s action (no limit),
+A revealed Cylon draws one when he reveals (not on an execution) and with the "Resurrection Ship"'s action (no limit)
+or "Hub Destroyed"'s (`HubDestroyedEvent`: 3 Skill Cards discarded, then `HubDestroyedDrawEvent` draws one and moves
+him to the "Cylon Fleet"),
 and plays one with the first option of "Caprica" (`CapricaPlaySuperCrisisCardEvent`, `event/location/cylon/`).
 
 - `SuperCrisisCard` lists what is printed: its `SkillCheckType`, or for "Fighting Blind", "Psychological Warfare" and

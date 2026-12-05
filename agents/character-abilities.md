@@ -34,13 +34,14 @@ character pauses where it did.
 - Actions at another location ("Organized", "Resolute", `RemoteActions`): `GameFact.RemoteActionAllowed(player,
   location)` lets that player take the location's action from wherever he is, through the location's own decision
   (`TurnView.remoteActionLocation`, which `LocationActionProcessor` honours: only that location then), and
-  `EndRemoteActionEvent` ends it. `RemoteActions.locations` lists those he could act at: undamaged, with an action, not
-  the "Brig".
+  `EndRemoteActionEvent` ends it. `RemoteActions.locations` lists those he could act at: in play, undamaged, with an
+  action, not the "Brig". An Infiltrating Athena who takes "Hub Destroyed"'s action this way ends her Infiltration at
+  the "Cylon Fleet" (A2.1.1.1, `HubDestroyedDrawEventProcessor`).
 - "Blind Jump" queues `JumpingTheFleetEvent(true)`: the Admiral draws 1 Destination Card and the fleet goes there
   (`DrawDestinationCardsEvent(blindJump)`). "Expert Pilot" records its use when Starbuck starts her turn piloting;
   the Action step then adds `GrantEvent(ACTION, EXPERT_PILOT)`. "Meticulous" turns Aaron Doral's return action into a
-  choice of `MeticulousEvent`s (the "Resurrection Ship", or another Cylon location and `GrantEvent(ACTION,
-  METICULOUS)`).
+  choice of `MeticulousEvent`s (the "Resurrection Ship" or "Hub Destroyed", or another Cylon location in play and
+  `GrantEvent(ACTION, METICULOUS)`).
 - The "Movement:" abilities ("Intimate", "Aggressive Tactics", "Glimpse the Face of God") are
   `CharacterMovementEvent`s (`MovementAbilityEvent`s) with `CharacterMovementEventProcessor` and `CharacterMovements`,
   as the actions have; `Actions.offerMovement` asks `CharacterMovements.canUseAny`, Cylon Leaders included (rule
@@ -54,7 +55,8 @@ character pauses where it did.
   Planning" played with it back to the hand; "Hotshot"'s face takes the cards; neither face can be rerolled.
 - Moving (`CharacterMoves`): "Clouded" refuses a destination with another character for every move Leoben chooses
   (`MoveEvent`, the "Human Fleet" infiltration, `LeaveBrigEvent`, the return to the "Resurrection Ship"); "Heretic" makes D'Anna pay a Super Crisis Card to
-  leave the "Resurrection Ship" (`HereticDiscardEvent` options after the move, `PlayerOps.discardSuperCrisisCard`), and
+  leave the "Resurrection Ship" but not "Hub Destroyed", as her sheet says (`HereticDiscardEvent` options after the
+  move, `PlayerOps.discardSuperCrisisCard`), and
   `Actions.canMove` is false while she has none.
 - The ends of steps: `EndOfMovementStepEvent` offers "Politically Adroit" (`PoliticallyAdroitEvent`: a card to another
   human there, then a `DRAW_EXACTLY_2` decision) and applies "Kleptomania" (a forced discard of 2, or

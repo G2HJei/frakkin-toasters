@@ -1,4 +1,4 @@
-format version 49
+format version 50
 enum Area = SPACE, RESERVES, SPACE_OR_RESERVES
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
 enum BasestarDamage = STRUCTURAL_DAMAGE, DISABLED_WEAPONS, DISABLED_HANGAR_BAY, CRITICAL_HIT
@@ -16,7 +16,7 @@ enum GameStep = SETUP, RECEIVE_SKILLS, MOVEMENT, ACTION, CRISIS, ACTIVATE_CYLON_
 enum Grant = ACTION, MOVE, MOVE_OR_ACTION
 enum GrantedBy = HANGAR_DECK, EXECUTIVE_ORDER, STATE_OF_EMERGENCY, CAG_TITLE, EXPERT_PILOT, METICULOUS, AGGRESSIVE_TACTICS, MAINTENANCE_ENGINEER, ALERT_VIPER_PILOT
 enum JumpPreparation = START, POSITION_1, POSITION_2, MINUS_3, MINUS_1
-enum Location = FTL_CONTROL, WEAPONS_CONTROL, COMMUNICATIONS, RESEARCH_LAB, ARMORY, COMMAND, ADMIRALS_QUARTERS, HANGAR_DECK, SICKBAY, BRIG, QUORUM_CHAMBER, PRESS_ROOM, PRESIDENTS_OFFICE, ADMINISTRATION, GALACTICA_SPACE_3, GALACTICA_SPACE_1, GALACTICA_SPACE_2, GALACTICA_SPACE_4, GALACTICA_SPACE_7_8, GALACTICA_SPACE_5_6, PEGASUS_CIC, AIRLOCK, MAIN_BATTERIES, ENGINE_ROOM, CAPRICA, CYLON_FLEET, HUMAN_FLEET, RESURRECTION_SHIP, BASESTAR_BRIDGE, CYLON_FLEET_SPACE_1, CYLON_FLEET_SPACE_2, CYLON_FLEET_SPACE_3, CYLON_FLEET_SPACE_4, CYLON_FLEET_SPACE_5_6, CYLON_FLEET_SPACE_7_8
+enum Location = FTL_CONTROL, WEAPONS_CONTROL, COMMUNICATIONS, RESEARCH_LAB, ARMORY, COMMAND, ADMIRALS_QUARTERS, HANGAR_DECK, SICKBAY, BRIG, QUORUM_CHAMBER, PRESS_ROOM, PRESIDENTS_OFFICE, ADMINISTRATION, GALACTICA_SPACE_3, GALACTICA_SPACE_1, GALACTICA_SPACE_2, GALACTICA_SPACE_4, GALACTICA_SPACE_7_8, GALACTICA_SPACE_5_6, PEGASUS_CIC, AIRLOCK, MAIN_BATTERIES, ENGINE_ROOM, CAPRICA, CYLON_FLEET, HUMAN_FLEET, RESURRECTION_SHIP, HUB_DESTROYED, BASESTAR_BRIDGE, CYLON_FLEET_SPACE_1, CYLON_FLEET_SPACE_2, CYLON_FLEET_SPACE_3, CYLON_FLEET_SPACE_4, CYLON_FLEET_SPACE_5_6, CYLON_FLEET_SPACE_7_8
 enum LoyaltyCard = NOT_CYLON, NOT_CYLON_USE_CAUTION, NOT_CYLON_STAND_AND_FIGHT, NOT_CYLON_SELFISH, NOT_CYLON_SELF_DESTRUCTION, NOT_CYLON_SACRIFICE, NOT_CYLON_POLITICAL_INTRIGUE, NOT_CYLON_DEVASTATION, NOT_CYLON_ACQUIRE_POWER, FINAL_FIVE_YOU_ARE_SENT_TO_BRIG, FINAL_FIVE_YOU_ARE_EXECUTED, FINAL_FIVE_THEY_ARE_EXECUTED, FINAL_FIVE_DAMAGE_GALACTICA_TWICE, FINAL_FIVE_CYLON_SHIPS_ACTIVATE, MUTINEER, CYLON_CAN_PLACE_CENTURION, CYLON_DECREASE_JUMP_TRACK, CYLON_DRAW_TREACHERY_CARDS, CYLON_SEND_TO_BRIG, CYLON_DAMAGE_GALACTICA, CYLON_REDUCE_MORALE, CYLON_SEND_TO_SICKBAY
 enum MissionCard = ATTACK_ON_THE_COLONY, CYLON_CIVIL_WAR, DESTROY_THE_HUB, DIGGING_UP_THE_PAST, NEEDS_OF_THE_PEOPLE, RESCUE_HERA, THE_RED_STRIPES, THE_SEARCH_FOR_HOME
 enum MotiveCard = SUBJECTS_TO_STUDY, SAVOR_THEIR_DEMISE, NO_UNNECESSARY_FORCE, HARVEST_THEIR_RESOURCES, FIGHT_WITH_HONOR, A_JUSTIFIED_RESPONSE, A_FALSE_SENSE_OF_SECURITY, PRESSURE_THEIR_LEADERS, MAKE_AN_ALLY, LEARN_TO_CHERISH, KEEP_THEM_DOCILE, IMPROVE_EFFICIENCY, END_THE_CHASE
@@ -132,6 +132,7 @@ record BlackmailEvent(playerNumber: int)
 record BlindDevotionEvent(playerNumber: int, color: SkillCardColor)
 record BlindJumpEvent(playerNumber: int)
 record BoardFact.BoardingPartyAdvanced()
+record BoardFact.CylonOverlayFlipped()
 record BoardFact.EngineRoomActivated()
 record BoardFact.JumpPreparationDecreased()
 record BoardFact.JumpPreparationIncreased()
@@ -224,6 +225,7 @@ record DestroyCivilianShipEvent(shipId: int, escortOffered: boolean)
 record DestroyCivilianShipsEvent(count: int)
 record DestroyCylonShipsEvent(area: Location)
 record DestroyHeavyRaiderEvent(shipId: int)
+record DestroyHubEvent()
 record DestroyPegasusEvent()
 record DestroyRaidersEvent(shipIds: Set<int?>)
 record DestroyRaptorEvent()
@@ -287,6 +289,7 @@ record FeedThePeopleEvent(playerNumber: int)
 record FinishCylonRevealEvent(playerNumber: int, drawsSuperCrisisCard: boolean)
 record FinishExecutionEvent(playerNumber: int, executedCharacter: Character)
 record FinishSleeperAgentPhaseEvent()
+record FlipCylonOverlayEvent()
 record FoodRationingEvent(playerNumber: int)
 record FoodRationingResultEvent()
 record FootageTransmittedFailEvent()
@@ -344,6 +347,8 @@ record GrantEvent(playerNumber: int, grant: Grant, grantedBy: GrantedBy)
 record GrantedViperActivationEvent(playerNumber: int, activation: ViperActivation)
 record HangarDeckEvent(playerNumber: int)
 record HereticDiscardEvent(playerNumber: int, card: SuperCrisisCard)
+record HubDestroyedDrawEvent(playerNumber: int)
+record HubDestroyedEvent(playerNumber: int)
 record HumanDelusionEvent(playerNumber: int, cards: List<SkillCard>)
 record HumanFleetInfiltrateEvent(playerNumber: int, galacticaLocation: Location)
 record HumanFleetLookAtTopCrisisCardEvent(playerNumber: int)

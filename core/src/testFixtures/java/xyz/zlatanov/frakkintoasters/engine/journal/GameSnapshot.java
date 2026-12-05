@@ -107,6 +107,7 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("galactica.population", board.population());
         s.put("galactica.jumpPreparation", board.jumpPreparation());
         s.put("galactica.colonialOneDestroyed", board.colonialOneDestroyed());
+        s.put("galactica.hubDestroyed", board.hubDestroyed());
         s.put("galactica.characters", new TreeMap<>(characters(board)));
         s.put("galactica.damagedLocations", sorted(board.damagedLocations()));
         s.put("galactica.reserves", board.reserves().stream().map(GameSnapshot::describe).sorted().toList());

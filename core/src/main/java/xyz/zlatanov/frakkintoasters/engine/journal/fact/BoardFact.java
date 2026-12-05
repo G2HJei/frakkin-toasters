@@ -44,4 +44,9 @@ public sealed interface BoardFact extends Fact {
     // "Sickbay" with their own facts.
     record PegasusDestroyed() implements BoardFact {
     }
+
+    // The Cylon Locations overlay turned to its "Hub Destroyed" side (rule 9.5.1). Who stood on the "Resurrection Ship"
+    // moves by CharacterMoved facts of their own.
+    record CylonOverlayFlipped() implements BoardFact {
+    }
 }

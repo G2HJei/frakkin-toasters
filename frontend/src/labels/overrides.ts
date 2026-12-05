@@ -245,6 +245,7 @@ export const TYPE_LABELS: Record<string, string> = {
   DiscardFromDestinyDeckEvent: 'Discard 2 cards from the Destiny deck',
   DefendPresidencyEvent: 'Defend the presidency',
   CylonFleetEvent: 'Cylon Fleet',
+  DestroyHubEvent: 'Destroy the hub',
   RiskShipsEvent: 'Risk ships',
   GrantEvent: 'Move or take an action',
   PresidentTitleActionEvent: 'Draw a Quorum Card',

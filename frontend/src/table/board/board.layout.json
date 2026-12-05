@@ -32,6 +32,13 @@
    242,
    "cylon"
   ],
+  "HUB_DESTROYED": [
+   775,
+   413,
+   174,
+   242,
+   "cylon"
+  ],
   "BASESTAR_BRIDGE": [
    978,
    412,
@@ -680,6 +687,12 @@
    117
   ],
   "RESURRECTION_SHIP": [
+   782,
+   532,
+   160,
+   117
+  ],
+  "HUB_DESTROYED": [
    782,
    532,
    160,

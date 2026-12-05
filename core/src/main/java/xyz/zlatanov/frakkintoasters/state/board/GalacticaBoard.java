@@ -30,6 +30,7 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
     private       int                               population           = 12;
     private       JumpPreparation                   jumpPreparation      = JumpPreparation.START;
     private       boolean                           colonialOneDestroyed = false;
+    private       boolean                           hubDestroyed         = false;
     // Declared with their concrete types, so the getters' copies keep the order: new TreeSet<>(TreeSet) keeps the
     // comparator, and EnumSet.copyOf(EnumSet) works on an empty set too.
     private final EnumMap<Character, Location>      characters           = new EnumMap<>(Character.class);
@@ -69,6 +70,11 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
 
     public boolean colonialOneDestroyed() {
         return colonialOneDestroyed;
+    }
+
+    @Override
+    public boolean hubDestroyed() {
+        return hubDestroyed;
     }
 
     @Override
@@ -169,6 +175,15 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
         assert shipsInSpace.containsKey(ship);
         shipsInSpace.remove(ship);
         return this;
+    }
+
+    /**
+     * Turns the Cylon Locations overlay to its "Hub Destroyed" side. Who stood on the "Resurrection Ship" moves by facts
+     * of their own.
+     */
+    @Mutates
+    public void flipCylonOverlay() {
+        hubDestroyed = true;
     }
 
     @Mutates

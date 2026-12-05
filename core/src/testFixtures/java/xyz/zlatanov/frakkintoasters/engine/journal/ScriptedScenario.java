@@ -185,6 +185,7 @@ public final class ScriptedScenario {
         ops.pegasus().damage();
         ops.pegasus().repairLocation(game.boards().pegasus().damagedLocations().iterator().next());
         ops.pegasus().activateEngineRoom();
+        ops.galactica().flipCylonOverlay();
         while (!game.boards().pegasus().damagedLocations().containsAll(game.boards().pegasus().locations())) {
             ops.pegasus().damage();
         }

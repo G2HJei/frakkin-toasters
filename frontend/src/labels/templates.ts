@@ -121,6 +121,9 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   HumanFleetLookAtTopCrisisCardEvent: '{playerNumber} looks at the top Crisis Card from {Location:HUMAN_FLEET}',
   HumanFleetLookAtTopDestinationCardEvent: '{playerNumber} looks at the top Destination Card from {Location:HUMAN_FLEET}',
   ResurrectionShipEvent: '{playerNumber} draws a Super Crisis Card at {Location:RESURRECTION_SHIP}',
+  HubDestroyedEvent: '{playerNumber} activates {Location:HUB_DESTROYED}',
+  HubDestroyedDrawEvent: '{playerNumber} draws a Super Crisis Card and goes to {Location:CYLON_FLEET}',
+  FlipCylonOverlayEvent: 'The Cylon locations turn to {Location:HUB_DESTROYED}',
   BasestarBridgeEvent: '{playerNumber} activates {Location:BASESTAR_BRIDGE}[, first: {firstAbility|lower}]',
   BasestarBridgeAbilityEvent: '{playerNumber} chooses {ability|lower}',
   BasestarBridgeAbilityResultEvent: '{playerNumber} rolls for {ability|lower}',
@@ -478,6 +481,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PlaceShipEvent: 'Setup: a {shipType} at {location}',
   ChangeResourceEvent: 'Setup: {resource|lower} changes by {amount}',
   SetJumpPreparationEvent: 'Setup: the jump preparation track at {position}',
+  DestroyHubEvent: 'Setup: the Cylon locations turn to {Location:HUB_DESTROYED}',
   DamageLocationEvent: 'Setup: {location} is damaged',
   AssignTitleEvent: 'Setup: {character} becomes {title}',
 };

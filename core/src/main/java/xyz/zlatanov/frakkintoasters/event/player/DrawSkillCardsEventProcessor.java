@@ -66,6 +66,7 @@ public class DrawSkillCardsEventProcessor extends EventProcessor<DrawSkillCardsE
         val location = game.locate(player.character()).orElse(null);
         return switch (location) {
             case SICKBAY, RESURRECTION_SHIP -> colors.size() <= 1;
+            case HUB_DESTROYED -> colors.isEmpty();
             case null, default -> true;
         };
     }

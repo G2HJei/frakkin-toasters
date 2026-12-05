@@ -72,6 +72,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CharacterSetupTest` | a seeded start with Tom Zarek (alt.) and Samuel T. Anders: the Mutiny Card "Disreputable" starts with, the Receive Skills step "Starts on the Bench" skips |
 | `JumpAndKobolTest` | four jumps and the Kobol end game: the Sleeper Agent phase, a human win, a Personal Goal that turns it into a Cylon win |
 | `EarthSetupTest` | the objective as a start parameter: an Earth game journals `EARTH` and starts with the Mission deck shuffled, a Kobol game has none |
+| `HubDestroyedTest` | the overlay's flip (whoever is on the "Resurrection Ship" goes to "Hub Destroyed"), a reveal and a return after it, the Receive Skills step and the action there, "Heretic", an Infiltrating Athena with "Resolute" |
 
 One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `MutinyCardEventsTest`,
 `CharacterActionEventsTest`, `CharacterMovementEventsTest`.

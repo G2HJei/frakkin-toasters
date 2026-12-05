@@ -26,7 +26,8 @@ public final class CharacterMoves {
     }
 
     /**
-     * D'Anna Biers' "Heretic": she leaves the "Resurrection Ship" only by discarding a Super Crisis Card.
+     * D'Anna Biers' "Heretic": she leaves the "Resurrection Ship" only by discarding a Super Crisis Card. The sheet names
+     * the "Resurrection Ship" itself, so "Hub Destroyed" costs her nothing.
      */
     public static boolean hereticCost(GameView game, PlayerView player) {
         return player.hasAbility(HERETIC) && game.locate(player.character()).equals(Optional.of(RESURRECTION_SHIP));

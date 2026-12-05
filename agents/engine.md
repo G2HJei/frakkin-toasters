@@ -84,7 +84,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   Card or a Loyalty Card (`GiveLoyaltyCardToPlayerEvent`: from the Loyalty or the "You Are Not a Cylon" deck, or a "You
   Are a Cylon" card nobody has), give the President a Quorum
   Card, move a character, place a ship,
-  change a resource, set the jump preparation track, damage a location, assign a title. Their processors use the
+  change a resource, set the jump preparation track, damage a location, assign a title, turn the Cylon Locations
+  overlay to "Hub Destroyed" (`DestroyHubEvent`, Earth only). Their processors use the
   rules' ops where one fits, and `SandboxOps` (`GameOps.sandbox()`) for the rest. `DeckFact.CardsPulled` takes a
   stacked or given card out of its draw pile, so no copy appears.
 

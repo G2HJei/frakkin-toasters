@@ -22,6 +22,11 @@ public interface GalacticaBoardView extends BattlestarBoardView, SpaceLocationsB
 
     boolean colonialOneDestroyed();
 
+    /**
+     * @return whether the Cylon Locations overlay shows its "Hub Destroyed" side (rule 9.5.1)
+     */
+    boolean hubDestroyed();
+
     int fuel();
 
     int food();

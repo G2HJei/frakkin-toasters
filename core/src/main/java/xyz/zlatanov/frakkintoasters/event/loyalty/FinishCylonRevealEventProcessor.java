@@ -15,7 +15,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.RESURRECTION_SHIP;
+
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 
 public class FinishCylonRevealEventProcessor extends EventProcessor<FinishCylonRevealEvent> {
@@ -29,7 +29,7 @@ public class FinishCylonRevealEventProcessor extends EventProcessor<FinishCylonR
     public Followup process() {
         val playerNumber = player.number();
         // 3. "Resurrect": a viper he pilots goes back to the "Reserves".
-        ops.player(playerNumber).sendTo(RESURRECTION_SHIP);
+        ops.player(playerNumber).sendTo(game.resurrectionLocation()); // or "Hub Destroyed" (rule 9.5.1)
         // 4. "Receive Super Crisis", unless he was executed.
         val superCrisisDeck = game.decks().deck(DeckId.SUPER_CRISIS);
         if (event.drawsSuperCrisisCard() && superCrisisDeck.size() + superCrisisDeck.discardSize() > 0) {

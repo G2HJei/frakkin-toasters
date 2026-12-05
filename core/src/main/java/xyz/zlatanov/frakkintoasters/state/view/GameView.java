@@ -86,6 +86,26 @@ public interface GameView {
                 || boards().pegasus().destroyed() && LocationsArea.PEGASUS.locations().contains(location);
     }
 
+    /**
+     * @return whether the location is on the table: the "Resurrection Ship" and "Hub Destroyed" by the side the Cylon
+     * Locations overlay shows (rule 9.5.1). Every list of candidate locations asks it.
+     */
+    default boolean inPlay(Location location) {
+        return switch (location) {
+            case RESURRECTION_SHIP -> !boards().galactica().hubDestroyed();
+            case HUB_DESTROYED -> boards().galactica().hubDestroyed();
+            default -> true;
+        };
+    }
+
+    /**
+     * @return where an effect that names the "Resurrection Ship" sends a character: "Hub Destroyed" once the overlay is
+     * flipped (rule 9.5.1)
+     */
+    default Location resurrectionLocation() {
+        return boards().galactica().hubDestroyed() ? Location.HUB_DESTROYED : Location.RESURRECTION_SHIP;
+    }
+
     Character president();
 
     DeckView<QuorumCard> presidentHand();

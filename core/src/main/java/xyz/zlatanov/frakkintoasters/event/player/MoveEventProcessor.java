@@ -88,6 +88,7 @@ public class MoveEventProcessor extends EventProcessor<MoveEvent> {
                 && !shipToSpaceMovement
                 && !hazardousLocation
                 && !game.isDestroyed(destination)
+                && game.inPlay(destination)
                 && !CharacterMoves.cloudedBlocks(game, player, destination)
                 && validSpaceDistance(currentLocation)
                 && isHuman != cylonLocation;

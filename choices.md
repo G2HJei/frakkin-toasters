@@ -71,6 +71,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
   and "Psychological Warfare". On "Psychological Warfare"'s first section a Cylon player ignores the discard, the
   negative half (rule 6.1.2.1), and still draws the 2 Treachery. "Footage Transmitted" draws no Super Crisis Card when
   none is left.
+- "Hub Destroyed"'s action needs only the 3 Skill Cards to discard: with no Super Crisis Card left, the player still
+  discards them and moves to the "Cylon Fleet". "Heretic" keeps to the literal "Resurrection Ship", as D'Anna Biers'
+  sheet says, though rule 9.5.1 reads every other "Resurrection Ship" as "Hub Destroyed" once the overlay is flipped.
 
 ## Ships, boards and setup
 
@@ -140,5 +143,5 @@ different answer changes only the code named. The Kobol and the Earth objective 
 
 ## Out of scope
 
-New Caprica, the Ionian Nebula and Earth as a whole (see `CLAUDE.md`). Some clauses of in-scope cards are too: D'Anna
-Biers' "Hub Destroyed", the Detention notes on Felix Gaeta's "Coup" and Kat's "Stim Junkie", and rule 9.8.2.1.
+New Caprica and the Ionian Nebula (see `CLAUDE.md`). Some clauses of in-scope cards are too: the Detention notes on
+Felix Gaeta's "Coup" and Kat's "Stim Junkie", and rule 9.8.2.1.

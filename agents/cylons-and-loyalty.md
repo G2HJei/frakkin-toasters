@@ -8,7 +8,8 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   Leader. It records `LoyaltyCardRevealed`, then follows rule 6.1.1 in this order: step 1 (all Mutiny Cards, the miracle
   token, the Quorum Cards given to him, and down to 3 Skill Cards through a `DISCARD_DOWN_TO_3` decision), the card's
   power (none in the "Brig"), then `FinishCylonRevealEvent(n, true)`: the titles first (`GiveTitlesToNextInLineEvent`),
-  the "Resurrection Ship" (a piloted viper goes back to the "Reserves"), a Super Crisis Card, the other Loyalty Cards
+  the "Resurrection Ship" (`GameView.resurrectionLocation()`, which is "Hub Destroyed" once the overlay is flipped; a
+  piloted viper goes back to the "Reserves"), a Super Crisis Card, the other Loyalty Cards
   to a human (not from 7 distance on), the Mutineer card to a human, and the end of his turn if it is his. "Draw
   Treachery Cards" says its player discards down to 3 before he draws, hence the order.
 - `CylonRevealPowers.power` gives each card's power as concrete `CylonPower...Event`s that name the revealer, in a
@@ -34,7 +35,8 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   revealed card leaves `loyaltyCards().cards()` for `revealedCards()`, so the end game charges only the unrevealed ones,
   and an execution discards the revealed ones too (`Deck.remove` takes revealed cards).
 - `PlayerOps.endInfiltration()` ends a Cylon Leader's Infiltration for any reason (rule 6.2.3.5): `InfiltrationEnded`,
-  back to the "Resurrection Ship", the Quorum Cards given to him and his Mutiny Cards discarded. He keeps his miracle
+  back to the "Resurrection Ship" (or "Hub Destroyed"), the Quorum Cards given to him and his Mutiny Cards discarded.
+  He keeps his miracle
   token (rule 4.3.2). `ReturnToResurrectionShipEvent` (`event/player/`) is the Infiltration Card's action, which
   `Actions.canTakeOtherAction` offers; from the "Brig" it then asks for a discard down to 3 Skill Cards
   (`DISCARD_DOWN_TO_3`). A Cylon Leader who starts on a location of the humans starts Infiltrating there

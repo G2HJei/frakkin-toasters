@@ -15,6 +15,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.drawExactly;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.RECEIVE_SKILLS;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.HUB_DESTROYED;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.RESURRECTION_SHIP;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA;
@@ -29,6 +30,11 @@ public class ReceiveSkillsStepEventProcessor extends EventProcessor<ReceiveSkill
     public Followup process() {
         ops.changeStep(RECEIVE_SKILLS);
         val current = game.currentPlayer();
+        if (game.locate(current.character()).filter(HUB_DESTROYED::equals).isPresent()) {
+            // "Hub Destroyed": he discards his Super Crisis Cards and draws no Skill Cards
+            current.superCrisisCards().cards().forEach(card -> ops.player(current.number()).discardSuperCrisisCard(card));
+            return NONE;
+        }
         val cards = cardsToDraw(current);
         return cards == 0
                 ? NONE

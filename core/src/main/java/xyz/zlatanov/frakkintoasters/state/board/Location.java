@@ -39,6 +39,7 @@ public enum Location {
     CYLON_FLEET,
     HUMAN_FLEET,
     RESURRECTION_SHIP,
+    HUB_DESTROYED, // the Cylon Locations overlay's other side (rule 9.5.1): in play instead of the "Resurrection Ship"
 
     BASESTAR_BRIDGE,
     CYLON_FLEET_SPACE_1,
@@ -56,8 +57,15 @@ public enum Location {
         return HAZARDOUS_LOCATIONS.contains(this);
     }
 
+    /**
+     * @return the Cylon locations (the "Basestar Bridge" among them) and the Cylon Fleet board's space areas
+     */
     public boolean isCylonLocation() {
-        return ordinal() >= CAPRICA.ordinal();
+        return area() == CYLON_LOCATIONS || area() == CYLON_FLEET_SPACE;
+    }
+
+    public LocationsArea area() {
+        return LocationsArea.of(this);
     }
 
     public List<Location> adjacentLocations() {

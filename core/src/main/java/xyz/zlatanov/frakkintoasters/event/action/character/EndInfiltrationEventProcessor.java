@@ -5,7 +5,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEventProcessor;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.RESURRECTION_SHIP;
+
 
 public class EndInfiltrationEventProcessor extends EventProcessor<EndInfiltrationEvent> {
 
@@ -16,6 +16,6 @@ public class EndInfiltrationEventProcessor extends EventProcessor<EndInfiltratio
         if (!player.isInfiltrating()) {
             return NONE;
         }
-        return ReturnToResurrectionShipEventProcessor.endInfiltration(game, ops, player, RESURRECTION_SHIP);
+        return ReturnToResurrectionShipEventProcessor.endInfiltration(game, ops, player, game.resurrectionLocation());
     }
 }

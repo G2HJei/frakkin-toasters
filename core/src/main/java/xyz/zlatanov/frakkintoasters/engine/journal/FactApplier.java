@@ -75,6 +75,7 @@ public final class FactApplier {
             case BoardFact.PursuitReset ignored -> game.boards().cylonFleet().resetPursuit();
             case BoardFact.EngineRoomActivated ignored -> game.boards().pegasus().engineRoomActivated(true);
             case BoardFact.PegasusDestroyed ignored -> game.boards().pegasus().destroy();
+            case BoardFact.CylonOverlayFlipped ignored -> game.boards().galactica().flipCylonOverlay();
         }
     }
 
@@ -114,6 +115,7 @@ public final class FactApplier {
             case GameFact.ReturnToCrisisStepChanged f -> game.turn().returnsToCrisisStep(f.returns());
             case GameFact.NukeDiscarded ignored -> game.discardNuke();
             case GameFact.NukeGained ignored -> game.gainNuke();
+
             case GameFact.MoraleLostToExecution ignored -> game.loseMoraleToExecution();
             case GameFact.SkillCardPlayed f -> game.turn().playSkillCard(f.card().type());
             case GameFact.LossReductionAdded f -> game.turn().addLossReduction(f.resource());

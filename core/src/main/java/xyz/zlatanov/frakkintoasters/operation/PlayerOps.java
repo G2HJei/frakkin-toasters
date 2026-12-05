@@ -364,12 +364,13 @@ public class PlayerOps extends GameOps {
     }
 
     /**
-     * Ends the Cylon Leader's Infiltration, for any reason (rule 6.2.3.5): he goes back to the "Resurrection Ship" and
+     * Ends the Cylon Leader's Infiltration, for any reason (rule 6.2.3.5): he goes back to the "Resurrection Ship" (or
+     * "Hub Destroyed") and
      * discards the Quorum Cards given to him, without effect, and his Mutiny Cards. He keeps his miracle token (rule
      * 4.3.2).
      */
     public void endInfiltration() {
-        endInfiltration(Location.RESURRECTION_SHIP);
+        endInfiltration(game.resurrectionLocation());
     }
 
     /**

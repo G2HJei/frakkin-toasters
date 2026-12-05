@@ -21,7 +21,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.discardDownTo;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.RESURRECTION_SHIP;
+
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.METICULOUS;
 
 public class ReturnToResurrectionShipEventProcessor extends EventProcessor<ReturnToResurrectionShipEvent> {
@@ -32,7 +32,7 @@ public class ReturnToResurrectionShipEventProcessor extends EventProcessor<Retur
     // while another character is there: the return is a move he chooses.
     public static boolean canReturn(GameView game, PlayerView player) {
         return player.isInfiltrating() && game.locate(player.character()).isPresent()
-                && !CharacterMoves.cloudedBlocks(game, player, RESURRECTION_SHIP);
+                && !CharacterMoves.cloudedBlocks(game, player, game.resurrectionLocation());
     }
 
     /**
@@ -56,10 +56,10 @@ public class ReturnToResurrectionShipEventProcessor extends EventProcessor<Retur
     @Override
     public Followup process() {
         if (CharacterAbilities.canUseMiracle(game, player, METICULOUS)) {
-            return one(Stream.concat(Stream.of(RESURRECTION_SHIP), MeticulousEventProcessor.destinations().stream())
+            return one(Stream.concat(Stream.of(game.resurrectionLocation()), MeticulousEventProcessor.destinations(game).stream())
                     .map(location -> new MeticulousEvent(player.number(), location))
                     .toArray(Event[]::new));
         }
-        return endInfiltration(game, ops, player, RESURRECTION_SHIP);
+        return endInfiltration(game, ops, player, game.resurrectionLocation()); // or "Hub Destroyed" (rule 9.5.1)
     }
 }

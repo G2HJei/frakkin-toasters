@@ -155,7 +155,7 @@ written.
     vipers through `ActivateUnmannedViperEvent`. Apollo's "Alert Viper Pilot" is offered on those vipers (9.10.2).
   - `HubDestroyedEvent`: discard 3 Skill Cards (`DISCARD_EXACTLY_3`), draw 1 Super Crisis Card, move to the "Cylon
     Fleet". An Infiltrating Athena stops Infiltrating (A2.1.1.1).
-- **Hub Destroyed.** `GameFact.CylonOverlayFlipped` moves whoever is on the "Resurrection Ship" to "Hub Destroyed".
+- **Hub Destroyed.** `BoardFact.CylonOverlayFlipped` (next to `PegasusDestroyed`) moves whoever is on the "Resurrection Ship" to "Hub Destroyed".
   `GameView.resurrectionLocation()` answers every reference to the "Resurrection Ship" (the reveal, the return as an
   action, "Meticulous", the end of an Infiltration, `PlayerOps`). The Receive Skills step at "Hub Destroyed" discards
   the Super Crisis Cards and draws nothing (`ReceiveSkillsStepEventProcessor`, `DrawSkillCardsEventProcessor`).

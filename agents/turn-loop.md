@@ -18,7 +18,8 @@ window and its cards, the Skill Cards played for their abilities, the "Preventat
   one Cylon Leader, a 3 player game none (rule A3.7.2.2): the last seat to choose must take the Leader if nobody has.
   Boomer and Athena may both play (rule 6.2.4); the alternate versions are Lee, Tom Zarek, Helo and Baltar.
 - `StartTurnEvent` records the turn (`GameOps.startTurn()` counts it for the game and the current player) and queues
-  one event per step, then `EndTurnEvent`: `ReceiveSkillsStepEvent`, `MovementStepEvent`, `ActionStepEvent`,
+  one event per step, then `EndTurnEvent`: `ReceiveSkillsStepEvent` (at "Hub Destroyed" it discards the Super Crisis
+  Cards and draws nothing), `MovementStepEvent`, `ActionStepEvent`,
   `CrisisStepEvent`, `ActivateCylonShipsStepEvent`, `PrepareForJumpStepEvent`, `DiscardStepEvent`.
 - Each step records `StepChanged` and applies its own exceptions. A step a player doesn't have records nothing: revealed
   Cylons (and Cylon Leaders who aren't Infiltrating, see `isHuman()`) have no Crisis and no Activate Cylon Ships step,

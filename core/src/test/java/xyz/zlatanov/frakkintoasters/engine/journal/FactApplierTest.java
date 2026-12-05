@@ -152,6 +152,15 @@ class FactApplierTest {
     }
 
     @Test
+    void cylonOverlayFlippedPutsHubDestroyedInPlay() {
+        apply(new CylonOverlayFlipped());
+
+        assertTrue(game.boards().galactica().hubDestroyed());
+        assertTrue(game.inPlay(HUB_DESTROYED));
+        assertFalse(game.inPlay(RESURRECTION_SHIP));
+    }
+
+    @Test
     void pegasusDestroyedTakesPegasusOutOfTheGame() {
         apply(new PegasusDestroyed());
 

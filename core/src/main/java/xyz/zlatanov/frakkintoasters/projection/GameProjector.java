@@ -249,11 +249,13 @@ final class GameProjector {
         return new CylonFleetProjection(board.pursuitTrack(), locations(board, null), ships(board.shipsInSpace()));
     }
 
-    private static List<LocationProjection> locations(BoardView board, BattlestarBoardView damage) {
+    // The locations on the table: the Cylon Locations overlay shows the "Resurrection Ship" or "Hub Destroyed".
+    private List<LocationProjection> locations(BoardView board, BattlestarBoardView damage) {
         val characters = new EnumMap<Location, List<Character>>(Location.class);
         board.characters().forEach((character, location) ->
                 characters.computeIfAbsent(location, ignored -> new ArrayList<>()).add(character));
         return EnumSet.copyOf(board.locations()).stream()
+                .filter(game::inPlay)
                 .map(location -> new LocationProjection(location,
                         damage != null && damage.isDamaged(location),
                         characters.getOrDefault(location, List.of())))

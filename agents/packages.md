@@ -39,7 +39,8 @@
     state only through these.
   - `state/board/`: `Board` (tracks characters by location) -> `BattlestarBoard` (damage) ->
     `GalacticaBoard`/`PegasusBoard`; `CylonFleetBoard`, `SpaceLocationsBoard`, `BoardsHolder` (all boards). The
-    `Location` enum has the 35 board spaces in scope, Colonial One as in Daybreak.
+    `Location` enum has the 36 board spaces in scope, Colonial One as in Daybreak; `HUB_DESTROYED` is the Cylon
+    Locations overlay's other side. `GameView.inPlay(location)` says which are on the table.
   - `state/ship/`: `Ship` with `Viper`, `ViperMarkVII`, `Raptor`, `AssaultRaptor`, `Basestar`, `Raider`,
     `HeavyRaider`, `Centurion`, `CivilianShip`. `CylonShips` manages the Cylon ship supply. Ships have unique int ids.
   - `state/deck/`: generic `Deck<T>` (draw/discard/shuffle); `DecksHolder` holds all decks and routes discards.

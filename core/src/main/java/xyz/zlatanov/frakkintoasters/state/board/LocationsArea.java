@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.state.board;
 
 import lombok.Getter;
 import lombok.experimental.Accessors;
+import lombok.val;
 
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,8 @@ public enum LocationsArea {
             CAPRICA,
             CYLON_FLEET,
             HUMAN_FLEET,
-            RESURRECTION_SHIP),
+            RESURRECTION_SHIP,
+            HUB_DESTROYED),
     CYLON_FLEET_SPACE(
             CYLON_FLEET_SPACE_1,
             CYLON_FLEET_SPACE_2,
@@ -56,8 +58,20 @@ public enum LocationsArea {
 
     private final List<Location> locations;
 
+    private static final Map<Location, LocationsArea> BY_LOCATION = new java.util.EnumMap<>(Location.class);
+
+    static {
+        for (val area : values()) {
+            area.locations.forEach(location -> BY_LOCATION.put(location, area));
+        }
+    }
+
+    public static LocationsArea of(Location location) {
+        return BY_LOCATION.get(location);
+    }
+
     public static final List<Location> SPACE_LOCATIONS     = Stream.of(GALACTICA_SPACE.locations(), CYLON_FLEET_SPACE.locations()).flatMap(List::stream).toList();
-    public static final List<Location> HAZARDOUS_LOCATIONS = List.of(SICKBAY, BRIG, RESURRECTION_SHIP);
+    public static final List<Location> HAZARDOUS_LOCATIONS = List.of(SICKBAY, BRIG, RESURRECTION_SHIP, HUB_DESTROYED);
 
     public static final Map<Location, Map<Location, Integer>> DISTANCE_LOOKUP_TABLE = Map.of(
             GALACTICA_SPACE_1, Map.of(

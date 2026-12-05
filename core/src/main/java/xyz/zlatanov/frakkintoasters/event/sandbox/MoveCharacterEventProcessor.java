@@ -8,7 +8,7 @@ public class MoveCharacterEventProcessor extends EventProcessor<MoveCharacterEve
 
     @Override
     protected boolean isValid() {
-        return event.character() != null && event.destination() != null
+        return event.character() != null && event.destination() != null && game.inPlay(event.destination())
                 && game.players().stream().anyMatch(player -> player.character() == event.character())
                 && !LocationsArea.GALACTICA_SPACE.locations().contains(event.destination())
                 && !LocationsArea.CYLON_FLEET_SPACE.locations().contains(event.destination());
