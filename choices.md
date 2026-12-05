@@ -102,6 +102,16 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - Raiders activate one space area at a time in the current player's order; basestars and heavy raiders clockwise,
   where the order can't change the outcome.
 - "Psychological Warfare" rebuilds the Destiny deck from as many Treachery cards as are left, up to 6.
+- Who may enter and activate the Rebel Basestar is `isHuman()`'s answer: an Infiltrating Cylon Leader counts as human,
+  as he does for the Crisis step (rule 6.2.3.4), and one who isn't Infiltrating as a Cylon.
+- A second "Cylon Civil War" (the card can come back after a reshuffle) turns the marker to its new result. Whoever is
+  aboard stays: the side the marker no longer shows can't activate its locations, and leaves with the usual discard.
+- "Raider Bay" places what the supply has left and activates those (rule 13.4): raiders from the supply, then from the
+  Cylon Fleet board as every placement does (rule 11.4.2); plain vipers first, then Mark VIIs, so the event needs no
+  pick of types.
+- "Datastream" may name Treachery, as "Consolidate Power" and "Consult the Hybrid" may draw it. A card it takes from
+  the deck's discard pile is a copy the discard pile holds, since equal cards are alike.
+- "Hybrid Tank" with fewer than 5 Crisis Cards left shows and reorders those.
 
 ## Character abilities
 

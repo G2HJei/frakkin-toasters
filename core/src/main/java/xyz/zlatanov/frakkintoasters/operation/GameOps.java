@@ -12,6 +12,8 @@ import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.TurnLimit;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
+import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
@@ -119,6 +121,18 @@ public class GameOps extends AbstractOps {
      */
     public void setUpEarth() {
         record(new DeckShuffled(MISSION, game.randomness().shuffled(List.of(MissionCard.values()))));
+    }
+
+    // "Hybrid Tank": the order is the first on top.
+    public void reorderTopCrisisCards(List<CrisisCard> order) {
+        if (!order.isEmpty()) {
+            record(new DeckFact.CardsDrawn(DeckId.CRISIS, List.copyOf(game.decks().deck(DeckId.CRISIS).cards().subList(0, order.size()))));
+            record(new DeckFact.CardsAddedOnTop(DeckId.CRISIS, order));
+        }
+    }
+
+    public void placeRebelBasestar(Allegiance allegiance) {
+        record(new BoardFact.RebelBasestarPlaced(allegiance));
     }
 
     public void shuffleDeck(DeckId id) {

@@ -102,6 +102,8 @@ class LiveUpdateProjectionTest {
             new Sample(new BoardFact.EngineRoomActivated(), Rule.PUBLIC),
             new Sample(new BoardFact.PegasusDestroyed(), Rule.PUBLIC),
             new Sample(new BoardFact.CylonOverlayFlipped(), Rule.PUBLIC),
+            new Sample(new BoardFact.RebelBasestarPlaced(xyz.zlatanov.frakkintoasters.state.board.Allegiance.HUMAN), Rule.PUBLIC),
+            new Sample(new DeckFact.DiscardsPulled(DeckId.POLITICS, List.of(CONSOLIDATE)), Rule.PUBLIC),
             new Sample(new DeckFact.DeckShuffled(DeckId.CRISIS, List.of(CrisisCard.DETENTE)), Rule.NOBODY),
             new Sample(new DeckFact.CardsDrawn(DeckId.POLITICS, List.of(CONSOLIDATE)), Rule.NOBODY),
             new Sample(new DeckFact.CardsAddedOnTop(DeckId.CRISIS, List.of(CrisisCard.DETENTE)), Rule.NOBODY),

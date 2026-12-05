@@ -1,4 +1,5 @@
-format version 50
+format version 51
+enum Allegiance = HUMAN, CYLON
 enum Area = SPACE, RESERVES, SPACE_OR_RESERVES
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
 enum BasestarDamage = STRUCTURAL_DAMAGE, DISABLED_WEAPONS, DISABLED_HANGAR_BAY, CRITICAL_HIT
@@ -10,13 +11,13 @@ enum CylonActivation = ACTIVATE_RAIDERS, LAUNCH_RAIDERS, ACTIVATE_HEAVY_RAIDERS,
 enum DeckId = CIVILIAN_SHIPS, GALACTICA_DAMAGE, PEGASUS_DAMAGE, BASESTAR_DAMAGE, DESTINATION, POLITICS, LEADERSHIP, TACTICS, PILOTING, ENGINEERING, TREACHERY, DESTINY, QUORUM, CRISIS, SUPER_CRISIS, LOYALTY, LOYALTY_NOT_CYLON, MUTINY, MOTIVE, MISSION
 enum DestinationCard = ASTEROID_FIELD, BARREN_PLANET, CYLON_AMBUSH, CYLON_REFINERY, DEEP_SPACE, DESOLATE_MOON, ICY_MOON, RAGNAR_ANCHORAGE, REMOTE_PLANET, TYLIUM_PLANET, ALGAE_PLANET, CYLON_RAIDERS, DERELICT_BASESTAR, DYING_STAR, GAS_GIANT, LIONS_HEAD_NEBULA, RADIOACTIVE_CLOUD, A_CIVILIAN_CONVOY, BINARY_STAR, GAS_CLOUD, MISJUMP
 enum DiscardKind = CHOSEN, RANDOM, HAND
-enum EventConstraint = DRAW_EXACTLY_1, DRAW_EXACTLY_2, DRAW_EXACTLY_3, DRAW_EXACTLY_4, DRAW_EXACTLY_5, DRAW_EXACTLY_1_OF_ANY_COLOR, DRAW_EXACTLY_2_OF_ANY_COLOR, DISCARD_EXACTLY_1, DISCARD_EXACTLY_2, DISCARD_EXACTLY_3, DISCARD_EXACTLY_4, DISCARD_EXACTLY_5, DISCARD_EXACTLY_6, DISCARD_DOWN_TO_HAND_LIMIT, DISCARD_DOWN_TO_1, DISCARD_DOWN_TO_3, MUST_LAUNCH_IN_VIPER, ANYWHERE_EVEN_IF_DAMAGED, DESTINATION_GALACTICA
+enum EventConstraint = DRAW_EXACTLY_1, DRAW_EXACTLY_2, DRAW_EXACTLY_3, DRAW_EXACTLY_4, DRAW_EXACTLY_5, DRAW_EXACTLY_1_OF_ANY_COLOR, DRAW_EXACTLY_2_OF_ANY_COLOR, DISCARD_EXACTLY_1, DISCARD_EXACTLY_2, DISCARD_EXACTLY_3, DISCARD_EXACTLY_4, DISCARD_EXACTLY_5, DISCARD_EXACTLY_6, DISCARD_DOWN_TO_HAND_LIMIT, DISCARD_DOWN_TO_1, DISCARD_DOWN_TO_3, MUST_LAUNCH_IN_VIPER, ANYWHERE_EVEN_IF_DAMAGED, DESTINATION_GALACTICA, PICK_FROM_POLITICS, PICK_FROM_LEADERSHIP, PICK_FROM_TACTICS, PICK_FROM_PILOTING, PICK_FROM_ENGINEERING, PICK_FROM_TREACHERY
 enum GalacticaDamage = FUEL, FOOD, WEAPONS_CONTROL, HANGAR_DECK, FTL_CONTROL, COMMAND, ARMORY, ADMIRALS_QUARTERS
 enum GameStep = SETUP, RECEIVE_SKILLS, MOVEMENT, ACTION, CRISIS, ACTIVATE_CYLON_SHIPS, PREPARE_FOR_JUMP, DISCARD
 enum Grant = ACTION, MOVE, MOVE_OR_ACTION
 enum GrantedBy = HANGAR_DECK, EXECUTIVE_ORDER, STATE_OF_EMERGENCY, CAG_TITLE, EXPERT_PILOT, METICULOUS, AGGRESSIVE_TACTICS, MAINTENANCE_ENGINEER, ALERT_VIPER_PILOT
 enum JumpPreparation = START, POSITION_1, POSITION_2, MINUS_3, MINUS_1
-enum Location = FTL_CONTROL, WEAPONS_CONTROL, COMMUNICATIONS, RESEARCH_LAB, ARMORY, COMMAND, ADMIRALS_QUARTERS, HANGAR_DECK, SICKBAY, BRIG, QUORUM_CHAMBER, PRESS_ROOM, PRESIDENTS_OFFICE, ADMINISTRATION, GALACTICA_SPACE_3, GALACTICA_SPACE_1, GALACTICA_SPACE_2, GALACTICA_SPACE_4, GALACTICA_SPACE_7_8, GALACTICA_SPACE_5_6, PEGASUS_CIC, AIRLOCK, MAIN_BATTERIES, ENGINE_ROOM, CAPRICA, CYLON_FLEET, HUMAN_FLEET, RESURRECTION_SHIP, HUB_DESTROYED, BASESTAR_BRIDGE, CYLON_FLEET_SPACE_1, CYLON_FLEET_SPACE_2, CYLON_FLEET_SPACE_3, CYLON_FLEET_SPACE_4, CYLON_FLEET_SPACE_5_6, CYLON_FLEET_SPACE_7_8
+enum Location = FTL_CONTROL, WEAPONS_CONTROL, COMMUNICATIONS, RESEARCH_LAB, ARMORY, COMMAND, ADMIRALS_QUARTERS, HANGAR_DECK, SICKBAY, BRIG, QUORUM_CHAMBER, PRESS_ROOM, PRESIDENTS_OFFICE, ADMINISTRATION, GALACTICA_SPACE_3, GALACTICA_SPACE_1, GALACTICA_SPACE_2, GALACTICA_SPACE_4, GALACTICA_SPACE_7_8, GALACTICA_SPACE_5_6, PEGASUS_CIC, AIRLOCK, MAIN_BATTERIES, ENGINE_ROOM, CAPRICA, CYLON_FLEET, HUMAN_FLEET, RESURRECTION_SHIP, HUB_DESTROYED, BASESTAR_BRIDGE, CYLON_FLEET_SPACE_1, CYLON_FLEET_SPACE_2, CYLON_FLEET_SPACE_3, CYLON_FLEET_SPACE_4, CYLON_FLEET_SPACE_5_6, CYLON_FLEET_SPACE_7_8, HYBRID_TANK, DATASTREAM, RAIDER_BAY
 enum LoyaltyCard = NOT_CYLON, NOT_CYLON_USE_CAUTION, NOT_CYLON_STAND_AND_FIGHT, NOT_CYLON_SELFISH, NOT_CYLON_SELF_DESTRUCTION, NOT_CYLON_SACRIFICE, NOT_CYLON_POLITICAL_INTRIGUE, NOT_CYLON_DEVASTATION, NOT_CYLON_ACQUIRE_POWER, FINAL_FIVE_YOU_ARE_SENT_TO_BRIG, FINAL_FIVE_YOU_ARE_EXECUTED, FINAL_FIVE_THEY_ARE_EXECUTED, FINAL_FIVE_DAMAGE_GALACTICA_TWICE, FINAL_FIVE_CYLON_SHIPS_ACTIVATE, MUTINEER, CYLON_CAN_PLACE_CENTURION, CYLON_DECREASE_JUMP_TRACK, CYLON_DRAW_TREACHERY_CARDS, CYLON_SEND_TO_BRIG, CYLON_DAMAGE_GALACTICA, CYLON_REDUCE_MORALE, CYLON_SEND_TO_SICKBAY
 enum MissionCard = ATTACK_ON_THE_COLONY, CYLON_CIVIL_WAR, DESTROY_THE_HUB, DIGGING_UP_THE_PAST, NEEDS_OF_THE_PEOPLE, RESCUE_HERA, THE_RED_STRIPES, THE_SEARCH_FOR_HOME
 enum MotiveCard = SUBJECTS_TO_STUDY, SAVOR_THEIR_DEMISE, NO_UNNECESSARY_FORCE, HARVEST_THEIR_RESOURCES, FIGHT_WITH_HONOR, A_JUSTIFIED_RESPONSE, A_FALSE_SENSE_OF_SECURITY, PRESSURE_THEIR_LEADERS, MAKE_AN_ALLY, LEARN_TO_CHERISH, KEEP_THEM_DOCILE, IMPROVE_EFFICIENCY, END_THE_CHASE
@@ -142,6 +143,7 @@ record BoardFact.LocationRepaired(location: Location)
 record BoardFact.PegasusDestroyed()
 record BoardFact.PursuitAdvanced()
 record BoardFact.PursuitReset()
+record BoardFact.RebelBasestarPlaced(allegiance: Allegiance)
 record BoardFact.ResourceDecreased(resource: Resource, amount: int)
 record BoardFact.ResourceIncreased(resource: Resource, amount: int)
 record BrigEvent(playerNumber: int)
@@ -204,6 +206,8 @@ record DamageHumanFighterEvent(shipId: int?)
 record DamageLocationEvent(location: Location)
 record DamagePegasusEvent()
 record DamageVipersEvent(count: int, area: Area)
+record DatastreamEvent(playerNumber: int, superCrisisCard: SuperCrisisCard, color: SkillCardColor)
+record DatastreamPickEvent(playerNumber: int, cards: List<SkillCard>, deck: EventConstraint)
 record DealLoyaltyCardsEvent(playerNumber: int, count: int, extra: boolean)
 record DeceitfulEvent(playerNumber: int, discard: DiscardKind, count: int)
 record DeckFact.CardsAddedOnTop(deck: DeckId, cards: List<card of deck or pile>)
@@ -213,6 +217,7 @@ record DeckFact.CardsDrawn(deck: DeckId, cards: List<card of deck or pile>)
 record DeckFact.CardsPulled(deck: DeckId, cards: List<card of deck or pile>)
 record DeckFact.CardsRemovedFromGame(deck: DeckId, cards: List<card of deck or pile>)
 record DeckFact.DeckShuffled(deck: DeckId, drawOrder: List<card of deck or pile>)
+record DeckFact.DiscardsPulled(deck: DeckId, cards: List<card of deck or pile>)
 record DeclareMartialLawEvent(playerNumber: int)
 record DecreaseJumpPreparationEvent()
 record DefendPresidencyEvent(playerNumber: int, discardAcceptProphecy: boolean, administrationPlayerNumber: int)
@@ -355,6 +360,7 @@ record HumanFleetLookAtTopCrisisCardEvent(playerNumber: int)
 record HumanFleetLookAtTopDestinationCardEvent(playerNumber: int)
 record HumanPrisonerFailEvent()
 record HumanPrisonerTakeHandEvent(playerNumber: int, targetPlayerNumber: int)
+record HybridTankEvent(playerNumber: int, superCrisisCard: SuperCrisisCard)
 record ImpeachmentEvent(playerNumber: int, discards: List<SkillCard>)
 record IncreaseJumpPreparationEvent()
 record InfluentialEvent(playerNumber: int)
@@ -454,6 +460,7 @@ record PlaceDestinationCardAtBottomEvent(playerNumber: int, card: DestinationCar
 record PlaceDestinationCardOnTopEvent(playerNumber: int, card: DestinationCard)
 record PlaceInSetupLocationEvent(playerNumber: int, location: Location)
 record PlaceRaidersBehindEvent(count: int)
+record PlaceRebelBasestarEvent(allegiance: Allegiance)
 record PlaceShipEvent(shipType: ShipType, location: Location)
 record PlaceShipOnCylonFleetBoardEvent(cylonShipType: ShipType)
 record PlaceShipOnCylonFleetBoardResultEvent(cylonShipType: ShipType)
@@ -511,6 +518,7 @@ record QuickThinkingEvent(cardToRemove: SkillCard)
 record QuorumChamberEvent(playerNumber: int)
 record QuorumInUproarFailEvent()
 record RagnarAnchorageEvent()
+record RaiderBayEvent(playerNumber: int, superCrisisCard: SuperCrisisCard, area: Location, shipType: ShipType)
 record RaptorPilotEvent(playerNumber: int, deck: DeckId)
 record RaptorSpecialistEvent(playerNumber: int, card: SkillCard, choice: Choice)
 record ReceiveSkillsStepEvent()
@@ -521,6 +529,7 @@ record ReleaseCylonMugshotsEvent(playerNumber: int, targetPlayerNumber: int)
 record ReleaseCylonMugshotsResultEvent()
 record ReligiousVisionsEvent(playerNumber: int, crisisCardToPlay: CrisisCard, crisisCardToPutAtBottom: CrisisCard)
 record RemoveMutinyCardFromGameEvent(card: MutinyCard)
+record ReorderTopCrisisCardsEvent(playerNumber: int, order: List<CrisisCard>)
 record ReorderTopQuorumCardsEvent(playerNumber: int, order: List<QuorumCard>)
 record RepairEvent(playerNumber: int, card: SkillCard, viperIds: List<int?>)
 record ReplaceDestinyDeckEvent(color: SkillCardColor, count: int)
@@ -576,6 +585,7 @@ record SendToBrigEvent(targetPlayerNumber: int)
 record SendToSickbayEvent(targetPlayerNumber: int)
 record SetATrapPassEvent()
 record SetJumpPreparationEvent(position: JumpPreparation)
+record SetRebelBasestarEvent(allegiance: Allegiance)
 record SetTheAgendaChoiceEvent(playerNumber: int, cards: List<QuorumCard>)
 record SetTheAgendaEvent(playerNumber: int)
 record SetTheAgendaLookEvent(playerNumber: int)

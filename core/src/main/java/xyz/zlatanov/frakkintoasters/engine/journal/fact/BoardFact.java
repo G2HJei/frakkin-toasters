@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.engine.journal.fact;
 
+import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 
@@ -48,5 +49,9 @@ public sealed interface BoardFact extends Fact {
     // The Cylon Locations overlay turned to its "Hub Destroyed" side (rule 9.5.1). Who stood on the "Resurrection Ship"
     // moves by CharacterMoved facts of their own.
     record CylonOverlayFlipped() implements BoardFact {
+    }
+
+    // The Rebel Basestar comes into play with its allegiance marker on that side, or the marker turns (rule 9.10.1).
+    record RebelBasestarPlaced(Allegiance allegiance) implements BoardFact {
     }
 }

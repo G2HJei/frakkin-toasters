@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
@@ -56,6 +57,7 @@ public record GameProjection(
         GalacticaProjection galactica,
         PegasusProjection pegasus,
         CylonFleetProjection cylonFleet,
+        RebelBasestarProjection rebelBasestar,
         CylonSupply cylonSupply,
         List<DeckProjection> decks,
         HiddenCards<QuorumCard> presidentHand,
@@ -157,6 +159,10 @@ public record GameProjection(
     }
 
     public record PegasusProjection(boolean engineRoomActivated, boolean destroyed, List<LocationProjection> locations) {
+    }
+
+    // Null until the Rebel Basestar is in play (rule 9.10).
+    public record RebelBasestarProjection(Allegiance allegiance, List<LocationProjection> locations) {
     }
 
     public record CylonFleetProjection(Pursuit pursuit, List<LocationProjection> locations, List<ShipProjection> ships) {

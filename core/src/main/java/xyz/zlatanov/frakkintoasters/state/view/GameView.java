@@ -88,12 +88,14 @@ public interface GameView {
 
     /**
      * @return whether the location is on the table: the "Resurrection Ship" and "Hub Destroyed" by the side the Cylon
-     * Locations overlay shows (rule 9.5.1). Every list of candidate locations asks it.
+     * Locations overlay shows (rule 9.5.1), the Rebel Basestar's once it is placed (rule 9.10). Every list of candidate
+     * locations asks it.
      */
     default boolean inPlay(Location location) {
         return switch (location) {
             case RESURRECTION_SHIP -> !boards().galactica().hubDestroyed();
             case HUB_DESTROYED -> boards().galactica().hubDestroyed();
+            case HYBRID_TANK, DATASTREAM, RAIDER_BAY -> boards().rebelBasestar().inPlay();
             default -> true;
         };
     }

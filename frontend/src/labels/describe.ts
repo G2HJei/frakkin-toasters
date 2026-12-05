@@ -1013,6 +1013,7 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
     case 'DeckFact.CardsAddedToBottom':
       return first({ text: ` ${many ? 'go' : 'goes'} to the bottom of ` }, ...deck);
     case 'DeckFact.CardsPulled':
+    case 'DeckFact.DiscardsPulled':
       return first({ text: ` ${many ? 'are' : 'is'} taken out of ` }, ...deck);
     case 'DeckFact.DeckShuffled':
       return merged([...capitalizedParts(deck), { text: ' is shuffled' }]);

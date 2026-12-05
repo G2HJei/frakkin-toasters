@@ -77,8 +77,6 @@ public class MoveEventProcessor extends EventProcessor<MoveEvent> {
     }
 
     private boolean isEligibleLocation() {
-        val isHuman = game.player(event.playerNumber()).isHuman();
-        val cylonLocation = destination.isCylonLocation();
         val hazardousLocation = destination.isHazardousLocation();
         val currentLocation = currentLocation();
         val isMovingToDifferentLocation = currentLocation != destination;
@@ -88,10 +86,9 @@ public class MoveEventProcessor extends EventProcessor<MoveEvent> {
                 && !shipToSpaceMovement
                 && !hazardousLocation
                 && !game.isDestroyed(destination)
-                && game.inPlay(destination)
                 && !CharacterMoves.cloudedBlocks(game, player, destination)
                 && validSpaceDistance(currentLocation)
-                && isHuman != cylonLocation;
+                && CharacterMoves.mayEnter(game, player, destination);
     }
 
     private boolean validSpaceDistance(Location currentLocation) {

@@ -68,6 +68,8 @@ public final class Disclosure {
             entry("CombatVeteranEvent.card", true),
             entry("ConsolidatePowerEvent.card", true),
             entry("CriticalSituationEvent.card", true),
+            entry("DatastreamEvent.superCrisisCard", true), // the Super Crisis discard pile is face up
+            entry("DatastreamPickEvent.cards", false), // only he saw the draw pile
             entry("DetermineSkillCheckAbilitiesOrderEvent.cardsWithAbilities", true),
             entry("Discard1MutinyCardEvent.cardToDiscard", true),
             entry("DiscardDownTo1MutinyCardEvent.cardToKeep", false),
@@ -87,6 +89,7 @@ public final class Disclosure {
             entry("GasCloudPlaceEvent.cards", false),
             entry("GlimpseTheFaceOfGodPlaceEvent.cards", false), // they go on the Destiny deck, only he knows them
             entry("HereticDiscardEvent.card", true), // the Super Crisis discard pile is face up
+            entry("HybridTankEvent.superCrisisCard", true), // the Super Crisis discard pile is face up
             entry("ImpeachmentEvent.discards", true),
             entry("LaunchReservesEvent.card", true),
             entry("LaunchScoutEvent.card", true),
@@ -101,6 +104,8 @@ public final class Disclosure {
             entry("PlayCardsBeforeSkillCheckEvent.skillCards", false), // face down until they are revealed
             entry("PlayCardsIntoSkillCheckEvent.skillCards", false), // nobody may know who played which card
             entry("PlayInterruptCardEvent.card", false),
+            entry("RaiderBayEvent.superCrisisCard", true), // the Super Crisis discard pile is face up
+            entry("ReorderTopCrisisCardsEvent.order", false), // only he looked at the top of the deck
             entry("UseRollAbilityEvent.card", false),
             entry("PoliticallyAdroitEvent.card", false), // only the two players know it
             entry("PopularInfluenceEvent.card", true),

@@ -147,6 +147,7 @@ function moveOf(fact: FactProjection): Move {
     case 'DeckFact.CardsAddedToBottom':
       return { t: 'toBottom', deck, cards: deckCards() };
     case 'DeckFact.CardsPulled':
+    case 'DeckFact.DiscardsPulled':
       return { t: 'pulled', deck, cards: deckCards() };
     case 'DeckFact.CardsRemovedFromGame':
       return { t: 'removedFromGame', deck, cards: deckCards() };

@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event.constraint;
 
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 
 public enum EventConstraint {
     DRAW_EXACTLY_1,
@@ -21,7 +22,40 @@ public enum EventConstraint {
     DISCARD_DOWN_TO_3, // a Cylon who reveals keeps 3 Skill Cards (rule 6.1.1)
     MUST_LAUNCH_IN_VIPER,
     ANYWHERE_EVEN_IF_DAMAGED, // "Unorthodox Plan": a location's action from elsewhere, even when it is damaged
-    DESTINATION_GALACTICA;
+    DESTINATION_GALACTICA,
+    // "Datastream": the Skill deck its cards come from
+    PICK_FROM_POLITICS,
+    PICK_FROM_LEADERSHIP,
+    PICK_FROM_TACTICS,
+    PICK_FROM_PILOTING,
+    PICK_FROM_ENGINEERING,
+    PICK_FROM_TREACHERY;
+
+    public static EventConstraint pickFrom(SkillCardColor color) {
+        return switch (color) {
+            case POLITICS -> PICK_FROM_POLITICS;
+            case LEADERSHIP -> PICK_FROM_LEADERSHIP;
+            case TACTICS -> PICK_FROM_TACTICS;
+            case PILOTING -> PICK_FROM_PILOTING;
+            case ENGINEERING -> PICK_FROM_ENGINEERING;
+            case TREACHERY -> PICK_FROM_TREACHERY;
+        };
+    }
+
+    /**
+     * @return the deck a {@code PICK_FROM_...} constraint names, null for any other
+     */
+    public SkillCardColor pickedColor() {
+        return switch (this) {
+            case PICK_FROM_POLITICS -> SkillCardColor.POLITICS;
+            case PICK_FROM_LEADERSHIP -> SkillCardColor.LEADERSHIP;
+            case PICK_FROM_TACTICS -> SkillCardColor.TACTICS;
+            case PICK_FROM_PILOTING -> SkillCardColor.PILOTING;
+            case PICK_FROM_ENGINEERING -> SkillCardColor.ENGINEERING;
+            case PICK_FROM_TREACHERY -> SkillCardColor.TREACHERY;
+            default -> null;
+        };
+    }
 
     public static EventConstraint drawExactly(int count) {
         return switch (count) {

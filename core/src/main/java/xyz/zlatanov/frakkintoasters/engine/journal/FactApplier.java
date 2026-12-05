@@ -76,6 +76,7 @@ public final class FactApplier {
             case BoardFact.EngineRoomActivated ignored -> game.boards().pegasus().engineRoomActivated(true);
             case BoardFact.PegasusDestroyed ignored -> game.boards().pegasus().destroy();
             case BoardFact.CylonOverlayFlipped ignored -> game.boards().galactica().flipCylonOverlay();
+            case BoardFact.RebelBasestarPlaced f -> game.boards().rebelBasestar().place(f.allegiance());
         }
     }
 
@@ -90,6 +91,7 @@ public final class FactApplier {
             case DeckFact.CardsAddedToBottom f -> addToBottom(game.decks().deck(f.deck()), f.cards());
             case DeckFact.CardsDiscarded f -> discard(game.decks().deck(f.deck()), f.cards());
             case DeckFact.CardsPulled f -> remove(game.decks().deck(f.deck()), f.cards());
+            case DeckFact.DiscardsPulled f -> removeFromDiscards(game.decks().deck(f.deck()), f.cards());
             case DeckFact.CardsRemovedFromGame f -> f.cards().forEach(game.removedComponents()::add);
         }
     }
@@ -294,5 +296,10 @@ public final class FactApplier {
     @SuppressWarnings("unchecked")
     private static <T> void remove(Deck<T> deck, List<?> cards) {
         deck.remove((List<T>) cards);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> void removeFromDiscards(Deck<T> deck, List<?> cards) {
+        deck.removeFromDiscards((List<T>) cards);
     }
 }

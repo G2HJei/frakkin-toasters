@@ -4,10 +4,12 @@
 
 - root: `EventProcessor` (base class of all processors), the attacks and the viper activation.
 - `event/`: event records and their processors, grouped by area: `action`, `board`, `character`, `crisis`, `deck`,
-  `endgame`, `interrupt`, `jump`, `location/{galactica,pegasus,colonialone,cylon}`, `loyalty`, `officials`, `player`,
+  `endgame`, `interrupt`, `jump`, `location/{galactica,pegasus,colonialone,cylon,rebelbasestar}`, `loyalty`, `officials`, `player`,
   `sandbox`, `ship`, `skillcheck`, `skillcheck/ability`, `skillcheck/result`, `turn`. Also `placeholder/`
   (`PlayerDecisionEvent`) and `constraint/` (`EventConstraint`, `ConstrainedEvent`). See [events.md](events.md).
-  - `location/`: `LocationActionProcessor`, the base of the location action processors.
+  - `location/`: `LocationActionProcessor`, the base of the location action processors. `location/rebelbasestar/`
+    holds the Rebel Basestar's actions, `RebelBasestarCost` (a miracle token or a Super Crisis Card for each) and
+    `PlaceRebelBasestarEvent`.
   - `action/`: `Actions` (what a player can do now), the Skill, Quorum and Mutiny Card plays, the character actions and
     movements, the grants; an event per Skill Card "Action:"/"Movement:" (`action/skillcard/`), per Quorum Card
     (`action/quorum/`), per Mutiny Card (`action/mutiny/`), per sheet "Action:"/"Movement:" (`action/character/`), and
@@ -38,9 +40,10 @@
     `BattlestarBoardView` (damaged locations), `DecksHolderView` (Skill Cards and civilian ships left), `SkillCheckView`, ...) implemented by the state classes. Processors read
     state only through these.
   - `state/board/`: `Board` (tracks characters by location) -> `BattlestarBoard` (damage) ->
-    `GalacticaBoard`/`PegasusBoard`; `CylonFleetBoard`, `SpaceLocationsBoard`, `BoardsHolder` (all boards). The
-    `Location` enum has the 36 board spaces in scope, Colonial One as in Daybreak; `HUB_DESTROYED` is the Cylon
-    Locations overlay's other side. `GameView.inPlay(location)` says which are on the table.
+    `GalacticaBoard`/`PegasusBoard`; `CylonFleetBoard`, `SpaceLocationsBoard`, `RebelBasestarBoard` (its `Allegiance`
+    marker, `null` until it is in play), `BoardsHolder` (all boards). The `Location` enum has the 39 board spaces in
+    scope, Colonial One as in Daybreak; `HUB_DESTROYED` is the Cylon Locations overlay's other side, `HYBRID_TANK`,
+    `DATASTREAM` and `RAIDER_BAY` the Rebel Basestar's. `GameView.inPlay(location)` says which are on the table.
   - `state/ship/`: `Ship` with `Viper`, `ViperMarkVII`, `Raptor`, `AssaultRaptor`, `Basestar`, `Raider`,
     `HeavyRaider`, `Centurion`, `CivilianShip`. `CylonShips` manages the Cylon ship supply. Ships have unique int ids.
   - `state/deck/`: generic `Deck<T>` (draw/discard/shuffle); `DecksHolder` holds all decks and routes discards.

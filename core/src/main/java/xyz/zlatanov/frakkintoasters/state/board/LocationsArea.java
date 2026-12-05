@@ -54,7 +54,11 @@ public enum LocationsArea {
             PEGASUS_CIC,
             AIRLOCK,
             MAIN_BATTERIES,
-            ENGINE_ROOM);
+            ENGINE_ROOM),
+    REBEL_BASESTAR(
+            HYBRID_TANK,
+            DATASTREAM,
+            RAIDER_BAY);
 
     private final List<Location> locations;
 

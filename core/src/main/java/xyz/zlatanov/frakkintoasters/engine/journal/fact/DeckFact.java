@@ -30,9 +30,17 @@ public sealed interface DeckFact extends Fact {
         }
     }
 
-    // A sandbox setup takes the cards out of the draw pile, to stack them or give them to a player, so no copy appears.
+    // Cards taken out of the draw pile, e.g. by a sandbox setup to stack them or give them to a player (so no copy
+    // appears), or by "Datastream".
     record CardsPulled(DeckId deck, List<?> cards) implements DeckFact {
         public CardsPulled {
+            cards = List.copyOf(cards);
+        }
+    }
+
+    // Cards taken out of the discard pile: "Datastream".
+    record DiscardsPulled(DeckId deck, List<?> cards) implements DeckFact {
+        public DiscardsPulled {
             cards = List.copyOf(cards);
         }
     }

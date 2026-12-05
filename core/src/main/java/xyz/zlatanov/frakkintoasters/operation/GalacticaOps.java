@@ -182,8 +182,8 @@ public class GalacticaOps extends BattlestarOps {
         record(new ShipMoved(civ.id(), CIVILIAN_DECK, GALACTICA_SPACE, location));
     }
 
-    public void placeRaider(Location location) {
-        takeFromSupply(Raider.class, location);
+    public Optional<Integer> placeRaider(Location location) {
+        return takeFromSupply(Raider.class, location);
     }
 
     /**

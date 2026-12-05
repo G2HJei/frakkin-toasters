@@ -69,6 +69,15 @@
   submitted event's constraints with the decision's, so the Action step's own decision clears it.
   `LocationActionProcessor` then checks `LocationEvent.canActIgnoringDamage` (the location's own rules) instead of the
   location and the damage.
+- The Rebel Basestar's locations (`location/rebelbasestar/`, rule 9.10) act only for the side its marker shows
+  (`CharacterMoves.onTheBasestarsSide` in `LocationEvent.canActIgnoringDamage`), each for a miracle token or a Super
+  Crisis Card (`RebelBasestarCost`; the event's `superCrisisCard`, `null` for the token). "The Farm" doesn't stop the
+  token: it isn't a miracle ability (A2.3.10.1). "Hybrid Tank" shows the top 5 Crisis Cards, and
+  `ReorderTopCrisisCardsEvent` puts them back in the player's order. "Datastream" names a colour, and a
+  `DatastreamPickEvent` (bound by `PICK_FROM_*`) takes 3 cards from its draw and discard piles
+  (`PlayerOps.takeFromSkillDeck`: `CardsPulled`, `DiscardsPulled`), then the discards are shuffled in. "Raider Bay"
+  places 2 raiders in a Galactica space area that activate (`ActivateRaiderAreasEvent`), or 4 unmanned vipers, plain
+  ones before Mark VIIs, that activate once each (`ViperActivationRoundEvent`).
 - "Negotiation" places a basestar (`PlaceShipsEvent`: placing isn't launching), draws a Politics card and records
   `CylonShipsHeld` (`TurnView.cylonShipsHeld()`, until the next `TurnStarted`). Every processor that launches or
   activates Cylon ships (`ActivateRaidersEvent`, `ActivateRaiderEvent`, `LaunchRaidersEvent`,

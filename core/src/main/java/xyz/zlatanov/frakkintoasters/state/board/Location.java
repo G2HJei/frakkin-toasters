@@ -47,7 +47,12 @@ public enum Location {
     CYLON_FLEET_SPACE_3,
     CYLON_FLEET_SPACE_4,
     CYLON_FLEET_SPACE_5_6,
-    CYLON_FLEET_SPACE_7_8;
+    CYLON_FLEET_SPACE_7_8,
+
+    // the Rebel Basestar board (rule 9.10): in play once "Cylon Civil War" resolves, Earth only
+    HYBRID_TANK,
+    DATASTREAM,
+    RAIDER_BAY;
 
     public boolean isSpaceLocation() {
         return SPACE_LOCATIONS.contains(this);

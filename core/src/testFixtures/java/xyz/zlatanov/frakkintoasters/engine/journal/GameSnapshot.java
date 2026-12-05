@@ -84,6 +84,9 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("pegasus.damagedLocations", sorted(pegasus.damagedLocations()));
         s.put("pegasus.engineRoomActivated", pegasus.engineRoomActivated());
         s.put("pegasus.destroyed", pegasus.destroyed());
+        val rebelBasestar = game.boards().rebelBasestar();
+        s.put("rebelBasestar.characters", new TreeMap<>(characters(rebelBasestar)));
+        s.put("rebelBasestar.allegiance", String.valueOf(rebelBasestar.allegiance()));
         val fleet = game.boards().cylonFleet();
         s.put("fleet.pursuit", fleet.pursuitTrack());
         s.put("fleet.characters", new TreeMap<>(characters(fleet)));

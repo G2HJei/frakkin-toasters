@@ -25,12 +25,12 @@ public class LeaveBrigEventProcessor extends EventProcessor<LeaveBrigEvent> {
         return BrigTitles.afterLeaving(game);
     }
 
-    // As with normal movement, the character can't move to space, a hazardous location or a Cylon location.
+    // As with normal movement, the character can't move to space, a hazardous location or a location of the other side.
     private boolean isEligibleDestination() {
         val destination = event.destination();
         return destination != null && !destination.isSpaceLocation()
                 && !destination.isHazardousLocation()
-                && !destination.isCylonLocation()
+                && CharacterMoves.mayEnter(game, player, destination)
                 && !game.isDestroyed(destination) // nobody goes back to a destroyed Colonial One or Pegasus
                 && !CharacterMoves.cloudedBlocks(game, player, destination);
     }

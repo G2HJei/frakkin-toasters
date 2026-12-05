@@ -73,7 +73,8 @@ return one(
 `DRAW_EXACTLY_2_OF_ANY_COLOR`, `DISCARD_EXACTLY_4`, `DISCARD_DOWN_TO_HAND_LIMIT`, `DISCARD_DOWN_TO_3`,
 `DISCARD_DOWN_TO_1`, `MUST_LAUNCH_IN_VIPER`, `DESTINATION_GALACTICA`), and `drawExactly(n)`, `discardExactly(n)` and
 `discardDownTo(1 or 3)` give
-the counted ones. A processor attaches them to a
+the counted ones. `pickFrom(color)` binds the deck a "Datastream" pick comes from (`PICK_FROM_PILOTING`, ...), and
+`pickedColor()` reads it back. A processor attaches them to a
 `PlayerDecisionEvent`, e.g. `new PlayerDecisionEvent<>(n, DrawSkillCardsEvent.class, DRAW_EXACTLY_2)`. When the
 decision is answered, the engine copies them onto the submitted event with `ConstrainedEvent.withConstraints`,
 replacing whatever the client sent, so a client can't drop one.
@@ -81,8 +82,8 @@ replacing whatever the client sent, so a client can't drop one.
 An event that supports a constraint implements `ConstrainedEvent` and has its own record component for it (e.g.
 `DrawSkillCardsEvent.drawLimit`, `null` when there is none, or `LaunchViperEvent.mustLaunchInViper`). Its processor
 checks the constraint in `isValid()` and throws `FrakCallTheAdmiralException` for any constraint it doesn't support.
-`DrawSkillCardsEvent`, `DiscardSkillCardsEvent`, `DiscardQuorumCardsEvent`, `LeaveBrigEvent`, `LaunchViperEvent` and
-the four `AnywhereLocationEvent`s (`ANYWHERE_EVEN_IF_DAMAGED`) implement it.
+`DrawSkillCardsEvent`, `DiscardSkillCardsEvent`, `DiscardQuorumCardsEvent`, `LeaveBrigEvent`, `LaunchViperEvent`,
+`DatastreamPickEvent` and the four `AnywhereLocationEvent`s (`ANYWHERE_EVEN_IF_DAMAGED`) implement it.
 
 ## Validation
 

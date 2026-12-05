@@ -97,6 +97,7 @@ final class GameProjector {
                 galactica(),
                 pegasus(),
                 cylonFleet(),
+                rebelBasestar(),
                 new CylonSupply(game.cylonShips().available(ShipType.BASESTAR), game.cylonShips().available(ShipType.RAIDER),
                         game.cylonShips().available(ShipType.HEAVY_RAIDER), game.cylonShips().availableCenturions()),
                 decks(),
@@ -242,6 +243,11 @@ final class GameProjector {
     private PegasusProjection pegasus() {
         val board = game.boards().pegasus();
         return new PegasusProjection(board.engineRoomActivated(), board.destroyed(), locations(board, board));
+    }
+
+    private RebelBasestarProjection rebelBasestar() {
+        val board = game.boards().rebelBasestar();
+        return board.inPlay() ? new RebelBasestarProjection(board.allegiance(), locations(board, null)) : null;
     }
 
     private CylonFleetProjection cylonFleet() {

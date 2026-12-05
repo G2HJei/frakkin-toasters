@@ -5,6 +5,8 @@ import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedToBottom;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsDiscarded;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsPulled;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.DiscardsPulled;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsRemovedFromGame;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.SkillCardPlayed;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.*;
@@ -77,6 +79,25 @@ public class PlayerOps extends GameOps {
             drawn.add(card);
         }
         return drawn;
+    }
+
+    // "Datastream": the cards come out of the deck's draw pile and its discard pile, then the discard pile is shuffled
+    // into the deck, which hides the order the player saw. Equal cards are alike, so a card the discard pile holds
+    // comes from there.
+    public void takeFromSkillDeck(SkillCardColor color, List<SkillCard> cards) {
+        val id = DeckId.of(color);
+        val discards = new ArrayList<>(game.decks().<SkillCard>deck(id).discardedCards());
+        val fromDiscards = new ArrayList<SkillCard>();
+        val fromDrawPile = new ArrayList<SkillCard>();
+        cards.forEach(card -> (discards.remove(card) ? fromDiscards : fromDrawPile).add(card));
+        if (!fromDrawPile.isEmpty()) {
+            record(new CardsPulled(id, fromDrawPile));
+        }
+        if (!fromDiscards.isEmpty()) {
+            record(new DiscardsPulled(id, fromDiscards));
+        }
+        gain(PlayerPile.SKILL, cards);
+        shuffle(id);
     }
 
     public CrisisCard drawCrisisCard() {
@@ -312,6 +333,11 @@ public class PlayerOps extends GameOps {
     public void giveMiracleToken(int recipientPlayerNumber) {
         record(new MiracleTokenLost(player.number()));
         player(recipientPlayerNumber).gainMiracleToken();
+    }
+
+    // A miracle token paid as a cost, e.g. for a Rebel Basestar location (A2.3.10.1): no ability is used.
+    public void spendMiracleToken() {
+        record(new MiracleTokenLost(player.number()));
     }
 
     public void loseMiracleTokens() {

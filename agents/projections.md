@@ -3,7 +3,9 @@
 `projection/` holds what each `Viewer` (`PlayerViewer(n)` or `Observer`) may know. Projections are data, not text:
 the frontend owns the wording.
 
-- `GameProjection.of(view, pendingInput, viewer)` is the game. What lies open on the table is public. A hidden card is a
+- `GameProjection.of(view, pendingInput, viewer)` is the game. What lies open on the table is public: the boards list
+  only the locations in play (`GameView.inPlay`), and `rebelBasestar` is `null` until the Rebel Basestar is in play,
+  then its marker's side and its locations. A hidden card is a
   count (a face down Skill Card doesn't show its color either, in a hand or in a skill check), and a field holding
   cards is `null` for a viewer who may not see them (`SkillHand`, `HiddenCards<T>`). `GameProjector`'s javadoc lists the rules: hands, Loyalty and other
   player cards, the President's Quorum hand (the Quorum Cards in play are public), looked-at Loyalty Cards and civilian

@@ -85,7 +85,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   Are a Cylon" card nobody has), give the President a Quorum
   Card, move a character, place a ship,
   change a resource, set the jump preparation track, damage a location, assign a title, turn the Cylon Locations
-  overlay to "Hub Destroyed" (`DestroyHubEvent`, Earth only). Their processors use the
+  overlay to "Hub Destroyed" (`DestroyHubEvent`, Earth only), place the Rebel Basestar on either side
+  (`SetRebelBasestarEvent`, Earth only; placing it again turns the marker). Their processors use the
   rules' ops where one fits, and `SandboxOps` (`GameOps.sandbox()`) for the rest. `DeckFact.CardsPulled` takes a
   stacked or given card out of its draw pile, so no copy appears.
 

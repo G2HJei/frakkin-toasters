@@ -7,4 +7,6 @@ public interface BoardsHolderView {
     PegasusBoardView pegasus();
 
     CylonFleetBoardView cylonFleet();
+
+    RebelBasestarBoardView rebelBasestar();
 }

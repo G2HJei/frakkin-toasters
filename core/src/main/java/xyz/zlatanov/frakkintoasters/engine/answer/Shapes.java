@@ -6,6 +6,12 @@ import xyz.zlatanov.frakkintoasters.event.action.character.GlimpseTheFaceOfGodPl
 import xyz.zlatanov.frakkintoasters.event.action.character.InfluentialEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.action.character.ReorderTopQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.action.mutiny.SetTheAgendaChoiceEvent;
+import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.DatastreamEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.DatastreamPickEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.ReorderTopCrisisCardsEvent;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ResignationEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEventProcessor;
@@ -91,6 +97,9 @@ final class Shapes {
         if (element == QuorumCard.class) {
             return List.of(quorumCards(asked, type));
         }
+        if (element == CrisisCard.class && type == ReorderTopCrisisCardsEvent.class) {
+            return List.of(new Elements(HybridTankEventProcessor.top(asked.game()), true, 0));
+        }
         if (element == Integer.class && ComponentRole.of(component.getName()).filter(ComponentRole.SHIP::equals).isPresent()) {
             return Domains.shipGroups(asked, component.getName()).values().stream()
                     .distinct()
@@ -111,6 +120,14 @@ final class Shapes {
     }
 
     private static Source skillCards(Asked asked, Class<?> type) {
+        if (type == DatastreamPickEvent.class) {
+            // the deck the decision names, its draw pile and its discard pile
+            val color = asked.decision().eventConstraints().stream()
+                    .map(EventConstraint::pickedColor)
+                    .filter(Objects::nonNull)
+                    .findFirst();
+            return new Elements(color.map(c -> DatastreamEventProcessor.cards(asked.game(), c)).orElse(List.of()), false, 0);
+        }
         val hand = asked.player().skillCards().cards();
         if (type == GlimpseTheFaceOfGodPlaceEvent.class) {
             return new Elements(hand, true, 0);

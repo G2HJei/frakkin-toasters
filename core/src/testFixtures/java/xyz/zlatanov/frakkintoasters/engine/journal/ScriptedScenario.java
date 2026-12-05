@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.engine.journal;
 
 import java.util.List;
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
@@ -186,6 +187,15 @@ public final class ScriptedScenario {
         ops.pegasus().repairLocation(game.boards().pegasus().damagedLocations().iterator().next());
         ops.pegasus().activateEngineRoom();
         ops.galactica().flipCylonOverlay();
+        ops.placeRebelBasestar(xyz.zlatanov.frakkintoasters.state.board.Allegiance.HUMAN);
+        // "Datastream": a card back from the discard pile and one from the draw pile, then the shuffle
+        val politics = game.player(2).skillCards().cards().stream()
+                .filter(card -> card.type().color() == POLITICS)
+                .findFirst()
+                .orElseThrow();
+        ops.player(2).discard(politics);
+        ops.player(2).takeFromSkillDeck(POLITICS,
+                List.of(politics, game.decks().<SkillCard>deck(xyz.zlatanov.frakkintoasters.state.deck.DeckId.POLITICS).cards().getFirst()));
         while (!game.boards().pegasus().damagedLocations().containsAll(game.boards().pegasus().locations())) {
             ops.pegasus().damage();
         }

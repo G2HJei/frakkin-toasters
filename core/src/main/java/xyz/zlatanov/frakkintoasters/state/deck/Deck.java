@@ -4,6 +4,7 @@ import xyz.zlatanov.frakkintoasters.state.Mutates;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.view.DeckView;
 
 import java.util.*;
@@ -123,6 +124,16 @@ public class Deck<T> implements DeckView<T> {
     @Mutates
     public Deck<T> discard(T cardToDiscard) {
         return discard(List.of(cardToDiscard));
+    }
+
+    @Mutates
+    public Deck<T> removeFromDiscards(List<T> cardsToRemove) {
+        for (T card : cardsToRemove) {
+            if (!discardedCards.remove(card)) {
+                throw new FrakCallTheAdmiralException("Not discarded: " + card);
+            }
+        }
+        return this;
     }
 
     @Mutates

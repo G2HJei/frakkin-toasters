@@ -152,6 +152,14 @@ class FactApplierTest {
     }
 
     @Test
+    void rebelBasestarPlacedPutsItsLocationsInPlay() {
+        apply(new RebelBasestarPlaced(xyz.zlatanov.frakkintoasters.state.board.Allegiance.CYLON));
+
+        assertEquals(xyz.zlatanov.frakkintoasters.state.board.Allegiance.CYLON, game.boards().rebelBasestar().allegiance());
+        assertTrue(game.inPlay(RAIDER_BAY));
+    }
+
+    @Test
     void cylonOverlayFlippedPutsHubDestroyedInPlay() {
         apply(new CylonOverlayFlipped());
 
@@ -232,6 +240,18 @@ class FactApplierTest {
         apply(new CardsDiscarded(DeckId.POLITICS, List.of(card, other)));
 
         assertEquals(List.of(card, other), game.decks().<SkillCard>deck(DeckId.POLITICS).discardedCards());
+    }
+
+    @Test
+    void discardsPulledLeaveTheDiscardPile() {
+        val deck = game.decks().<SkillCard>deck(DeckId.POLITICS);
+        val card = deck.cards().getFirst();
+        apply(new DeckFact.CardsDrawn(DeckId.POLITICS, List.of(card)));
+        apply(new DeckFact.CardsDiscarded(DeckId.POLITICS, List.of(card)));
+
+        apply(new DeckFact.DiscardsPulled(DeckId.POLITICS, List.of(card)));
+
+        assertEquals(List.of(), deck.discardedCards());
     }
 
     @Test
