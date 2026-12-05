@@ -32,7 +32,7 @@ public class PlayCardsIntoSkillCheckEventProcessor extends EventProcessor<PlayCa
         var max = inBrig || !player.isHuman() ? 1
                 : player.isInfiltrating() ? 2
                 : UNLIMITED;
-        if (!CharacterAbilities.canAffectSkillCheck(game)) {
+        if (!CharacterAbilities.limitContributions(game)) {
             return max;
         }
         // "Vanity": nothing during another player's Action step.
@@ -57,7 +57,7 @@ public class PlayCardsIntoSkillCheckEventProcessor extends EventProcessor<PlayCa
             return true;
         }
         // "Impulsive": none or 2 and more, but in the "Brig" a single card is all she may play.
-        val impulsive = CharacterAbilities.canAffectSkillCheck(game)
+        val impulsive = CharacterAbilities.limitContributions(game)
                 && player.hasAbility(IMPULSIVE)
                 && game.locate(player.character()).filter(BRIG::equals).isEmpty();
         return count <= maxCards(game, player) && !(impulsive && count == 1);
@@ -98,6 +98,7 @@ public class PlayCardsIntoSkillCheckEventProcessor extends EventProcessor<PlayCa
     // it himself.
     private Followup probation() {
         if (event.skillCards().isEmpty()
+                || game.onMission() // no card ability touches a mission (rule 9.9.3.1)
                 || !game.quorumCardHolder(PROBATION).equals(Optional.of(player.number()))
                 || game.president() == null
                 || game.president() == player.character()) {

@@ -13,8 +13,9 @@ public class BoardsHolder implements BoardsHolderView {
     private final PegasusBoard    pegasus    = new PegasusBoard();
     private final CylonFleetBoard cylonFleet = new CylonFleetBoard();
     private final RebelBasestarBoard rebelBasestar = new RebelBasestarBoard();
+    private final DemetriusBoard     demetrius     = new DemetriusBoard();
 
     public List<Board> all() {
-        return List.of(galactica, pegasus, cylonFleet, rebelBasestar);
+        return List.of(galactica, pegasus, cylonFleet, rebelBasestar, demetrius);
     }
 }

@@ -9,7 +9,9 @@
   (`PlayerDecisionEvent`) and `constraint/` (`EventConstraint`, `ConstrainedEvent`). See [events.md](events.md).
   - `location/`: `LocationActionProcessor`, the base of the location action processors. `location/rebelbasestar/`
     holds the Rebel Basestar's actions, `RebelBasestarCost` (a miracle token or a Super Crisis Card for each) and
-    `PlaceRebelBasestarEvent`.
+    `PlaceRebelBasestarEvent`; `location/demetrius/` Demetrius' ("Bridge", "Tactical Plot", "Captain's Cabin").
+  - `mission/`: a Mission Card's life on "Active Mission": `MissionResolvedEvent`, `TurnMissionFaceDownEvent` and
+    `RemoveMissionCardEvent` (the jump's step 3).
   - `action/`: `Actions` (what a player can do now), the Skill, Quorum and Mutiny Card plays, the character actions and
     movements, the grants; an event per Skill Card "Action:"/"Movement:" (`action/skillcard/`), per Quorum Card
     (`action/quorum/`), per Mutiny Card (`action/mutiny/`), per sheet "Action:"/"Movement:" (`action/character/`), and
@@ -21,7 +23,7 @@
     ([cylons-and-loyalty.md](cylons-and-loyalty.md)).
 - `operation/`: the game ops, the only code that decides what changes. `GameOps` (entry point) hands out `PlayerOps`,
   `ShipOps`, `GalacticaOps`, `PegasusOps`, `CylonFleetOps`, `SkillCheckOps`, `LoyaltyDeckOps`, `TitleOps`,
-  `InterruptOps`. They extend `AbstractOps` (holds the `Game` and a `FactRecorder`; offers `record`, `draw`,
+  `InterruptOps`, `MissionOps`. They extend `AbstractOps` (holds the `Game` and a `FactRecorder`; offers `record`, `draw`,
   `shuffle`). Ops record facts, they never write to components ([journal.md](journal.md)).
 - `engine/`: `GameEngine`, `Agenda` (stack of pending followups), `AgendaReplayer`, `ProcessorRegistry` (event class
   to processor) and `EventCatalog` (every event type), both scanned once by `ClasspathScanner`; `PendingInput`,
@@ -41,16 +43,18 @@
     state only through these.
   - `state/board/`: `Board` (tracks characters by location) -> `BattlestarBoard` (damage) ->
     `GalacticaBoard`/`PegasusBoard`; `CylonFleetBoard`, `SpaceLocationsBoard`, `RebelBasestarBoard` (its `Allegiance`
-    marker, `null` until it is in play), `BoardsHolder` (all boards). The `Location` enum has the 39 board spaces in
-    scope, Colonial One as in Daybreak; `HUB_DESTROYED` is the Cylon Locations overlay's other side, `HYBRID_TANK`,
-    `DATASTREAM` and `RAIDER_BAY` the Rebel Basestar's. `GameView.inPlay(location)` says which are on the table.
+    marker, `null` until it is in play), `DemetriusBoard`, `BoardsHolder` (all boards). The `Location` enum has the 42
+    board spaces in scope, Colonial One as in Daybreak; `HUB_DESTROYED` is the Cylon Locations overlay's other side,
+    `HYBRID_TANK`, `DATASTREAM` and `RAIDER_BAY` the Rebel Basestar's, `BRIDGE`, `TACTICAL_PLOT` and `CAPTAINS_CABIN`
+    Demetrius'. `GameView.inPlay(location)` says which are on the table.
   - `state/ship/`: `Ship` with `Viper`, `ViperMarkVII`, `Raptor`, `AssaultRaptor`, `Basestar`, `Raider`,
     `HeavyRaider`, `Centurion`, `CivilianShip`. `CylonShips` manages the Cylon ship supply. Ships have unique int ids.
   - `state/deck/`: generic `Deck<T>` (draw/discard/shuffle); `DecksHolder` holds all decks and routes discards.
   - `state/skill/`: `SkillCard`, `SkillCardType`, `SkillCardColor` (6 colors), `SkillCheck` (the active check and its
     piles), `SkillCheckType`, `PlayedCard`.
-  - `state/card/`: `LoyaltyCard`, `QuorumCard`, `MutinyCard`, `ObjectiveCard` (with its distances), `MissionCard`,
-    `DestinationCard`, `MotiveCard`, `QuorumCardInPlay`.
+  - `state/card/`: `LoyaltyCard`, `QuorumCard`, `MutinyCard`, `ObjectiveCard` (with its distances), `MissionCard`
+    (its check and distance), `MissionOutcome`, `DestinationCard`, `MotiveCard`, `QuorumCardInPlay`. `state/Missions`
+    holds the Mission Cards out of their deck (`MissionsView`).
   - `state/crisis/`: `CrisisCard` (with its printed `CrisisChooser` and `CylonActivation`), `SuperCrisisCard`.
   - `state/damage/`: `GalacticaDamage`, `PegasusDamage`, `BasestarDamage`.
   - `state/track/`: `BoardingParty`, `JumpPreparation`, `Pursuit`.

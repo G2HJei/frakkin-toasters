@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
@@ -42,7 +43,7 @@ public final class Disclosure {
 
     public static final Set<Class<?>> CARD_TYPES = Set.of(SkillCard.class, PlayedCard.class, PlayedInterruptCard.class,
             LoyaltyCard.class, MotiveCard.class, MutinyCard.class, QuorumCard.class, CrisisCard.class,
-            SuperCrisisCard.class, DestinationCard.class, GalacticaDamage.class, PegasusDamage.class,
+            SuperCrisisCard.class, DestinationCard.class, MissionCard.class, GalacticaDamage.class, PegasusDamage.class,
             BasestarDamage.class, CivilianShip.class, Event.class, Followup.class);
 
     /**
@@ -101,6 +102,8 @@ public final class Disclosure {
             entry("PlaceCrisisCardOnTopEvent.card", false),
             entry("PlaceDestinationCardAtBottomEvent.card", false),
             entry("PlaceDestinationCardOnTopEvent.card", false),
+            entry("PlaceMissionCardAtBottomEvent.card", false),
+            entry("PlaceMissionCardOnTopEvent.card", false),
             entry("PlayCardsBeforeSkillCheckEvent.skillCards", false), // face down until they are revealed
             entry("PlayCardsIntoSkillCheckEvent.skillCards", false), // nobody may know who played which card
             entry("PlayInterruptCardEvent.card", false),
@@ -164,6 +167,7 @@ public final class Disclosure {
             entry("GiveSkillCardToPlayerEvent.card", true),
             entry("PutCrisisCardOnTopEvent.card", true),
             entry("PutDestinationCardOnTopEvent.card", true),
+            entry("PutMissionCardOnTopEvent.card", true),
             entry("PutDestinyCardOnTopEvent.card", true),
             entry("PutSkillCardOnTopEvent.card", true));
 

@@ -63,6 +63,8 @@ public class Game implements GameView {
     private Character            cag;
     @Builder.Default
     private RemovedComponents    removedComponents = new RemovedComponents();
+    @Builder.Default
+    private Missions             missions          = new Missions();
     @Getter(AccessLevel.NONE)
     @Builder.Default
     private List<DestinationCard> destinations     = new ArrayList<>(); // the cards next to the Objective Card

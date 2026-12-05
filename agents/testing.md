@@ -38,7 +38,7 @@ real game ops in processor tests, not mocks, since processors may read their own
 Test-only setup events: `ScriptEvent` (calls `ops.startGame()` and queues a script), `FailingEvent` (changes the game,
 then throws: rollback), `AnytimeTestEvent` (spends its player's miracle token, runs ahead of decisions, choices and
 secret inputs), `StackedStartGameEvent` (starts like `StartGameEvent` with simple Crisis Cards on top: only the section
-to ask, no die rolls), `GiveSkillCardEvent`, `StackDestinyDeckEvent`, `StackCrisisCardEvent`, `SetUpGalacticaEvent`,
+to ask, no die rolls), `GiveSkillCardEvent`, `StackDestinyDeckEvent`, `StackCrisisCardEvent`, `SetUpGalacticaEvent`, `SetUpEarthEvent`,
 `PlaceRaiderEvent`, `StackDeckEvent`, `DrawMotiveCardsEvent`. The registry finds test processors such as `ScriptEventProcessor` too, because
 it scans the whole classpath. The sandbox events (`GiveQuorumCardToPresidentEvent`, `GiveMutinyCardToPlayerEvent`,
 `GiveSuperCrisisCardToPlayerEvent`, `GiveLoyaltyCardToPlayerEvent`) deal cards in tests as well.
@@ -72,6 +72,9 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CharacterSetupTest` | a seeded start with Tom Zarek (alt.) and Samuel T. Anders: the Mutiny Card "Disreputable" starts with, the Receive Skills step "Starts on the Bench" skips |
 | `JumpAndKobolTest` | four jumps and the Kobol end game: the Sleeper Agent phase, a human win, a Personal Goal that turns it into a Cylon win |
 | `EarthSetupTest` | the objective as a start parameter: an Earth game journals `EARTH` and starts with the Mission deck shuffled, a Kobol game has none |
+| `DemetriusTest` | Demetrius in play only under Earth, the move there with a discard, a failed "Bridge" mission (no Crisis Card that turn, nobody plays before the check) and a passed distance one counting at once, "Tactical Plot", "Captain's Cabin" |
+| `MissionTest` | the jump's step 3 for a failed distance mission (shuffled back), a failed one without distance (discarded) and a passed distance one (reached) |
+| `EarthEndGameTest` | 8 distance doesn't end an Earth game; a passed "The Search for Home" makes the same four jumps reach 10, and the fifth is the end game |
 | `RebelBasestarTest` | the Rebel Basestar out of play, then placed: its projection, a move there on either side with the discard, a second placement that turns the marker under a human aboard, "Hybrid Tank" with the token while "The Farm" is in play, "Datastream" from the draw and discard piles |
 | `HubDestroyedTest` | the overlay's flip (whoever is on the "Resurrection Ship" goes to "Hub Destroyed"), a reveal and a return after it, the Receive Skills step and the action there, "Heretic", an Infiltrating Athena with "Resolute" |
 
@@ -100,6 +103,9 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   `core/build/fuzz/digests.txt`, so a change that must leave the games alone is compared with a run from before it.
   Such a run plays legal answers only, without probes and mutations, whose candidates come from every event class and
   constant: a new one would move the random draws although no game changed. `-Pseed` prints the game's digest.
+  Nothing a processor or the legal answers iterate may be a `HashMap` or `HashSet` keyed by an enum or a class: their
+  order follows identity hashes, which any new class shifts, so the digests move without a rule change (group with
+  `LinkedHashMap::new`, or use an `EnumMap`).
 - `FuzzRun` plays the seeds on a thread pool and `FuzzReport` rewrites the block of `fuzzer-report.md` between its
   markers (statuses from the hand-written "Fixes" and "Questions"), with a trace per finding in `core/build/fuzz`. A
   finding becomes a regression journal ([Backend](backend.md), "Regression journals").

@@ -17,6 +17,7 @@ public class UseProbationEventProcessor extends EventProcessor<UseProbationEvent
                 && player.character() == game.president()
                 && game.quorumCardHolder(PROBATION).equals(Optional.of(event.holderPlayerNumber()))
                 && game.activeSkillCheck() != null
+                && !game.onMission()
                 && event.count() >= 1 && event.count() <= game.activeSkillCheck().cards().size();
     }
 

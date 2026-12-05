@@ -53,6 +53,7 @@ public class ShuffleAndDivideCardsEventProcessor extends EventProcessor<ShuffleA
      * "Restore Order": "Do not resolve skill check abilities while resolving this skill check."
      */
     public static boolean abilitiesNotResolved(GameView game) {
-        return game.activeSkillCheck().playedBeforeSkillCheck().stream().anyMatch(card -> card.type() == RESTORE_ORDER);
+        return game.onMission() // rule 9.9.3.2
+                || game.activeSkillCheck().playedBeforeSkillCheck().stream().anyMatch(card -> card.type() == RESTORE_ORDER);
     }
 }

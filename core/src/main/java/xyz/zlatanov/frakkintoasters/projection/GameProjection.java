@@ -16,6 +16,8 @@ import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionOutcome;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCardInPlay;
@@ -58,6 +60,8 @@ public record GameProjection(
         PegasusProjection pegasus,
         CylonFleetProjection cylonFleet,
         RebelBasestarProjection rebelBasestar,
+        List<LocationProjection> demetrius,
+        MissionsProjection missions,
         CylonSupply cylonSupply,
         List<DeckProjection> decks,
         HiddenCards<QuorumCard> presidentHand,
@@ -163,6 +167,15 @@ public record GameProjection(
 
     // Null until the Rebel Basestar is in play (rule 9.10).
     public record RebelBasestarProjection(Allegiance allegiance, List<LocationProjection> locations) {
+    }
+
+    /**
+     * The Mission Cards out of their deck, all face up but the draw pile (null without Earth): the card on "Active
+     * Mission" with its side and its outcome (null while its check runs), the ones reached next to the Objective Card,
+     * and the discard pile. The deck's size is among the decks.
+     */
+    public record MissionsProjection(MissionCard active, boolean activeFaceDown, MissionOutcome outcome,
+                                     List<MissionCard> reached, List<MissionCard> discards) {
     }
 
     public record CylonFleetProjection(Pursuit pursuit, List<LocationProjection> locations, List<ShipProjection> ships) {

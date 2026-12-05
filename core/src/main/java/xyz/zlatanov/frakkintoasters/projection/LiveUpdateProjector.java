@@ -155,11 +155,20 @@ final class LiveUpdateProjector {
             case DeckFact f -> deckFact(f);
             case GameFact f -> shown(f);
             case InterruptFact f -> interruptFact(f);
+            case MissionFact f -> missionFact(f);
             case PlayerFact f -> playerFact(f);
             case ShipFact f -> shown(f);
             case SkillCheckFact f -> skillCheckFact(f);
             case TitleFact f -> titleFact(f);
         };
+    }
+
+    // The Mission Cards lie face up, but a shuffle never shows its order.
+    private FactProjection missionFact(MissionFact fact) {
+        if (fact instanceof MissionFact.ShuffledBack f && !seesEverything) {
+            return hidden(f, null, null, DeckId.MISSION, null, null, f.drawOrder());
+        }
+        return shown(fact);
     }
 
     private FactProjection deckFact(DeckFact fact) {

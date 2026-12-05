@@ -14,6 +14,7 @@ import java.util.*;
 import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.toList;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.ENGINEERING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.MATCHING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.NON_MATCHING;
@@ -140,7 +141,9 @@ public class SkillCheck implements SkillCheckView {
                 .toList();
         val sameTypeCards = playedCards.stream()
                 .filter(c -> !c.skillCard().type().recklessOrRestoreOrder())
-                .collect(groupingBy(c -> c.skillCard().type()))
+                // in the order they were played: a HashMap keyed by an enum would order them by identity hashes, which
+                // differ from one JVM run to the next, and the tiebreak returns the cards in this order
+                .collect(groupingBy(c -> c.skillCard().type(), LinkedHashMap::new, toList()))
                 .values();
         return Stream.concat(Stream.of(recklessAndRestoreOrderCards), sameTypeCards.stream())
                 .filter(group -> group.size() > 1)

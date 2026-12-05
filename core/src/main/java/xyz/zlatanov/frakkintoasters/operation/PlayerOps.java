@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
@@ -156,6 +157,18 @@ public class PlayerOps extends GameOps {
 
     public void placeDestinationCardOnBottom(DestinationCard card) {
         record(new CardsAddedToBottom(DeckId.DESTINATION, List.of(card)));
+    }
+
+    public MissionCard drawMissionCard() {
+        return draw(DeckId.MISSION);
+    }
+
+    public void placeMissionCardOnTop(MissionCard card) {
+        record(new CardsAddedOnTop(DeckId.MISSION, List.of(card)));
+    }
+
+    public void placeMissionCardOnBottom(MissionCard card) {
+        record(new CardsAddedToBottom(DeckId.MISSION, List.of(card)));
     }
 
     public PlayerOps discard(SkillCard... cards) {

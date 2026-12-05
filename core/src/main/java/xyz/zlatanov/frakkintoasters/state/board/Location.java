@@ -52,7 +52,12 @@ public enum Location {
     // the Rebel Basestar board (rule 9.10): in play once "Cylon Civil War" resolves, Earth only
     HYBRID_TANK,
     DATASTREAM,
-    RAIDER_BAY;
+    RAIDER_BAY,
+
+    // the Demetrius board (rule 9.9), Earth only
+    BRIDGE,
+    TACTICAL_PLOT,
+    CAPTAINS_CABIN;
 
     public boolean isSpaceLocation() {
         return SPACE_LOCATIONS.contains(this);

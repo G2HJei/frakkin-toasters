@@ -15,13 +15,19 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturio
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.KeepCrisisCardInPlayEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.ShuffleTreacheryIntoDestinyDeckEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.FlipCylonOverlayEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.PlaceRebelBasestarEvent;
+import xyz.zlatanov.frakkintoasters.event.mission.MissionResolvedEvent;
+import xyz.zlatanov.frakkintoasters.event.mission.TurnMissionFaceDownEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.*;
 import xyz.zlatanov.frakkintoasters.event.ship.*;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.*;
+import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.card.MissionOutcome;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -35,6 +41,7 @@ import java.util.Optional;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
@@ -43,6 +50,8 @@ import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventPro
 import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
+import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.FAILED;
+import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.PASSED;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
 
@@ -116,6 +125,20 @@ public class SkillCheckResultFollowups {
             case MYSTERIOUS_MESSAGE -> single(new MysteriousMessagePassEvent());
             case SET_A_TRAP -> single(new SetATrapPassEvent());
             case STRANGE_BEACON -> single(new StrangeBeaconPassEvent());
+            // Mission Cards (rule 9.9.3): the basestars off the main board, one of them out of the game
+            case MISSION_ATTACK_ON_THE_COLONY -> mission(PASSED, single(new AttackOnTheColonyPassEvent()));
+            // the Rebel Basestar joins on the human side
+            case MISSION_CYLON_CIVIL_WAR -> mission(PASSED, single(new PlaceRebelBasestarEvent(Allegiance.HUMAN)));
+            // the Cylon Locations overlay turns to "Hub Destroyed"
+            case MISSION_DESTROY_THE_HUB -> mission(PASSED, single(new FlipCylonOverlayEvent()));
+            // the card's distance counts at once, and it lies next to the Objective Card after the next jump
+            case MISSION_DIGGING_UP_THE_PAST, MISSION_THE_SEARCH_FOR_HOME -> mission(PASSED);
+            // 2 food, and a damaged location of the current player's choice repaired
+            case MISSION_NEEDS_OF_THE_PEOPLE -> mission(PASSED, single(gain(FOOD, 2)), needsOfThePeopleRepair());
+            // a miracle token for every human player without one
+            case MISSION_RESCUE_HERA -> mission(PASSED, single(new RescueHeraPassEvent()));
+            // the heavy raiders and centurions off the main board, 2 of each out of the game
+            case MISSION_THE_RED_STRIPES -> mission(PASSED, single(new TheRedStripesPassEvent()));
             case ADMIRAL_GRILLED, A_TRAITOR_ACCUSED, BOMB_THREAT, CRASH_LANDING, CYLON_ACCUSATION, CYLON_SCREENINGS,
                  CYLON_TRACKING_DEVICE, CYLON_VIRUS, DETECTOR_SABOTAGE, ELECTIONS_LOOM, HANGAR_ACCIDENT,
                  JUMP_COMPUTER_FAILURE, KEEP_TABS_ON_VISITOR, LOSS_OF_A_FRIEND, LOW_SUPPLIES, MISSING_G4_EXPLOSIVES,
@@ -250,7 +273,41 @@ public class SkillCheckResultFollowups {
             case HUMAN_PRISONER -> single(new HumanPrisonerFailEvent());
             case THE_FARM -> all(lose(FOOD, 1), lose(POPULATION, 1), new KeepCrisisCardInPlayEvent(type));
             case ADMIRALS_QUARTERS, AIRLOCK, BRIG -> NONE;
+            // Mission Cards (rule 9.9.3): a basestar in front of Galactica, which is damaged
+            case MISSION_ATTACK_ON_THE_COLONY ->
+                    mission(FAILED, all(new PlaceShipsEvent(1, 0, 0), new DamageBattlestarEvent()));
+            // the Rebel Basestar joins on the Cylon side
+            case MISSION_CYLON_CIVIL_WAR -> mission(FAILED, single(new PlaceRebelBasestarEvent(Allegiance.CYLON)));
+            // 1 population, every viper in space back to the "Reserves" (decision 14 of the plan: piloted ones too, as
+            // at a jump), then 2 vipers damaged
+            case MISSION_DESTROY_THE_HUB -> mission(FAILED, all(lose(POPULATION, 1), new ReturnVipersToReservesEvent(true),
+                    new DamageVipersEvent(2, SPACE_OR_RESERVES)));
+            // 2 Treachery Cards into the Destiny deck, and the card face down: it counts nothing
+            case MISSION_DIGGING_UP_THE_PAST ->
+                    mission(FAILED, all(new ShuffleTreacheryIntoDestinyDeckEvent(2), new TurnMissionFaceDownEvent()));
+            // 1 food, and a Treachery Card for every human player
+            case MISSION_NEEDS_OF_THE_PEOPLE ->
+                    mission(FAILED, single(lose(FOOD, 1)), eachHuman(p -> single(treachery(p, 1))));
+            // 1 morale and a raptor
+            case MISSION_RESCUE_HERA -> mission(FAILED, all(lose(MORALE, 1), new DestroyRaptorEvent()));
+            // a heavy raider in front of Galactica and a centurion at the start of the Boarding Party track
+            case MISSION_THE_RED_STRIPES -> mission(FAILED, all(new TheRedStripesFailEvent(), new PlaceCenturionsEvent(1)));
+            // 1 fuel, and the card face down: it counts nothing
+            case MISSION_THE_SEARCH_FOR_HOME -> mission(FAILED, all(lose(FUEL, 1), new TurnMissionFaceDownEvent()));
         };
+    }
+
+    // A Mission Card's outcome goes first, so a passed distance mission counts before anything else happens.
+    private Followup mission(MissionOutcome outcome, Followup... effects) {
+        return allOf(Stream.concat(Stream.of(single(new MissionResolvedEvent(outcome))), Arrays.stream(effects))
+                .toArray(Followup[]::new));
+    }
+
+    // Inside a mission's effects the current player chooses (decision 9 of the plan, choices.md).
+    private Followup needsOfThePeopleRepair() {
+        return NeedsOfThePeoplePassEventProcessor.canRepair(game)
+                ? single(new PlayerDecisionEvent<>(currentPlayer(), NeedsOfThePeoplePassEvent.class))
+                : NONE;
     }
 
     private int currentPlayer() {

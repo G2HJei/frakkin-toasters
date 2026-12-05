@@ -58,7 +58,11 @@ public enum LocationsArea {
     REBEL_BASESTAR(
             HYBRID_TANK,
             DATASTREAM,
-            RAIDER_BAY);
+            RAIDER_BAY),
+    DEMETRIUS(
+            BRIDGE,
+            TACTICAL_PLOT,
+            CAPTAINS_CABIN);
 
     private final List<Location> locations;
 

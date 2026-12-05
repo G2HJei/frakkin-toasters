@@ -112,6 +112,20 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Datastream" may name Treachery, as "Consolidate Power" and "Consult the Hybrid" may draw it. A card it takes from
   the deck's discard pile is a copy the discard pile holds, since equal cards are alike.
 - "Hybrid Tank" with fewer than 5 Crisis Cards left shows and reorders those.
+- A Mission Card's check keeps the limits on how many cards a player puts in ("Vanity", "Calculating", "Misguided",
+  "Impulsive", the "Brig", a Cylon player, an Infiltrating Cylon Leader) and drops every other ability that touches a
+  check. No Skill Card is played before it: each of them acts on the check, and rule 9.9.3.1 names three. The audit is in
+  `agents/skill-checks.md`.
+- Inside a Mission Card's effects the current player chooses, as on a Crisis Card that names no chooser: the location
+  "Needs of the People" repairs, Galactica's or Pegasus'.
+- "Destroy the Hub"'s fail sends the piloted vipers back too, their pilots to the "Hangar Deck", as a jump does.
+- "Attack on the Colony" and "The Red Stripes" clear the main board into the supply first, then take the ships out of
+  the game from the supply, fewer when it holds fewer. The Cylon Fleet board keeps its ships (errata A2.3.12).
+- A face down Mission Card goes back into the draw pile alone: the discard pile stays as it is.
+- A passed distance mission starts the Sleeper Agent phase at once when it crosses 4, as "Legendary Discovery" does;
+  reaching the final distance still waits for the next jump.
+- "Captain's Cabin" deals from the current player clockwise, a card each while the deck has one, and may name Treachery.
+  The "Bridge" is offered while the Mission deck or its discards hold a card.
 
 ## Character abilities
 

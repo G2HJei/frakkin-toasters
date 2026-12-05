@@ -165,6 +165,16 @@ public class Deck<T> implements DeckView<T> {
         return List.copyOf(revealedCards);
     }
 
+    /**
+     * A card shuffled into the draw pile alone: the discard pile stays as it is.
+     */
+    @Mutates
+    public Deck<T> replaceDrawPile(List<? extends T> newOrder) {
+        cards.clear();
+        cards.addAll(newOrder);
+        return this;
+    }
+
     @Mutates
     public Deck<T> setDrawOrder(List<? extends T> newOrder) {
         cards.clear();

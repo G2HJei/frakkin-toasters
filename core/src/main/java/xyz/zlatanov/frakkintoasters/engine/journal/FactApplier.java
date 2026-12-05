@@ -6,7 +6,9 @@ import xyz.zlatanov.frakkintoasters.state.DieRoll;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCardInPlay;
 import xyz.zlatanov.frakkintoasters.state.card.SeenLoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.deck.Deck;
+import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
@@ -29,10 +31,27 @@ public final class FactApplier {
             case DeckFact f -> apply(game, f);
             case GameFact f -> apply(game, f);
             case InterruptFact f -> apply(game, f);
+            case MissionFact f -> apply(game, f);
             case PlayerFact f -> apply(game, f);
             case ShipFact f -> apply(game, f);
             case SkillCheckFact f -> apply(game, f);
             case TitleFact f -> apply(game, f);
+        }
+    }
+
+    private static void apply(Game game, MissionFact fact) {
+        val missions = game.missions();
+        Deck<MissionCard> deck = game.decks().deck(DeckId.MISSION);
+        switch (fact) {
+            case MissionFact.Activated f -> missions.activate(f.card());
+            case MissionFact.Resolved f -> missions.resolve(f.outcome());
+            case MissionFact.TurnedFaceDown ignored -> missions.turnFaceDown();
+            case MissionFact.Reached f -> missions.reach(f.card());
+            case MissionFact.Discarded f -> deck.discard(missions.clear(f.card()));
+            case MissionFact.ShuffledBack f -> {
+                missions.clear(f.card());
+                deck.replaceDrawPile(f.drawOrder());
+            }
         }
     }
 
@@ -123,6 +142,7 @@ public final class FactApplier {
             case GameFact.LossReductionAdded f -> game.turn().addLossReduction(f.resource());
             case GameFact.LossReduced f -> game.turn().useLossReduction(f.resource());
             case GameFact.CylonShipsHeld ignored -> game.turn().holdCylonShips();
+            case GameFact.CrisisDrawSkipped ignored -> game.turn().skipCrisisDraw();
             case GameFact.TurnLimitUsed f -> game.turn().useTurnLimit(f.playerNumber(), f.limit());
             case GameFact.StartLocationNoted f -> game.turn().noteStartLocation(f.location());
             case GameFact.SentToBrigAtEndOfTurn f -> game.turn().sendToBrigAtEndOfTurn(f.playerNumber());

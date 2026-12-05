@@ -26,9 +26,19 @@ public final class CharacterAbilities {
 
     /**
      * @return whether character abilities may affect the skill check under way: a Super Crisis Card's is immune to the
-     * ones that affect Crisis Cards or skill checks (rule 6.1.2.5)
+     * ones that affect Crisis Cards or skill checks (rule 6.1.2.5), and so is a Mission Card's (rule 9.9.3.1)
      */
     public static boolean canAffectSkillCheck(GameView game) {
+        return game.activeSkillCheck() != null
+                && !game.activeSkillCheck().type().isSuperCrisis()
+                && !game.onMission();
+    }
+
+    /**
+     * @return whether the abilities that limit how many cards a player puts in apply: not on a Super Crisis Card's
+     * check, but on a Mission Card's (rule 9.9.3)
+     */
+    public static boolean limitContributions(GameView game) {
         return game.activeSkillCheck() != null && !game.activeSkillCheck().type().isSuperCrisis();
     }
 }

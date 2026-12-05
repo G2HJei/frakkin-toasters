@@ -67,7 +67,7 @@ the log every 5 minutes (`ActivityLog`). Left:
 - **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports, the email
   login codes and the number of games a user plays at once are limited today).
 - **Data and backups**: Postgres backups with a restore test. A **journal-format migration story**: `JournalCodec`'s
-  `FORMAT_VERSION` (51 now) refuses to open games saved by another version (`UNAVAILABLE`). That is acceptable in
+  `FORMAT_VERSION` (52 now) refuses to open games saved by another version (`UNAVAILABLE`). That is acceptable in
   development but not for real games. Freeze the format at launch, as late as possible. After that, only additions
   (new facts and events), and no game is ever refused.
 - **Observability**: structured logs with the game id, a metric for rejected inputs and for rollbacks (a rollback is a

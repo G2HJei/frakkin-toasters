@@ -91,6 +91,11 @@ public interface TurnView {
      */
     boolean cylonShipsHeld();
 
+    /**
+     * The "Bridge" was activated this turn: the Crisis step draws no Crisis Card (rule 9.9.1).
+     */
+    boolean crisisDrawSkipped();
+
     Map<Integer, Set<TurnLimit>> usedTurnLimits();
 
     default boolean hasUsed(int playerNumber, TurnLimit limit) {

@@ -188,6 +188,19 @@ public final class ScriptedScenario {
         ops.pegasus().activateEngineRoom();
         ops.galactica().flipCylonOverlay();
         ops.placeRebelBasestar(xyz.zlatanov.frakkintoasters.state.board.Allegiance.HUMAN);
+        // the missions: one discarded after its pass, one shuffled back face down, one reached
+        ops.setUpEarth();
+        ops.skipCrisisDraw();
+        ops.missions().activate();
+        ops.missions().resolve(xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.PASSED);
+        ops.missions().discard();
+        ops.missions().activate();
+        ops.missions().resolve(xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.FAILED);
+        ops.missions().turnFaceDown();
+        ops.missions().shuffleBack();
+        ops.missions().activate();
+        ops.missions().resolve(xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.PASSED);
+        ops.missions().reach();
         // "Datastream": a card back from the discard pile and one from the draw pile, then the shuffle
         val politics = game.player(2).skillCards().cards().stream()
                 .filter(card -> card.type().color() == POLITICS)

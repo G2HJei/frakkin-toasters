@@ -88,6 +88,9 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
      * prevents a fail it wouldn't otherwise. It never changes the partial pass number.
      */
     public static boolean declareEmergencyChangesOutcome(GameView game) {
+        if (game.onMission()) {
+            return false; // no card ability touches a mission (rule 9.9.3.1)
+        }
         val strength = game.activeSkillCheck().totalStrength();
         val difficulty = difficulty(game);
         val reduced = difficulty - DECLARE_EMERGENCY_REDUCTION;
@@ -145,7 +148,7 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
         if (moraleLoss != null && strength <= moraleLoss) {
             followups.add(single(new IronWillEvent()));
         }
-        if (result == PASS) {
+        if (result == PASS && !game.onMission()) { // "Change of Plans" can't replace a mission's pass
             followups.add(single(new OpenInterruptWindowEvent(new AfterSkillCheckPassed())));
         }
         // after "Change of Plans", which may replace the pass result

@@ -20,6 +20,8 @@ import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionOutcome;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCardInPlay;
 import xyz.zlatanov.frakkintoasters.state.card.SeenLoyaltyCard;
@@ -435,6 +437,52 @@ class FactApplierTest {
         apply(new SkillCheckFact.CardsShown(2, cards));
 
         assertEquals(cards, game.activeSkillCheck().shownCards(2));
+    }
+
+    @Test
+    void crisisDrawSkippedForTheRestOfTheTurn() {
+        apply(new GameFact.CrisisDrawSkipped());
+        assertTrue(game.turn().crisisDrawSkipped());
+
+        apply(new TurnStarted(2));
+        assertFalse(game.turn().crisisDrawSkipped());
+    }
+
+    // A mission goes on "Active Mission", is resolved and leaves it: reached, discarded, or shuffled into the draw pile
+    // alone, the discard pile staying as it is.
+    @Test
+    void missionFactsMoveTheActiveCard() {
+        val deck = game.decks().<MissionCard>deck(DeckId.MISSION);
+        apply(new DeckFact.DeckShuffled(DeckId.MISSION, List.of(MissionCard.RESCUE_HERA, MissionCard.THE_SEARCH_FOR_HOME,
+                MissionCard.DIGGING_UP_THE_PAST)));
+
+        apply(new DeckFact.CardsDrawn(DeckId.MISSION, List.of(MissionCard.RESCUE_HERA)));
+        apply(new MissionFact.Activated(MissionCard.RESCUE_HERA));
+        apply(new MissionFact.Resolved(MissionOutcome.FAILED));
+        assertEquals(MissionCard.RESCUE_HERA, game.missions().active());
+        assertEquals(MissionOutcome.FAILED, game.missions().outcome());
+        apply(new MissionFact.Discarded(MissionCard.RESCUE_HERA));
+        assertNull(game.missions().active());
+        assertEquals(List.of(MissionCard.RESCUE_HERA), deck.discardedCards());
+
+        apply(new DeckFact.CardsDrawn(DeckId.MISSION, List.of(MissionCard.THE_SEARCH_FOR_HOME)));
+        apply(new MissionFact.Activated(MissionCard.THE_SEARCH_FOR_HOME));
+        apply(new MissionFact.Resolved(MissionOutcome.PASSED));
+        assertEquals(2, game.distanceTraveled());
+        apply(new MissionFact.Reached(MissionCard.THE_SEARCH_FOR_HOME));
+        assertEquals(List.of(MissionCard.THE_SEARCH_FOR_HOME), game.missions().reached());
+        assertEquals(2, game.distanceTraveled());
+
+        apply(new DeckFact.CardsDrawn(DeckId.MISSION, List.of(MissionCard.DIGGING_UP_THE_PAST)));
+        apply(new MissionFact.Activated(MissionCard.DIGGING_UP_THE_PAST));
+        apply(new MissionFact.Resolved(MissionOutcome.FAILED));
+        apply(new MissionFact.TurnedFaceDown());
+        assertTrue(game.missions().activeFaceDown());
+        assertEquals(2, game.distanceTraveled());
+        apply(new MissionFact.ShuffledBack(MissionCard.DIGGING_UP_THE_PAST, List.of(MissionCard.DIGGING_UP_THE_PAST)));
+        assertNull(game.missions().active());
+        assertEquals(List.of(MissionCard.DIGGING_UP_THE_PAST), deck.cards());
+        assertEquals(List.of(MissionCard.RESCUE_HERA), deck.discardedCards());
     }
 
     @Test

@@ -8,7 +8,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 import xyz.zlatanov.frakkintoasters.TestHarness;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.board.GainResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
+import xyz.zlatanov.frakkintoasters.event.mission.MissionResolvedEvent;
+import xyz.zlatanov.frakkintoasters.event.mission.TurnMissionFaceDownEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.NeedsOfThePeoplePassEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.*;
@@ -22,6 +26,9 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
+import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.FAILED;
+import static xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.PASSED;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
@@ -266,6 +273,27 @@ class SkillCheckResultFollowupsTest extends TestHarness {
 
     private static Followup discard1(int playerNumber) {
         return single(new PlayerDecisionEvent<>(playerNumber, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1));
+    }
+
+    // A mission's outcome is recorded before its effects, so a passed distance counts first.
+    @Test
+    void aMissionsOutcomeComesBeforeItsEffects() {
+        assertEquals(allOf(single(new MissionResolvedEvent(FAILED)),
+                        all(new LoseResourceEvent(FUEL, 1), new TurnMissionFaceDownEvent())),
+                followup(MISSION_THE_SEARCH_FOR_HOME, FAIL));
+        assertEquals(allOf(single(new MissionResolvedEvent(PASSED))), followup(MISSION_DIGGING_UP_THE_PAST, PASS));
+    }
+
+    // The current player picks the location to repair, and is asked only when one is damaged.
+    @Test
+    void needsOfThePeopleAsksForARepairOnlyWithADamagedLocation() {
+        assertEquals(allOf(single(new MissionResolvedEvent(PASSED)), single(new GainResourceEvent(FOOD, 2))),
+                followup(MISSION_NEEDS_OF_THE_PEOPLE, PASS));
+
+        ops.sandbox().damage(Location.COMMAND);
+        assertEquals(allOf(single(new MissionResolvedEvent(PASSED)), single(new GainResourceEvent(FOOD, 2)),
+                        single(new PlayerDecisionEvent<>(1, NeedsOfThePeoplePassEvent.class))),
+                followup(MISSION_NEEDS_OF_THE_PEOPLE, PASS));
     }
 
     private Followup followup(SkillCheckType type, SkillCheckResult result) {

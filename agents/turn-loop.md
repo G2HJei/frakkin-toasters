@@ -6,7 +6,7 @@ The setup and the turns are ordinary events in `event/turn/`, so the engine know
 `Turn` (`GameView.turn()`, `TurnView`) holds the turn number (player turns, not rounds), the `GameStep`, the current
 and acting player, the turn's Crisis Cards and whether it returns to the Crisis step, the `DieRoll`, the open interrupt
 window and its cards, the Skill Cards played for their abilities, the "Preventative Policy" loss reductions, the
-"Negotiation" hold, the `TurnLimit`s each player used (what is limited to once a turn, e.g. the CAG's pilot action,
+"Negotiation" hold, whether the "Bridge" skipped the Crisis Card (`crisisDrawSkipped()`), the `TurnLimit`s each player used (what is limited to once a turn, e.g. the CAG's pilot action,
 `TurnView.hasUsed(n, limit)`) and the character abilities each used (`TurnView.hasUsed(n, ability)`).
 
 - The objective is a start parameter (`GameEngine.start(playerCount, seed, objective)`, Kobol without one), which
@@ -23,7 +23,9 @@ window and its cards, the Skill Cards played for their abilities, the "Preventat
   `CrisisStepEvent`, `ActivateCylonShipsStepEvent`, `PrepareForJumpStepEvent`, `DiscardStepEvent`.
 - Each step records `StepChanged` and applies its own exceptions. A step a player doesn't have records nothing: revealed
   Cylons (and Cylon Leaders who aren't Infiltrating, see `isHuman()`) have no Crisis and no Activate Cylon Ships step,
-  and characters in the "Brig" no Crisis step. Movement and Action are a `OneOf` with a `NoOpEvent`. The Action step
+  and characters in the "Brig" no Crisis step. A turn in which the "Bridge" was activated has its Crisis step but draws
+  no card (`GameFact.CrisisDrawSkipped`, rule 9.9.1), so the steps after it find none either. Movement and Action are a
+  `OneOf` with a `NoOpEvent`. The Action step
   offers what `Actions.offerAction` finds (see [Actions and Skill Cards](actions.md)): an `ActionEvent` decision when the player can
   take his location's action or another one (`Actions.canTakeOtherAction`: an "Action:" Skill Card, a Quorum Card, a
   Mutiny Card, a Title Card's action, the Cylon reveal, a Personal Goal's reveal, an Infiltrating Cylon Leader's

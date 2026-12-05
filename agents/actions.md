@@ -78,6 +78,9 @@
   (`PlayerOps.takeFromSkillDeck`: `CardsPulled`, `DiscardsPulled`), then the discards are shuffled in. "Raider Bay"
   places 2 raiders in a Galactica space area that activate (`ActivateRaiderAreasEvent`), or 4 unmanned vipers, plain
   ones before Mark VIIs, that activate once each (`ViperActivationRoundEvent`).
+- Demetrius' locations (`location/demetrius/`, rule 9.9, Earth only) cost nothing and are never damaged: the "Bridge"
+  starts a Mission Card, "Tactical Plot" looks at the top one, "Captain's Cabin" deals a card of a colour to everyone
+  (see [Demetrius and the missions](jump-and-endgame.md#demetrius-and-the-missions)).
 - "Negotiation" places a basestar (`PlaceShipsEvent`: placing isn't launching), draws a Politics card and records
   `CylonShipsHeld` (`TurnView.cylonShipsHeld()`, until the next `TurnStarted`). Every processor that launches or
   activates Cylon ships (`ActivateRaidersEvent`, `ActivateRaiderEvent`, `LaunchRaidersEvent`,

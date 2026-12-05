@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.event.mission.RemoveMissionCardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.NoOneGetsLeftBehindEventProcessor;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.endgame.EndGameEvent;
@@ -39,7 +40,10 @@ public class JumpingTheFleetEventProcessor extends EventProcessor<JumpingTheFlee
         steps.add(single(new MoveCylonShipsToFleetBoardEvent()));
         // Karl "Helo" Agathon (alt.)'s "No One Gets Left Behind" belongs to the removal of the ships.
         steps.add(NoOneGetsLeftBehindEventProcessor.offer(game));
-        // 3. Remove Mission Cards belongs to the Earth Objective, which is out of scope.
+        // 3. Remove Mission Cards: the card on "Active Mission" leaves it (Earth only).
+        if (game.missions().active() != null) {
+            steps.add(single(new RemoveMissionCardEvent()));
+        }
         // 4. Choose Destination, then the rest.
         steps.add(single(new DrawDestinationCardsEvent(event.blindJump())));
         return allOf(steps.toArray(Followup[]::new));

@@ -37,6 +37,7 @@ public class Turn implements TurnView {
     private       boolean                   endedEarly             = false;
     private       boolean                   returnsToCrisisStep    = false;
     private       boolean                   cylonShipsHeld         = false;
+    private       boolean                   crisisDrawSkipped      = false;
     private       DieRoll                   dieRoll;
     @Getter(NONE) //todo review excessive @Getter annotations
     private       InterruptWindow           interruptWindow;
@@ -88,6 +89,7 @@ public class Turn implements TurnView {
         borrowedTitles.clear();
         endRemoteAction();
         cylonShipsHeld = false;
+        crisisDrawSkipped = false;
     }
 
     @Override
@@ -202,6 +204,11 @@ public class Turn implements TurnView {
     @Mutates
     public void holdCylonShips() {
         cylonShipsHeld = true;
+    }
+
+    @Mutates
+    public void skipCrisisDraw() {
+        crisisDrawSkipped = true;
     }
 
     @Override

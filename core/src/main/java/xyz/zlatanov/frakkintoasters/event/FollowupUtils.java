@@ -159,6 +159,9 @@ public class FollowupUtils {
      * between them (rule 13.3). Revealed Cylons can't use the abilities of Skill Cards (rules 6.1.2.3, 6.2.1).
      */
     public static Followup playCardsBeforeSkillCheck(GameView game) {
+        if (game.onMission()) {
+            return single(new RevealCardsBeforeSkillCheckEvent()); // no card ability touches a mission (rule 9.9.3.1)
+        }
         return all(
                 simultaneous(fromTheLeft(game, PlayCardsBeforeSkillCheckEvent.class, PlayerView::isHuman)),
                 single(new RevealCardsBeforeSkillCheckEvent()));

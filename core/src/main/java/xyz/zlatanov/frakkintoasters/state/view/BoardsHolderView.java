@@ -9,4 +9,6 @@ public interface BoardsHolderView {
     CylonFleetBoardView cylonFleet();
 
     RebelBasestarBoardView rebelBasestar();
+
+    BoardView demetrius();
 }

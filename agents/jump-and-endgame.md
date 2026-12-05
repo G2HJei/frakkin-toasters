@@ -7,15 +7,17 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
 
 - `JumpingTheFleetEventProcessor` queues a decision per assault raptor in space (`one(ReturnAssaultRaptorEvent,
   NoOpEvent)`: its pilot, or the current player when unmanned, may keep it there), `ReturnVipersToReservesEvent(true)`,
-  `MoveCylonShipsToFleetBoardEvent` and `DrawDestinationCardsEvent`. At the objective's `finalJumpDistance()` (8 for
-  Kobol, 10 for Earth) it queues `EndGameEvent` instead.
+  `MoveCylonShipsToFleetBoardEvent`, `RemoveMissionCardEvent` while a Mission Card is on "Active Mission" (step 3, see
+  [Demetrius and the missions](#demetrius-and-the-missions)) and `DrawDestinationCardsEvent`. At the objective's
+  `finalJumpDistance()` (8 for Kobol, 10 for Earth) it queues `EndGameEvent` instead.
 - The Admiral, or the Mission Specialist with 3 cards instead of 2 (his card then leaves play), picks a
   `ChooseDestinationEvent`, which names the chosen card and the others, which go to the bottom. `ResolveDestinationCardEvent`
   records `DestinationReached` (`GameView.destinations()` and `distanceTraveled()`), queues the card's effects
   (`DestinationCardFollowups`, the card text in its comments), `ObjectiveInstructionsEvent(distanceBefore)` and
   `ResetJumpPreparationEvent`. "Lion's Head Nebula" advances the track after the reset, "Misjump" draws its new card at
   once. `DestinationCard` has the printed distance, and "Mining Asteroid" is left out because the Crisis deck has no
-  "Scar". "Legendary Discovery" counts as 1 distance too, through `crisisCardsInPlay()`.
+  "Scar". "Legendary Discovery" counts as 1 distance too, through `crisisCardsInPlay()`, and so do the Mission Cards
+  through `MissionsView.distance()`.
 - The cards that ask the Admiral: `RiskShipsEvent` (with `RiskResultEvent` after the roll, only when enough ships are in
   the "Reserves"), `GasGiantEvent`, the "Civilian Convoy" trade and `GasCloudPlaceEvent`. "Ragnar Anchorage" repairs as
   many ships as possible without asking.
@@ -35,6 +37,33 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   printed, `MotiveCard.allegiance`), and `GameEnded` carries the winning players (`GameView.winners()`), the Leaders with
   at least two revealed cards of the winning allegiance and at most one unrevealed included (rule 16.3.2). The Motive
   Cards and Personal Goals revealed during the game are under [Cylons and Loyalty Cards](cylons-and-loyalty.md#cylons-and-loyalty-cards).
+
+## Demetrius and the missions
+
+Earth only (rule 9.9). Demetrius is `DemetriusBoard` (`BoardsHolder.demetrius`), in play while the objective is Earth
+(`GameView.inPlay`, so no fact puts it there), and a ship of its own: `LocationsArea.DEMETRIUS`, so moving there from
+another ship takes the discard. Its locations (`location/demetrius/`) are never damaged.
+
+- The "Bridge" (`BridgeEvent`, offered while no card is on "Active Mission" and the Mission deck or its discards hold
+  one) records `GameFact.CrisisDrawSkipped` (`TurnView.crisisDrawSkipped()`: that turn's Crisis step draws nothing, so
+  its Activate Cylon Ships and Prepare for Jump steps have no card either), draws the top Mission Card onto "Active
+  Mission" (`MissionOps.activate`, `MissionFact.Activated`) and starts its check. An empty Mission deck reshuffles its
+  discards on the draw (rule A2.3.12).
+- "Tactical Plot" looks at the top Mission Card (`LookAtTopCardEvent(MISSION)`), then `one(PlaceMissionCardOnTopEvent,
+  PlaceMissionCardAtBottomEvent)`, which hide the card from the others like the Destination ones. "Captain's Cabin"
+  (`CaptainsCabinEvent(color)`) has every player, from the current one, draw a card of the colour while that deck has
+  one; Treachery may be named.
+- `Missions` (`GameView.missions()`, `MissionsView`) holds the card on "Active Mission", whether it lies face down,
+  its `MissionOutcome` (null while its check runs) and the cards reached. `distance()` is the reached cards plus a face
+  up active card that passed (rule 9.9.3.3), so a passed distance counts at once and `MissionResolvedEvent` queues
+  `ObjectiveInstructionsEvent` like "Legendary Discovery"; the final jump still waits for a jump.
+- `RemoveMissionCardEvent` at the jump's step 3 (rule 12.1.1): a face down card is shuffled into the draw pile alone
+  (`MissionFact.ShuffledBack`, its order hidden in the live log, `Deck.replaceDrawPile` keeps the discards), a passed
+  distance card goes next to the Objective Card (`MissionFact.Reached`), any other onto the discard pile
+  (`MissionFact.Discarded`).
+- The results are in [Skill Check Results](skill-checks.md#skill-check-results): "Attack on the Colony" and "The Red
+  Stripes" clear only the main board (the errata of A2.3.12), back to the supply, before taking ships out of the game
+  from the supply (`GalacticaOps.removeFromGame`, `ShipMoved` to `REMOVED`).
 
 ## End of Game and Titles
 

@@ -53,8 +53,8 @@ const keys = (map: Map<string, unknown>) => [...map.keys()].sort();
 
 describe('the board', () => {
   it('places every location of the schema', () => {
-    // the Rebel Basestar's locations lie on its own board, which the table doesn't draw yet
-    const offBoard = ['HYBRID_TANK', 'DATASTREAM', 'RAIDER_BAY'];
+    // the Rebel Basestar's and Demetrius' locations lie on boards of their own, which the table doesn't draw yet
+    const offBoard = ['HYBRID_TANK', 'DATASTREAM', 'RAIDER_BAY', 'BRIDGE', 'TACTICAL_PLOT', 'CAPTAINS_CABIN'];
     const locations = (schema.types.Location as { values: string[] }).values
       .filter((location) => !offBoard.includes(location));
 

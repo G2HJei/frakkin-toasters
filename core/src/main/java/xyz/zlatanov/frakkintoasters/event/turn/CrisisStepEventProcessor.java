@@ -32,6 +32,9 @@ public class CrisisStepEventProcessor extends EventProcessor<CrisisStepEvent> {
             return NONE;
         }
         ops.changeStep(CRISIS);
+        if (game.turn().crisisDrawSkipped()) {
+            return NONE; // the "Bridge" was activated this turn (rule 9.9.1): no card, so nothing else in this step
+        }
         val resolve = ReligiousVisionsEventProcessor.drawsTwo(game, current) ? religiousVisions(current) : draw(current);
         // A card that returned to this step has an Activate Cylon Ships step of its own, which the turn doesn't list.
         return event.again() ? all(resolve, single(new ActivateCylonShipsStepEvent())) : resolve;

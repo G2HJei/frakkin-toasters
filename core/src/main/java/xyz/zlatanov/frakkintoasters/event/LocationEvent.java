@@ -2,6 +2,9 @@ package xyz.zlatanov.frakkintoasters.event;
 
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CylonFleetEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HubDestroyedEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.BridgeEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.TacticalPlotEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.DatastreamEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.RaiderBayEventProcessor;
@@ -75,6 +78,9 @@ public interface LocationEvent extends ActionEvent {
             case HYBRID_TANK -> HybridTankEventProcessor.canAct(game, player);
             case DATASTREAM -> DatastreamEventProcessor.canAct(game, player);
             case RAIDER_BAY -> RaiderBayEventProcessor.canAct(game, player);
+            case BRIDGE -> BridgeEventProcessor.canAct(game, player);
+            case TACTICAL_PLOT -> TacticalPlotEventProcessor.canAct(game, player);
+            case CAPTAINS_CABIN -> CaptainsCabinEventProcessor.canAct(game, player);
             case COMMAND, COMMUNICATIONS, PRESIDENTS_OFFICE, MAIN_BATTERIES, CAPRICA, HUMAN_FLEET,
                  BASESTAR_BRIDGE, BRIG, ADMINISTRATION -> true;
             // No action.

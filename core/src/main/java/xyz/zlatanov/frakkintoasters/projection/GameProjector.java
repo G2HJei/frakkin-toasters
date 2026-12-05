@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -98,6 +99,8 @@ final class GameProjector {
                 pegasus(),
                 cylonFleet(),
                 rebelBasestar(),
+                game.objective() == ObjectiveCard.EARTH ? locations(game.boards().demetrius(), null) : null,
+                missions(),
                 new CylonSupply(game.cylonShips().available(ShipType.BASESTAR), game.cylonShips().available(ShipType.RAIDER),
                         game.cylonShips().available(ShipType.HEAVY_RAIDER), game.cylonShips().availableCenturions()),
                 decks(),
@@ -243,6 +246,15 @@ final class GameProjector {
     private PegasusProjection pegasus() {
         val board = game.boards().pegasus();
         return new PegasusProjection(board.engineRoomActivated(), board.destroyed(), locations(board, board));
+    }
+
+    private MissionsProjection missions() {
+        if (game.objective() != ObjectiveCard.EARTH) {
+            return null;
+        }
+        val missions = game.missions();
+        return new MissionsProjection(missions.active(), missions.activeFaceDown(), missions.outcome(), missions.reached(),
+                game.decks().<MissionCard>deck(DeckId.MISSION).discardedCards());
     }
 
     private RebelBasestarProjection rebelBasestar() {

@@ -88,6 +88,10 @@ public sealed interface GameFact extends Fact {
     record CylonShipsHeld() implements GameFact {
     }
 
+    // Someone activated the "Bridge": the current player draws no Crisis Card this turn (rule 9.9.1).
+    record CrisisDrawSkipped() implements GameFact {
+    }
+
     record TurnLimitUsed(int playerNumber, TurnLimit limit) implements GameFact {
     }
 

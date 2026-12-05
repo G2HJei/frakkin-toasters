@@ -38,6 +38,8 @@ import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionOutcome;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
@@ -132,6 +134,14 @@ class LiveUpdateProjectionTest {
             new Sample(new GameFact.MoraleLostToExecution(), Rule.PUBLIC),
             new Sample(new SkillCheckFact.CardsShown(1, List.of(new SkillCard(3, EXECUTIVE_ORDER))), Rule.PUBLIC),
             new Sample(new GameFact.CylonShipsHeld(), Rule.PUBLIC),
+            new Sample(new GameFact.CrisisDrawSkipped(), Rule.PUBLIC),
+            new Sample(new MissionFact.Activated(MissionCard.RESCUE_HERA), Rule.PUBLIC),
+            new Sample(new MissionFact.Resolved(MissionOutcome.PASSED), Rule.PUBLIC),
+            new Sample(new MissionFact.TurnedFaceDown(), Rule.PUBLIC),
+            new Sample(new MissionFact.Reached(MissionCard.THE_SEARCH_FOR_HOME), Rule.PUBLIC),
+            new Sample(new MissionFact.Discarded(MissionCard.RESCUE_HERA), Rule.PUBLIC),
+            new Sample(new MissionFact.ShuffledBack(MissionCard.DIGGING_UP_THE_PAST,
+                    List.of(MissionCard.DIGGING_UP_THE_PAST, MissionCard.RESCUE_HERA)), Rule.NOBODY),
             new Sample(new GameFact.TurnLimitUsed(1, xyz.zlatanov.frakkintoasters.state.TurnLimit.CAG_PILOT_ACTION), Rule.PUBLIC),
             new Sample(new GameFact.RemoteActionAllowed(1, xyz.zlatanov.frakkintoasters.state.board.Location.RESEARCH_LAB), Rule.PUBLIC),
             new Sample(new GameFact.RemoteActionEnded(), Rule.PUBLIC),

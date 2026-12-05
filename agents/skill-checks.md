@@ -86,6 +86,28 @@ the state at that moment what follows.
   he takes the title without a choice. `SkillCheckView.targetPlayerNumber()` is the character the location check is
   about, the player himself at the "Brig".
 
+## Mission Cards
+
+A Mission Card (Earth only) is a `SkillCheckType` named `MISSION_*` (`isMission()`), started by the "Bridge" (see
+[Demetrius](jump-and-endgame.md#demetrius-and-the-missions)). Its check is the sequence above with less in it: no
+ability that touches a skill check or a Crisis Card applies (rule 9.9.3.1), skill check abilities don't resolve (rule
+9.9.3.2), and the limits on how many cards a player puts in stay (rule 9.9.3). `GameView.onMission()` is the test, and
+the existing gates use it. Every hook of the sequence, with the seven rule 9.9.3.1 names marked *:
+
+| Hook | On a mission | Where |
+|---|---|---|
+| Skill Cards before the check: Investigative Committee*, Support the People*, Restore Order*, Reckless, A Second Chance and the rest | off: nobody is asked, the reveal comes next | `FollowupUtils.playCardsBeforeSkillCheck`, `PlayCardsBeforeSkillCheckEventProcessor.isValid` |
+| Chief of Staff (Quorum Card in play) | off | `UseChiefOfStaffEventProcessor.canUse` |
+| Political Prowess, Arbitrator, Accept Prophecy | never asked: only on a location's check | `triggeredByLocation()`, the "Admiral's Quarters" |
+| Command Authority*, Blind Devotion*, Fast Learner, Quick Fix, Human Delusion, Intolerant, Cylon Hatred, Friends in Low Places | off | `CharacterAbilities.canAffectSkillCheck` |
+| Mysterious Intuition and the Crisis Card abilities | off: a mission is no Crisis Card | `onCrisisCard()`, `canAffectSkillCheck` |
+| Card-count limits: Vanity, Calculating, Misguided, Impulsive, the "Brig", a Cylon player, an Infiltrating Cylon Leader | stay | `CharacterAbilities.limitContributions` |
+| Probation (Quorum Card in play) | off | `PlayCardsIntoSkillCheckEventProcessor.probation`, `UseProbationEventProcessor` |
+| Skill check abilities (rule 10.4.2): Strategic Planning, Iron Will, Scientific Research and the rest | off | `ShuffleAndDivideCardsEventProcessor.abilitiesNotResolved` |
+| Declare Emergency* | off | `DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome` |
+| Change of Plans | off: the window after a pass doesn't open | `DetermineSkillCheckResultEventProcessor`, `PlayInterruptCardEventProcessor` |
+| For Love* | never comes up: no mission's effects force a discard | `ForcedDiscards` |
+
 ## Skill Check Results
 
 `DetermineSkillCheckResultEventProcessor` queues a `ResolveSkillCheckResultEvent` after the Change of Plans decisions.
@@ -99,6 +121,10 @@ moment. Its pass and fail switches list every type, so a new `SkillCheckType` do
   `DamageGalacticaEvent`, `SendToSickbayEvent`), otherwise one in its area package (e.g. `LoseResourceEvent`).
 - An effect unique to one skill check uses a specialized event in `event/skillcheck/result`, named after the skill
   check and result (e.g. `CrashLandingFailEvent`), with the card text in its comment.
+- A Mission Card's result is `mission(outcome, effects)`: `MissionResolvedEvent` first, which records the outcome (the
+  "Bridge"'s plate) and counts a passed distance at once, then the effects. A failed distance mission ends with
+  `TurnMissionFaceDownEvent`. The choices inside them are the current player's (`choices.md`), e.g. the repair of
+  "Needs of the People" (`NeedsOfThePeoplePassEvent`, asked only while a location is damaged).
 - A revealed Cylon ignores the penalties (rule 6.1.2.1). The current player is one when he resolves a Crisis Card at
   "Caprica", so his penalties go through `onCurrentPlayer` and `sendTo`, and "each player" ones through `eachHuman`. A
   result event that targets him checks it too, e.g. `DefendingAPrisonerFailResultEventProcessor` queues no execution.

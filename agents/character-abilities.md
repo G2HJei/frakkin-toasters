@@ -9,7 +9,8 @@ character pauses where it did.
 - `PlayerView.hasAbility(ability)`: the character prints it and it is in effect. A revealed Cylon's are ignored (rule
   6.1.2.2), a Cylon Leader's always apply (rule 6.2.1.2). E.g. "Reckless" (`handLimit()`) and "Starts on the Bench".
 - `CharacterAbilities` (`event/character/`): `canUseMiracle` (the ability, its tokens, and no "The Farm" in play for
-  a human), `canUseOncePerTurn`, and `canAffectSkillCheck` (false for a Super Crisis Card's check, rule 6.1.2.5).
+  a human), `canUseOncePerTurn`, and `canAffectSkillCheck` (false for a Super Crisis Card's check, rule 6.1.2.5, and a
+  Mission Card's, rule 9.9.3.1). `limitContributions` keeps the card-count limits on a Mission Card's check (rule 9.9.3).
 - `PlayerOps.useAbility(ability)` records `PlayerFact.AbilityUsed` (public, for the log and the turn's
   `usedAbilities()`) and a `MiracleTokenLost` per token a miracle spends.
 - Miracle tokens are a count (`PlayerView.miracleTokens()`, `maxMiracleTokens()`: 1, 3 for Gaius Baltar (alt.)).
@@ -63,7 +64,7 @@ character pauses where it did.
   `GameFact.SentToBrigAtEndOfTurn`, which the Discard step turns into a `KleptomaniaBrigEvent` after the discards).
   `EndOfActionStepEvent` applies "Stim Junkie": `StartTurnEvent` notes Kat's start (`GameFact.StartLocationNoted`,
   `TurnView.startLocation()`), and she goes to "Sickbay" when she ends her Action step there.
-- The Crisis Card abilities, none of which touches a Super Crisis Card (`SkillCheckType.onCrisisCard()`):
+- The Crisis Card abilities, none of which touches a Super Crisis Card or a Mission Card (`SkillCheckType.onCrisisCard()`):
   - Drawing: "Religious Visions" (the Crisis step draws 2, `ReligiousVisionsEvent`, nothing to choose between two
     copies), "Delusional Intuition" (`DelusionalIntuitionEvent`, a `DRAW_EXACTLY_1_OF_ANY_COLOR` decision, also after the Gas
     Cloud's draw), "Secret
@@ -78,7 +79,8 @@ character pauses where it did.
     Activate Cylon Ships step, also one without a Crisis Card (`offerWithoutCard`); "Recon" (`ReconEvent`, then `LookAtTopCardEvent`) last in the Discard step.
   - Where the alternative is to go on, the option to go on is the plain event that follows (e.g.
     `one(SecretDestinyEvent, ResolveCrisisCardEvent)`): it names nobody, so the chooser is the ability's player.
-- The skill check abilities, none of which affects a Super Crisis Card's check (`canAffectSkillCheck`),
+- The skill check abilities, none of which affects a Super Crisis Card's or a Mission Card's check (`canAffectSkillCheck`;
+  the audit is in [Mission Cards](skill-checks.md#mission-cards)),
   each with an `offer(game)` that is `NONE` when nobody can use it (see [Skill Check Sequence](skill-checks.md#skill-check-sequence) for where):
   - Cards into a check: `PlayCardsIntoSkillCheckEventProcessor.maxCards` and `canContribute` hold the limits, "Vanity",
     "Calculating" and "Misguided" included, and "Impulsive" (never exactly 1 outside the "Brig"). Only a player who may

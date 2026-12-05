@@ -6,6 +6,6 @@ package xyz.zlatanov.frakkintoasters.engine.journal.fact;
  * <p>
  * The records live in this package because a sealed hierarchy can't span packages outside a named module.
  */
-public sealed interface Fact permits BoardFact, DeckFact, GameFact, InterruptFact, PlayerFact, ShipFact, SkillCheckFact,
-        TitleFact {
+public sealed interface Fact permits BoardFact, DeckFact, GameFact, InterruptFact, MissionFact, PlayerFact, ShipFact,
+        SkillCheckFact, TitleFact {
 }

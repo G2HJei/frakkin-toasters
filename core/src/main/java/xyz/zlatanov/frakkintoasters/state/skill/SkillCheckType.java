@@ -11,10 +11,10 @@ import static java.util.Comparator.comparing;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.*;
 
 /**
- * Every skill check in scope: crisis and super crisis cards, and the game board locations that call for one. Skill checks
- * that only exist with the New Caprica, Ionian Nebula or Earth objectives (New Caprica crises and locations, missions)
- * are out of scope. Each constant lists the printed difficulty, the partial pass number when the card has one, and the
- * skill types that count as positive strength.
+ * Every skill check in scope: crisis and super crisis cards, the game board locations that call for one, and the Earth
+ * objective's Mission Cards. Skill checks that only exist with the New Caprica or Ionian Nebula objectives are out of
+ * scope. Each constant lists the printed difficulty, the partial pass number when the card has one, and the skill types
+ * that count as positive strength.
  */
 @Getter
 @Accessors(fluent = true)
@@ -132,7 +132,17 @@ public enum SkillCheckType {
     FOOTAGE_TRANSMITTED(17, 12, POLITICS, LEADERSHIP, TACTICS),
     HUMAN_PRISONER(18, LEADERSHIP, TACTICS),
     INBOUND_NUKES(15, LEADERSHIP, TACTICS),
-    THE_FARM(15, 8, TACTICS, ENGINEERING);
+    THE_FARM(15, 8, TACTICS, ENGINEERING),
+
+    // Mission Cards (rule 9.9.3), activated from Demetrius' "Bridge"
+    MISSION_ATTACK_ON_THE_COLONY(14, TACTICS, PILOTING),
+    MISSION_CYLON_CIVIL_WAR(21, POLITICS, LEADERSHIP, TACTICS),
+    MISSION_DESTROY_THE_HUB(14, LEADERSHIP, TACTICS, PILOTING),
+    MISSION_DIGGING_UP_THE_PAST(14, POLITICS, LEADERSHIP),
+    MISSION_NEEDS_OF_THE_PEOPLE(18, POLITICS, LEADERSHIP, ENGINEERING),
+    MISSION_RESCUE_HERA(20, POLITICS, TACTICS, PILOTING),
+    MISSION_THE_RED_STRIPES(16, TACTICS, PILOTING, ENGINEERING),
+    MISSION_THE_SEARCH_FOR_HOME(25, POLITICS, LEADERSHIP, TACTICS, ENGINEERING);
 
 
     /**
@@ -170,7 +180,15 @@ public enum SkillCheckType {
         return SUPER_CRISES.contains(this);
     }
 
+    /**
+     * @return whether this is a Mission Card's check, which no character or card ability touches, and whose cards'
+     * skill check abilities don't resolve (rules 9.9.3.1, 9.9.3.2). The limits on how many cards a player puts in stay
+     */
+    public boolean isMission() {
+        return name().startsWith("MISSION_");
+    }
+
     public boolean onCrisisCard() {
-        return !triggeredByLocation() && !isSuperCrisis();
+        return !triggeredByLocation() && !isSuperCrisis() && !isMission();
     }
 }

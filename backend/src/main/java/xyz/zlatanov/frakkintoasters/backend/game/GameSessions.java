@@ -483,7 +483,8 @@ public class GameSessions {
 
     private static GameProjection withoutAnytime(GameProjection game) {
         return new GameProjection(game.viewer(), game.objective(), game.turn(), game.players(), game.titles(),
-                game.galactica(), game.pegasus(), game.cylonFleet(), game.rebelBasestar(), game.cylonSupply(), game.decks(),
+                game.galactica(), game.pegasus(), game.cylonFleet(), game.rebelBasestar(), game.demetrius(), game.missions(),
+                game.cylonSupply(), game.decks(),
                 game.presidentHand(), game.quorumCardsInPlay(), game.skillCheck(), game.nukes(),
                 game.crisisCardsInPlay(), game.destinations(), game.distanceTraveled(), game.removedCharacters(),
                 game.destroyedShips(), null, List.of(), game.outcome());

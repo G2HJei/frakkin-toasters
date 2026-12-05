@@ -197,6 +197,27 @@ public class GalacticaOps extends BattlestarOps {
         return takeFromSupply(Basestar.class, location);
     }
 
+    public Optional<Integer> placeHeavyRaider(Location location) {
+        return takeFromSupply(HeavyRaider.class, location);
+    }
+
+    /**
+     * Takes Cylon ships of the type out of the game, from the supply: the ones on the Cylon Fleet board stay there (the
+     * errata of rule A2.3.12). Fewer go when the supply holds fewer.
+     */
+    public void removeFromGame(Class<? extends CylonShip> type, int count) {
+        for (int i = 0; i < count; i++) {
+            game.cylonShips().next(type).ifPresent(ship -> record(new ShipMoved(ship.id(), CYLON_SUPPLY, REMOVED, null)));
+        }
+    }
+
+    public void removeCenturionsFromGame(int count) {
+        for (int i = 0; i < count; i++) {
+            game.cylonShips().nextCenturion()
+                    .ifPresent(centurion -> record(new ShipMoved(centurion.id(), CENTURION_SUPPLY, REMOVED, null)));
+        }
+    }
+
     public void placeCenturion() {
         game.cylonShips().nextCenturion()
                 .ifPresent(centurion -> record(new ShipMoved(centurion.id(), CENTURION_SUPPLY, BOARDING_PARTY, null)));

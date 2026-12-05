@@ -43,7 +43,7 @@ public class ResolveCardsBeforeSkillCheckEventProcessor extends EventProcessor<R
         // The Chief of Staff may use the card before any card is added to the check, when Politics doesn't count
         // positive already.
         game.quorumCardHolder(ASSIGN_CHIEF_OF_STAFF)
-                .filter(holder -> !game.activeSkillCheck().type().skillCheckColors().contains(POLITICS))
+                .filter(holder -> UseChiefOfStaffEventProcessor.canUse(game))
                 .map(holder -> one(new UseChiefOfStaffEvent(holder), new NoOpEvent(holder)))
                 .ifPresent(followUps::add);
         // "Fast Learner" comes before any card goes into the check.

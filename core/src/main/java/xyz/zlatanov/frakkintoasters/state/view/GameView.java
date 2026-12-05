@@ -42,6 +42,14 @@ public interface GameView {
     SkillCheckView activeSkillCheck();
 
     /**
+     * A Mission Card's check is running (rule 9.9.3): no ability, Skill Card before the check or "Change of Plans"
+     * touches it.
+     */
+    default boolean onMission() {
+        return activeSkillCheck() != null && activeSkillCheck().type().isMission();
+    }
+
+    /**
      * "Inspirational Leader": on the check of a Crisis Card William Adama drew, cards of strength 1 count positive. He
      * drew it when he is the current player and acts, which a Cylon at "Caprica" on his turn wouldn't be. Nothing in a
      * check changes who acts, so it holds from the division to the total.
@@ -88,14 +96,15 @@ public interface GameView {
 
     /**
      * @return whether the location is on the table: the "Resurrection Ship" and "Hub Destroyed" by the side the Cylon
-     * Locations overlay shows (rule 9.5.1), the Rebel Basestar's once it is placed (rule 9.10). Every list of candidate
-     * locations asks it.
+     * Locations overlay shows (rule 9.5.1), the Rebel Basestar's once it is placed (rule 9.10), Demetrius' in an Earth
+     * game (rule A3.6.3). Every list of candidate locations asks it.
      */
     default boolean inPlay(Location location) {
         return switch (location) {
             case RESURRECTION_SHIP -> !boards().galactica().hubDestroyed();
             case HUB_DESTROYED -> boards().galactica().hubDestroyed();
             case HYBRID_TANK, DATASTREAM, RAIDER_BAY -> boards().rebelBasestar().inPlay();
+            case BRIDGE, TACTICAL_PLOT, CAPTAINS_CABIN -> objective() == ObjectiveCard.EARTH;
             default -> true;
         };
     }
@@ -154,8 +163,11 @@ public interface GameView {
     default int distanceTraveled() {
         // "Legendary Discovery" is placed next to the Kobol Objective card and counts as 1 distance
         val legendaryDiscoveries = crisisCardsInPlay().stream().filter(SkillCheckType.LEGENDARY_DISCOVERY::equals).count();
-        return destinations().stream().mapToInt(DestinationCard::distance).sum() + (int) legendaryDiscoveries;
+        return destinations().stream().mapToInt(DestinationCard::distance).sum() + (int) legendaryDiscoveries
+                + missions().distance();
     }
 
     RemovedComponents removedComponents();
+
+    MissionsView missions();
 }

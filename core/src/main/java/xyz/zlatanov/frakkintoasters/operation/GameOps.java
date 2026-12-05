@@ -81,6 +81,10 @@ public class GameOps extends AbstractOps {
         return new TitleOps(game, recorder);
     }
 
+    public MissionOps missions() {
+        return new MissionOps(game, recorder);
+    }
+
     public InterruptOps interrupts() {
         return new InterruptOps(game, recorder);
     }
@@ -223,6 +227,10 @@ public class GameOps extends AbstractOps {
      */
     public void holdCylonShips() {
         record(new CylonShipsHeld());
+    }
+
+    public void skipCrisisDraw() {
+        record(new CrisisDrawSkipped());
     }
 
     public void useTurnLimit(int playerNumber, TurnLimit limit) {
