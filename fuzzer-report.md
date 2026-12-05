@@ -7,51 +7,53 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 ## Last run
 
-2026-12-02 09:28, `015c644` (60 changed files), seeds 1-100, 3-7 players, 11s.
+2026-12-05 14:02, `81220e1` (31 changed files), seeds 1-10000, 3-7 players, Earth, 16m 37s.
 
 | Players | Games | Finished | Failed | Humans won | Cylons won | Rounds (median / max) |
 |---|---|---|---|---|---|---|
-| 3 | 100 | 97 | 3 | 0 | 97 | 9 / 49 |
-| 4 | 100 | 100 | 0 | 0 | 100 | 7 / 31 |
-| 5 | 100 | 100 | 0 | 0 | 100 | 5 / 39 |
-| 6 | 100 | 100 | 0 | 0 | 100 | 4 / 20 |
-| 7 | 100 | 100 | 0 | 0 | 100 | 3 / 18 |
-| All | 500 | 497 | 3 | 0 | 497 | 5 / 49 |
+| 3 | 10000 | 9673 | 327 | 0 | 9673 | 9 / 50 |
+| 4 | 10000 | 9974 | 26 | 0 | 9974 | 7 / 50 |
+| 5 | 10000 | 9997 | 3 | 0 | 9997 | 5 / 47 |
+| 6 | 10000 | 10000 | 0 | 0 | 10000 | 4 / 36 |
+| 7 | 10000 | 10000 | 0 | 0 | 10000 | 3 / 35 |
+| All | 50000 | 49644 | 356 | 0 | 49644 | 5 / 50 |
 
 ### Endings
 
 | Ending | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
-| Fuel at 0 | 8 | 12 | 13 | 12 | 17 |
-| Food at 0 | 7 | 2 | 5 | 4 | 5 |
-| Morale at 0 | 46 | 50 | 37 | 45 | 38 |
-| Population at 0 | 22 | 22 | 28 | 27 | 27 |
-| 6 damaged Galactica locations | 2 | 3 | 4 | 3 | 3 |
-| Centurions at the end of the Boarding Party track | 11 | 9 | 11 | 6 | 9 |
+| Fuel at 0 | 1323 | 1389 | 1456 | 1495 | 1552 |
+| Food at 0 | 580 | 561 | 552 | 537 | 495 |
+| Morale at 0 | 4324 | 4125 | 4044 | 4038 | 4078 |
+| Population at 0 | 2230 | 2533 | 2567 | 2616 | 2601 |
+| 6 damaged Galactica locations | 282 | 323 | 309 | 298 | 258 |
+| Centurions at the end of the Boarding Party track | 926 | 1040 | 1058 | 1012 | 1009 |
 | No character left to choose | 0 | 0 | 0 | 0 | 0 |
 | Kobol, the humans win | 0 | 0 | 0 | 0 | 0 |
-| Kobol, a resource at 0 after the Personal Goals | 1 | 2 | 2 | 3 | 1 |
+| Kobol, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 0 |
+| Earth, the humans win | 0 | 0 | 0 | 0 | 0 |
+| Earth, a resource at 0 after the Personal Goals | 8 | 3 | 11 | 4 | 7 |
 
 ### Findings
 
 | ID | Kind | What | Games | Example | Status |
 |---|---|---|---|---|---|
-| F-e700fd | NO_END | No ending after 50 rounds | 3 | 3p seed 11 | question |
+| F-e700fd | NO_END | No ending after 50 rounds | 356 | 3p seed 29 | question |
 
-- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=11`, trace `core/build/fuzz/F-e700fd-3p-11.txt`. Turn 153, `RECEIVE_SKILLS`, player 1 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
+- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=29 -Pobjective=EARTH`, trace `core/build/fuzz/F-e700fd-3p-29-earth.txt`. Turn 153, `RECEIVE_SKILLS`, player 2 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
 
 ### Watch
 
-- 3 players: the humans never won in 100 games.
-- 4 players: the humans never won in 100 games.
-- 5 players: the humans never won in 100 games.
-- 6 players: the humans never won in 100 games.
-- 7 players: the humans never won in 100 games.
-- No "No character left to choose" ending in 500 games.
+- 3 players: the humans never won in 10000 games.
+- 4 players: the humans never won in 10000 games.
+- 5 players: the humans never won in 10000 games.
+- 6 players: the humans never won in 10000 games.
+- 7 players: the humans never won in 10000 games.
+- No "No character left to choose" ending in 50000 games.
 
-<details><summary>Event types that never ran (9)</summary>
+<details><summary>Event types that never ran (2)</summary>
 
-`BroadcastEvent`, `DefendPresidencyEvent`, `DiscardQuorumCardsEvent`, `EndGameEvent`, `MaximumFirepowerEvent`, `MysteriousMessagePassEvent`, `ResolveFinalFiveCardsEvent`, `SacrificeEvent`, `UseArbitratorEvent`
+`DiscardQuorumCardsEvent`, `EndGameEvent`
 
 </details>
 
@@ -59,6 +61,8 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 | Run | Commit | Games | Failed | Open findings |
 |---|---|---|---|---|
+| 2026-12-05 14:02 | `81220e1` | 50000 | 356 | 0 |
+| 2026-12-05 13:35 | `81220e1` | 50000 | 359 | 2 |
 | 2026-12-02 09:28 | `015c644` | 500 | 3 | 0 |
 | 2026-11-22 18:28 | `78a0421` | 50000 | 332 | 0 |
 | 2026-11-22 18:07 | `78a0421` | 50000 | 334 | 4 |
@@ -83,8 +87,22 @@ game takes outside them is a `HINT_MISSING`.
   "Brig" before `MakeAdmiralEvent` ran: the event now gives the title only to a character who can hold it when it runs
   (`MakeAdmiralEventProcessorTest`).
 
+The Earth objective (`-Pobjective=EARTH`), 10,000 seeds per player count:
+
+- **F-4b8367** (NO_ANSWER) and **F-bc4586** (FUZZER): the search had no pick of Crisis Cards for "Hybrid Tank"'s new
+  order of the top 5. `Pick.CrisisCardPick` is one, ordered like the Quorum reorder
+  (`LegalAnswersTest.hybridTankPutsTheTopFiveCrisisCardsInOrder`, journal `fuzz-4p-135-earth.json`).
+- **F-281170** (NO_ANSWER): "Resolute" offered "Raider Bay" to an Athena whose only payment was the miracle token the
+  ability itself spends. A remote action asked before the spend counts it, for "Organized" too
+  (`ResoluteEventProcessorTest`, `OrganizedEventProcessorTest`).
+- **F-ad8366** (DEAD_OPTION): a fail lost morale and then sent Dualla to "Sickbay"; the morale loss made "Emotionally
+  Fragile" reveal her first, and the send moved the revealed Cylon to "Sickbay", where "State of Emergency" offered her
+  a move she had no destination for. `SendToSickbayEvent` ignores a revealed Cylon when it runs, as `SendToBrigEvent`
+  does (`SendToSickbayEventProcessorTest`). A Kobol game can reach it too.
+
 ## Questions
 
 - **F-e700fd** (NO_END): answered 2026-11-22, every human in the "Brig" is a valid state: nobody there draws a Crisis
   Card. Of the 329 NO_END games at 10,000 seeds per player count, 278 were that, and 51 (48 with 3 players, 3 with 4) a
   game where a human gets out of the "Brig" now and then: each ended on its own in 51 to 82 rounds with a cap of 300.
+  The Earth run of 2026-12-05 has it in 356 of 50,000 games, the same stall at Kobol's rate.

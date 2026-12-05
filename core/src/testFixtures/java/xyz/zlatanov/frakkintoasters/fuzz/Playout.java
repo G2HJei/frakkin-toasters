@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.fuzz;
 import lombok.SneakyThrows;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns.Input;
@@ -59,44 +60,51 @@ public final class Playout {
      * @param fullTrace     keep every input, not only the last ones
      * @param repro         keep the journal and the failing input of each finding, for a regression journal
      * @param firstEvent    the game's first event, {@code null} for a real start
+     * @param objective     the objective the game is started with
      */
     public record Options(int roundCap, int turnInputCap, int twins, int anytimeChance, int probeChance,
-                          int mutationChance, boolean fullTrace, boolean repro, Event firstEvent) {
+                          int mutationChance, boolean fullTrace, boolean repro, Event firstEvent,
+                          ObjectiveCard objective) {
 
         public static final int ROUND_CAP = 50;
 
         public static Options defaults() {
-            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null);
+            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL);
         }
 
         public Options withRoundCap(int rounds) {
             return new Options(rounds, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent);
+                    firstEvent, objective);
         }
 
         public Options withProbeChance(int chance) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, chance, mutationChance, fullTrace, repro,
-                    firstEvent);
+                    firstEvent, objective);
         }
 
         public Options withMutationChance(int chance) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, chance, fullTrace, repro,
-                    firstEvent);
+                    firstEvent, objective);
         }
 
         public Options withFullTrace() {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, true, repro,
-                    firstEvent);
+                    firstEvent, objective);
         }
 
         public Options withRepro() {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, true,
-                    firstEvent);
+                    firstEvent, objective);
         }
 
         public Options withFirstEvent(Event event) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    event);
+                    event, objective);
+        }
+
+        public Options withObjective(ObjectiveCard card) {
+            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
+                    firstEvent, card);
         }
     }
 
@@ -148,7 +156,7 @@ public final class Playout {
     private PlayoutResult run() {
         try {
             engine = options.firstEvent() == null
-                    ? GameEngine.start(players, seed)
+                    ? GameEngine.start(players, seed, options.objective())
                     : TestEngines.start(players, seed, options.firstEvent());
         } catch (Throwable thrown) {
             stop(Finding.of(Kind.CRASH, thrown, "StartGameEvent"), () -> null);
@@ -545,7 +553,7 @@ public final class Playout {
             }
         }
         val stop = stoppedBy == null ? null : findings.getOrDefault(stoppedBy.id(), stoppedBy);
-        return new PlayoutResult(players, seed,
+        return new PlayoutResult(players, seed, options.objective(),
                 view == null ? Optional.empty() : view.outcome(),
                 view == null ? Optional.empty() : Endings.classify(view),
                 view == null ? 0 : view.turn().number() / players,

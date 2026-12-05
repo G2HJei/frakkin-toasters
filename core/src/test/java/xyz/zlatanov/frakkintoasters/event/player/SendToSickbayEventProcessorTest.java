@@ -38,6 +38,17 @@ class SendToSickbayEventProcessorTest extends EventTestHarness<SendToSickbayEven
         assertTrue(game.locate(KARL_HELO_AGATHON).isEmpty());
     }
 
+    // A fail queued before his reveal names him all the same; a revealed Cylon ignores it (rule 6.1.2.1).
+    @Test
+    void shouldLeaveARevealedCylonWhereHeIs() {
+        moveTo(RESURRECTION_SHIP, KARA_STARBUCK_THRACE);
+        revealCylon();
+
+        execute(new SendToSickbayEvent(1));
+
+        assertEquals(RESURRECTION_SHIP, locate(KARA_STARBUCK_THRACE));
+    }
+
     @Test
     void shouldLandPilotedViper() {
         assertLandedInReserves(viperAt(GALACTICA_SPACE_1));

@@ -4,6 +4,7 @@ import lombok.SneakyThrows;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.fuzz.Endings.Ending;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -47,8 +48,11 @@ public final class FuzzReport {
     private static final Pattern           ID       = Pattern.compile("F-[0-9a-f]{6}");
     private static final DateTimeFormatter MINUTE   = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
+    /**
+     * @param objective {@code KOBOL}, {@code EARTH} or {@code all} (Earth on the even seeds), as {@code -Pobjective} gave it
+     */
     public record Run(LocalDateTime started, Duration duration, String commit, int changedFiles, long firstSeed,
-                      int games, String players, int roundCap, String traces) {
+                      int games, String players, int roundCap, String traces, String objective) {
     }
 
     enum Status {
@@ -108,7 +112,9 @@ public final class FuzzReport {
                 .append(plural(run.changedFiles(), "changed file")).append("), ")
                 .append(run.games() == 1 ? "seed " + run.firstSeed() : "seeds " + run.firstSeed() + "-"
                         + (run.firstSeed() + run.games() - 1))
-                .append(", ").append(run.players()).append(" players, ").append(duration(run.duration())).append(".\n\n");
+                .append(", ").append(run.players()).append(" players, ")
+                .append(objectives(run.objective()))
+                .append(duration(run.duration())).append(".\n\n");
 
         out.append("| Players | Games | Finished | Failed | Humans won | Cylons won | Rounds (median / max) |\n");
         out.append("|---|---|---|---|---|---|---|\n");
@@ -235,13 +241,28 @@ public final class FuzzReport {
         };
     }
 
+    // A Kobol run says nothing of its objective, as before there were two.
+    private static String objectives(String objective) {
+        return switch (objective.toUpperCase()) {
+            case "KOBOL" -> "";
+            case "EARTH" -> "Earth, ";
+            default -> "Kobol and Earth by turns, ";
+        };
+    }
+
     static String command(PlayoutResult game, int roundCap) {
         return "./gradlew :core:fuzz -Pplayers=" + game.players() + " -Pseed=" + game.seed()
+                + (game.objective() == ObjectiveCard.KOBOL ? "" : " -Pobjective=" + game.objective())
                 + (roundCap == Playout.Options.ROUND_CAP ? "" : " -Prounds=" + roundCap);
     }
 
     static String traceName(Finding finding, PlayoutResult game) {
-        return finding.id() + "-" + game.players() + "p-" + game.seed() + ".txt";
+        return finding.id() + "-" + game.players() + "p-" + game.seed() + suffix(game.objective()) + ".txt";
+    }
+
+    // The trace names and digest lines of a Kobol game stay as they were.
+    static String suffix(ObjectiveCard objective) {
+        return objective == ObjectiveCard.KOBOL ? "" : "-" + objective.name().toLowerCase();
     }
 
     static String duration(Duration duration) {

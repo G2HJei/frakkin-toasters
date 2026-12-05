@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir;
 import xyz.zlatanov.frakkintoasters.fuzz.Endings.Ending;
 import xyz.zlatanov.frakkintoasters.fuzz.Finding.Kind;
 import xyz.zlatanov.frakkintoasters.fuzz.Finding.Pause;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.Team;
 
 import java.nio.file.Files;
@@ -28,7 +29,7 @@ class FuzzReportTest {
             .at(new Pause("Turn 1, `MOVEMENT`, player 1 chooses among 2 options", "pending", List.of(), null));
 
     private static final FuzzReport.Run RUN = new FuzzReport.Run(LocalDateTime.of(2026, 11, 24, 10, 12),
-            Duration.ofSeconds(370), "abc1234", 3, 1, 2, "3-4", 50, "core/build/fuzz");
+            Duration.ofSeconds(370), "abc1234", 3, 1, 2, "3-4", 50, "core/build/fuzz", "KOBOL");
 
     private static final String EXISTING = """
             # Fuzzer report
@@ -113,6 +114,28 @@ class FuzzReportTest {
         assertTrue(rendered.contains("| " + CRASH.id() + " | CRASH |") && rendered.contains("| open |"), rendered);
     }
 
+    // An Earth game names its objective in the repro command and the trace; a Kobol game's are as they were.
+    @Test
+    void anEarthGameNamesItsObjective() {
+        val earth = new PlayoutResult(4, 135, ObjectiveCard.EARTH, Optional.empty(), Optional.empty(), 10, 500,
+                CRASH, List.of(CRASH), List.of(), Set.of(), "");
+        val kobol = game(4, 135, null, null, CRASH, CRASH);
+
+        assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135 -Pobjective=EARTH", FuzzReport.command(earth, 50));
+        assertEquals(CRASH.id() + "-4p-135-earth.txt", FuzzReport.traceName(CRASH, earth));
+        assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135", FuzzReport.command(kobol, 50));
+        assertEquals(CRASH.id() + "-4p-135.txt", FuzzReport.traceName(CRASH, kobol));
+    }
+
+    // A run of Earth games says so in its header line.
+    @Test
+    void anEarthRunSaysSo() {
+        val earthRun = new FuzzReport.Run(RUN.started(), RUN.duration(), RUN.commit(), RUN.changedFiles(),
+                RUN.firstSeed(), RUN.games(), RUN.players(), RUN.roundCap(), RUN.traces(), "EARTH");
+
+        assertTrue(FuzzReport.render(null, earthRun, results()).contains("seeds 1-2, 3-4 players, Earth, 6m 10s."));
+    }
+
     @Test
     void aSecondRunKeepsTheFirstInTheHistory() {
         val first = FuzzReport.render(null, RUN, results());
@@ -133,7 +156,8 @@ class FuzzReportTest {
 
     private static PlayoutResult game(int players, long seed, Team winner, Ending ending, Finding stoppedBy,
                                       Finding... findings) {
-        return new PlayoutResult(players, seed, Optional.ofNullable(winner), Optional.ofNullable(ending), 10, 500,
+        return new PlayoutResult(players, seed, ObjectiveCard.KOBOL, Optional.ofNullable(winner),
+                Optional.ofNullable(ending), 10, 500,
                 stoppedBy, List.of(findings), List.of("t1 MOVEMENT p1"), Set.of("StartGameEvent"), "");
     }
 }

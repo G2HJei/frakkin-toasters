@@ -87,6 +87,9 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
 
 - `Playout.play(players, seed)` plays a seeded game with random legal answers until it ends, a finding stops it or it
   runs past a cap, and restores it on the way (the twins have to stay equal).
+- `-Pobjective=EARTH` plays Earth games (`Options.withObjective`), `-Pobjective=all` Earth on the even seeds and Kobol
+  on the odd ones, so a seed always plays the same objective. An Earth game's repro command, trace (`...-earth.txt`)
+  and digest line name the objective; a Kobol game's are as before there were two.
 - `AnswerFinder` answers from the game's `LegalAnswers` ([Legal answers](engine.md#legal-answers)): a random class among
   them, then a random answer of it, a shape filled at random and judged again (its example when no filling fits). Empty
   answers are a `NO_ANSWER`, or a `DEAD_OPTION` for a choice (it looks ahead at the decision an option leads to).

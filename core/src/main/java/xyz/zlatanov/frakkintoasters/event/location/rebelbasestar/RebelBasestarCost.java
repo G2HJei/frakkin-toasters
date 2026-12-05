@@ -16,7 +16,14 @@ import static lombok.AccessLevel.PRIVATE;
 public final class RebelBasestarCost {
 
     public static boolean canPay(PlayerView player) {
-        return player.hasMiracleToken() || !player.superCrisisCards().isEmpty();
+        return canPayAfterSpending(player, 0);
+    }
+
+    /**
+     * Whether he can still pay once an ability that takes him there spent its miracle tokens ("Organized", "Resolute").
+     */
+    public static boolean canPayAfterSpending(PlayerView player, int spentTokens) {
+        return player.miracleTokens() > spentTokens || !player.superCrisisCards().isEmpty();
     }
 
     public static boolean canPay(PlayerView player, SuperCrisisCard superCrisisCard) {

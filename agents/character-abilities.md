@@ -36,8 +36,10 @@ character pauses where it did.
   location)` lets that player take the location's action from wherever he is, through the location's own decision
   (`TurnView.remoteActionLocation`, which `LocationActionProcessor` honours: only that location then), and
   `EndRemoteActionEvent` ends it. `RemoteActions.locations` lists those he could act at: in play, undamaged, with an
-  action, not the "Brig". An Infiltrating Athena who takes "Hub Destroyed"'s action this way ends her Infiltration at
-  the "Cylon Fleet" (A2.1.1.1, `HubDestroyedDrawEventProcessor`).
+  action, not the "Brig". Both abilities spend a miracle token first, so a check made before that (`spentTokens`) offers
+  a Rebel Basestar location only when its cost is still there after it: a second token or a Super Crisis Card
+  (`RebelBasestarCost.canPayAfterSpending`). An Infiltrating Athena who takes "Hub Destroyed"'s action this way ends her
+  Infiltration at the "Cylon Fleet" (A2.1.1.1, `HubDestroyedDrawEventProcessor`).
 - "Blind Jump" queues `JumpingTheFleetEvent(true)`: the Admiral draws 1 Destination Card and the fleet goes there
   (`DrawDestinationCardsEvent(blindJump)`). "Expert Pilot" records its use when Starbuck starts her turn piloting;
   the Action step then adds `GrantEvent(ACTION, EXPERT_PILOT)`. "Meticulous" turns Aaron Doral's return action into a

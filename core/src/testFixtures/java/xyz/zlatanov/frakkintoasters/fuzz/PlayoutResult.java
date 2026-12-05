@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.fuzz;
 
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.fuzz.Endings.Ending;
 import xyz.zlatanov.frakkintoasters.state.Team;
 
@@ -13,6 +14,7 @@ import java.util.Set;
  */
 public record PlayoutResult(int players,
                             long seed,
+                            ObjectiveCard objective,
                             Optional<Team> winner,
                             Optional<Ending> ending,
                             int rounds,
@@ -33,7 +35,7 @@ public record PlayoutResult(int players,
 
     // What a run of thousands of games keeps of each: no inputs, no event types, no pauses.
     PlayoutResult slim() {
-        return new PlayoutResult(players, seed, winner, ending, rounds, inputCount,
+        return new PlayoutResult(players, seed, objective, winner, ending, rounds, inputCount,
                 stoppedBy == null ? null : stoppedBy.withoutPause(),
                 findings.stream().map(Finding::withoutPause).toList(), List.of(), Set.of(), digest);
     }

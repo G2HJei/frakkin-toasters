@@ -148,13 +148,15 @@ export function moveArt(move: Move | undefined, table: TableContext): ArtRef[] {
   return events.some(fromMiracle) ? [...shown, miracleArt()].filter((art): art is ArtRef => art !== null) : shown;
 }
 
-// the back of the cards a shape's part picks: Skill Cards or Quorum Cards; a ship to pick is on the board
+// the back of the cards a shape's part picks: Skill, Quorum or Crisis Cards; a ship to pick is on the board
 function pickArt(move: Move): ArtRef[] {
   switch (move.pick?.kind) {
     case 'SkillCardPick':
       return present([skillBackArt()]);
     case 'QuorumCardPick':
       return present([back('QUORUM')]);
+    case 'CrisisCardPick':
+      return present([back('CRISIS')]);
     default:
       return [];
   }

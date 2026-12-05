@@ -14,14 +14,15 @@ public class ResoluteEventProcessor extends CharacterActionEventProcessor<Resolu
         return CharacterAbility.RESOLUTE;
     }
 
-    // "Any undamaged location", the Cylon locations included.
+    // "Any undamaged location", the Cylon locations included, asked before the ability spends its miracle token.
     public static boolean canUse(GameView game, PlayerView player) {
-        return !RemoteActions.locations(game, player, true).isEmpty();
+        return !RemoteActions.locations(game, player, true, CharacterAbility.RESOLUTE.miracleTokens()).isEmpty();
     }
 
     @Override
     protected boolean isValidUse() {
-        return event.location() != null && RemoteActions.locations(game, player, true).contains(event.location());
+        return event.location() != null && RemoteActions.locations(game, player, true,
+                CharacterAbility.RESOLUTE.miracleTokens()).contains(event.location());
     }
 
     @Override

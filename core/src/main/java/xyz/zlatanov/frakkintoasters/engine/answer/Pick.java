@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.engine.answer;
 
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
@@ -47,6 +48,20 @@ public sealed interface Pick {
 
         @Override
         public List<QuorumCard> elements() {
+            return cards;
+        }
+    }
+
+    // "Hybrid Tank": the top Crisis Cards in a new order.
+    record CrisisCardPick(String component, List<CrisisCard> cards, int min, int max, boolean ordered)
+            implements Pick {
+
+        public CrisisCardPick {
+            cards = List.copyOf(cards);
+        }
+
+        @Override
+        public List<CrisisCard> elements() {
             return cards;
         }
     }

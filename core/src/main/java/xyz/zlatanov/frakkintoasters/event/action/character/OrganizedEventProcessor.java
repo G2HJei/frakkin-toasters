@@ -24,7 +24,7 @@ public class OrganizedEventProcessor extends CharacterActionEventProcessor<Organ
 
     public static boolean canUse(GameView game, PlayerView player) {
         return game.locate(player.character()).filter(Location.BRIG::equals).isEmpty()
-                && !RemoteActions.locations(game, player, false).isEmpty();
+                && !RemoteActions.locations(game, player, false, CharacterAbility.ORGANIZED.miracleTokens()).isEmpty();
     }
 
     @Override
@@ -35,11 +35,12 @@ public class OrganizedEventProcessor extends CharacterActionEventProcessor<Organ
     /**
      * @return the choice of the next location, one he hasn't used, or nothing once he used 3 or none is left
      */
+    // After the ability spent its miracle token.
     static Followup next(GameView game, int playerNumber, List<Location> used) {
         if (used.size() >= LOCATIONS) {
             return NONE;
         }
-        return one(RemoteActions.locations(game, game.player(playerNumber), false).stream()
+        return one(RemoteActions.locations(game, game.player(playerNumber), false, 0).stream()
                 .filter(location -> !used.contains(location))
                 .map(location -> new OrganizedLocationEvent(playerNumber, location, used))
                 .toArray(Event[]::new));

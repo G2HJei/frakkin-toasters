@@ -19,7 +19,13 @@ public class SendToSickbayEventProcessor extends EventProcessor<SendToSickbayEve
 
     @Override
     public Followup process() {
-        val location = game.locate(game.player(event.targetPlayerNumber()).character());
+        val target = game.player(event.targetPlayerNumber());
+        // An effect queued before his reveal names him all the same, e.g. a fail whose morale loss made "Emotionally
+        // Fragile" reveal him first. A revealed Cylon ignores it (rule 6.1.2.1), as he does the "Brig".
+        if (!target.isHuman()) {
+            return Followup.NONE;
+        }
+        val location = game.locate(target.character());
         // A character who isn't on the board can't be moved, e.g. a "Stranded" Karl "Helo" Agathon, and one in the
         // "Brig" stays there (rule 9.3.2).
         if (location.isPresent() && !location.equals(Optional.of(BRIG))) {

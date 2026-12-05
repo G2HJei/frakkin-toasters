@@ -99,10 +99,10 @@ judges a client's input.
 
 - `LegalAnswers(events, shapes)`: an event is an answer `submit` takes as it is, with the decision's constraints on it.
   A `ShapedAnswer(example, pick)` has a part to pick: the example is legal, and the `Pick` (`SkillCardPick`,
-  `QuorumCardPick`, `ShipPick`) names the component, the elements to pick from by position, `min` and `max`, and
-  whether the order counts. A move's discard is a pick of one card. `covers(event)` says whether an event is one of
-  them (a list compares as a multiset), `forOption(game, option)` gives the answers of the decision an option of a
-  choice asks first (`decisionOf`), `answerTypes(action)` the classes that may answer, and `anytime(game, n)` the
+  `QuorumCardPick`, `CrisisCardPick`, `ShipPick`) names the component, the elements to pick from by position, `min` and
+  `max`, and whether the order counts. A move's discard is a pick of one card. `covers(event)` says whether an event is
+  one of them (a list compares as a multiset), `forOption(game, option)` gives the answers of the decision an option of
+  a choice asks first (`decisionOf`), `answerTypes(action)` the classes that may answer, and `anytime(game, n)` the
   `AnytimeEvent`s a player may submit now, as the answers of a decision on `AnytimeEvent` itself.
 - `AnswerClasses`: the records that may answer an action (not a sandbox event, and an anytime event only for the action
   `AnytimeEvent`), each skipped when the
@@ -116,7 +116,8 @@ judges a client's input.
   activations of every fighter in space, and null for every reference. A skill check's cards count once they are
   divided, face up.
 - `Shapes`: where a list's elements come from (the hand, the President's hand, the top Quorum Cards for
-  "Influential", the ships of one place and kind), or the few list values to try as they are (the color selections of
+  "Influential", the top Crisis Cards for "Hybrid Tank", a Skill deck's draw and discard piles for "Datastream", the
+  ships of one place and kind), or the few list values to try as they are (the color selections of
   a draw, up to the constraint's count; enum lists of up to 2; the tiebreak of the cards before a check). The search
   judges a witness per size (the first and the last elements), so a source puts its elements in the order that makes
   the first ones legal: the strongest first for "Selfish" (`minStrength` 20), a Reckless card last before a check.

@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
+import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 
 import java.util.Optional;
 
@@ -43,5 +45,24 @@ class ResoluteEventProcessorTest extends EventTestHarness<ResoluteEvent> {
     @Test
     void notTheBrig() {
         assertInvalid(new ResoluteEvent(1, BRIG));
+    }
+
+    // The ability spends her miracle token before the action, so "Raider Bay" would find nothing to pay with.
+    @Test
+    void notARebelBasestarLocationWithOnlyTheToken() {
+        ops.placeRebelBasestar(Allegiance.CYLON);
+
+        assertInvalid(new ResoluteEvent(1, RAIDER_BAY));
+    }
+
+    @Test
+    void aRebelBasestarLocationWithASuperCrisisCardToPay() {
+        ops.placeRebelBasestar(Allegiance.CYLON);
+        player(1).superCrisisCards().addOnTop(SuperCrisisCard.values()[0]);
+
+        execute(new ResoluteEvent(1, RAIDER_BAY));
+
+        assertEquals(Optional.of(RAIDER_BAY), game.turn().remoteActionLocation(1));
+        assertFollowup(all(new PlayerDecisionEvent<>(1, LocationEvent.class), new EndRemoteActionEvent(1)));
     }
 }

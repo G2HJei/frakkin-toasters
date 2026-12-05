@@ -128,3 +128,5 @@ moment. Its pass and fail switches list every type, so a new `SkillCheckType` do
 - A revealed Cylon ignores the penalties (rule 6.1.2.1). The current player is one when he resolves a Crisis Card at
   "Caprica", so his penalties go through `onCurrentPlayer` and `sendTo`, and "each player" ones through `eachHuman`. A
   result event that targets him checks it too, e.g. `DefendingAPrisonerFailResultEventProcessor` queues no execution.
+  `SendToBrigEvent` and `SendToSickbayEvent` check it when they run, for a player revealed after they were queued, e.g.
+  by "Emotionally Fragile" on the same fail's morale loss.

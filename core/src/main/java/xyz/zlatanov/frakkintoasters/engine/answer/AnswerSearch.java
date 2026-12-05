@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.constraint.ConstrainedEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
@@ -201,6 +202,9 @@ final class AnswerSearch {
         }
         if (element == QuorumCard.class) {
             return new Pick.QuorumCardPick(name, (List<QuorumCard>) elements.from(), min, max, elements.ordered());
+        }
+        if (element == CrisisCard.class) {
+            return new Pick.CrisisCardPick(name, (List<CrisisCard>) elements.from(), min, max, elements.ordered());
         }
         if (element == Integer.class) {
             return new Pick.ShipPick(name, (List<Integer>) elements.from(), min, max);

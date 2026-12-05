@@ -15,7 +15,7 @@ public class OrganizedLocationEventProcessor extends EventProcessor<OrganizedLoc
     protected boolean isValid() {
         return event.location() != null && event.used() != null && !event.used().contains(event.location())
                 && event.used().size() < OrganizedEventProcessor.LOCATIONS
-                && RemoteActions.locations(game, player, false).contains(event.location());
+                && RemoteActions.locations(game, player, false, 0).contains(event.location());
     }
 
     @Override

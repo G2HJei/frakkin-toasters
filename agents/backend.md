@@ -150,15 +150,14 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - Regression journals: `src/test/resources/journals/*.json` are sandbox exports, and `RegressionJournalsTest` checks
   that each restores. A bug found in the sandbox becomes a test: export the journal, drop it there, load it with
   `RegressionJournals.engine(name)` and assert. A fuzzer finding becomes one with `./gradlew :backend:test --tests
-  '*FuzzJournalExportTest' -DfuzzJournal=4:117` (`fuzz-4p-117.json`): the journal at the pause before the finding, the
-  `input` that failed there (`player`, an `option` and/or an `event`) and what it has to do once fixed (`expect`:
-  `runs`, `answers` or `restores`, see `Repro` in `fuzz/`), which `RegressionJournalsTest` checks per file. A fuzz
-  journal that a `FORMAT_VERSION` change makes unloadable is deleted; the core test of its fix stays. A change that
-  only adds types leaves the journals' entries as they are: their `formatVersion` goes up with it, and
-  `RegressionJournalsTest` shows they still load. A journal
-  can't check a fix that changes what an earlier event queued (a decision offered without an answer, a stale queued
-  event): the journal records the followup, so a restore queues it again whatever the fix. Such a fix has its core
-  test only.
+  '*FuzzJournalExportTest' -DfuzzJournal=4:117` (`fuzz-4p-117.json`; an Earth game adds `:EARTH`, written to
+  `fuzz-4p-117-earth.json`): the journal at the pause before the finding, the `input` that failed there (`player`, an
+  `option` and/or an `event`) and what it has to do once fixed (`expect`: `runs`, `answers` or `restores`, see `Repro`
+  in `fuzz/`), which `RegressionJournalsTest` checks per file. A fuzz journal that a `FORMAT_VERSION` change makes
+  unloadable is deleted; the core test of its fix stays. A change that only adds types leaves the journals' entries as
+  they are: their `formatVersion` goes up with it, and `RegressionJournalsTest` shows they still load. A journal can't
+  check a fix that changes what an earlier event queued (a decision offered without an answer, a stale queued event):
+  the journal records the followup, so a restore queues it again whatever the fix. Such a fix has its core test only.
   `-DwriteExampleJournal` writes the example journals anew: `scripted-turns.json` (`ScriptedTurns`) and the sandbox
   games of `ExampleJournals`, each stopped inside what it keeps restorable through the codec, with an input that has to
   `restore`: a set of decisions partly answered in an interrupt window (`set-interrupt-window.json`) and before a skill

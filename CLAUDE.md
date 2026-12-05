@@ -45,6 +45,7 @@ and rules are silent.
 ./gradlew :backend:test  # Run tests in the backend module (Testcontainers: Docker has to run)
 ./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7  # Random games played to an ending, writes fuzzer-report.md
 ./gradlew :core:fuzz -Pplayers=4 -Pseed=117     # One game, with a full trace in core/build/fuzz
+./gradlew :core:fuzz -Pobjective=EARTH          # Earth games (all: Earth on the even seeds, Kobol on the odd)
 docker compose up -d     # Postgres for local runs, on port 5433
 ./gradlew :backend:bootRun --args='--spring.profiles.active=dev'  # builds the frontend and serves the whole app on 8080
 ```

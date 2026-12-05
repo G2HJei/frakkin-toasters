@@ -23,7 +23,8 @@ test {
 
 // Random games played to an ending: ./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7 writes
 // fuzzer-report.md, and -Pplayers=4 -Pseed=117 plays one game with a full trace in build/fuzz. -Pdigests also writes
-// each game's journal digest to build/fuzz/digests.txt.
+// each game's journal digest to build/fuzz/digests.txt. -Pobjective=EARTH plays Earth games, -Pobjective=all Earth on the
+// even seeds and Kobol on the odd ones.
 tasks.register('fuzz', JavaExec) {
     group = 'verification'
     description = 'Plays random games and writes fuzzer-report.md'
@@ -37,7 +38,7 @@ tasks.register('fuzz', JavaExec) {
     args '--report', rootProject.file('fuzzer-report.md').absolutePath,
             '--traces', layout.buildDirectory.dir('fuzz').get().asFile.absolutePath
     [games: '--games', players: '--players', firstSeed: '--first-seed', seed: '--seed', threads: '--threads',
-     rounds: '--rounds', digests: '--digests'].each { property, option ->
+     rounds: '--rounds', digests: '--digests', objective: '--objective'].each { property, option ->
         def value = providers.gradleProperty(property)
         if (value.present) {
             args option, value.get()

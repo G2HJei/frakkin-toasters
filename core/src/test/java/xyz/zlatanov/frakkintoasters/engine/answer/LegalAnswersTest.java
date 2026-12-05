@@ -18,6 +18,10 @@ import xyz.zlatanov.frakkintoasters.event.action.quorum.AuthorizationOfBrutalFor
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.ResearchLabEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.DatastreamPickEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.RaiderBayEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.ReorderTopCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -27,9 +31,11 @@ import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
@@ -231,6 +237,58 @@ class LegalAnswersTest extends TestHarness {
         val pick = (Pick.QuorumCardPick) answers.shapes().getFirst().pick();
         assertEquals(List.of(5, 5), List.of(pick.min(), pick.max()));
         assertTrue(pick.ordered());
+    }
+
+    // "Hybrid Tank": one shape for the 120 orders of the top 5 Crisis Cards.
+    @Test
+    void hybridTankPutsTheTopFiveCrisisCardsInOrder() {
+        player(1).character(KARA_STARBUCK_THRACE);
+
+        val answers = answers(1, ReorderTopCrisisCardsEvent.class);
+
+        val pick = (Pick.CrisisCardPick) answers.shapes().getFirst().pick();
+        assertEquals(List.of(5, 5), List.of(pick.min(), pick.max()));
+        assertTrue(pick.ordered());
+        assertEquals(HybridTankEventProcessor.top(game), pick.cards());
+        assertTrue(answers.covers(new ReorderTopCrisisCardsEvent(1, pick.cards().reversed())));
+        assertFalse(answers.covers(new ReorderTopCrisisCardsEvent(1, pick.cards().subList(0, 4))));
+    }
+
+    // "Datastream": 3 cards of the deck the decision names, from its draw pile and its discard pile at once.
+    @Test
+    void datastreamPicksThreeCardsFromTheDrawAndTheDiscardPile() {
+        player(1).character(KARA_STARBUCK_THRACE);
+        val discarded = new SkillCard(5, CONSOLIDATE_POWER);
+        politicsDeck.discard(discarded);
+        val drawPile = politicsDeck.cards();
+
+        val answers = answers(1, DatastreamPickEvent.class, PICK_FROM_POLITICS);
+
+        val pick = (Pick.SkillCardPick) answers.shapes().getFirst().pick();
+        assertEquals(List.of(3, 3), List.of(pick.min(), pick.max()));
+        assertEquals(drawPile.size() + 1, pick.cards().size());
+        assertTrue(answers.covers(new DatastreamPickEvent(1, List.of(discarded, drawPile.get(0), drawPile.get(1)),
+                PICK_FROM_POLITICS)));
+        assertFalse(answers.covers(new DatastreamPickEvent(1, List.of(discarded, drawPile.get(0)), PICK_FROM_POLITICS)));
+        assertFalse(answers.covers(new DatastreamPickEvent(1, List.of(discarded, discarded, drawPile.get(0)),
+                PICK_FROM_POLITICS)), "one discarded card");
+    }
+
+    // "Raider Bay": 2 raiders or 4 vipers in each of the 6 space areas, paid with the miracle token.
+    @Test
+    void raiderBayPlacesEitherKindInAnyArea() {
+        ops.placeRebelBasestar(Allegiance.HUMAN);
+        player(1).character(KARA_STARBUCK_THRACE);
+        moveTo(RAIDER_BAY, KARA_STARBUCK_THRACE);
+        ops.player(1).gainMiracleToken();
+
+        val raiderBay = answers(1, ActionEvent.class).events().stream()
+                .filter(RaiderBayEvent.class::isInstance)
+                .toList();
+
+        assertEquals(12, raiderBay.size());
+        assertTrue(raiderBay.contains(new RaiderBayEvent(1, null, GALACTICA_SPACE_3, ShipType.RAIDER)));
+        assertTrue(raiderBay.contains(new RaiderBayEvent(1, null, GALACTICA_SPACE_7_8, ShipType.VIPER)));
     }
 
     // "Selfish": discards of 20 strength, tried strongest first.

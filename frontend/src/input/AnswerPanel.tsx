@@ -890,6 +890,8 @@ function pickType(pick: Pick): TypeRef {
             return {t: 'ref', name: 'SkillCard', nullable: false};
         case 'QuorumCardPick':
             return {t: 'enum', name: 'QuorumCard', nullable: false};
+        case 'CrisisCardPick':
+            return {t: 'enum', name: 'CrisisCard', nullable: false};
         case 'ShipPick':
             return {t: 'int', role: 'ship', nullable: false};
     }

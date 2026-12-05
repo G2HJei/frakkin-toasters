@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.action.character;
 import lombok.NoArgsConstructor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.LocationEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.RebelBasestarCost;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -15,6 +16,7 @@ import java.util.List;
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
+import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.REBEL_BASESTAR;
 
 /**
  * The location actions an ability lets a player take from wherever he is: Louis Hoshi's "Organized" and Sharon
@@ -25,14 +27,18 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 public final class RemoteActions {
 
     /**
+     * @param spentTokens the miracle tokens the ability is yet to spend, when it is asked before them: a Rebel Basestar
+     *                    location costs a token or a Super Crisis Card on top
      * @return the locations whose action the player could take there now: undamaged, with something for the action to
      * do. Not the "Brig", whose action is to leave it
      */
-    public static List<Location> locations(GameView game, PlayerView player, boolean withCylonLocations) {
+    public static List<Location> locations(GameView game, PlayerView player, boolean withCylonLocations, int spentTokens) {
         return Arrays.stream(Location.values())
                 .filter(location -> !location.isSpaceLocation() && location != BRIG)
                 .filter(location -> withCylonLocations || !location.isCylonLocation())
                 .filter(location -> LocationEvent.canAct(game, player, location))
+                .filter(location -> location.area() != REBEL_BASESTAR
+                        || RebelBasestarCost.canPayAfterSpending(player, spentTokens))
                 .toList();
     }
 

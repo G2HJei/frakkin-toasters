@@ -275,6 +275,8 @@ export function pickElements(pick: Pick): unknown[] {
       return pick.cards ?? [];
     case 'QuorumCardPick':
       return pick.cards ?? [];
+    case 'CrisisCardPick':
+      return pick.cards ?? [];
     case 'ShipPick':
       return pick.shipIds ?? [];
   }

@@ -4,6 +4,7 @@ import lombok.SneakyThrows;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -27,12 +28,13 @@ import java.util.stream.Stream;
  * alone. With {@code --digests} it also writes each game's journal digest to {@code digests.txt} beside the traces, so
  * a change that must leave the games alone can be compared with a run from before it. Such a run plays only legal
  * answers, without probes and mutations: their candidates come from every event class and constant, so a new one would
- * move the run's random draws although no game changed.
+ * move the run's random draws although no game changed. {@code --objective} takes {@code KOBOL} (the default),
+ * {@code EARTH} or {@code all}, which plays Earth on the even seeds and Kobol on the odd ones.
  */
 public final class FuzzRun {
 
     record Arguments(int games, List<Integer> players, String playersText, long firstSeed, Long seed, int threads,
-                     int rounds, Path report, Path traces, boolean digests) {
+                     int rounds, Path report, Path traces, boolean digests, String objective) {
 
         static Arguments parse(String... args) {
             var games = 100;
@@ -44,6 +46,7 @@ public final class FuzzRun {
             var report = Path.of("fuzzer-report.md");
             var traces = Path.of("core/build/fuzz");
             var digests = false;
+            var objective = "KOBOL";
             for (int i = 0; i < args.length; i += 2) {
                 if (i + 1 >= args.length) {
                     throw new IllegalArgumentException("No value for " + args[i]);
@@ -59,14 +62,27 @@ public final class FuzzRun {
                     case "--report" -> report = Path.of(value);
                     case "--traces" -> traces = Path.of(value);
                     case "--digests" -> digests = !value.equals("false");
+                    case "--objective" -> objective = value;
                     default -> throw new IllegalArgumentException("Unknown argument " + args[i]);
                 }
             }
             if (games < 1 || threads < 1 || rounds < 1) {
                 throw new IllegalArgumentException("--games, --threads and --rounds take 1 or more");
             }
+            if (!List.of("KOBOL", "EARTH", "ALL").contains(objective.toUpperCase())) {
+                throw new IllegalArgumentException("--objective takes KOBOL, EARTH or all: " + objective);
+            }
             return new Arguments(games, playerCounts(players), players, firstSeed, seed, threads, rounds, report,
-                    traces, digests);
+                    traces, digests, objective);
+        }
+
+        // "all" alternates by seed: Earth on the even ones, so the same seed always plays the same objective.
+        ObjectiveCard objective(long seed) {
+            return switch (objective.toUpperCase()) {
+                case "KOBOL" -> ObjectiveCard.KOBOL;
+                case "EARTH" -> ObjectiveCard.EARTH;
+                default -> seed % 2 == 0 ? ObjectiveCard.EARTH : ObjectiveCard.KOBOL;
+            };
         }
 
         static List<Integer> playerCounts(String text) {
@@ -83,8 +99,8 @@ public final class FuzzRun {
             return counts.stream().distinct().sorted().toList();
         }
 
-        Playout.Options options() {
-            val options = Playout.Options.defaults().withRoundCap(rounds);
+        Playout.Options options(long seed) {
+            val options = Playout.Options.defaults().withRoundCap(rounds).withObjective(objective(seed));
             return digests ? options.withProbeChance(0).withMutationChance(0) : options;
         }
     }
@@ -108,8 +124,9 @@ public final class FuzzRun {
     private static void single(Arguments arguments) {
         Files.createDirectories(arguments.traces());
         for (val players : arguments.players()) {
-            val game = play(players, arguments.seed(), arguments.options().withFullTrace());
-            val gameTrace = arguments.traces().resolve(players + "p-" + arguments.seed() + ".txt");
+            val game = play(players, arguments.seed(), arguments.options(arguments.seed()).withFullTrace());
+            val gameTrace = arguments.traces()
+                    .resolve(players + "p-" + arguments.seed() + FuzzReport.suffix(game.objective()) + ".txt");
             write(gameTrace, Traces.ofGame(game, arguments.rounds()));
             System.out.println(players + " players, seed " + arguments.seed() + ": " + Traces.outcome(game) + ", "
                     + game.rounds() + " rounds, " + game.inputCount() + " inputs, digest " + game.digest()
@@ -135,7 +152,7 @@ public final class FuzzRun {
         for (val players : arguments.players()) {
             for (long seed = arguments.firstSeed(); seed < arguments.firstSeed() + arguments.games(); seed++) {
                 val gameSeed = seed;
-                completion.submit(() -> play(players, gameSeed, arguments.options()));
+                completion.submit(() -> play(players, gameSeed, arguments.options(gameSeed)));
                 tasks++;
             }
         }
@@ -156,7 +173,8 @@ public final class FuzzRun {
         val root = report.getParent();
         val run = new FuzzReport.Run(started, Duration.ofNanos(System.nanoTime() - start), commit(root),
                 changedFiles(root), arguments.firstSeed(), arguments.games(), arguments.playersText(),
-                arguments.rounds(), root.relativize(arguments.traces().toAbsolutePath()).toString().replace('\\', '/'));
+                arguments.rounds(), root.relativize(arguments.traces().toAbsolutePath()).toString().replace('\\', '/'),
+                arguments.objective());
         FuzzReport.write(report, run, results);
         Files.createDirectories(arguments.traces());
         for (val finding : results.findings()) {
@@ -166,7 +184,8 @@ public final class FuzzRun {
         }
         if (arguments.digests()) {
             val lines = results.games().stream()
-                    .map(game -> game.players() + "p " + game.seed() + " " + game.digest())
+                    .map(game -> game.players() + "p " + game.seed()
+                            + (game.objective() == ObjectiveCard.KOBOL ? "" : " " + game.objective()) + " " + game.digest())
                     .toList();
             write(arguments.traces().resolve("digests.txt"), String.join("\n", lines) + "\n");
         }
@@ -180,7 +199,7 @@ public final class FuzzRun {
             return Playout.play(players, seed, options);
         } catch (Throwable thrown) {
             val finding = Finding.of(Finding.Kind.FUZZER, thrown, "Playout");
-            return new PlayoutResult(players, seed, Optional.empty(), Optional.empty(), 0, 0, finding,
+            return new PlayoutResult(players, seed, options.objective(), Optional.empty(), Optional.empty(), 0, 0, finding,
                     List.of(finding), List.of(), Set.of(), "");
         }
     }
