@@ -45,10 +45,14 @@ public class GameHandshakeInterceptor implements HandshakeInterceptor {
     }
 
     /**
-     * @param viewer what the connection sees of the game; none while it gets only the room: in a lobby, or for a user
-     *               who isn't in a running game, who may join it
+     * @param viewer what the connection sees of the game; none while it gets only the room: for a user who isn't in a
+     *               running game, who may join it
      */
     record Admitted(Viewer viewer) implements Admission {
+    }
+
+    // a game in its lobby, for anyone: the connection gets the room and the game's chat, and no viewer
+    record InLobby() implements Admission {
     }
 
     // told why, and closed
@@ -98,7 +102,7 @@ public class GameHandshakeInterceptor implements HandshakeInterceptor {
             return new Shut(Disconnect.BANNED);
         }
         if (bundle.status() == GameStatus.LOBBY) {
-            return new Admitted(null);
+            return new InLobby();
         }
         val participant = participants.find(bundle.id(), userId);
         if (participant.isPresent()) {

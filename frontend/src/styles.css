@@ -1937,7 +1937,7 @@ details[open] > summary::before {
 }
 
 /* a cut-corner arrow over the bottom right of the log while the user reads further up, clear of its scrollbar */
-.table-page .log-to-bottom {
+:is(.table-page, .room) .log-to-bottom {
     --c: 7px;
     --edge: var(--steel-500);
     --fill: #1a2129;
@@ -1955,7 +1955,7 @@ details[open] > summary::before {
     color: var(--steel-100);
 }
 
-.table-page .log-to-bottom svg {
+:is(.table-page, .room) .log-to-bottom svg {
     width: 18px;
     height: 18px;
     fill: none;
@@ -1964,8 +1964,8 @@ details[open] > summary::before {
     stroke-linecap: square;
 }
 
-.table-page .log-to-bottom:hover,
-.table-page .log-to-bottom:focus-visible {
+:is(.table-page, .room) .log-to-bottom:hover,
+:is(.table-page, .room) .log-to-bottom:focus-visible {
     --edge: var(--dradis-glow);
     --fill: #16263a;
     color: var(--dradis-glow);
@@ -1973,14 +1973,14 @@ details[open] > summary::before {
 }
 
 /* new entries came below: amber, and the arrow nudges down */
-.table-page .log-to-bottom.unseen {
+:is(.table-page, .room) .log-to-bottom.unseen {
     --edge: var(--amber);
     --fill: #3b2d10;
     color: var(--amber);
     animation: log-unseen-glow 1.2s ease-in-out infinite alternate;
 }
 
-.table-page .log-to-bottom.unseen svg {
+:is(.table-page, .room) .log-to-bottom.unseen svg {
     animation: log-unseen-nudge 1.2s ease-in-out infinite alternate;
 }
 
@@ -1997,8 +1997,8 @@ details[open] > summary::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .table-page .log-to-bottom.unseen,
-    .table-page .log-to-bottom.unseen svg {
+    :is(.table-page, .room) .log-to-bottom.unseen,
+    :is(.table-page, .room) .log-to-bottom.unseen svg {
         animation: none;
     }
 }
@@ -2063,7 +2063,7 @@ details[open] > summary::before {
     min-height: 15vh;
 }
 
-.table-page .log-body {
+:is(.table-page, .room) .log-body {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -2081,7 +2081,7 @@ details[open] > summary::before {
 }
 
 /* the player a line is about: amber, in the weight of its words */
-.table-page .log .actor {
+:is(.table-page, .room) .log .actor {
     color: var(--amber);
 }
 
@@ -4798,7 +4798,7 @@ button.avatar-button {
     letter-spacing: 0;
 }
 
-.table-page .chat-lines {
+:is(.table-page, .room) .chat-lines {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -4807,19 +4807,19 @@ button.avatar-button {
     gap: 8px;
 }
 
-.table-page .chat-line {
+:is(.table-page, .room) .chat-line {
     display: flex;
     gap: 8px;
     align-items: flex-start;
 }
 
-.table-page .chat-line .line-token {
+:is(.table-page, .room) .chat-line .line-token {
     flex: none;
     width: 28px;
     height: 28px;
 }
 
-.table-page .chat-line .line-token .initial {
+:is(.table-page, .room) .chat-line .line-token .initial {
     display: grid;
     place-items: center;
     width: 28px;
@@ -4834,24 +4834,24 @@ button.avatar-button {
     display: none;
 }
 
-.table-page .chat-head {
+:is(.table-page, .room) .chat-head {
     display: block;
     font-size: 13px;
 }
 
-.table-page .chat-text {
+:is(.table-page, .room) .chat-text {
     display: block;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-.table-page .chat-empty,
-.table-page .chat-readonly {
+:is(.table-page, .room) .chat-empty,
+:is(.table-page, .room) .chat-readonly {
     margin: 6px 0;
     font-size: 13px;
 }
 
-.table-page .chat-compose {
+:is(.table-page, .room) .chat-compose {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -4860,7 +4860,7 @@ button.avatar-button {
 }
 
 /* one line high: Enter sends, and a line Shift+Enter breaks scrolls inside */
-.table-page .chat-compose textarea {
+:is(.table-page, .room) .chat-compose textarea {
     flex: 1 1 12rem;
     resize: none;
     overflow-y: auto;
@@ -4869,7 +4869,7 @@ button.avatar-button {
 }
 
 /* where the viewer left off: a red rule across the lines, with its word on it */
-.table-page :is(.log .lines, .chat-lines) > li.last-seen {
+:is(.table-page, .room) :is(.log .lines, .chat-lines) > li.last-seen {
     list-style: none;
     position: relative;
     display: flex;
@@ -4878,11 +4878,11 @@ button.avatar-button {
     border-top: 1px solid var(--alert);
 }
 
-.table-page :is(.log .lines, .chat-lines) > li.last-seen:hover {
+:is(.table-page, .room) :is(.log .lines, .chat-lines) > li.last-seen:hover {
     background: none;
 }
 
-.table-page li.last-seen > :is(span, button) {
+:is(.table-page, .room) li.last-seen > :is(span, button) {
     position: relative;
     top: -0.7em;
     padding: 0 6px;
@@ -6085,8 +6085,8 @@ button.avatar-button {
     border-top: 1px solid #ffffff14;
 }
 
-/* one line high, as at the table */
-.site .lobby-chat-compose textarea {
+/* one line high, as at the table; a game's lobby has the table's chat */
+.site :is(.lobby-chat-compose, .chat-compose) textarea {
     flex: 1 1 auto;
     min-width: 0;
     resize: none;
@@ -6098,13 +6098,13 @@ button.avatar-button {
     color: var(--steel-100);
 }
 
-.site .lobby-chat-compose textarea:focus-visible {
+.site :is(.lobby-chat-compose, .chat-compose) textarea:focus-visible {
     outline: none;
     border-color: var(--dradis-glow);
     box-shadow: 0 0 0 1px var(--dradis-glow);
 }
 
-.site .lobby-chat-compose textarea::placeholder {
+.site :is(.lobby-chat-compose, .chat-compose) textarea::placeholder {
     color: var(--steel-500);
 }
 
@@ -6196,24 +6196,27 @@ button.avatar-button {
     --edge: var(--amber);
 }
 
-/* the lobby's objective: a tile per Objective Card, the checked one amber as in the settings' segmented controls, the
-   radios themselves out of sight. One the engine doesn't play yet is greyed out, its sticker left bright */
+/* the lobby's objective: the host's radios are tiles of the Objective Cards, the checked one amber as in the settings'
+   segmented controls, the radios themselves out of sight. One the engine doesn't play has an empty card and is greyed
+   out. Everyone else sees the pick alone, amber as it is checked */
 .room .objectives {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    gap: 10px 16px;
     min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
 }
 
-.room .objectives label {
+.room .objective {
     position: relative;
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
     gap: 10px;
-    padding: 10px 14px;
+    padding: 10px 10px 12px;
     border: 1px solid var(--steel-500);
     background: #1a2129;
     color: var(--steel-300);
@@ -6221,46 +6224,103 @@ button.avatar-button {
     letter-spacing: 0.1em;
     text-transform: uppercase;
     white-space: nowrap;
+}
+
+.room label.objective {
     cursor: pointer;
 }
 
+/* as printed, 200 by 310 */
+.room .objective-card {
+    display: block;
+    width: 96px;
+    aspect-ratio: 200 / 310;
+    border-radius: 5px;
+    object-fit: cover;
+    box-shadow: 0 4px 12px #0009;
+    opacity: 0.75;
+    transition: opacity 120ms;
+}
+
+.room .objective-card.blank {
+    display: grid;
+    place-items: center;
+    border: 1px dashed #ffffff2e;
+    box-shadow: none;
+    color: var(--steel-500);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+}
+
+/* over the whole tile, the card included, which its opacity would paint above it */
 .room .objectives input {
     position: absolute;
     inset: 0;
+    z-index: 1;
     margin: 0;
     padding: 0;
     opacity: 0;
     cursor: inherit;
 }
 
-.room .objectives label:has(input:enabled:not(:checked)):hover {
+.room .objective:has(input:enabled:not(:checked)):hover {
     color: var(--dradis-glow);
     background: #16263a;
 }
 
-.room .objectives label:has(input:focus-visible) {
+.room .objective:is(:has(input:enabled:hover), :has(input:checked), .picked) .objective-card {
+    opacity: 1;
+}
+
+.room .objective:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;
 }
 
-.room .objectives label:has(input:checked) {
+.room .objective:is(:has(input:checked), .picked) {
     border-color: var(--amber);
     color: var(--amber);
     background: #3b2d10;
 }
 
-/* everyone but the host sees the host's choice */
-.room .objectives label:has(input:disabled) {
-    cursor: default;
-}
-
-.room .objectives label:has(input:disabled:not(:checked)) {
+.room .objective:has(input:disabled) {
     border-color: #ffffff1f;
     cursor: not-allowed;
 }
 
-.room .objectives label:has(input:disabled:not(:checked)) .objective-name {
+.room .objective:has(input:disabled) .objective-name {
     opacity: 0.45;
+}
+
+/* the seats and the game's chat side by side, half and half: the seats decide the height, and the chat's lines scroll
+   in what they leave (its size contained, so they don't stretch the row). One column on a narrow screen */
+.room-panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.site .room-panels > .panel {
+    margin: 0;
+}
+
+.room .chat {
+    display: flex;
+    flex-direction: column;
+    min-height: 22rem;
+    contain: size;
+}
+
+/* the box to write in under a rule, as on the play page */
+.room .chat-compose {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #ffffff14;
+}
+
+.room .chat-head time {
+    font-size: 12px;
 }
 
 
@@ -7944,9 +8004,14 @@ button.avatar-button {
 
 @media (max-width: 900px) {
     .play-grid,
+    .room-panels,
     .showcase-row,
     .showcase-row:nth-child(odd of :not(.galactica)) {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .room .chat {
+        height: 26rem;
     }
 
     .showcase-row:nth-child(odd of :not(.galactica)) .showcase-art {

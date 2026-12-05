@@ -3,6 +3,11 @@
 
 const PREFIX = 'frakkin:lastSeen:';
 
+// the chat's is the same from the lobby on: what the viewer read there is seen at the table
+export function seenKey(kind: 'log' | 'chat', gameId: string, userId: string | undefined): string {
+  return `${kind}:${gameId}:${userId ?? ''}`;
+}
+
 export function readLastSeen(key: string): number | null {
   try {
     const value = window.localStorage.getItem(PREFIX + key);

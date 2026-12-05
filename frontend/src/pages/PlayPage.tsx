@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { withTabUser } from '../api/devTab';
 import { useGames, useHostGame, type GameSummary } from '../api/queries';
@@ -6,11 +6,19 @@ import { openGameTab } from './gameTab';
 import { InfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 
+// to tell the open lobbies apart: only the form asks for it, the server takes any name
+const MIN_GAME_NAME = 8;
+
 export function PlayPage() {
   const games = useGames();
   const host = useHostGame();
   const navigate = useNavigate();
   const [name, setName] = useState('');
+  const nameField = useRef<HTMLInputElement>(null);
+  // the spaces around it don't count, as the server strips them; the browser says why it doesn't send the form
+  useEffect(() => {
+    nameField.current?.setCustomValidity(name.trim().length < MIN_GAME_NAME ? `A game name has at least ${MIN_GAME_NAME} characters` : '');
+  }, [name]);
   const mine = games.data?.mine ?? [];
   // the game's tab joins over its socket (TablePage's useJoinFromLink)
   const join = (game: GameSummary, as: 'player' | 'observer', label: string, primary = false) => (
@@ -44,6 +52,9 @@ export function PlayPage() {
                 className="host-form"
                 onSubmit={(event) => {
                   event.preventDefault();
+                  if (!event.currentTarget.reportValidity()) {
+                    return;
+                  }
                   const tab = openGameTab(navigate);
                   host.mutate(
                     { name },
@@ -57,7 +68,14 @@ export function PlayPage() {
                   );
                 }}
               >
-                <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Game name" aria-label="game name" />
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Game name"
+                  aria-label="game name"
+                  minLength={MIN_GAME_NAME}
+                  ref={nameField}
+                />
                 <button type="submit" className="primary">
                   Host a game
                 </button>

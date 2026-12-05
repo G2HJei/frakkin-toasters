@@ -9,7 +9,8 @@ import { useTable } from '../tableContext';
 export const MAX_LENGTH = 500;
 
 export interface ChatPanelProps {
-  toggle: ReactNode;
+  // over the lines: the table's switch to the log, the lobby's heading
+  head: ReactNode;
   // whether the viewer writes: a player or an observer of the game; whoever only watches a finished game reads
   writes: boolean;
   // the last message the viewer had seen when he opened the chat: the red line goes under it
@@ -19,7 +20,7 @@ export interface ChatPanelProps {
   autoFocus?: boolean;
 }
 
-export function ChatPanel({ toggle, writes, seenBefore, send, autoFocus = false }: ChatPanelProps) {
+export function ChatPanel({ head, writes, seenBefore, send, autoFocus = false }: ChatPanelProps) {
   const table = useTable();
   const messages = useChatStore((state) => state.messages);
   const rejected = useChatStore((state) => state.rejected);
@@ -49,7 +50,7 @@ export function ChatPanel({ toggle, writes, seenBefore, send, autoFocus = false 
 
   return (
     <section className="panel cf log chat" aria-label="chat">
-      {toggle}
+      {head}
       <div className="log-body chat-body" ref={scrollRef} onScroll={onScroll}>
         <div ref={contentRef}>
           {messages.length === 0 ? (
@@ -130,7 +131,7 @@ function Line({ line, character, unseenFromHere }: { line: ChatLine; character: 
         <div className="line-body">
           <span className="chat-head">
             <span className="actor">{line.name}</span>
-            <span className="muted"> {line.playerNumber !== null ? table.playerName(line.playerNumber) : 'observer'}</span>
+            <span className="muted"> {line.playerNumber === null ? 'observer' : table.game ? table.playerName(line.playerNumber) : `seat ${line.playerNumber}`}</span>
             <time className="muted" dateTime={line.at ?? undefined}>
               {' '}
               {time}

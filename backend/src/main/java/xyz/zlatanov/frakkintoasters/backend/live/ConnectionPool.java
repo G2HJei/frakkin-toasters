@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.Disconnect;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink;
-import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
 import java.time.Duration;
 import java.util.IdentityHashMap;
@@ -97,10 +96,9 @@ public class ConnectionPool implements ProjectionSink {
         return Set.copyOf(games.getOrDefault(gameBundleId, Set.of()));
     }
 
-    // only to the table: a connection that gets just the room isn't at it
-    public void broadcast(UUID gameBundleId, Predicate<Viewer> to, String json) {
+    public void broadcast(UUID gameBundleId, Predicate<LiveConnection> to, String json) {
         for (val connection : of(gameBundleId)) {
-            if (connection.viewer() != null && to.test(connection.viewer())) {
+            if (to.test(connection)) {
                 connection.send(json);
             }
         }

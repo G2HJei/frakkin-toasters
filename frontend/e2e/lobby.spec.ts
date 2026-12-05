@@ -43,14 +43,14 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: 'Observe' }).click());
   await expect(host.page.getByRole('region', { name: 'seats' })).toContainText(`Dualla ${suffix}`);
 
-  // the host picks the objective, which only the host may change; the objectives core doesn't play can't be picked. The
-  // pick shows once the room comes back with it
+  // the host picks the objective by its card; the objectives core doesn't play can't be picked. The pick shows once the
+  // room comes back with it, and the others see it alone
   await host.page.getByRole('radio', { name: 'Earth' }).click();
-  for (const seat of [host, second, observer]) {
-    await expect(seat.page.getByRole('radio', { name: 'Earth' })).toBeChecked();
-  }
+  await expect(host.page.getByRole('radio', { name: 'Earth' })).toBeChecked();
   for (const seat of [second, observer]) {
-    await expect(seat.page.getByRole('radio', { name: 'Kobol' })).toBeDisabled();
+    const objective = seat.page.getByRole('region', { name: 'objective' });
+    await expect(objective).toContainText('Earth');
+    await expect(objective.getByRole('radio')).toHaveCount(0);
   }
   await expect(host.page.getByRole('radio', { name: 'New Caprica' })).toBeDisabled();
 

@@ -20,7 +20,7 @@ function renderPanel(props: Partial<Parameters<typeof ChatPanel>[0]> = {}) {
   const send = vi.fn(() => true);
   render(
     <Table.Provider value={tableContext(game, false, null)}>
-      <ChatPanel toggle={null} writes seenBefore={null} send={send} {...props} />
+      <ChatPanel head={null} writes seenBefore={null} send={send} {...props} />
     </Table.Provider>,
   );
   return send;
@@ -36,6 +36,14 @@ describe('the chat store', () => {
     store.receive({ type: 'chat', message: line(2, 'second') });
 
     expect(useChatStore.getState().messages.map((message) => message.id)).toEqual([1, 2, 3]);
+  });
+
+  it("takes the last messages' word for a line it had: the start gives the lobby's lines the seats their writers play", () => {
+    const store = useChatStore.getState();
+    store.receive({ type: 'chat', message: line(1, 'Seat 3 is mine', 3) });
+    store.receive({ type: 'chatLog', messages: [line(1, 'Seat 3 is mine', 2)] });
+
+    expect(useChatStore.getState().messages.map((message) => message.playerNumber)).toEqual([2]);
   });
 
   it('keeps the reason of a refused message', () => {
@@ -58,6 +66,14 @@ describe('ChatPanel', () => {
 
     expect(send).toHaveBeenCalledWith('Action stations');
     expect(field).toHaveValue('');
+  });
+
+  it('names the seat in the lobby, where nobody plays a character yet', () => {
+    useChatStore.setState({ messages: [line(1, 'Seat 2 is mine', 2), line(2, 'Watching', null)] });
+    render(<ChatPanel head={<h2>Chat</h2>} writes seenBefore={null} send={() => true} />);
+
+    expect(screen.getByText('Seat 2 is mine').closest('li')).toHaveTextContent('seat 2');
+    expect(screen.getByText('Watching').closest('li')).toHaveTextContent('observer');
   });
 
   it('lets whoever only watches a finished game read', () => {

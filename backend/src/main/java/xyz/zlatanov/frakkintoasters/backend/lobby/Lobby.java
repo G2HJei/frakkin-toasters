@@ -401,6 +401,15 @@ public class Lobby {
                 participants.seat(gameBundleId, players.get(i).userId(), i + 1);
                 seats.take(gameBundleId, i + 1, players.get(i).userId());
             }
+            // the lobby's chat goes on at the table: a line names the seat its writer plays from now on, none for an
+            // observer or a user who left, as a lobby's seat names no player of the game
+            jdbc.sql("""
+                            UPDATE chat_message c SET player_number = (
+                                SELECT p.player_number FROM participant p
+                                WHERE p.game_bundle_id = c.game_bundle_id AND p.user_id = c.user_id)
+                            WHERE c.game_bundle_id = :game""")
+                    .param("game", gameBundleId)
+                    .update();
             bundles.playerCount(gameBundleId, players.size());
             return new Start(players.size(), bundle.objective());
         });

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameSummary, Games } from '../api/queries';
@@ -40,20 +40,39 @@ function stubServer(games: Games) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+function renderPage() {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <PlayPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
 describe('the play page', () => {
+  it('hosts a game only by a name of 8 characters, the spaces around it not counted', () => {
+    stubServer({ mine: [], open: [], running: [] });
+    renderPage();
+    const field = screen.getByLabelText('game name') as HTMLInputElement;
+
+    fireEvent.change(field, { target: { value: '  Short   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Host a game' }));
+
+    expect(field.validity.valid).toBe(false);
+    expect(field.validationMessage).toBe('A game name has at least 8 characters');
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false);
+    fireEvent.change(field, { target: { value: 'Galactica' } });
+    expect(field.validity.valid).toBe(true);
+  });
+
   it('opens each of my games and sandboxes in a tab of its own, and offers the others to watch', async () => {
     stubServer({
       mine: [game('g1', 'Galactica', 'STANDARD', true), game('s1', 'Scenario', 'SANDBOX', true)],
       open: [],
       running: [game('g2', 'Pegasus', 'STANDARD', false)],
     });
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>
-          <PlayPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+    renderPage();
 
     for (const [list, id] of [
       ['My games', 'g1'],

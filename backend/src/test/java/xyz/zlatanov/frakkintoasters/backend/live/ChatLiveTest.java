@@ -91,19 +91,85 @@ class ChatLiveTest {
         assertEquals(List.of("So say we all", "Popcorn"), texts(clients.get(1).nextChat("chatLog")));
     }
 
+    // The chat starts in the lobby, which anyone may look into: its players and observers write there.
+    @Test
+    void everyoneWithTheLobbyOpenReadsItsChat() {
+        val adama = client("Adama");
+        val dualla = client("Dualla");
+        val game = TestClient.lobby("Lobby chat", clients, List.of("OBSERVER"));
+        val gaeta = client("Gaeta");
+        gaeta.connect(game);
+        for (val client : clients) {
+            assertEquals(0, client.nextChat("chatLog").get("messages").size());
+        }
+
+        dualla.say("Good hunting");
+
+        for (val client : clients) {
+            assertEquals("Good hunting", client.nextChat("chat").get("message").get("text").stringValue());
+        }
+        gaeta.say("Can I play?");
+        assertTrue(gaeta.nextChat("chatRejected").get("message").stringValue().contains("players and observers"));
+        adama.assertNoChat();
+    }
+
+    @Test
+    void theLobbysChatGoesOnAtTheTableUnderTheSeatsTheStartGives() {
+        client("Adama");
+        val roslin = client("Roslin");
+        val starbuck = client("Starbuck");
+        client("Gaeta");
+        val game = TestClient.lobby("Lobby chat", clients, List.of("PLAYER", "PLAYER", "PLAYER"));
+        clients.forEach(client -> client.nextChat("chatLog"));
+        // two sockets race to the server: the second is sent once the first reached everyone
+        starbuck.say("Seat 3 is mine");
+        for (val client : clients) {
+            assertEquals(3, client.nextChat("chat").get("message").get("playerNumber").intValue());
+        }
+        roslin.say("I'll sit this one out");
+        for (val client : clients) {
+            assertEquals(2, client.nextChat("chat").get("message").get("playerNumber").intValue());
+        }
+        roslin.leave();
+        clients.getFirst().awaitRoom(room -> room.get("players").size() == 3);
+
+        // seat 2 is free: the start closes the seats up, and Starbuck plays seat 2
+        TestClient.start(clients);
+        starbuck.connect(game);
+        starbuck.next("game");
+        starbuck.next("log");
+
+        val chatLog = starbuck.nextChat("chatLog");
+        assertEquals(List.of("Seat 3 is mine", "I'll sit this one out"), texts(chatLog));
+        val lines = chatLog.get("messages");
+        assertEquals(2, lines.get(0).get("playerNumber").intValue());
+        assertTrue(lines.get(1).get("playerNumber").isNull(), "Roslin left the game");
+        // who isn't in the running game doesn't read it
+        roslin.connect(game);
+        roslin.awaitRoom(room -> room.get("status").stringValue().equals("RUNNING"));
+        roslin.assertNoChat();
+    }
+
     private static List<String> texts(JsonNode chatLog) {
         val texts = new ArrayList<String>();
         chatLog.get("messages").forEach(line -> texts.add(line.get("text").stringValue()));
         return texts;
     }
 
+    private TestClient client(String name) {
+        val client = new TestClient(port);
+        client.login(name + " " + UUID.randomUUID().toString().substring(0, 6));
+        clients.add(client);
+        return client;
+    }
+
     private UUID startedGame() {
         for (val name : List.of("Adama", "Roslin", "Starbuck", "Dualla")) {
-            val client = new TestClient(port);
-            client.login(name + " " + UUID.randomUUID().toString().substring(0, 6));
-            clients.add(client);
+            client(name);
         }
         val game = TestClient.lobby("Chat", clients, List.of("PLAYER", "PLAYER", "OBSERVER"));
+        // the lobby's connections read the chat too
+        clients.forEach(client -> client.nextChat("chatLog"));
         TestClient.start(clients);
         for (val client : clients) {
             client.connect(game);

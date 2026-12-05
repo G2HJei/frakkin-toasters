@@ -1,9 +1,13 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { useMe, type Participant, type Room } from '../api/queries';
+import { cardArt } from '../art/images';
 import { constantLabel } from '../labels/describe';
+import { useChatStore } from '../live/chatStore';
 import { isDown, type ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
+import { ChatPanel } from '../table/chat/ChatPanel';
+import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
 
@@ -15,12 +19,14 @@ export interface RoomPageProps {
   room: Room;
   connection: ConnectionState;
   onReconnect: () => void;
+  // a message in the game's chat, over its socket: whether it went out
+  onSay: (text: string) => boolean;
 }
 
 /**
  * The lobby, on the game's socket: the room comes whenever it changes, and the commands go out over it.
  */
-export function RoomPage({ room, connection, onReconnect }: RoomPageProps) {
+export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps) {
   const me = useMe();
   const act = useRoomStore((state) => state.act);
   const refused = useRoomStore((state) => state.refused);
@@ -65,34 +71,37 @@ export function RoomPage({ room, connection, onReconnect }: RoomPageProps) {
         objective={room.objective}
         onPick={(objective) => act({ type: 'objective', objective })}
       />
-      <section className="panel cf" aria-label="seats">
-        <h2>Seats</h2>
-        <ol className="seats">
-          {[1, 2, 3, 4, 5, 6, 7].map((seat) => {
-            const player = room.players.find((candidate) => candidate.playerNumber === seat);
-            return (
-              <li key={seat} className={player ? 'taken' : 'free'}>
-                {player && presence(player)} {player ? player.name : <span className="muted">free</span>}
-                {player?.userId === room.hostUserId ? <span className="badge">host</span> : null}
-                {player && hostTools(player)}
-              </li>
-            );
-          })}
-        </ol>
-        <h2>Observers</h2>
-        {room.observers.length === 0 ? (
-          <p className="muted">none</p>
-        ) : (
-          <ul className="observers">
-            {room.observers.map((observer) => (
-              <li key={observer.userId}>
-                {presence(observer)} {observer.name}
-                {hostTools(observer)}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="room-panels">
+        <section className="panel cf" aria-label="seats">
+          <h2>Seats</h2>
+          <ol className="seats">
+            {[1, 2, 3, 4, 5, 6, 7].map((seat) => {
+              const player = room.players.find((candidate) => candidate.playerNumber === seat);
+              return (
+                <li key={seat} className={player ? 'taken' : 'free'}>
+                  {player && presence(player)} {player ? player.name : <span className="muted">free</span>}
+                  {player?.userId === room.hostUserId ? <span className="badge">host</span> : null}
+                  {player && hostTools(player)}
+                </li>
+              );
+            })}
+          </ol>
+          <h2>Observers</h2>
+          {room.observers.length === 0 ? (
+            <p className="muted">none</p>
+          ) : (
+            <ul className="observers">
+              {room.observers.map((observer) => (
+                <li key={observer.userId}>
+                  {presence(observer)} {observer.name}
+                  {hostTools(observer)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <RoomChat gameId={room.id} myId={myId} writes={seated || observing} onSay={onSay} />
+      </div>
       <div className="page-actions">
         {!seated && <button type="button" onClick={() => act({ type: 'join', as: 'PLAYER' })}>Take a seat</button>}
         {!observing && <button type="button" onClick={() => act({ type: 'join', as: 'OBSERVER' })}>Observe</button>}
@@ -119,7 +128,23 @@ export function RoomPage({ room, connection, onReconnect }: RoomPageProps) {
   );
 }
 
+// The game's chat, which goes on at the table once it starts: what the viewer read here is seen there. Anyone with the
+// lobby open reads it, its players and observers write.
+function RoomChat({ gameId, myId, writes, onSay }: { gameId: string; myId: string | undefined; writes: boolean; onSay: (text: string) => boolean }) {
+  const key = seenKey('chat', gameId, myId);
+  // the red line goes under the last message seen before the lobby opened
+  const [seenBefore] = useState(() => readLastSeen(key));
+  const newest = useChatStore((state) => state.messages.at(-1)?.id ?? null);
+  useEffect(() => {
+    if (newest !== null) {
+      writeLastSeen(key, newest);
+    }
+  }, [key, newest]);
+  return <ChatPanel head={<h2>Chat</h2>} writes={writes} seenBefore={seenBefore} send={onSay} />;
+}
+
 // The host's to choose: the pick goes to the room, which everyone gets, and the game starts with the room's objective.
+// The others see the pick alone.
 function ObjectivePicker({
   isHost,
   objective: picked,
@@ -133,23 +158,48 @@ function ObjectivePicker({
   return (
     <section className="panel cf" aria-label="objective">
       <h2>Objective</h2>
-      <fieldset className="objectives" role="radiogroup" aria-label="Objective" disabled={!isHost}>
-        {OBJECTIVES.map((objective) => (
-          <label key={objective}>
-            <input
-              type="radio"
-              name={name}
-              value={objective}
-              checked={objective === picked}
-              onChange={() => onPick(objective as ObjectiveCard)}
-              disabled={!pickable(objective)}
-            />
-            <span className="objective-name">{constantLabel('ObjectiveCard', objective)}</span>
-
-          </label>
-        ))}
-      </fieldset>
+      {isHost ? (
+        <fieldset className="objectives" role="radiogroup" aria-label="Objective">
+          {OBJECTIVES.map((objective) => (
+            <label key={objective} className="objective">
+              <input
+                type="radio"
+                name={name}
+                value={objective}
+                checked={objective === picked}
+                onChange={() => onPick(objective as ObjectiveCard)}
+                disabled={!pickable(objective)}
+              />
+              <ObjectiveFace objective={objective} />
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <div className="objectives">
+          <div className="objective picked">
+            <ObjectiveFace objective={picked} />
+          </div>
+          <p className="muted">The host picks the objective.</p>
+        </div>
+      )}
     </section>
+  );
+}
+
+// The card with its name under it. An objective the engine doesn't play has no image: an empty card stands for it.
+function ObjectiveFace({ objective }: { objective: string }) {
+  const art = cardArt('ObjectiveCard', objective);
+  return (
+    <>
+      {art ? (
+        <img className="objective-card" src={art.url} alt="" />
+      ) : (
+        <span className="objective-card blank" aria-hidden="true">
+          Not yet
+        </span>
+      )}
+      <span className="objective-name">{constantLabel('ObjectiveCard', objective)}</span>
+    </>
   );
 }
 

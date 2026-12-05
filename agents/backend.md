@@ -91,14 +91,15 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   game tab opened last is connected. The handshake needs a logged-in user and
   an allowed `Origin`, and `GameHandshakeInterceptor` gives the connection its `Admission`, which says why the page
   can't open the game over the socket, as a failed handshake can't: `Refused` (no such game, someone else's sandbox:
-  `rejected` `UNAVAILABLE` with why, then 1008), `Shut` (a cancelled lobby, `4006`; a banned user, `4005`), or
-  `Admitted` with its `Viewer`: none in a lobby, for anyone, and for a user who isn't in a running standard game (the
-  connection gets only the room, and may `join`), the seat's for a participant, an observer for anyone watching a
-  finished standard game (the table's URL is a read-only link). A page that names another build of the frontend
+  `rejected` `UNAVAILABLE` with why, then 1008), `Shut` (a cancelled lobby, `4006`; a banned user, `4005`), `InLobby`
+  (a game in its lobby, for anyone: the connection gets the room and the chat, and no viewer; `LiveConnection.lobby`),
+  or `Admitted` with its `Viewer`: none for a user who isn't in a running standard game (the connection gets only the
+  room, and may `join`), the seat's for a participant, an observer for anyone watching a finished standard game (the
+  table's URL is a read-only link). A page that names another build of the frontend
   (`?build=`) than the one served (`wire/FrontendBuild`, read from `index.html`'s stamp at startup) is closed with
   `4002` (`GameSocketHandler.NEW_BUILD`) before it gets anything, and reloads; a page that names none (the dev
   server's) isn't checked. `ConnectionPool` is the `ProjectionSink`; each `LiveConnection` sends from its own queue,
-  and one without a viewer gets neither the game's frames nor the chat. Client messages: `ping` (answered with `pong`;
+  and one without a viewer gets none of the game's frames, and the chat only in a lobby. Client messages: `ping` (answered with `pong`;
   the client pings every 20 s, and `ConnectionPool.sweep` closes a connection silent for
   `frakkin.socket-silence`, 60 s, so its user shows as away, and with `4009` (`IDLE`) one whose user didn't touch the
   game for `frakkin.socket-idle`, 30 minutes: any message but a ping is his, and a ping with `active` (he used the page
@@ -107,12 +108,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
-  option index), `say`, `undo`, `inject`, `reportProblem` (see `problem/`). Server messages: `game` (token,
+  option index), `say` (in a lobby too), `undo`, `inject`, `reportProblem` (see `problem/`). Server messages: `game` (token,
   projection), `update`, `log`, `report` (the `GameReport` of an ended game: on a new connection after the log, and to
   everyone with the command whose entries hold `GameEnded`; `GameSession.report()` reads it once per sequence, so an
   undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by
   Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`. A new connection at the table gets `game`,
-  then `log` (then `report`), then `chatLog`, then `room`; in a lobby, the `room` alone. The socket is the only way
+  then `log` (then `report`), then `chatLog`, then `room`; in a lobby, the `room`, then `chatLog`. The socket is the only way
   the page hears of the room (a rename isn't pushed). `RoomBroadcast` sends `room` to every connection of the game on a `RoomChanged` event: `Lobby` publishes one
   after each change it commits, `GameSessions` when a command ends the game, and the handler when a user's first
   connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is online). It builds and queues a
@@ -126,11 +127,13 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   lobby's room its `unavailableReason`.
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game
-  without being in it only reads. A message carries the seat its writer held then (none for an observer). At most 500
+  without being in it only reads. It starts in the lobby, where anyone with it open reads and its players and
+  observers write. A message carries the seat its writer held then (none for an observer); the start closes the seats
+  up and gives the lobby's lines the seat each writer plays (none for an observer or a user who left). At most 500
   characters, 5 messages per 10 s per user and game (in memory). The socket's `say` (`text`) posts one and
-  `ConnectionPool.broadcast`s `chat` to every connection of the game; a refusal goes back as `chatRejected`. A new
-  connection gets `chatLog` (the last 300) after the log, read once it is in the pool, so a message written meanwhile
-  comes twice and the client keeps it once. A sandbox has no chat. `LobbyChat`: the play page's chat, for everyone
+  `ConnectionPool.broadcast`s `chat` to every connection of the game that reads it (`GameSocketHandler.readsChat`); a
+  refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300) after the log (in a lobby, after
+  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. A sandbox has no chat. `LobbyChat`: the play page's chat, for everyone
   logged in, in memory only (the last 64 messages, gone with a restart): `GET /api/lobby/chat` lists them oldest first,
   `POST /api/lobby/chat {text}` posts one under the user's name, with the same length and rate limits. No socket: the
   page polls.

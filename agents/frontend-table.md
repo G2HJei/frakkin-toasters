@@ -94,7 +94,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 
 The "Chat" switch (`ChatToggle` in `TablePage`) puts the chat in the log's place and counts what came since it was last
 open; a wide screen has no switch, the chat stays open. `table/chat/ChatPanel.tsx`: one chat for everyone at the table;
-a message shows its writer, the character of the seat he held or "observer", and the time. Enter sends (500 characters
+a message shows its writer, the character of the seat he held or "observer", and the time. It starts in the lobby
+(`RoomPage`), where a line names the seat. Enter sends (500 characters
 at most), Shift+Enter breaks the line; whoever only watches a finished game reads it. A refusal (too long, too fast)
 shows under it.
 
@@ -103,7 +104,7 @@ shows under it.
 - Last seen (`table/lastSeen.ts`, per game and user in `localStorage`, guarded; `useTalk` in `TablePage`): the log's
   last-seen line goes above the first entry after the viewer's last decision (it moves with the game that follows his
   next one; a click on it marks all seen; a first visit has seen all), the chat's under the last message he had seen
-  when he opened it (all is seen while it is open). A sandbox has neither.
+  when he opened it (all is seen while it is open, in the lobby too: `seenKey`). A sandbox has neither.
 - "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer becomes asked, a browser notification (once
   per move, if allowed), the tab's title flashing until the tab shows and the favicon. Not in a sandbox. The settings'
   "Browser notifications" (`NotifySwitch`) turns the notification on and off, kept in this browser for every game

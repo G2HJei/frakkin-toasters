@@ -21,7 +21,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * One chat for everyone at the table, players and observers: no private messages, the rules forbid them.
+ * One chat for everyone at the table, players and observers: no private messages, the rules forbid them. It starts in
+ * the game's lobby and goes on at the table.
  */
 @Service
 public class Chat {
@@ -93,10 +94,7 @@ public class Chat {
         return new ChatLine(id, userId.toString(), participant.name(), participant.playerNumber(), message, at.toString());
     }
 
-    public List<ChatLine> history(UUID gameBundleId, Viewer viewer) {
-        if (!reads(viewer)) {
-            return List.of();
-        }
+    public List<ChatLine> history(UUID gameBundleId) {
         return jdbc.sql("""
                         SELECT * FROM (
                             SELECT c.*, u.name FROM chat_message c JOIN app_user u ON u.id = c.user_id

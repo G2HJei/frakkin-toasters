@@ -11,8 +11,9 @@ export interface ChatState {
 }
 
 /**
- * The chat of the open table, fed by the socket: the last messages on a new connection, then each new one. A message
- * that came both ways (it was written while the connection opened) is kept once.
+ * The chat of the open game, from its lobby on, fed by the socket: the last messages on a new connection, then each new
+ * one. A message that came both ways (it was written while the connection opened) is kept once, as the last messages
+ * have it: the start gives the lobby's lines the seats their writers play.
  */
 export const useChatStore = create<ChatState>((set) => ({
   messages: [],
@@ -21,7 +22,7 @@ export const useChatStore = create<ChatState>((set) => ({
     set((state) => {
       switch (message.type) {
         case 'chatLog':
-          return { messages: merge(message.messages ?? [], state.messages) };
+          return { messages: merge(state.messages, message.messages ?? []) };
         case 'chat':
           return message.message ? { messages: merge(state.messages, [message.message]) } : {};
         case 'chatRejected':

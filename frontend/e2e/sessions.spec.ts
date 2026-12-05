@@ -47,6 +47,12 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await dualla.page.getByRole('button', { name: 'Observe' }).click();
   // the room shows who is there: whoever has the game open
   await expect(host.page.getByRole('region', { name: 'seats' }).getByRole('img', { name: 'here' })).toHaveCount(4);
+  // the game's chat starts in the lobby, and goes on at the table
+  await roslin.page.getByLabel('message').fill('Good hunting');
+  await roslin.page.getByLabel('message').press('Enter');
+  for (const someone of [host, dualla]) {
+    await expect(someone.page.getByRole('region', { name: 'chat' })).toContainText('Good hunting');
+  }
 
   await host.page.getByRole('button', { name: 'Start with 3 players' }).click();
   for (const someone of [host, roslin, starbuck, dualla]) {
@@ -73,12 +79,14 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await expect(roslin.page.getByRole('region', { name: 'seats' })).toBeVisible();
   await expect(roslin.page.getByRole('region', { name: 'host' })).toHaveCount(0);
 
-  // one chat for everyone at the table: a player's message, then an observer's, reach all of them
+  // one chat for everyone at the table: a player's message, then an observer's, reach all of them. What the host read
+  // in the lobby isn't new to him
   await roslin.page.getByRole('button', { name: /^Chat/ }).click();
   await roslin.page.getByLabel('message').fill('So say we all');
   await roslin.page.getByLabel('message').press('Enter');
   await expect(host.page.getByRole('button', { name: /^Chat/ })).toContainText('1');
   await host.page.getByRole('button', { name: /^Chat/ }).click();
+  await expect(host.page.getByRole('region', { name: 'chat' })).toContainText('Good hunting');
   await expect(host.page.getByRole('region', { name: 'chat' })).toContainText('So say we all');
   // the switch goes back to the log from the chat
   await expect(host.page.getByRole('button', { name: 'Logs' })).toBeVisible();

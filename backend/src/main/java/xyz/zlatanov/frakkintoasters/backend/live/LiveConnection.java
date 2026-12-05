@@ -24,6 +24,7 @@ public final class LiveConnection {
     private final UUID                  gameBundleId;
     private final UUID                  userId;
     private final Viewer                viewer;
+    private final boolean               lobby;
     private final BlockingQueue<Outgoing> queue = new LinkedBlockingQueue<>(MAX_QUEUED);
     private final Thread                  writer;
     private volatile long                 heardAt = System.nanoTime();
@@ -39,11 +40,12 @@ public final class LiveConnection {
     private record Close(CloseStatus status) implements Outgoing {
     }
 
-    LiveConnection(WebSocketSession session, UUID gameBundleId, UUID userId, Viewer viewer) {
+    LiveConnection(WebSocketSession session, UUID gameBundleId, UUID userId, Viewer viewer, boolean lobby) {
         this.session = session;
         this.gameBundleId = gameBundleId;
         this.userId = userId;
         this.viewer = viewer;
+        this.lobby = lobby;
         this.writer = Thread.ofVirtual().name("ws-" + session.getId()).start(this::write);
     }
 
@@ -64,6 +66,13 @@ public final class LiveConnection {
      */
     public Viewer viewer() {
         return viewer;
+    }
+
+    /**
+     * @return whether it opened to the game in its lobby: it has no viewer, and the start closes it
+     */
+    public boolean lobby() {
+        return lobby;
     }
 
     void heard() {

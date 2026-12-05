@@ -59,12 +59,14 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   build (`mayReloadFrom`, in sessionStorage): should the reload bring the same build again (a cache in between), it
   plays on without naming it; `gameStore` holds the
   game, its token, the log, the last rejection and the `intent` (an answer to submit once the option just chosen asks
-  its decision); `chatStore` the chat's messages (each once, by id) and the last refusal, fed the `chat`, `chatLog` and
-  `chatRejected` messages by `TablePage`; `roomStore` the room (`room` messages; none until the first, which is the
-  first message in a lobby, after the game at the table) and the last `refused` command of the room, until the next:
-  its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective` (the host's pick in
-  `RoomPage`, which shows the room's: Kobol or Earth, the other two shown but out of scope), `takeSeat`, `vote`, `withdrawVote`,
-  `rematch`) over the socket, whose answer is the room everyone gets.
+  its decision); `chatStore` the chat's messages from the lobby on (each once, by id, a `chatLog`'s line in place of
+  the one it had: the start gives the lobby's lines the seats their writers play) and the last refusal, fed the
+  `chat`, `chatLog` and `chatRejected` messages by `TablePage`; `roomStore` the room (`room` messages; none until the
+  first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
+  room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
+  (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol or Earth, the other two shown, an
+  empty card, but out of scope; everyone else sees the pick alone), `takeSeat`, `vote`, `withdrawVote`, `rematch`)
+  over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
   moves (`anytimeMoves`) in the answers' `Groups` (e.g. the Motive Cards whose requirement is met), shown only while a
@@ -212,15 +214,18 @@ follows them.
   `LoginPage` (each provider's button with its mark from its brand kit, `public/icons/<provider>.svg`; then the email
   login: the address, then the code mailed to it; a provider login that came back says why,
   `?error=unverified-email`; a login lands on `/play`).
-- Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby: my games with hosting, my sandboxes with
+- Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby: my games with hosting (a name of 8
+  characters at least, the spaces around it not counted: only the form asks, the server takes any), my sandboxes with
   a new one, each of mine with "Open" to its tab, open lobbies ("Join", "Observe") and games to watch ("Watch") with
   their vacant seats, links to the game's tab with `?join=player` or `?join=observer`, which the tab sends over its
   socket once the room comes, unless the user is in the game, and drops from its address (`useJoinFromLink`), and
   `LobbyChat`: everyone's chat, polled every 10 s while the tab shows (`useLobbyChat`), Enter sends), `UsersPage`
   (`/users`, `GET /api/users`),
   `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's tab `RoomPage` (the
-  lobby, on the game's socket: seats and observers with a dot for who has the game open, join, leave, start; the host
-  removes or bans a user and cancels the game).
+  lobby, on the game's socket: the objective, seats and observers with a dot for who has the game open, join, leave,
+  start; the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the
+  table's `ChatPanel`, where a line names the seat: anyone with the lobby open reads it, its players and observers
+  write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`).
 
 The table page shows why it doesn't open a game: the server's refusal (no such game, someone else's sandbox, saved by
 another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room:
@@ -235,12 +240,12 @@ with this seed" stays in its tab.
 
 - `sandbox.spec.ts` plays a seeded sandbox through a turn (reading the stacked Crisis Card from the Crisis deck's
   hover, Starbuck's "Secret Destiny" letting it resolve; the seed seats the first player), undoes, exports and imports.
-- `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see,
-  and Demetrius on every table); nobody sees another player's cards, an observer gets no input, two users race for the
-  last seat.
-- `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat with a player's and
-  an observer's message, a player who goes away, a vote and the host's hand-over of the seat to the observer, who sees it
-  as hers, and the host's abandon, which shows everyone the results.
+- `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see
+  alone, and Demetrius on every table); nobody sees another player's cards, an observer gets no input, two users race
+  for the last seat.
+- `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on
+  with a player's and an observer's message, a player who goes away, a vote and the host's hand-over of the seat to the
+  observer, who sees it as hers, and the host's abandon, which shows everyone the results.
 - `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol and Earth (`PLAYTHROUGH_SEED`, 7 by
   default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator
   (a choice's sections, which start closed, options, answers by kind, counters, parts, pickers), so an input without

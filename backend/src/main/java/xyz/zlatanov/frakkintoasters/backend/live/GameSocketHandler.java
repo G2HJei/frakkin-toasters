@@ -21,6 +21,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Admission;
 import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Admitted;
+import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.InLobby;
 import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Refused;
 import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Shut;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
@@ -32,6 +33,7 @@ import xyz.zlatanov.frakkintoasters.backend.wire.FrontendBuild;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -77,12 +79,13 @@ public class GameSocketHandler extends TextWebSocketHandler {
         switch ((Admission) attributes.get(GameHandshakeInterceptor.ADMISSION)) {
             case Shut(var why) -> close(session, ConnectionPool.status(why));
             case Refused(var reason) -> {
-                val connection = new LiveConnection(session, gameBundleId, userId, null);
+                val connection = new LiveConnection(session, gameBundleId, userId, null, false);
                 connection.send(messages.rejected("UNAVAILABLE", reason));
                 // the client doesn't reconnect after this close, so the rejection has to reach it first
                 connection.closeAfterSending(CloseStatus.POLICY_VIOLATION.withReason("The game can't be opened"));
             }
-            case Admitted(var viewer) -> admit(new LiveConnection(session, gameBundleId, userId, viewer));
+            case InLobby() -> admit(new LiveConnection(session, gameBundleId, userId, null, true));
+            case Admitted(var viewer) -> admit(new LiveConnection(session, gameBundleId, userId, viewer, false));
         }
     }
 
@@ -90,6 +93,10 @@ public class GameSocketHandler extends TextWebSocketHandler {
         connections.put(connection.sessionId(), connection);
         if (connection.viewer() == null) {
             rooms.connected(connection, pool.add(connection));
+            if (connection.lobby()) {
+                // read once the connection is in the pool, as at the table
+                connection.send(messages.chatLog(chat.history(connection.gameBundleId())));
+            }
             return;
         }
         try {
@@ -100,7 +107,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
             });
             // read once the connection is in the pool, so a message that comes meanwhile is in both: the client keeps
             // each once
-            connection.send(messages.chatLog(chat.history(connection.gameBundleId(), connection.viewer())));
+            connection.send(messages.chatLog(readsChat(connection) ? chat.history(connection.gameBundleId()) : List.of()));
             rooms.connected(connection, arrived.get());
         } catch (GameNotAvailableException e) {
             connection.send(messages.rejected("UNAVAILABLE", e.getMessage()));
@@ -167,7 +174,14 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 }
                 reply(connection, sessions.choose(game, viewer, token(message), option.intValue()));
             });
-            case "say" -> atTable(connection, viewer -> say(connection, message));
+            // the lobby's chat goes on at the table
+            case "say" -> {
+                if (connection.lobby()) {
+                    say(connection, message);
+                } else {
+                    atTable(connection, viewer -> say(connection, message));
+                }
+            }
             case "reportProblem" -> atTable(connection, viewer -> reportProblem(connection, message));
             case "undo" -> atTable(connection, viewer -> reply(connection, sessions.undo(game, viewer, user, token(message))));
             case "inject" -> atTable(connection, viewer -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event"))));
@@ -196,10 +210,16 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private void say(LiveConnection connection, JsonNode message) {
         try {
             val line = chat.post(connection.gameBundleId(), connection.userId(), message.path("text").asString(""));
-            pool.broadcast(connection.gameBundleId(), Chat::reads, messages.chat(line));
+            pool.broadcast(connection.gameBundleId(), GameSocketHandler::readsChat, messages.chat(line));
         } catch (Chat.Refused e) {
             connection.send(messages.chatRejected(e.getMessage()));
         }
+    }
+
+    // Everyone with the lobby open reads its chat; then whoever is at the table, but in a sandbox. A user who isn't in a
+    // running game gets only its room.
+    private static boolean readsChat(LiveConnection connection) {
+        return connection.viewer() == null ? connection.lobby() : Chat.reads(connection.viewer());
     }
 
     private void reportProblem(LiveConnection connection, JsonNode message) {

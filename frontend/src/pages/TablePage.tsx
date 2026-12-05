@@ -22,7 +22,7 @@ import { pauseLineText, pauseOf } from '../labels/pause';
 import { ChatPanel } from '../table/chat/ChatPanel';
 import { useYourMoveNotice } from '../table/notify';
 import { useYourMoveSound } from '../table/sound';
-import { readLastSeen, writeLastSeen } from '../table/lastSeen';
+import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
 import { PlayersPanel } from '../table/players/PlayersPanel';
@@ -81,7 +81,7 @@ export function TablePage() {
   if (room.status === 'LOBBY') {
     return (
       <SiteFrame>
-        <RoomPage room={room} connection={connection} onReconnect={socket.reconnect} />
+        <RoomPage room={room} connection={connection} onReconnect={socket.reconnect} onSay={(text) => socket.send({ type: 'say', text })} />
       </SiteFrame>
     );
   }
@@ -389,7 +389,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 {/* the log, or the chat in its place, takes what the panels above leave */}
                 {chat.shown ? (
                   <ChatPanel
-                    toggle={toggle}
+                    head={toggle}
                     writes={writes(room, myId)}
                     seenBefore={chatSeenBefore}
                     send={(text: string) => send({ type: 'say', text })}
@@ -477,7 +477,7 @@ function useTalk(gameId: string, myId: string | undefined, sandbox: boolean, wid
   const logLength = useGameStore((state) => state.log.length);
   const version = useGameStore((state) => state.version);
   const messages = useChatStore((state) => state.messages);
-  const key = (kind: string) => `${kind}:${gameId}:${myId ?? ''}`;
+  const key = (kind: 'log' | 'chat') => seenKey(kind, gameId, myId);
   const [logSeen, setLogSeen] = useState<number | null>(() => readLastSeen(key('log')));
   const [chatSeen, setChatSeen] = useState<number | null>(() => readLastSeen(key('chat')));
   const [chatSeenBefore, setChatSeenBefore] = useState<number | null>(null);
