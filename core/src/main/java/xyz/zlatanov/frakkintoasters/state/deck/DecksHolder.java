@@ -6,7 +6,7 @@ import lombok.experimental.Accessors;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
-import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
@@ -74,6 +74,9 @@ public class DecksHolder implements DecksHolderView {
     private final Deck<MutinyCard>      mutiny          = genericDeck(MutinyCard.class);
     @Builder.Default
     private final Deck<MotiveCard>      motive          = genericDeck(MotiveCard.class);
+    // Earth only: its setup puts the cards in (rule A3.6.3), and an empty deck reshuffles its discard pile (A2.3.12).
+    @Builder.Default
+    private final Deck<MissionCard>     mission         = new Deck<>(true);
 
     public void discard(SkillCard... cards) {
         discard(List.of(cards));
@@ -161,6 +164,7 @@ public class DecksHolder implements DecksHolderView {
             case LOYALTY_NOT_CYLON -> loyaltyNotCylon;
             case MUTINY -> mutiny;
             case MOTIVE -> motive;
+            case MISSION -> mission;
         };
     }
 }

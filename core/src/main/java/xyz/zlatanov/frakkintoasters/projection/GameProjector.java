@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
@@ -283,6 +284,9 @@ final class GameProjector {
     private List<DeckProjection> decks() {
         val result = new ArrayList<DeckProjection>();
         for (val id : DeckId.values()) {
+            if (id == MISSION && game.objective() != ObjectiveCard.EARTH) {
+                continue; // only Earth has a Mission deck (rule A3.6.3)
+            }
             DeckView<Object> deck = game.decks().deck(id);
             val faceUp = seesEverything() || !FACEDOWN_DISCARDS.contains(id);
             result.add(new DeckProjection(id, deck.size(), deck.discardSize(),

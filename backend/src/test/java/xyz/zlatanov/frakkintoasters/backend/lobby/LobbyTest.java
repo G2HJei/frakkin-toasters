@@ -8,7 +8,11 @@ import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
+import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +29,9 @@ class LobbyTest extends BackendTest {
     @Autowired
     Lobby       lobby;
     @Autowired
-    GameBundles bundles;
+    GameBundles  bundles;
+    @Autowired
+    GameSessions sessions;
 
     @Test
     void theHostTakesTheFirstSeatAndOthersTheNextFreeOne() {
@@ -83,6 +89,28 @@ class LobbyTest extends BackendTest {
         assertEquals(1, lobby.join(room.id(), createUser("Dualla"), Role.OBSERVER).observers().size());
         // a player who leaves now leaves his seat, see SeatsTest
         assertEquals(List.of(3), lobby.leave(room.id(), apollo).vacantSeats());
+    }
+
+    // The host's pick goes into the game's start (GameStarted journals it), and the rematch keeps it.
+    @Test
+    void theHostPicksTheObjectiveWhichTheGameAndItsRematchStartWith() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Earth").id();
+        val roslin = createUser("Roslin");
+        lobby.join(game, roslin, Role.PLAYER);
+        lobby.join(game, createUser("Starbuck"), Role.PLAYER);
+        assertEquals(ObjectiveCard.KOBOL, lobby.room(game).objective());
+
+        assertEquals(ObjectiveCard.EARTH, lobby.objective(game, host, ObjectiveCard.EARTH).objective());
+        assertConflict(() -> lobby.objective(game, roslin, ObjectiveCard.KOBOL));
+        lobby.start(game, host);
+
+        assertEquals(new GameStarted(3, ObjectiveCard.EARTH), sessions.journal(game).facts().getFirst());
+        assertConflict(() -> lobby.objective(game, host, ObjectiveCard.KOBOL));
+        lobby.vote(game, host, VoteKind.ABANDON, 0);
+        val rematch = lobby.rematch(game, host);
+        assertEquals(ObjectiveCard.EARTH, rematch.objective());
+        assertEquals(ObjectiveCard.EARTH, bundles.find(rematch.id()).orElseThrow().objective());
     }
 
     @Test

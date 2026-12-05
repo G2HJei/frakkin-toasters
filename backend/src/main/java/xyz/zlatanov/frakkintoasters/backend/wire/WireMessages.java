@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.util.List;
 import java.util.UUID;
@@ -121,6 +122,10 @@ public final class WireMessages {
     public record RematchMessage() implements ClientMessage {
     }
 
+    // the host's pick of the Objective Card in the lobby
+    public record ObjectiveMessage(ObjectiveCard objective) implements ClientMessage {
+    }
+
     // "Report a problem" at the table
     public record ReportProblemMessage(String text) implements ClientMessage {
     }
@@ -156,6 +161,7 @@ public final class WireMessages {
             java.util.Map.entry(VoteMessage.class, "vote"),
             java.util.Map.entry(WithdrawVoteMessage.class, "withdrawVote"),
             java.util.Map.entry(RematchMessage.class, "rematch"),
+            java.util.Map.entry(ObjectiveMessage.class, "objective"),
             java.util.Map.entry(ReportProblemMessage.class, "reportProblem"));
 
 }

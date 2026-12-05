@@ -9,7 +9,9 @@ window and its cards, the Skill Cards played for their abilities, the "Preventat
 "Negotiation" hold, the `TurnLimit`s each player used (what is limited to once a turn, e.g. the CAG's pilot action,
 `TurnView.hasUsed(n, limit)`) and the character abilities each used (`TurnView.hasUsed(n, ability)`).
 
-- `StartGameEvent` follows rule A3.1 for the Kobol objective: `ops.startGame()`, `ops.galactica().setUp()`, a random
+- The objective is a start parameter (`GameEngine.start(playerCount, seed, objective)`, Kobol without one), which
+  `GameStarted` journals. `StartGameEvent` follows rule A3.1: `ops.startGame()`, `ops.galactica().setUp()`, for Earth
+  `ops.setUpEarth()` (the Mission deck shuffled, A3.6.3; Kobol draws nothing for it), a random
   first player (`GameOps.chooseFirstPlayer`), then queues `CreateDestinyDeckEvent`, the `SelectCharacterEvent`
   decisions clockwise from the first player, the three `DetermineNext...` events, `CreateLoyaltyDeckEvent`,
   `ReceiveStartingSkillsEvent` (everyone but the first player) and the first `StartTurnEvent`. A 7 player game needs

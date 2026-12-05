@@ -4,7 +4,6 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.jump.ObjectiveInstructionsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
@@ -75,6 +74,6 @@ public class FinishExecutionEventProcessor extends EventProcessor<FinishExecutio
     }
 
     private boolean sleeperAgentPhaseDone() {
-        return game.distanceTraveled() >= ObjectiveInstructionsEventProcessor.SLEEPER_AGENT_DISTANCE;
+        return game.distanceTraveled() >= game.objective().sleeperAgentDistance();
     }
 }

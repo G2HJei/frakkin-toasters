@@ -22,14 +22,9 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.*;
  */
 public class JumpingTheFleetEventProcessor extends EventProcessor<JumpingTheFleetEvent> {
 
-    /**
-     * With the Kobol Objective, after 8 distance the next jump is the last one (rule 12.4.2).
-     */
-    public static final int KOBOL_DISTANCE = 8;
-
     @Override
     public Followup process() {
-        if (game.distanceTraveled() >= KOBOL_DISTANCE) {
+        if (game.distanceTraveled() >= game.objective().finalJumpDistance()) {
             // "They do not draw a Destination Card; instead, the End Game determines the winnerPlayerNumbers."
             return single(new EndGameEvent());
         }

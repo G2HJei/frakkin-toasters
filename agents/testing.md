@@ -71,6 +71,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `PersonalGoalTest` | "Self Destruction" with the new Loyalty Card, "Selfish" with its discards |
 | `CharacterSetupTest` | a seeded start with Tom Zarek (alt.) and Samuel T. Anders: the Mutiny Card "Disreputable" starts with, the Receive Skills step "Starts on the Bench" skips |
 | `JumpAndKobolTest` | four jumps and the Kobol end game: the Sleeper Agent phase, a human win, a Personal Goal that turns it into a Cylon win |
+| `EarthSetupTest` | the objective as a start parameter: an Earth game journals `EARTH` and starts with the Mission deck shuffled, a Kobol game has none |
 
 One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `MutinyCardEventsTest`,
 `CharacterActionEventsTest`, `CharacterMovementEventsTest`.
@@ -93,6 +94,10 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   `REJECTED_BUT_CHANGED`, `FUZZER`) has an ID from a signature without line numbers, and its `Pause` (where, the pending
   input, the inputs before it, and with `Options.withRepro` the `Repro`: the journal there and the input that failed).
   `Endings.classify` reads the rule's ending from the final state.
+- `-Pdigests` writes each game's digest (the SHA-256 of its facts, which hold no unordered sets) to
+  `core/build/fuzz/digests.txt`, so a change that must leave the games alone is compared with a run from before it.
+  Such a run plays legal answers only, without probes and mutations, whose candidates come from every event class and
+  constant: a new one would move the random draws although no game changed. `-Pseed` prints the game's digest.
 - `FuzzRun` plays the seeds on a thread pool and `FuzzReport` rewrites the block of `fuzzer-report.md` between its
   markers (statuses from the hand-written "Fixes" and "Questions"), with a trace per finding in `core/build/fuzz`. A
   finding becomes a regression journal ([Backend](backend.md), "Regression journals").

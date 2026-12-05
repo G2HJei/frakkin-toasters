@@ -30,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.Die;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -63,19 +64,28 @@ public class GameEngine {
     private boolean        takesOnlyAnswers;
 
     GameEngine(int playerCount, Randomness randomness, Event first) {
-        this(playerCount, null, randomness, first);
+        this(playerCount, randomness, ObjectiveCard.KOBOL, first);
     }
 
     GameEngine(int playerCount, long seed, Event first) {
-        this(playerCount, seed, Randomness.seeded(seed), first);
+        this(playerCount, seed, ObjectiveCard.KOBOL, first);
     }
 
-    private GameEngine(int playerCount, Long seed, Randomness randomness, Event first) {
+    GameEngine(int playerCount, Randomness randomness, ObjectiveCard objective, Event first) {
+        this(playerCount, null, randomness, objective, first);
+    }
+
+    GameEngine(int playerCount, long seed, ObjectiveCard objective, Event first) {
+        this(playerCount, seed, Randomness.seeded(seed), objective, first);
+    }
+
+    private GameEngine(int playerCount, Long seed, Randomness randomness, ObjectiveCard objective, Event first) {
         this.seed = seed;
         this.randomness = randomness;
         journal = new Journal();
         reseed();
         game = Game.builder(playerCount)
+                .objective(objective)
                 .randomness(randomness)
                 .die(new Die(randomness))
                 .build();
@@ -92,15 +102,23 @@ public class GameEngine {
     }
 
     public static GameEngine start(int playerCount, Randomness randomness) {
-        return new GameEngine(playerCount, randomness, new StartGameEvent());
+        return start(playerCount, randomness, ObjectiveCard.KOBOL);
+    }
+
+    public static GameEngine start(int playerCount, Randomness randomness, ObjectiveCard objective) {
+        return new GameEngine(playerCount, randomness, objective, new StartGameEvent());
+    }
+
+    public static GameEngine start(int playerCount, long seed) {
+        return start(playerCount, seed, ObjectiveCard.KOBOL);
     }
 
     /**
      * Starts a game whose randomness comes from the seed alone: the same seed and the same inputs give the same game,
-     * also across {@link #restore(Journal, long)} and {@link #undo()}.
+     * also across {@link #restore(Journal, long)} and {@link #undo()}. {@code GameStarted} journals the objective.
      */
-    public static GameEngine start(int playerCount, long seed) {
-        return new GameEngine(playerCount, seed, new StartGameEvent());
+    public static GameEngine start(int playerCount, long seed, ObjectiveCard objective) {
+        return new GameEngine(playerCount, seed, objective, new StartGameEvent());
     }
 
     /**

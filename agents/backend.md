@@ -52,8 +52,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
   seat, 7 at most) or an observer, `leave`, and `start` by the host with 3 to 7 players (the seats close up to 1..n). The
   host's tools: `kick` (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban`
-  keeps him out), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `rematch` a finished game (a new lobby
-  named "Rematch: …" with the final holders in the same seats, `rematch_id` on the old one), and `undo` at the table
+  keeps him out), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `objective` (`{objective}`: the Objective
+  Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `rematch` a
+  finished game (a new lobby named "Rematch: …" with the final holders in the same seats and the same objective,
+  `rematch_id` on the old one), and `undo` at the table
   (see `sandbox/` below). A refusal is a `ResponseStatusException`, whose reason the socket sends back. A finished
   game keeps who was in it (`requireNotOver`): `join`, `leave`, `kick`, `takeSeat`, `vote` and `withdrawVote` are
   refused (anyone watches it without joining), and only its chat, a problem report and the host's `rematch` go on.
@@ -101,7 +103,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.socket-silence`, 60 s, so its user shows as away, and with `4009` (`IDLE`) one whose user didn't touch the
   game for `frakkin.socket-idle`, 30 minutes: any message but a ping is his, and a ping with `active` (he used the page
   since the last one)); the room's commands (`join {as}`, `leave`, `start`,
-  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`: a change reaches everyone as the room, a refusal
+  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`: a change reaches everyone as the room, a refusal
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
@@ -136,7 +138,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   text (1 to 1000 characters), the game, the user and the journal's last sequence in `problem_report`
   (`V6__problem_report.sql`), and answers `problemReported {id}` or `problemRefused` with why; whoever can open the
   table may report, 20 times per game at most.
-- `sandbox/` - `POST /api/sandbox {playerCount, seed?}` starts a sandbox (`game_bundle.mode = SANDBOX`, a seeded
+- `sandbox/` - `POST /api/sandbox {playerCount, seed?, objective?}` starts a sandbox (`game_bundle.mode = SANDBOX`, a seeded
   engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked, a set's
   players in its order). The socket
   takes `undo` in a sandbox and from the host of a standard game (`GameSessions.undo`, the connection's user against

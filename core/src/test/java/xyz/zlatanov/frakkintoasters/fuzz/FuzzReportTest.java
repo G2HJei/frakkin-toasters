@@ -134,6 +134,6 @@ class FuzzReportTest {
     private static PlayoutResult game(int players, long seed, Team winner, Ending ending, Finding stoppedBy,
                                       Finding... findings) {
         return new PlayoutResult(players, seed, Optional.ofNullable(winner), Optional.ofNullable(ending), 10, 500,
-                stoppedBy, List.of(findings), List.of("t1 MOVEMENT p1"), Set.of("StartGameEvent"));
+                stoppedBy, List.of(findings), List.of("t1 MOVEMENT p1"), Set.of("StartGameEvent"), "");
     }
 }

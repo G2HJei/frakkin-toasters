@@ -62,7 +62,8 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   its decision); `chatStore` the chat's messages (each once, by id) and the last refusal, fed the `chat`, `chatLog` and
   `chatRejected` messages by `TablePage`; `roomStore` the room (`room` messages; none until the first, which is the
   first message in a lobby, after the game at the table) and the last `refused` command of the room, until the next:
-  its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`,
+  its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective` (the host's pick in
+  `RoomPage`, which shows the room's; Earth waits behind its "coming soon" sticker), `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as

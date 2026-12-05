@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './http';
+import type { ObjectiveCard } from '../wire/types';
 
 export interface Me {
   id: string;
@@ -64,6 +65,8 @@ export interface Room {
   status: GameStatus;
   mode: GameMode;
   hostUserId: string;
+  // the host's pick in the lobby, which the game starts with
+  objective: ObjectiveCard;
   players: Participant[];
   observers: Participant[];
   winnerTeam: string | null;

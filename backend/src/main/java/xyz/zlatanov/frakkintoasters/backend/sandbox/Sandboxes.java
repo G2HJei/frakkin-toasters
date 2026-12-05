@@ -20,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -42,12 +43,16 @@ public class Sandboxes {
     private final TransactionTemplate transaction;
 
     public UUID start(UUID userId, int playerCount, Long seed, String name) {
+        return start(userId, playerCount, seed, name, ObjectiveCard.KOBOL);
+    }
+
+    public UUID start(UUID userId, int playerCount, Long seed, String name, ObjectiveCard objective) {
         if (playerCount < Lobby.MIN_PLAYERS || playerCount > Lobby.MAX_PLAYERS) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "A game has " + Lobby.MIN_PLAYERS + " to " + Lobby.MAX_PLAYERS + " players");
         }
         val actualSeed = seed != null ? seed : ThreadLocalRandom.current().nextLong(1, 1_000_000_000L);
-        val engine = GameEngine.start(playerCount, actualSeed);
+        val engine = GameEngine.start(playerCount, actualSeed, objective == null ? ObjectiveCard.KOBOL : objective);
         return store(userId, name(name, "Sandbox, seed " + actualSeed), engine);
     }
 
@@ -97,6 +102,7 @@ public class Sandboxes {
         val id = transaction.execute(ignored -> {
             limit.requireRoom(userId);
             val created = bundles.createSandbox(name, userId, JournalCodec.FORMAT_VERSION);
+            bundles.objective(created, engine.view().objective());
             participants.add(created, userId, null);
             return created;
         });

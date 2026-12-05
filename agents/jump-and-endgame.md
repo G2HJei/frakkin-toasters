@@ -7,7 +7,8 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
 
 - `JumpingTheFleetEventProcessor` queues a decision per assault raptor in space (`one(ReturnAssaultRaptorEvent,
   NoOpEvent)`: its pilot, or the current player when unmanned, may keep it there), `ReturnVipersToReservesEvent(true)`,
-  `MoveCylonShipsToFleetBoardEvent` and `DrawDestinationCardsEvent`. After 8 distance it queues `EndGameEvent` instead.
+  `MoveCylonShipsToFleetBoardEvent` and `DrawDestinationCardsEvent`. At the objective's `finalJumpDistance()` (8 for
+  Kobol, 10 for Earth) it queues `EndGameEvent` instead.
 - The Admiral, or the Mission Specialist with 3 cards instead of 2 (his card then leaves play), picks a
   `ChooseDestinationEvent`, which names the chosen card and the others, which go to the bottom. `ResolveDestinationCardEvent`
   records `DestinationReached` (`GameView.destinations()` and `distanceTraveled()`), queues the card's effects
@@ -18,7 +19,8 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
 - The cards that ask the Admiral: `RiskShipsEvent` (with `RiskResultEvent` after the roll, only when enough ships are in
   the "Reserves"), `GasGiantEvent`, the "Civilian Convoy" trade and `GasCloudPlaceEvent`. "Ragnar Anchorage" repairs as
   many ships as possible without asking.
-- `ObjectiveInstructionsEvent` queues `SleeperAgentPhaseEvent` when the distance reaches 4 for the first time.
+- `ObjectiveInstructionsEvent` queues `SleeperAgentPhaseEvent` when the distance reaches the objective's
+  `sleeperAgentDistance()` (4 for both) for the first time.
   It deals a card per player with `DealLoyaltyCardsEvent` (Motive Cards to a Cylon Leader), two to Boomer, whose "Sleeper
   Agent" then sends her to the "Brig" (`SleeperAgentEvent`) unless she is a revealed Cylon; Baltar's "Coward" card
   comes at the start of the game only. Then `FinishSleeperAgentPhaseEvent` has the revealed Cylons pass on the Mutineer card and hand their

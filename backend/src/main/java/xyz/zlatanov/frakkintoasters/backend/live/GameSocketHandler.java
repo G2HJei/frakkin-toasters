@@ -26,6 +26,7 @@ import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Shut;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.backend.wire.FrontendBuild;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
@@ -154,6 +155,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
             case "withdrawVote" ->
                     command(connection, () -> lobby.withdraw(game, user, voteKind(message), message.path("playerNumber").asInt(0)));
             case "rematch" -> command(connection, () -> lobby.rematch(game, user));
+            case "objective" -> command(connection, () -> lobby.objective(game, user, objective(message)));
             // the game's
             case "status" -> atTable(connection, viewer -> connection.send(messages.game(sessions.status(game, viewer))));
             case "history" -> atTable(connection, viewer -> messages.of(sessions.history(game, viewer)).forEach(connection::send));
@@ -226,6 +228,10 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private static Role role(JsonNode message) {
         return constant(Role.class, message.path("as").asString("PLAYER"), "Join as a player or an observer");
+    }
+
+    private static ObjectiveCard objective(JsonNode message) {
+        return constant(ObjectiveCard.class, message.path("objective").asString(""), "Which objective?");
     }
 
     private static VoteKind voteKind(JsonNode message) {

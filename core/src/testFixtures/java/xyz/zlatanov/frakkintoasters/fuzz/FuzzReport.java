@@ -216,20 +216,23 @@ public final class FuzzReport {
                             + plural(ofCount.size(), "game") + ".");
                 }
             }
-            if (ofCount.stream().noneMatch(g -> g.ending().filter(FuzzReport::atKobol).isPresent())) {
-                result.add(count + " players: no Kobol ending in " + plural(ofCount.size(), "game") + ".");
+            if (ofCount.stream().noneMatch(g -> g.ending().filter(FuzzReport::atFinalJump).isPresent())) {
+                result.add(count + " players: no final jump's ending in " + plural(ofCount.size(), "game") + ".");
             }
         }
         for (val ending : Ending.values()) {
-            if (!atKobol(ending) && games.stream().noneMatch(g -> g.ending().orElse(null) == ending)) {
+            if (!atFinalJump(ending) && games.stream().noneMatch(g -> g.ending().orElse(null) == ending)) {
                 result.add("No \"" + ending.label + "\" ending in " + plural(games.size(), "game") + ".");
             }
         }
         return result;
     }
 
-    private static boolean atKobol(Ending ending) {
-        return ending == Ending.KOBOL_HUMANS || ending == Ending.KOBOL_CYLONS;
+    private static boolean atFinalJump(Ending ending) {
+        return switch (ending) {
+            case KOBOL_HUMANS, KOBOL_CYLONS, EARTH_HUMANS, EARTH_CYLONS -> true;
+            default -> false;
+        };
     }
 
     static String command(PlayoutResult game, int roundCap) {

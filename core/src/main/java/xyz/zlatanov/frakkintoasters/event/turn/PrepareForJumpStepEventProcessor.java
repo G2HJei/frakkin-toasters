@@ -27,7 +27,8 @@ public class PrepareForJumpStepEventProcessor extends EventProcessor<PrepareForJ
                 .filter(CrisisCard::prepareForJump)
                 .forEach(card -> followups.add(new IncreaseJumpPreparationEvent())); // one space per icon (rule 8.7)
         if (followups.isEmpty()) {
-            // With the Kobol objective the step has nothing else to do, so it only happens for an icon (rule 8.1).
+            // With the Kobol and the Earth objective the step has nothing else to do, so it only happens for an icon
+            // (rule 8.1).
             return NONE;
         }
         ops.changeStep(PREPARE_FOR_JUMP);

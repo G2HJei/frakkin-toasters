@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -18,12 +19,14 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
 
 public class StartGameEventProcessor extends EventProcessor<StartGameEvent> {
 
-    // Rule A3.1, without the steps the Kobol objective doesn't use: Objective Set Up (A3.6) and Trauma and Allies
-    // (A3.10). The game boards (A3.3) are set up when the game is built.
+    // Rule A3.1, without Trauma and Allies (A3.10). The game boards (A3.3) are set up when the game is built.
     @Override
     public Followup process() {
         ops.startGame(); // shuffles the decks (A3.5)
         ops.galactica().setUp(); // ships (A3.4)
+        if (game.objective() == ObjectiveCard.EARTH) {
+            ops.setUpEarth(); // A3.6.3; Kobol has nothing to set up
+        }
         val firstPlayer = ops.chooseFirstPlayer(); // A3.7.1
         return all(
                 single(new CreateDestinyDeckEvent()), // A3.5.1

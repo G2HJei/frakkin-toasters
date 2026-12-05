@@ -24,12 +24,15 @@ import java.util.stream.Stream;
 /**
  * The run behind {@code ./gradlew :core:fuzz}: seeded games on a thread pool, then the report and a trace per finding.
  * With {@code --seed} it plays that seed for each player count, keeps every input in the trace, and leaves the report
- * alone.
+ * alone. With {@code --digests} it also writes each game's journal digest to {@code digests.txt} beside the traces, so
+ * a change that must leave the games alone can be compared with a run from before it. Such a run plays only legal
+ * answers, without probes and mutations: their candidates come from every event class and constant, so a new one would
+ * move the run's random draws although no game changed.
  */
 public final class FuzzRun {
 
     record Arguments(int games, List<Integer> players, String playersText, long firstSeed, Long seed, int threads,
-                     int rounds, Path report, Path traces) {
+                     int rounds, Path report, Path traces, boolean digests) {
 
         static Arguments parse(String... args) {
             var games = 100;
@@ -40,6 +43,7 @@ public final class FuzzRun {
             var rounds = Playout.Options.ROUND_CAP;
             var report = Path.of("fuzzer-report.md");
             var traces = Path.of("core/build/fuzz");
+            var digests = false;
             for (int i = 0; i < args.length; i += 2) {
                 if (i + 1 >= args.length) {
                     throw new IllegalArgumentException("No value for " + args[i]);
@@ -54,6 +58,7 @@ public final class FuzzRun {
                     case "--rounds" -> rounds = Integer.parseInt(value);
                     case "--report" -> report = Path.of(value);
                     case "--traces" -> traces = Path.of(value);
+                    case "--digests" -> digests = !value.equals("false");
                     default -> throw new IllegalArgumentException("Unknown argument " + args[i]);
                 }
             }
@@ -61,7 +66,7 @@ public final class FuzzRun {
                 throw new IllegalArgumentException("--games, --threads and --rounds take 1 or more");
             }
             return new Arguments(games, playerCounts(players), players, firstSeed, seed, threads, rounds, report,
-                    traces);
+                    traces, digests);
         }
 
         static List<Integer> playerCounts(String text) {
@@ -79,7 +84,8 @@ public final class FuzzRun {
         }
 
         Playout.Options options() {
-            return Playout.Options.defaults().withRoundCap(rounds);
+            val options = Playout.Options.defaults().withRoundCap(rounds);
+            return digests ? options.withProbeChance(0).withMutationChance(0) : options;
         }
     }
 
@@ -106,7 +112,8 @@ public final class FuzzRun {
             val gameTrace = arguments.traces().resolve(players + "p-" + arguments.seed() + ".txt");
             write(gameTrace, Traces.ofGame(game, arguments.rounds()));
             System.out.println(players + " players, seed " + arguments.seed() + ": " + Traces.outcome(game) + ", "
-                    + game.rounds() + " rounds, " + game.inputCount() + " inputs. Trace: " + gameTrace);
+                    + game.rounds() + " rounds, " + game.inputCount() + " inputs, digest " + game.digest()
+                    + ". Trace: " + gameTrace);
             for (val finding : game.findings()) {
                 val trace = arguments.traces().resolve(FuzzReport.traceName(finding, game));
                 write(trace, Traces.ofFinding(game, finding, arguments.rounds()));
@@ -157,6 +164,12 @@ public final class FuzzRun {
             write(arguments.traces().resolve(FuzzReport.traceName(finding, game)),
                     Traces.ofFinding(game, finding, arguments.rounds()));
         }
+        if (arguments.digests()) {
+            val lines = results.games().stream()
+                    .map(game -> game.players() + "p " + game.seed() + " " + game.digest())
+                    .toList();
+            write(arguments.traces().resolve("digests.txt"), String.join("\n", lines) + "\n");
+        }
         System.out.println("fuzz: " + tasks + " games in " + FuzzReport.duration(run.duration()) + ", "
                 + results.failed() + " failed, " + results.findings().size() + " findings: " + report);
     }
@@ -168,7 +181,7 @@ public final class FuzzRun {
         } catch (Throwable thrown) {
             val finding = Finding.of(Finding.Kind.FUZZER, thrown, "Playout");
             return new PlayoutResult(players, seed, Optional.empty(), Optional.empty(), 0, 0, finding,
-                    List.of(finding), List.of(), Set.of());
+                    List.of(finding), List.of(), Set.of(), "");
         }
     }
 

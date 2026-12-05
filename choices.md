@@ -1,7 +1,7 @@
 # Choices
 
 Where the cards and the rulebook are silent or unclear, the build makes a choice. These are choices, not rulings: a
-different answer changes only the code named. Only the Kobol objective is in scope.
+different answer changes only the code named. The Kobol and the Earth objective are in scope.
 
 ## Skill and Quorum Cards
 

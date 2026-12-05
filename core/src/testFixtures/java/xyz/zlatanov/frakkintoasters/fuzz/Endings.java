@@ -1,10 +1,11 @@
 package xyz.zlatanov.frakkintoasters.fuzz;
 
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.event.JumpingTheFleetEventProcessor;
+
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -27,7 +28,9 @@ public final class Endings {
         BOARDED("Centurions at the end of the Boarding Party track"),
         NO_CHARACTER_LEFT("No character left to choose"),
         KOBOL_HUMANS("Kobol, the humans win"),
-        KOBOL_CYLONS("Kobol, a resource at 0 after the Personal Goals");
+        KOBOL_CYLONS("Kobol, a resource at 0 after the Personal Goals"),
+        EARTH_HUMANS("Earth, the humans win"),
+        EARTH_CYLONS("Earth, a resource at 0 after the Personal Goals");
 
         public final String label;
 
@@ -46,13 +49,16 @@ public final class Endings {
         if (winner.isEmpty()) {
             return Optional.empty();
         }
-        val atKobol = game.distanceTraveled() >= JumpingTheFleetEventProcessor.KOBOL_DISTANCE;
+        val reached = game.distanceTraveled() >= game.objective().finalJumpDistance();
+        val earth = game.objective() == ObjectiveCard.EARTH;
         val depleted = depleted(game);
         if (winner.get() == Team.HUMANS) {
-            return atKobol && depleted.isEmpty() ? Optional.of(Ending.KOBOL_HUMANS) : Optional.empty();
+            return reached && depleted.isEmpty()
+                    ? Optional.of(earth ? Ending.EARTH_HUMANS : Ending.KOBOL_HUMANS)
+                    : Optional.empty();
         }
-        if (atKobol && depleted.isPresent()) {
-            return Optional.of(Ending.KOBOL_CYLONS);
+        if (reached && depleted.isPresent()) {
+            return Optional.of(earth ? Ending.EARTH_CYLONS : Ending.KOBOL_CYLONS);
         }
         if (depleted.isPresent()) {
             return depleted;

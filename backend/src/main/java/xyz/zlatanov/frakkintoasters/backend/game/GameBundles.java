@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -113,6 +114,13 @@ public class GameBundles {
                 .update();
     }
 
+    public void objective(UUID id, ObjectiveCard objective) {
+        jdbc.sql("UPDATE game_bundle SET objective = :objective WHERE id = :id")
+                .param("id", id)
+                .param("objective", objective.name())
+                .update();
+    }
+
     public void rematch(UUID id, UUID rematchId) {
         jdbc.sql("UPDATE game_bundle SET rematch_id = :rematch WHERE id = :id")
                 .param("id", id)
@@ -159,7 +167,8 @@ public class GameBundles {
                 row.getObject("rematch_id", UUID.class),
                 (Integer) row.getObject("player_count"),
                 instant(row.getTimestamp("started_at")),
-                instant(row.getTimestamp("ended_at")));
+                instant(row.getTimestamp("ended_at")),
+                ObjectiveCard.valueOf(row.getString("objective")));
     }
 
     private static Instant instant(Timestamp timestamp) {

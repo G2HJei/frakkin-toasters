@@ -45,8 +45,8 @@
   - `state/deck/`: generic `Deck<T>` (draw/discard/shuffle); `DecksHolder` holds all decks and routes discards.
   - `state/skill/`: `SkillCard`, `SkillCardType`, `SkillCardColor` (6 colors), `SkillCheck` (the active check and its
     piles), `SkillCheckType`, `PlayedCard`.
-  - `state/card/`: `LoyaltyCard`, `QuorumCard`, `MutinyCard`, `ObjectiveCard`, `DestinationCard`, `MotiveCard`,
-    `QuorumCardInPlay`.
+  - `state/card/`: `LoyaltyCard`, `QuorumCard`, `MutinyCard`, `ObjectiveCard` (with its distances), `MissionCard`,
+    `DestinationCard`, `MotiveCard`, `QuorumCardInPlay`.
   - `state/crisis/`: `CrisisCard` (with its printed `CrisisChooser` and `CylonActivation`), `SuperCrisisCard`.
   - `state/damage/`: `GalacticaDamage`, `PegasusDamage`, `BasestarDamage`.
   - `state/track/`: `BoardingParty`, `JumpPreparation`, `Pursuit`.

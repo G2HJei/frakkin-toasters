@@ -10,17 +10,17 @@ topic file wrong fixes that line in the same change.
 ## Scope
 
 The rules and card images are in `materials-sorted/` (`bsg-rules/Battlestar_Galactica_CR2-0.pdf` and its Appendix are the
-combined rulebook v2). The first version covers the full game with the Kobol objective.
+combined rulebook v2). The first version covers the full game with the Kobol objective. The Earth objective (the
+rulebook's orange background: Demetrius, the Rebel Basestar, the Mission Cards, the basestar allegiance marker and the
+Hub Destroyed overlay) is being added, phase by phase, as `earth-plan.md` says.
 
-Out of scope: everything that only applies with the New Caprica, Ionian Nebula or Earth Objective Cards. The rulebook
-marks these rules with a blue, green or orange background. Don't model them, and remove them if you find them in the
-code. That includes:
+Out of scope: everything that only applies with the New Caprica or Ionian Nebula Objective Cards, and the BSG Campaign
+(Appendix A5). The rulebook marks these rules with a blue or green background. Don't model them, and remove them if
+you find them in the code. That includes:
 
 - New Caprica: the New Caprica board and its locations (Detention, Resistance HQ, ...), New Caprica crisis cards and
   occupation forces
 - Ionian Nebula: trauma tokens, allies, crossroads cards and the alternate basestar damage tokens
-- Earth: the Demetrius and Rebel Basestar boards, mission cards, the basestar allegiance marker and the Hub Destroyed
-  overlay
 
 ## Status
 

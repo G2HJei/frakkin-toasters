@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsDiscarded;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.DeckShuffled;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.*;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.OwnTurnStarted;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -13,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.TurnLimit;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
@@ -109,6 +111,14 @@ public class GameOps extends AbstractOps {
     public void startGame() {
         record(new GameStarted(game.players().size(), game.objective()));
         STARTING_DECKS.forEach(this::shuffle);
+    }
+
+    /**
+     * The Earth objective's set up (rule A3.6.3): the Mission deck, shuffled. Demetrius is in play with the objective, and
+     * the Rebel Basestar waits for "Cylon Civil War".
+     */
+    public void setUpEarth() {
+        record(new DeckShuffled(MISSION, game.randomness().shuffled(List.of(MissionCard.values()))));
     }
 
     public void shuffleDeck(DeckId id) {

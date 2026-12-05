@@ -9,6 +9,7 @@ import java.util.Set;
 
 /**
  * @param rounds the player turns played, divided by the players
+ * @param digest the SHA-256 of the journal's facts, so two runs of a seed can be compared
  */
 public record PlayoutResult(int players,
                             long seed,
@@ -19,7 +20,8 @@ public record PlayoutResult(int players,
                             Finding stoppedBy,
                             List<Finding> findings,
                             List<String> inputs,
-                            Set<String> eventTypes) {
+                            Set<String> eventTypes,
+                            String digest) {
 
     public boolean finished() {
         return stoppedBy == null && winner.isPresent();
@@ -33,6 +35,6 @@ public record PlayoutResult(int players,
     PlayoutResult slim() {
         return new PlayoutResult(players, seed, winner, ending, rounds, inputCount,
                 stoppedBy == null ? null : stoppedBy.withoutPause(),
-                findings.stream().map(Finding::withoutPause).toList(), List.of(), Set.of());
+                findings.stream().map(Finding::withoutPause).toList(), List.of(), Set.of(), digest);
     }
 }

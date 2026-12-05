@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 48,
+  "formatVersion" : 49,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -2471,7 +2471,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "CancelMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "PingMessage", "RematchMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "CancelMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -3379,7 +3379,7 @@
     },
     "DeckId" : {
       "kind" : "enum",
-      "values" : [ "CIVILIAN_SHIPS", "GALACTICA_DAMAGE", "PEGASUS_DAMAGE", "BASESTAR_DAMAGE", "DESTINATION", "POLITICS", "LEADERSHIP", "TACTICS", "PILOTING", "ENGINEERING", "TREACHERY", "DESTINY", "QUORUM", "CRISIS", "SUPER_CRISIS", "LOYALTY", "LOYALTY_NOT_CYLON", "MUTINY", "MOTIVE" ]
+      "values" : [ "CIVILIAN_SHIPS", "GALACTICA_DAMAGE", "PEGASUS_DAMAGE", "BASESTAR_DAMAGE", "DESTINATION", "POLITICS", "LEADERSHIP", "TACTICS", "PILOTING", "ENGINEERING", "TREACHERY", "DESTINY", "QUORUM", "CRISIS", "SUPER_CRISIS", "LOYALTY", "LOYALTY_NOT_CYLON", "MUTINY", "MOTIVE", "MISSION" ]
     },
     "DeckProjection" : {
       "kind" : "record",
@@ -7429,6 +7429,10 @@
         }
       } ]
     },
+    "MissionCard" : {
+      "kind" : "enum",
+      "values" : [ "ATTACK_ON_THE_COLONY", "CYLON_CIVIL_WAR", "DESTROY_THE_HUB", "DIGGING_UP_THE_PAST", "NEEDS_OF_THE_PEOPLE", "RESCUE_HERA", "THE_RED_STRIPES", "THE_SEARCH_FOR_HOME" ]
+    },
     "ModificationsEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -7859,7 +7863,7 @@
     },
     "ObjectiveCard" : {
       "kind" : "enum",
-      "values" : [ "KOBOL" ]
+      "values" : [ "KOBOL", "EARTH" ]
     },
     "ObjectiveInstructionsEvent" : {
       "kind" : "record",
@@ -7871,6 +7875,19 @@
           "t" : "int",
           "nullable" : false,
           "role" : "count"
+        }
+      } ]
+    },
+    "ObjectiveMessage" : {
+      "kind" : "record",
+      "type" : "objective",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "objective",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "ObjectiveCard"
         }
       } ]
     },
@@ -11034,6 +11051,13 @@
           "nullable" : true
         }
       }, {
+        "name" : "objective",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "ObjectiveCard"
+        }
+      }, {
         "name" : "players",
         "type" : {
           "nullable" : true,
@@ -14127,6 +14151,7 @@
     "kick" : "KickMessage",
     "leave" : "LeaveMessage",
     "log" : "LogMessage",
+    "objective" : "ObjectiveMessage",
     "ping" : "PingMessage",
     "pong" : "PongMessage",
     "problemRefused" : "ProblemRefusedMessage",

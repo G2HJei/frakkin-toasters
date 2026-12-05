@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.engine;
 
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 public final class TestEngines {
 
@@ -9,7 +10,7 @@ public final class TestEngines {
     }
 
     public static GameEngine start(int playerCount, Randomness randomness, Event first) {
-        return new GameEngine(playerCount, randomness, first);
+        return new GameEngine(playerCount, randomness, ObjectiveCard.KOBOL, first);
     }
 
     /**
@@ -17,6 +18,10 @@ public final class TestEngines {
      * on like the original.
      */
     public static GameEngine start(int playerCount, long seed, Event first) {
-        return new GameEngine(playerCount, seed, first);
+        return start(playerCount, seed, ObjectiveCard.KOBOL, first);
+    }
+
+    public static GameEngine start(int playerCount, long seed, ObjectiveCard objective, Event first) {
+        return new GameEngine(playerCount, seed, objective, first);
     }
 }

@@ -10,8 +10,6 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 
 public class ObjectiveInstructionsEventProcessor extends EventProcessor<ObjectiveInstructionsEvent> {
 
-    public static final int SLEEPER_AGENT_DISTANCE = 4;
-
     @Override
     protected boolean isValid() {
         return event.distanceBefore() >= 0 && event.distanceBefore() <= game.distanceTraveled();
@@ -19,7 +17,8 @@ public class ObjectiveInstructionsEventProcessor extends EventProcessor<Objectiv
 
     @Override
     public Followup process() {
-        val crossed = event.distanceBefore() < SLEEPER_AGENT_DISTANCE && game.distanceTraveled() >= SLEEPER_AGENT_DISTANCE;
+        val distance = game.objective().sleeperAgentDistance();
+        val crossed = event.distanceBefore() < distance && game.distanceTraveled() >= distance;
         return crossed ? single(new SleeperAgentPhaseEvent()) : NONE;
     }
 }

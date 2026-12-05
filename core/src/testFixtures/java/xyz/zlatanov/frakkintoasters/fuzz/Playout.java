@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.fuzz;
 
+import lombok.SneakyThrows;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
@@ -20,11 +21,14 @@ import xyz.zlatanov.frakkintoasters.fuzz.Repro.Expectation;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -549,6 +553,20 @@ public final class Playout {
                 stop,
                 List.copyOf(findings.values()),
                 List.copyOf(inputs),
-                eventTypes);
+                eventTypes,
+                engine == null ? "" : digest(engine.journal()));
+    }
+
+    // Over the facts only: an event or a followup may hold a Set.of, which prints in another order in every JVM.
+    @SneakyThrows
+    private static String digest(Journal journal) {
+        val sha = MessageDigest.getInstance("SHA-256");
+        for (val entry : journal.entries()) {
+            if (entry instanceof JournalEntry.FactRecorded recorded) {
+                sha.update(recorded.toString().getBytes(StandardCharsets.UTF_8));
+                sha.update((byte) '\n');
+            }
+        }
+        return HexFormat.of().formatHex(sha.digest());
     }
 }

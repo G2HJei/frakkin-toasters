@@ -36,6 +36,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 
@@ -89,8 +90,8 @@ public class GameSessions {
         this.takeOnlyAnswers = takeOnlyAnswers;
     }
 
-    public void start(UUID gameBundleId, int playerCount) {
-        start(gameBundleId, GameEngine.start(playerCount, randomness.next()));
+    public void start(UUID gameBundleId, int playerCount, ObjectiveCard objective) {
+        start(gameBundleId, GameEngine.start(playerCount, randomness.next(), objective));
     }
 
     public void start(UUID gameBundleId, GameEngine engine) {

@@ -38,6 +38,7 @@ const room = {
   status: 'FINISHED',
   mode: 'STANDARD',
   hostUserId: 'adama',
+  objective: 'KOBOL',
   players: [],
   observers: [],
   endReason: 'WON',

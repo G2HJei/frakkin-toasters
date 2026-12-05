@@ -4,13 +4,12 @@ import { useMe, type Participant, type Room } from '../api/queries';
 import { constantLabel } from '../labels/describe';
 import { isDown, type ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
-import { ObjectiveCard_VALUES } from '../wire/types';
+import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
 
 // The four Objective Cards. Only the ones core plays (its ObjectiveCard) can be picked, so each objective lights up
-// once the engine has it.
+// once the engine has it, and once the table draws it (COMING_SOON).
 const OBJECTIVES = ['KOBOL', 'EARTH', 'IONIAN_NEBULA', 'NEW_CAPRICA'];
-const DEFAULT_OBJECTIVE = 'KOBOL';
 const COMING_SOON = new Set(['EARTH']);
 
 export interface RoomPageProps {
@@ -62,7 +61,11 @@ export function RoomPage({ room, connection, onReconnect }: RoomPageProps) {
         <h1 className="label">{room.name}</h1>
         <p className="muted">The lobby: take a seat or observe. The host starts the game with 3 to 7 players.</p>
       </header>
-      <ObjectivePicker isHost={isHost} />
+      <ObjectivePicker
+        isHost={isHost}
+        objective={room.objective}
+        onPick={(objective) => act({ type: 'objective', objective })}
+      />
       <section className="panel cf" aria-label="seats">
         <h2>Seats</h2>
         <ol className="seats">
@@ -117,9 +120,16 @@ export function RoomPage({ room, connection, onReconnect }: RoomPageProps) {
   );
 }
 
-// The host's to choose. With Kobol the only one the engine plays, the choice stays in the page: the game starts with
-// Kobol whatever is checked.
-function ObjectivePicker({ isHost }: { isHost: boolean }) {
+// The host's to choose: the pick goes to the room, which everyone gets, and the game starts with the room's objective.
+function ObjectivePicker({
+  isHost,
+  objective: picked,
+  onPick,
+}: {
+  isHost: boolean;
+  objective: ObjectiveCard;
+  onPick: (objective: ObjectiveCard) => void;
+}) {
   const name = useId();
   return (
     <section className="panel cf" aria-label="objective">
@@ -131,8 +141,9 @@ function ObjectivePicker({ isHost }: { isHost: boolean }) {
               type="radio"
               name={name}
               value={objective}
-              defaultChecked={objective === DEFAULT_OBJECTIVE}
-              disabled={!(ObjectiveCard_VALUES as readonly string[]).includes(objective)}
+              checked={objective === picked}
+              onChange={() => onPick(objective as ObjectiveCard)}
+              disabled={!pickable(objective)}
             />
             <span className="objective-name">{constantLabel('ObjectiveCard', objective)}</span>
             {COMING_SOON.has(objective) && <span className="badge soon">coming soon</span>}
@@ -141,4 +152,8 @@ function ObjectivePicker({ isHost }: { isHost: boolean }) {
       </fieldset>
     </section>
   );
+}
+
+function pickable(objective: string): boolean {
+  return (ObjectiveCard_VALUES as readonly string[]).includes(objective) && !COMING_SOON.has(objective);
 }
