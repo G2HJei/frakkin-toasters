@@ -21,6 +21,7 @@ gradlew.bat
 # Frontend
 node_modules/
 /frontend/dist/
+*.tsbuildinfo
 /frontend/test-results/
 /frontend/playwright-report/
 /.playwright-mcp/
