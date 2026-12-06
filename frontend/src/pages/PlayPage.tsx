@@ -54,7 +54,7 @@ export function PlayPage() {
           </GamePanel>
         </div>
         <div className="play-column">
-          <GamePanel title="Open lobbies" tools={<HostForm host={host} />}>
+          <GamePanel title="All games" tools={<HostForm host={host} />}>
             <GameRows games={games.data?.open ?? []} now={now} empty="No lobby is open right now." />
             <section aria-labelledby={runningId}>
               <h3 className="games-divider" id={runningId}>

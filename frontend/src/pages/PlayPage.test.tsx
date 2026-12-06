@@ -100,7 +100,7 @@ describe('the play page', () => {
     for (const [list, name, href] of [
       ['My games', 'Galactica', '/games/g1'],
       ['My sandboxes', 'Scenario', '/games/s1'],
-      ['Open lobbies', 'Caprica', '/games/l1'],
+      ['All games', 'Caprica', '/games/l1'],
       ['Running games', 'Pegasus', '/games/g2?join=observer'],
     ]) {
       const link = await within(screen.getByRole('region', { name: list })).findByRole('link', { name });
@@ -117,7 +117,7 @@ describe('the play page', () => {
     stubServer({ mine: [], open: [], running: [], lastGame: null });
     renderPage();
 
-    const lobbies = screen.getByRole('region', { name: 'Open lobbies' });
+    const lobbies = screen.getByRole('region', { name: 'All games' });
     expect(within(lobbies).getByRole('button', { name: 'Host a game' })).toBeVisible();
     expect(within(screen.getByRole('region', { name: 'My games' })).queryByRole('button')).toBeNull();
     const running = within(lobbies).getByRole('region', { name: 'Running games' });

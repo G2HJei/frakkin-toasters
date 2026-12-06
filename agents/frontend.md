@@ -216,8 +216,8 @@ follows them.
   `?error=unverified-email`; a login lands on `/play`).
 - Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: above the
   panels the site's last game played to its end (`LastGameAnnouncement`: its ending and its players by their character
-  tokens, a Cylon's ringed in red, the winners' names in amber), my games, my sandboxes with a new one, and the open
-  lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
+  tokens, a Cylon's ringed in red, the winners' names in amber), my games, my sandboxes with a new one, and all games: the
+  open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
   form asks, the server takes any) and under a rule the running games, the last started first. A game is a row: its
   host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
   seats and its status, last. Its name links to the game's tab, and the rest of the row with it (lit under the pointer,

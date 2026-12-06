@@ -34,7 +34,7 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   // over its socket, until they take a seat
   for (const joiner of [second, third]) {
     await joiner.page.goto('/play');
-    joiner.page = await openGame(joiner.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: game, exact: true }).click());
+    joiner.page = await openGame(joiner.page, (lobby) => lobbyEntry(lobby, 'All games', game).getByRole('link', { name: game, exact: true }).click());
     await expect(joiner.page.getByRole('heading', { name: game })).toBeVisible();
     await joiner.page.getByRole('button', { name: 'Take a seat' }).click();
     await expect(joiner.page.getByRole('button', { name: 'Take a seat' })).toBeHidden();
@@ -43,7 +43,7 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   await expect(host.page.getByRole('region', { name: 'seats' })).not.toContainText(`Starbuck ${suffix}`);
   await third.page.getByRole('button', { name: 'Take a seat' }).click();
   await observer.page.goto('/play');
-  observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: game, exact: true }).click());
+  observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'All games', game).getByRole('link', { name: game, exact: true }).click());
   await expect(host.page.locator('.observers')).toContainText(`Dualla ${suffix}`);
 
   // the host picks the objective by its card; the objectives core doesn't play can't be picked. The pick shows once the
