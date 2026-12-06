@@ -44,6 +44,9 @@ export interface GameSummary {
   updatedAt: string;
   openable: boolean;
   vacantSeats: number;
+  createdAt: string;
+  // when it left its lobby, none before
+  startedAt: string | null;
 }
 
 export interface Games {

@@ -47,7 +47,7 @@ export function TablePage() {
   const rejected = useGameStore((state) => state.rejected);
   const me = useMe();
   const myId = me.data?.id;
-  useJoinFromLink(room, myId);
+  useJoinOnOpen(room, myId);
   const seats = room?.players;
   const userNames = useMemo(
     () => Object.fromEntries((seats ?? []).filter((seat) => seat.playerNumber !== null).map((seat) => [seat.playerNumber as number, seat.name])),
@@ -144,30 +144,35 @@ function useGameSocket(gameId: string): Socket {
 }
 
 /**
- * The games' list links to a game with how to join it (?join=player or observer): the tab joins once the room comes,
- * unless the user is in the game already, and drops the word from its address, so a reload doesn't join again.
+ * A visitor who opens a lobby observes it until he takes a seat, and the games' list links to a running game with how to
+ * join it (?join=observer): the tab joins once the room comes, unless the user is in the game already, and drops the
+ * word from its address, so a reload doesn't join again.
  */
-function useJoinFromLink(room: Room | null, myId: string | undefined) {
+function useJoinOnOpen(room: Room | null, myId: string | undefined) {
   const [params, setParams] = useSearchParams();
   const join = params.get('join');
-  // once per game: a room may come again before the address drops the word
+  // once per game: a room may come again before the address drops the word, and a user who leaves the lobby stays in
+  // it as a visitor
   const sent = useRef<string | null>(null);
   useEffect(() => {
-    if (!join || !room || !myId || sent.current === room.id) {
+    const lobby = room?.status === 'LOBBY' && room.mode === 'STANDARD';
+    if ((!join && !lobby) || !room || !myId || sent.current === room.id) {
       return;
     }
     sent.current = room.id;
     const inGame = [...room.players, ...room.observers].some((participant) => participant.userId === myId);
     if (!inGame && room.status !== 'FINISHED') {
-      useRoomStore.getState().act({ type: 'join', as: join === 'observer' ? 'OBSERVER' : 'PLAYER' });
+      useRoomStore.getState().act({ type: 'join', as: join === 'player' ? 'PLAYER' : 'OBSERVER' });
     }
-    setParams(
-      (current) => {
-        current.delete('join');
-        return current;
-      },
-      { replace: true },
-    );
+    if (join) {
+      setParams(
+        (current) => {
+          current.delete('join');
+          return current;
+        },
+        { replace: true },
+      );
+    }
   }, [join, room, myId, setParams]);
 }
 

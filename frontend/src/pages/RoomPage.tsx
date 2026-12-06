@@ -72,7 +72,7 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
       </Link>
       <header className="page-head">
         <h1 className="label">{room.name}</h1>
-        <p className="muted">The lobby: take a seat or observe. The host starts the game with 3 to 7 players.</p>
+        <p className="muted">The lobby: you observe it until you take a seat. The host starts the game with 3 to 7 players.</p>
       </header>
       <ObjectivePicker
         isHost={isHost}
@@ -81,7 +81,14 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
       />
       <div className="room-panels">
         <section className="panel cf" aria-label="seats">
-          <h2>Seats</h2>
+          <div className="seats-head">
+            <h2>Seats</h2>
+            {!seated && (
+              <button type="button" className="primary" onClick={() => act({ type: 'join', as: 'PLAYER' })}>
+                Take a seat
+              </button>
+            )}
+          </div>
           <ol className="seats">
             {[1, 2, 3, 4, 5, 6, 7].map((seat) => {
               const player = room.players.find((candidate) => candidate.playerNumber === seat);
@@ -111,7 +118,6 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
         <RoomChat gameId={room.id} myId={myId} writes={seated || observing} onSay={onSay} />
       </div>
       <div className="page-actions">
-        {!seated && <button type="button" onClick={() => act({ type: 'join', as: 'PLAYER' })}>Take a seat</button>}
         {!observing && <button type="button" onClick={() => act({ type: 'join', as: 'OBSERVER' })}>Observe</button>}
         {(seated || observing) && !isHost && <button type="button" onClick={() => act({ type: 'leave' })}>Leave</button>}
         {isHost && (

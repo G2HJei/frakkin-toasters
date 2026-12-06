@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameSummary, Games, LastGame } from '../api/queries';
 import { PlayPage } from './PlayPage';
 
-const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participant: boolean): GameSummary => ({
+const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participant: boolean, changes: Partial<GameSummary> = {}): GameSummary => ({
   id,
   name,
   status: 'RUNNING',
@@ -20,7 +20,12 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   updatedAt: '2026-11-26T12:00:00Z',
   openable: true,
   vacantSeats: 0,
+  createdAt: '2026-11-26T11:00:00Z',
+  startedAt: '2026-11-26T12:00:00Z',
+  ...changes,
 });
+
+const lobby = (id: string, name: string, createdAt: string) => game(id, name, 'STANDARD', false, { status: 'LOBBY', turn: 0, players: 2, createdAt, startedAt: null });
 
 const lastGame: LastGame = {
   id: 'g0',
@@ -52,7 +57,10 @@ function stubServer(games: Games) {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 function renderPage() {
   render(
@@ -80,31 +88,62 @@ describe('the play page', () => {
     expect(field.validity.valid).toBe(true);
   });
 
-  it('opens each of my games and sandboxes in a tab of its own, and offers the others to watch', async () => {
+  it("links each game by its name, to its tab: a lobby makes the visitor an observer there, someone else's running game is watched", async () => {
     stubServer({
       mine: [game('g1', 'Galactica', 'STANDARD', true), game('s1', 'Scenario', 'SANDBOX', true)],
-      open: [],
+      open: [lobby('l1', 'Caprica', '2026-11-26T14:00:00Z')],
       running: [game('g2', 'Pegasus', 'STANDARD', false)],
       lastGame: null,
     });
     renderPage();
 
-    for (const [list, id] of [
-      ['My games', 'g1'],
-      ['My sandboxes', 's1'],
+    for (const [list, name, href] of [
+      ['My games', 'Galactica', '/games/g1'],
+      ['My sandboxes', 'Scenario', '/games/s1'],
+      ['Open lobbies', 'Caprica', '/games/l1'],
+      ['Running games', 'Pegasus', '/games/g2?join=observer'],
     ]) {
-      const open = await within(screen.getByRole('region', { name: list })).findByRole('link', { name: 'Open' });
-      expect(open).toHaveAttribute('href', `/games/${id}`);
-      expect(open).toHaveAttribute('target', '_blank');
+      const link = await within(screen.getByRole('region', { name: list })).findByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveAttribute('target', '_blank');
     }
-    const watch = screen.getByRole('region', { name: 'Watch' });
-    expect(within(watch).queryByRole('link', { name: 'Open' })).toBeNull();
-    // the game's tab joins as an observer over its socket
-    const watching = within(watch).getByRole('link', { name: 'Watch' });
-    expect(watching).toHaveAttribute('href', '/games/g2?join=observer');
-    expect(watching).toHaveAttribute('target', '_blank');
-    expect(within(watch).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
+    expect(screen.queryByRole('link', { name: /^(Open|Join|Observe|Watch)$/ })).toBeNull();
+    const running = screen.getByRole('region', { name: 'Running games' });
+    expect(within(running).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
     expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
+  });
+
+  it('hosts from the open lobbies, which go first, the running games under them', async () => {
+    stubServer({ mine: [], open: [], running: [], lastGame: null });
+    renderPage();
+
+    const lobbies = screen.getByRole('region', { name: 'Open lobbies' });
+    expect(within(lobbies).getByRole('button', { name: 'Host a game' })).toBeVisible();
+    expect(within(screen.getByRole('region', { name: 'My games' })).queryByRole('button')).toBeNull();
+    const running = within(lobbies).getByRole('region', { name: 'Running games' });
+    expect(within(lobbies).getByText('No lobby is open right now.').compareDocumentPosition(running) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await within(running).findByText('No game is running right now.')).toBeVisible();
+  });
+
+  it('shows how long ago a lobby was created and a game started, and its badges at its right, the status last', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime('2026-11-26T15:00:00Z');
+    stubServer({
+      mine: [game('s1', 'Scenario', 'SANDBOX', true, { startedAt: '2026-11-26T14:59:30Z' })],
+      open: [lobby('l1', 'Caprica', '2026-11-26T14:55:00Z')],
+      running: [game('g2', 'Pegasus', 'STANDARD', false, { vacantSeats: 1 }), game('g3', 'Kobol', 'STANDARD', false, { vacantSeats: 2 })],
+      lastGame: null,
+    });
+    renderPage();
+
+    const row = async (name: string) => (await screen.findByRole('link', { name })).closest('li') as HTMLElement;
+    expect(within(await row('Caprica')).getByText('created 5 minutes ago')).toHaveAttribute('dateTime', '2026-11-26T14:55:00Z');
+    expect(within(await row('Scenario')).getByText('started just now')).toBeVisible();
+    const pegasus = await row('Pegasus');
+    expect(within(pegasus).getByText('started 3 hours ago')).toBeVisible();
+    const badges = [...(pegasus.querySelector('.game-actions')?.children ?? [])].map((badge) => badge.textContent);
+    expect(badges).toEqual(['vacant seat', 'running']);
+    expect(within(await row('Kobol')).getByText('2 vacant seats')).toBeVisible();
   });
 
   it("announces the site's last game above the panels, its winners and its Cylons marked", async () => {

@@ -84,14 +84,19 @@ public class Lobby {
     private record Start(int playerCount, ObjectiveCard objective) {
     }
 
+    /**
+     * @param startedAt when it left its lobby, none before
+     */
     public record GameSummary(UUID id, String name, GameStatus status, GameMode mode, int turn, UUID hostUserId,
                               String hostName, int players, boolean participant, Integer myPlayerNumber,
-                              boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats) {
+                              boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats,
+                              Instant createdAt, Instant startedAt) {
     }
 
     /**
-     * Only the games still to play. Of the finished ones, only the site's last game played to its end, announced to
-     * everyone: a user's own are in his history.
+     * Only the games still to play: the open lobbies, the newest first, the running games by their start, the last first,
+     * and the user's own by their last change. Of the finished ones, only the site's last game played to its end,
+     * announced to everyone: a user's own are in his history.
      */
     public record Games(List<GameSummary> open, List<GameSummary> mine, List<GameSummary> running, LastGame lastGame) {
     }
@@ -451,13 +456,16 @@ public class Lobby {
                             && bundle.playerCount() != null ? bundle.playerCount() - players : 0;
                     return new GameSummary(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.turn(),
                             bundle.hostUserId(), row.getString("host_name"), players, participant, seat, waitingForMe,
-                            bundle.updatedAt(), bundle.formatVersion() == JournalCodec.FORMAT_VERSION, vacant);
+                            bundle.updatedAt(), bundle.formatVersion() == JournalCodec.FORMAT_VERSION, vacant,
+                            bundle.createdAt(), bundle.startedAt());
                 })
                 .list();
         return new Games(
-                summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.LOBBY).toList(),
+                summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.LOBBY)
+                        .sorted(Comparator.comparing(GameSummary::createdAt).reversed()).toList(),
                 summaries.stream().filter(GameSummary::participant).toList(),
-                summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.RUNNING).toList(),
+                summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.RUNNING)
+                        .sorted(Comparator.comparing(GameSummary::startedAt).reversed()).toList(),
                 history.lastGame().orElse(null));
     }
 

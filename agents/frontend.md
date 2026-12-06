@@ -216,11 +216,14 @@ follows them.
   `?error=unverified-email`; a login lands on `/play`).
 - Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: above the
   panels the site's last game played to its end (`LastGameAnnouncement`: its ending and its players by their character
-  tokens, a Cylon's ringed in red, the winners' names in amber), my games with hosting (a name of 8 characters at
-  least, the spaces around it not counted: only the form asks, the server takes any), my sandboxes with a new one, each of mine with "Open" to its tab, open lobbies ("Join", "Observe") and games to watch
-  ("Watch") with their vacant seats and their host's name, links to the game's tab with `?join=player` or
-  `?join=observer`, which the tab sends over its socket once the room comes, unless the user is in the game, and drops
-  from its address (`useJoinFromLink`), and `LobbyChat`: everyone's chat, polled every 10 s while the tab shows
+  tokens, a Cylon's ringed in red, the winners' names in amber), my games, my sandboxes with a new one, and the open
+  lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
+  form asks, the server takes any) and under a rule the running games, the last started first. A game is a row: its
+  host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
+  seats and its status, last. Its name links to the game's tab, and the rest of the row with it (lit under the pointer,
+  but the host's name, which opens his page): a lobby makes a visitor an observer there until he takes a seat, someone
+  else's running game is watched (`?join=observer`); the tab joins over its socket once the room comes, unless the user
+  is in the game, and drops the word from its address (`useJoinOnOpen`), and `LobbyChat`: everyone's chat, polled every 10 s while the tab shows
   (`useLobbyChat`), Enter sends), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
   /api/users/{id}`: his name with the count of his games and wins beside it, the games he plays (`OngoingGameItem`:
   the character his seat plays, nothing the table hides), then his finished games, the last first, each a
@@ -230,8 +233,8 @@ follows them.
   in the users, the play page's chat and hosts, and a game's lobby (in a tab of its own, which leaves the game's socket
   alone),
   `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's tab `RoomPage` (the
-  lobby, on the game's socket: the objective, seats and observers with a dot for who has the game open, join, leave,
-  start; the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the
+  lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
+  dot for who has the game open, observe, leave, start; the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the
   table's `ChatPanel`, where a line names the seat: anyone with the lobby open reads it, its players and observers
   write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`).
 

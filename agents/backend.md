@@ -54,7 +54,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the app with the `dev` profile, log in in one tab, and in each other tab open `/?as=<name>` (or "Another user in
   this tab" in the user menu, or "This tab only" on the login page); incognito windows and other browsers work with the
   plain dev login too (Chrome's incognito windows share one cookie jar between them).
-- `lobby/` - `/api/games`: list (the games still to play: open lobbies, mine, running ones to watch; no finished game,
+- `lobby/` - `/api/games`: list (the games still to play: open lobbies, the newest first, mine, running ones to watch,
+  the last started first, each with when it was created and started; no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host. Everything
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
   seat, 7 at most) or an observer, `leave`, and `start` by the host with 3 to 7 players (the seats close up to 1..n). The

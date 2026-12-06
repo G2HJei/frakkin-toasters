@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { withTabUser } from '../api/devTab';
 import { useGames, useHostGame, type GameSummary } from '../api/queries';
+import { timeAgo } from '../labels/clock';
 import { LastGameAnnouncement } from './FinishedGames';
 import { openGameTab } from './gameTab';
 import { InfoTip } from './InfoTip';
@@ -10,28 +11,15 @@ import { LobbyChat } from './LobbyChat';
 // to tell the open lobbies apart: only the form asks for it, the server takes any name
 const MIN_GAME_NAME = 8;
 
+// the lists poll, but an unchanged list doesn't render again: "5 minutes ago" moves on by itself
+const TICK = 30_000;
+
 export function PlayPage() {
   const games = useGames();
   const host = useHostGame();
-  const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const nameField = useRef<HTMLInputElement>(null);
-  // the spaces around it don't count, as the server strips them; the browser says why it doesn't send the form
-  useEffect(() => {
-    nameField.current?.setCustomValidity(name.trim().length < MIN_GAME_NAME ? `A game name has at least ${MIN_GAME_NAME} characters` : '');
-  }, [name]);
+  const now = useNow();
+  const runningId = useId();
   const mine = games.data?.mine ?? [];
-  // the game's tab joins over its socket (TablePage's useJoinFromLink)
-  const join = (game: GameSummary, as: 'player' | 'observer', label: string, primary = false) => (
-    <Link className={`button ${primary ? 'primary' : ''}`.trim()} to={withTabUser(`/games/${game.id}?join=${as}`)} target="_blank">
-      {label}
-    </Link>
-  );
-  const open = (game: GameSummary) => (
-    <Link className="button primary" to={withTabUser(`/games/${game.id}`)} target="_blank">
-      Open
-    </Link>
-  );
 
   return (
     <main className="page wide play">
@@ -44,47 +32,10 @@ export function PlayPage() {
       <div className="play-grid">
         <div className="play-column">
           <LobbyChat />
-          <GameList
-            title="My games"
-            empty="You are in no game. Host one, or join an open lobby."
-            games={mine.filter((game) => game.mode === 'STANDARD')}
-            action={open}
-            tools={
-              <form
-                className="host-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (!event.currentTarget.reportValidity()) {
-                    return;
-                  }
-                  const tab = openGameTab(navigate);
-                  host.mutate(
-                    { name },
-                    {
-                      onSuccess: (room) => {
-                        tab.go(room.id);
-                        setName('');
-                      },
-                      onError: tab.close,
-                    },
-                  );
-                }}
-              >
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Game name"
-                  aria-label="game name"
-                  minLength={MIN_GAME_NAME}
-                  ref={nameField}
-                />
-                <button type="submit" className="primary">
-                  Host a game
-                </button>
-              </form>
-            }
-          />
-          <GameList
+          <GamePanel title="My games">
+            <GameRows games={mine.filter((game) => game.mode === 'STANDARD')} now={now} empty="You are in no game. Host one, or join an open lobby." />
+          </GamePanel>
+          <GamePanel
             title="My sandboxes"
             info={
               <InfoTip label="What is a sandbox?">
@@ -93,50 +44,92 @@ export function PlayPage() {
                 hours without a move.
               </InfoTip>
             }
-            empty="No sandbox yet."
-            games={mine.filter((game) => game.mode === 'SANDBOX')}
-            action={open}
             tools={
               <Link className="button primary" to="/sandbox/new">
                 New sandbox
               </Link>
             }
-          />
+          >
+            <GameRows games={mine.filter((game) => game.mode === 'SANDBOX')} now={now} empty="No sandbox yet." />
+          </GamePanel>
         </div>
         <div className="play-column">
-          <GameList
-            title="Open lobbies"
-            empty="No lobby is open right now."
-            games={games.data?.open ?? []}
-            action={(game) => (
-              <>
-                {join(game, 'player', 'Join', true)}
-                {join(game, 'observer', 'Observe')}
-              </>
-            )}
-          />
-          <GameList
-            title="Watch"
-            empty="No game is running right now."
-            games={games.data?.running ?? []}
-            action={(game) => join(game, 'observer', 'Watch')}
-          />
+          <GamePanel title="Open lobbies" tools={<HostForm host={host} />}>
+            <GameRows games={games.data?.open ?? []} now={now} empty="No lobby is open right now." />
+            <section aria-labelledby={runningId}>
+              <h3 className="games-divider" id={runningId}>
+                Running games
+              </h3>
+              <GameRows games={games.data?.running ?? []} now={now} empty="No game is running right now." />
+            </section>
+          </GamePanel>
         </div>
       </div>
     </main>
   );
 }
 
-interface GameListProps {
-  title: string;
-  info?: ReactNode;
-  empty: string;
-  games: GameSummary[];
-  tools?: ReactNode;
-  action?: (game: GameSummary) => ReactNode;
+function useNow(): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), TICK);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
 }
 
-function GameList({ title, info, empty, games, tools, action }: GameListProps) {
+function HostForm({ host }: { host: ReturnType<typeof useHostGame> }) {
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const nameField = useRef<HTMLInputElement>(null);
+  // the spaces around it don't count, as the server strips them; the browser says why it doesn't send the form
+  useEffect(() => {
+    nameField.current?.setCustomValidity(name.trim().length < MIN_GAME_NAME ? `A game name has at least ${MIN_GAME_NAME} characters` : '');
+  }, [name]);
+  return (
+    <form
+      className="host-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!event.currentTarget.reportValidity()) {
+          return;
+        }
+        const tab = openGameTab(navigate);
+        host.mutate(
+          { name },
+          {
+            onSuccess: (room) => {
+              tab.go(room.id);
+              setName('');
+            },
+            onError: tab.close,
+          },
+        );
+      }}
+    >
+      <input
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder="Game name"
+        aria-label="game name"
+        minLength={MIN_GAME_NAME}
+        ref={nameField}
+      />
+      <button type="submit" className="primary">
+        Host a game
+      </button>
+    </form>
+  );
+}
+
+interface GamePanelProps {
+  title: string;
+  info?: ReactNode;
+  tools?: ReactNode;
+  children: ReactNode;
+}
+
+function GamePanel({ title, info, tools, children }: GamePanelProps) {
   return (
     <section className="panel cf" aria-label={title}>
       <div className="panel-head">
@@ -144,38 +137,56 @@ function GameList({ title, info, empty, games, tools, action }: GameListProps) {
         {info}
         {tools && <div className="panel-tools">{tools}</div>}
       </div>
-      {games.length === 0 ? (
-        <p className="muted empty">{empty}</p>
-      ) : (
-        <ul className="games">
-          {games.map((game) => (
-            <li key={game.id}>
-              <div className="game-name">
-                {game.participant ? (
-                  <Link to={withTabUser(`/games/${game.id}`)} target="_blank">
-                    {game.name}
-                  </Link>
-                ) : (
-                  <span>{game.name}</span>
-                )}
-                <span className={`status-chip ${game.status.toLowerCase()}`}>{game.status.toLowerCase()}</span>
-                {game.waitingForMe && game.mode === 'STANDARD' && <span className="badge alert">your move</span>}
-              </div>
-              <div className="game-facts muted">
-                {game.players} players · host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>
-                {game.status !== 'LOBBY' ? ` · turn ${game.turn}` : ''}
-                {!game.openable ? ' · saved by another version' : ''}
-              </div>
-              <div className="game-actions">
-                {game.vacantSeats > 0 && (
-                  <span className="badge alert">{game.vacantSeats === 1 ? 'a seat is vacant' : `${game.vacantSeats} seats are vacant`}</span>
-                )}
-                {action?.(game)}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {children}
     </section>
+  );
+}
+
+// A game's name opens it in a tab of its own, which joins over its socket (TablePage's useJoinOnOpen): a lobby makes the
+// visitor an observer until he takes a seat, and someone else's running game is watched.
+function gameLink(game: GameSummary): string {
+  const watch = !game.participant && game.status === 'RUNNING';
+  return withTabUser(`/games/${game.id}${watch ? '?join=observer' : ''}`);
+}
+
+function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; empty: string }) {
+  if (games.length === 0) {
+    return <p className="muted empty">{empty}</p>;
+  }
+  return (
+    <ul className="games">
+      {games.map((game) => (
+        <li key={game.id} className="game-row">
+          <div className="game-name">
+            <Link className="game-link" to={gameLink(game)} target="_blank">
+              {game.name}
+            </Link>
+          </div>
+          <div className="game-facts muted">
+            {game.players} players · host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>
+            {game.status !== 'LOBBY' ? ` · turn ${game.turn}` : ''}
+            {' · '}
+            <Since game={game} now={now} />
+            {!game.openable ? ' · saved by another version' : ''}
+          </div>
+          <div className="game-actions">
+            {game.waitingForMe && game.mode === 'STANDARD' && <span className="badge alert">your move</span>}
+            {game.vacantSeats > 0 && <span className="badge alert">{game.vacantSeats === 1 ? 'vacant seat' : `${game.vacantSeats} vacant seats`}</span>}
+            <span className={`status-chip ${game.status.toLowerCase()}`}>{game.status.toLowerCase()}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// a lobby since it was hosted, a game since it left its lobby
+function Since({ game, now }: { game: GameSummary; now: number }) {
+  const lobby = game.status === 'LOBBY';
+  const at = (lobby ? null : game.startedAt) ?? game.createdAt;
+  return (
+    <time dateTime={at} title={new Date(at).toLocaleString()}>
+      {`${lobby ? 'created' : 'started'} ${timeAgo(now - Date.parse(at))}`}
+    </time>
   );
 }

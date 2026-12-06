@@ -100,6 +100,25 @@ describe('the room', () => {
     expect(readLastSeen('chat:g1:dee')).toBe(7);
   });
 
+  it("offers an observer a seat at the right of the seats' heading, and a player none", async () => {
+    const sender = vi.fn(() => true);
+    useRoomStore.getState().setSender(sender);
+    renderRoom('dee', room({ observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
+
+    const take = await within(screen.getByRole('region', { name: 'seats' })).findByRole('button', { name: 'Take a seat' });
+    expect(take.parentElement).toHaveClass('seats-head');
+    expect(within(take.parentElement as HTMLElement).getByRole('heading', { name: 'Seats' })).toBeVisible();
+    fireEvent.click(take);
+    expect(sender).toHaveBeenCalledWith({ type: 'join', as: 'PLAYER' });
+  });
+
+  it('has no seat to offer the players', async () => {
+    renderRoom('host', room());
+
+    await screen.findByRole('button', { name: 'Start with 1 players' });
+    expect(screen.queryByRole('button', { name: 'Take a seat' })).toBeNull();
+  });
+
   it('lets a visitor read the chat, not write in it', async () => {
     renderRoom('gaeta', room());
 

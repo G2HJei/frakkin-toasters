@@ -17,6 +17,9 @@ import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -169,6 +172,32 @@ class LobbyTest extends BackendTest {
     }
 
     @Test
+    void theListShowsTheNewestLobbiesFirstAndTheRunningGamesByTheirStartTheLastFirst() {
+        val older = lobby.host(createUser("Zarek"), "Older").id();
+        val newer = lobby.host(createUser("Cain"), "Newer").id();
+        val startedLast = started(createUser("Tigh"), "Started last");
+        val startedFirst = started(createUser("Helo"), "Started first");
+        // the older lobby changed last, and the game that started last was hosted first: neither counts
+        hoursAgo(older, "created_at", 2);
+        hoursAgo(older, "updated_at", 0);
+        hoursAgo(newer, "created_at", 1);
+        hoursAgo(newer, "updated_at", 1);
+        hoursAgo(startedLast, "created_at", 5);
+        hoursAgo(startedLast, "started_at", 1);
+        hoursAgo(startedFirst, "created_at", 4);
+        hoursAgo(startedFirst, "started_at", 2);
+
+        val games = lobby.games(createUser("Gaeta"));
+
+        assertEquals(List.of(newer, older), ids(games.open()).stream().filter(List.of(older, newer)::contains).toList());
+        assertEquals(List.of(startedLast, startedFirst),
+                ids(games.running()).stream().filter(List.of(startedLast, startedFirst)::contains).toList());
+        val lobbyListed = games.open().stream().filter(game -> game.id().equals(newer)).findFirst().orElseThrow();
+        assertNotNull(lobbyListed.createdAt());
+        assertNull(lobbyListed.startedAt(), "a lobby hasn't started");
+    }
+
+    @Test
     void theListLeavesOutFinishedGamesAndAnnouncesTheSitesLastGamePlayedToItsEnd() {
         val me = createUser("Gaeta");
         val cain = createUser("Cain");
@@ -239,6 +268,13 @@ class LobbyTest extends BackendTest {
         }
         lobby.start(game, host);
         return game;
+    }
+
+    private void hoursAgo(UUID game, String column, int hours) {
+        jdbc.sql("UPDATE game_bundle SET " + column + " = :at WHERE id = :game")
+                .param("at", Timestamp.from(Instant.now().minus(Duration.ofHours(hours))))
+                .param("game", game)
+                .update();
     }
 
     private static List<Integer> seats(Lobby.Room room) {

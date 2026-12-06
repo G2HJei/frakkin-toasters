@@ -30,18 +30,21 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
   await expect(host.page.getByRole('heading', { name: game })).toBeVisible();
 
-  // the others find it among the open lobbies, which poll; the game's tab joins over its socket
+  // the others find it among the open lobbies, which poll, and open it by its name: the game's tab makes them observers
+  // over its socket, until they take a seat
   for (const joiner of [second, third]) {
     await joiner.page.goto('/play');
-    joiner.page = await openGame(joiner.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: 'Join' }).click());
+    joiner.page = await openGame(joiner.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: game, exact: true }).click());
     await expect(joiner.page.getByRole('heading', { name: game })).toBeVisible();
+    await joiner.page.getByRole('button', { name: 'Take a seat' }).click();
+    await expect(joiner.page.getByRole('button', { name: 'Take a seat' })).toBeHidden();
   }
   await third.page.getByRole('button', { name: 'Leave' }).click();
   await expect(host.page.getByRole('region', { name: 'seats' })).not.toContainText(`Starbuck ${suffix}`);
   await third.page.getByRole('button', { name: 'Take a seat' }).click();
   await observer.page.goto('/play');
-  observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: 'Observe' }).click());
-  await expect(host.page.getByRole('region', { name: 'seats' })).toContainText(`Dualla ${suffix}`);
+  observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'Open lobbies', game).getByRole('link', { name: game, exact: true }).click());
+  await expect(host.page.locator('.observers')).toContainText(`Dualla ${suffix}`);
 
   // the host picks the objective by its card; the objectives core doesn't play can't be picked. The pick shows once the
   // room comes back with it, and the others see it alone
@@ -60,9 +63,9 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
     // an Earth game: Demetrius lies under the Cylon locations from the start
     await expect(seat.page.locator('.ship-box[data-ship-board="DEMETRIUS"]')).toBeVisible();
   }
-  // a running game shows under "Watch" for anyone else
+  // a running game shows under the open lobbies for anyone else, to watch
   await watcher.page.goto('/play');
-  await expect(lobbyEntry(watcher.page, 'Watch', game)).toBeVisible();
+  await expect(lobbyEntry(watcher.page, 'Running games', game).getByRole('link', { name: game, exact: true })).toHaveAttribute('href', /\?join=observer$/);
 
   // the characters, picked by whoever is asked, through the UI
   const players = [host, second, third];

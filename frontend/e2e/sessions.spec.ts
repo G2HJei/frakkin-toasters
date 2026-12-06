@@ -43,8 +43,9 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
     await joiner.page.goto(url);
     await joiner.page.getByRole('button', { name: 'Take a seat' }).click();
   }
+  // opening the lobby makes her an observer
   await dualla.page.goto(url);
-  await dualla.page.getByRole('button', { name: 'Observe' }).click();
+  await expect(host.page.locator('.observers')).toContainText(`Dualla ${suffix}`);
   // the room shows who is there: whoever has the game open
   await expect(host.page.getByRole('region', { name: 'seats' }).getByRole('img', { name: 'here' })).toHaveCount(4);
   // the game's chat starts in the lobby, and goes on at the table

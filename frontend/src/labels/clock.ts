@@ -22,6 +22,13 @@ export function isoDuration(milliseconds: number): string {
   return `P${days > 0 ? `${days}D` : ''}T${hours}H${minutes}M${seconds}S`;
 }
 
+// how long ago something happened, in its largest whole unit ("3 hours ago"), for the games' lists
+export function timeAgo(milliseconds: number): string {
+  const { days, hours, minutes } = parts(milliseconds);
+  const [count, unit] = days > 0 ? [days, 'day'] : hours > 0 ? [hours, 'hour'] : [minutes, 'minute'];
+  return count === 0 ? 'just now' : `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
 function parts(milliseconds: number) {
   const total = Math.max(0, Math.floor(milliseconds / SECOND));
   return {

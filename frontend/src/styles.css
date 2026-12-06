@@ -6108,8 +6108,10 @@ button.avatar-button {
     color: var(--steel-500);
 }
 
+/* no taller than its button, which sets the row's height for both, as high as the page's other buttons */
 .site .host-form input {
     width: 12rem;
+    padding-block: 0;
 }
 
 .empty {
@@ -6129,6 +6131,70 @@ button.avatar-button {
 .site .games li:last-child {
     border-bottom: 0;
     padding-bottom: 2px;
+}
+
+/* a game of the play page's lists: its name opens it, and so does the rest of the row (but the host's name, over it,
+   which opens his page), lit under the pointer a little wider than its text */
+.site .games li.game-row {
+    position: relative;
+    isolation: isolate;
+}
+
+.site .games li.game-row:last-child {
+    padding-bottom: 12px;
+}
+
+.game-row::before,
+.game-link::after {
+    content: '';
+    position: absolute;
+    inset: 0 -8px;
+}
+
+.game-row::before {
+    z-index: -1;
+    background: #8fd0ff12;
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.game-row .game-facts a {
+    position: relative;
+    z-index: 1;
+}
+
+.game-row:is(:hover:not(:has(.game-facts a:hover)), :has(.game-link:focus-visible))::before {
+    opacity: 1;
+}
+
+.game-row:is(:hover:not(:has(.game-facts a:hover)), :has(.game-link:focus-visible)) .game-link {
+    color: var(--dradis-glow);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.game-link:focus-visible {
+    outline: none;
+}
+
+/* the running games under the open lobbies: a rule with their name in it */
+.site .games-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0 2px;
+    color: var(--steel-300);
+    font: 600 11px/1 var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.games-divider::before,
+.games-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #ffffff1f;
 }
 
 .game-name {
@@ -6169,11 +6235,6 @@ button.avatar-button {
     gap: 6px;
 }
 
-.site .game-actions :is(button, .button):not(.link) {
-    padding: 7px 12px;
-    font-size: 11px;
-}
-
 /* its edge in the color of its words */
 .status-chip {
     --c: 5px;
@@ -6189,11 +6250,11 @@ button.avatar-button {
 }
 
 .status-chip.lobby {
-    --edge: var(--dradis-glow);
+    --edge: var(--amber);
 }
 
 .status-chip.running {
-    --edge: var(--amber);
+    --edge: var(--dradis-glow);
 }
 
 .status-chip.finished {
@@ -6447,6 +6508,20 @@ a.announcement-name:hover {
 }
 
 .site .room-panels > .panel {
+    margin: 0;
+}
+
+/* "Take a seat" at the right of the seats' heading, which keeps the button's height once a seat is taken */
+.seats-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 30px;
+    margin-bottom: 10px;
+}
+
+.site .seats-head h2 {
     margin: 0;
 }
 
