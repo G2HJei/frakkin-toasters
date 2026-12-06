@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
+import { withTabUser } from '../api/devTab';
 import { useMe, type Participant, type Room } from '../api/queries';
 import { cardArt } from '../art/images';
 import { constantLabel } from '../labels/describe';
@@ -40,6 +41,13 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
     return <span className={`presence ${online ? 'online' : 'away'}`} role="img" aria-label={online ? 'here' : 'away'} title={online ? 'Here' : 'Away'} />;
   };
 
+  // the user's page opens in a tab of its own: this one keeps the game's socket
+  const name = (participant: Participant) => (
+    <Link className="participant-name" to={withTabUser(`/users/${participant.userId}`)} target="_blank">
+      {participant.name}
+    </Link>
+  );
+
   const hostTools = (participant: Participant) =>
     isHost &&
     participant.userId !== myId && (
@@ -79,7 +87,7 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
               const player = room.players.find((candidate) => candidate.playerNumber === seat);
               return (
                 <li key={seat} className={player ? 'taken' : 'free'}>
-                  {player && presence(player)} {player ? player.name : <span className="muted">free</span>}
+                  {player && presence(player)} {player ? name(player) : <span className="muted">free</span>}
                   {player?.userId === room.hostUserId ? <span className="badge">host</span> : null}
                   {player && hostTools(player)}
                 </li>
@@ -93,7 +101,7 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
             <ul className="observers">
               {room.observers.map((observer) => (
                 <li key={observer.userId}>
-                  {presence(observer)} {observer.name}
+                  {presence(observer)} {name(observer)}
                   {hostTools(observer)}
                 </li>
               ))}

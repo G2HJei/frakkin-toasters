@@ -105,7 +105,7 @@ const WAYPOINTS: Waypoint[] = [
         text: 'Games that count, for the players who want them to: a rating, a record and tournaments to play for.',
         details: [
             {title: 'Ranked games', text: 'A rating from the games you play to the end, as a human and as a Cylon.'},
-            {title: 'Your record', text: 'Your finished games, the characters you played and how often your side won.'},
+            {title: 'Your record', text: 'How often you won as a human and as a Cylon, beside the finished games your page lists.'},
             {title: 'Tournaments', text: 'Rounds of tables played at once, a schedule and the standings.'},
         ],
         scene: BracketScene,

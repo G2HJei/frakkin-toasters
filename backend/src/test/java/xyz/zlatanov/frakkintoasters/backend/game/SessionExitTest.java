@@ -7,6 +7,8 @@ import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
+import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory;
+import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.FinishedGame;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
@@ -33,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The exit of milestone D: a game of four played over "three days", restored from the rows twice a day, whose second
  * seat is handed over mid-game by a vote of the others to an observer who goes on in it, until the game ends with the
- * engine's winner, the results' report and the seat's history.
+ * engine's winner, the results' report, the seat's history and each holder's history of games.
  */
 class SessionExitTest extends BackendTest {
 
@@ -43,15 +45,17 @@ class SessionExitTest extends BackendTest {
     private static final int  RESTART_AT = 40;
 
     @Autowired
-    Lobby        lobby;
+    Lobby         lobby;
     @Autowired
-    Seats        seats;
+    Seats         seats;
     @Autowired
-    GameBundles  bundles;
+    GameBundles   bundles;
     @Autowired
-    GameSessions sessions;
+    GameSessions  sessions;
     @Autowired
-    JournalCodec codec;
+    JournalCodec  codec;
+    @Autowired
+    PlayerHistory history;
 
     @Test
     void aGameOverDaysWithAPlayerReplacedMidGameFinishesWithItsResults() {
@@ -108,6 +112,27 @@ class SessionExitTest extends BackendTest {
         val second = lobby.room(game).seatHistory().stream().filter(holder -> holder.playerNumber() == 2).toList();
         assertEquals(List.of(users.get(1), dualla), second.stream().map(SeatHolder::userId).toList());
         assertEquals(LeaveReason.VOTED_OUT, second.getFirst().reason());
+
+        // each holder's history has the seat's result, from the report
+        val holders = List.of(users.get(0), dualla, users.get(2), users.get(3));
+        for (val player : report.players()) {
+            val played = lastGame(holders.get(player.number() - 1));
+            assertEquals(game, played.id());
+            assertEquals(EndReason.WON, played.endReason());
+            assertEquals(outcome, played.winnerTeam());
+            assertEquals(player.number(), played.playerNumber());
+            assertTrue(played.heldToTheEnd());
+            assertEquals(player.character(), played.character());
+            assertEquals(report.winners().contains(player.number()), played.won());
+            assertEquals(player.cylon(), played.cylon());
+        }
+        val votedOut = lastGame(users.get(1));
+        assertEquals(2, votedOut.playerNumber());
+        assertFalse(votedOut.heldToTheEnd(), "she left the seat before the end");
+    }
+
+    private FinishedGame lastGame(UUID user) {
+        return history.finished(user, 1).getFirst();
     }
 
     private void answer(UUID game, Random random) {

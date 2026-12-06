@@ -11,6 +11,26 @@ export function endingHeading(winner: Team | null | undefined, abandoned: boolea
   return winner === 'HUMANS' ? 'The humans win' : winner === 'CYLONS' ? 'The Cylons win' : 'The game is over';
 }
 
+// a finished game in a player's history
+export function endingLine(winner: Team | null | undefined, abandoned: boolean): string {
+  if (abandoned) {
+    return 'Abandoned';
+  }
+  return winner === 'HUMANS' ? 'The humans won' : winner === 'CYLONS' ? 'The Cylons won' : 'Finished';
+}
+
+export type SeatOutcome = 'won' | 'lost' | 'left';
+
+// The seat's result counts for whoever held it at the end. An abandoned game, or one of an older version, has none.
+export function seatOutcome(heldToTheEnd: boolean, won: boolean | null | undefined): SeatOutcome | null {
+  if (!heldToTheEnd) {
+    return 'left';
+  }
+  return won === true ? 'won' : won === false ? 'lost' : null;
+}
+
+export const SEAT_OUTCOME_LABELS: Record<SeatOutcome, string> = { won: 'won', lost: 'lost', left: 'left before the end' };
+
 export function gameSummary(report: GameReport): string {
   const jumps = report.statistics?.jumps ?? 0;
   return [

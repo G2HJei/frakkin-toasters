@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './http';
-import type { ObjectiveCard } from '../wire/types';
+import type { Character, ObjectiveCard, Team } from '../wire/types';
 
 export interface Me {
   id: string;
@@ -28,21 +28,21 @@ export type EndReason = 'WON' | 'ABANDONED' | 'CANCELLED';
 export type VoteKind = 'VACATE' | 'ABANDON';
 export type LeaveReason = 'LEFT' | 'VOTED_OUT' | 'KICKED' | 'BANNED';
 
+// a game still to play: the play page lists no finished game
 export interface GameSummary {
   id: string;
   name: string;
   status: GameStatus;
   mode: GameMode;
   turn: number;
+  hostUserId: string;
   hostName: string;
   players: number;
-  winnerTeam: string | null;
   participant: boolean;
   myPlayerNumber: number | null;
   waitingForMe: boolean;
   updatedAt: string;
   openable: boolean;
-  endReason: EndReason | null;
   vacantSeats: number;
 }
 
@@ -50,6 +50,73 @@ export interface Games {
   open: GameSummary[];
   mine: GameSummary[];
   running: GameSummary[];
+  // the site's last game played to its end, the same for everyone; a user's own are on his page
+  lastGame: LastGame | null;
+}
+
+export interface LastGame {
+  id: string;
+  name: string;
+  objective: ObjectiveCard;
+  winnerTeam: Team | null;
+  turn: number;
+  playerCount: number | null;
+  endedAt: string | null;
+  seats: LastGameSeat[];
+}
+
+// a seat of the last game with its holder at the end
+export interface LastGameSeat {
+  playerNumber: number;
+  // none for a seat left vacant
+  userId: string | null;
+  name: string | null;
+  // none for a game of an older version
+  character: Character | null;
+  won: boolean | null;
+  cylon: boolean | null;
+}
+
+// A finished game a user played (won or abandoned), with how his seat ended.
+export interface FinishedGame {
+  id: string;
+  name: string;
+  objective: ObjectiveCard;
+  endReason: 'WON' | 'ABANDONED';
+  winnerTeam: Team | null;
+  turn: number;
+  playerCount: number | null;
+  endedAt: string | null;
+  playerNumber: number;
+  // false when he left the seat before the end, to someone else or vacant
+  heldToTheEnd: boolean;
+  // none where it isn't known: a game of an older version, or one abandoned before the seat picked one
+  character: Character | null;
+  // the seat's, none for an abandoned game, which reveals nothing
+  won: boolean | null;
+  cylon: boolean | null;
+}
+
+// a running game the user holds a seat of: only what its table shows anyone
+export interface OngoingGame {
+  id: string;
+  name: string;
+  objective: ObjectiveCard;
+  turn: number;
+  playerCount: number | null;
+  startedAt: string | null;
+  playerNumber: number;
+  // none before the seat picked one
+  character: Character | null;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  // the one moved last first
+  ongoing: OngoingGame[];
+  // the last ones first
+  games: FinishedGame[];
 }
 
 export interface Participant {
@@ -120,6 +187,10 @@ export function useMe() {
 
 export function useUsers() {
   return useQuery<ListedUser[]>({ queryKey: ['users'], queryFn: () => api<ListedUser[]>('GET', '/api/users') });
+}
+
+export function useProfile(id: string) {
+  return useQuery<Profile>({ queryKey: ['profile', id], queryFn: () => api<Profile>('GET', `/api/users/${id}`) });
 }
 
 export function useLogins() {

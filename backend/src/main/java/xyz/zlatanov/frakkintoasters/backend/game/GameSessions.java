@@ -62,6 +62,7 @@ public class GameSessions {
     static final String GAME_OVER = "The game is over";
 
     private final GameBundles                         bundles;
+    private final SeatResults                         results;
     private final JournalStore                        store;
     private final JournalCodec                        codec;
     private final StateTokens                         tokens;
@@ -75,11 +76,12 @@ public class GameSessions {
             .build();
     private final ConcurrentHashMap<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
 
-    public GameSessions(GameBundles bundles, JournalStore store, JournalCodec codec, StateTokens tokens,
-                        RandomnessSource randomness, TransactionTemplate transaction,
+    public GameSessions(GameBundles bundles, SeatResults results, JournalStore store, JournalCodec codec,
+                        StateTokens tokens, RandomnessSource randomness, TransactionTemplate transaction,
                         ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events,
                         @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers) {
         this.bundles = bundles;
+        this.results = results;
         this.store = store;
         this.codec = codec;
         this.tokens = tokens;
@@ -276,7 +278,10 @@ public class GameSessions {
             if (over(session).isPresent()) {
                 return null;
             }
-            transaction.executeWithoutResult(ignored -> bundles.end(gameBundleId, EndReason.ABANDONED));
+            transaction.executeWithoutResult(ignored -> {
+                bundles.end(gameBundleId, EndReason.ABANDONED);
+                results.characters(gameBundleId, session.view());
+            });
             session.close();
             publish(session, session.sequence(), false);
             return null;
@@ -461,6 +466,8 @@ public class GameSessions {
         return codec.readEvent(copy, Event.class);
     }
 
+    // The command that ends the game writes its results too: nothing undoes an ending. Before it, the characters, which a
+    // player's page shows of his running games, whenever one changes (a pick, an execution, an undo in a sandbox).
     private void updateSummary(GameSession session) {
         val view = session.view();
         val outcome = view.outcome();
@@ -469,6 +476,19 @@ public class GameSessions {
                 view.turn().number(),
                 outcome.orElse(null),
                 session.engine().pendingInput().map(PendingInput::players).orElse(List.of()));
+        if (outcome.isPresent()) {
+            session.report().ifPresent(report -> results.won(session.gameBundleId(), report));
+        } else {
+            recordCharacters(session);
+        }
+    }
+
+    private void recordCharacters(GameSession session) {
+        val characters = session.view().players().stream().map(player -> player.character()).toList();
+        if (!characters.equals(session.recordedCharacters())) {
+            results.characters(session.gameBundleId(), session.view());
+            session.recordedCharacters(characters);
+        }
     }
 
     private GameMessage message(GameSession session, Viewer viewer) {

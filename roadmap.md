@@ -67,7 +67,8 @@ the log every 5 minutes (`ActivityLog`). Left:
 - **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports, the email
   login codes and the number of games a user plays at once are limited today).
 - **Data and backups**: Postgres backups with a restore test. A **journal-format migration story**: `JournalCodec`'s
-  `FORMAT_VERSION` (52 now) refuses to open games saved by another version (`UNAVAILABLE`). That is acceptable in
+  `FORMAT_VERSION` (52 now) refuses to open games saved by another version (`UNAVAILABLE`), and each start of a new
+  version deletes the lobbies and abandons the running games of an older one (`Cleanup`). That is acceptable in
   development but not for real games. Freeze the format at launch, as late as possible. After that, only additions
   (new facts and events), and no game is ever refused.
 - **Observability**: structured logs with the game id, a metric for rejected inputs and for rollbacks (a rollback is a
@@ -225,9 +226,10 @@ Out of scope until 2026-12-03 (the old open question 7). They are now on the pub
 
 These need E's replays and a launched site (F).
 
-- **A player's history**: their finished games, the characters they played, their side and the outcome, with links to
-  the replays. It is read from the journals and `GameReport` (D), and kept as a table so the profile and the user list
-  don't replay games.
+- **A player's record**: a user's page lists the games he plays and his finished games, each with his character, and
+  for a finished one his side and outcome (`seat_result`, the characters written as they change, the rest when a game
+  ends). Left: links to the replays (E), and his record per side (how often he won
+  as a human and as a Cylon).
 - **Ratings**: hidden teams make this harder than a duel. The rating is per side (human or Cylon), and a player's side
   is known only at the end (a Sleeper Agent changes it mid-game). Decide which games count: finished, not abandoned,
   never a sandbox. Decide too what a seat that changed hands counts for (an open question). A ranked game fixes its

@@ -16,6 +16,8 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
+import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory;
+import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory.LastGame;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.Ballot;
@@ -54,6 +56,7 @@ public class Lobby {
     private final GameLimit                 limit;
     private final Presence                  presence;
     private final GameSessions              sessions;
+    private final SiteHistory               history;
     private final TransactionTemplate       transaction;
     private final JdbcClient                jdbc;
     private final ApplicationEventPublisher events;
@@ -81,13 +84,16 @@ public class Lobby {
     private record Start(int playerCount, ObjectiveCard objective) {
     }
 
-    public record GameSummary(UUID id, String name, GameStatus status, GameMode mode, int turn, String hostName,
-                              int players, Team winnerTeam, boolean participant, Integer myPlayerNumber,
-                              boolean waitingForMe, Instant updatedAt, boolean openable, EndReason endReason,
-                              int vacantSeats) {
+    public record GameSummary(UUID id, String name, GameStatus status, GameMode mode, int turn, UUID hostUserId,
+                              String hostName, int players, boolean participant, Integer myPlayerNumber,
+                              boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats) {
     }
 
-    public record Games(List<GameSummary> open, List<GameSummary> mine, List<GameSummary> running) {
+    /**
+     * Only the games still to play. Of the finished ones, only the site's last game played to its end, announced to
+     * everyone: a user's own are in his history.
+     */
+    public record Games(List<GameSummary> open, List<GameSummary> mine, List<GameSummary> running, LastGame lastGame) {
     }
 
     // What a change of the seats leaves to do once its transaction is committed: the connections of the user it moved
@@ -428,9 +434,8 @@ public class Lobby {
                         FROM game_bundle g
                         JOIN app_user h ON h.id = g.host_user_id
                         LEFT JOIN participant me ON me.game_bundle_id = g.id AND me.user_id = :user
-                        WHERE (me.user_id IS NOT NULL
-                           OR (g.mode = 'STANDARD' AND g.status IN ('LOBBY', 'RUNNING')))
-                          AND g.end_reason IS DISTINCT FROM 'CANCELLED'
+                        WHERE (me.user_id IS NOT NULL OR g.mode = 'STANDARD')
+                          AND g.status IN ('LOBBY', 'RUNNING')
                         ORDER BY g.updated_at DESC
                         LIMIT 200""")
                 .param("user", userId)
@@ -445,15 +450,15 @@ public class Lobby {
                     val vacant = bundle.status() == GameStatus.RUNNING && bundle.mode() == GameMode.STANDARD
                             && bundle.playerCount() != null ? bundle.playerCount() - players : 0;
                     return new GameSummary(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.turn(),
-                            row.getString("host_name"), players, bundle.winnerTeam(), participant, seat,
-                            waitingForMe, bundle.updatedAt(), bundle.formatVersion() == JournalCodec.FORMAT_VERSION,
-                            bundle.endReason(), vacant);
+                            bundle.hostUserId(), row.getString("host_name"), players, participant, seat, waitingForMe,
+                            bundle.updatedAt(), bundle.formatVersion() == JournalCodec.FORMAT_VERSION, vacant);
                 })
                 .list();
         return new Games(
                 summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.LOBBY).toList(),
                 summaries.stream().filter(GameSummary::participant).toList(),
-                summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.RUNNING).toList());
+                summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.RUNNING).toList(),
+                history.lastGame().orElse(null));
     }
 
     // The change runs in a transaction that locks the game's row; what it leaves to do runs once it is committed.

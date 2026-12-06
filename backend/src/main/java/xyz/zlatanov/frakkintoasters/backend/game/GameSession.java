@@ -5,9 +5,11 @@ import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +34,9 @@ public final class GameSession {
     // the report of the ended game, and the sequence it was read at: an undo can take the ending back
     private GameReport report;
     private int        reportedAt = -1;
+
+    // the seats' characters last written to seat_result, none since the restore
+    private List<Character> recordedCharacters;
 
     GameSession(UUID gameBundleId, GameEngine engine) {
         this.gameBundleId = gameBundleId;
@@ -75,6 +80,14 @@ public final class GameSession {
 
     void close() {
         closed = true;
+    }
+
+    List<Character> recordedCharacters() {
+        return recordedCharacters;
+    }
+
+    void recordedCharacters(List<Character> characters) {
+        recordedCharacters = characters;
     }
 
     void publish(Viewer viewer, GameProjection game) {

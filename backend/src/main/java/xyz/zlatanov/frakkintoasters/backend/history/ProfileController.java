@@ -1,0 +1,43 @@
+package xyz.zlatanov.frakkintoasters.backend.history;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.FinishedGame;
+import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.OngoingGame;
+import xyz.zlatanov.frakkintoasters.backend.user.Users;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * A user's page, for anyone logged in: his name, the games he plays and the finished ones he played. What it shows is
+ * public at their tables, which anyone may watch: the characters, and once a game was won, its results.
+ */
+@RestController
+@RequestMapping("/api/users")
+@RequiredArgsConstructor
+public class ProfileController {
+
+    static final int GAMES = 200;
+
+    private final Users         users;
+    private final PlayerHistory history;
+
+    /**
+     * @param ongoing the running games he holds a seat of
+     * @param games   the finished ones, the last first
+     */
+    public record Profile(UUID id, String name, List<OngoingGame> ongoing, List<FinishedGame> games) {
+    }
+
+    @GetMapping("/{id}")
+    public Profile profile(@PathVariable UUID id) {
+        var user = users.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such user"));
+        return new Profile(user.id(), user.name(), history.ongoing(id), history.finished(id, GAMES));
+    }
+}

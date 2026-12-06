@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useMe, useUsers } from '../api/queries';
 
 export function UsersPage() {
@@ -19,7 +20,9 @@ export function UsersPage() {
             <span className="monogram" aria-hidden="true">
               {user.name.trim().charAt(0).toUpperCase()}
             </span>
-            <span className="user-name">{user.name}</span>
+            <Link className="user-name" to={`/users/${user.id}`}>
+              {user.name}
+            </Link>
             {user.id === me.data?.id && <span className="badge">you</span>}
           </li>
         ))}

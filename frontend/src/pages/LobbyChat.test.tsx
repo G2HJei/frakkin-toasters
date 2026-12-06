@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LobbyLine } from '../api/queries';
 import { LobbyChat } from './LobbyChat';
@@ -27,7 +28,9 @@ function stubServer(lines: LobbyLine[], post: (text: string) => Response) {
 function renderChat() {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <LobbyChat />
+      <MemoryRouter>
+        <LobbyChat />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

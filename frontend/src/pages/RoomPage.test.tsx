@@ -1,0 +1,109 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Participant, Room } from '../api/queries';
+import { useChatStore } from '../live/chatStore';
+import { useRoomStore } from '../live/roomStore';
+import { readLastSeen } from '../table/lastSeen';
+import { RoomPage } from './RoomPage';
+
+const host: Participant = { userId: 'host', name: 'Adama', playerNumber: 1 };
+
+const room = (changes: Partial<Room> = {}): Room => ({
+  id: 'g1',
+  name: 'Galactica',
+  status: 'LOBBY',
+  mode: 'STANDARD',
+  hostUserId: 'host',
+  objective: 'KOBOL',
+  players: [host],
+  observers: [],
+  winnerTeam: null,
+  openable: true,
+  unavailableReason: null,
+  seed: null,
+  endReason: null,
+  startedAt: null,
+  endedAt: null,
+  playerCount: null,
+  vacantSeats: [],
+  votes: [],
+  seatHistory: [],
+  rematchId: null,
+  online: ['host'],
+  ...changes,
+});
+
+function renderRoom(me: string, shown: Room, onSay = vi.fn(() => true)) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ id: me, name: me, settings: {} }), { status: 200 })),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <RoomPage room={shown} connection="open" onReconnect={() => {}} onSay={onSay} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return onSay;
+}
+
+beforeEach(() => {
+  useChatStore.getState().reset();
+  useRoomStore.getState().reset();
+  window.localStorage.clear();
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('the room', () => {
+  it('lets the host pick the objective by its card, of those the engine plays', async () => {
+    const sender = vi.fn(() => true);
+    useRoomStore.getState().setSender(sender);
+    renderRoom('host', room());
+
+    const objective = screen.getByRole('region', { name: 'objective' });
+    const earth = await within(objective).findByRole('radio', { name: 'Earth' });
+    expect(within(objective).getAllByRole('radio')).toHaveLength(4);
+    expect(within(objective).getByRole('radio', { name: 'Kobol' })).toBeChecked();
+    expect(earth.closest('label')?.querySelector('img')).not.toBeNull();
+    expect(within(objective).getByRole('radio', { name: 'New Caprica' })).toBeDisabled();
+
+    fireEvent.click(earth);
+
+    expect(sender).toHaveBeenCalledWith({ type: 'objective', objective: 'EARTH' });
+  });
+
+  it("shows everyone else the host's pick alone", async () => {
+    renderRoom('dee', room({ objective: 'EARTH', observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
+
+    const objective = screen.getByRole('region', { name: 'objective' });
+    expect(await within(objective).findByText('The host picks the objective.')).toBeVisible();
+    expect(within(objective).queryAllByRole('radio')).toHaveLength(0);
+    expect(within(objective).getByText('Earth')).toBeVisible();
+    expect(within(objective).queryByText('Kobol')).toBeNull();
+  });
+
+  it("has the game's chat beside the seats, which the players and observers write in and which the table counts as seen", async () => {
+    useChatStore.setState({ messages: [{ id: 7, userId: 'host', name: 'Adama', playerNumber: 1, text: 'Welcome aboard', at: '2026-12-05T12:00:00Z' }] });
+    const onSay = renderRoom('dee', room({ observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
+
+    const chat = screen.getByRole('region', { name: 'chat' });
+    expect(within(chat).getByText('Welcome aboard')).toBeVisible();
+    const field = await within(chat).findByLabelText('message');
+    fireEvent.change(field, { target: { value: 'Good hunting' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    expect(onSay).toHaveBeenCalledWith('Good hunting');
+    expect(readLastSeen('chat:g1:dee')).toBe(7);
+  });
+
+  it('lets a visitor read the chat, not write in it', async () => {
+    renderRoom('gaeta', room());
+
+    await screen.findByRole('button', { name: 'Take a seat' });
+    expect(within(screen.getByRole('region', { name: 'chat' })).queryByLabelText('message')).toBeNull();
+  });
+});

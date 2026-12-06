@@ -214,13 +214,21 @@ follows them.
   `LoginPage` (each provider's button with its mark from its brand kit, `public/icons/<provider>.svg`; then the email
   login: the address, then the code mailed to it; a provider login that came back says why,
   `?error=unverified-email`; a login lands on `/play`).
-- Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby: my games with hosting (a name of 8
-  characters at least, the spaces around it not counted: only the form asks, the server takes any), my sandboxes with
-  a new one, each of mine with "Open" to its tab, open lobbies ("Join", "Observe") and games to watch ("Watch") with
-  their vacant seats, links to the game's tab with `?join=player` or `?join=observer`, which the tab sends over its
-  socket once the room comes, unless the user is in the game, and drops from its address (`useJoinFromLink`), and
-  `LobbyChat`: everyone's chat, polled every 10 s while the tab shows (`useLobbyChat`), Enter sends), `UsersPage`
-  (`/users`, `GET /api/users`),
+- Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: above the
+  panels the site's last game played to its end (`LastGameAnnouncement`: its ending and its players by their character
+  tokens, a Cylon's ringed in red, the winners' names in amber), my games with hosting (a name of 8 characters at
+  least, the spaces around it not counted: only the form asks, the server takes any), my sandboxes with a new one, each of mine with "Open" to its tab, open lobbies ("Join", "Observe") and games to watch
+  ("Watch") with their vacant seats and their host's name, links to the game's tab with `?join=player` or
+  `?join=observer`, which the tab sends over its socket once the room comes, unless the user is in the game, and drops
+  from its address (`useJoinFromLink`), and `LobbyChat`: everyone's chat, polled every 10 s while the tab shows
+  (`useLobbyChat`), Enter sends), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
+  /api/users/{id}`: his name with the count of his games and wins beside it, the games he plays (`OngoingGameItem`:
+  the character his seat plays, nothing the table hides), then his finished games, the last first, each a
+  `FinishedGameItem` (`pages/FinishedGames.tsx`): how it ended, his seat's character with its token (ringed in
+  red for a Cylon) and side, and how the seat ended, won, lost or left before the end (`labels/results.ts`), its name a
+  link to the table; his own page leads to `/profile`). A user's name opens his page
+  in the users, the play page's chat and hosts, and a game's lobby (in a tab of its own, which leaves the game's socket
+  alone),
   `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's tab `RoomPage` (the
   lobby, on the game's socket: the objective, seats and observers with a dot for who has the game open, join, leave,
   start; the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the

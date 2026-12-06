@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { LOBBY_CHAT_MAX_LENGTH, useLobbyChat, useMe, useSayInLobby, type LobbyLine } from '../api/queries';
 import { useFollowBottom } from '../table/log/useFollowBottom';
 
@@ -72,7 +73,9 @@ function Line({ line, mine }: { line: LobbyLine; mine: boolean }) {
   return (
     <li className={mine ? 'mine' : undefined}>
       <span className="lobby-chat-head">
-        <span className="lobby-chat-name">{line.name}</span>
+        <Link className="lobby-chat-name" to={`/users/${line.userId}`}>
+          {line.name}
+        </Link>
         <time className="muted" dateTime={line.at}>
           {time}
         </time>

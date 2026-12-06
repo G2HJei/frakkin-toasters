@@ -4,7 +4,11 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
+import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
+import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
@@ -19,7 +23,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 // The sweep runs over the whole shared database, but only games a day old or finished sandboxes are its business, and
-// the tests make none they still need.
+// the tests make none they still need. So does the start's cleanup, whose games of an older format only the tests that
+// make them need, and only before it runs.
 class CleanupTest extends BackendTest {
 
     @Autowired
@@ -30,6 +35,8 @@ class CleanupTest extends BackendTest {
     Sandboxes      sandboxes;
     @Autowired
     GameBundles    bundles;
+    @Autowired
+    GameSessions   sessions;
     @Autowired
     ProblemReports problems;
 
@@ -94,6 +101,45 @@ class CleanupTest extends BackendTest {
         assertTrue(bundles.find(finished).isEmpty());
         assertTrue(bundles.find(fresh).isPresent());
         assertTrue(bundles.find(reported).isPresent());
+    }
+
+    @Test
+    void theStartDeletesTheLobbiesAndAbandonsTheRunningGamesOfAnOlderFormatOnly() {
+        val adama = createUser("Adama");
+        val olderLobby = lobby.host(adama, "Older lobby").id();
+        val olderCancelled = lobby.host(adama, "Older cancelled").id();
+        lobby.cancel(olderCancelled, adama);
+        val olderRunning = startedGame(adama);
+        val current = startedGame(adama);
+        val currentLobby = lobby.host(adama, "Current lobby").id();
+        // what a deploy that failed leaves to the previous version it starts again
+        val newer = startedGame(adama);
+        format(olderLobby, -1);
+        format(olderCancelled, -1);
+        format(olderRunning, -1);
+        format(newer, 1);
+
+        cleanup.retireOlderFormats();
+
+        assertTrue(bundles.find(olderLobby).isEmpty());
+        assertEquals(0, rows("participant", olderLobby));
+        assertTrue(bundles.find(olderCancelled).isEmpty());
+        val abandoned = bundles.find(olderRunning).orElseThrow();
+        assertEquals(GameStatus.FINISHED, abandoned.status());
+        assertEquals(EndReason.ABANDONED, abandoned.endReason());
+        assertNotNull(abandoned.endedAt());
+        assertEquals(GameStatus.RUNNING, bundles.find(current).orElseThrow().status());
+        assertEquals(GameStatus.LOBBY, bundles.find(currentLobby).orElseThrow().status());
+        assertEquals(GameStatus.RUNNING, bundles.find(newer).orElseThrow().status());
+    }
+
+    private void format(UUID game, int by) {
+        jdbc.sql("UPDATE game_bundle SET format_version = :version WHERE id = :id")
+                .param("version", JournalCodec.FORMAT_VERSION + by)
+                .param("id", game)
+                .update();
+        // as after a restart
+        sessions.evict(game);
     }
 
     private UUID startedGame(UUID host) {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { withTabUser } from '../api/devTab';
 import { useGames, useHostGame, type GameSummary } from '../api/queries';
+import { LastGameAnnouncement } from './FinishedGames';
 import { openGameTab } from './gameTab';
 import { InfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
@@ -38,6 +39,7 @@ export function PlayPage() {
         <h1 className="label">Play</h1>
         <p className="flavour">The Cylons were created by man. They rebelled. They evolved. … And they have a plan.</p>
       </header>
+      {games.data?.lastGame && <LastGameAnnouncement game={games.data.lastGame} />}
       {host.error && <p className="error">{host.error.message}</p>}
       <div className="play-grid">
         <div className="play-column">
@@ -160,10 +162,8 @@ function GameList({ title, info, empty, games, tools, action }: GameListProps) {
                 {game.waitingForMe && game.mode === 'STANDARD' && <span className="badge alert">your move</span>}
               </div>
               <div className="game-facts muted">
-                {game.players} players · host {game.hostName}
+                {game.players} players · host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>
                 {game.status !== 'LOBBY' ? ` · turn ${game.turn}` : ''}
-                {game.winnerTeam ? ` · ${game.winnerTeam.toLowerCase()} won` : ''}
-                {game.endReason === 'ABANDONED' ? ' · abandoned' : ''}
                 {!game.openable ? ' · saved by another version' : ''}
               </div>
               <div className="game-actions">

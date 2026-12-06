@@ -25,6 +25,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   and `end` never rewrites a finished game.
   Every engine it starts or restores takes only answers while `frakkin.take-only-answers` is on (the default, see
   [Engine](engine.md#engine)). `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed).
+  `SeatResults` (`seat_result`, `V11`): each seat's character, written with the summary whenever one changes while the
+  game runs (the session keeps the last written, so a move that changes none writes nothing) and at an abandon (only
+  the characters: a running game hides who is a Cylon, and an abandon reveals nothing), and how each seat ended,
+  written in the transaction of the command that ends it (from the `GameReport`: the character at the end, whether the
+  seat won, whether it was a Cylon), so a history never replays a game. Nothing records them afterwards: a game from
+  before `V11` has no character, and `V12` gave the seats of the games then running a row with nothing in it.
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
   is the account (`app_user.email`, lowercased, unique; none for the dev users): a provider's first login joins the user
   with its email, which the providers hand over only once verified (`verifiedEmail`; otherwise the login goes back to
@@ -39,7 +45,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - `AppUserAuthentication` in the HTTP session, which Spring Session keeps in Postgres so a login survives a restart, and which lasts 30 days on the device
   (`spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
   the cookie's settings, so `LoginCookieTest` checks them on a real server; a provider's login lands on `/play`),
-  `GET`/`PUT /api/me`, `GET /api/users` (every user's id and name, by name). CSRF through the
+  `GET`/`PUT /api/me`, `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
 - Dev simulation (`dev` profile only, refused with a real provider like the dev login): `DevTabLogin` makes a request
   with `X-Dev-User: <name>` (or `?devUser=<name>`, for the socket's handshake) that dev user's for itself alone,
@@ -48,7 +54,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the app with the `dev` profile, log in in one tab, and in each other tab open `/?as=<name>` (or "Another user in
   this tab" in the user menu, or "This tab only" on the login page); incognito windows and other browsers work with the
   plain dev login too (Chrome's incognito windows share one cookie jar between them).
-- `lobby/` - `/api/games`: list (open lobbies, mine, running ones to watch; a cancelled lobby in none) and host. Everything
+- `lobby/` - `/api/games`: list (the games still to play: open lobbies, mine, running ones to watch; no finished game,
+  but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host. Everything
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
   seat, 7 at most) or an observer, `leave`, and `start` by the host with 3 to 7 players (the seats close up to 1..n). The
   host's tools: `kick` (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban`
@@ -125,6 +132,14 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (e.g. saved by another `FORMAT_VERSION`) gets `rejected` (`UNAVAILABLE`, with the reason) and then the close 1008
   (`LiveConnection.closeAfterSending`), after which `GameSocket` doesn't reconnect; the page shows the reason, and a
   lobby's room its `unavailableReason`.
+- `history/` - `PlayerHistory`: the running games a user holds a seat of (the one moved last first, each with its seat's
+  character), and the finished games he played (held a seat of: the participant's seat at the end, or his last
+  `seat_holder` row, so the games from before `V4` count too), won or abandoned, never a sandbox, the last first, each
+  with its seat's `seat_result` (none for a game of an older format) and whether he held the seat to the end.
+  `GET /api/users/{id}` (`ProfileController`, anyone logged in): the user's name, his running games and his last 200
+  finished games, never his email. `SiteHistory.lastGame`: the site's last game won by a side (an abandoned one wasn't played to its
+  end, and a deploy abandons the running games of an older format), each seat with its holder at the end and its
+  `seat_result`.
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game
   without being in it only reads. It starts in the lobby, where anyone with it open reads and its players and
@@ -171,13 +186,19 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.sandbox-rest` (24 h, `updated_at`), the latter only while nobody has it open and never once a problem was
   reported from it (the report needs its journal). `GameSessions.delete` checks again and deletes under the game's
   lock (`GameBundles.delete`: every row of the game; a finished game whose rematch it was offers a new one), drops the
-  session and closes the connections with `4007`. `ActivityLog` logs at INFO every 5 minutes (`frakkin.activity-log`)
+  session and closes the connections with `4007`. Once the app has started (`ApplicationReadyEvent`, so after each
+  deploy; `frakkin.cleanup-on-start`) it retires the games of an older `FORMAT_VERSION`, which this version can't play:
+  a lobby that hasn't started (a cancelled one too) is deleted the same way, as its game couldn't be restored once
+  started, and a running game is abandoned (`GameSessions.abandon`), which frees its seats (`GameLimit`). Only older
+  ones: a deploy that fails starts the previous version again (`deploy/deploy.sh`), which leaves the newer games alone.
+  A failure there is logged and never stops the app. `ActivityLog` logs at INFO every 5 minutes (`frakkin.activity-log`)
   the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
   `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `GameLimitTest` the games per user, `CleanupTest` what the
-  cleanup deletes and `CleanupLiveTest` the connections it closes (the tests' `config/application.yaml` turns its
-  schedule off: the contexts share the database, and each sees only its own connections), `PresenceLiveTest` who is
+  cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
+  tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
+  each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is
   online, the silent and the idle close and the one connection per user, `SeatsLiveTest` the reconnect on a seat change, the
   room pushes, the closes of a user out of the game, an outsider of a running game and the read-only link,
   `LobbyLiveTest` the lobby over the socket (joining, a refusal, the start's reconnect, the cancel, a ban, the

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { GameSummary, Games } from '../api/queries';
+import type { GameSummary, Games, LastGame } from '../api/queries';
 import { PlayPage } from './PlayPage';
 
 const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participant: boolean): GameSummary => ({
@@ -11,17 +11,31 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   status: 'RUNNING',
   mode,
   turn: 3,
+  hostUserId: 'adama',
   hostName: 'Adama',
   players: 4,
-  winnerTeam: null,
   participant,
   myPlayerNumber: participant ? 1 : null,
   waitingForMe: false,
   updatedAt: '2026-11-26T12:00:00Z',
   openable: true,
-  endReason: null,
   vacantSeats: 0,
 });
+
+const lastGame: LastGame = {
+  id: 'g0',
+  name: 'Kobol',
+  objective: 'KOBOL',
+  winnerTeam: 'CYLONS',
+  turn: 14,
+  playerCount: 3,
+  endedAt: '2026-11-25T20:00:00Z',
+  seats: [
+    { playerNumber: 1, userId: 'adama', name: 'Adama', character: 'WILLIAM_ADAMA', won: false, cylon: false },
+    { playerNumber: 2, userId: 'tigh', name: 'Tigh', character: 'SAUL_TIGH', won: true, cylon: true },
+    { playerNumber: 3, userId: null, name: null, character: 'LAURA_ROSLIN', won: false, cylon: false },
+  ],
+};
 
 function stubServer(games: Games) {
   vi.stubGlobal(
@@ -52,7 +66,7 @@ function renderPage() {
 
 describe('the play page', () => {
   it('hosts a game only by a name of 8 characters, the spaces around it not counted', () => {
-    stubServer({ mine: [], open: [], running: [] });
+    stubServer({ mine: [], open: [], running: [], lastGame: null });
     renderPage();
     const field = screen.getByLabelText('game name') as HTMLInputElement;
 
@@ -71,6 +85,7 @@ describe('the play page', () => {
       mine: [game('g1', 'Galactica', 'STANDARD', true), game('s1', 'Scenario', 'SANDBOX', true)],
       open: [],
       running: [game('g2', 'Pegasus', 'STANDARD', false)],
+      lastGame: null,
     });
     renderPage();
 
@@ -88,5 +103,24 @@ describe('the play page', () => {
     const watching = within(watch).getByRole('link', { name: 'Watch' });
     expect(watching).toHaveAttribute('href', '/games/g2?join=observer');
     expect(watching).toHaveAttribute('target', '_blank');
+    expect(within(watch).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
+    expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
+  });
+
+  it("announces the site's last game above the panels, its winners and its Cylons marked", async () => {
+    stubServer({ mine: [], open: [], running: [], lastGame });
+    renderPage();
+
+    const last = await screen.findByRole('region', { name: 'Last game' });
+    expect(last.compareDocumentPosition(screen.getByRole('region', { name: 'My games' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(last).getByRole('link', { name: 'Kobol' })).toHaveAttribute('href', '/games/g0');
+    expect(within(last).getByText('The Cylons won')).toBeVisible();
+    const seats = within(last).getAllByRole('listitem');
+    expect(seats.map((seat) => seat.className)).toEqual(['', 'won', '']);
+    expect(within(seats[1]).getByRole('link', { name: 'Tigh' })).toHaveAttribute('href', '/users/tigh');
+    expect(seats[1].querySelector('.history-portrait')).toHaveClass('cylon');
+    expect(seats[0].querySelector('.history-portrait')).not.toHaveClass('cylon');
+    // left vacant at the end
+    expect(within(seats[2]).getByText('Seat 3')).toBeVisible();
   });
 });

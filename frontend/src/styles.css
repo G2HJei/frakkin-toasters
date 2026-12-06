@@ -6196,6 +6196,151 @@ button.avatar-button {
     --edge: var(--amber);
 }
 
+.status-chip.finished {
+    --edge: var(--steel-300);
+}
+
+.status-chip.abandoned {
+    --edge: var(--steel-500);
+}
+
+/* a name that opens the user's page: in the games' facts, the chats, the users and a game's lobby */
+.game-facts a,
+.participant-name,
+a.user-name,
+a.lobby-chat-name {
+    color: inherit;
+    text-decoration: none;
+}
+
+.game-facts a {
+    color: var(--steel-300);
+}
+
+:is(.game-facts a, .participant-name, a.user-name, a.lobby-chat-name):hover {
+    color: var(--dradis-glow);
+}
+
+/* a finished game a player played (pages/FinishedGames.tsx): his character's token before the game's name and facts,
+   how his seat ended at the right, as the results show them */
+.site .games li.finished-game {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas: 'portrait name actions' 'portrait facts actions';
+}
+
+.history-portrait {
+    grid-area: portrait;
+    width: 36px;
+    height: 36px;
+}
+
+.history-portrait img {
+    display: block;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* no character known: an empty ring in its place */
+.history-portrait:empty {
+    box-sizing: border-box;
+    border: 1px solid var(--steel-500);
+    border-radius: 50%;
+}
+
+/* a Cylon's token ringed in red, as the results mark the Cylons */
+.history-portrait.cylon img {
+    box-shadow: 0 0 0 2px var(--cylon);
+}
+
+.finished-game .team.cylon {
+    color: var(--cylon);
+}
+
+.outcome {
+    font: 600 12px/1 var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.outcome.won {
+    color: var(--amber);
+}
+
+.outcome.lost {
+    color: var(--steel-300);
+}
+
+.outcome.left {
+    color: var(--muted);
+}
+
+/* the site's last game played to its end, above the play page's panels: its name and ending, then its players by
+   their characters, the winners' names in amber */
+.site .panel.announcement {
+    --edge: var(--amber);
+}
+
+.announcement-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.announcement-kicker {
+    color: var(--amber);
+    font: 600 11px/1 var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+a.announcement-name {
+    color: var(--steel-100);
+    text-decoration: none;
+    font: 600 17px/1.2 var(--display);
+}
+
+a.announcement-name:hover {
+    color: var(--dradis-glow);
+}
+
+.announcement-seats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.announcement-seats li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.announcement-seat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.announcement-seat a {
+    color: var(--steel-100);
+    text-decoration: none;
+    font: 600 14px/1.2 var(--display);
+}
+
+.announcement-seats li.won .announcement-seat a {
+    color: var(--amber);
+}
+
+.announcement-seat a:hover {
+    color: var(--dradis-glow);
+}
+
 /* the lobby's objective: the host's radios are tiles of the Objective Cards, the checked one amber as in the settings'
    segmented controls, the radios themselves out of sight. One the engine doesn't play has an empty card and is greyed
    out. Everyone else sees the pick alone, amber as it is checked */
@@ -8142,6 +8287,11 @@ button.avatar-button {
     .site .games li {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: 'name' 'facts' 'actions';
+    }
+
+    .site .games li.finished-game {
+        grid-template-columns: 36px minmax(0, 1fr);
+        grid-template-areas: 'portrait name' 'portrait facts' 'portrait actions';
     }
 
     .game-name > :first-child {

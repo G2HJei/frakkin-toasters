@@ -117,4 +117,4 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
 - `AnswerFinder` plays whole games outside the fuzzer too: `GameReportTest` (seeded games to their end, for the report)
   and the backend's `SessionExitTest`, milestone D's exit: a seeded four-player game through `GameSessions`, restored
   from the rows every 40 inputs, its second seat voted over to an observer mid-game, to the ending with the right
-  winner, report and seat history.
+  winner, report, seat history and each holder's history of games (`PlayerHistory`).

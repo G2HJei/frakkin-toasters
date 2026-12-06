@@ -4,6 +4,7 @@ import { AboutPage } from './pages/AboutPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { NewSandboxPage } from './pages/NewSandboxPage';
+import { PlayerPage } from './pages/PlayerPage';
 import { PlayPage } from './pages/PlayPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RoadmapPage } from './pages/RoadmapPage';
@@ -23,6 +24,7 @@ export function App() {
         <Route element={<LoggedIn />}>
           <Route path="/play" element={<PlayPage />} />
           <Route path="/users" element={<UsersPage />} />
+          <Route path="/users/:id" element={<PlayerPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/sandbox/new" element={<NewSandboxPage />} />
         </Route>

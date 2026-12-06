@@ -7,12 +7,15 @@ import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
+import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
+import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -165,6 +168,44 @@ class LobbyTest extends BackendTest {
         assertFalse(ids(games.open()).contains(running.id()));
     }
 
+    @Test
+    void theListLeavesOutFinishedGamesAndAnnouncesTheSitesLastGamePlayedToItsEnd() {
+        val me = createUser("Gaeta");
+        val cain = createUser("Cain");
+        val won = started(cain, "Won", cain, me);
+        bundles.updateSummary(won, GameStatus.FINISHED, 9, Team.CYLONS, List.of());
+        // the result of seat 2, whose character the start recorded
+        jdbc.sql("""
+                        UPDATE seat_result SET character = 'GAIUS_BALTAR', won = true, cylon = true
+                        WHERE game_bundle_id = :game AND player_number = 2""")
+                .param("game", won)
+                .update();
+        // abandoned after it: not played to its end
+        val abandoned = started(me, "Abandoned", me);
+        lobby.vote(abandoned, me, VoteKind.ABANDON, 0);
+        val cancelled = lobby.host(me, "Cancelled").id();
+        lobby.cancel(cancelled, me);
+
+        val games = lobby.games(me);
+
+        val listed = Stream.of(games.open(), games.mine(), games.running()).flatMap(List::stream)
+                .map(Lobby.GameSummary::id).toList();
+        for (val finished : List.of(won, abandoned, cancelled)) {
+            assertFalse(listed.contains(finished));
+        }
+        val last = games.lastGame();
+        assertEquals(won, last.id());
+        assertEquals(Team.CYLONS, last.winnerTeam());
+        assertEquals(List.of(1, 2, 3), last.seats().stream().map(SiteHistory.Seat::playerNumber).toList());
+        val baltar = last.seats().get(1);
+        assertEquals(me, baltar.userId());
+        assertEquals(Character.GAIUS_BALTAR, baltar.character());
+        assertEquals(true, baltar.won());
+        assertEquals(true, baltar.cylon());
+        assertNull(last.seats().getFirst().character(), "a seat without a result");
+        assertEquals(won, lobby.games(createUser("Dualla")).lastGame().id(), "the same for everyone");
+    }
+
     // A set of decisions asks several players at once: each of them is told the game waits for him.
     @Test
     void aGameWaitsForEveryPlayerItAsks() {
@@ -183,6 +224,21 @@ class LobbyTest extends BackendTest {
                         .filter(game -> game.id().equals(room.id()))
                         .findFirst().orElseThrow().waitingForMe())
                 .toList());
+    }
+
+    // a game of three players: the host and the others given, filled up with new users
+    private UUID started(UUID host, String name, UUID... players) {
+        val game = lobby.host(host, name).id();
+        for (val player : players) {
+            if (!player.equals(host)) {
+                lobby.join(game, player, Role.PLAYER);
+            }
+        }
+        for (int seat = players.length; seat < Lobby.MIN_PLAYERS; seat++) {
+            lobby.join(game, createUser("Crew " + seat), Role.PLAYER);
+        }
+        lobby.start(game, host);
+        return game;
     }
 
     private static List<Integer> seats(Lobby.Room room) {
