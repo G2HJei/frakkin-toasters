@@ -2,45 +2,23 @@ import {type ReactNode, useState} from 'react';
 import {Link} from 'react-router';
 import {useMe} from '../api/queries';
 import {type ArtRef, characterSheetArt, deckBackArt, dieArt, tokenArt} from '../art/images';
-import boardUrl from '../table/board/board.jpg';
+import basestarUrl from '../table/board/basestar.webp';
+import colonialOneUrl from '../table/board/colonial-one.webp';
+import cylonLocationsUrl from '../table/board/cylon-locations.webp';
+import galacticaUrl from '../table/board/galactica.webp';
+import jumpTrackUrl from '../table/board/jump-track.webp';
+import pegasusUrl from '../table/board/pegasus.webp';
 import {REPOSITORY_URL} from './Site';
 import trailerPosterUrl from './trailer-poster.jpg';
 
 export const TRAILER_URL = 'https://www.youtube-nocookie.com/embed/8FTXibxVr8s?autoplay=1&rel=0';
 
-// board.jpg's size, and the parts of it the page shows: x, y, width and height in its pixels
-const BOARD_SIZE = [2003, 2317] as const;
-const BOARD_PARTS = {
-    galactica: [139, 1494, 1726, 823],
-    colonialOne: [46, 724, 916, 394],
-    pegasus: [967, 730, 985, 481],
-    cylonLocations: [185, 388, 973, 290],
-    basestar: [1228, 203, 695, 353],
-    jumpTrack: [151, 1286, 625, 139],
-} as const;
-
-type BoardPart = keyof typeof BOARD_PARTS;
-
-function BoardCrop({part, label, className}: { part: BoardPart; label?: string; className?: string }) {
-    const [x, y, width, height] = BOARD_PARTS[part];
-    return (
-        <svg
-            className={`board-crop ${className ?? ''}`}
-            viewBox={`${x} ${y} ${width} ${height}`}
-            preserveAspectRatio="xMidYMid slice"
-            style={{aspectRatio: `${width} / ${height}`}}
-            role={label ? 'img' : undefined}
-            aria-label={label}
-            aria-hidden={label ? undefined : true}
-        >
-            <image href={boardUrl} width={BOARD_SIZE[0]} height={BOARD_SIZE[1]}/>
-        </svg>
-    );
-}
-
-const SHOWCASE: { part: BoardPart; label: string; kicker: string; title: string; text: string }[] = [
+// the board's pieces, with their pictures' sizes, so the page doesn't shift as they load
+const SHOWCASE: { part: string; url: string; size: [number, number]; label: string; kicker: string; title: string; text: string }[] = [
     {
         part: 'galactica',
+        url: galacticaUrl,
+        size: [1659, 753],
         label: 'Galactica on the board',
         kicker: 'Battlestar Galactica',
         title: 'Every station aboard',
@@ -48,6 +26,8 @@ const SHOWCASE: { part: BoardPart; label: string; kicker: string; title: string;
     },
     {
         part: 'colonialOne',
+        url: colonialOneUrl,
+        size: [882, 369],
         label: 'Colonial One on the board',
         kicker: 'Colonial One',
         title: 'Politics of survival',
@@ -55,6 +35,8 @@ const SHOWCASE: { part: BoardPart; label: string; kicker: string; title: string;
     },
     {
         part: 'pegasus',
+        url: pegasusUrl,
+        size: [950, 459],
         label: 'Pegasus on the board',
         kicker: 'Battlestar Pegasus',
         title: 'A second battlestar',
@@ -62,6 +44,8 @@ const SHOWCASE: { part: BoardPart; label: string; kicker: string; title: string;
     },
     {
         part: 'cylonLocations',
+        url: cylonLocationsUrl,
+        size: [966, 280],
         label: 'The Cylon locations on the board',
         kicker: 'The Cylon locations',
         title: 'Revealed, but not done',
@@ -69,6 +53,8 @@ const SHOWCASE: { part: BoardPart; label: string; kicker: string; title: string;
     },
     {
         part: 'jumpTrack',
+        url: jumpTrackUrl,
+        size: [613, 158],
         label: 'The jump preparation track on the board',
         kicker: 'The jump',
         title: 'Find Kobol, or Earth',
@@ -153,7 +139,7 @@ export function HomePage() {
         <main className="home">
             <div className="home-intro">
                 <section className="hero">
-                    <BoardCrop part="basestar" className="hero-basestar"/>
+                    <img className="hero-basestar" src={basestarUrl} alt="" width={454} height={234}/>
                     <div className="hero-content">
                         <img className="hero-logo" src="/logo.svg" alt=""/>
                         <h1 className="hero-brand">Frakkin Toasters</h1>
@@ -198,9 +184,14 @@ export function HomePage() {
             <section className="showcase" aria-label="the game">
                 {SHOWCASE.map((item) => (
                     <article key={item.part} className={`showcase-row ${item.part}`}>
-                        <div className="showcase-art cf">
-                            <BoardCrop part={item.part} label={item.label}/>
-                        </div>
+                        <img
+                            className="showcase-art"
+                            src={item.url}
+                            alt={item.label}
+                            width={item.size[0]}
+                            height={item.size[1]}
+                            loading="lazy"
+                        />
                         <div className="showcase-text">
                             <p className="kicker">{item.kicker}</p>
                             <h2>{item.title}</h2>

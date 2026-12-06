@@ -6888,11 +6888,12 @@ a.announcement-name:hover {
     top: 46%;
     left: 50%;
     z-index: -1;
-    width: min(1280px, 150vw);
+    width: min(836px, 98vw);
     height: auto;
     transform: translate(-50%, -50%);
     opacity: 0.55;
-    mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 35%, transparent 72%);
+    /* its arms fade out into the space toward their tips */
+    mask-image: radial-gradient(ellipse 77% 76% at 50% 50%, #000 35%, transparent 72%);
 }
 
 .hero-logo {
@@ -7178,23 +7179,11 @@ a.announcement-name:hover {
     text-align: center;
 }
 
-.site .showcase-art {
-    --c: 18px;
-    --bw: 2px;
-    --fill: var(--space-950);
-    padding: var(--bw);
-    line-height: 0;
-}
-
-.board-crop {
+/* no frame and no fill: the board's pieces are cut out, and lie on the page's space as the hero's basestar does */
+.showcase-art {
     display: block;
     width: 100%;
     height: auto;
-}
-
-.showcase-art .board-crop {
-    --c: 17px;
-    clip-path: var(--chamfer);
 }
 
 .kicker {
@@ -7675,7 +7664,8 @@ a.announcement-name:hover {
     padding: 30px 8px;
     overflow: hidden;
     border-radius: 23px;
-    background: 36% 74% / 340% auto no-repeat;
+    /* a slice of Galactica, down its middle, on space where the picture has none */
+    background: 40% 50% / auto 112% no-repeat var(--space-950);
 }
 
 .phone-screen::before {
@@ -7767,8 +7757,8 @@ a.announcement-name:hover {
     --c: 7px;
     position: relative;
     aspect-ratio: 16 / 9;
-    /* Galactica, from the bottom of the board */
-    background: 50% 99% / 140% auto no-repeat;
+    /* Galactica with her ends cut off, on space where the picture has none */
+    background: 50% 40% / 116% auto no-repeat var(--space-950);
     clip-path: var(--chamfer);
 }
 

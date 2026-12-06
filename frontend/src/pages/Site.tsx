@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { setTabUser, tabUser } from '../api/devTab';
 import { useLogins, useLogout, useMe, type Me } from '../api/queries';
@@ -22,9 +22,23 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 export function Site() {
   return (
     <SiteFrame>
+      <ScrollToTop />
       <Outlet />
     </SiteFrame>
   );
+}
+
+// The router keeps the window scrolled where the last page was: a page a link opens starts at its top instead. Back and
+// forward are the browser's to restore, and a page opened at an anchor scrolls to it itself (the About page).
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  const navigation = useNavigationType();
+  useEffect(() => {
+    if (navigation !== 'POP' && !hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, hash, navigation]);
+  return null;
 }
 
 export function SiteHeader() {

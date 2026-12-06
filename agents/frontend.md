@@ -205,7 +205,9 @@ option of a choice, and an option that asks a decision first into one per answer
 Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (Play, Users, Roadmap, About, and the user's menu
 with the profile, the dev profile's "Another user in this tab" and the logout, or "Log in" while nobody is) and the
 footer. A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
-follows them.
+follows them. A page a link opens starts at its top (`ScrollToTop` in `Site`); back and forward are the browser's, and a
+page opened at an anchor scrolls to it itself. The home page and the roadmap show the board's pieces
+(`src/table/board/*.webp`), not a picture of the whole board.
 
 - Anyone: `HomePage` (`/`: the way in (register or log in, or Play when logged in) and what the site offers),
   `AboutPage` (`/about`: what the site is, `#terms` and `#privacy`; registering confirms the user owns the game),

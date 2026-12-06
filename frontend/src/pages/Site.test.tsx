@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SiteFrame } from './Site';
+import { Site, SiteFrame } from './Site';
 
 // the server's answers by path: who is logged in (null: nobody) and whether the dev login is on
 function stubServer(me: { id: string; name: string } | null, devLogin: boolean) {
@@ -29,7 +29,10 @@ function renderSite() {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('SiteFrame', () => {
   it('links the brand home and the pages, and offers the login to nobody logged in', async () => {
@@ -64,3 +67,40 @@ describe('SiteFrame', () => {
     expect(screen.queryByRole('link', { name: 'Profile' })).not.toBeInTheDocument();
   });
 });
+
+describe('Site', () => {
+  it('opens a page from a link at its top, and leaves going back to the browser', async () => {
+    stubServer(null, false);
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<Site />}>
+              <Route path="/" element={<p>home</p>} />
+              <Route path="/roadmap" element={<BackButton />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Roadmap' }));
+    expect(await screen.findByRole('button', { name: 'Back' })).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText('home')).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+});
+
+function BackButton() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Back
+    </button>
+  );
+}

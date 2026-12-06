@@ -1,6 +1,6 @@
 import type {CSSProperties, ReactNode} from 'react';
 import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon, tokenArt} from '../art/images';
-import boardUrl from '../table/board/board.jpg';
+import galacticaUrl from '../table/board/galactica.webp';
 import {REPOSITORY_URL} from './Site';
 
 interface Detail {
@@ -348,11 +348,11 @@ function Envelope() {
     );
 }
 
-// a phone over the board, with the notification of a move
+// a phone over Galactica, with the notification of a move
 function PhoneScene() {
     return (
         <div className="scene-phone">
-            <div className="phone-screen" style={{backgroundImage: `url(${boardUrl})`}}>
+            <div className="phone-screen" style={{backgroundImage: `url(${galacticaUrl})`}}>
                 <div className="phone-toast">
                     <img src="/logo.svg" alt=""/>
                     <div>
@@ -366,11 +366,11 @@ function PhoneScene() {
     );
 }
 
-// the board in a frame with a timeline under it, part way through the game
+// Galactica in a frame with a timeline under it, part way through the game
 function ReplayScene() {
     return (
         <div className="scene-replay cf">
-            <div className="replay-frame" style={{backgroundImage: `url(${boardUrl})`}}>
+            <div className="replay-frame" style={{backgroundImage: `url(${galacticaUrl})`}}>
                 <span className="replay-chip">Replay</span>
                 <span className="replay-move">Move 214 / 388</span>
             </div>

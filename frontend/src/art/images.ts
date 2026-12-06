@@ -9,8 +9,8 @@ import { RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } fro
 import { stepIconSvg, type TurnStep } from '../table/turn/StepIcon';
 import { glyphSvg, type GlyphName } from './Glyph';
 
-// only the folders: the full-size board scan at the root isn't for the browser (the table's board is its pieces in
-// src/table/board/, the site's pictures crop board.jpg)
+// only the folders: the full-size board scan at the root isn't for the browser (the board is its pieces in
+// src/table/board/, which the site's pages show too)
 const FILES = import.meta.glob<string>('./*/**/*.{webp,svg}', {
   base: '../../../materials-sorted',
   eager: true,
