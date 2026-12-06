@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "gen": "node scripts/gen-types.mjs src/wire/schema.json src/wire/types.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "og-image": "node scripts/og-image.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
