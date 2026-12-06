@@ -522,3 +522,29 @@ describe('a card of the hand to pick', () => {
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: given }), given);
   });
 });
+
+describe('the characters to choose', () => {
+  const select = (selectedCharacter: string) => ({ kind: 'SelectCharacterEvent', playerNumber: 1, selectedCharacter });
+  const characters = ['LAURA_ROSLIN', 'KARA_STARBUCK_THRACE', 'CHIEF_GALEN_TYROL', 'WILLIAM_ADAMA'].map(select);
+  const choosing = game({ kind: 'Decide', player: 1, action: 'SelectCharacterEvent', constraints: [], answers: { events: characters, shapes: [] } });
+
+  it('lie by pool, led by an answer that sends one of them at random', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      const { onMove, container } = renderPanel(choosing);
+
+      expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(
+        expect.arrayContaining(['Military Leader', 'Political Leader', 'Pilot', 'Support']),
+      );
+      const randomPick = screen.getByRole('button', { name: 'Random character' });
+      // first, before every pool, by a die's face
+      expect(container.querySelector('.answer-group button, .answer-group .pool')).toBe(randomPick);
+      expect([...randomPick.querySelectorAll('img')].map((img) => img.getAttribute('alt'))).toEqual(['Die: 8']);
+      fireEvent.click(randomPick);
+      // the third of the answers as the engine listed them, not as the pools lie
+      expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: characters[2] }), characters[2]);
+    } finally {
+      random.mockRestore();
+    }
+  });
+});

@@ -3203,6 +3203,23 @@ details[open] > summary::before {
     height: 96px;
 }
 
+/* first among the characters to choose, larger than an answer's row: one of them at random, by a die's face */
+.random-pick.answer-row {
+    min-height: 68px;
+    gap: 14px;
+    padding: 8px 14px;
+    margin-bottom: 4px;
+    font: 600 18px var(--display, inherit);
+    letter-spacing: 0.02em;
+}
+
+.random-pick .random-die {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
 .counts-widget {
     display: flex;
     flex-direction: column;

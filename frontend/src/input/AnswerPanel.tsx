@@ -1,6 +1,6 @@
 import {createContext, useContext, useState} from 'react';
 import {ArtImg, ArtStrip, CardBack} from '../art/Art';
-import {type ArtRef, CARD_ENUMS, skillCardArt} from '../art/images';
+import {type ArtRef, CARD_ENUMS, dieArt, skillCardArt} from '../art/images';
 import {choiceArt, unique} from '../art/refs';
 import {actionArt, isNoOp, moveArt, partValueArt, staysOnEachAnswer} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
@@ -378,6 +378,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     const pools = characterPools(group, varying);
     // the characters to choose stand as large as their portraits, side by side; every other answer is a row
     const grid = pools !== null && distinctArt(own);
+    const randomDie = pools ? dieArt(RANDOM_DIE) : null;
     const chip = (move: Move, index: number) => {
         const label = (lone ?? moveDetail(move, varying, table)) || title;
         return (
@@ -402,12 +403,20 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
             ) : product ? (
                 <PartsWidget group={group} parts={parts} onMove={start}/>
             ) : pools ? (
-                pools.map(({pool, at}) => (
-                    <div key={pool} className="pool" role="group" aria-label={pool}>
-                        <p className="pool-name">{pool}</p>
-                        <div className={chipsClass}>{at.map((index) => chip(group.moves[index], index))}</div>
-                    </div>
-                ))
+                <>
+                    <button type="button" className="option answer-row random-pick" aria-label="Random character"
+                            title="Choose one of these characters at random"
+                            onClick={() => start(group.moves[Math.floor(Math.random() * group.moves.length)])}>
+                        {randomDie && <ArtImg art={randomDie} className="random-die" preview={false}/>}
+                        <span>Random character</span>
+                    </button>
+                    {pools.map(({pool, at}) => (
+                        <div key={pool} className="pool" role="group" aria-label={pool}>
+                            <p className="pool-name">{pool}</p>
+                            <div className={chipsClass}>{at.map((index) => chip(group.moves[index], index))}</div>
+                        </div>
+                    ))}
+                </>
             ) : hand ? (
                 <>
                     <div className="picker hand-cards">
@@ -473,6 +482,9 @@ function groupArt(arts: ArtRef[][]): ArtRef[] {
     const everyOne = arts[0]?.filter((ref) => arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? [];
     return everyOne.length > 0 ? everyOne : unique(arts.flatMap((refs) => refs.slice(0, 1))).slice(0, 3);
 }
+
+// the face of the die on the answer that picks a character at random
+const RANDOM_DIE = 8;
 
 // the pools of character types, as the setup deals them out
 const POOLS = ['MILITARY_LEADER', 'POLITICAL_LEADER', 'PILOT', 'SUPPORT', 'CYLON_LEADER'];
