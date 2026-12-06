@@ -32,9 +32,6 @@ import galacticaUrl from './galactica.webp';
 import jumpTrackUrl from './jump-track.webp';
 import pegasusUrl from './pegasus.webp';
 import pursuitTrackUrl from './pursuit-track.webp';
-import spaceUrl from './space.webp';
-import starsFarUrl from './stars-far.webp';
-import starsUrl from './stars.webp';
 import { deckRows, deckSections, useDecks } from './decks';
 import {
   BOARD_HEIGHT,
@@ -103,7 +100,7 @@ export function BoardSvg() {
 
   return (
     <svg ref={svg} className="board-svg" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
-      <BoardSpace />
+      <BoardFade />
       <ShipModelPiece model="basestar" />
       <ShipModelPiece model="galactica" />
       <Piece name="colonial-one" />
@@ -319,22 +316,7 @@ function SectionLabels({ labels }: { labels: Partial<Record<BoardLabel, Point>> 
   );
 }
 
-// The starfield: a dark tile with faint stars and two of brighter ones, whose sides share no factor, so no stretch of it
-// repeats, and over them a few hazes that don't repeat at all.
-const SPACE_TILES: [id: string, url: string, side: number][] = [
-  ['space', spaceUrl, 512],
-  ['stars-far', starsFarUrl, 283],
-  ['stars', starsUrl, 389],
-];
-const HAZES: { cx: number; cy: number; rx: number; ry: number; opacity: number }[] = [
-  { cx: 560, cy: 300, rx: 760, ry: 460, opacity: 0.5 },
-  { cx: 1590, cy: 330, rx: 520, ry: 340, opacity: 0.35 },
-  { cx: 240, cy: 1120, rx: 520, ry: 360, opacity: 0.4 },
-  { cx: 1820, cy: 1260, rx: 480, ry: 380, opacity: 0.4 },
-  { cx: 1000, cy: 1880, rx: 1100, ry: 520, opacity: 0.3 },
-];
-
-// The starfield and what reaches the board's edges fade out there into the page's space, so no seam shows.
+// The board has no space of its own: it lies on the page's. What reaches its edges fades out there, so no seam shows.
 const BOARD_FADE = 'url(#board-fade)';
 
 function BoardFade() {
@@ -359,33 +341,6 @@ function BoardFade() {
         <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="url(#board-fade-x)" mask="url(#board-fade-y-mask)" />
       </mask>
     </defs>
-  );
-}
-
-function BoardSpace() {
-  return (
-    <g className="board-space" aria-hidden="true" mask={BOARD_FADE}>
-      <BoardFade />
-      <defs>
-        {SPACE_TILES.map(([id, url, side]) => (
-          <pattern key={id} id={`board-${id}`} width={side} height={side} patternUnits="userSpaceOnUse">
-            <image href={url} width={side} height={side} />
-          </pattern>
-        ))}
-        <radialGradient id="board-haze">
-          <stop offset={0} stopColor="#2b4366" />
-          <stop offset={0.55} stopColor="#1c2d47" stopOpacity={0.45} />
-          <stop offset={1} stopColor="#16233a" stopOpacity={0} />
-        </radialGradient>
-      </defs>
-      <rect className="space-tile" width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="url(#board-space)" />
-      {HAZES.map(({ opacity, ...haze }) => (
-        <ellipse key={`${haze.cx},${haze.cy}`} {...haze} fill="url(#board-haze)" opacity={opacity} />
-      ))}
-      {SPACE_TILES.slice(1).map(([id]) => (
-        <rect key={id} className="space-tile" width={BOARD_WIDTH} height={BOARD_HEIGHT} fill={`url(#board-${id})`} />
-      ))}
-    </g>
   );
 }
 

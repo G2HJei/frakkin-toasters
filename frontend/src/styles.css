@@ -39,7 +39,14 @@
     font-size: 14px;
     line-height: 1.4;
     color: var(--text);
-    background: var(--bg);
+    /* the home page's space behind every page, the table's too. The glow from the top is sized on the screen, not the
+       page, so every page's first screen lies in it as the home page's does (a gradient's size takes no max() of a
+       percentage) */
+    background: url('./table/starfield.svg') 0 0 / 480px,
+    url('./table/starfield.svg') 211px 137px / 317px,
+    radial-gradient(ellipse 90% 240vh at 50% 0%, var(--space-800), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 85% 100%, #0d1628, transparent 70%),
+    var(--space-950);
 }
 
 * {
@@ -48,7 +55,6 @@
 
 body {
     margin: 0;
-    background: var(--bg);
 }
 
 a {
@@ -741,18 +747,6 @@ details[open] > summary::before {
 .table-page {
     --c: 14px;
     padding: 0;
-    /* the board's space goes on under the panels: the colours of its left and right edges (sampled from the picture)
-       down each side, fading out toward the screen's edges, and stars like its own */
-    background: url('./table/starfield.svg') 0 0 / 480px,
-    url('./table/starfield.svg') 211px 137px / 317px,
-    linear-gradient(90deg, var(--space-950), transparent 28% 80%, var(--space-950)),
-    linear-gradient(#080b12, #0d1019 5%, #0d111b 10%, #0b101c 12.5%, #0f182a 17.5%, #0f172a 20%, #0d1321 25% 27.5%,
-            #0d1423 30%, #0c1221 32.5%, #080b13 37.5%, #080910 42.5%, #08090e 60%, #070a11 67.5%, #07080d 75%, #07090f 77.5%,
-            #080b14 80%, #080c14 82.5%, #06080d 85%, #06070c 92.5%, #06080d 95%, #05060b) left / 55% 100% no-repeat,
-    linear-gradient(#07080d, #06070c 47.5%, #06080e 50%, #0a0f1c 52.5%, #0c1323 55%, #080c16 60%, #070a13 65%,
-            #070b14 67.5%, #080c17 70%, #090f1c 72.5%, #0b111f 75%, #0a101d 77.5%, #05080f 85%, #06070c 87.5%, #05080e 90%,
-            #080d18 92.5%, #0c1425 95%, #0e1629 97.5%, #0d1528) right / 45% 100% no-repeat,
-    var(--space-950);
     color: var(--steel-100);
 }
 
@@ -5490,7 +5484,7 @@ button.avatar-button {
 }
 
 /* the website: the table's console around its pages (gunmetal panels with cut corners, labels printed like the
-   board's, steel at rest, the dradis blue under the pointer, amber for what to do), over the board's space. The
+   board's, steel at rest, the dradis blue under the pointer, amber for what to do), over the page's space. The
    table has none of it, a game's room has it all ------------------------------------------------------------------ */
 
 .site {
@@ -5503,11 +5497,6 @@ button.avatar-button {
     display: flex;
     flex-direction: column;
     color: var(--steel-100);
-    background: url('./table/starfield.svg') 0 0 / 480px,
-    url('./table/starfield.svg') 211px 137px / 317px,
-    radial-gradient(ellipse 90% 45% at 50% 0%, #11203a, transparent 70%),
-    radial-gradient(ellipse 60% 40% at 85% 100%, #0d1628, transparent 70%),
-    var(--space-950);
 }
 
 .site-main {
