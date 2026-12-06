@@ -994,10 +994,52 @@ details[open] > summary::before {
     height: auto;
 }
 
-/* the picture fades out at its edges into the page's space, so no seam shows; the components on it don't fade */
-.board-svg .board-image {
-    mask-image: linear-gradient(90deg, transparent, #000 1.5% 98.5%, transparent), linear-gradient(transparent, #000 1% 99%, transparent);
-    mask-composite: intersect;
+/* what the board draws around each ship, under it, measured on the board's old picture: two faint halos, the outer one
+   the brighter around the basestar, and the sector lines, a bright core in a soft glow, the upright one dimmer */
+.board-svg .space-marks .halo {
+    fill: none;
+    stroke: #7d9cc4;
+    stroke-width: 2;
+}
+
+.board-svg .galactica .halo {
+    stroke-opacity: 0.13;
+}
+
+.board-svg .basestar .halo.outer {
+    stroke-opacity: 0.3;
+}
+
+.board-svg .basestar .halo.inner {
+    stroke-opacity: 0.15;
+}
+
+.board-svg .sector-line line {
+    stroke: #4c739a;
+    stroke-linecap: round;
+}
+
+.board-svg .sector-line .core {
+    stroke: #5a86b0;
+    stroke-width: 3;
+}
+
+.board-svg .sector-line .glow {
+    stroke-width: 8;
+    stroke-opacity: 0.22;
+}
+
+.board-svg .sector-line .glow.wide {
+    stroke-width: 18;
+    stroke-opacity: 0.08;
+}
+
+.board-svg .sector-line.upright {
+    opacity: 0.6;
+}
+
+.board-svg .basestar .sector-line.upright {
+    opacity: 0.45;
 }
 
 .board-svg text {
@@ -1071,7 +1113,7 @@ details[open] > summary::before {
     fill: #9aa4b0;
 }
 
-/* the Cylon reserves' frame, in the lines and fill of the frames printed on the board */
+/* the reserves' frames, in the lines and fill of the frames printed on the board's old picture */
 .board-svg .reserves-frame .outer {
     fill: #0c1019;
     stroke: #252b37;
@@ -1084,7 +1126,7 @@ details[open] > summary::before {
     stroke-width: 2;
 }
 
-/* the decks button, a chip like the section labels' */
+/* the decks button, cut on every corner like the table's gear, with three decks' backs fanned out in it */
 .board-svg .decks-button {
     cursor: pointer;
     outline: none;
@@ -1096,8 +1138,8 @@ details[open] > summary::before {
     stroke-width: 2;
 }
 
-.board-svg .decks-button .glyph {
-    color: #9aa4b0;
+.board-svg .deck-fan image {
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
 }
 
 .board-svg .decks-button:hover polygon,
@@ -1107,51 +1149,12 @@ details[open] > summary::before {
     stroke: var(--dradis-glow);
 }
 
-.board-svg .decks-button:hover .glyph,
-.board-svg .decks-button:focus-visible .glyph,
-.board-svg .decks-button.open .glyph {
-    color: var(--dradis-glow);
-}
-
 .board-svg .flight-stand-in {
     fill: none;
     pointer-events: none;
 }
 
-/* Earth's ship box: the Rebel Basestar's frame and side take its side's colour, the table's amber for the humans and
-   the Cylons' red */
-.board-svg .ship-box-frame {
-    fill: none;
-    stroke-width: 3;
-    pointer-events: none;
-}
-
-.board-svg .side-human {
-    --side: var(--amber);
-}
-
-.board-svg .side-cylon {
-    --side: var(--cylon);
-}
-
-.board-svg .ship-box-frame,
-.board-svg .ship-button.rebel polygon {
-    stroke: var(--side, #56606c);
-}
-
-.board-svg .side-name {
-    fill: var(--side);
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.board-svg .ship-box .side-name {
-    font-size: 19px;
-}
-
-/* the board the box doesn't show, floating over its top left corner */
+/* the board the box doesn't show, floating over its top left corner, cut on every corner like the decks button */
 .board-svg .ship-button {
     cursor: pointer;
     outline: none;
@@ -1172,9 +1175,18 @@ details[open] > summary::before {
     text-transform: uppercase;
 }
 
+.board-svg .ship-button .glyph {
+    color: #9aa4b0;
+}
+
 .board-svg .ship-button:hover polygon,
 .board-svg .ship-button:focus-visible polygon {
     fill: #142033;
+}
+
+.board-svg .ship-button:hover .glyph,
+.board-svg .ship-button:focus-visible .glyph {
+    color: var(--dradis-glow);
 }
 
 /* a pending answer names a location on the hidden board */
@@ -1187,12 +1199,6 @@ details[open] > summary::before {
     fill: #1b2430;
     stroke: #c9d3de;
     stroke-width: 1.5;
-}
-
-.board-svg .ship-button .portrait.more text {
-    fill: #dfe6ee;
-    font-size: 13px;
-    font-weight: 700;
 }
 
 /* behind "Hub Destroyed"'s card, which is narrower than the "Resurrection Ship" the overlay prints */
@@ -1232,7 +1238,7 @@ details[open] > summary::before {
     fill: var(--cylon);
 }
 
-/* in the face and blue of the area numbers printed on the Cylon Fleet board */
+/* in the face and blue of the area numbers the Cylon Fleet board printed on the board's old picture */
 .board-svg .area-numbers text {
     font-weight: 600;
     fill: #6787ab;

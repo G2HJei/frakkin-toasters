@@ -4,15 +4,16 @@ import {
   cardArt,
   characterArt,
   damageArt,
+  deckBackArt,
   locationArt,
   pilotArt,
   shipArt,
+  skillBackArt,
   skillCheckArt,
   tokenArt,
   type ArtRef,
 } from '../../art/images';
 import { ArtImg, InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
-import { SvgGlyph } from '../../art/Glyph';
 import { BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
 import { constantLabel, shortName } from '../../labels/describe';
 import type { Character, DeckProjection, GameProjection, Location, MissionOutcome, ShipProjection } from '../../wire/types';
@@ -23,30 +24,42 @@ import type { Target } from '../../input/answers';
 import { shipsApart, shipsOf } from '../../input/shipsApart';
 import { useRevealHandlers, type RevealSection } from '../reveal';
 import { knowingPlayer, shipMarks, useTable, type TableContext } from '../tableContext';
-import boardUrl from './board.jpg';
+import basestarUrl from './basestar.webp';
 import boardingPartyUrl from './boarding-party.png';
-import cylonLocationsUrl from './cylon-locations.png';
+import colonialOneUrl from './colonial-one.webp';
+import cylonLocationsUrl from './cylon-locations.webp';
+import galacticaUrl from './galactica.webp';
+import jumpTrackUrl from './jump-track.webp';
+import pegasusUrl from './pegasus.webp';
+import pursuitTrackUrl from './pursuit-track.webp';
+import spaceUrl from './space.webp';
+import starsFarUrl from './stars-far.webp';
+import starsUrl from './stars.webp';
 import { deckRows, deckSections, useDecks } from './decks';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
   BOARDING_TRACK,
   CYLON_SUPPLY,
+  AREA_NUMBERS,
   DISTANCE,
-  GALACTICA_NUMBERS,
   JUMP_TRACK,
   LAUNCH_TUBES,
   layoutFor,
+  PIECES,
   PURSUIT_TRACK,
   RESOURCES,
   SHIP_OUTLINES,
   sectorPoints,
   SLOTS,
+  SPACE_MARKS,
   SPACE_NUMBERS,
   SPACE_SECTORS,
   type Box,
+  type PieceName,
   type Place,
   type Point,
+  type ShipBoard,
   type ShipModel,
 } from './layout';
 import { CargoIcons, inRedZone, RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } from './resources';
@@ -56,9 +69,9 @@ import { useShipView } from './shipView';
 import { cutBox, notchBox, outsideCut, topCutBox } from './shapes';
 
 /**
- * board.jpg, with every component on its printed slot, and the Cylon locations' overlay where the objective lays it. The
- * card being resolved, its skill check and the die are the turn panel's, the nukes the Admiral's mat's, and the decks
- * the decks dialog's.
+ * The starfield with the board's pieces on it, every component on its slot, and the Cylon locations' overlay where the
+ * objective lays it. The card being resolved, its skill check and the die are the turn panel's, the nukes the Admiral's
+ * mat's, and the decks the decks dialog's.
  */
 export function BoardSvg() {
   const table = useTable();
@@ -86,17 +99,25 @@ export function BoardSvg() {
   const plate = missionPlate(game);
   const ships = [...(galactica?.ships ?? []), ...(game.cylonFleet?.ships ?? [])];
   const actingCharacter = game.players?.find((player) => player.number === game.turn?.actingPlayer)?.character ?? null;
+  const labels = shipBox && shipView ? { ...layout.labels, [SHIP_LABELS[shipView.shown]]: shipBox.label } : layout.labels;
 
   return (
     <svg ref={svg} className="board-svg" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
-      <image href={boardUrl} x={0} y={0} width={BOARD_WIDTH} height={BOARD_HEIGHT} className="board-image" />
-      <image href={cylonLocationsUrl} {...layout.cylonLocations} className="board-image cylon-locations" />
+      <BoardSpace />
+      <ShipModelPiece model="basestar" />
+      <ShipModelPiece model="galactica" />
+      <Piece name="colonial-one" />
+      <Piece name="pegasus" />
+      <Piece name="jump-track" />
+      <Piece name="pursuit-track" />
+      <image href={cylonLocationsUrl} {...layout.cylonLocations} className="board-piece cylon-locations" />
       {shipBox && shipView && <ShipBoxImage shipBox={shipBox} shown={shipView.shown} allegiance={game.rebelBasestar?.allegiance ?? null} />}
       <SpaceSectorDefs />
       <StandeeLiftDef />
-      <GalacticaNumbers />
-      <CylonReservesFrame frame={layout.cylonReserves} />
-      <SectionLabels labels={layout.labels} />
+      <ReservesFrame frame={SLOTS.damagedVipers} />
+      <ReservesFrame frame={SLOTS.shipReserves} />
+      <ReservesFrame frame={layout.cylonReserves} />
+      <SectionLabels labels={labels} />
       <Resources game={game} changes={changes} version={version} />
       <Tracks game={game} changes={changes} version={version} />
       <Reserves game={game} cylon={layout.cylonReserves} />
@@ -272,12 +293,18 @@ const LABEL_LETTER = 0.7;
 const LABEL_PAD = 12;
 const LABEL_CUT = 7;
 
-function SectionLabels({ labels }: { labels: Record<BoardLabel, Point> }) {
+// the shown board of Earth's ship box is named over its hull
+const SHIP_LABELS: Record<ShipBoard, BoardLabel> = { DEMETRIUS: 'demetrius', REBEL_BASESTAR: 'rebelBasestar' };
+
+function SectionLabels({ labels }: { labels: Partial<Record<BoardLabel, Point>> }) {
   return (
     <g className="section-labels">
       {(Object.keys(BOARD_LABELS) as BoardLabel[]).map((key) => {
         const name = BOARD_LABELS[key];
         const at = labels[key];
+        if (!at) {
+          return null;
+        }
         const width = name.length * LABEL_FONT * LABEL_LETTER + 2 * LABEL_PAD;
         return (
           <g key={key} className="section-label" data-label={key}>
@@ -292,19 +319,129 @@ function SectionLabels({ labels }: { labels: Record<BoardLabel, Point> }) {
   );
 }
 
-// as large as the Cylon Fleet board's printed numbers: AREA_NUMBER_HEIGHT their digits' height, the board's font's
-// digits 0.76 of its size
+// The starfield: a dark tile with faint stars and two of brighter ones, whose sides share no factor, so no stretch of it
+// repeats, and over them a few hazes that don't repeat at all.
+const SPACE_TILES: [id: string, url: string, side: number][] = [
+  ['space', spaceUrl, 512],
+  ['stars-far', starsFarUrl, 283],
+  ['stars', starsUrl, 389],
+];
+const HAZES: { cx: number; cy: number; rx: number; ry: number; opacity: number }[] = [
+  { cx: 560, cy: 300, rx: 760, ry: 460, opacity: 0.5 },
+  { cx: 1590, cy: 330, rx: 520, ry: 340, opacity: 0.35 },
+  { cx: 240, cy: 1120, rx: 520, ry: 360, opacity: 0.4 },
+  { cx: 1820, cy: 1260, rx: 480, ry: 380, opacity: 0.4 },
+  { cx: 1000, cy: 1880, rx: 1100, ry: 520, opacity: 0.3 },
+];
+
+// The starfield and what reaches the board's edges fade out there into the page's space, so no seam shows.
+const BOARD_FADE = 'url(#board-fade)';
+
+function BoardFade() {
+  return (
+    <defs>
+      <linearGradient id="board-fade-x">
+        <stop offset={0} stopColor="#fff" stopOpacity={0} />
+        <stop offset={0.015} stopColor="#fff" />
+        <stop offset={0.985} stopColor="#fff" />
+        <stop offset={1} stopColor="#fff" stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id="board-fade-y" x2={0} y2={1}>
+        <stop offset={0} stopColor="#fff" stopOpacity={0} />
+        <stop offset={0.01} stopColor="#fff" />
+        <stop offset={0.99} stopColor="#fff" />
+        <stop offset={1} stopColor="#fff" stopOpacity={0} />
+      </linearGradient>
+      <mask id="board-fade-y-mask" maskUnits="userSpaceOnUse" x={0} y={0} width={BOARD_WIDTH} height={BOARD_HEIGHT}>
+        <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="url(#board-fade-y)" />
+      </mask>
+      <mask id="board-fade" maskUnits="userSpaceOnUse" x={0} y={0} width={BOARD_WIDTH} height={BOARD_HEIGHT}>
+        <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="url(#board-fade-x)" mask="url(#board-fade-y-mask)" />
+      </mask>
+    </defs>
+  );
+}
+
+function BoardSpace() {
+  return (
+    <g className="board-space" aria-hidden="true" mask={BOARD_FADE}>
+      <BoardFade />
+      <defs>
+        {SPACE_TILES.map(([id, url, side]) => (
+          <pattern key={id} id={`board-${id}`} width={side} height={side} patternUnits="userSpaceOnUse">
+            <image href={url} width={side} height={side} />
+          </pattern>
+        ))}
+        <radialGradient id="board-haze">
+          <stop offset={0} stopColor="#2b4366" />
+          <stop offset={0.55} stopColor="#1c2d47" stopOpacity={0.45} />
+          <stop offset={1} stopColor="#16233a" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <rect className="space-tile" width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="url(#board-space)" />
+      {HAZES.map(({ opacity, ...haze }) => (
+        <ellipse key={`${haze.cx},${haze.cy}`} {...haze} fill="url(#board-haze)" opacity={opacity} />
+      ))}
+      {SPACE_TILES.slice(1).map(([id]) => (
+        <rect key={id} className="space-tile" width={BOARD_WIDTH} height={BOARD_HEIGHT} fill={`url(#board-${id})`} />
+      ))}
+    </g>
+  );
+}
+
+const PIECE_URLS: Record<PieceName, string> = {
+  galactica: galacticaUrl,
+  basestar: basestarUrl,
+  'colonial-one': colonialOneUrl,
+  pegasus: pegasusUrl,
+  'jump-track': jumpTrackUrl,
+  'pursuit-track': pursuitTrackUrl,
+};
+
+function Piece({ name }: { name: PieceName }) {
+  return <image href={PIECE_URLS[name]} {...PIECES[name]} className="board-piece" data-piece={name} />;
+}
+
+const AREA_PREFIX: Record<ShipModel, string> = { galactica: 'GALACTICA_SPACE_', basestar: 'CYLON_FLEET_SPACE_' };
+
+/** A ship model with what lies around it, under it: its halos, the sector lines its space areas lie between, and their numbers. */
+function ShipModelPiece({ model }: { model: ShipModel }) {
+  const { halos, lines } = SPACE_MARKS[model];
+  return (
+    <g className={`ship-model ${model}`}>
+      <g className="space-marks" aria-hidden="true" mask={BOARD_FADE}>
+        {halos.map((halo, index) => (
+          <ellipse key={index} className={index === 0 ? 'halo outer' : 'halo inner'} {...halo} />
+        ))}
+        {lines.map((line, index) => (
+          // the line straight up and down is fainter than the slanted ones
+          <g key={index} className={line.x1 === line.x2 ? 'sector-line upright' : 'sector-line'}>
+            <line className="glow wide" {...line} />
+            <line className="glow" {...line} />
+            <line className="core" {...line} />
+          </g>
+        ))}
+        <AreaNumbers prefix={AREA_PREFIX[model]} />
+      </g>
+      <Piece name={model} />
+    </g>
+  );
+}
+
+// AREA_NUMBER_HEIGHT is the digits' height, the board's font's digits 0.76 of its size
 const AREA_NUMBER_HEIGHT = 22;
 const AREA_NUMBER_FONT = AREA_NUMBER_HEIGHT / 0.76;
 
-function GalacticaNumbers() {
+function AreaNumbers({ prefix }: { prefix: string }) {
   return (
     <g className="area-numbers">
-      {Object.entries(GALACTICA_NUMBERS).map(([name, at]) => (
-        <text key={name} x={at.x} y={at.y + AREA_NUMBER_HEIGHT / 2} textAnchor="middle" fontSize={AREA_NUMBER_FONT}>
-          {name.slice('GALACTICA_SPACE_'.length).replace('_', '–')}
-        </text>
-      ))}
+      {Object.entries(AREA_NUMBERS)
+        .filter(([name]) => name.startsWith(prefix))
+        .map(([name, at]) => (
+          <text key={name} x={at.x} y={at.y + AREA_NUMBER_HEIGHT / 2} textAnchor="middle" fontSize={AREA_NUMBER_FONT}>
+            {name.slice(prefix.length).replace('_', '–')}
+          </text>
+        ))}
     </g>
   );
 }
@@ -619,11 +756,11 @@ function Marker(props: { track: string; at: Point; size: number } & ({ leaving: 
 }
 
 
-// The Cylon reserves' frame, in the style of the board's printed frames: a thin outer line, a heavier one inside it.
+// A reserves' frame: a thin outer line, a heavier one inside it, as the frames printed on the board's old picture.
 const FRAME_INSET = 7;
 const FRAME_RADIUS = 12;
 
-function CylonReservesFrame({ frame }: { frame: Box }) {
+function ReservesFrame({ frame }: { frame: Box }) {
   return (
     <g className="reserves-frame" aria-hidden="true">
       <rect className="outer" x={frame.x + 0.75} y={frame.y + 0.75} width={frame.width - 1.5} height={frame.height - 1.5} rx={FRAME_RADIUS} />
@@ -672,12 +809,18 @@ function inset(box: Box, dx: number, dy: number): Box {
   return { x: box.x + dx, y: box.y + dy, width: box.width - 2 * dx, height: box.height - dy };
 }
 
-const DECKS_CUT = 12;
-const DECKS_GLYPH = 64;
+// cut on every corner, like the table's gear
+const BUTTON_CUT = 13;
+// the backs of three decks fanned out about a point under the button, each turned this far from the next: the outer
+// ones' corners stay inside the button's cut outline
+const DECK_BACK: [number, number] = [50, 72];
+const DECK_FAN = 15;
+const DECK_FAN_BACKS = [skillBackArt(), deckBackArt('LOYALTY'), deckBackArt('DESTINATION')];
 
 /**
  * The decks button at the top of the objective's column, which opens the decks dialog: the decks lie only there. It
  * stands in for each deck of the dialog as a card's place, so a card drawn flies out of it and a discarded one into it.
+ * It shows the backs of the Skill, Loyalty and Destination Cards.
  */
 function DecksButton({ game }: { game: GameProjection }) {
   const slot = SLOTS.decks;
@@ -700,13 +843,41 @@ function DecksButton({ game }: { game: GameProjection }) {
       }}
     >
       <title>Decks</title>
-      <polygon points={notchBox(slot.x, slot.y, slot.width, slot.height, DECKS_CUT)} />
-      <SvgGlyph name="DECKS" x={slot.x + (slot.width - DECKS_GLYPH) / 2} y={slot.y + (slot.height - DECKS_GLYPH) / 2} size={DECKS_GLYPH} />
+      <polygon points={cutBox(slot.x, slot.y, slot.width, slot.height, BUTTON_CUT)} />
+      <DeckFan slot={slot} />
       {deckRows(game)
         .flat()
         .map((deck) => (
           <rect key={deck.deck} className="flight-stand-in" data-flight={`draw-${deck.deck}`} x={slot.x} y={slot.y} width={slot.width} height={slot.height} />
         ))}
+    </g>
+  );
+}
+
+function DeckFan({ slot }: { slot: Box }) {
+  const [width, height] = DECK_BACK;
+  const top = slot.y + 12;
+  const pivot = { x: slot.x + slot.width / 2, y: top + height + 40 };
+  // the middle one last, on top
+  const order = [0, 2, 1];
+  return (
+    <g className="deck-fan" aria-hidden="true">
+      {order.map((index) => {
+        const art = DECK_FAN_BACKS[index];
+        return art ? (
+          <image
+            key={art.key}
+            href={art.url}
+            x={pivot.x - width / 2}
+            y={top}
+            width={width}
+            height={height}
+            preserveAspectRatio="none"
+            transform={`rotate(${(index - 1) * DECK_FAN} ${pivot.x} ${pivot.y})`}
+            data-art={art.key}
+          />
+        ) : null;
+      })}
     </g>
   );
 }
@@ -1509,7 +1680,7 @@ function besideTube(area: Box, tube: Box | undefined): Box {
 }
 
 function Ships({ name, place, ships, toMiss }: { name: Location; place: Place; ships: ShipProjection[]; toMiss: number }) {
-  const number = GALACTICA_NUMBERS[name];
+  const number = AREA_NUMBERS[name];
   // the side areas' numbers lie in them, the others' outside
   const keepClear = number && number.y > place.y && number.y < place.y + place.height ? numberBand(number) : undefined;
   const placed =

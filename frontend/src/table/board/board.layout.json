@@ -1,6 +1,5 @@
 {
- "image": "board.jpg",
- "note": "pixels of the image; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; decks is the decks button at the top of the objective's column, and objective the Objective Card under it (nothing is printed there); distanceTraveled is where destinations tuck under the objective (nothing is printed there); cylonReserves is the Cylon reserves' frame the board draws, and cylonLocations where the top left of cylon-locations.png lies, each per objective (default for any but EARTH); shipBox is where the shown board of Demetrius or the Rebel Basestar lies under Earth, and shipButton the other's button over its top left corner (nothing is printed there); launch.* are the printed launch strips; boardingParty is not printed: boarding-party.png lies there while a centurion is on the track, and tracks.boarding are the centres of its spaces; criticalDamage is not printed: the warning plate lies on the hull plating above the Armory while Galactica is critically damaged; labels are the middles of the section labels the board draws where the picture once printed them; areaNumbers are the middles of the area numbers printed on the Cylon fleet board; galacticaNumbers are the middles of the ones the board draws for Galactica's space areas, in the same places: by the ends of the sector lines, and halfway down the sides (nothing is printed there);cylonSectors is the centre and slope of the Cylon fleet board's sector lines; galacticaSectors is the same for the Galactica board's, whose lines run off the board; spaceSectors are the polygons the sector lines cut out for each space area: from the centre to the lines' ends, the board's edges, or (where the top is open) just under the printed jump and pursuit tracks; shipOutlines are the outlines of the Galactica model (its location cards included, its launch tubes not) and of the basestar, traced from the image, as SVG paths; resources are the boxes of each resource's icon and the strip of pips after it, in a row centred on the jump track's line (nothing is printed there)",
+ "note": "the board's own pixels (2003x2317, those of the picture it was first measured on); boxes are [x, y, width, height]; pieces are where each of the board's images lies on the starfield the board tiles (its ships with their location cards, Galactica's launch tubes with it, and the two tracks); location boxes end with their BoardArea; locationTitles are the panels the names are printed in; decks is the decks button at the top of the objective's column, and objective the Objective Card under it; distanceTraveled is where destinations tuck under the objective; cylonReserves is the Cylon reserves' frame the board draws, cylonLocations where the top left of cylon-locations.webp lies and cylonLocationsLabel the middle of its label, each per objective (default for any but EARTH); shipBox is where the shown board of Demetrius or the Rebel Basestar lies under Earth, each at its bottom, shipLabel the middle of its name's label, and shipButton the other's button over its top left corner (its height grows with who is aboard); damagedVipers and shipReserves are the reserves' frames the board draws; launch.* are the launch strips; boardingParty: boarding-party.png lies there while a centurion is on the track, and tracks.boarding are the centres of its spaces; criticalDamage: the warning plate lies on the hull plating above the Armory while Galactica is critically damaged; labels are the middles of the section labels the board draws; areaNumbers and galacticaNumbers are the middles of the area numbers the board draws for the Cylon fleet board's space areas and Galactica's: by the ends of the sector lines, and halfway down the sides; spaceMarks are what the board draws around each ship under its image: its two halos (centre x, y and radii x, y) and its sector lines (x1, y1, x2, y2), measured on the old picture; cylonSectors is the centre and slope of the Cylon fleet board's sector lines; galacticaSectors is the same for the Galactica board's, whose lines run off the board; spaceSectors are the polygons the sector lines cut out for each space area: from the centre to the lines' ends, the board's edges, or (where the top is open) just under the jump and pursuit tracks; shipOutlines are the outlines of the Galactica model (its location cards included, its launch tubes not) and of the basestar, traced from the picture, as SVG paths; resources are the boxes of each resource's icon and the strip of pips after it, in a row centred on the jump track's line",
  "width": 2003,
  "height": 2317,
  "locations": {
@@ -304,10 +303,6 @@
   }
  },
  "labels": {
-  "objective": {
-   "x": 94,
-   "y": 146
-  },
   "pursuit": {
    "x": 1578,
    "y": 38
@@ -368,13 +363,13 @@
   ],
   "objective": [
    24,
-   164,
+   136,
    140,
    217
   ],
   "distanceTraveled": {
    "x": 24,
-   "y": 381,
+   "y": 353,
    "width": 140,
    "strip": 36,
    "count": 8
@@ -400,7 +395,7 @@
    ],
    "EARTH": [
     190,
-    22
+    52
    ]
   },
   "damagedVipers": [
@@ -453,15 +448,29 @@
   ],
   "shipBox": [
    196,
-   316,
+   320,
    957,
-   350
+   420
   ],
   "shipButton": [
    206,
-   326,
+   330,
    112,
-   212
+   150
+  ],
+  "cylonLocationsLabel": {
+   "default": [
+    572,
+    226
+   ],
+   "EARTH": [
+    673,
+    44
+   ]
+  },
+  "shipLabel": [
+   674,
+   362
   ]
  },
  "cells": {},
@@ -669,6 +678,142 @@
    1378,
    2003,
    2317
+  ]
+ },
+ "spaceMarks": {
+  "galactica": {
+   "halos": [
+    [
+     1001.5,
+     1854.7,
+     976.7,
+     453.2
+    ],
+    [
+     1001.5,
+     1854.8,
+     908.7,
+     421.5
+    ]
+   ],
+   "lines": [
+    [
+     1001.5,
+     1845,
+     0,
+     1459.4
+    ],
+    [
+     1001.5,
+     1845,
+     2003,
+     1459.4
+    ],
+    [
+     1001.5,
+     1845,
+     2003,
+     2230.6
+    ],
+    [
+     1001.5,
+     1845,
+     0,
+     2230.6
+    ],
+    [
+     1001.5,
+     1390,
+     1001.5,
+     2317
+    ]
+   ]
+  },
+  "basestar": {
+   "halos": [
+    [
+     1578.7,
+     370.3,
+     387.3,
+     211.7
+    ],
+    [
+     1578.8,
+     370.2,
+     359.2,
+     198.0
+    ]
+   ],
+   "lines": [
+    [
+     1579,
+     371,
+     1190,
+     213.7
+    ],
+    [
+     1579,
+     371,
+     1968,
+     213.7
+    ],
+    [
+     1579,
+     371,
+     1968,
+     528.3
+    ],
+    [
+     1579,
+     371,
+     1190,
+     528.3
+    ],
+    [
+     1579,
+     163,
+     1579,
+     577
+    ]
+   ]
+  }
+ },
+ "pieces": {
+  "galactica": [
+   172,
+   1527,
+   1659,
+   753
+  ],
+  "basestar": [
+   1352,
+   254,
+   454,
+   234
+  ],
+  "colonial-one": [
+   65,
+   741,
+   882,
+   369
+  ],
+  "pegasus": [
+   982,
+   740,
+   950,
+   459
+  ],
+  "jump-track": [
+   156,
+   1275,
+   613,
+   158
+  ],
+  "pursuit-track": [
+   1308,
+   51,
+   541,
+   134
   ]
  }
 }

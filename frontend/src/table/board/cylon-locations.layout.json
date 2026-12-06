@@ -1,6 +1,6 @@
 {
- "image": "cylon-locations.png",
- "note": "pixels of the image, cut from board.jpg along the cards' outline at x 190, y 394; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; the board lays the image where slots.cylonLocations says for the objective",
+ "image": "cylon-locations.webp",
+ "note": "pixels of the image, cut from the board's old picture along the cards' outline, their name panels in the Cylons' red; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; the board lays the image where slots.cylonLocations says for the objective",
  "width": 966,
  "height": 280,
  "locations": {

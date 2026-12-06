@@ -1,12 +1,14 @@
-// Where everything lies on board.jpg, in the image's own pixels (2003×2317). board.layout.json, measured with the
-// image, has what is printed: the location cards and the panels their names are printed in, the space areas (the box
-// their ships lie in, and the whole sector the printed lines cut out), the outlines of the Galactica and basestar models,
-// the tracks, the resources and the reserves. The Cylon locations are an overlay of their own (cylon-locations.png,
-// measured in cylon-locations.layout.json), as the Cylon Locations overlay is a piece of its own on the table: where it
-// lies, and the Cylon reserves' frame with it, depends on the objective (layoutFor). The free starfield for the little
-// that has no printed slot is below. Under Earth the ship box under the Cylon locations shows Demetrius or the Rebel
-// Basestar, each measured in its own image's layout (demetrius.layout.json, rebel-basestar.layout.json). A test checks
-// that every Location of the schema has a place here.
+// Where everything lies on the board, in its own pixels (2003×2317). The board is a tiled starfield with its pieces on
+// it, each an image of its own (PIECES): the ships with their location cards, and the two tracks. board.layout.json,
+// measured on the picture the pieces were cut from, has what they print: the location cards and the panels their names
+// are printed in, the space areas (the box their ships lie in, and the whole sector their lines cut out), the outlines
+// of the Galactica and basestar models, the tracks, the resources and the reserves, and what the board draws around each
+// ship (SPACE_MARKS). The Cylon locations are an overlay of their own (cylon-locations.webp, measured in
+// cylon-locations.layout.json), as the Cylon Locations overlay is a piece of its own on the table: where it lies, and the
+// Cylon reserves' frame with it, depends on the objective (layoutFor). The free starfield for the little that has no
+// slot is below. Under Earth the ship box under the Cylon locations shows Demetrius or the Rebel Basestar, each measured
+// in its own image's layout (demetrius.layout.json, rebel-basestar.layout.json). A test checks that every Location of
+// the schema has a place here.
 //
 // Galactica's bow points left: the area in front of it (Space 7–8, at 9 o'clock, where Cylon ships appear) is the
 // strip at the bow, the one behind it (Space 1, at 3 o'clock, where civilian ships appear) the strip at the stern, the
@@ -98,9 +100,12 @@ export const SHIP_BOARDS: ShipBoard[] = ['DEMETRIUS', 'REBEL_BASESTAR'];
 /** Under Earth: the box that shows one of the two ships' boards in full, and the button that stands for the other. */
 export interface ShipBox {
   box: Box;
+  // where each board's image lies: at the bottom of the box, Demetrius filling it
+  images: Record<ShipBoard, Box>;
+  // the middle of the shown board's name label, above its hull
+  label: Point;
+  // the button's top left and width: its height grows with who is aboard
   button: Box;
-  // the Rebel Basestar's allegiance marker, while its board is shown
-  marker: Box;
   // the locations on each board
   boards: Record<ShipBoard, Location[]>;
 }
@@ -115,7 +120,7 @@ export interface BoardLayout {
   // the Cylon reserves' frame, which the board draws
   cylonReserves: Box;
   // the middle of each section's label, the Cylon reserves' on its frame's top edge
-  labels: Record<BoardLabel, Point>;
+  labels: Partial<Record<BoardLabel, Point>>;
   // Earth's ship box, whose two boards' locations lie in the same place: the table draws the shown one's
   shipBox: ShipBox | null;
 }
@@ -125,10 +130,13 @@ function shipBoxOf(objective: string | null | undefined): ShipBox | null {
     return null;
   }
   const box = printedBox(printed.slots.shipBox);
+  const atBottom = ({ width, height }: { width: number; height: number }) => ({ x: box.x, y: box.y + box.height - height, width, height });
+  const [labelX, labelY] = printed.slots.shipLabel;
   return {
     box,
+    images: { DEMETRIUS: atBottom(demetrius), REBEL_BASESTAR: atBottom(rebelBasestar) },
+    label: { x: labelX, y: labelY },
     button: printedBox(printed.slots.shipButton),
-    marker: moved(printedBox(rebelBasestar.marker), box),
     boards: { DEMETRIUS: Object.keys(demetrius.locations) as Location[], REBEL_BASESTAR: Object.keys(rebelBasestar.locations) as Location[] },
   };
 }
@@ -146,13 +154,18 @@ export function layoutFor(objective: string | null | undefined): BoardLayout {
   const at = { x, y };
   const reserves = printedBox(forObjective(printed.slots.cylonReserves as PerObjective<number[]>, objective));
   const shipBox = shipBoxOf(objective);
-  const parts = [placed(overlay, at), ...(shipBox ? [placed(demetrius, shipBox.box), placed(rebelBasestar, shipBox.box)] : [])];
+  const parts = [placed(overlay, at), ...(shipBox ? [placed(demetrius, shipBox.images.DEMETRIUS), placed(rebelBasestar, shipBox.images.REBEL_BASESTAR)] : [])];
+  const [labelX, labelY] = forObjective(printed.slots.cylonLocationsLabel as PerObjective<number[]>, objective);
   const layout: BoardLayout = {
     locations: Object.assign({ ...BOARD_PLACES }, ...parts.map((part) => part.locations)) as Record<Location, Place>,
     titles: Object.assign({ ...BOARD_TITLES }, ...parts.map((part) => part.titles)) as Partial<Record<Location, Box>>,
     cylonLocations: box(x, y, overlay.width, overlay.height),
     cylonReserves: reserves,
-    labels: { ...printed.labels, cylonReserves: { x: reserves.x + reserves.width / 2, y: reserves.y - 3 } } as Record<BoardLabel, Point>,
+    labels: {
+      ...printed.labels,
+      cylonReserves: { x: reserves.x + reserves.width / 2, y: reserves.y - 3 },
+      cylonLocations: { x: labelX, y: labelY },
+    } as Partial<Record<BoardLabel, Point>>,
     shipBox,
   };
   layouts.set(key, layout);
@@ -172,6 +185,27 @@ export function sectorPoints(name: Location): Point[] {
 // the outline of the ship model a board's space areas lie around, which a lit area stops at: SVG paths
 export type ShipModel = keyof typeof printed.shipOutlines;
 export const SHIP_OUTLINES: Record<ShipModel, string> = printed.shipOutlines;
+
+// the board's images on the starfield, each where it lies
+export type PieceName = keyof typeof printed.pieces;
+export const PIECES = Object.fromEntries(Object.entries(printed.pieces).map(([name, value]) => [name, printedBox(value)])) as Record<PieceName, Box>;
+
+// what the board draws around each ship model, under its image: its two halos and the sector lines its space areas lie
+// between
+export interface SpaceMarks {
+  halos: { cx: number; cy: number; rx: number; ry: number }[];
+  lines: { x1: number; y1: number; x2: number; y2: number }[];
+}
+
+export const SPACE_MARKS = Object.fromEntries(
+  Object.entries(printed.spaceMarks).map(([model, { halos, lines }]) => [
+    model,
+    {
+      halos: halos.map(([cx, cy, rx, ry]) => ({ cx, cy, rx, ry })),
+      lines: lines.map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2 })),
+    },
+  ]),
+) as Record<ShipModel, SpaceMarks>;
 
 export const JUMP_TRACK: Record<string, Point> = printed.tracks.jump;
 export const PURSUIT_TRACK: Record<string, Point> = printed.tracks.pursuit;
@@ -194,26 +228,27 @@ export const LAUNCH_TUBES: Partial<Record<Location, Box>> = Object.fromEntries(
     .map(([name, value]) => [name.slice('launch.'.length), printedBox(value as Printed)]),
 );
 
-// the area numbers printed inside the Cylon Fleet board's side areas (the others lie outside theirs), which their ships
-// leave clear
+// the area numbers inside the Cylon Fleet board's side areas (the others lie outside theirs), which their ships leave
+// clear
 export const SPACE_NUMBERS: Partial<Record<Location, Box>> = Object.fromEntries(
   Object.entries(printed.slots)
     .filter(([name]) => name.startsWith('number.'))
     .map(([name, value]) => [name.slice('number.'.length), printedBox(value as Printed)]),
 );
 
-// the middle of each Galactica space area's number, which the board draws where the Cylon Fleet board prints its own
-export const GALACTICA_NUMBERS = Object.fromEntries(
-  Object.entries(printed.galacticaNumbers).map(([name, [x, y]]) => [name, { x, y }]),
+// the middle of each space area's number, by the ends of its board's sector lines and halfway down the sides
+export const AREA_NUMBERS = Object.fromEntries(
+  Object.entries({ ...printed.galacticaNumbers, ...printed.areaNumbers }).map(([name, [x, y]]) => [name, { x, y }]),
 ) as Partial<Record<Location, Point>>;
 
 // the destinations tuck under the objective, a strip of each showing its distance below it
 export const DISTANCE = printed.slots.distanceTraveled;
 
 export const SLOTS = {
-  // not printed: the decks button, at the top of the objective's column, and the Objective Card under it
+  // the decks button, at the top of the objective's column, and the Objective Card under it
   decks: printedBox(printed.slots.decks),
   objective: printedBox(printed.slots.objective),
+  // the reserves' frames, which the board draws
   damagedVipers: printedBox(printed.slots.damagedVipers),
   shipReserves: printedBox(printed.slots.shipReserves),
   // not printed: the Boarding Party track lies over Galactica's hull while a centurion is on it

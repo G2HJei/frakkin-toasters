@@ -345,6 +345,10 @@ describe('the board', () => {
         expect(dialog()).toBeNull();
         // no deck lies on the board any more: a card drawn flies out of the button, a discarded one into it
         expect([...button.querySelectorAll('[data-flight]')].map((place) => place.getAttribute('data-flight'))).toEqual(['draw-CRISIS', 'draw-POLITICS']);
+        // it shows the backs of the Skill, Loyalty and Destination Cards
+        expect([...button.querySelectorAll('.deck-fan [data-art]')].map((back) => back.getAttribute('data-art')).sort()).toEqual(
+            ['Back/SKILL', 'DeckId/DESTINATION', 'DeckId/LOYALTY'],
+        );
 
         fireEvent.click(button);
         expect(button.getAttribute('aria-expanded')).toBe('true');
@@ -492,23 +496,32 @@ describe('the board under Earth', () => {
         expect(board.querySelector('.ship-box')!.getAttribute('data-ship-board')).toBe('DEMETRIUS');
         expect(board.querySelector('[data-location="BRIDGE"] [data-character="LEE_APOLLO_ADAMA"]')).not.toBeNull();
         expect(board.querySelector('[data-ship-button]')).toBeNull();
-        // the Kobol board has no ship box
-        expect(renderBoard(NO_OFFER).querySelector('.ship-box')).toBeNull();
+        expect(board.querySelector('[data-label="cylonLocations"]')).not.toBeNull();
+        expect(board.querySelector('[data-label="demetrius"]')).not.toBeNull();
+        expect(board.querySelector('[data-label="rebelBasestar"]')).toBeNull();
+        // the Kobol board has no ship box, and names no ship
+        const kobol = renderBoard(NO_OFFER);
+        expect(kobol.querySelector('.ship-box')).toBeNull();
+        expect(kobol.querySelector('[data-label="demetrius"]')).toBeNull();
+        expect(kobol.querySelector('[data-label="cylonLocations"]')).not.toBeNull();
     });
 
-    it('swaps the two boards, the button showing the side and who is aboard', () => {
+    it('swaps the two boards, the button showing who is aboard, the shown one named and in its side colours', () => {
         const board = renderBoard(NO_OFFER, earth({rebelBasestar: rebels('CYLON')}));
         const button = () => board.querySelector('[data-ship-button]')!;
+        const shown = () => board.querySelector('.ship-box')!;
         expect(button().getAttribute('data-ship-button')).toBe('REBEL_BASESTAR');
-        expect(button().getAttribute('class')).toContain('side-cylon');
-        expect(button().querySelector('.side-name')!.textContent).toBe('Cylon side');
-        expect(button().querySelector('image[data-art="Token/REBEL_BASESTAR_CYLON"]')).not.toBeNull();
+        expect(button().querySelector('.glyph')).not.toBeNull();
         expect(portraits(button())).toEqual(['GAIUS_BALTAR', 'TORY_FOSTER']);
         expect(board.querySelector('[data-location="HYBRID_TANK"]')).toBeNull();
+        expect(shown().getAttribute('data-allegiance')).toBeNull();
 
         fireEvent.click(button());
-        expect(board.querySelector('.ship-box')!.getAttribute('data-ship-board')).toBe('REBEL_BASESTAR');
-        expect(board.querySelector('.ship-box .side-name')!.textContent).toBe('Cylon side');
+        expect(shown().getAttribute('data-ship-board')).toBe('REBEL_BASESTAR');
+        expect(shown().getAttribute('data-allegiance')).toBe('CYLON');
+        expect(shown().querySelector('image')!.getAttribute('href')).toContain('rebel-basestar-cylon');
+        expect(board.querySelector('[data-label="rebelBasestar"]')).not.toBeNull();
+        expect(board.querySelector('[data-label="demetrius"]')).toBeNull();
         expect(board.querySelector('[data-location="HYBRID_TANK"] [data-character="GAIUS_BALTAR"]')).not.toBeNull();
         expect(board.querySelector('[data-location="BRIDGE"]')).toBeNull();
         expect(button().getAttribute('data-ship-button')).toBe('DEMETRIUS');
@@ -525,13 +538,19 @@ describe('the board under Earth', () => {
         expect(useShipView.getState().shown).toBe('REBEL_BASESTAR');
     });
 
-    it('shows more than four aboard as three portraits and the rest counted', () => {
+    it('shows everyone aboard, two to a row, the button growing with them', () => {
         const crowded = {allegiance: 'HUMAN', locations: [location('HYBRID_TANK', ['GAIUS_BALTAR', 'TORY_FOSTER']), location('DATASTREAM', ['SAUL_TIGH', 'ELLEN_TIGH']), location('RAIDER_BAY', ['TOM_ZAREK'])]};
-        const button = renderBoard(NO_OFFER, earth({rebelBasestar: crowded})).querySelector('[data-ship-button]')!;
-        expect(button.getAttribute('class')).toContain('side-human');
-        expect(button.querySelector('.side-name')!.textContent).toBe('human side');
-        expect(portraits(button)).toEqual(['GAIUS_BALTAR', 'TORY_FOSTER', 'SAUL_TIGH']);
-        expect(button.querySelector('.portrait.more')!.textContent).toBe('+2');
+        const height = (rebelBasestar: unknown) => {
+            const button = renderBoard(NO_OFFER, earth({rebelBasestar})).querySelector('[data-ship-button]')!;
+            const ys = (button.querySelector('polygon')!.getAttribute('points')!.match(/,[\d.]+/g) ?? []).map((y) => Number(y.slice(1)));
+            return {button, height: Math.max(...ys) - Math.min(...ys)};
+        };
+        const {button, height: tall} = height(crowded);
+        expect(portraits(button)).toEqual(['GAIUS_BALTAR', 'TORY_FOSTER', 'SAUL_TIGH', 'ELLEN_TIGH', 'TOM_ZAREK']);
+        const rows = [...button.querySelectorAll('.portrait-ring')].map((ring) => ring.getAttribute('cy'));
+        expect(new Set(rows).size).toBe(3);
+        expect(rows[0]).toBe(rows[1]);
+        expect(tall).toBeGreaterThan(height(rebels('HUMAN')).height);
     });
 
     it('lights the button while a pending answer names a location on the hidden board', () => {

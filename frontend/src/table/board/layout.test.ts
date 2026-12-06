@@ -12,6 +12,9 @@ const apart = (one: Box, other: Box) =>
 
 const BOARD: Box = { x: 0, y: 0, width: BOARD_WIDTH, height: BOARD_HEIGHT };
 
+// half a section label's height (BoardSvg's LABEL_HEIGHT)
+const LABEL_HALF = 15;
+
 // the objective's column: the decks button, the Objective Card, and the destination strips under it, which close up
 // past 8 and end, with their total, above Colonial One
 const COLUMN: Box = { x: SLOTS.decks.x, y: SLOTS.decks.y, width: SLOTS.decks.width, height: 720 - SLOTS.decks.y };
@@ -48,11 +51,42 @@ describe.each(['KOBOL', 'EARTH'])('the board under %s', (objective) => {
     expect(layout.labels.cylonReserves).toEqual({ x: frame.x + frame.width / 2, y: frame.y - 3 });
   });
 
-  it("stacks the objective's column: the decks button, the label, the card and its strips", () => {
-    expect(SLOTS.decks.y + SLOTS.decks.height).toBeLessThan(layout.labels.objective.y);
-    expect(layout.labels.objective.y).toBeLessThan(SLOTS.objective.y);
+  it("labels the Cylon locations above their cards, clear of the Cylon reserves' frame", () => {
+    const label = layout.labels.cylonLocations!;
+    const top = Math.min(...CYLON_LOCATIONS.map((name) => layout.locations[name as keyof typeof layout.locations].y));
+    expect(label.y + LABEL_HALF).toBeLessThan(top);
+    expect(label.x).toBeGreaterThan(layout.cylonLocations.x);
+    expect(label.x).toBeLessThan(layout.cylonLocations.x + layout.cylonLocations.width);
+    const frame = layout.cylonReserves;
+    const chip: Box = { x: label.x - 100, y: label.y - LABEL_HALF, width: 200, height: 2 * LABEL_HALF };
+    expect(apart(chip, frame)).toBe(true);
+  });
+
+  it("stacks the objective's column: the decks button, the card and its strips", () => {
+    expect(SLOTS.decks.y + SLOTS.decks.height).toBeLessThan(SLOTS.objective.y);
     expect(DISTANCE.y).toBe(SLOTS.objective.y + SLOTS.objective.height);
     expect(DISTANCE.y + DISTANCE.strip * DISTANCE.count).toBeLessThan(720);
+  });
+});
+
+describe("Earth's ship box", () => {
+  const { shipBox, locations, cylonLocations } = layoutFor('EARTH');
+  const box = shipBox!.box;
+
+  it.each(['DEMETRIUS', 'REBEL_BASESTAR'] as const)('lays %s at its bottom, its locations inside it, under its label', (board) => {
+    const image = shipBox!.images[board];
+    expect(inside(image, box)).toBe(true);
+    expect(image.y + image.height).toBe(box.y + box.height);
+    const places = shipBox!.boards[board].map((name) => locations[name]);
+    places.forEach((place) => expect(inside(place, image)).toBe(true));
+    expect(shipBox!.label.y + LABEL_HALF).toBeLessThan(Math.min(...places.map((place) => place.y)));
+  });
+
+  it('lies under the Cylon locations, its label clear of their cards', () => {
+    const bottom = Math.max(...CYLON_LOCATIONS.map((name) => locations[name as keyof typeof locations]).map((place) => place.y + place.height));
+    expect(bottom).toBeLessThan(box.y);
+    expect(shipBox!.label.y - LABEL_HALF).toBeGreaterThan(bottom);
+    expect(cylonLocations.x).toBeLessThan(box.x);
   });
 });
 
@@ -65,7 +99,7 @@ describe('the Cylon locations', () => {
   it("lie on the basestar's centre line under Kobol, and at the top under Earth", () => {
     const kobol = middle('KOBOL');
     expect((kobol.top + kobol.bottom) / 2).toBe(371);
-    expect(middle('EARTH')).toEqual({ top: 40, bottom: 282 });
+    expect(middle('EARTH')).toEqual({ top: 70, bottom: 312 });
   });
 
   it('lie as under Kobol for any objective but Earth, or none yet', () => {

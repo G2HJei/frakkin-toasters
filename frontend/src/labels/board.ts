@@ -1,9 +1,11 @@
-// The names of the board's sections, which the board labels where its picture once printed them.
+// The names of the board's sections, which the board labels.
 
 export const BOARD_LABELS = {
-  objective: 'Objective',
   pursuit: 'Pursuit track',
+  cylonLocations: 'Cylon locations',
   cylonReserves: 'Cylon reserves',
+  demetrius: 'Demetrius',
+  rebelBasestar: 'Rebel Basestar',
   colonialOne: 'Colonial One',
   pegasus: 'Pegasus',
   damagedVipers: 'Damaged vipers',

@@ -168,28 +168,36 @@ the message on until it lands, also when a later message shows the hand anew.
 
 ## The board
 
-`src/table/board/`: `board.jpg` is the surface, and `BoardSvg` lays the components on its printed slots, in the image's
-pixels. `board.layout.json`, measured with the image, holds what is printed; `layout.ts` reads it (a place for every
-`Location`, which a test checks, the title panels, the space areas' sectors (`SPACE_SECTORS`), the outlines of the
-Galactica and basestar models (`SHIP_OUTLINES`), the tracks, the resources, the launch tubes) and adds the free
-starfield (`SLOTS`). The Cylon locations are an overlay of their own, as on the table: `cylon-locations.png`, cut from
-the board along the cards' outline, measured in its own pixels (`cylon-locations.layout.json`). Where it lies depends on
-the objective, and so does the Cylon reserves' frame, which the board draws in the printed frames' style with the
-supply's piles at offsets inside it (`CYLON_SUPPLY`). `layoutFor(objective)` gives a game's places, the same for all of
-the board (under Kobol the frame above the overlay's right end and the overlay on the basestar's centre line, under
-Earth the overlay at the top and the frame on the Cylon Fleet board), and `layout.test.ts` checks each objective's.
+`src/table/board/`: the board is a starfield with its pieces on it, and `BoardSvg` lays the components on their slots,
+in the board's pixels (2003×2317). The starfield is three tiles of coprime sides (`space.webp` 512, `stars.webp` 389,
+`stars-far.webp` 283) as SVG patterns, so no stretch of it repeats, under a few hazes that don't repeat at all; it fades
+out at the board's edges (`BoardFade`). The pieces are transparent images cut from the board's old picture (`PIECES`):
+Galactica with its launch tubes, the basestar, Colonial One, Pegasus, and the jump and pursuit tracks. What lies around
+the two ship models is drawn under each (`ShipModelPiece`, `SPACE_MARKS`): its two halos, its sector lines and its
+space areas' numbers (`AREA_NUMBERS`, by the lines' ends and halfway down the sides). `board.layout.json`, measured on
+the old picture, holds where everything lies; `layout.ts` reads it (a place for every `Location`, which a test checks,
+the title panels, the space areas' sectors (`SPACE_SECTORS`), the outlines of the Galactica and basestar models
+(`SHIP_OUTLINES`), the tracks, the resources, the launch tubes) and adds the free starfield (`SLOTS`). Name panels are
+grey on human locations and the Cylons' red on Cylon ones, in the images. The Cylon locations are an overlay of their
+own, as on the table: `cylon-locations.webp`, cut along the cards' outline, measured in its own pixels
+(`cylon-locations.layout.json`). Where it lies and its label depend on the objective, and so does the Cylon reserves'
+frame, which the board draws as it draws the damaged vipers' and ship reserves' (`ReservesFrame`), with the supply's
+piles at offsets inside it (`CYLON_SUPPLY`). `layoutFor(objective)` gives a game's places, the same for all of the
+board (under Kobol the frame above the overlay's right end and the overlay on the basestar's centre line, under Earth
+the overlay at the top and the frame on the Cylon Fleet board), and `layout.test.ts` checks each objective's.
 Under Earth the ship box under the overlay (`slots.shipBox`, `ShipBox.tsx`) shows Demetrius or the Rebel Basestar in
-full, each measured in its own image (`demetrius.layout.json`, `rebel-basestar.layout.json`); its locations work as
-any other. Once the Rebel Basestar is in play, the other board is a button at the box's top left (`slots.shipButton`):
-its name, the allegiance marker and side or Demetrius' thumbnail and the Bridge's plate, and round portraits of who is
-aboard (up to four, else three and "+n"), which carry `data-character` so a standee glides to and from them. A click
-swaps the two; the choice is the viewer's, kept per game in the browser (`shipView.ts`, Demetrius by default), and the
-table never swaps by itself: the button lights while an answer names a location on the hidden board. The Rebel
-Basestar shown takes its side's colour on its frame (amber for the humans, red for the Cylons), its marker and side in
-the image's free right part. "Hub Destroyed" lays its card over the "Resurrection Ship" the overlay prints.
-Section names aren't printed: `labels/board.ts` names them, drawn where the layout's `labels` say (the Cylon reserves'
-on its frame's top edge). Nor are Galactica's area numbers: the board draws them where the Cylon Fleet board prints its
-own (`GALACTICA_NUMBERS`), and the ships of the side areas (7–8, 1) close up above and below theirs.
+full, each at the box's bottom and measured in its own image (`demetrius.layout.json`, `rebel-basestar.layout.json`),
+named by a label over its hull (`slots.shipLabel`); its locations work as any other. Demetrius is the ship of its
+render (`materials-unsorted/`), whole; the Rebel Basestar shows `rebel-basestar-cylon.webp`, its name panels red,
+while it is on the Cylon side. Once the Rebel Basestar is in play, the other board is a button at the box's top left
+(`slots.shipButton`), cut on every corner like the decks button: its name, a flip glyph, the Bridge's plate, and
+round portraits of everyone aboard, two to a row, the button growing with them, which carry `data-character` so a
+standee glides to and from them. A click swaps the two; the choice is the viewer's, kept per game in the browser
+(`shipView.ts`, Demetrius by default), and the table never swaps by itself: the button lights while an answer names a
+location on the hidden board. "Hub Destroyed" lays its card over the "Resurrection Ship" the overlay prints.
+Section names are labels: `labels/board.ts` names them, drawn where the layout's `labels` say (the Cylon reserves' on
+its frame's top edge, the shown ship's over its hull). The ships of Galactica's side areas (7–8, 1) close up above and
+below their numbers.
 
 - From 4 damaged Galactica locations (`isCriticallyDamaged`) a "Critical damage" plate shows; hovering it explains that
   6 destroy Galactica.
@@ -197,7 +205,8 @@ own (`GALACTICA_NUMBERS`), and the ships of the side areas (7–8, 1) close up a
   this turn smaller (`TurnProjection.lossReductions`) it shows, explained in the popover.
 - The Boarding Party track isn't printed: `boarding-party.png` lies over the hull while a centurion is on it.
 - The decks aren't on the board: the decks button at the top of the objective's column (above the Objective Card and
-  the destination strips under it) opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
+  the destination strips under it), cut on every corner like the table's gear and showing the backs of the Skill,
+  Loyalty and Destination Cards fanned out, opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
   click outside it or its ✕. Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
   the Motive deck only with cards in it), each its back with the draw pile's count and the top of its discard pile over
   it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back marked "face down", an empty one an
@@ -226,7 +235,7 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   goes on on the board, `goesOnOnBoard`: the panel shows the action and the board lights what it takes next, e.g.
   Communications' civilian ships); and the asked player's cards that start a move (`Playable` on his mat; a sandbox
   shows the asked player's own cards face up).
-- A space area lights as the sector its printed lines cut out (`SpaceSector`), cut off at the Galactica or basestar
+- A space area lights as the sector its lines cut out (`SpaceSector`), cut off at the Galactica or basestar
   model (a clip of the board minus `SHIP_OUTLINES`, so a click there reaches the location under it).
 - A stack in a space area (Galactica's or the Cylon fleet board's, `Piles`' `stacks`) with a lit ship is one target
   (`ship-stack`), as its ships lie too close to click one. Any stack but civilian ships is alike (one type, no pilot,

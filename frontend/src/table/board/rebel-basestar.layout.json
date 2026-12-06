@@ -1,6 +1,6 @@
 {
- "image": "rebel-basestar.png",
- "note": "pixels of the image; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; marker is where the allegiance marker lies, in the image's free right part, its side named under it; the board lays the image in slots.shipBox under Earth",
+ "image": "rebel-basestar.webp",
+ "note": "pixels of the image, whose name panels are grey, and of rebel-basestar-cylon.webp, the same in the Cylons' red for the Cylon side; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; the board lays the image at the bottom of slots.shipBox under Earth",
  "width": 957,
  "height": 350,
  "locations": {
@@ -45,11 +45,5 @@
    161,
    118
   ]
- },
- "marker": [
-  826,
-  96,
-  78,
-  127
- ]
+ }
 }

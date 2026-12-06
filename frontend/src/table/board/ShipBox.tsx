@@ -1,17 +1,16 @@
-import { characterArt, tokenArt } from '../../art/images';
+import { characterArt } from '../../art/images';
+import { SvgGlyph } from '../../art/Glyph';
 import { constantLabel } from '../../labels/describe';
 import type { Offer } from '../../input/boardAnswers';
 import type { Allegiance, Character, GameProjection, LocationProjection, MissionOutcome } from '../../wire/types';
-import demetriusUrl from './demetrius.png';
-import type { Box, ShipBoard, ShipBox } from './layout';
-import rebelBasestarUrl from './rebel-basestar.png';
-import { notchBox } from './shapes';
+import demetriusUrl from './demetrius.webp';
+import type { ShipBoard, ShipBox } from './layout';
+import rebelBasestarCylonUrl from './rebel-basestar-cylon.webp';
+import rebelBasestarUrl from './rebel-basestar.webp';
+import { cutBox, notchBox } from './shapes';
 import { useShipView } from './shipView';
 
-const IMAGES: Record<ShipBoard, string> = { DEMETRIUS: demetriusUrl, REBEL_BASESTAR: rebelBasestarUrl };
 const NAMES: Record<ShipBoard, string> = { DEMETRIUS: 'Demetrius', REBEL_BASESTAR: 'Rebel Basestar' };
-
-export const SIDE_NAMES: Record<Allegiance, string> = { HUMAN: 'human side', CYLON: 'Cylon side' };
 
 export interface ShipBoards {
   shown: ShipBoard;
@@ -44,49 +43,48 @@ export function boardHoldsTarget(offer: Offer, locations: string[]): boolean {
   return locations.some((location) => offer.targets.has(`location:${location}`) || offer.acts.has(location));
 }
 
-/**
- * The shown board in full. The Rebel Basestar's allegiance marker lies in the image's free right part with its side
- * named under it, and the box's frame takes the side's colour.
- */
+/** The shown board in full: the Rebel Basestar's name panels in the Cylons' red while it is on their side. */
 export function ShipBoxImage({ shipBox, shown, allegiance }: { shipBox: ShipBox; shown: ShipBoard; allegiance: Allegiance | null }) {
-  const { box, marker } = shipBox;
   const side = shown === 'REBEL_BASESTAR' ? allegiance : null;
-  const token = side ? tokenArt(side === 'HUMAN' ? 'REBEL_BASESTAR_HUMAN' : 'REBEL_BASESTAR_CYLON') : null;
+  const url = shown === 'DEMETRIUS' ? demetriusUrl : side === 'CYLON' ? rebelBasestarCylonUrl : rebelBasestarUrl;
   return (
-    <g className={['ship-box', side ? `side-${side.toLowerCase()}` : ''].join(' ').trim()} data-ship-board={shown}>
-      <image href={IMAGES[shown]} x={box.x} y={box.y} width={box.width} height={box.height} className="board-image" />
-      {side && (
-        <>
-          <rect className="ship-box-frame" x={box.x + 1.5} y={box.y + 1.5} width={box.width - 3} height={box.height - 3} rx={14} />
-          {token && <image href={token.url} x={marker.x} y={marker.y} width={marker.width} height={marker.height} data-art={token.key} className="allegiance-marker" />}
-          <text className="side-name" x={marker.x + marker.width / 2} y={marker.y + marker.height + 30} textAnchor="middle">
-            {SIDE_NAMES[side]}
-          </text>
-        </>
-      )}
+    <g className="ship-box" data-ship-board={shown} data-allegiance={side ?? undefined}>
+      <image href={url} {...shipBox.images[shown]} className="board-piece" />
     </g>
   );
 }
 
-const BUTTON_CUT = 12;
-const PORTRAIT = 26;
-const PORTRAITS_MAX = 4;
+// cut on every corner, like the table's gear
+const BUTTON_CUT = 13;
+const BUTTON_PAD = 12;
+const NAME_LINE = 19;
+const FLIP_GLYPH = 34;
+const PLATE_SIZE = 13;
+const PORTRAIT = 40;
+const PORTRAIT_GAP = 6;
+const PORTRAITS_PER_ROW = 2;
 
 /**
- * The board the box doesn't show, as a button over its top left corner: a click swaps the two. Its name, the Rebel
- * Basestar's marker and side or a thumbnail of Demetrius with the Bridge's plate, and a row of round portraits of
- * everyone aboard. It lights when a pending answer names a location on it, so a player finds the target and swaps.
+ * The board the box doesn't show, as a button over its top left corner: a click swaps the two. Its name, a glyph that
+ * says it turns the box over, Demetrius' Bridge plate, and the round portraits of everyone aboard, two to a row. It
+ * lights when a pending answer names a location on it, so a player finds the target and swaps.
  */
 export function ShipButton({ shipBox, board, game, lit }: { shipBox: ShipBox; board: ShipBoard; game: GameProjection; lit: boolean }) {
-  const { x, y, width, height } = shipBox.button;
+  const { x, y, width } = shipBox.button;
   const name = NAMES[board];
-  const side = board === 'REBEL_BASESTAR' ? (game.rebelBasestar?.allegiance ?? null) : null;
   const aboard = boardLocations(game, board).flatMap((location) => (location.characters ?? []) as Character[]);
+  const plate = board === 'DEMETRIUS' ? missionPlate(game) : null;
   const swap = () => useShipView.getState().swap();
   const middle = x + width / 2;
+  const lines = board === 'REBEL_BASESTAR' ? ['Rebel', 'Basestar'] : [name];
+  const glyphTop = y + BUTTON_PAD + lines.length * NAME_LINE + 8;
+  const plateTop = glyphTop + FLIP_GLYPH + 8;
+  const portraitsTop = (plate ? plateTop + PLATE_SIZE * 3.3 : glyphTop + FLIP_GLYPH) + 12;
+  const rows = Math.ceil(aboard.length / PORTRAITS_PER_ROW);
+  const bottom = (rows > 0 ? portraitsTop + rows * (PORTRAIT + PORTRAIT_GAP) - PORTRAIT_GAP : portraitsTop - 12) + BUTTON_PAD;
   return (
     <g
-      className={['ship-button', board === 'DEMETRIUS' ? 'demetrius' : 'rebel', side ? `side-${side.toLowerCase()}` : '', lit ? 'lit' : ''].join(' ').trim()}
+      className={['ship-button', lit ? 'lit' : ''].join(' ').trim()}
       role="button"
       tabIndex={0}
       aria-label={`Show ${name}`}
@@ -100,39 +98,19 @@ export function ShipButton({ shipBox, board, game, lit }: { shipBox: ShipBox; bo
       }}
     >
       <title>{lit ? `${name}: an answer lies there` : `Show ${name}`}</title>
-      <polygon points={notchBox(x, y, width, height, BUTTON_CUT)} />
-      {board === 'REBEL_BASESTAR' ? (
-        <>
-          <text className="ship-name" x={middle} y={y + 26} textAnchor="middle">
-            <tspan x={middle}>Rebel</tspan>
-            <tspan x={middle} dy={19}>
-              Basestar
-            </tspan>
-          </text>
-          {side && <SideMarker side={side} at={{ x: middle - 26, y: y + 58, width: 52, height: 85 }} />}
-          {side && (
-            <text className="side-name" x={middle} y={y + 160} textAnchor="middle">
-              {SIDE_NAMES[side]}
-            </text>
-          )}
-        </>
-      ) : (
-        <>
-          <text className="ship-name" x={middle} y={y + 30} textAnchor="middle">
-            Demetrius
-          </text>
-          <image href={demetriusUrl} x={x + 8} y={y + 48} width={width - 16} height={((width - 16) * 350) / 957} className="ship-thumbnail" />
-          <MissionPlate outcome={missionPlate(game)} x={middle} y={y + 100} size={13} />
-        </>
-      )}
-      <Portraits characters={aboard} middle={middle} y={y + height - 24} />
+      <polygon points={cutBox(x, y, width, bottom - y, BUTTON_CUT)} />
+      <text className="ship-name" x={middle} y={y + BUTTON_PAD + 14} textAnchor="middle">
+        {lines.map((line, index) => (
+          <tspan key={line} x={middle} dy={index === 0 ? 0 : NAME_LINE}>
+            {line}
+          </tspan>
+        ))}
+      </text>
+      <SvgGlyph name="FLIP" x={middle - FLIP_GLYPH / 2} y={glyphTop} size={FLIP_GLYPH} />
+      <MissionPlate outcome={plate} x={middle} y={plateTop} size={PLATE_SIZE} />
+      <Portraits characters={aboard} middle={middle} top={portraitsTop} />
     </g>
   );
-}
-
-function SideMarker({ side, at }: { side: Allegiance; at: Box }) {
-  const token = tokenArt(side === 'HUMAN' ? 'REBEL_BASESTAR_HUMAN' : 'REBEL_BASESTAR_CYLON');
-  return token ? <image href={token.url} x={at.x} y={at.y} width={at.width} height={at.height} data-art={token.key} className="allegiance-marker" /> : null;
 }
 
 /**
@@ -161,35 +139,31 @@ export function MissionPlate({ outcome, x, y, size }: { outcome: MissionOutcome 
   );
 }
 
-// Who is aboard, as round portraits like the mats': up to four, else three and "+n". Each portrait carries its
-// character, so a standee that moves to or from the hidden board glides to or from it (motion.ts).
-function Portraits({ characters, middle, y }: { characters: Character[]; middle: number; y: number }) {
-  if (characters.length === 0) {
-    return null;
-  }
-  const shown = characters.length > PORTRAITS_MAX ? characters.slice(0, PORTRAITS_MAX - 1) : characters;
-  const more = characters.length - shown.length;
-  const slots = shown.length + (more > 0 ? 1 : 0);
-  const step = PORTRAIT - 4;
-  const left = middle - (PORTRAIT + step * (slots - 1)) / 2;
+// Who is aboard, as round portraits like the mats', two to a row. Each portrait carries its character, so a standee
+// that moves to or from the hidden board glides to or from it (motion.ts).
+function Portraits({ characters, middle, top }: { characters: Character[]; middle: number; top: number }) {
   return (
     <g className="portraits">
-      {shown.map((character, index) => {
+      {characters.map((character, index) => {
         const art = characterArt(character);
-        const cx = left + index * step + PORTRAIT / 2;
+        const row = Math.floor(index / PORTRAITS_PER_ROW);
+        const inRow = Math.min(PORTRAITS_PER_ROW, characters.length - row * PORTRAITS_PER_ROW);
+        const column = index % PORTRAITS_PER_ROW;
+        const cx = middle + (column - (inRow - 1) / 2) * (PORTRAIT + PORTRAIT_GAP);
+        const cy = top + row * (PORTRAIT + PORTRAIT_GAP) + PORTRAIT / 2;
         const id = `ship-portrait-${character}`;
         return (
           <g key={character} className="portrait" data-character={character}>
             <title>{constantLabel('Character', character)}</title>
             <clipPath id={id}>
-              <circle cx={cx} cy={y} r={PORTRAIT / 2} />
+              <circle cx={cx} cy={cy} r={PORTRAIT / 2} />
             </clipPath>
-            <circle className="portrait-ring" cx={cx} cy={y} r={PORTRAIT / 2 + 1} />
+            <circle className="portrait-ring" cx={cx} cy={cy} r={PORTRAIT / 2 + 1} />
             {art && (
               <image
                 href={art.url}
                 x={cx - PORTRAIT / 2}
-                y={y - PORTRAIT / 2}
+                y={cy - PORTRAIT / 2}
                 width={PORTRAIT}
                 height={PORTRAIT}
                 preserveAspectRatio="xMidYMin slice"
@@ -200,14 +174,6 @@ function Portraits({ characters, middle, y }: { characters: Character[]; middle:
           </g>
         );
       })}
-      {more > 0 && (
-        <g className="portrait more">
-          <circle className="portrait-ring" cx={left + shown.length * step + PORTRAIT / 2} cy={y} r={PORTRAIT / 2 + 1} />
-          <text x={left + shown.length * step + PORTRAIT / 2} y={y + 5} textAnchor="middle">
-            +{more}
-          </text>
-        </g>
-      )}
     </g>
   );
 }
