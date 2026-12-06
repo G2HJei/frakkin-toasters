@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LobbyLine } from '../api/queries';
 import { LobbyChat } from './LobbyChat';
 
-const line = (id: number, userId: string, name: string, text: string): LobbyLine => ({ id, userId, name, text, at: '2026-11-26T12:00:00Z' });
+const line = (id: number, userId: string, name: string, text: string): LobbyLine => ({ id, userId, name, text, at: '2026-11-26T12:00:00Z', admin: false });
+const welcome: LobbyLine = { id: 1, userId: null, name: 'Frakkin Toasters', text: 'Welcome to the fleet. Good hunting.', at: '2026-11-26T11:00:00Z', admin: true };
 
 // the server: who is logged in, the chat's lines, and what a post answers (a line, or a refusal)
 function stubServer(lines: LobbyLine[], post: (text: string) => Response) {
@@ -65,6 +66,23 @@ describe('the play page chat', () => {
 
     await waitFor(() => expect(shown().at(-1)).toEqual(['Starbuck', 'Two seats left', true]));
     expect(box).toHaveValue('');
+  });
+
+  it("shows each writer's initial, and the site's welcome as an admin line that opens no user's page", async () => {
+    stubServer([welcome, line(2, 'u2', 'apollo', 'Anyone for a game?')], () => new Response('{}', { status: 200 }));
+    renderChat();
+
+    await waitFor(() => expect(document.querySelectorAll('.lobby-chat-lines li')).toHaveLength(2));
+    const [site, apollo] = document.querySelectorAll('.lobby-chat-lines li');
+    expect(site).toHaveClass('admin');
+    expect(site.querySelector('.lobby-chat-name')).toHaveTextContent('Frakkin Toasters');
+    expect(site.querySelector('a')).toBeNull();
+    expect(site.querySelector('.badge.admin')).toHaveTextContent('admin');
+    expect(site.querySelector('.lobby-chat-token img')).toHaveAttribute('src', '/logo.svg');
+    expect(site.querySelector('.lobby-chat-text')).toHaveTextContent('Welcome to the fleet. Good hunting.');
+    expect(apollo).not.toHaveClass('admin');
+    expect(apollo.querySelector('.lobby-chat-token')).toHaveTextContent('A');
+    expect(apollo.querySelector('a.lobby-chat-name')).toHaveAttribute('href', '/users/u2');
   });
 
   it('shows why the server refused a message and keeps it in the box', async () => {

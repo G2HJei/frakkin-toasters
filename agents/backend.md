@@ -151,8 +151,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300) after the log (in a lobby, after
   the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. A sandbox has no chat. `LobbyChat`: the play page's chat, for everyone
   logged in, in memory only (the last 64 messages, gone with a restart): `GET /api/lobby/chat` lists them oldest first,
-  `POST /api/lobby/chat {text}` posts one under the user's name, with the same length and rate limits. No socket: the
-  page polls.
+  `POST /api/lobby/chat {text}` posts one under the user's name, with the same length and rate limits. A start (so each
+  deploy) opens it with the site's welcome, an `admin` line without a user ("Frakkin Toasters": "Welcome to the fleet.
+  Good hunting."), which rolls out like any other. No socket: the page polls.
 - `problem/` - `ProblemReports`: the socket's `reportProblem {text}` ("Report a problem" on the table) stores the
   text (1 to 1000 characters), the game, the user and the journal's last sequence in `problem_report`
   (`V6__problem_report.sql`), and answers `problemReported {id}` or `problemRefused` with why; whoever can open the

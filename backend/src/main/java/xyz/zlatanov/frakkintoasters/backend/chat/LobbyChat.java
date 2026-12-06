@@ -24,13 +24,16 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * In memory only, so the messages are gone with a restart. No socket: the page polls every few seconds.
+ * In memory only, so the messages are gone with a restart, which starts it again with the site's welcome. No socket:
+ * the page polls every few seconds.
  */
 @RestController
 @RequestMapping("/api/lobby/chat")
 public class LobbyChat {
 
-    public static final int HISTORY = 64;
+    public static final int    HISTORY    = 64;
+    public static final String ADMIN_NAME = "Frakkin Toasters";
+    public static final String WELCOME    = "Welcome to the fleet. Good hunting.";
 
     private final Users                     users;
     private final Clock                     clock;
@@ -38,7 +41,10 @@ public class LobbyChat {
     private final Map<UUID, Deque<Instant>> recent = new HashMap<>();
     private       long                      lastId;
 
-    public record LobbyLine(long id, String userId, String name, String text, String at) {
+    /**
+     * An admin line is the site's own: no user wrote it, so it has no {@code userId}.
+     */
+    public record LobbyLine(long id, String userId, String name, String text, String at, boolean admin) {
     }
 
     public record Message(String text) {
@@ -52,6 +58,7 @@ public class LobbyChat {
     LobbyChat(Users users, Clock clock) {
         this.users = users;
         this.clock = clock;
+        lines.addLast(new LobbyLine(++lastId, null, ADMIN_NAME, WELCOME, clock.instant().toString(), true));
     }
 
     @GetMapping
@@ -72,7 +79,7 @@ public class LobbyChat {
         }
         val now = clock.instant();
         throttle(principal.id(), now);
-        val line = new LobbyLine(++lastId, principal.id().toString(), name, text, now.toString());
+        val line = new LobbyLine(++lastId, principal.id().toString(), name, text, now.toString(), false);
         lines.addLast(line);
         while (lines.size() > HISTORY) {
             lines.pollFirst();

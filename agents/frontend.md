@@ -224,7 +224,9 @@ follows them.
   but the host's name, which opens his page): a lobby makes a visitor an observer there until he takes a seat, someone
   else's running game is watched (`?join=observer`); the tab joins over its socket once the room comes, unless the user
   is in the game, and drops the word from its address (`useJoinOnOpen`), and `LobbyChat`: everyone's chat, polled every 10 s while the tab shows
-  (`useLobbyChat`), Enter sends), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
+  (`useLobbyChat`), Enter sends, each line led by its writer's initial in a circle as in a game's chat; the server's
+  `admin` line, its welcome after a deploy, by the site's mark, in dradis blue with an "admin" badge, its name no
+  link), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
   /api/users/{id}`: his name with the count of his games and wins beside it, the games he plays (`OngoingGameItem`:
   the character his seat plays, nothing the table hides), then his finished games, the last first, each a
   `FinishedGameItem` (`pages/FinishedGames.tsx`): how it ended, his seat's character with its token (ringed in

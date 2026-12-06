@@ -207,10 +207,12 @@ export function useGames() {
 
 export interface LobbyLine {
   id: number;
-  userId: string;
+  // none on an admin line: the site's own, e.g. its welcome after a restart
+  userId: string | null;
   name: string;
   text: string;
   at: string;
+  admin: boolean;
 }
 
 export const LOBBY_CHAT_MAX_LENGTH = 500;

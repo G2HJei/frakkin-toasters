@@ -71,16 +71,26 @@ export function LobbyChat() {
 function Line({ line, mine }: { line: LobbyLine; mine: boolean }) {
   const time = new Date(line.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return (
-    <li className={mine ? 'mine' : undefined}>
-      <span className="lobby-chat-head">
-        <Link className="lobby-chat-name" to={`/users/${line.userId}`}>
-          {line.name}
-        </Link>
-        <time className="muted" dateTime={line.at}>
-          {time}
-        </time>
+    <li className={line.admin ? 'admin' : mine ? 'mine' : undefined}>
+      <span className="lobby-chat-token" aria-hidden="true">
+        {line.admin ? <img src="/logo.svg" alt="" /> : line.name.trim().charAt(0).toUpperCase()}
       </span>
-      <span className="lobby-chat-text">{line.text}</span>
+      <div className="lobby-chat-message">
+        <span className="lobby-chat-head">
+          {line.userId === null ? (
+            <span className="lobby-chat-name">{line.name}</span>
+          ) : (
+            <Link className="lobby-chat-name" to={`/users/${line.userId}`}>
+              {line.name}
+            </Link>
+          )}
+          {line.admin && <span className="badge admin">admin</span>}
+          <time className="muted" dateTime={line.at}>
+            {time}
+          </time>
+        </span>
+        <span className="lobby-chat-text">{line.text}</span>
+      </div>
     </li>
   );
 }

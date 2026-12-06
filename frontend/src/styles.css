@@ -6043,7 +6043,27 @@ button.avatar-button {
     gap: 10px;
 }
 
+/* the writer's initial in a circle before the message, as in a game's chat (.chat-line .initial) */
 .lobby-chat-lines li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+
+.lobby-chat-token {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--steel-500);
+    color: var(--steel-100);
+    font: 600 13px/1 var(--display);
+}
+
+.lobby-chat-message {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -6054,6 +6074,38 @@ button.avatar-button {
     display: flex;
     align-items: baseline;
     gap: 8px;
+}
+
+/* the site's own line (the welcome after a restart): its mark for the initial, in dradis blue, apart from the amber of
+   the viewer's own */
+/* out to the edges of the scrolling area (its 6px padding), its initial in line with the others' */
+.lobby-chat-lines li.admin {
+    margin: 0 -6px;
+    padding: 8px 6px 8px 4px;
+    border-left: 2px solid var(--dradis);
+    background: linear-gradient(90deg, #4fa3e026, #4fa3e008);
+}
+
+.lobby-chat-lines li.admin .lobby-chat-token {
+    background: #0b1220;
+    box-shadow: inset 0 0 0 1px var(--dradis-glow);
+}
+
+.lobby-chat-lines li.admin .lobby-chat-token img {
+    width: 20px;
+    height: 20px;
+}
+
+.lobby-chat-lines li.admin .lobby-chat-name {
+    color: var(--dradis-glow);
+}
+
+.site .lobby-chat-head .badge.admin {
+    --edge: var(--dradis-glow);
+    --fill: #0f1d2e;
+    align-self: center;
+    padding: 3px 6px;
+    color: var(--dradis-glow);
 }
 
 .lobby-chat-name {

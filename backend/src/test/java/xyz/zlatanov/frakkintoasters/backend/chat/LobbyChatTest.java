@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,13 +27,26 @@ class LobbyChatTest extends BackendTest {
     Users users;
 
     @Test
+    void startsWithTheSitesWelcome() {
+        val clock = new TestClock();
+        val chat = new LobbyChat(users, clock);
+        val adama = createUser("Adama");
+
+        val first = chat.post(new AppUserPrincipal(adama), new Message("Action stations"));
+
+        val welcome = chat.lines().getFirst();
+        assertEquals(new LobbyLine(welcome.id(), null, LobbyChat.ADMIN_NAME, LobbyChat.WELCOME, clock.instant().toString(), true), welcome);
+        assertEquals(List.of(welcome, first), chat.lines());
+    }
+
+    @Test
     void keepsTheLastMessagesInMemoryOldestFirst() {
         val clock = new TestClock();
         val chat = new LobbyChat(users, clock);
         val adama = createUser("Adama");
 
         val first = chat.post(new AppUserPrincipal(adama), new Message("  Action stations  "));
-        assertEquals(new LobbyLine(first.id(), adama.toString(), "Adama", "Action stations", clock.instant().toString()), first);
+        assertEquals(new LobbyLine(first.id(), adama.toString(), "Adama", "Action stations", clock.instant().toString(), false), first);
         for (int i = 0; i < LobbyChat.HISTORY; i++) {
             clock.advance(Duration.ofSeconds(3));
             chat.post(new AppUserPrincipal(adama), new Message("Message " + i));
@@ -61,7 +75,7 @@ class LobbyChatTest extends BackendTest {
         chat.post(new AppUserPrincipal(createUser("Tigh")), new Message("Frak"));
         clock.advance(Chat.WINDOW);
         chat.post(roslin, new Message("One more"));
-        assertEquals(Chat.BURST + 2, chat.lines().size());
+        assertEquals(1 + Chat.BURST + 2, chat.lines().size());
     }
 
     private static HttpStatus refusal(Runnable post) {
