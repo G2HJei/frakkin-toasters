@@ -4124,6 +4124,12 @@ button.playable.picked .art {
     display: contents;
 }
 
+/* a control narrower than the layouts' as wide as its options, at the column's left edge, not stretched to the
+   column with its border */
+.settings-pop .settings-grid > .settings-row > .pass-modes {
+    justify-self: start;
+}
+
 /* how to zoom the table, which leaves the column as wide as the layouts: the browser's keys as keycaps, a way through
    its menus as one name */
 .settings-pop .settings-note {
@@ -4918,13 +4924,13 @@ button.avatar-button {
     text-transform: uppercase;
 }
 
-/* the chat in the log (the settings' "Chat": "In the log"): a message among the lines, on a faint band with a rule
-   that sets it apart from what the game did, its writer's token as small as a player's, and nothing to light on a
-   click */
+/* the chat in the log (the settings' "Chat": "In the log"): a message among the lines, on a faint band with a red rule
+   that sets it apart from what the game did (brighter than the red line of what is new), its writer's token as small
+   as a player's, and nothing to light on a click */
 .table-page .log .lines > li.chat-line {
     margin: 2px 0;
-    padding: 4px 2px;
-    border-left: 2px solid var(--steel-500);
+    padding: 4px 2px 4px 4px;
+    border-left: 3px solid var(--danger);
     background: rgba(143, 208, 255, 0.04);
     cursor: default;
 }
