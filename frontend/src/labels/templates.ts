@@ -632,7 +632,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'GameFact.SentToBrigAtEndOfTurn': '{playerNumber} goes to {Location:BRIG} at the end of the turn',
   'GameFact.TitleBorrowed': 'The {title} title is taken from {previousHolder} for the turn',
   'GameFact.LossReductionAdded': 'The next {resource|lower} loss this turn is 1 smaller',
-  'GameFact.LossReduced': 'The {resource|lower} loss is <+1 smaller>',
+  'GameFact.LossReduced': '{SkillCardType:PREVENTIVE_POLICY} saves <+1 {resource|lower}>',
   'GameFact.NukeDiscarded': 'The {Holder:ADMIRAL} uses up a {!Token:NUKE}nuke',
   'GameFact.NukeGained': 'The {Holder:ADMIRAL} gains a {!Token:NUKE}nuke',
   'GameFact.CylonShipsHeld': 'The Cylon ships hold still this turn',

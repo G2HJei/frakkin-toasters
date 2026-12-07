@@ -192,6 +192,8 @@ const ASKS = new Set([
 const STORY = new Set([
   'BoardFact.ResourceDecreased',
   'BoardFact.ResourceIncreased',
+  // spends Preventive Policy's shield, and is told before the rest of the loss it saved from
+  'GameFact.LossReduced',
   'BoardFact.LocationDamaged',
   'BoardFact.LocationRepaired',
   'BoardFact.PegasusDestroyed',
