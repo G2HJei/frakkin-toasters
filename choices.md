@@ -74,6 +74,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Hub Destroyed"'s action needs only the 3 Skill Cards to discard: with no Super Crisis Card left, the player still
   discards them and moves to the "Cylon Fleet". "Heretic" keeps to the literal "Resurrection Ship", as D'Anna Biers'
   sheet says, though rule 9.5.1 reads every other "Resurrection Ship" as "Hub Destroyed" once the overlay is flipped.
+- The "Cylon Fleet"'s "Activate all Cylon ships of one type" may pick the basestars, which attack Galactica, as the
+  game's designer ruled.
 
 ## Ships, boards and setup
 

@@ -7,6 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.event.crisis.ActivateCylonBasestarsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -22,6 +23,7 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.CYLON_FLEET;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_1;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.CAVIL;
+import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.BASESTAR;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.HEAVY_RAIDER;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.RAIDER;
 
@@ -74,9 +76,16 @@ class CylonFleetEventProcessorTest extends EventTestHarness<CylonFleetEvent> {
         assertFollowup(new ActivateHeavyRaidersAndCenturionsEvent());
     }
 
+    // The designer's ruling: "Cylon ships of one type" takes the basestars too, which attack Galactica.
+    @Test
+    void shouldFollowUpWithActivateCylonBasestarsEvent() {
+        execute(new CylonFleetEvent(1, BASESTAR));
+        assertFollowup(new ActivateCylonBasestarsEvent());
+    }
+
     public static Stream<Arguments> invalidShipTypes() {
         return Arrays.stream(ShipType.values())
-                .filter(t -> t != HEAVY_RAIDER && t != RAIDER)
+                .filter(t -> t != HEAVY_RAIDER && t != RAIDER && t != BASESTAR)
                 .map(Arguments::arguments);
     }
 
