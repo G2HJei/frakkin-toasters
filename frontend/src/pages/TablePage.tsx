@@ -20,6 +20,7 @@ import { AnswerPopover } from '../input/AnswerPopover';
 import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, type Answering } from '../input/boardAnswers';
 import { pauseLineText, pauseOf } from '../labels/pause';
 import { ChatPanel } from '../table/chat/ChatPanel';
+import { useChatPlace } from '../table/chat/chatPlace';
 import { useYourMoveNotice } from '../table/notify';
 import { useYourMoveSound } from '../table/sound';
 import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
@@ -253,7 +254,9 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const asked = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' ? game.input.player : null;
   const layout = useLayout();
   const wide = layout === 'wide';
-  const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, wide);
+  // a sandbox has no chat
+  const chatInLog = useChatPlace((state) => state.place) === 'IN_LOG' && !sandbox;
+  const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, wide || chatInLog);
   const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
   // the sandbox's and the host's: the game comes back as it was, nothing to animate
   const undo = () => {
@@ -358,9 +361,18 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     }
   }, [game, name]);
 
-  // a wide screen has no switch: the log has a column of its own, and the chat shows under the turn
-  const toggle = wide ? null : <ChatToggle chat={chat} unread={unread} />;
-  const log = <LogPanel toggle={toggle} seenBefore={sandbox ? null : logSeen} onSeen={markLogSeen} />;
+  const say = (text: string) => send({ type: 'say', text });
+  // a wide screen has no switch: the log has a column of its own, and the chat shows under the turn; nor does the chat
+  // in the log
+  const toggle = wide || chatInLog ? null : <ChatToggle chat={chat} unread={unread} />;
+  const log = (
+    <LogPanel
+      toggle={toggle}
+      seenBefore={sandbox ? null : logSeen}
+      onSeen={markLogSeen}
+      chat={chatInLog ? { writes: writes(room, myId), send: say, myId } : undefined}
+    />
+  );
 
   return (
     <Table.Provider value={context}>
@@ -392,14 +404,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                   }}
                 />
                 {/* the log, or the chat in its place, takes what the panels above leave */}
-                {chat.shown ? (
-                  <ChatPanel
-                    head={toggle}
-                    writes={writes(room, myId)}
-                    seenBefore={chatSeenBefore}
-                    send={(text: string) => send({ type: 'say', text })}
-                    autoFocus={!wide}
-                  />
+                {chat.shown && !chatInLog ? (
+                  <ChatPanel head={toggle} writes={writes(room, myId)} seenBefore={chatSeenBefore} send={say} autoFocus={!wide} />
                 ) : (
                   !wide && log
                 )}
@@ -476,9 +482,10 @@ function ChatToggle({ chat, unread }: { chat: ChatSwitch; unread: number }) {
 /**
  * Where the viewer left off, kept per game and user in this browser. The log's red line goes above the first entry
  * after his last decision: it moves on with the game that follows his next one. The chat's goes under the last message
- * he had seen when he opened it, and everything in it is seen while it is open. A sandbox has neither.
+ * he had seen when he opened it, and everything in it is seen while it is open (`open`: always on a wide screen, and
+ * in the log). A sandbox has neither.
  */
-function useTalk(gameId: string, myId: string | undefined, sandbox: boolean, wide: boolean) {
+function useTalk(gameId: string, myId: string | undefined, sandbox: boolean, open: boolean) {
   const logLength = useGameStore((state) => state.log.length);
   const version = useGameStore((state) => state.version);
   const messages = useChatStore((state) => state.messages);
@@ -488,7 +495,7 @@ function useTalk(gameId: string, myId: string | undefined, sandbox: boolean, wid
   const [chatSeenBefore, setChatSeenBefore] = useState<number | null>(null);
   const [switched, setSwitched] = useState(false);
   // a wide screen shows the chat beside the log, a narrower one in its place while the switch says so
-  const shown = (switched || wide) && !sandbox;
+  const shown = (switched || open) && !sandbox;
   // the red line goes under the last message seen when the chat opens, either way
   const [wasShown, setWasShown] = useState(false);
   if (shown !== wasShown) {

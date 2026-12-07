@@ -304,9 +304,9 @@ class LiveUpdateProjectionTest {
 
         assertEquals(new ScopeLog(1, 0, 2, ChooseCrisisSectionEvent.class, section, List.of(), false, null), observed.get(0));
         assertEquals(new ScopeLog(2, 0, 2, ChooseDestinationEvent.class, null, List.of(), false, null), observed.get(1));
-        assertEquals(new ChoiceLog(2, 2, null), observed.get(2)); // a choice shows who chose
-        assertEquals(new ChoiceLog(2, 2, single(section)), observed.get(3));
-        assertEquals(new ChoiceLog(2, 2, single(destination)), LiveUpdateProjection.of(journal, OTHER).entries().get(2));
+        assertEquals(new ChoiceLog(2, 2, null, null), observed.get(2)); // a choice shows who chose
+        assertEquals(new ChoiceLog(2, 2, single(section), null), observed.get(3));
+        assertEquals(new ChoiceLog(2, 2, single(destination), null), LiveUpdateProjection.of(journal, OTHER).entries().get(2));
     }
 
     // That the engine answered for a player shows only to him: that it was his only answer can tell what he holds.
@@ -333,9 +333,9 @@ class LiveUpdateProjectionTest {
                 new JournalEntry.Undone(2));
 
         for (val viewer : List.of(HOLDER, OTHER, OBSERVER, Viewer.sandbox())) {
-            assertEquals(new UndoLog(2), LiveUpdateProjection.of(journal, viewer).entries().getLast(), viewer.toString());
+            assertEquals(new UndoLog(2, null), LiveUpdateProjection.of(journal, viewer).entries().getLast(), viewer.toString());
         }
-        assertEquals(List.of(new UndoLog(2)), LiveUpdateProjection.of(journal, 2, OTHER).entries());
+        assertEquals(List.of(new UndoLog(2, null)), LiveUpdateProjection.of(journal, 2, OTHER).entries());
     }
 
     // A scope takes the time of the entry it begins with: its opening, or the first fact of a scope opened before the
@@ -359,6 +359,22 @@ class LiveUpdateProjectionTest {
         assertNull(times(LiveUpdateProjection.of(journal, times, OBSERVER)).get(2));
         assertEquals(Arrays.asList(answered, null), times(LiveUpdateProjection.of(journal, times, 4, OBSERVER)));
         assertEquals(Arrays.asList(null, null, null), times(LiveUpdateProjection.of(journal, OBSERVER)));
+    }
+
+    // A choice and an undo take the time of their entry, so the table can place what was said in the chat between them.
+    @Test
+    void aChoiceAndAnUndoHaveTheTimeOfTheirEntry() {
+        val chosen = Instant.parse("2026-12-07T13:45:00Z");
+        val undone = Instant.parse("2026-12-07T13:47:30Z");
+        val destination = new ChooseDestinationEvent(2, DestinationCard.DEEP_SPACE, List.of(DestinationCard.values()[0]));
+        val journal = List.<JournalEntry>of(
+                new JournalEntry.ChoiceMade(1, 2, single(destination)),
+                new JournalEntry.Undone(2),
+                new JournalEntry.Undone(3));
+        val times = Arrays.asList(chosen, undone, null);
+
+        assertEquals(List.of(new ChoiceLog(1, 2, null, chosen), new UndoLog(2, undone), new UndoLog(3, null)),
+                LiveUpdateProjection.of(journal, times, OBSERVER).entries());
     }
 
     private static List<Instant> times(LiveUpdateProjection projection) {

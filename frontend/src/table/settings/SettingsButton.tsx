@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ToggleEvent }
 import type { Room } from '../../api/queries';
 import type { EventValue } from '../../input/eventModel';
 import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
+import { ChatPlaceSwitch } from '../chat/chatPlace';
 import { LayoutSwitch, useLayout } from '../layout';
 import { NotifySwitch } from '../notify';
 import { placeAt, placeAtButton } from '../placePopover';
@@ -29,7 +30,8 @@ export interface SettingsButtonProps {
 
 /**
  * A gear at the top right of the board, with everything about the game rather than its play behind it: how long it has
- * run, the sandbox's tools, the host's undo, the seats of a standard game, the table's layout and how to zoom it, the
+ * run, the sandbox's tools, the host's undo, the seats of a standard game, the table's layout, where the chat shows and
+ * how to zoom it, the
  * notifications (the sound and the browser's) and the report of a problem. A native popover in the top layer, like the
  * auto-pass toggles. The gear counts the vacant seats and the open votes, which need the players while the seats are out
  * of sight.
@@ -97,6 +99,7 @@ export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onIn
         <section aria-label="display" className="settings-grid">
           <h3 className="settings-head">Display</h3>
           <LayoutSwitch />
+          {!table.sandbox && <ChatPlaceSwitch />}
           <ZoomHint />
         </section>
         {!table.sandbox && (

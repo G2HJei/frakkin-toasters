@@ -2129,6 +2129,12 @@
           "t" : "ref",
           "name" : "Followup"
         }
+      }, {
+        "name" : "at",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
       } ]
     },
     "ChoiceMade" : {
@@ -14164,6 +14170,12 @@
           "t" : "int",
           "nullable" : true,
           "role" : "player"
+        }
+      }, {
+        "name" : "at",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
         }
       } ]
     },

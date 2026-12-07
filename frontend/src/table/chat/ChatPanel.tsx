@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArtImg } from '../../art/Art';
 import { characterArt } from '../../art/images';
+import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { useChatStore } from '../../live/chatStore';
 import type { ChatLine } from '../../wire/types';
 import { useFollowBottom } from '../log/useFollowBottom';
@@ -21,13 +22,56 @@ export interface ChatPanelProps {
 }
 
 export function ChatPanel({ head, writes, seenBefore, send, autoFocus = false }: ChatPanelProps) {
-  const table = useTable();
   const messages = useChatStore((state) => state.messages);
+  const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(messages);
+  const firstUnseen = seenBefore === null ? null : (messages.find((line) => line.id > seenBefore)?.id ?? null);
+
+  return (
+    <section className="panel cf log chat" aria-label="chat">
+      {head}
+      <div className="log-body chat-body" ref={scrollRef} onScroll={onScroll}>
+        <div ref={contentRef}>
+          {messages.length === 0 ? (
+            <p className="muted chat-empty">Nothing said yet.</p>
+          ) : (
+            <ol className="chat-lines">
+              {messages.map((line) => (
+                <Fragment key={line.id}>
+                  {line.id === firstUnseen && (
+                    <li className="last-seen" aria-label="new since you last looked">
+                      <span>new</span>
+                    </li>
+                  )}
+                  <ChatLineItem line={line} />
+                </Fragment>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+      {!following && (
+        <button type="button" className={unseen ? 'log-to-bottom cf unseen' : 'log-to-bottom cf'} aria-label="Go to bottom" title={unseen ? 'New messages below' : 'Go to bottom'} onClick={toBottom}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
+        </button>
+      )}
+      <ChatCompose writes={writes} send={send} autoFocus={autoFocus} />
+    </section>
+  );
+}
+
+export interface ChatComposeProps {
+  writes: boolean;
+  send(text: string): boolean;
+  autoFocus?: boolean;
+}
+
+/** The box under the chat, or under the log with the chat in it, and why the server refused the last message. */
+export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProps) {
   const rejected = useChatStore((state) => state.rejected);
   const [draft, setDraft] = useState('');
-  const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(messages);
   const input = useRef<HTMLTextAreaElement>(null);
-  const firstUnseen = seenBefore === null ? null : (messages.find((line) => line.id > seenBefore)?.id ?? null);
 
   useEffect(() => {
     if (autoFocus) {
@@ -49,33 +93,7 @@ export function ChatPanel({ head, writes, seenBefore, send, autoFocus = false }:
   };
 
   return (
-    <section className="panel cf log chat" aria-label="chat">
-      {head}
-      <div className="log-body chat-body" ref={scrollRef} onScroll={onScroll}>
-        <div ref={contentRef}>
-          {messages.length === 0 ? (
-            <p className="muted chat-empty">Nothing said yet.</p>
-          ) : (
-            <ol className="chat-lines">
-              {messages.map((line) => (
-                <Line
-                  key={line.id}
-                  line={line}
-                  unseenFromHere={line.id === firstUnseen}
-                  character={line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null}
-                />
-              ))}
-            </ol>
-          )}
-        </div>
-      </div>
-      {!following && (
-        <button type="button" className={unseen ? 'log-to-bottom cf unseen' : 'log-to-bottom cf'} aria-label="Go to bottom" title={unseen ? 'New messages below' : 'Go to bottom'} onClick={toBottom}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M6 13l6 6 6-6" />
-          </svg>
-        </button>
-      )}
+    <>
       {writes ? (
         <form
           className="chat-compose"
@@ -111,35 +129,32 @@ export function ChatPanel({ head, writes, seenBefore, send, autoFocus = false }:
           {rejected}
         </p>
       )}
-    </section>
+    </>
   );
 }
 
-function Line({ line, character, unseenFromHere }: { line: ChatLine; character: string | null; unseenFromHere: boolean }) {
+/** A message: its writer, the character of the seat he held or "observer", the time and the words. */
+export function ChatLineItem({ line }: { line: ChatLine }) {
   const table = useTable();
+  const character = line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
   const portrait = character ? characterArt(character) : null;
-  const time = line.at ? new Date(line.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
   return (
-    <>
-      {unseenFromHere && (
-        <li className="last-seen" aria-label="new since you last looked">
-          <span>new</span>
-        </li>
-      )}
-      <li className="chat-line">
-        <span className="line-token">{portrait ? <ArtImg art={portrait} /> : <span className="initial">{(line.name ?? '?').slice(0, 1)}</span>}</span>
-        <div className="line-body">
-          <span className="chat-head">
-            <span className="actor">{line.name}</span>
-            <span className="muted"> {line.playerNumber === null ? 'observer' : table.game ? table.playerName(line.playerNumber) : `seat ${line.playerNumber}`}</span>
-            <time className="muted" dateTime={line.at ?? undefined}>
+    <li className="chat-line">
+      <span className="line-token">{portrait ? <ArtImg art={portrait} /> : <span className="initial">{(line.name ?? '?').slice(0, 1)}</span>}</span>
+      <div className="line-body">
+        <span className="chat-head">
+          <span className="actor">{line.name}</span>
+          <span className="muted"> {line.playerNumber === null ? 'observer' : table.game ? table.playerName(line.playerNumber) : `seat ${line.playerNumber}`}</span>
+          {/* as the log's steps tell their times, which it shows among them in the log */}
+          {line.at && (
+            <time className="muted" dateTime={line.at} title={dateAndTime(line.at)}>
               {' '}
-              {time}
+              {timeOfDay(line.at)}
             </time>
-          </span>
-          <span className="chat-text">{line.text}</span>
-        </div>
-      </li>
-    </>
+          )}
+        </span>
+        <span className="chat-text">{line.text}</span>
+      </div>
+    </li>
   );
 }

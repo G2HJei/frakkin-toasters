@@ -1,16 +1,20 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg, ArtStrip } from '../../art/Art';
 import { characterArt } from '../../art/images';
 import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel, playerLabel } from '../../labels/describe';
+import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
+import type { ChatLine } from '../../wire/types';
+import { ChatCompose, ChatLineItem } from '../chat/ChatPanel';
 import { entryTargets, useFlash } from '../flash';
-import { usePlayback } from '../playback';
+import { storyLines, usePlayback } from '../playback';
 import { useTable } from '../tableContext';
 import type { LogLine, TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
+import { placeChat, saidSince } from './withChat';
 
 export interface LogPanelProps {
   // the switch to the chat, over the panel's top right; a sandbox has no chat and shows its "Facts" switch there
@@ -19,33 +23,67 @@ export interface LogPanelProps {
   seenBefore?: number | null;
   // a click on the red line: all is seen
   onSeen?(): void;
+  // the chat in the log (the settings' "Chat": "In the log"), with its box under the lines
+  chat?: LogChat;
 }
 
-export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = {}) {
+export interface LogChat {
+  writes: boolean;
+  send(text: string): boolean;
+  // his own messages are never new to him
+  myId: string | undefined;
+}
+
+const NO_MESSAGES: ChatLine[] = [];
+
+export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelProps = {}) {
   const table = useTable();
   const log = useGameStore((state) => state.log);
+  const messages = useChatStore((state) => (chat ? state.messages : NO_MESSAGES));
   // the story as far as the table has played it (TablePlayback)
   const story = usePlayback((state) => state.story);
   const hidden = usePlayback((state) => state.hidden);
   const entering = usePlayback((state) => state.entering);
   const turns = useMemo(() => shownStory(story, hidden), [story, hidden]);
-  // the first line of an entry the viewer hadn't seen at his last decision
+  // each message after the last line recorded before it, in the whole story: one after a line still to come shows
+  // at the end until the line comes, below the lines that come before it
+  const said = useMemo(() => {
+    const { leading, after } = placeChat(storyLines(story), messages);
+    const last = [...after]
+      .filter(([key]) => hidden.has(key))
+      .flatMap(([, waiting]) => waiting)
+      .sort((a, b) => a.id - b.id);
+    return { leading, after, last };
+  }, [story, hidden, messages]);
+  // the first line of an entry the viewer hadn't seen at his last decision, or the first message someone else said
+  // since then
   const firstUnseen = useMemo(() => {
-    if (seenBefore === null || seenBefore >= log.length) {
+    if (seenBefore === null) {
       return null;
     }
     const index = new Map(log.map((entry, at) => [entry, at]));
-    for (const turn of turns) {
-      for (const step of turn.steps) {
-        const line = step.lines.find((candidate) => (index.get(candidate.entry) ?? -1) >= seenBefore);
-        if (line) {
-          return line.key;
-        }
+    const seenAt = seenBefore > 0 ? log[seenBefore - 1]?.at : null;
+    const isNew = (message: ChatLine) => saidSince(message, seenAt, chat?.myId);
+    const shownLines = turns.flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    for (const message of said.leading) {
+      if (isNew(message)) {
+        return saidKey(message);
       }
     }
-    return null;
-  }, [log, turns, seenBefore]);
-  const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(log);
+    for (const line of shownLines) {
+      if ((index.get(line.entry) ?? -1) >= seenBefore) {
+        return line.key;
+      }
+      const next = (said.after.get(line.key) ?? []).find(isNew);
+      if (next) {
+        return saidKey(next);
+      }
+    }
+    const waiting = said.last.find(isNew);
+    return waiting ? saidKey(waiting) : null;
+  }, [log, turns, seenBefore, said, chat?.myId]);
+  const content = useMemo(() => [log, messages], [log, messages]);
+  const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(content);
   const [factsShown, setFactsShown] = useState(false);
   const withFacts = table.sandbox && factsShown;
   return (
@@ -67,6 +105,11 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
       {/* the body scrolls, so the log can take whatever height its column leaves it */}
       <div className="log-body" ref={scrollRef} onScroll={onScroll}>
         <div ref={contentRef}>
+          {said.leading.length > 0 && (
+            <ol className="lines">
+              <Said messages={said.leading} firstUnseen={firstUnseen} onSeen={onSeen} />
+            </ol>
+          )}
           {turns.map((turn, index) => (
             // open once: a turn the user closes stays closed
             <details key={`${turn.turn}-${index}`} className="turn" open>
@@ -96,20 +139,27 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
                   )}
                   <ol className="lines">
                     {step.lines.map((line) => (
-                      <LineWithMark
-                        key={line.key}
-                        line={line}
-                        withFacts={withFacts}
-                        unseenFromHere={line.key === firstUnseen}
-                        onSeen={onSeen}
-                        entering={line.key === entering}
-                      />
+                      <Fragment key={line.key}>
+                        <LineWithMark
+                          line={line}
+                          withFacts={withFacts}
+                          unseenFromHere={line.key === firstUnseen}
+                          onSeen={onSeen}
+                          entering={line.key === entering}
+                        />
+                        <Said messages={said.after.get(line.key)} firstUnseen={firstUnseen} onSeen={onSeen} />
+                      </Fragment>
                     ))}
                   </ol>
                 </div>
               ))}
             </details>
           ))}
+          {said.last.length > 0 && (
+            <ol className="lines">
+              <Said messages={said.last} firstUnseen={firstUnseen} onSeen={onSeen} />
+            </ol>
+          )}
         </div>
       </div>
       {!following && (
@@ -125,6 +175,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
           </svg>
         </button>
       )}
+      {chat && <ChatCompose writes={chat.writes} send={chat.send} />}
     </section>
   );
 }
@@ -152,16 +203,34 @@ function LineWithMark({ line, withFacts, unseenFromHere, onSeen, entering }: {
 }) {
   return (
     <>
-      {unseenFromHere && (
-        <li className="last-seen" aria-label="new since your last move">
-          <button type="button" className="link" title="Mark all as seen" onClick={() => onSeen?.()}>
-            new since your last move
-          </button>
-        </li>
-      )}
+      {unseenFromHere && <LastSeen onSeen={onSeen} />}
       <Line line={line} withFacts={withFacts} entering={entering} />
     </>
   );
+}
+
+function LastSeen({ onSeen }: { onSeen?(): void }) {
+  return (
+    <li className="last-seen" aria-label="new since your last move">
+      <button type="button" className="link" title="Mark all as seen" onClick={() => onSeen?.()}>
+        new since your last move
+      </button>
+    </li>
+  );
+}
+
+// the messages of the chat in the log at one place among its lines
+function Said({ messages = [], firstUnseen, onSeen }: { messages?: ChatLine[]; firstUnseen: string | null; onSeen?(): void }) {
+  return messages.map((message) => (
+    <Fragment key={saidKey(message)}>
+      {saidKey(message) === firstUnseen && <LastSeen onSeen={onSeen} />}
+      <ChatLineItem line={message} />
+    </Fragment>
+  ));
+}
+
+function saidKey(message: ChatLine): string {
+  return `said-${message.id}`;
 }
 
 // a line that came after the ones before it slides in, lit for a moment

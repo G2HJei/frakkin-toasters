@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection } from '../../wire/types';
+import { useChatPlace } from '../chat/chatPlace';
 import { useProblem } from '../problem/ProblemDrawer';
 import { Table, tableContext } from '../tableContext';
 import { SettingsButton } from './SettingsButton';
@@ -83,6 +84,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   useProblem.getState().hide();
   useGameStore.getState().reset();
+  useChatPlace.getState().set('APART');
 });
 
 describe('SettingsButton', () => {
@@ -101,6 +103,9 @@ describe('SettingsButton', () => {
     expect(notifications.getByRole('radiogroup', { name: 'Browser notifications', hidden: true })).toBeInTheDocument();
     const display = settings().getByRole('region', { name: 'display', hidden: true });
     expect(within(display).getByRole('radiogroup', { name: 'Layout', hidden: true })).toBeInTheDocument();
+    fireEvent.click(within(within(display).getByRole('radiogroup', { name: 'Chat', hidden: true })).getByRole('radio', { name: 'In the log', hidden: true }));
+    expect(useChatPlace.getState().place).toBe('IN_LOG');
+    expect(window.localStorage.getItem('frakkin:chat')).toBe('IN_LOG');
     expect(display).toHaveTextContent('to zoom in/out');
     expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
 
@@ -121,6 +126,8 @@ describe('SettingsButton', () => {
     expect(settings().queryByRole('region', { name: 'host', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
     expect(settings().getByRole('region', { name: 'display', hidden: true })).toBeInTheDocument();
+    // a sandbox has no chat
+    expect(settings().queryByRole('radiogroup', { name: 'Chat', hidden: true })).toBeNull();
   });
 
   it('leaves a sandbox that ended without undo and setup, as any finished game', () => {

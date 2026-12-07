@@ -542,6 +542,7 @@ export interface ChoiceLog {
   scopeId: number;
   chooser: number;
   option: Followup | null;
+  at: string | null;
 }
 
 export interface ChoiceMade {
@@ -4080,6 +4081,7 @@ export interface UnconventionalTacticsEvent {
 export interface UndoLog {
   kind: 'UndoLog';
   playerNumber: number | null;
+  at: string | null;
 }
 
 export interface UndoMessage {

@@ -6,7 +6,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 
 - Layout (`table/layout.tsx`, `useLayout`, a class on `.table-main`): the board never gives way to the panels. Beside
   them it is as high as the screen: `sides` (a column on each side, 340px and 300px at least), `wide` (the log in a
-  column of its own, the chat open), `zoom-board` (the sides at their least widths, the board as wide as they leave it,
+  column of its own, the chat open, or in the log), `zoom-board` (the sides at their least widths, the board as wide as they leave it,
   scrolling down its column, `.board-view`, under the gear and the glow); `stacked` lays it across the screen's width
   with the panels under it, the page scrolling: Auto's choice on a phone in portrait, which is how the table plays on
   a phone. The settings' "Layout" picks one (`LayoutChoice`, kept
@@ -33,7 +33,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
   once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
-  Auto, Wide, Sides, Stacked, Zoom board; the open popover follows the gear to its new place) and under it how to
+  Auto, Wide, Sides, Stacked, Zoom board; the open popover follows the gear to its new place), the "Chat" (`ChatPlaceSwitch`,
+  not in a sandbox: Apart or In the log, see [The chat](#the-chat)) and under it how to
   make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
   touch points, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
   browser's font size leaves alone, or the steps through each phone or tablet browser's menus), "Notifications" (not in a sandbox:
@@ -98,17 +99,28 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 
 The "Chat" switch (`ChatToggle` in `TablePage`) puts the chat in the log's place and counts what came since it was last
 open; a wide screen has no switch, the chat stays open. `table/chat/ChatPanel.tsx`: one chat for everyone at the table;
-a message shows its writer, the character of the seat he held or "observer", and the time. It starts in the lobby
+a message shows its writer, the character of the seat he held or "observer", and the time as the log's steps show
+theirs ("13:45", `timeOfDay`, the date on hover). It starts in the lobby
 (`RoomPage`), where a line names the seat. Enter sends (500 characters
 at most), Shift+Enter breaks the line; whoever only watches a finished game reads it. A refusal (too long, too fast)
 shows under it.
+
+The settings' "Chat" (`table/chat/chatPlace.tsx`, kept in this browser for every game, `frakkin:chat`) puts it "Apart",
+the default, as above, or "In the log": then there is no switch and no chat panel, on a wide screen either, and the log
+shows each message among its lines, with the box (`ChatCompose`) under them. A message goes after the last line
+recorded at or before it (`table/log/withChat.ts`, `placeChat`: the message's time against the `at` of each line's
+entry, which the server keeps to the second; a line without one, from a game stored before the times were, counts as
+before every message), the lobby's before the first line. One said after a line still to come (`hidden`, see
+[Animations](#animations)) shows at the end until that line has played, so the lines it came after slide in above it.
+The red line counts what others said since the viewer's last move as new (`saidSince`), never his own words.
 
 ## Catching up
 
 - Last seen (`table/lastSeen.ts`, per game and user in `localStorage`, guarded; `useTalk` in `TablePage`): the log's
   last-seen line goes above the first entry after the viewer's last decision (it moves with the game that follows his
   next one; a click on it marks all seen; a first visit has seen all), the chat's under the last message he had seen
-  when he opened it (all is seen while it is open, in the lobby too: `seenKey`). A sandbox has neither.
+  when he opened it (all is seen while it is open, in the lobby too: `seenKey`). With the chat in the log, it is
+  always open, and the log's line also goes above what others said since his last decision. A sandbox has neither.
 - "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer becomes asked, a browser notification (once
   per move, if allowed), the tab's title flashing until the tab shows and the favicon. Not in a sandbox. The settings'
   "Browser notifications" (`NotifySwitch`) turns the notification on and off, kept in this browser for every game

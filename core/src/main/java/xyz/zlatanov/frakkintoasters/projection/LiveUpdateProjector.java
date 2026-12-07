@@ -113,10 +113,10 @@ final class LiveUpdateProjector {
             }
             // the scope of the answer follows
             case OnlyAnswerTaken ignored -> nextScopeAutomatic = true;
-            case Undone(Integer playerNumber) -> entries.add(new UndoLog(playerNumber));
+            case Undone(Integer playerNumber) -> entries.add(new UndoLog(playerNumber, at));
             case ChoiceMade(int scopeId, int chooser, var option) ->
                     entries.add(new ChoiceLog(scopeId, chooser,
-                            seesEverything || viewer.is(chooser) || Disclosure.isPublic(option) ? option : null));
+                            seesEverything || viewer.is(chooser) || Disclosure.isPublic(option) ? option : null, at));
         }
     }
 
