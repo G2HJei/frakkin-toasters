@@ -68,11 +68,24 @@ describe('ChatPanel', () => {
     expect(field).toHaveValue('');
   });
 
-  it('names the seat in the lobby, where nobody plays a character yet', () => {
+  it('leads with the character in amber, then the name, and an observer by his name', () => {
+    useChatStore.setState({ messages: [line(1, 'So say we all'), line(2, 'Watching', null)] });
+    renderPanel();
+
+    const head = screen.getByText('So say we all').closest('li')!.querySelector('.chat-head')!;
+    expect(head.querySelector('.actor')).toHaveTextContent('William Adama');
+    expect(head.textContent).toMatch(/^William Adama Bill/);
+    expect(screen.getByText('Watching').closest('li')).toHaveTextContent('Dee observer');
+  });
+
+  it('only names the writer in the lobby, where nobody plays a character yet', () => {
     useChatStore.setState({ messages: [line(1, 'Seat 2 is mine', 2), line(2, 'Watching', null)] });
     render(<ChatPanel head={<h2>Chat</h2>} writes seenBefore={null} send={() => true} />);
 
-    expect(screen.getByText('Seat 2 is mine').closest('li')).toHaveTextContent('seat 2');
+    const head = screen.getByText('Seat 2 is mine').closest('li')!.querySelector('.chat-head')!;
+    expect(head.querySelector('.actor')).toBeNull();
+    expect(head.textContent).toMatch(/^Dee/);
+    expect(head).not.toHaveTextContent('seat');
     expect(screen.getByText('Watching').closest('li')).toHaveTextContent('observer');
   });
 

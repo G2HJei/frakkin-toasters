@@ -99,9 +99,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 
 The "Chat" switch (`ChatToggle` in `TablePage`) puts the chat in the log's place and counts what came since it was last
 open; a wide screen has no switch, the chat stays open. `table/chat/ChatPanel.tsx`: one chat for everyone at the table;
-a message shows its writer, the character of the seat he held or "observer", and the time as the log's steps show
-theirs ("13:45", `timeOfDay`, the date on hover). It starts in the lobby
-(`RoomPage`), where a line names the seat. Enter sends (500 characters
+a message shows the character of the seat its writer held in amber, then his name (or his name and "observer"), and the
+time as the log's steps show theirs ("13:45", `timeOfDay`, the date on hover). It starts in the lobby
+(`RoomPage`), where a line names only its writer. Enter sends (500 characters
 at most), Shift+Enter breaks the line; whoever only watches a finished game reads it. A refusal (too long, too fast)
 shows under it.
 

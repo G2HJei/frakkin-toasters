@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArtImg } from '../../art/Art';
 import { characterArt } from '../../art/images';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
+import { constantLabel } from '../../labels/describe';
 import { useChatStore } from '../../live/chatStore';
 import type { ChatLine } from '../../wire/types';
 import { useFollowBottom } from '../log/useFollowBottom';
@@ -133,7 +134,10 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
   );
 }
 
-/** A message: its writer, the character of the seat he held or "observer", the time and the words. */
+/**
+ * A message: the character of the seat its writer held in amber, then his name (only the name in the lobby, where nobody
+ * plays one yet) or his name and "observer", the time and the words.
+ */
 export function ChatLineItem({ line }: { line: ChatLine }) {
   const table = useTable();
   const character = line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
@@ -143,8 +147,9 @@ export function ChatLineItem({ line }: { line: ChatLine }) {
       <span className="line-token">{portrait ? <ArtImg art={portrait} /> : <span className="initial">{(line.name ?? '?').slice(0, 1)}</span>}</span>
       <div className="line-body">
         <span className="chat-head">
-          <span className="actor">{line.name}</span>
-          <span className="muted"> {line.playerNumber === null ? 'observer' : table.game ? table.playerName(line.playerNumber) : `seat ${line.playerNumber}`}</span>
+          {character && <span className="actor">{constantLabel('Character', character)} </span>}
+          {line.name}
+          {line.playerNumber === null && <span className="muted"> observer</span>}
           {/* as the log's steps tell their times, which it shows among them in the log */}
           {line.at && (
             <time className="muted" dateTime={line.at} title={dateAndTime(line.at)}>

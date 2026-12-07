@@ -240,7 +240,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's tab `RoomPage` (the
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, observe, leave, start; the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the
-  table's `ChatPanel`, where a line names the seat: anyone with the lobby open reads it, its players and observers
+  table's `ChatPanel`, where a line names only its writer: anyone with the lobby open reads it, its players and observers
   write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`).
 
 The table page shows why it doesn't open a game: the server's refusal (no such game, someone else's sandbox, saved by
