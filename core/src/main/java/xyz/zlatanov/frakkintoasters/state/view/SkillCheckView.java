@@ -53,6 +53,11 @@ public interface SkillCheckView {
 
     List<SkillCard> shownCards(int playerNumber);
 
+    /**
+     * The cards every player put in face up, which also lie in {@link #cards()} until the shuffle.
+     */
+    List<SkillCard> shownCards();
+
     List<SkillCardType> resolvedAbilities();
 
     /**
@@ -94,6 +99,12 @@ public interface SkillCheckView {
     SkillCheckPile pileOf(SkillCard card, boolean oneStrengthCountsPositive);
 
     int cardValue(SkillCard card);
+
+    /**
+     * The strength a card counts with in this check ("Blind Devotion", Establish Network), also of one that isn't on a
+     * pile yet: {@link #cardValue} only takes the cards of the piles.
+     */
+    int strength(SkillCard card);
 
     boolean emergencyDeclared();
 

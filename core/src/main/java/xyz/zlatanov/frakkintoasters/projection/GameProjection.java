@@ -217,12 +217,15 @@ public record GameProjection(
      * @param miracleFrom   "A Second Chance": the strength from which the current player gains a miracle token, once
      *                      the cards played before the check are revealed
      * @param investigated  "Investigative Committee": the cards are played into the check face up
+     * @param cards         the cards put in face down, until the shuffle divides them; the ones put in face up are in
+     *                      {@code shownCards}
      * @param effects      what changes how the cards count, those of the cards played before the check once they are
      *                      revealed
      * @param strength      the strength of the matching and non-matching piles as the total counts it, from the shuffle
-     *                      on while the abilities may still change it, then the total; {@code null} before the shuffle
+     *                      on while the abilities may still change it, then the total; before the shuffle what the
+     *                      cards put in face up add up to, {@code null} while there are none
      * @param standing      the result the strength gets against the difficulty as they stand, then the result;
-     *                      {@code null} before the shuffle
+     *                      {@code null} while the strength is
      * @param totalStrength {@code null} until the strength is totaled
      */
     public record SkillCheckProjection(SkillCheckType type,

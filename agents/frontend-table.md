@@ -20,8 +20,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   steps, and the skill check beside the turn's Crisis Card: the colors that count and what changed how they count (the
   engine's `effects`), the strength against the partial pass and the difficulty with the engine's other marks (Iron
   Will's "no fail" and "−1 morale", A Second Chance's "miracle"), shown in the engine's `standing` ("?" before the
-  shuffle), then every group of its cards (played before, face up, face down until the shuffle, matching, not
-  matching, abilities resolved). Its bottom is the decision (`InputPanel`) and its prompts, with the auto-pass toggles
+  shuffle, unless cards went in face up: then their strength), then every group of its cards (played before, face up,
+  face down until the shuffle, without the face-up ones, matching, not matching, abilities resolved). Its bottom is the decision (`InputPanel`) and its prompts, with the auto-pass toggles
   ([Answers](frontend.md#answers)) and the pause line.
 - Settings: a gear over the board (`table/settings/SettingsButton`) opens a popover (`table/placePopover.ts`) with what
   is about the game rather than its play: the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the

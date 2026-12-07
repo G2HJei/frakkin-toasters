@@ -233,6 +233,34 @@ class GameProjectionTest extends TestHarness {
         assertEquals(3, projection(OBSERVER).skillCheck().totalStrength());
     }
 
+    // "Investigative Committee": the cards put in face up aren't among the face-down ones, and everyone sees what they
+    // add up to before the shuffle, while the Destiny cards still lie face down.
+    @Test
+    void theCardsPutIntoASkillCheckFaceUpCountTheirStrengthBeforeTheShuffle() {
+        ops.skillCheck().start(SkillCheckType.ELECTIONS_LOOM); // 8, partial pass 5, politics and leadership
+        playAll(CONSOLIDATE); // face down, as a Destiny card
+
+        assertNull(projection(OBSERVER).skillCheck().strength());
+
+        playAll(EXECUTIVE, PLANNING);
+        ops.skillCheck().show(1, List.of(EXECUTIVE, PLANNING));
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {
+            val check = projection(viewer).skillCheck();
+            assertEquals(1, check.cards().count());
+            // Executive Order 2 will match, Strategic Planning 3 won't
+            assertEquals(2 - 3, check.strength());
+            assertEquals(SkillCheckResult.FAIL, check.standing());
+            assertNull(check.totalStrength());
+        }
+        assertEquals(List.of(CONSOLIDATE), projection(Viewer.sandbox()).skillCheck().cards().cards());
+
+        ops.skillCheck().shuffleAndDivideCards();
+
+        assertEquals(0, projection(OBSERVER).skillCheck().cards().count());
+        assertEquals(2 + 1 - 3, projection(OBSERVER).skillCheck().strength());
+    }
+
     // The table draws the strength against the difficulty and the partial pass, in the color of the result it gets.
     @Test
     void aSkillCheckShowsItsColorsItsPartialPassAndTheResultItsStrengthGetsSoFar() {

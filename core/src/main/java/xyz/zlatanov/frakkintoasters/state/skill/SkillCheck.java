@@ -113,6 +113,11 @@ public class SkillCheck implements SkillCheckView {
     }
 
     @Override
+    public List<SkillCard> shownCards() {
+        return shownCards.values().stream().flatMap(Collection::stream).toList();
+    }
+
+    @Override
     public boolean playedBeforeRevealed() {
         return playedBeforeRevealed;
     }
@@ -231,8 +236,8 @@ public class SkillCheck implements SkillCheckView {
         return strength(card);
     }
 
-    // also of a card that isn't in a pile yet, for the pile it goes on
-    private int strength(SkillCard card) {
+    @Override
+    public int strength(SkillCard card) {
         if (card.type().color() == zeroStrengthColor) {
             return 0; // "Blind Devotion"
         }

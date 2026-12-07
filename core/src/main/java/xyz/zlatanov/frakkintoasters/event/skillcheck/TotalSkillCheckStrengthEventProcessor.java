@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.MATCHING;
 
 public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalSkillCheckStrengthEvent> {
 
@@ -28,6 +29,19 @@ public class TotalSkillCheckStrengthEventProcessor extends EventProcessor<TotalS
                 .mapToInt(card -> nonMatchingCardStrength(game, card))
                 .sum();
         return matchingStrength + nonMatchingStrength + allHandsOnDeckBonus(game);
+    }
+
+    /**
+     * What the cards put in face up ("Investigative Committee") add up to before the shuffle, each counted for the pile
+     * it will go on. The table shows it while the Destiny cards still lie face down.
+     */
+    public static int shownStrength(GameView game) {
+        val skillCheck = game.activeSkillCheck();
+        return skillCheck.shownCards().stream()
+                .mapToInt(card -> skillCheck.pileOf(card, game.oneStrengthCountsPositive()) == MATCHING
+                        ? skillCheck.strength(card)
+                        : -skillCheck.strength(card))
+                .sum();
     }
 
     @Override

@@ -352,7 +352,7 @@ final class GameProjector {
                 check.playedBeforeRevealed(),
                 check.investigated(),
                 shownCards,
-                skillHand(check.cards().cards(), seesEverything()),
+                skillHand(faceDown(check), seesEverything()),
                 check.matchingPile().cards(),
                 check.nonMatchingPile().cards(),
                 check.resolvedAbilities(),
@@ -368,12 +368,23 @@ final class GameProjector {
                 check.failResultPrevented());
     }
 
-    // The divided cards lie face up, so everyone may see what they add up to before the total does it.
+    // the cards put in face up lie in the pile of cards too, but show in shownCards
+    private static List<SkillCard> faceDown(SkillCheckView check) {
+        val cards = new ArrayList<>(check.cards().cards());
+        check.shownCards().forEach(cards::remove);
+        return cards;
+    }
+
+    // The divided cards lie face up, so everyone may see what they add up to before the total does it, and so do the
+    // cards put in face up before the shuffle.
     private Integer strength(SkillCheckView check) {
         if (check.totalStrength() != null) {
             return check.totalStrength();
         }
-        return check.cardsDivided() ? TotalSkillCheckStrengthEventProcessor.strength(game) : null;
+        if (check.cardsDivided()) {
+            return TotalSkillCheckStrengthEventProcessor.strength(game);
+        }
+        return check.shownCards().isEmpty() ? null : TotalSkillCheckStrengthEventProcessor.shownStrength(game);
     }
 
     private List<SkillCheckEffect> effects(SkillCheckView check, boolean beforeKnown) {

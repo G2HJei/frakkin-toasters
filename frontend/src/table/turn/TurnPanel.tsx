@@ -297,7 +297,7 @@ function SkillCheck() {
             ))}
           </Frame>
         )}
-        {/* "Investigative Committee": the cards go in face up, and count among the face-down ones too */}
+        {/* "Investigative Committee": the cards go in face up, and only the Destiny cards face down */}
         {stage !== 'before' && ((check.shownCards ?? []).length > 0 || (stage === 'into' && check.investigated)) && (
           <Frame label="Face up" tone="rows" awaited={stage === 'into'}>
             {(check.shownCards ?? []).length === 0 && <span className="muted">none yet</span>}
@@ -308,9 +308,10 @@ function SkillCheck() {
             ))}
           </Frame>
         )}
-        {/* the shuffle divides the face-down cards into the piles and leaves none */}
+        {/* the shuffle divides the face-down cards into the piles and leaves none (a strength before it counts the
+            face-up cards, while the Destiny cards still lie face down) */}
         {stage !== 'before' && (check.strength === null || (check.cards?.count ?? 0) > 0) && (
-          <Frame label="Face down" awaited={stage === 'into'}>
+          <Frame label="Face down" awaited={stage === 'into' && !check.investigated}>
             <Cards id="check-face-down" title="The skill check's face-down cards" hand={check.cards} />
           </Frame>
         )}
