@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { deckBackArt, skillBackArt, type ArtRef } from './images';
+import { closesOnClick } from './closeOnClick';
 import { usePlaceNear, type Point } from './nearPointer';
 import { constantLabel } from '../labels/describe';
 
@@ -27,6 +28,8 @@ interface PreviewState {
   hint(hint: Hint, pointer: Point): void;
   rehint(id: string, text: string): void;
   unhint(id: string): void;
+  // a click closes the preview and the hints until the pointer enters an image or a target again
+  dismiss(): void;
 }
 
 export const usePreview = create<PreviewState>((set, get) => ({
@@ -61,6 +64,7 @@ export const usePreview = create<PreviewState>((set, get) => ({
       set({ hints, pointer: hints.length > 0 || get().art ? get().pointer : null });
     }
   },
+  dismiss: () => set({ art: null, extra: null, hints: [], pointer: null }),
 }));
 
 // of targets that lie in one another, the click goes to the innermost, and so does the hint
@@ -134,6 +138,7 @@ export function ArtPreview() {
   const hint = innermost(usePreview((state) => state.hints));
   const ref = useRef<HTMLDivElement>(null);
   usePlaceNear(ref, pointer);
+  useEffect(() => closesOnClick({ shown: () => ref.current, close: () => usePreview.getState().dismiss() }), []);
   if (!art && !hint) {
     return null;
   }

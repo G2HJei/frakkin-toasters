@@ -57,13 +57,13 @@ export function ResultsDialog({ gameId, room, myId }: ResultsDialogProps) {
     <div className="results-backdrop" onClick={() => useResults.getState().hide()}>
       <section className="results panel cf" role="dialog" aria-modal="true" aria-label="results" onClick={(event) => event.stopPropagation()}>
         <header className="results-head">
+          <button type="button" className="modal-close" aria-label="Close" title="Back to the table" onClick={() => useResults.getState().hide()}>
+            ✕
+          </button>
           <div>
             <h2>{endingHeading(report?.winner, abandoned)}</h2>
             {report && <p className="muted">{gameSummary(report)}</p>}
           </div>
-          <button type="button" className="link" aria-label="Close" onClick={() => useResults.getState().hide()}>
-            Back to the table
-          </button>
         </header>
         <div className="results-body">
           {report ? <Report report={report} room={room} /> : <Abandoned room={room} />}

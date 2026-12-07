@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ArtImg, CardTile, type CardSize } from '../art/Art';
 import type { ArtRef } from '../art/images';
+import { closesOnClick } from '../art/closeOnClick';
 import { roomBeside, usePlaceNear, type Point } from '../art/nearPointer';
 import { useTable } from './tableContext';
 
@@ -201,6 +202,7 @@ export function RevealLayer() {
   const open = useReveal((state) => state.open);
   const ref = useRef<HTMLDivElement>(null);
   usePlaceNear(ref, open?.pointer ?? null);
+  useEffect(() => closesOnClick({ shown: () => ref.current, close: () => useReveal.getState().hide() }), []);
   if (!open) {
     return null;
   }

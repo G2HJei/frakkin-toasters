@@ -39,10 +39,10 @@ export function DecksDialog() {
     <div className="decks-backdrop" onClick={hide}>
       <section className="decks-dialog panel cf" role="dialog" aria-modal="true" aria-label="Decks" onClick={(event) => event.stopPropagation()}>
         <header className="decks-head">
-          <h2>Decks</h2>
-          <button type="button" className="decks-close" aria-label="Close" onClick={hide}>
+          <button type="button" className="modal-close" aria-label="Close" title="Close" onClick={hide}>
             ✕
           </button>
+          <h2>Decks</h2>
         </header>
         <div className="decks-body">
           {deckRows(game).map((row, index) => (

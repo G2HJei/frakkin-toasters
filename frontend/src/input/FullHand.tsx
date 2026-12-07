@@ -83,8 +83,13 @@ function FullHandDialog({ title, detail, sections, sends, actions, onClosed }: {
     <dialog ref={ref} className="full-hand" aria-label={title} onClose={onClosed} onClick={outside}>
       <div className="full-hand-body panel cf">
         <header className="full-hand-head">
-          <h2>{title}</h2>
-          {detail && <p className="constraint">{detail}</p>}
+          <button type="button" className="modal-close" aria-label="Close" title="Close" onClick={close}>
+            ✕
+          </button>
+          <div>
+            <h2>{title}</h2>
+            {detail && <p className="constraint">{detail}</p>}
+          </div>
         </header>
         <div className="full-hand-sections">
           {sections.map((section, at) => (
@@ -103,12 +108,7 @@ function FullHandDialog({ title, detail, sections, sends, actions, onClosed }: {
             </section>
           ))}
         </div>
-        <div className="actions">
-          {actions?.(close)}
-          <button type="button" className="link full-hand-close" onClick={close}>
-            Close
-          </button>
-        </div>
+        {actions && <div className="actions">{actions(close)}</div>}
       </div>
     </dialog>
   );

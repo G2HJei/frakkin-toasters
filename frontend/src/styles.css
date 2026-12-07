@@ -3392,6 +3392,12 @@ details[open] > summary::before {
     max-height: calc(100vh - 32px);
 }
 
+.full-hand-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
 .full-hand-head h2 {
     margin: 0;
 }
@@ -3454,10 +3460,6 @@ details[open] > summary::before {
 
 .full-hand .actions {
     margin-top: 0;
-}
-
-.full-hand-close {
-    margin-left: auto;
 }
 
 .selection-bar {
@@ -4985,7 +4987,6 @@ button.avatar-button {
 .decks-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
 }
 
@@ -4996,7 +4997,10 @@ button.avatar-button {
     text-transform: uppercase;
 }
 
-.decks-close {
+/* the ✕ of a modal (the decks, the results, a picker's cards full size), first in its head: at the top left, inside
+   the panel's cut corner */
+.modal-close {
+    flex: none;
     font-size: 22px;
     line-height: 1;
     padding: 4px 8px;
@@ -5006,7 +5010,7 @@ button.avatar-button {
     cursor: pointer;
 }
 
-.decks-close:hover {
+.modal-close:hover {
     color: var(--steel-100);
 }
 
@@ -5153,7 +5157,6 @@ button.avatar-button {
 .table-page .results-head {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
     gap: 12px;
 }
 

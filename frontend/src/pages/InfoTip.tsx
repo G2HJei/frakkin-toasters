@@ -1,4 +1,5 @@
-import { useId, useRef, type ReactNode, type ToggleEvent } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type ToggleEvent } from 'react';
+import { closesOnClick } from '../art/closeOnClick';
 
 const WIDTH = 300;
 const GAP = 6;
@@ -19,6 +20,19 @@ export function InfoTip({ label, children }: { label: string; children: ReactNod
       tip.togglePopover(open);
     }
   };
+  // a click closes it, the "?"'s own too, until the pointer or the focus comes back
+  useEffect(
+    () =>
+      closesOnClick({
+        shown: () => (pop.current?.matches(':popover-open') ? pop.current : null),
+        close: () => {
+          if (pop.current?.matches(':popover-open')) {
+            pop.current.hidePopover();
+          }
+        },
+      }),
+    [],
+  );
   // placed before it shows, in the document's coordinates (absolute in the top layer), so it scrolls with the "?"
   const place = (event: ToggleEvent<HTMLDivElement>) => {
     const anchor = button.current?.getBoundingClientRect();

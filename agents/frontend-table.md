@@ -141,7 +141,7 @@ game's socket (`reportProblem`), which answers `problemReported` or `problemRefu
 ## Results
 
 `table/results/ResultsDialog.tsx` lies over the table once the game has ended (the `report` in `gameStore`) or was
-abandoned, and opens again from "Results" beside the ending in the input panel (or in the settings' seats): the ending
+abandoned, until its ✕ at the top left, and opens again from "Results" beside the ending in the input panel (or in the settings' seats): the ending
 and its summary, the winners by every user who held their seat (`seatHistory`: "Gaius, then Dee"), a row per player
 (his character and the ones before, a winner's in amber with a trophy (`WinnerMark`), the users, Cylon or human and
 when revealed, his Loyalty and Motive Cards, turns and statistics), the game's statistics, the resources over the turns (`ResourcesChart`) and the story. An abandoned game
@@ -225,7 +225,7 @@ below their numbers.
 - The decks aren't on the board: the decks button at the top of the objective's column (above the Objective Card and
   the destination strips under it), cut on every corner like the table's gear and showing the backs of the Skill,
   Loyalty and Destination Cards fanned out, opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
-  click outside it or its ✕. Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
+  click outside it or its ✕ (at its top left, `.modal-close`). Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
   the Motive deck only with cards in it), wrapping where the screen is narrow, each its back with the draw pile's count
   and the top of its discard pile over it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back
   marked "face down", an empty one isn't drawn. Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
@@ -290,7 +290,10 @@ popover), the Quorum Cards in play, each player's cards before a skill check, fa
 and played as interrupts this turn (the "Played by" tooltip on his portrait), a check's matching, not matching and
 resolved cards, the Crisis Cards in play (turn panel and board), the cards that changed a die roll, and each player's
 Loyalty and Motive Cards in the results. A popover opened in a dialog lies over it (`over-dialog`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the preview a second one;
-inside a lit target the board's images drop their `<title>` tooltip (`InTarget`). The top card of a face-up discard
+inside a lit target the board's images drop their `<title>` tooltip (`InTarget`). A click anywhere closes the pile's
+popover, the hint and the preview, on them too (`art/closeOnClick.ts`: on a touch screen a tap is their hover, and one as
+large as the window leaves nowhere else to tap), until the pointer enters again; a click on one does nothing else, and
+the tap that opened one doesn't close it. The top card of a face-up discard
 pile shows to everyone, the cards under it to no one. A sandbox looks like a live table, every hand and deck face down,
 and shows on hover what the players can't see (`hidden` sections: hands, Loyalty and other player cards, draw piles,
 the top of a face-down discard pile, a skill check's cards); the cards played before a skill check lie face up there
