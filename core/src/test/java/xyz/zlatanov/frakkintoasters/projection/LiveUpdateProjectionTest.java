@@ -136,6 +136,7 @@ class LiveUpdateProjectionTest {
             new Sample(new SkillCheckFact.CardsShown(1, List.of(new SkillCard(3, EXECUTIVE_ORDER))), Rule.PUBLIC),
             new Sample(new GameFact.CylonShipsHeld(), Rule.PUBLIC),
             new Sample(new GameFact.CrisisDrawSkipped(), Rule.PUBLIC),
+            new Sample(new GameFact.JumpIconGiven(CrisisCard.DETENTE), Rule.PUBLIC),
             new Sample(new MissionFact.Activated(MissionCard.RESCUE_HERA), Rule.PUBLIC),
             new Sample(new MissionFact.Resolved(MissionOutcome.PASSED), Rule.PUBLIC),
             new Sample(new MissionFact.TurnedFaceDown(), Rule.PUBLIC),

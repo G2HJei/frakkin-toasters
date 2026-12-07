@@ -96,6 +96,18 @@ public interface TurnView {
      */
     boolean crisisDrawSkipped();
 
+    /**
+     * The "Engine Room" was activated this turn and waits for the next Crisis Card, which it treats as if it had a
+     * "prepare for jump" icon.
+     */
+    boolean engineRoomActivated();
+
+    /**
+     * The Crisis Card the "Engine Room" gave its "prepare for jump" icon to this turn. It counts only while the turn holds
+     * it.
+     */
+    Optional<CrisisCard> jumpIconGiven();
+
     Map<Integer, Set<TurnLimit>> usedTurnLimits();
 
     default boolean hasUsed(int playerNumber, TurnLimit limit) {

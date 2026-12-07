@@ -180,10 +180,29 @@ class FactApplierTest {
     }
 
     @Test
-    void engineRoomActivatedActivatesTheEngineRoom() {
+    void engineRoomActivatedActivatesTheEngineRoomForTheTurn() {
+        apply(new EngineRoomActivated());
+        assertTrue(game.turn().engineRoomActivated());
+
+        apply(new TurnStarted(2));
+        assertFalse(game.turn().engineRoomActivated());
+    }
+
+    @Test
+    void jumpIconGivenUsesTheEngineRoomUpOnTheCardForTheTurn() {
         apply(new EngineRoomActivated());
 
-        assertTrue(game.boards().pegasus().engineRoomActivated());
+        apply(new GameFact.JumpIconGiven(CrisisCard.LABOR_DISPUTE));
+        assertFalse(game.turn().engineRoomActivated());
+        assertEquals(Optional.of(CrisisCard.LABOR_DISPUTE), game.turn().jumpIconGiven());
+
+        apply(new TurnStarted(2));
+        assertEquals(Optional.empty(), game.turn().jumpIconGiven());
+    }
+
+    @Test
+    void jumpIconGivenNeedsTheEngineRoom() {
+        assertThrows(FrakCallTheAdmiralException.class, () -> apply(new GameFact.JumpIconGiven(CrisisCard.LABOR_DISPUTE)));
     }
 
     @Test

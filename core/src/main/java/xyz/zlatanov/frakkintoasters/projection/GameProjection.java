@@ -162,6 +162,7 @@ public record GameProjection(
                                       List<CenturionProjection> boardingParty) {
     }
 
+    // engineRoomActivated: the "Engine Room" waits for this turn's next Crisis Card (TurnView.engineRoomActivated)
     public record PegasusProjection(boolean engineRoomActivated, boolean destroyed, List<LocationProjection> locations) {
     }
 

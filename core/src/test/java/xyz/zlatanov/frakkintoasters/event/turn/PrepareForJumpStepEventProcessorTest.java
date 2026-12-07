@@ -15,6 +15,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBU
 import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADAMA;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.CONTROVERSIAL_MANUSCRIPT;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.LABOR_DISPUTE;
+import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.RIOTS_NO_JUMP;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.SETUP;
 
 class PrepareForJumpStepEventProcessorTest extends EventTestHarness<PrepareForJumpStepEvent> {
@@ -94,6 +95,52 @@ class PrepareForJumpStepEventProcessorTest extends EventTestHarness<PrepareForJu
         execute(new PrepareForJumpStepEvent());
 
         assertFollowup(new IncreaseJumpPreparationEvent());
+    }
+
+    // "Engine Room": "treat the next Crisis Card drawn this turn as if it had a 'prepare for jump' icon"
+    @Test
+    void theEngineRoomGivesTheNextCrisisCardTheIcon() {
+        ops.pegasus().activateEngineRoom();
+        ops.playCrisisCard(LABOR_DISPUTE);
+
+        execute(new PrepareForJumpStepEvent());
+
+        assertEquals(PREPARE_FOR_JUMP, game.turn().step());
+        assertFollowup(new IncreaseJumpPreparationEvent());
+    }
+
+    @Test
+    void aCardWithTheIconCountsOnceWithTheEngineRoom() {
+        ops.pegasus().activateEngineRoom();
+        ops.playCrisisCard(CONTROVERSIAL_MANUSCRIPT);
+
+        execute(new PrepareForJumpStepEvent());
+
+        assertFollowup(new IncreaseJumpPreparationEvent());
+    }
+
+    // e.g. the card "Fulfiller of Prophecy" returns to the Crisis step for
+    @Test
+    void onlyTheNextCrisisCardTakesTheEngineRoomsIcon() {
+        ops.pegasus().activateEngineRoom();
+        ops.playCrisisCard(LABOR_DISPUTE);
+        ops.playCrisisCard(RIOTS_NO_JUMP);
+
+        execute(new PrepareForJumpStepEvent());
+
+        assertFollowup(new IncreaseJumpPreparationEvent());
+    }
+
+    @Test
+    void aCardSecretDestinyDiscardsTakesTheEngineRoomsIconWithIt() {
+        ops.pegasus().activateEngineRoom();
+        ops.playCrisisCard(LABOR_DISPUTE);
+        ops.discardRevealedCrisisCard(LABOR_DISPUTE);
+        ops.playCrisisCard(RIOTS_NO_JUMP);
+
+        execute(new PrepareForJumpStepEvent());
+
+        assertEquals(SETUP, game.turn().step());
     }
 
     // The turn ended early, e.g. the current player was executed (rule 7.1), so the step doesn't happen.

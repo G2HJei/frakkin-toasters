@@ -38,6 +38,9 @@ public class Turn implements TurnView {
     private       boolean                   returnsToCrisisStep    = false;
     private       boolean                   cylonShipsHeld         = false;
     private       boolean                   crisisDrawSkipped      = false;
+    private       boolean                   engineRoomActivated    = false;
+    @Getter(NONE)
+    private       CrisisCard                jumpIconGiven;
     private       DieRoll                   dieRoll;
     @Getter(NONE) //todo review excessive @Getter annotations
     private       InterruptWindow           interruptWindow;
@@ -90,6 +93,8 @@ public class Turn implements TurnView {
         endRemoteAction();
         cylonShipsHeld = false;
         crisisDrawSkipped = false;
+        engineRoomActivated = false;
+        jumpIconGiven = null;
     }
 
     @Override
@@ -209,6 +214,26 @@ public class Turn implements TurnView {
     @Mutates
     public void skipCrisisDraw() {
         crisisDrawSkipped = true;
+    }
+
+    @Mutates
+    public void activateEngineRoom() {
+        engineRoomActivated = true;
+    }
+
+    @Override
+    public Optional<CrisisCard> jumpIconGiven() {
+        return Optional.ofNullable(jumpIconGiven);
+    }
+
+    // The activation is used up on the card.
+    @Mutates
+    public void giveJumpIcon(CrisisCard card) {
+        if (!engineRoomActivated) {
+            throw new FrakCallTheAdmiralException("The Engine Room wasn't activated: " + card);
+        }
+        engineRoomActivated = false;
+        jumpIconGiven = card;
     }
 
     @Override

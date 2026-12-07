@@ -92,6 +92,11 @@ public sealed interface GameFact extends Fact {
     record CrisisDrawSkipped() implements GameFact {
     }
 
+    // The "Engine Room" activated this turn treats the Crisis Card that just came into the turn as if it had a "prepare
+    // for jump" icon. That uses the activation up.
+    record JumpIconGiven(CrisisCard card) implements GameFact {
+    }
+
     record TurnLimitUsed(int playerNumber, TurnLimit limit) implements GameFact {
     }
 

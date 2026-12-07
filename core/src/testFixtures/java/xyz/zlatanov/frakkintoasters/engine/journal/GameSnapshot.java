@@ -46,6 +46,8 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("playedSkillCards", new ArrayList<>(game.turn().playedSkillCards()));
         s.put("lossReductions", new TreeSet<>(game.turn().lossReductions()));
         s.put("cylonShipsHeld", game.turn().cylonShipsHeld());
+        s.put("engineRoomActivated", game.turn().engineRoomActivated());
+        s.put("jumpIconGiven", game.turn().jumpIconGiven().orElse(null));
         s.put("usedTurnLimits", game.turn().usedTurnLimits());
         s.put("usedAbilities", game.turn().usedAbilities());
         s.put("triggeredAbilities", game.turn().triggeredAbilities());
@@ -82,7 +84,6 @@ public record GameSnapshot(Map<String, Object> values) {
         val pegasus = game.boards().pegasus();
         s.put("pegasus.characters", new TreeMap<>(characters(pegasus)));
         s.put("pegasus.damagedLocations", sorted(pegasus.damagedLocations()));
-        s.put("pegasus.engineRoomActivated", pegasus.engineRoomActivated());
         s.put("pegasus.destroyed", pegasus.destroyed());
         val rebelBasestar = game.boards().rebelBasestar();
         s.put("rebelBasestar.characters", new TreeMap<>(characters(rebelBasestar)));

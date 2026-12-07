@@ -163,8 +163,16 @@ public class GameOps extends AbstractOps {
         record(new CurrentPlayerChanged(playerNumber));
     }
 
+    /**
+     * The card comes into the turn: the Crisis step's, the one Laura Roslin keeps ("Religious Visions"), Kara Thrace's
+     * new one ("Secret Destiny") or the one chosen at "Caprica". An activated "Engine Room" gives it its "prepare for
+     * jump" icon: "treat the next Crisis Card drawn this turn as if it had a 'prepare for jump' icon".
+     */
     public void playCrisisCard(CrisisCard card) {
         record(new CrisisCardPlayed(card));
+        if (game.turn().engineRoomActivated()) {
+            record(new JumpIconGiven(card));
+        }
     }
 
     /**

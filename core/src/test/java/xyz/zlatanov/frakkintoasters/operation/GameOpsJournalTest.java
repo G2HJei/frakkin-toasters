@@ -92,6 +92,22 @@ class GameOpsJournalTest extends TestHarness {
         assertEquals(List.of(card), crisisDeck.discardedCards());
     }
 
+    // "Engine Room": "treat the next Crisis Card drawn this turn as if it had a 'prepare for jump' icon"
+    @Test
+    void theNextPlayedCrisisCardTakesTheEngineRoomsIcon() {
+        val first = ops.player(1).drawCrisisCard();
+        val second = ops.player(1).drawCrisisCard();
+        ops.pegasus().activateEngineRoom();
+
+        ops.playCrisisCard(first);
+        ops.playCrisisCard(second);
+
+        val facts = journal.facts();
+        assertEquals(List.of(new CrisisCardPlayed(first), new JumpIconGiven(first), new CrisisCardPlayed(second)),
+                facts.subList(facts.size() - 3, facts.size()));
+        assertEquals(Optional.of(first), game.turn().jumpIconGiven());
+    }
+
     @Test
     void theEndOfTheGameIsRecorded() {
         ops.endGame(Team.CYLONS, List.of());

@@ -92,7 +92,7 @@ public final class FactApplier {
             case BoardFact.BoardingPartyAdvanced ignored -> galactica.advanceBoardingParty();
             case BoardFact.PursuitAdvanced ignored -> game.boards().cylonFleet().advancePursuit();
             case BoardFact.PursuitReset ignored -> game.boards().cylonFleet().resetPursuit();
-            case BoardFact.EngineRoomActivated ignored -> game.boards().pegasus().engineRoomActivated(true);
+            case BoardFact.EngineRoomActivated ignored -> game.turn().activateEngineRoom();
             case BoardFact.PegasusDestroyed ignored -> game.boards().pegasus().destroy();
             case BoardFact.CylonOverlayFlipped ignored -> game.boards().galactica().flipCylonOverlay();
             case BoardFact.RebelBasestarPlaced f -> game.boards().rebelBasestar().place(f.allegiance());
@@ -143,6 +143,7 @@ public final class FactApplier {
             case GameFact.LossReduced f -> game.turn().useLossReduction(f.resource());
             case GameFact.CylonShipsHeld ignored -> game.turn().holdCylonShips();
             case GameFact.CrisisDrawSkipped ignored -> game.turn().skipCrisisDraw();
+            case GameFact.JumpIconGiven f -> game.turn().giveJumpIcon(f.card());
             case GameFact.TurnLimitUsed f -> game.turn().useTurnLimit(f.playerNumber(), f.limit());
             case GameFact.StartLocationNoted f -> game.turn().noteStartLocation(f.location());
             case GameFact.SentToBrigAtEndOfTurn f -> game.turn().sendToBrigAtEndOfTurn(f.playerNumber());

@@ -124,6 +124,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - A face down Mission Card goes back into the draw pile alone: the discard pile stays as it is.
 - A passed distance mission starts the Sleeper Agent phase at once when it crosses 4, as "Legendary Discovery" does;
   reaching the final distance still waits for the next jump.
+- The "Engine Room"'s "next Crisis Card drawn this turn" is the next one that comes into the turn to resolve (the one
+  "Religious Visions" keeps, one chosen at "Caprica"), not one only looked at ("Gas Cloud"). A card printed with the
+  icon still has one. A card "Secret Destiny" discards takes the icon with it: the new one has only its own. An
+  activation no card took ends with the turn (`PrepareForJumpStepEventProcessor`, `GameOps.playCrisisCard`).
 - "Captain's Cabin" deals from the current player clockwise, a card each while the deck has one, and may name Treachery.
   The "Bridge" is offered while the Mission deck or its discards hold a card.
 

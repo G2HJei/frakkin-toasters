@@ -186,6 +186,7 @@ public final class ScriptedScenario {
         ops.pegasus().damage();
         ops.pegasus().repairLocation(game.boards().pegasus().damagedLocations().iterator().next());
         ops.pegasus().activateEngineRoom();
+        ops.playCrisisCard(ops.player(1).drawCrisisCard()); // takes the Engine Room's icon
         ops.galactica().flipCylonOverlay();
         ops.placeRebelBasestar(xyz.zlatanov.frakkintoasters.state.board.Allegiance.HUMAN);
         // the missions: one discarded after its pass, one shuffled back face down, one reached

@@ -33,7 +33,7 @@ class EngineRoomEventProcessorTest extends EventTestHarness<EngineRoomEvent> {
         assertTrue(player(1).skillCards().cards().isEmpty());
         assertTrue(game.decks().tactics().discardedCards().contains(skillCard1));
         assertTrue(game.decks().treachery().discardedCards().contains(skillCard2));
-        assertTrue(pegasusBoard.engineRoomActivated());
+        assertTrue(game.turn().engineRoomActivated());
     }
 
     // Discarding "Dradis Contact" draws a Mutiny Card (rule 10.2.1).

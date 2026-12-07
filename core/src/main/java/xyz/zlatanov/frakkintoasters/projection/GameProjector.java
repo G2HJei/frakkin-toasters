@@ -245,7 +245,7 @@ final class GameProjector {
 
     private PegasusProjection pegasus() {
         val board = game.boards().pegasus();
-        return new PegasusProjection(board.engineRoomActivated(), board.destroyed(), locations(board, board));
+        return new PegasusProjection(game.turn().engineRoomActivated(), board.destroyed(), locations(board, board));
     }
 
     private MissionsProjection missions() {

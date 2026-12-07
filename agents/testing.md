@@ -65,6 +65,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CharacterMovementTest` | "Movement:" abilities and the ones that act on moving or at the end of a step, in 4-player games (a Cylon Leader needs more than 3) |
 | `SuperCrisisCardTest` | a revealed Cylon plays Super Crisis Cards at "Caprica" |
 | `TitleCardActionsTest` | the nuke, the CAG's two actions |
+| `EngineRoomTest` | the "Engine Room" from the action through the Crisis step, where the card drawn takes its icon, to the Prepare for Jump step |
 | `CylonRevealTest` | a power, the discards before it, a reveal on another player's turn, the execution's choice |
 | `CylonLeaderTest`, `FinalFiveTest`, `PegasusDestructionTest`, `SevenPlayerSetupTest` | the return to the "Resurrection Ship", the Final Five, Pegasus' destruction, a 7 player start with its Cylon Leader |
 | `MotiveCardRevealTest` | a Motive Card revealed through `submit` while another player decides and while he chooses |

@@ -6,7 +6,8 @@ The setup and the turns are ordinary events in `event/turn/`, so the engine know
 `Turn` (`GameView.turn()`, `TurnView`) holds the turn number (player turns, not rounds), the `GameStep`, the current
 and acting player, the turn's Crisis Cards and whether it returns to the Crisis step, the `DieRoll`, the open interrupt
 window and its cards, the Skill Cards played for their abilities, the "Preventative Policy" loss reductions, the
-"Negotiation" hold, whether the "Bridge" skipped the Crisis Card (`crisisDrawSkipped()`), the `TurnLimit`s each player used (what is limited to once a turn, e.g. the CAG's pilot action,
+"Negotiation" hold, whether the "Bridge" skipped the Crisis Card (`crisisDrawSkipped()`), whether the "Engine Room" waits
+for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon to (`jumpIconGiven()`), the `TurnLimit`s each player used (what is limited to once a turn, e.g. the CAG's pilot action,
 `TurnView.hasUsed(n, limit)`) and the character abilities each used (`TurnView.hasUsed(n, ability)`).
 
 - The objective is a start parameter (`GameEngine.start(playerCount, seed, objective)`, Kobol without one), which
@@ -49,7 +50,9 @@ window and its cards, the Skill Cards played for their abilities, the "Preventat
   `TurnView.returnsToCrisisStep()`: the step then also queues `CrisisStepEvent(again = true)`, which draws and resolves a
   new card and queues the Activate Cylon Ships step of that card. A Crisis step that is skipped queues none.
 - `PrepareForJumpStepEvent` happens only when a Crisis Card of the turn has the "prepare for jump" icon, because with
-  the Kobol objective the icon is all the step does. It queues an `IncreaseJumpPreparationEvent` per icon, and the
+  the Kobol objective the icon is all the step does. The "Engine Room" (`BoardFact.EngineRoomActivated`) gives the icon
+  to the next card `GameOps.playCrisisCard` brings into the turn (`GameFact.JumpIconGiven`), which uses the activation
+  up; `TurnStarted` clears both. It queues an `IncreaseJumpPreparationEvent` per icon, and the
   Mutineer draws a Mutiny Card (rule 8.7.1). `IncreaseJumpPreparationEvent` queues `JumpingTheFleetEvent` when the
   token moves past `MINUS_1`: the track has no "Auto Jump" space, the token goes back to `START`.
 - `EndTurnEvent` is the only resource check (rule 16.1). It queues `CylonsWinEvent` at 0, otherwise it passes the

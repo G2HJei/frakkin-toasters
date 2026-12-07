@@ -208,6 +208,8 @@ below their numbers.
 - Resources (`RESOURCES`, `resources.tsx`) mark their red zone. While "Preventive Policy" makes a resource's next loss
   this turn smaller (`TurnProjection.lossReductions`) it shows, explained in the popover.
 - The Boarding Party track isn't printed: `boarding-party.png` lies over the hull while a centurion is on it.
+- The Engine Room shows "activated" (`pegasus.engineRoomActivated`) from its action until the next Crisis Card takes
+  its icon, or the turn ends.
 - The decks aren't on the board: the decks button at the top of the objective's column (above the Objective Card and
   the destination strips under it), cut on every corner like the table's gear and showing the backs of the Skill,
   Loyalty and Destination Cards fanned out, opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
