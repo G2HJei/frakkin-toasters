@@ -2,7 +2,7 @@
 // (`templates.ts`). A template names fields in braces; a value is worded by its type in the schema.
 import { humanizeConstant, humanizeType } from './humanize';
 import { CONSTANT_LABELS, TYPE_LABELS } from './overrides';
-import { CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
+import { CARD_CHOICE_TEMPLATES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
 import { recordNamed, typeNamed, type SourceRef, type TypeRef } from '../wire/schema';
 import type { FactProjection, Followup, ShownCards } from '../wire/types';
 
@@ -732,6 +732,16 @@ export function optionEventParts(event: Record<string, unknown> | null | undefin
   return [{ ...rest[0], text: [capitalized(baseForm(verb)), ...words].join(' ') }, ...rest.slice(1)];
 }
 
+/**
+ * The words of a choice among cards (`CARD_CHOICE_TEMPLATES`): what a click on a card does, and what happens to the
+ * others, from one of its answers. Null for a kind without them.
+ */
+export function cardChoiceWords(event: Record<string, unknown>, context: LabelContext): { pick: string; rest: Part[] } | null {
+  const kind = String(event.kind);
+  const words = CARD_CHOICE_TEMPLATES[kind];
+  return words ? { pick: words.pick, rest: fillTemplate(words.rest, event, kind, context) } : null;
+}
+
 // "chooses" → "choose", "tries" → "try", "passes" → "pass", "has" → "have"
 function baseForm(verb: string): string {
   const irregular: Record<string, string> = { has: 'have', is: 'be', does: 'do', goes: 'go', "doesn't": "don't" };
@@ -1121,4 +1131,4 @@ function interruptCardParts(kind: string, fact: Record<string, unknown>, context
 
 export const TEMPLATED_EVENTS = Object.keys(EVENT_TEMPLATES);
 export const TEMPLATED_FACTS = Object.keys(FACT_TEMPLATES);
-export { CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES };
+export { CARD_CHOICE_TEMPLATES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES };

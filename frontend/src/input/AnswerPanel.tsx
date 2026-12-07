@@ -4,12 +4,12 @@ import {type ArtRef, CARD_ENUMS, dieArt, skillCardArt} from '../art/images';
 import {choiceArt, unique} from '../art/refs';
 import {actionArt, isNoOp, moveArt, partValueArt, staysOnEachAnswer} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
-import {constantLabel, optionEventParts, skillCardLabel, typeLabel, valueLabel} from '../labels/describe';
+import {cardChoiceWords, constantLabel, optionEventParts, skillCardLabel, typeLabel, valueLabel} from '../labels/describe';
 import {partArt, Words} from '../art/Words';
 import {Table, useTable} from '../table/tableContext';
 import {sortedPositions} from '../table/skillCards';
 import {characterType, enumValues, lineOfSuccession, recordNamed, type TypeRef} from '../wire/schema';
-import type {Pick, SkillCard} from '../wire/types';
+import type {InputProjection, Pick, SkillCard} from '../wire/types';
 import {
   type Answer,
   canonical,
@@ -175,8 +175,10 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
     // what every option names shows once above them (the Destination Cards drawn), not on each
     const common = new Set(choiceArt(table.game?.input?.kind === 'Choose' ? (table.game.input.options ?? []) : []).map((ref) => ref.key));
     const products = productOptions(left);
-    // options that differ only in a card, full size, under their group's name where there are several
-    const fullGroups = optionGroups(left).flatMap((group) => {
+    // options that differ only in cards lie as those cards, where the first of them is
+    const choices = cardChoices(left, table, onMove);
+    // the other options that each name a card of their own, full size, under their group's name where there are several
+    const fullGroups = optionGroups(left).filter((group) => !choices.some((choice) => choice.group.key === group.key)).flatMap((group) => {
         const cards = cardAnswers(group, varyingComponents(group), table, onMove);
         return cards ? [{title: groupTitle(group, table), cards}] : [];
     });
@@ -186,6 +188,10 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                 // options that are a product of their parts, e.g. every pair of damage tokens, are picked part by part where
                 // the first of them is
                 const product = products.find((candidate) => candidate.options.has(option));
+                const choice = product ? undefined : choices.find((candidate) => candidate.options.has(option));
+                if (choice) {
+                    return choice.first === option ? <CardChoice key={option} group={choice.group} cards={choice.cards}/> : null;
+                }
                 if (product && product.first === option && product.group.kind && options.length > product.options.size) {
                     // among other options it is a row that opens it
                     const kind = product.group.kind;
@@ -417,6 +423,10 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
         );
     };
     const chipsClass = grid ? 'chips card-grid' : 'chips';
+    const choice = counts || product || pools || hand ? null : choiceCards(group, varying, table, start);
+    if (choice) {
+        return <CardChoice group={group} cards={choice}/>;
+    }
     const fullAnswers = cardAnswers(group, varying, table, start);
     return (
         <div className="answer-group" data-kind={group.kind ?? undefined}>
@@ -503,6 +513,75 @@ function cardAnswers(group: MoveGroup, varying: string[], table: ReturnType<type
         return {art: arts[0] ?? null, label, title: moveSentence(move, table), onClick: () => onMove(move)};
     });
     return cards.every((card) => card.art) ? cards : null;
+}
+
+/**
+ * Answers that differ only in cards, each naming one of its own, e.g. the Crisis Card "Religious Visions" resolves and
+ * the one that goes to the bottom: they lie as those cards (`CardChoice`). Null for anything else, as `cardAnswers`.
+ */
+function choiceCards(group: MoveGroup, varying: string[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void): FullCard[] | null {
+    const record = recordNamed(group.kind ?? '');
+    const cardsOnly = varying.every((name) => {
+        const type = record?.components.find((candidate) => candidate.name === name)?.type;
+        return !!type && (isCardLike(type) || ((type.t === 'list' || type.t === 'set') && typeof type.of === 'object' && !!type.of && isCardLike(type.of)));
+    });
+    return cardsOnly ? cardAnswers(group, varying, table, onMove) : null;
+}
+
+interface ChoiceCards {
+    group: MoveGroup;
+    cards: FullCard[];
+    options: Set<number>;
+    first: number;
+}
+
+function cardChoices(left: Move[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void): ChoiceCards[] {
+    return optionGroups(left).flatMap((group): ChoiceCards[] => {
+        const cards = choiceCards(group, varyingComponents(group), table, onMove);
+        const options = new Set(group.moves.map((move) => move.option as number));
+        return cards ? [{group, cards, options, first: Math.min(...options)}] : [];
+    });
+}
+
+/**
+ * The images of the cards a choice's options lie as, which the input panel then doesn't show again above them (e.g. the
+ * Destination Cards drawn).
+ */
+export function choiceCardKeys(input: InputProjection | null | undefined, table: ReturnType<typeof useTable>): Set<string> {
+    const all = input?.kind === 'Choose' ? moves(input) : [];
+    return new Set(cardChoices(all, table, () => undefined).flatMap(({cards}) => cards.flatMap((card) => (card.art ? [card.art.key] : []))));
+}
+
+/**
+ * A choice among cards: the cards as tiles across the panel, a click sending its answer, under what the click does and
+ * what happens to the others (`cardChoiceWords`, the group's name for a kind without them), and full size.
+ */
+function CardChoice({group, cards}: { group: MoveGroup; cards: FullCard[] }) {
+    const table = useTable();
+    const first = group.moves[0]?.event;
+    const words = first ? cardChoiceWords(first, {...table, artOf: partArt}) : null;
+    const title = words?.pick ?? groupTitle(group, table);
+    const rest = words && words.rest.length > 0 ? <Words parts={words.rest}/> : undefined;
+    return (
+        <div className="answer-group card-choice" data-kind={group.kind ?? undefined}>
+            <div className="group-title">
+                <span>{title}</span>
+            </div>
+            {rest && <p className="choice-rest">{rest}</p>}
+            <div className="choice-cards">
+                {cards.map((card, index) => (
+                    <button key={index} type="button" className="tile card-pick choice-card" aria-label={card.label}
+                            title={card.title} onClick={card.onClick}>
+                        {card.art && <ArtImg art={card.art}/>}
+                        <span className="pick-label">{card.label}</span>
+                    </button>
+                ))}
+            </div>
+            <div className="actions">
+                <FullHand title={title} detail={rest} sends sections={[{cards}]}/>
+            </div>
+        </div>
+    );
 }
 
 /**

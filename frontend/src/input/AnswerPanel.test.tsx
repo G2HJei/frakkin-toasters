@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnswerPanel } from './AnswerPanel';
+import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import { useSelection } from './selection';
 import { Table, tableContext } from '../table/tableContext';
 import type { GameProjection } from '../wire/types';
@@ -706,5 +706,47 @@ describe('answers that each name a card', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deep Space' }));
 
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 1 }), expect.objectContaining({ chosen: 'DEEP_SPACE' }));
+  });
+
+  const visions = (play: string, bottom: string) => ({ kind: 'Single', event: { kind: 'ReligiousVisionsEvent', playerNumber: 1, crisisCardToPlay: play, crisisCardToPutAtBottom: bottom } });
+
+  it('lie as those cards, under what a click does and what happens to the other, a click sending its option', () => {
+    const { onMove, container } = renderPanel(game({ kind: 'Choose', player: 1, options: [visions('FOOD_SHORTAGE', 'DETENTE'), visions('DETENTE', 'FOOD_SHORTAGE')], answers: [] }));
+
+    expect(container.querySelector('.options > button.option')).toBeNull();
+    expect(container.querySelector('.card-choice .group-title')?.textContent).toBe('Choose the Crisis Card to resolve');
+    expect(container.querySelector('.choice-rest')?.textContent).toBe('The other goes to the bottom of the Crisis deck');
+    expect([...container.querySelectorAll('.choice-card')].map((tile) => tile.getAttribute('aria-label'))).toEqual(['Food Shortage', 'Détente']);
+    fireEvent.click(screen.getByRole('button', { name: 'Détente' }));
+
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 1 }), expect.objectContaining({ crisisCardToPlay: 'DETENTE' }));
+  });
+
+  it('say the same full size', () => {
+    renderPanel(game({ kind: 'Choose', player: 1, options: [visions('FOOD_SHORTAGE', 'DETENTE'), visions('DETENTE', 'FOOD_SHORTAGE')], answers: [] }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    const full = within(screen.getByRole('dialog', { name: 'Choose the Crisis Card to resolve' }));
+    expect(full.getByText('The other goes to the bottom of the Crisis deck')).toBeInTheDocument();
+    expect(full.getAllByRole('button', { name: /Food Shortage|Détente/ })).toHaveLength(2);
+  });
+
+  it('count the others, and the cards the options lie as show only once', () => {
+    const destination = (chosen: string, others: string[]) => ({ kind: 'Single', event: { kind: 'ChooseDestinationEvent', playerNumber: 1, chosen, others } });
+    const options = [destination('ICY_MOON', ['DEEP_SPACE', 'BARREN_PLANET']), destination('DEEP_SPACE', ['ICY_MOON', 'BARREN_PLANET']), destination('BARREN_PLANET', ['ICY_MOON', 'DEEP_SPACE'])];
+    const projection = game({ kind: 'Choose', player: 1, options, answers: [] });
+    const { container } = renderPanel(projection);
+
+    expect(container.querySelector('.choice-rest')?.textContent).toBe('The other cards go to the bottom of the Destination deck');
+    expect(container.querySelectorAll('.choice-card')).toHaveLength(3);
+    expect(choiceCardKeys(projection.input, tableContext(projection, false, 1)).size).toBe(3);
+  });
+
+  it('that differ in more than cards stay rows', () => {
+    const order = (value: number, target: number) => ({ kind: 'ExecutiveOrderEvent', playerNumber: 1, card: card('EXECUTIVE_ORDER', value), targetPlayerNumber: target });
+    const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'ExecutiveOrderEvent', constraints: [], answers: { events: [order(1, 2), order(2, 1)], shapes: [] } }));
+
+    expect(container.querySelector('.choice-card')).toBeNull();
+    expect(container.querySelectorAll('.chips > button.chip')).toHaveLength(2);
   });
 });

@@ -3308,6 +3308,34 @@ details[open] > summary::before {
     height: 96px;
 }
 
+/* a choice among cards: the cards across the panel in columns as wide as it lets them be (a card up to 14rem), more
+   wrapping in the same columns, a click sending its answer; what happens to the others above them */
+.card-choice .choice-rest {
+    margin: 0 0 6px;
+    color: var(--steel-300, var(--muted));
+    font-size: 0.95rem;
+}
+
+.card-choice .choice-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 8px;
+}
+
+.card-choice .card-pick {
+    width: auto;
+    max-width: 14rem;
+}
+
+.card-choice .card-pick .art {
+    width: 100%;
+    height: auto;
+}
+
+.card-choice .card-pick .pick-label {
+    font-size: 0.85rem;
+}
+
 /* cards put back on a deck: a click puts one on top, at the bottom, then back where it was */
 .place-widget {
     display: flex;
@@ -3430,11 +3458,12 @@ details[open] > summary::before {
 
 /* a picker's cards as large as they are printed and larger (input/FullHand.tsx), a modal dialog over the table: its own
    panel, which scrolls the cards a small window can't hold. A card is as wide as lets the most cards of a section lie in
-   one row and every section fit the window's height (--cards, --sections), from 200px up to 460px; at 200px more wrap */
+   one row and every section fit the window's height (--cards, --sections), up to 460px, and never narrower than the
+   widest cards print (275px) but where the window itself is narrower; at that width more wrap and scroll */
 .full-hand {
     /* the head, the actions and the padding around the cards; more for the sides of a placement */
     --chrome: 190px;
-    --card-w: clamp(200px, min(calc((100vw - 96px) / var(--cards, 1) - 26px), calc((100vh - 32px - var(--chrome)) / var(--sections, 1) / 1.58)), 460px);
+    --card-w: clamp(min(275px, 100vw - 96px), min(calc((100vw - 96px) / var(--cards, 1) - 26px), calc((100vh - 32px - var(--chrome)) / var(--sections, 1) / 1.58)), 460px);
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 32px);
     padding: 0;
@@ -3572,7 +3601,7 @@ details[open] > summary::before {
     clip-path: var(--chamfer);
 }
 
-.table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .hand-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
 .table-page :is(.reference-head, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     --fill: #16263a;

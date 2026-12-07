@@ -9,7 +9,7 @@ import { useGameStore } from '../live/gameStore';
 import { useResults } from '../table/results/ResultsDialog';
 import { useTable } from '../table/tableContext';
 import { PlayerPortrait } from '../table/turn/TurnPanel';
-import { AnswerPanel } from './AnswerPanel';
+import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import type { Answer, Move } from './answers';
 import { AutoPassButton } from './AutoPassButton';
 import { toggleLabel, useSkippedPass } from './autoPass';
@@ -29,7 +29,9 @@ export function InputPanel({ onMove }: InputPanelProps) {
   const input = table.game?.input ?? null;
   const outcome = table.game?.outcome ?? null;
   const hasReport = useGameStore((state) => state.report !== null);
-  const art = input?.kind === 'Choose' ? choiceArt(input.options ?? []) : [];
+  // what every option names, but the cards the options lie as
+  const tiled = choiceCardKeys(input, table);
+  const art = input?.kind === 'Choose' ? choiceArt(input.options ?? []).filter((ref) => !tiled.has(ref.key)) : [];
 
   // the viewer is asked: a Choose or a Decide only reaches the one who answers
   const yourMove = input?.kind === 'Choose' || input?.kind === 'Decide';

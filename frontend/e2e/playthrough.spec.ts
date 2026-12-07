@@ -103,9 +103,9 @@ async function answer(page: Page, random: (n: number) => number) {
     }
   }
   // a part's value only picks, it sends nothing; a decision's pass stands after its groups; a group's row opens its
-  // answers, which the next pause picks from; a card of the hand sends its answer
+  // answers, which the next pause picks from; a card of the hand or of a choice among cards sends its answer
   const candidates = answers.locator(
-    'button.answer, button.chip:not(.part-value), button.hand-card, button.pass, button.group-row, .options > button.option:not(.section-head)',
+    'button.answer, button.chip:not(.part-value), button.hand-card, button.choice-card, button.pass, button.group-row, .options > button.option:not(.section-head)',
   );
   const count = await candidates.count();
   const counters = answers.locator('.counts-widget');

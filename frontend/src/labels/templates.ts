@@ -512,6 +512,27 @@ export const OPTION_TEMPLATES: Record<string, string> = {
 };
 
 /**
+ * A choice among cards, which lie as tiles a click sends (`input/AnswerPanel.tsx`, `CardChoice`): what the click does
+ * with its card, and what happens to the others, filled with the first answer's fields, as every answer leaves as many.
+ */
+export const CARD_CHOICE_TEMPLATES: Record<string, { pick: string; rest: string }> = {
+  ReligiousVisionsEvent: { pick: 'Choose the Crisis Card to resolve', rest: 'The other goes to the bottom of the Crisis deck' },
+  ResolveCapricaCrisisCardEvent: { pick: 'Choose the Crisis Card to resolve', rest: 'The other goes to the bottom of the Crisis deck' },
+  ChooseDestinationEvent: {
+    pick: 'Choose the destination',
+    rest: 'The {others#other card/other cards} {others#goes/go} to the bottom of the Destination deck',
+  },
+  SkilledPoliticianChoiceEvent: {
+    pick: 'Choose the Quorum Card to keep',
+    rest: 'The {others#other card/other cards} drawn {others#goes/go} to the bottom of the Quorum deck',
+  },
+  AbusePowerChoiceEvent: {
+    pick: 'Choose the Mutiny Card to keep',
+    rest: 'The {others#other card/other cards} drawn {others#goes/go} to the bottom of the Mutiny deck',
+  },
+};
+
+/**
  * The words of an event that names no player, when a player picked it in a choice and the log names him above it:
  * "Laura Roslin · activates the raiders at Space 7–8".
  */

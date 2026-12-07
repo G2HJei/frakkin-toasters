@@ -85,7 +85,7 @@ the player it names ("Choose the top option of Riots").
 - A humanized fallback, and `overrides.ts` for names (an alternate sheet is named like its character, nowhere
   "alternate").
 - `templates.ts`: a sentence per event and fact, the words of an answer on a button, of an event a player picked in a
-  choice and of an event whose fields are hidden. Its template language has optional parts, plurals, words per constant,
+  choice, of an event whose fields are hidden and over a choice among cards. Its template language has optional parts, plurals, words per constant,
   "the" in front of a location, a named constant, an icon alone, a die's face, and tone markers (`<+…>` good news for
   the fleet, `<-…>` bad news, e.g. a resource gained or lost, a skill check's result).
   - A location the words mention is a constant (`{Location:BRIG}`) so it shows its card; so is a Quorum Card
@@ -139,9 +139,17 @@ option of a choice, and an option that asks a decision first into one per answer
   sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill Cards shows each copy
   too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers take theirs ("Quick
   Fix", "Dogfight"), stay rows.
+- A choice among cards: options or answers that differ only in cards, each naming one of its own (`choiceCards`:
+  "Religious Visions", "Caprica", the destination, "Skilled Politician", "Abuse Power"), lie as those cards
+  (`CardChoice`): tiles across the panel in equal columns, a click sending its answer, under what the click does and
+  what happens to the others (`CARD_CHOICE_TEMPLATES`, `cardChoiceWords`: "The other goes to the bottom of the Crisis
+  deck"; the group's name for a kind without them), and full size with the same words. The strip of what every option
+  names above a choice (`choiceArt`) leaves those cards out (`choiceCardKeys`). Answers that differ in more than cards
+  (a target too) stay rows.
 - "Full size" (`input/FullHand.tsx`) opens the cards of a picker in a modal `<dialog>` (the top layer, which the
   panel's chamfer doesn't cut), each as wide as lets the most cards of a section lie in one row and every section fit
-  the window (`--cards`, `--sections`), from 200px up to 460px: the hand's tiles, a shape's cards, a part's cards or damage
+  the window (`--cards`, `--sections`), up to 460px but never narrower than the widest cards print (275px; the window's
+  width on a phone), the rest wrapping and scrolling: the hand's tiles, a shape's cards, a part's cards or damage
   tokens, the cards of a placement, and answers or options that each name a card of their own (`cardAnswers`: the
   first card component that differs in every answer, e.g. the destination chosen, the Crisis Card "Caprica" resolves).
   A click there picks or sends as its tile does, the picks are the panel's, and the picker's own actions lie under
@@ -280,5 +288,5 @@ with this seed" stays in its tab.
   observer, who sees it as hers, and the host's abandon, which shows everyone the results.
 - `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol and Earth (`PLAYTHROUGH_SEED`, 7 by
   default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator
-  (a choice's sections, which start closed, options, answers by kind, counters, parts, pickers, placements), so an input without
+  (a choice's sections, which start closed, options, cards to choose, answers by kind, counters, parts, pickers, placements), so an input without
   answers fails it. Each answer waits for the panel to stop being `aria-busy`. It takes minutes.
