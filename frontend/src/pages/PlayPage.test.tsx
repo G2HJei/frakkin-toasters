@@ -157,6 +157,8 @@ describe('the play page', () => {
     const seats = within(last).getAllByRole('listitem');
     expect(seats.map((seat) => seat.className)).toEqual(['', 'won', '']);
     expect(within(seats[1]).getByRole('link', { name: 'Tigh' })).toHaveAttribute('href', '/users/tigh');
+    // the winners' trophy
+    expect(seats.map((seat) => within(seat).queryByRole('img', { name: 'Winner' }) !== null)).toEqual([false, true, false]);
     expect(seats[1].querySelector('.history-portrait')).toHaveClass('cylon');
     expect(seats[0].querySelector('.history-portrait')).not.toHaveClass('cylon');
     // left vacant at the end

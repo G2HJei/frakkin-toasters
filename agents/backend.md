@@ -32,7 +32,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   game runs (the session keeps the last written, so a move that changes none writes nothing) and at an abandon (only
   the characters: a running game hides who is a Cylon, and an abandon reveals nothing), and how each seat ended,
   written in the transaction of the command that ends it (from the `GameReport`: the character at the end, whether the
-  seat won, whether it was a Cylon), so a history never replays a game. Nothing records them afterwards: a game from
+  seat won, whether it was a Cylon: an unrevealed one and a Cylon Leader too), so a history never replays a game. Nothing records them afterwards: a game from
   before `V11` has no character, and `V12` gave the seats of the games then running a row with nothing in it.
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
   is the account (`app_user.email`, lowercased, unique; none for the dev users): a provider's first login joins the user

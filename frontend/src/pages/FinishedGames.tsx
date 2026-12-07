@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { withTabUser } from '../api/devTab';
 import type { FinishedGame, LastGame, LastGameSeat, OngoingGame } from '../api/queries';
 import { ArtImg } from '../art/Art';
+import { WinnerMark } from '../art/Glyph';
 import { characterArt } from '../art/images';
 import { constantLabel } from '../labels/describe';
 import { endingLine, SEAT_OUTCOME_LABELS, seatOutcome } from '../labels/results';
@@ -71,14 +72,21 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
         {game.cylon === false && <span className="team human"> · Human</span>}
         {` · ${gameFacts(game, game.endedAt)}`}
       </div>
-      <div className="game-actions">{outcome && <span className={`outcome ${outcome}`}>{SEAT_OUTCOME_LABELS[outcome]}</span>}</div>
+      <div className="game-actions">
+        {outcome && (
+          <span className={`outcome ${outcome}`}>
+            {outcome === 'won' && <WinnerMark decorative />}
+            {SEAT_OUTCOME_LABELS[outcome]}
+          </span>
+        )}
+      </div>
     </li>
   );
 }
 
 /**
  * The site's last game played to its end, announced to everyone above the play page's panels: its players by their
- * characters, the winners' names in amber.
+ * characters, the winners' names in amber with a trophy.
  */
 export function LastGameAnnouncement({ game }: { game: LastGame }) {
   return (
@@ -107,7 +115,10 @@ function SeatOfLastGame({ seat }: { seat: LastGameSeat }) {
     <li className={seat.won ? 'won' : undefined} title={[character, side, seat.won ? 'won' : null].filter(Boolean).join(', ')}>
       <CharacterToken character={seat.character} cylon={seat.cylon} />
       <span className="announcement-seat">
-        {seat.userId ? <Link to={`/users/${seat.userId}`}>{seat.name}</Link> : <span className="muted">Seat {seat.playerNumber}</span>}
+        <span className="announcement-player">
+          {seat.userId ? <Link to={`/users/${seat.userId}`}>{seat.name}</Link> : <span className="muted">Seat {seat.playerNumber}</span>}
+          {seat.won && <WinnerMark />}
+        </span>
         {character && <span className="muted small">{character}</span>}
       </span>
     </li>

@@ -25,12 +25,14 @@ import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
+import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -100,14 +102,18 @@ final class GameReporter {
         }
         resources.add(resourcesOf(game, game.turn().number(), true));
         val players = game.players().stream()
-                .map(player -> new PlayerReport(player.number(), player.character(),
-                        List.copyOf(former.getOrDefault(player.number(), List.of())),
-                        Stream.concat(player.loyaltyCards().revealedCards().stream(), player.loyaltyCards().cards().stream()).toList(),
-                        Stream.concat(player.motiveCards().revealedCards().stream(), player.motiveCards().cards().stream()).toList(),
-                        !player.isHuman(),
-                        revealedOnTurn.get(player.number()),
-                        player.turns(),
-                        statisticsOf(player.number())))
+                .map(player -> {
+                    val loyaltyCards = Stream.concat(player.loyaltyCards().revealedCards().stream(),
+                            player.loyaltyCards().cards().stream()).toList();
+                    return new PlayerReport(player.number(), player.character(),
+                            List.copyOf(former.getOrDefault(player.number(), List.of())),
+                            loyaltyCards,
+                            Stream.concat(player.motiveCards().revealedCards().stream(), player.motiveCards().cards().stream()).toList(),
+                            isCylonLeader(player) || loyaltyCards.stream().anyMatch(LoyaltyCard::isCylon),
+                            revealedOnTurn.get(player.number()),
+                            player.turns(),
+                            statisticsOf(player.number()));
+                })
                 .toList();
         return Optional.of(new GameReport(game.outcome().get(), game.winners(), game.turn().number(),
                 game.distanceTraveled(), players,
@@ -193,6 +199,10 @@ final class GameReporter {
         val counts = statistics.getOrDefault(player, new int[BRIG + 1]);
         return new PlayerStatistics(counts[GAINED], counts[INTO_CHECKS], counts[STRENGTH], counts[PLAYED],
                 counts[CRISIS], counts[ABILITIES], counts[BRIG]);
+    }
+
+    private static boolean isCylonLeader(PlayerView player) {
+        return player.character() != null && player.character().type() == CharacterType.CYLON_LEADER;
     }
 
     private static Integer playerOf(GameView game, Character character) {

@@ -6438,6 +6438,27 @@ a.lobby-chat-name {
     color: var(--amber);
 }
 
+/* the trophy by a seat that won, amber as its name */
+.winner-mark {
+    display: inline-flex;
+    flex: none;
+    color: var(--amber);
+    vertical-align: -2px;
+}
+
+.winner-mark .glyph {
+    width: 15px;
+    height: 15px;
+}
+
+.outcome .winner-mark {
+    margin-right: 5px;
+}
+
+.table-page .results-players .winner-mark {
+    margin-left: 6px;
+}
+
 .outcome.lost {
     color: var(--steel-300);
 }
@@ -6447,7 +6468,7 @@ a.lobby-chat-name {
 }
 
 /* the site's last game played to its end, above the play page's panels: its name and ending, then its players by
-   their characters, the winners' names in amber */
+   their characters, the winners' names in amber with a trophy */
 .site .panel.announcement {
     --edge: var(--amber);
 }
@@ -6495,6 +6516,12 @@ a.announcement-name:hover {
     display: flex;
     flex-direction: column;
     gap: 2px;
+}
+
+.announcement-player {
+    display: flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .announcement-seat a {

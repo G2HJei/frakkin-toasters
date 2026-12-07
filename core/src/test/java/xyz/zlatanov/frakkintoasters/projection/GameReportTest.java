@@ -10,10 +10,14 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerReport;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
+import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -43,7 +47,7 @@ class GameReportTest {
             for (val player : report.players()) {
                 val view = game.player(player.number());
                 assertEquals(view.character(), player.character());
-                assertEquals(!view.isHuman(), player.cylon());
+                assertEquals(isCylon(view), player.cylon());
                 assertEquals(view.turns(), player.turns());
                 assertEquals(view.loyaltyCards().size() + view.loyaltyCards().revealedCards().size(),
                         player.loyaltyCards().size());
@@ -81,6 +85,36 @@ class GameReportTest {
         for (val player : report.players()) {
             assertTrue(player.statistics().cardsIntoChecks() <= player.statistics().skillCardsGained());
         }
+    }
+
+    @Test
+    void anUnrevealedCylonAndAnInfiltratingCylonLeaderAreCylons() {
+        // seed 3 ends with player 3's "You Are a Cylon" still hidden
+        val unrevealed = played(4, 3L);
+        val cylon = unrevealed.view().player(3);
+        assertTrue(cylon.isHuman());
+        assertTrue(cylon.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon));
+        assertTrue(reportOf(unrevealed, 3).cylon());
+
+        // seed 11 ends with player 1 a Cylon Leader who infiltrates, which the rules count as a human
+        val infiltrating = played(4, 11L);
+        val leader = infiltrating.view().player(1);
+        assertTrue(leader.isHuman());
+        assertEquals(CharacterType.CYLON_LEADER, leader.character().type());
+        assertTrue(reportOf(infiltrating, 1).cylon());
+    }
+
+    private static PlayerReport reportOf(GameEngine engine, int playerNumber) {
+        return GameReport.of(engine.journal().entries()).orElseThrow().players().stream()
+                .filter(player -> player.number() == playerNumber)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static boolean isCylon(PlayerView player) {
+        return player.character().type() == CharacterType.CYLON_LEADER
+                || Stream.concat(player.loyaltyCards().cards().stream(), player.loyaltyCards().revealedCards().stream())
+                .anyMatch(LoyaltyCard::isCylon);
     }
 
     private static List<GameReport.Moment> story(GameReport report, MomentKind kind) {

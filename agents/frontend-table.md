@@ -143,8 +143,8 @@ game's socket (`reportProblem`), which answers `problemReported` or `problemRefu
 `table/results/ResultsDialog.tsx` lies over the table once the game has ended (the `report` in `gameStore`) or was
 abandoned, and opens again from "Results" beside the ending in the input panel (or in the settings' seats): the ending
 and its summary, the winners by every user who held their seat (`seatHistory`: "Gaius, then Dee"), a row per player
-(his character and the ones before, the users, Cylon or human and when revealed, his Loyalty and Motive Cards, turns
-and statistics), the game's statistics, the resources over the turns (`ResourcesChart`) and the story. An abandoned game
+(his character and the ones before, a winner's in amber with a trophy (`WinnerMark`), the users, Cylon or human and
+when revealed, his Loyalty and Motive Cards, turns and statistics), the game's statistics, the resources over the turns (`ResourcesChart`) and the story. An abandoned game
 names only who held each seat. Its actions: copy the link (the table's URL: anyone logged in watches a finished game),
 the host's "Rematch with the same seats" (a room command: the host goes to the rematch once the room names it) and
 everyone's "Go to the rematch". The words are in `labels/results.ts`.

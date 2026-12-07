@@ -86,6 +86,7 @@ describe("a user's page", () => {
     expect(screen.queryByRole('link', { name: 'Change your name' })).toBeNull();
     const items = within(screen.getByRole('region', { name: 'Finished games' })).getAllByRole('listitem');
     expect(items.map((item) => item.querySelector('.outcome')?.textContent ?? null)).toEqual(['won', 'lost', 'left before the end', null]);
+    expect(items.map((item) => item.querySelector('.outcome .winner-mark') !== null)).toEqual([true, false, false, false]);
     expect(within(items[0]).getByText('The humans won')).toBeVisible();
     expect(within(items[0]).getByText(/William Adama/)).toBeVisible();
     expect(within(items[0]).getByRole('link', { name: 'Game g1' })).toHaveAttribute('href', '/games/g1');

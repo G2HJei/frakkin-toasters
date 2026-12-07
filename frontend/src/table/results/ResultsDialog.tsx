@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { create } from 'zustand';
 import type { Room } from '../../api/queries';
 import { ArtImg, CardTile } from '../../art/Art';
+import { WinnerMark } from '../../art/Glyph';
 import { cardArt, characterArt } from '../../art/images';
 import { constantLabel } from '../../labels/describe';
 import { endingHeading, gameSummary, momentLabel, PLAYER_STATISTICS, teamLabel } from '../../labels/results';
@@ -168,6 +169,7 @@ function PlayerRow({ player, users, won }: { player: PlayerReport; users: string
           <Portrait character={player.character} />
           <span>
             <strong>{constantLabel('Character', player.character)}</strong>
+            {won && <WinnerMark />}
             {(player.formerCharacters ?? []).length > 0 && (
               <span className="muted"> before: {(player.formerCharacters ?? []).map((character) => constantLabel('Character', character)).join(', ')}</span>
             )}

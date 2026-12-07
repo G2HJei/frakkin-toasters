@@ -31,6 +31,8 @@ export function seatOutcome(heldToTheEnd: boolean, won: boolean | null | undefin
 
 export const SEAT_OUTCOME_LABELS: Record<SeatOutcome, string> = { won: 'won', lost: 'lost', left: 'left before the end' };
 
+export const WINNER_LABEL = 'Winner';
+
 export function gameSummary(report: GameReport): string {
   const jumps = report.statistics?.jumps ?? 0;
   return [

@@ -83,6 +83,9 @@ describe('ResultsDialog', () => {
     const winners = within(dialog).getByRole('region', { name: 'winners' });
     expect(winners).toHaveTextContent('Gaius Baltar');
     expect(winners).toHaveTextContent('Gaius, then Dee');
+    const rows = within(within(dialog).getByRole('region', { name: 'players' })).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).queryByRole('img', { name: 'Winner' }) !== null)).toEqual([false, true]);
+    expect(within(rows[1]).getByText('Cylon, revealed on turn 6')).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Rematch with the same seats' })).toBeVisible();
   });
 

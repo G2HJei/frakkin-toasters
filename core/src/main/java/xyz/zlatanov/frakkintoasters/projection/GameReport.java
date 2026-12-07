@@ -29,6 +29,10 @@ public record GameReport(Team winner,
         return new GameReporter(journal).report();
     }
 
+    /**
+     * @param cylon holds a Cylon Loyalty Card, revealed or not, or plays a Cylon Leader, infiltrating or not: the side
+     *              the seat ended on, which the rules' "human" ({@code PlayerView.isHuman}) isn't
+     */
     public record PlayerReport(int number,
                                Character character,
                                List<Character> formerCharacters,

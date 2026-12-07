@@ -1,6 +1,8 @@
 // Our own line icons, drawn on a 24px grid and stroked in one color: the turn's steps (`StepIcon`) and the glyphs below.
 // The UI draws their markup inline, the answers as an image (`strokedSvg`).
 
+import { WINNER_LABEL } from '../labels/results';
+
 const GLYPHS = {
   // a map pin: where a player stands, a location an answer picks
   LOCATION: '<path d="M12 21.5c-3.7-4-6.5-7.5-6.5-11a6.5 6.5 0 0 1 13 0c0 3.5-2.8 7-6.5 11z"/><circle cx="12" cy="10.5" r="2.4"/>',
@@ -12,6 +14,11 @@ const GLYPHS = {
   FLIP:
     '<path d="M4 11a8 8 0 0 1 14-4.9"/><path d="M18.5 2.5v4h-4"/>' +
     '<path d="M20 13a8 8 0 0 1-14 4.9"/><path d="M5.5 21.5v-4h4"/>',
+  // a trophy: a seat that won the game
+  WINNER:
+    '<path d="M7.5 3.5h9V9a4.5 4.5 0 0 1-9 0z"/>' +
+    '<path d="M7.5 5.5h-3V7A3.5 3.5 0 0 0 8 10.5M16.5 5.5h3V7a3.5 3.5 0 0 1-3.5 3.5"/>' +
+    '<path d="M12 13.5v4M9.5 17.5h5l1 3h-7z"/>',
 };
 
 export type GlyphName = keyof typeof GLYPHS;
@@ -45,6 +52,16 @@ export function StrokedIcon({ markup, className }: { markup: string; className: 
 
 export function Glyph({ name, className = '' }: { name: GlyphName; className?: string }) {
   return <StrokedIcon markup={GLYPHS[name]} className={`glyph ${className}`.trim()} />;
+}
+
+// The trophy by a seat that won. Decorative where the words beside it already say so; otherwise it names itself.
+export function WinnerMark({ decorative = false }: { decorative?: boolean }) {
+  const name = decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': WINNER_LABEL, title: WINNER_LABEL };
+  return (
+    <span className="winner-mark" {...name}>
+      <Glyph name="WINNER" />
+    </span>
+  );
 }
 
 // a glyph inside an SVG, e.g. the board's, at a place of its own

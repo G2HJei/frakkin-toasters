@@ -218,7 +218,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   `?error=unverified-email`; a login lands on `/play`).
 - Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: above the
   panels the site's last game played to its end (`LastGameAnnouncement`: its ending and its players by their character
-  tokens, a Cylon's ringed in red, the winners' names in amber), my games, my sandboxes with a new one, and all games: the
+  tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games, my sandboxes with a new one, and all games: the
   open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
   form asks, the server takes any) and under a rule the running games, the last started first. A game is a row: its
   host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
@@ -232,7 +232,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   /api/users/{id}`: his name with the count of his games and wins beside it, the games he plays (`OngoingGameItem`:
   the character his seat plays, nothing the table hides), then his finished games, the last first, each a
   `FinishedGameItem` (`pages/FinishedGames.tsx`): how it ended, his seat's character with its token (ringed in
-  red for a Cylon) and side, and how the seat ended, won, lost or left before the end (`labels/results.ts`), its name a
+  red for a Cylon) and side, and how the seat ended, won (with the trophy), lost or left before the end
+  (`labels/results.ts`), its name a
   link to the table; his own page leads to `/profile`). A user's name opens his page
   in the users, the play page's chat and hosts, and a game's lobby (in a tab of its own, which leaves the game's socket
   alone),
