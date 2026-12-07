@@ -61,7 +61,7 @@ public class Cleanup {
 
     public Cleanup(JdbcClient jdbc, GameBundles bundles, GameSessions sessions, Presence presence,
                    ApplicationEventPublisher events,
-                   @Value("${frakkin.lobby-age:24h}") Duration lobbyAge,
+                   @Value("${frakkin.lobby-age:48h}") Duration lobbyAge,
                    @Value("${frakkin.sandbox-rest:24h}") Duration sandboxRest,
                    @Value("${frakkin.cleanup-on-start:true}") boolean onStart) {
         this.jdbc = jdbc;
