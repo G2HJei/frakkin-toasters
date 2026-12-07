@@ -92,6 +92,13 @@ export function cardsIntoSkillCheck(facts: FactProjection[]): number {
   return facts.map(moveOf).reduce((sum, move) => sum + (move.t === 'placed' ? move.cards.count : 0), 0);
 }
 
+/** How many cards the facts put on top of a deck and at its bottom: everyone sees how many go where. */
+export function cardsPutBack(facts: FactProjection[]): { onTop: number; toBottom: number } {
+  const moved = facts.map(moveOf);
+  const count = (t: string) => moved.reduce((sum, move) => sum + (move.t === t && 'cards' in move ? move.cards.count : 0), 0);
+  return { onTop: count('onTop'), toBottom: count('toBottom') };
+}
+
 // Cards a fact moves: the list where the viewer sees them, otherwise how many, and the colors of a draw by its decks.
 interface Cards {
   list: unknown[] | null;

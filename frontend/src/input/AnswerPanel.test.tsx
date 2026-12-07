@@ -4,6 +4,7 @@ import { AnswerPanel } from './AnswerPanel';
 import { useSelection } from './selection';
 import { Table, tableContext } from '../table/tableContext';
 import type { GameProjection } from '../wire/types';
+import { placeEvent, placements } from '../test/placements';
 
 const card = (type: string, value: number) => ({ type, value });
 const players = [
@@ -546,5 +547,152 @@ describe('the characters to choose', () => {
     } finally {
       random.mockRestore();
     }
+  });
+});
+
+describe('cards to put back on a deck', () => {
+  const [food, reunite, terrorists] = ['FOOD_SHORTAGE', 'REUNITE_THE_FLEET', 'TERRORIST_INVESTIGATIONS'];
+  // "Gas Cloud": every placement of the cards
+  const gasCloud = (cards: string[]) => game({ kind: 'Choose', player: 1, options: placements(cards), answers: [] });
+  const tile = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}:`) });
+  const states = (container: HTMLElement) => [...container.querySelectorAll('.place-card')].map((card) => card.getAttribute('aria-label'));
+
+  it("lie as tiles that a click puts on top, the next at the bottom and the next back, numbered from the top down", () => {
+    const { container } = renderPanel(gasCloud([food, reunite, terrorists]));
+    const send = screen.getByRole('button', { name: 'Send' });
+
+    expect(states(container)).toEqual(['Food Shortage: Undecided', 'Reunite the Fleet: Undecided', 'Terrorist Investigations: Undecided']);
+    expect(send).toBeDisabled();
+    fireEvent.click(tile('Food Shortage'));
+    fireEvent.click(tile('Terrorist Investigations'));
+    expect(states(container)).toEqual(['Food Shortage: Top 1', 'Reunite the Fleet: Undecided', 'Terrorist Investigations: Top 2']);
+    fireEvent.click(tile('Terrorist Investigations'));
+    fireEvent.click(tile('Reunite the Fleet'));
+    expect(states(container)).toEqual(['Food Shortage: Top 1', 'Reunite the Fleet: Top 2', 'Terrorist Investigations: Bottom 1']);
+    expect(container.querySelector('.place-deck')?.textContent).toBe('Crisis deck: Food Shortage, Reunite the Fleet, …, Terrorist Investigations');
+    // the next goes under the bottom's, and the next takes it back; the ones under it move up
+    fireEvent.click(tile('Food Shortage'));
+    expect(states(container)).toEqual(['Food Shortage: Bottom 2', 'Reunite the Fleet: Top 1', 'Terrorist Investigations: Bottom 1']);
+    fireEvent.click(tile('Food Shortage'));
+    expect(states(container)).toEqual(['Food Shortage: Undecided', 'Reunite the Fleet: Top 1', 'Terrorist Investigations: Bottom 1']);
+    expect(send).toBeDisabled();
+  });
+
+  it('go as the one option that places them so', () => {
+    const { onMove } = renderPanel(gasCloud([food, reunite, terrorists]));
+
+    fireEvent.click(tile('Reunite the Fleet'));
+    fireEvent.click(tile('Food Shortage'));
+    fireEvent.click(tile('Terrorist Investigations'));
+    fireEvent.click(tile('Terrorist Investigations'));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    // Reunite the Fleet, then Food Shortage on top; Terrorist Investigations at the bottom
+    const event = placeEvent([reunite, food], [terrorists]);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ submits: false, event }), event);
+  });
+
+  it('of one go on top or at the bottom, unnumbered', () => {
+    const { onMove, container } = renderPanel(gasCloud([food]));
+
+    fireEvent.click(tile('Food Shortage'));
+    fireEvent.click(tile('Food Shortage'));
+    expect(states(container)).toEqual(['Food Shortage: Bottom']);
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    const event = placeEvent([], [food]);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event }), event);
+  });
+
+  it('place full size, the panel holding the same, and go from there', () => {
+    const { onMove, container } = renderPanel(gasCloud([food, reunite]));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    const full = within(screen.getByRole('dialog', { name: 'Put the cards back to the Crisis deck' }));
+    fireEvent.click(full.getByRole('button', { name: 'Reunite the Fleet' }));
+    fireEvent.click(full.getByRole('button', { name: 'Food Shortage' }));
+    fireEvent.click(full.getByRole('button', { name: 'Food Shortage' }));
+    expect(states(container)).toEqual(['Food Shortage: Bottom 1', 'Reunite the Fleet: Top 1']);
+    fireEvent.click(full.getByRole('button', { name: 'Send' }));
+
+    const event = placeEvent([reunite], [food]);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event }), event);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  const ordered = (kind: string, component: string, pick: string, cards: string[], count = cards.length, inOrder = true) =>
+    game({
+      kind: 'Decide',
+      player: 1,
+      action: kind,
+      constraints: [],
+      answers: { events: [], shapes: [{ example: { kind, playerNumber: 1, [component]: cards }, pick: { kind: pick, component, cards, min: count, max: count, ordered: inOrder } }] },
+    });
+
+  it('of an unordered pick show full size too', () => {
+    const { container } = renderPanel(ordered('ReorderTopCrisisCardsEvent', 'order', 'CrisisCardPick', [food, reunite], 2, false));
+    fireEvent.click(screen.getByRole('button', { name: /Put the Crisis Cards back/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reunite the Fleet' }));
+    expect(container.querySelector('.pick-widget .card-pick[aria-label="Reunite the Fleet"]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('of an ordered pick go only where its list goes, and send the list from the top down', () => {
+    const { onMove, container } = renderPanel(ordered('ReorderTopCrisisCardsEvent', 'order', 'CrisisCardPick', [food, reunite, terrorists]));
+    fireEvent.click(screen.getByRole('button', { name: /Put the Crisis Cards back/ }));
+
+    fireEvent.click(tile('Terrorist Investigations'));
+    fireEvent.click(tile('Food Shortage'));
+    // on top only: the next click takes it back
+    fireEvent.click(tile('Food Shortage'));
+    fireEvent.click(tile('Reunite the Fleet'));
+    fireEvent.click(tile('Food Shortage'));
+    expect(states(container)).toEqual(['Food Shortage: Top 3', 'Reunite the Fleet: Top 2', 'Terrorist Investigations: Top 1']);
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    const order = { kind: 'ReorderTopCrisisCardsEvent', playerNumber: 1, order: [terrorists, reunite, food] };
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: null }), order);
+  });
+
+  it('of a pick of some of them leave the rest where they are, closed once it has as many as it takes', () => {
+    const hand = ['FOOD_RATIONING', 'RESIGNATION', 'ARREST_ORDER'];
+    const { onMove, container } = renderPanel(ordered('SetTheAgendaChoiceEvent', 'cards', 'QuorumCardPick', hand, 2));
+    fireEvent.click(screen.getByRole('button', { name: /Put 2 Quorum Cards at the bottom/ }));
+
+    fireEvent.click(tile('Arrest Order'));
+    fireEvent.click(tile('Food Rationing'));
+    expect(states(container)).toEqual(['Food Rationing: Bottom 2', 'Resignation: Not placed', 'Arrest Order: Bottom 1']);
+    expect(tile('Resignation')).toBeDisabled();
+    expect(container.querySelector('.place-deck')?.textContent).toBe('Quorum deck: …, Arrest Order, Food Rationing');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    const agenda = { kind: 'SetTheAgendaChoiceEvent', playerNumber: 1, cards: ['ARREST_ORDER', 'FOOD_RATIONING'] };
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: null }), agenda);
+  });
+});
+
+describe('answers that each name a card', () => {
+  const caprica = (play: string, bottom: string) => ({ kind: 'ResolveCapricaCrisisCardEvent', playerNumber: 1, crisisCardToPlay: play, crisisCardToPutAtBottom: bottom });
+
+  it('show them full size, where a click sends its answer', () => {
+    const answers = [caprica('FOOD_SHORTAGE', 'DETENTE'), caprica('DETENTE', 'FOOD_SHORTAGE')];
+    const { onMove } = renderPanel(game({ kind: 'Decide', player: 1, action: 'ResolveCapricaCrisisCardEvent', constraints: [], answers: { events: answers, shapes: [] } }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Détente' }));
+
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: answers[1] }), answers[1]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('show the options of a choice full size', () => {
+    const destination = (chosen: string, others: string[]) => ({ kind: 'Single', event: { kind: 'ChooseDestinationEvent', playerNumber: 1, chosen, others } });
+    const { onMove } = renderPanel(game({ kind: 'Choose', player: 1, options: [destination('ICY_MOON', ['DEEP_SPACE']), destination('DEEP_SPACE', ['ICY_MOON'])], answers: [] }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deep Space' }));
+
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 1 }), expect.objectContaining({ chosen: 'DEEP_SPACE' }));
   });
 });

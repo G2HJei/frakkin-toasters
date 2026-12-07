@@ -3,10 +3,6 @@ package xyz.zlatanov.frakkintoasters.event.deck;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CardsSeen;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceCrisisCardOnBottomEvent;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceCrisisCardOnTopEvent;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceDestinationCardAtBottomEvent;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceDestinationCardOnTopEvent;
 
 import java.util.List;
 
@@ -25,7 +21,8 @@ class LookAtTopCardEventProcessorTest extends EventTestHarness<LookAtTopCardEven
 
         execute(new LookAtTopCardEvent(1, CRISIS));
 
-        assertFollowup(one(new PlaceCrisisCardOnTopEvent(1, DETENTE), new PlaceCrisisCardOnBottomEvent(1, DETENTE)));
+        assertFollowup(one(new PlaceCrisisCardsEvent(1, List.of(DETENTE), List.of()),
+                new PlaceCrisisCardsEvent(1, List.of(), List.of(DETENTE))));
         assertTrue(journal.facts().contains(new CardsSeen(1, CRISIS, List.of(DETENTE))));
     }
 
@@ -35,8 +32,8 @@ class LookAtTopCardEventProcessorTest extends EventTestHarness<LookAtTopCardEven
 
         execute(new LookAtTopCardEvent(1, DESTINATION));
 
-        assertFollowup(one(new PlaceDestinationCardOnTopEvent(1, DEEP_SPACE),
-                new PlaceDestinationCardAtBottomEvent(1, DEEP_SPACE)));
+        assertFollowup(one(new PlaceDestinationCardsEvent(1, List.of(DEEP_SPACE), List.of()),
+                new PlaceDestinationCardsEvent(1, List.of(), List.of(DEEP_SPACE))));
     }
 
     @Test

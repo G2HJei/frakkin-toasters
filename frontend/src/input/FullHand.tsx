@@ -1,18 +1,19 @@
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ArtImg } from '../art/Art';
-import { skillCardArt } from '../art/images';
-import { skillCardLabel } from '../labels/describe';
-import type { SkillCard } from '../wire/types';
+import type { ArtRef } from '../art/images';
 
-/** A card of a picker as the full size view shows it, or the picker's "none". */
+/** A card of a picker as the full size view shows it: its image, or its name alone, e.g. the picker's "none". */
 export interface FullCard {
-  card: SkillCard | null;
+  art: ArtRef | null;
+  label: string;
   // undefined where a click sends rather than picks
   pressed?: boolean;
   implied?: boolean;
   disabled?: boolean;
   // its place in an ordered pick
   order?: number;
+  // what the picker says of it under the card, e.g. where a placement puts it
+  caption?: ReactNode;
   title?: string;
   onClick(): void;
 }
@@ -23,7 +24,7 @@ export interface FullHandSection {
 }
 
 /**
- * The Skill Cards of a picker as large as they are printed, so their text reads: the button opens them over the table,
+ * The cards of a picker as large as they are printed, so their text reads: the button opens them over the table,
  * where a click picks as one on its tile does, above the picker's own actions. A modal dialog, in the top layer: the
  * panel's chamfer (a clip-path) would cut off anything inside it. A click that sends closes it first.
  */
@@ -114,9 +115,7 @@ function FullHandDialog({ title, detail, sections, sends, actions, onClosed }: {
   );
 }
 
-function FullCardTile({ card, pressed, implied = false, disabled = false, order, title, onClick }: FullCard) {
-  const art = card && skillCardArt(card);
-  const label = card ? skillCardLabel(card) : 'none';
+function FullCardTile({ art, label, pressed, implied = false, disabled = false, order, caption, title, onClick }: FullCard) {
   return (
     <button
       type="button"
@@ -129,6 +128,7 @@ function FullCardTile({ card, pressed, implied = false, disabled = false, order,
     >
       {art ? <ArtImg art={art} preview={false} /> : <span className="full-card-name">{label}</span>}
       {order !== undefined && <b className="order">{order}</b>}
+      {caption && <span className="full-card-caption">{caption}</span>}
     </button>
   );
 }

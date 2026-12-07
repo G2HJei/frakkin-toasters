@@ -1,4 +1,4 @@
-format version 52
+format version 53
 enum Allegiance = HUMAN, CYLON
 enum Area = SPACE, RESERVES, SPACE_OR_RESERVES
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
@@ -344,7 +344,6 @@ record GameFact.TurnEndedEarly()
 record GameFact.TurnLimitUsed(playerNumber: int, limit: TurnLimit)
 record GameFact.TurnStarted(turn: int)
 record GasCloudEvent(playerNumber: int)
-record GasCloudPlaceEvent(playerNumber: int, cards: List<CrisisCard>)
 record GasGiantEvent(playerNumber: int)
 record GiveLoyaltyCardToPlayerEvent(targetPlayerNumber: int, card: LoyaltyCard)
 record GiveLoyaltyCardsEvent(playerNumber: int, recipientPlayerNumber: int)
@@ -469,13 +468,10 @@ record PersonalVicesEvent()
 record PlaceCenturionsEvent(count: int)
 record PlaceCivilianShipEvent(playerNumber: int, location: Location)
 record PlaceCivilianShipsInFrontEvent(count: int)
-record PlaceCrisisCardOnBottomEvent(playerNumber: int, card: CrisisCard)
-record PlaceCrisisCardOnTopEvent(playerNumber: int, card: CrisisCard)
-record PlaceDestinationCardAtBottomEvent(playerNumber: int, card: DestinationCard)
-record PlaceDestinationCardOnTopEvent(playerNumber: int, card: DestinationCard)
+record PlaceCrisisCardsEvent(playerNumber: int, top: List<CrisisCard>, bottom: List<CrisisCard>)
+record PlaceDestinationCardsEvent(playerNumber: int, top: List<DestinationCard>, bottom: List<DestinationCard>)
 record PlaceInSetupLocationEvent(playerNumber: int, location: Location)
-record PlaceMissionCardAtBottomEvent(playerNumber: int, card: MissionCard)
-record PlaceMissionCardOnTopEvent(playerNumber: int, card: MissionCard)
+record PlaceMissionCardsEvent(playerNumber: int, top: List<MissionCard>, bottom: List<MissionCard>)
 record PlaceRaidersBehindEvent(count: int)
 record PlaceRebelBasestarEvent(allegiance: Allegiance)
 record PlaceShipEvent(shipType: ShipType, location: Location)

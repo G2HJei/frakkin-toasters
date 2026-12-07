@@ -52,7 +52,9 @@ import {useSelection} from './selection';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
 import {passOf, togglesToPass, useAutoPass} from './autoPass';
-import {FullHand, type FullHandSection} from './FullHand';
+import {type FullCard, FullHand, type FullHandSection} from './FullHand';
+import {placedList, placingChoice, placingOption, placingShape} from './placements';
+import {PlaceWidget} from './PlaceWidget';
 
 export interface AnswerPanelProps {
     onMove(move: Move, event: Answer | null): void;
@@ -75,6 +77,10 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
         useSelection.getState().clear();
         onMove(move, event);
     };
+    // cards put back on a deck are placed on the cards, then sent as the option that places them so; from all the options,
+    // as the ones that read alike differ in order
+    const placing = input?.kind === 'Choose' && !picking ? placingChoice(all) : null;
+    const shapePlacing = picking ? placingShape(picking) : null;
     const constraints = input?.kind === 'Decide' ? (input.constraints ?? []).filter((constraint) => constraint !== null) : [];
     // the answers listed, or the pick open, name their ships apart
     const apart = shipsApart(table, shipsOf(picking ? [picking] : left));
@@ -93,8 +99,18 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
                 picked.length > 0 && <SelectionBar count={withoutAlike(narrow(all, picked), table).length}/>
             )}
             <BoardPicks.Provider value={true}>
-            {picking ? (
+            {picking && shapePlacing ? (
+                <PlaceWidget key={`shape:${picking.event?.kind}`} title={groupTitle(groupMoves([picking])[0], table)} placing={shapePlacing}
+                             onSend={(placed) => send(picking, fillPick(picking, placedList(shapePlacing, placed)))}/>
+            ) : picking ? (
                 <PickWidget move={picking} onSend={(event) => send(picking, event)}/>
+            ) : placing ? (
+                <PlaceWidget key="choice" title={groupTitle(groupMoves(all)[0], table)} placing={placing} onSend={(placed) => {
+                    const option = placingOption(all, placing, placed);
+                    if (option) {
+                        send(option);
+                    }
+                }}/>
             ) : input?.kind === 'Choose' ? (
                 <ChoiceAnswers moves={left} narrowed={picked.length > 0} onMove={send}/>
             ) : (
@@ -159,6 +175,11 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
     // what every option names shows once above them (the Destination Cards drawn), not on each
     const common = new Set(choiceArt(table.game?.input?.kind === 'Choose' ? (table.game.input.options ?? []) : []).map((ref) => ref.key));
     const products = productOptions(left);
+    // options that differ only in a card, full size, under their group's name where there are several
+    const fullGroups = optionGroups(left).flatMap((group) => {
+        const cards = cardAnswers(group, varyingComponents(group), table, onMove);
+        return cards ? [{title: groupTitle(group, table), cards}] : [];
+    });
     return (
         <div className="options">
             {options.map((option) => {
@@ -214,6 +235,12 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                     </button>
                 );
             })}
+            {fullGroups.length > 0 && (
+                <div className="actions">
+                    <FullHand title={fullGroups.length === 1 ? fullGroups[0].title : 'The cards'} sends
+                              sections={fullGroups.map(({title, cards}) => ({name: fullGroups.length > 1 ? title : undefined, cards}))}/>
+                </div>
+            )}
         </div>
     );
 }
@@ -390,6 +417,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
         );
     };
     const chipsClass = grid ? 'chips card-grid' : 'chips';
+    const fullAnswers = cardAnswers(group, varying, table, start);
     return (
         <div className="answer-group" data-kind={group.kind ?? undefined}>
             {!untitled && (
@@ -434,15 +462,47 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
                     </div>
                     <div className="actions">
                         <FullHand title={title} sends sections={[{
-                            cards: hand.map(({move, card}) => ({card, title: moveSentence(move, table), onClick: () => start(move)}))
+                            cards: hand.map(({move, card}) => ({
+                                art: skillCardArt(card),
+                                label: skillCardLabel(card),
+                                title: moveSentence(move, table),
+                                onClick: () => start(move)
+                            }))
                         }]}/>
                     </div>
                 </>
             ) : (
-                <div className={chipsClass}>{group.moves.map(chip)}</div>
+                <>
+                    <div className={chipsClass}>{group.moves.map(chip)}</div>
+                    {fullAnswers && (
+                        <div className="actions">
+                            <FullHand title={title} sends sections={[{cards: fullAnswers}]}/>
+                        </div>
+                    )}
+                </>
             )}
         </div>
     );
+}
+
+/**
+ * Answers that each name a card of their own, e.g. the destination chosen or the Crisis Card "Caprica" resolves, as the
+ * full size view shows them: a click sends the card's answer. Null for anything else, and where a card has no image.
+ */
+function cardAnswers(group: MoveGroup, varying: string[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void): FullCard[] | null {
+    const record = recordNamed(group.kind ?? '');
+    const component = varying
+        .map((name) => record?.components.find((candidate) => candidate.name === name))
+        .find((candidate) => candidate && isCardLike(candidate.type)
+            && new Set(group.moves.map((move) => canonical(move.event?.[candidate.name]))).size === group.moves.length);
+    if (!component || group.moves.length < 2) {
+        return null;
+    }
+    const cards = group.moves.map((move) => {
+        const {arts, label} = valueTile(move.event?.[component.name], component.type, table, component.name);
+        return {art: arts[0] ?? null, label, title: moveSentence(move, table), onClick: () => onMove(move)};
+    });
+    return cards.every((card) => card.art) ? cards : null;
 }
 
 /**
@@ -689,15 +749,14 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
             {part.many && <small className="detail">{partHint(part, sizes(left.length > 0 ? left : group.moves, part))}</small>}
         </>
     );
-    // the Skill Cards of the hand, full size
-    const cardSections: FullHandSection[] = parts.filter((part) => isSkillCard(part.type)).map((part) => ({
+    // the cards of the parts, full size
+    const cardSections: FullHandSection[] = parts.filter((part) => isCardLike(part.type)).map((part) => ({
         name: heading(part),
-        cards: values(part).map(({at, ...state}) => ({
-            card: part.values[at] as SkillCard | null,
-            ...state,
-            onClick: () => toggle(part, at)
-        })),
-    }));
+        cards: values(part).map(({at, ...state}) => {
+            const {arts, label} = valueTile(part.values[at], part.type, table, part.key);
+            return {art: arts[0] ?? null, label, ...state, onClick: () => toggle(part, at)};
+        }),
+    })).filter((section) => section.cards.some((card) => card.art));
     // a send from the full size view closes it first
     const buttons = (before?: () => void) => (
         <>
@@ -845,6 +904,17 @@ function PickWidget({move, onSend}: { move: Move; onSend(event: Answer | null): 
             </button>
         </>
     );
+    // the cards to pick, full size; ships are on the board
+    const fullCards = pick.kind === 'ShipPick' ? [] : order.map((position) => {
+        const {arts, label} = valueTile(elements[position], pickType(pick), table, pick.component ?? '');
+        return {
+            art: arts[0] ?? null,
+            label,
+            pressed: picked.includes(position),
+            order: ordered && picked.includes(position) ? picked.indexOf(position) + 1 : undefined,
+            onClick: () => toggle(position),
+        };
+    });
     return (
         <div className="pick-widget">
             <p className="group-title">
@@ -881,15 +951,8 @@ function PickWidget({move, onSend}: { move: Move; onSend(event: Answer | null): 
             </div>
             <div className="actions">
                 {buttons()}
-                {cards && (
-                    <FullHand title={title} detail={status} actions={buttons} sections={[{
-                        cards: order.map((position) => ({
-                            card: cards[position],
-                            pressed: picked.includes(position),
-                            order: ordered && picked.includes(position) ? picked.indexOf(position) + 1 : undefined,
-                            onClick: () => toggle(position),
-                        })),
-                    }]}/>
+                {fullCards.some((card) => card.art) && (
+                    <FullHand title={title} detail={status} actions={buttons} sections={[{cards: fullCards}]}/>
                 )}
             </div>
         </div>

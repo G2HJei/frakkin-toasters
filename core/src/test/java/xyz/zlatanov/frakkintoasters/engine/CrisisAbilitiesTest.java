@@ -20,8 +20,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceCrisisCardOnBottomEvent;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceCrisisCardOnTopEvent;
+import xyz.zlatanov.frakkintoasters.event.deck.PlaceCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
@@ -151,9 +150,9 @@ class CrisisAbilitiesTest {
 
         assertWaitingFor(new AwaitingChoice(1, Set.of(single(new ReconEvent(1)), single(new NoOpEvent(1)))));
         play(engine -> engine.choose(1, single(new ReconEvent(1))));
-        assertWaitingFor(new AwaitingChoice(1, Set.of(single(new PlaceCrisisCardOnTopEvent(1, RIOTS_NO_JUMP)),
-                single(new PlaceCrisisCardOnBottomEvent(1, RIOTS_NO_JUMP)))));
-        play(engine -> engine.choose(1, single(new PlaceCrisisCardOnBottomEvent(1, RIOTS_NO_JUMP))));
+        assertWaitingFor(new AwaitingChoice(1, Set.of(single(new PlaceCrisisCardsEvent(1, List.of(RIOTS_NO_JUMP), List.of())),
+                single(new PlaceCrisisCardsEvent(1, List.of(), List.of(RIOTS_NO_JUMP))))));
+        play(engine -> engine.choose(1, single(new PlaceCrisisCardsEvent(1, List.of(), List.of(RIOTS_NO_JUMP)))));
 
         assertEquals(WATER_SABOTAGED, crisisDeck().cards().getFirst());
         assertEquals(RIOTS_NO_JUMP, crisisDeck().bottom());

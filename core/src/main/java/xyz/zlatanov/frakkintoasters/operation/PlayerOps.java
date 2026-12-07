@@ -143,32 +143,25 @@ public class PlayerOps extends GameOps {
         return draw(DeckId.DESTINATION);
     }
 
-    public void placeCrisisCardOnTop(CrisisCard card) {
-        record(new CardsAddedOnTop(DeckId.CRISIS, List.of(card)));
-    }
-
     public void placeCrisisCardOnBottom(CrisisCard card) {
         record(new CardsAddedToBottom(DeckId.CRISIS, List.of(card)));
     }
 
-    public void placeDestinationCardOnTop(DestinationCard card) {
-        record(new CardsAddedOnTop(DeckId.DESTINATION, List.of(card)));
-    }
-
-    public void placeDestinationCardOnBottom(DestinationCard card) {
-        record(new CardsAddedToBottom(DeckId.DESTINATION, List.of(card)));
+    /**
+     * Puts cards he looked at back on their deck: the top ones on top, the first highest, and the others at the bottom,
+     * the first above the rest.
+     */
+    public void putBack(DeckId deck, List<?> top, List<?> bottom) {
+        if (!top.isEmpty()) {
+            record(new CardsAddedOnTop(deck, top));
+        }
+        if (!bottom.isEmpty()) {
+            record(new CardsAddedToBottom(deck, bottom));
+        }
     }
 
     public MissionCard drawMissionCard() {
         return draw(DeckId.MISSION);
-    }
-
-    public void placeMissionCardOnTop(MissionCard card) {
-        record(new CardsAddedOnTop(DeckId.MISSION, List.of(card)));
-    }
-
-    public void placeMissionCardOnBottom(MissionCard card) {
-        record(new CardsAddedToBottom(DeckId.MISSION, List.of(card)));
     }
 
     public PlayerOps discard(SkillCard... cards) {

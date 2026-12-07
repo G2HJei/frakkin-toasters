@@ -47,7 +47,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceCrisisCardOnBottomEvent;
+import xyz.zlatanov.frakkintoasters.event.deck.PlaceCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
@@ -359,7 +359,7 @@ class SkillCardActionsTest {
             choose(1, single(new LookAtTopCardEvent(1, CRISIS)));
             val top = engine.journal().facts().stream()
                     .filter(CardsSeen.class::isInstance).map(CardsSeen.class::cast).toList().getLast();
-            choose(1, single(new PlaceCrisisCardOnBottomEvent(1, (CrisisCard) top.cards().getFirst())));
+            choose(1, single(new PlaceCrisisCardsEvent(1, List.of(), List.of((CrisisCard) top.cards().getFirst()))));
             assertEquals(top.cards().getFirst(), ((Game) engine.view()).decks().crisis().cards().getLast());
         } else {
             assertEquals(3, engine.view().boards().galactica().reserves().stream().filter(Raptor.class::isInstance).count());

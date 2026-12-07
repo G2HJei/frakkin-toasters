@@ -53,7 +53,10 @@
   viper is the one `GalacticaOps.launchHumanFighter` takes: the lowest id of its type.
 - "Launch Scout" and "Scout for Fuel" need a raptor in the "Reserves" (rule 13.5) and roll through
   `FollowupUtils.rollDie` with a result event in `action/skillcard/`. A scout looks at a card through
-  `LookAtTopCardEvent(playerNumber, deck)` (`event/deck/`, `CardsSeen`, then top or bottom). "Test the Limits" plays
+  `LookAtTopCardEvent(playerNumber, deck)` (`event/deck/`, `CardsSeen`, then top or bottom). Cards a player looked at
+  go back as one choice of every placement (`PutBack.options`: each card on top or at the bottom, in every order, a
+  `Place{Crisis,Destination,Mission}CardsEvent(top, bottom)` each, the first of a list highest), also after "Gas Cloud"
+  and "Raptor Pilot". "Test the Limits" plays
   only before the blue spaces of the jump track (`MINUS_3`, `MINUS_1`, as printed) and damages Galactica like every
   other effect (see [Combat](combat.md)).
 - "Raptor Specialist" builds an assault raptor from `GalacticaBoardView.supply()` (ship zone `HUMAN_SUPPLY`: ids 22 to

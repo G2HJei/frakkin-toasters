@@ -46,6 +46,26 @@ describe('logStory', () => {
     expect(lines[0].facts.map(partsText)).toEqual(['Consolidate Power 2 and Executive Order 3 are discarded']);
   });
 
+  describe('cards put back on a deck', () => {
+    const hidden = (fact: string, count: number) =>
+      ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: 'CRISIS', pile: null, skillCheckPile: null, count }) as unknown as FactProjection;
+    const line = (entry: LogEntry) => logStory([entry], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines)).map(lineText)[0];
+    const placed = (top: string[], bottom: string[]) => ({ ...scope(1, 'PlaceCrisisCardsEvent', null), details: { kind: 'PlaceCrisisCardsEvent', playerNumber: 1, top, bottom } }) as LogEntry;
+
+    it('name each place and its cards to the one who placed them', () => {
+      expect(line(placed(['FOOD_SHORTAGE', 'DETENTE'], ['RIOTS_NO_JUMP']))).toBe('puts Food Shortage and Détente back on top of the Crisis deck, and Riots No Jump at the bottom');
+      expect(line(placed([], ['RIOTS_NO_JUMP']))).toBe('puts Riots No Jump at the bottom of the Crisis deck');
+    });
+
+    it('count them for the others, by place', () => {
+      const put = (...facts: FactProjection[]) => line(scope(1, 'PlaceCrisisCardsEvent', null, ...facts));
+
+      expect(put(hidden('DeckFact.CardsAddedOnTop', 2), hidden('DeckFact.CardsAddedToBottom', 1))).toBe('puts 2 cards back on top of the Crisis deck, and 1 at the bottom');
+      expect(put(hidden('DeckFact.CardsAddedOnTop', 1))).toBe('puts 1 card back on top of the Crisis deck');
+      expect(put(hidden('DeckFact.CardsAddedToBottom', 3))).toBe('puts 3 cards at the bottom of the Crisis deck');
+    });
+  });
+
   it('has no line for the end of a skill check that discards nothing', () => {
     const story = logStory([scope(1, 'EndSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckEnded' }))], CONTEXT);
     expect(story.flatMap((turn) => turn.steps.flatMap((step) => step.lines))).toEqual([]);

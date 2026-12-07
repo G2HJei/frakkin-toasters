@@ -122,7 +122,7 @@ judges a client's input.
   judges a witness per size (the first and the last elements), so a source puts its elements in the order that makes
   the first ones legal: the strongest first for "Selfish" (`minStrength` 20), a Reckless card last before a check.
   Size 0 is a concrete answer, each run of legal sizes a shape, and a shape that another holds is dropped. A record
-  with a list and no source is reported, and `LegalAnswersTest` lists the two that only a choice offers.
+  with a list and no source is reported, and `LegalAnswersTest` lists the five that only a choice offers.
 - A candidate whose check throws is left out, not a crash of the table; `LegalAnswers.Listener` gets it, and the
   classes the search has no values for. `LegalAnswersTest` checks a decision of each kind (every answer is taken, a
   known one is there and an illegal one is not), `LegalAnswersEngineTest` the scripted turns and an interrupt window.

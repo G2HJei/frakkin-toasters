@@ -12,7 +12,8 @@
 //   {field|count}    a list counted by kind, each kind with its icon: "2 vipers", "a viper and an assault raptor"; a
 //                    ship alone of its type keeps its name: "2 vipers and Viper Mk VII #71"
 //   {$card}          the Quorum or Mutiny Card the record plays
-//   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees
+//   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
+//                    {$toBottom} how many they put on top of a deck and at its bottom, none being no value
 //   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}
 //   {Holder:TITLE}   a title (PRESIDENT, ADMIRAL, CAG) as the player who held it: his portrait, the title's card on hover.
 //                    A change of the title names it with its insignia instead: {Title:PRESIDENT}
@@ -135,8 +136,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   TheRedStripesFailEvent: 'The Red Stripes <-fails>',
   RescueHeraPassEvent: 'Rescue Hera <+passes>',
   NeedsOfThePeoplePassEvent: '{playerNumber} repairs {location}',
-  PlaceMissionCardOnTopEvent: '{playerNumber} puts {card} back on top of the Mission deck',
-  PlaceMissionCardAtBottomEvent: '{playerNumber} puts {card} at the bottom of the Mission deck',
+  PlaceMissionCardsEvent: '{playerNumber} puts [{top} back on top|{bottom} at the bottom] of the Mission deck[{!top}, and {bottom} at the bottom]',
   PlaceRebelBasestarEvent: "The Rebel Basestar joins the fleet on the {allegiance=HUMAN:humans'|*:Cylons'} side",
   HybridTankEvent: '{playerNumber} activates {Location:HYBRID_TANK}[ for {superCrisisCard}| for the {!Token:MIRACLE}miracle token]',
   ReorderTopCrisisCardsEvent: '{playerNumber} puts {order} back on the Crisis deck',
@@ -297,8 +297,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   SetATrapPassEvent: 'Set a Trap <+passes>',
   StandoffWithPegasusPassEvent: 'Standoff with Pegasus <+passes>',
   StrangeBeaconPassEvent: 'Strange Beacon <+passes>',
-  PlaceCrisisCardOnTopEvent: '{playerNumber} puts {card} back on top of the Crisis deck',
-  PlaceCrisisCardOnBottomEvent: '{playerNumber} puts {card} at the bottom of the Crisis deck',
+  PlaceCrisisCardsEvent: '{playerNumber} puts [{top} back on top|{bottom} at the bottom] of the Crisis deck[{!top}, and {bottom} at the bottom]',
   LookAtTopCardEvent: '{playerNumber} looks at the top card of the {deck} deck',
   RiskShipsEvent: '{playerNumber} risks ships at {risk}',
   RiskResultEvent: 'The risk at {risk} is resolved',
@@ -364,11 +363,9 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ResolveDestinationCardEvent: 'The fleet arrives at {card}',
   ObjectiveInstructionsEvent: 'The Objective Card is checked',
   ResetJumpPreparationEvent: 'The jump preparation track goes back to the start',
-  PlaceDestinationCardOnTopEvent: '{playerNumber} puts {card} back on top of the Destination deck',
-  PlaceDestinationCardAtBottomEvent: '{playerNumber} puts {card} at the bottom of the Destination deck',
+  PlaceDestinationCardsEvent: '{playerNumber} puts [{top} back on top|{bottom} at the bottom] of the Destination deck[{!top}, and {bottom} at the bottom]',
   GasGiantEvent: '{playerNumber} <-destroys a {!ShipType:VIPER}viper> to <+gain 1 {Resource:FUEL|lower}>',
   GasCloudEvent: '{playerNumber} looks at the top Crisis Cards',
-  GasCloudPlaceEvent: '{playerNumber} puts {cards} back on the Crisis deck',
   RagnarAnchorageEvent: 'Ships are <+repaired> at Ragnar Anchorage',
   DerelictBasestarEvent: 'Ships appear around the {DestinationCard:DERELICT_BASESTAR}',
   SleeperAgentPhaseEvent: '<-The Sleeper Agent phase begins>',
@@ -555,15 +552,11 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   DiscardDownTo1MutinyCardEvent: '{playerNumber} keeps 1 Mutiny Card',
   DiscardFromDestinyDeckEvent: '{playerNumber} discards cards from the Destiny deck',
   FastLearnerIntoCheckEvent: '{playerNumber} puts {$count} {$count#card} into the skill check',
-  GasCloudPlaceEvent: '{playerNumber} puts a card back on the Crisis deck',
   GlimpseTheFaceOfGodPlaceEvent: '{playerNumber} puts cards on the Destiny deck',
   NecessaryStepsEvent: '{playerNumber} picks a Mutiny Card',
-  PlaceCrisisCardOnTopEvent: '{playerNumber} puts the card back on top of the Crisis deck',
-  PlaceCrisisCardOnBottomEvent: '{playerNumber} puts the card at the bottom of the Crisis deck',
-  PlaceDestinationCardOnTopEvent: '{playerNumber} puts the card back on top of the Destination deck',
-  PlaceDestinationCardAtBottomEvent: '{playerNumber} puts the card at the bottom of the Destination deck',
-  PlaceMissionCardOnTopEvent: '{playerNumber} puts the card back on top of the Mission deck',
-  PlaceMissionCardAtBottomEvent: '{playerNumber} puts the card at the bottom of the Mission deck',
+  PlaceCrisisCardsEvent: '{playerNumber} puts [{$onTop} {$onTop#card} back on top|{$toBottom} {$toBottom#card} at the bottom] of the Crisis deck[{!$onTop}, and {$toBottom} at the bottom]',
+  PlaceDestinationCardsEvent: '{playerNumber} puts [{$onTop} {$onTop#card} back on top|{$toBottom} {$toBottom#card} at the bottom] of the Destination deck[{!$onTop}, and {$toBottom} at the bottom]',
+  PlaceMissionCardsEvent: '{playerNumber} puts [{$onTop} {$onTop#card} back on top|{$toBottom} {$toBottom#card} at the bottom] of the Mission deck[{!$onTop}, and {$toBottom} at the bottom]',
   PlayCardsBeforeSkillCheckEvent: '{playerNumber} plays cards before the skill check',
   PlayCardsIntoSkillCheckEvent: '{playerNumber} puts {$count} {$count#card} into the skill check',
   PoliticallyAdroitEvent: '{playerNumber} gives a Skill Card away',

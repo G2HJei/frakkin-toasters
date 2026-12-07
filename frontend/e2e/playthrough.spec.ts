@@ -84,9 +84,15 @@ function generator(seed: number): (n: number) => number {
 
 // One answer: a section of a choice opened at random while all are closed, as they start, and now and then another,
 // then an answer at random, or a group's row that opens its answers; a counter is counted up to an answer, an answer of
-// parts built part by part and a picker filled until it may be sent.
+// parts built part by part, a picker filled until it may be sent and cards put back on a deck until they all have
+// their place.
 async function answer(page: Page, random: (n: number) => number) {
   const answers = input(page).getByRole('group', { name: 'answers' });
+  const placing = answers.locator('.place-widget');
+  if ((await placing.count()) > 0) {
+    await place(placing.first(), random);
+    return;
+  }
   const heads = answers.locator('button.section-head');
   const headCount = await heads.count();
   const opened = await answers.locator('button.section-head[aria-expanded="true"]').count();
@@ -128,6 +134,36 @@ async function fillPicker(answers: Locator, random: (n: number) => number) {
   if ((await picker.count()) > 0) {
     await fill(picker, random);
   }
+  const placing = answers.locator('.place-widget');
+  if ((await placing.count()) > 0) {
+    await place(placing.first(), random);
+  }
+}
+
+// cards to put back on a deck: a card not placed yet at random, clicked once (on top, or at the bottom where that is
+// its only place) and now and then twice (at the bottom where it may go there, otherwise back, so once more), until as
+// many are placed as it takes
+async function place(widget: Locator, random: (n: number) => number) {
+  const send = widget.getByRole('button', { name: 'Send' });
+  const cards = widget.locator('.place-card');
+  for (let step = 0; step < 40 && !(await send.isEnabled()); step++) {
+    const places = await cards.evaluateAll((all) => all.map((card) => ((card as HTMLButtonElement).disabled ? 'closed' : card.getAttribute('data-place'))));
+    const free = places.flatMap((place, at) => (place === 'none' ? [at] : []));
+    if (free.length === 0) {
+      await widget.getByRole('button', { name: 'Clear' }).click();
+      continue;
+    }
+    // by its position, which a click doesn't change
+    const card = cards.nth(free[random(free.length)]);
+    await card.click();
+    if (random(2) === 0) {
+      await card.click();
+      if ((await card.getAttribute('data-place')) === 'none') {
+        await card.click();
+      }
+    }
+  }
+  await send.click();
 }
 
 // an answer of parts: an open value at random until the answer may be sent, or until the answers the picks name differ

@@ -139,10 +139,12 @@ option of a choice, and an option that asks a decision first into one per answer
   sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill Cards shows each copy
   too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers take theirs ("Quick
   Fix", "Dogfight"), stay rows.
-- "Full size" under the hand's tiles, a shape's Skill Cards and a part's (`input/FullHand.tsx`) opens them as large as
-  they are printed in a modal `<dialog>` (the top layer, which the panel's chamfer doesn't cut): a click there picks or
-  sends as its tile does, the picks are the panel's, and the picker's own actions lie under them; a send or its ✕ at
-  the top left closes it.
+- "Full size" (`input/FullHand.tsx`) opens the cards of a picker as large as they are printed in a modal `<dialog>`
+  (the top layer, which the panel's chamfer doesn't cut): the hand's tiles, a shape's cards, a part's cards or damage
+  tokens, the cards of a placement, and answers or options that each name a card of their own (`cardAnswers`: the
+  first card component that differs in every answer, e.g. the destination chosen, the Crisis Card "Caprica" resolves).
+  A click there picks or sends as its tile does, the picks are the panel's, and the picker's own actions lie under
+  them; a send or its ✕ at the top left closes it.
 - Every other answer is a row with its images in a slot (`ArtSlot`), and every answer has one. `input/answerArt.ts`
   picks them: what the answer names (`recordArt` with a `ValueArt`), the event's `@Source` and the Quorum or Mutiny
   Card it plays, a location's action at its pin, what its kind does where its fields don't say (`KIND_ART`), the cards
@@ -156,6 +158,15 @@ option of a choice, and an option that asks a decision first into one per answer
   shown.
 - A shape is a picker: sorted cards, a counter, the strength against `minStrength`, the click order when ordered; the
   decision's constraints above it.
+- Cards put back on a deck are placed on the cards (`input/placements.ts`, `PlaceWidget`): a choice of
+  `Place{Crisis,Destination,Mission}CardsEvent`s, which the engine offers as every placement of the cards ("Gas Cloud",
+  "Raptor Pilot", a look at the top card; its cards are the first option's, so equal cards count apart), and an
+  ordered pick whose list goes on a deck (`PLACE_SHAPES`: on top for "Hybrid Tank", "Influential" and "Glimpse the
+  Face of God", at the bottom for "Set the Agenda"). A click on a card puts it in the next place it may go, past the
+  last back to undecided; each place numbers its cards from the top of the deck down ("Top 1" is drawn next; a single
+  card says "Top" or "Bottom"), a new one under the ones before, and a line under them shows the deck they leave. A
+  pick sends its list, a choice the option whose `top` and `bottom` are the places' cards in order (`placingOption`,
+  from all the options: `withoutAlike` compares lists as multisets, which would merge two orders).
 - A group whose answers are a product of what they differ in (`input/parts.ts`: more ways than its largest part has
   values, e.g. the "Engine Room"'s two cards, "Make a Deal"'s target, destination and drawer, every pair of damage
   tokens) is picked part by part (`PartsWidget`): a row of values per part (a list's elements, or numbered siblings such
@@ -267,5 +278,5 @@ with this seed" stays in its tab.
   observer, who sees it as hers, and the host's abandon, which shows everyone the results.
 - `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol and Earth (`PLAYTHROUGH_SEED`, 7 by
   default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator
-  (a choice's sections, which start closed, options, answers by kind, counters, parts, pickers), so an input without
+  (a choice's sections, which start closed, options, answers by kind, counters, parts, pickers, placements), so an input without
   answers fails it. Each answer waits for the panel to stop being `aria-busy`. It takes minutes.

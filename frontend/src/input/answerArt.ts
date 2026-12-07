@@ -76,11 +76,19 @@ const KIND_ART: Record<string, () => Found[]> = {
   CylonPowerReduceMoraleEvent: () => [resourceIconArt('MORALE')],
   CylonPowerDecreaseJumpTrackEvent: () => [stepIconArt('PREPARE_FOR_JUMP')],
   CylonPowerPlaceCenturionEvent: () => [tokenArt('CENTURION')],
-  PlaceCrisisCardOnTopEvent: () => [deckPlaceArt('DECK_TOP')],
-  PlaceCrisisCardOnBottomEvent: () => [deckPlaceArt('DECK_BOTTOM')],
-  PlaceDestinationCardOnTopEvent: () => [deckPlaceArt('DECK_TOP')],
-  PlaceDestinationCardAtBottomEvent: () => [deckPlaceArt('DECK_BOTTOM')],
-  GasCloudPlaceEvent: () => [deckPlaceArt('DECK_TOP')],
+};
+
+// where an event puts cards back: on top of the deck, at its bottom, or both
+const placeArt = (event: Answer): Found[] => [
+  ...(Array.isArray(event.top) && event.top.length > 0 ? [deckPlaceArt('DECK_TOP')] : []),
+  ...(Array.isArray(event.bottom) && event.bottom.length > 0 ? [deckPlaceArt('DECK_BOTTOM')] : []),
+];
+
+// What an event does that its kind doesn't say, by its fields
+const EVENT_ART: Record<string, (event: Answer) => Found[]> = {
+  PlaceCrisisCardsEvent: placeArt,
+  PlaceDestinationCardsEvent: placeArt,
+  PlaceMissionCardsEvent: placeArt,
 };
 
 const BRIDGE_ABILITY_ART: Record<string, () => Found[]> = {
@@ -107,7 +115,7 @@ const ACTION_ART: Record<string, () => Found[]> = {
 };
 
 /** The event kinds the images above are for, which a test holds to the schema. */
-export const ART_KINDS = [...Object.keys(KIND_ART), ...Object.keys(ACTION_ART)];
+export const ART_KINDS = [...Object.keys(KIND_ART), ...Object.keys(ACTION_ART), ...Object.keys(EVENT_ART)];
 
 export function kindArt(kind: string | null | undefined): ArtRef[] {
   return present(kind ? (KIND_ART[kind]?.() ?? []) : []);
@@ -137,6 +145,7 @@ export function moveArt(move: Move | undefined, table: TableContext): ArtRef[] {
         ? decisionArt(String(event.action))
         : [
             ...kindArt(event.kind),
+            ...present(EVENT_ART[event.kind]?.(event) ?? []),
             ...sourceArt(event.kind),
             ...playedCardArt(event.kind),
             ...locationActionArt(event.kind),

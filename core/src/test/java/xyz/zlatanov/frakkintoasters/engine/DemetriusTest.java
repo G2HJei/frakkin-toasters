@@ -16,8 +16,7 @@ import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.TacticalPlotEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceMissionCardAtBottomEvent;
-import xyz.zlatanov.frakkintoasters.event.player.PlaceMissionCardOnTopEvent;
+import xyz.zlatanov.frakkintoasters.event.deck.PlaceMissionCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PutMissionCardOnTopEvent;
@@ -149,9 +148,9 @@ class DemetriusTest {
         act(1);
         play(engine -> engine.submit(1, new TacticalPlotEvent(1)));
         assertWaitingFor(new AwaitingChoice(1, Set.of(
-                single(new PlaceMissionCardOnTopEvent(1, CYLON_CIVIL_WAR)),
-                single(new PlaceMissionCardAtBottomEvent(1, CYLON_CIVIL_WAR)))));
-        play(engine -> engine.choose(1, single(new PlaceMissionCardAtBottomEvent(1, CYLON_CIVIL_WAR))));
+                single(new PlaceMissionCardsEvent(1, List.of(CYLON_CIVIL_WAR), List.of())),
+                single(new PlaceMissionCardsEvent(1, List.of(), List.of(CYLON_CIVIL_WAR))))));
+        play(engine -> engine.choose(1, single(new PlaceMissionCardsEvent(1, List.of(), List.of(CYLON_CIVIL_WAR)))));
 
         assertEquals(CYLON_CIVIL_WAR, game().decks().<MissionCard>deck(DeckId.MISSION).cards().getLast());
     }

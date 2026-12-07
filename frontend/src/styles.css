@@ -3300,12 +3300,52 @@ details[open] > summary::before {
 }
 
 /* room for a 96px damage token beside the padding; a wider image is scaled into it */
-:is(.pick-widget, .parts-widget, .hand-cards) .card-pick {
+:is(.pick-widget, .parts-widget, .hand-cards, .place-widget) .card-pick {
     width: 7.5rem;
 }
 
-:is(.pick-widget, .hand-cards) .card-pick .art {
+:is(.pick-widget, .hand-cards, .place-widget) .card-pick .art {
     height: 96px;
+}
+
+/* cards put back on a deck: a click puts one on top, at the bottom, then back where it was */
+.place-widget {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.place-widget .place-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--muted);
+    font-family: var(--display);
+    letter-spacing: 0.04em;
+}
+
+.place-widget .place-state .art {
+    height: 14px;
+    width: 14px;
+}
+
+.place-widget .place-state[data-place='top'] {
+    color: var(--amber, var(--accent));
+}
+
+.place-widget .place-state[data-place='bottom'] {
+    color: var(--dradis-glow, var(--accent));
+}
+
+.place-widget .card-pick:disabled:not(.picked) {
+    opacity: 0.4;
+}
+
+/* the deck as the placed cards leave it, the rest of it an ellipsis */
+.place-widget .place-deck {
+    margin: 0;
+    color: var(--steel-300, var(--muted));
+    font-size: 0.85rem;
 }
 
 /* an answer picked part by part: a row per part */
@@ -3458,6 +3498,13 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
+.full-card-caption {
+    display: flex;
+    justify-content: center;
+    margin-top: 4px;
+    font-size: 0.95rem;
+}
+
 .full-hand .actions {
     margin-top: 0;
 }
@@ -3604,6 +3651,10 @@ details[open] > summary::before {
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) button.tile.picked {
     --edge: var(--amber);
     --bw: 2px;
+}
+
+.table-page .input-panel button.tile.picked[data-place='bottom'] {
+    --edge: var(--dradis);
 }
 
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) button.tile.implied {

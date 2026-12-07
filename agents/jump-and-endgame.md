@@ -19,7 +19,8 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   "Scar". "Legendary Discovery" counts as 1 distance too, through `crisisCardsInPlay()`, and so do the Mission Cards
   through `MissionsView.distance()`.
 - The cards that ask the Admiral: `RiskShipsEvent` (with `RiskResultEvent` after the roll, only when enough ships are in
-  the "Reserves"), `GasGiantEvent`, the "Civilian Convoy" trade and `GasCloudPlaceEvent`. "Ragnar Anchorage" repairs as
+  the "Reserves"), `GasGiantEvent`, the "Civilian Convoy" trade and the "Gas Cloud" (`GasCloudEvent`: the top 3
+  Crisis Cards, then a choice of every placement of them, `PutBack`). "Ragnar Anchorage" repairs as
   many ships as possible without asking.
 - `ObjectiveInstructionsEvent` queues `SleeperAgentPhaseEvent` when the distance reaches the objective's
   `sleeperAgentDistance()` (4 for both) for the first time.
@@ -49,8 +50,8 @@ another ship takes the discard. Its locations (`location/demetrius/`) are never 
   its Activate Cylon Ships and Prepare for Jump steps have no card either), draws the top Mission Card onto "Active
   Mission" (`MissionOps.activate`, `MissionFact.Activated`) and starts its check. An empty Mission deck reshuffles its
   discards on the draw (rule A2.3.12).
-- "Tactical Plot" looks at the top Mission Card (`LookAtTopCardEvent(MISSION)`), then `one(PlaceMissionCardOnTopEvent,
-  PlaceMissionCardAtBottomEvent)`, which hide the card from the others like the Destination ones. "Captain's Cabin"
+- "Tactical Plot" looks at the top Mission Card (`LookAtTopCardEvent(MISSION)`), then puts it back on top or at the
+  bottom (`PlaceMissionCardsEvent`), which hides the card from the others like the Destination one. "Captain's Cabin"
   (`CaptainsCabinEvent(color)`) has every player, from the current one, draw a card of the colour while that deck has
   one; Treachery may be named.
 - `Missions` (`GameView.missions()`, `MissionsView`) holds the card on "Active Mission", whether it lies face down,

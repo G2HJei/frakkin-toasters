@@ -7,6 +7,7 @@ import type { Pick } from '../wire/types';
 import { isServerFilled } from './eventModel';
 import type { Move, MoveGroup } from './answers';
 import type { Part } from './parts';
+import type { Place } from './placements';
 
 export function groupTitle(group: MoveGroup, context: LabelContext): string {
   const first = group.moves[0];
@@ -76,6 +77,27 @@ export function pickHint(pick: Pick): string {
   const count = pick.min === pick.max ? `${pick.min}` : `${pick.min} to ${pick.max}`;
   const verb = /^discard/i.test(pick.component ?? '') ? 'discard' : 'choose';
   return `${verb} ${count} ${things}${pick.max === 1 ? '' : 's'}`;
+}
+
+export function deckName(deck: string): string {
+  return `${constantLabel('DeckId', deck)} deck`;
+}
+
+// what a click on a card of a placement does
+export function placeHint(places: Place[], cards: number): string {
+  const card = cards > 1 ? 'a card' : 'the card';
+  const where = places.map((place) => (place === 'top' ? 'on top' : 'at the bottom'));
+  const clicks = where.length > 1 ? `A click puts ${card} ${where[0]}, another ${where[1]}, a third takes it back` : `A click puts ${card} ${where[0]}, another takes it back`;
+  return cards > 1 ? `${clicks}; each goes under the ones before it` : clicks;
+}
+
+// where a card goes, its number counted from the top of the deck down within its place, when there are several
+export function placeState(place: Place | null, number: number, all: boolean, numbered = true): string {
+  if (place === null) {
+    return all ? 'Undecided' : 'Not placed';
+  }
+  const name = place === 'top' ? 'Top' : 'Bottom';
+  return numbered ? `${name} ${number}` : name;
 }
 
 export function pickName(pick: Pick): string {

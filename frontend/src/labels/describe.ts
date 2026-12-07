@@ -449,7 +449,7 @@ const WITH_ARTICLE = new Set([
   'BASESTAR_BRIDGE',
 ]);
 
-const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\w+)(?:\|(lower|die|damage|count)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
+const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
 
 // a constant a template names itself, worded like a field of its enum: {Resource:FUEL}
 const CONSTANT = /^([A-Z]\w*):(\w+)$/;
@@ -753,11 +753,19 @@ export function chosenParts(event: Record<string, unknown>, context: LabelContex
   return template ? fillTemplate(template, event, String(event.kind), context) : null;
 }
 
-/** `count` is how many cards the event's facts moved, for a template's `{$count}`. */
-export function hiddenEventParts(kind: string, actor: number | null, context: LabelContext, count = 0): Part[] {
+/** How many cards the event's facts moved, for a template's `{$count}`, and put back on a deck: `{$onTop}`, `{$toBottom}`. */
+export interface HiddenCounts {
+  count: number;
+  onTop: number;
+  toBottom: number;
+}
+
+export function hiddenEventParts(kind: string, actor: number | null, context: LabelContext, counts: Partial<HiddenCounts> = {}): Part[] {
   const template = HIDDEN_TEMPLATES[kind];
   if (template && actor !== null) {
-    return fillTemplate(template, { kind, playerNumber: actor, $count: count }, kind, context);
+    // none put back on a place is no value, so the words of that place fall away
+    const fill = { kind, playerNumber: actor, $count: counts.count ?? 0, $onTop: counts.onTop || null, $toBottom: counts.toBottom || null };
+    return fillTemplate(template, fill, kind, context);
   }
   return [{ text: typeLabel(kind) }];
 }

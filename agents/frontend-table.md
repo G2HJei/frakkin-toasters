@@ -76,7 +76,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   "uses FTL Operator", also when it waits for the next roll), a card a tiebreak sends back on its own line. Cards put
   into a skill check face down are counted for whoever doesn't see them ("puts 2 cards into the skill check": the
   `{$count}` of a hidden template, from the facts' `SkillCheckFact.CardsPlaced`, `cardsIntoSkillCheck`), and a play of
-  none has no line.
+  none has no line. Cards put back on a deck are counted by place ("puts 2 cards back on top of the Crisis deck, and 1
+  at the bottom": `{$onTop}` and `{$toBottom}`, `cardsPutBack`).
 - An only answer the server took is marked "automatic"; a tag names the card or ability a line comes from when its
   words don't. A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
   are counted ("2 raiders move to Space 4", `countedShipParts`). A ship the table no longer shows (a raider back

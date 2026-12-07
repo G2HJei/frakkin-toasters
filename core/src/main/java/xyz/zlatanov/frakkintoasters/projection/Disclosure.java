@@ -87,7 +87,6 @@ public final class Disclosure {
             entry("ExecutiveOrderEvent.card", true),
             entry("ForceTheirHandEvent.skillCard", true),
             entry("FullThrottleEvent.card", true),
-            entry("GasCloudPlaceEvent.cards", false),
             entry("GlimpseTheFaceOfGodPlaceEvent.cards", false), // they go on the Destiny deck, only he knows them
             entry("HereticDiscardEvent.card", true), // the Super Crisis discard pile is face up
             entry("HybridTankEvent.superCrisisCard", true), // the Super Crisis discard pile is face up
@@ -98,12 +97,12 @@ public final class Disclosure {
             entry("NegotiationEvent.card", true),
             entry("MoralCompassEvent.card", true),
             entry("MoveEvent.discardCard", true),
-            entry("PlaceCrisisCardOnBottomEvent.card", false),
-            entry("PlaceCrisisCardOnTopEvent.card", false),
-            entry("PlaceDestinationCardAtBottomEvent.card", false),
-            entry("PlaceDestinationCardOnTopEvent.card", false),
-            entry("PlaceMissionCardAtBottomEvent.card", false),
-            entry("PlaceMissionCardOnTopEvent.card", false),
+            entry("PlaceCrisisCardsEvent.bottom", false), // back in the deck, only he saw them
+            entry("PlaceCrisisCardsEvent.top", false),
+            entry("PlaceDestinationCardsEvent.bottom", false),
+            entry("PlaceDestinationCardsEvent.top", false),
+            entry("PlaceMissionCardsEvent.bottom", false),
+            entry("PlaceMissionCardsEvent.top", false),
             entry("PlayCardsBeforeSkillCheckEvent.skillCards", false), // face down until they are revealed
             entry("PlayCardsIntoSkillCheckEvent.skillCards", false), // nobody may know who played which card
             entry("PlayInterruptCardEvent.card", false),

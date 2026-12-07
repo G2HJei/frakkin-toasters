@@ -89,7 +89,7 @@ public final class ScriptedScenario {
         DestinationCard destination = ops.player(2).drawDestinationCard();
         ops.player(2).see(xyz.zlatanov.frakkintoasters.state.deck.DeckId.DESTINATION, List.of(destination));
         ops.sandbox().stackOnTop(xyz.zlatanov.frakkintoasters.state.deck.DeckId.CRISIS, game.decks().crisis().cards().get(3));
-        ops.player(2).placeDestinationCardOnTop(destination);
+        ops.player(2).putBack(xyz.zlatanov.frakkintoasters.state.deck.DeckId.DESTINATION, List.of(destination), List.of());
         ops.player(2).discard(game.player(2).skillCards().cards().getFirst());
         ops.player(2).play(game.player(2).skillCards().cards().getFirst());
         ops.player(1).discard(game.player(1).mutinyCards().cards().getFirst());
