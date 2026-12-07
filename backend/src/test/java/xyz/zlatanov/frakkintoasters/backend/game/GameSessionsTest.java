@@ -28,12 +28,16 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -84,6 +88,27 @@ class GameSessionsTest extends BackendTest {
         assertEquals(firstPause, snapshot());
         assertEquals(rowsBefore + 1, rows());
         assertEquals(new Undone(1), sessions.journal(game).entries().getLast());
+    }
+
+    // The log tells when its entries were stored, as the rows keep it: a restore and an undo leave the times as they were,
+    // and the rows from before the times have none.
+    @Test
+    void theLogsTimesComeFromTheRows() {
+        val inMemory = ScriptedTurns.start();
+        val start = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        sessions.start(game, ScriptedTurns.start());
+        assertInstanceOf(Accepted.class, send(ScriptedTurns.inputs().getFirst().apply(inMemory.view())));
+        assertInstanceOf(Accepted.class, sessions.undo(game, Viewer.player(1), host, sessions.status(game, Viewer.observer()).token()));
+        val live = logTimes();
+
+        assertFalse(live.isEmpty());
+        assertTrue(live.stream().allMatch(at -> at != null && !at.isBefore(start) && !at.isAfter(Instant.now())), live.toString());
+        sessions.evict(game);
+        assertEquals(live, logTimes());
+
+        jdbc.sql("UPDATE journal_entry SET recorded_at = NULL WHERE game_bundle_id = :game").param("game", game).update();
+        sessions.evict(game);
+        assertTrue(logTimes().stream().allMatch(Objects::isNull));
     }
 
     @Test
@@ -376,6 +401,14 @@ class GameSessionsTest extends BackendTest {
     private GameSnapshot snapshot() {
         sessions.status(game, Viewer.observer()); // loads the session
         return GameSnapshot.of((Game) sessions.cached(game).orElseThrow().view());
+    }
+
+    private List<Instant> logTimes() {
+        return sessions.history(game, Viewer.observer()).log().entries().stream()
+                .filter(ScopeLog.class::isInstance)
+                .map(ScopeLog.class::cast)
+                .map(ScopeLog::at)
+                .toList();
     }
 
     private int rows() {

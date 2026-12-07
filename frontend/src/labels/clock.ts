@@ -1,5 +1,5 @@
 // The game clock's words: how long a game has run, as hours, minutes and seconds, with the days in front once it has
-// run for one ("2 days, 3:04:05": a game played over days).
+// run for one ("2 days, 3:04:05": a game played over days), and when something happened.
 
 const SECOND = 1000;
 const MINUTE = 60;
@@ -27,6 +27,17 @@ export function timeAgo(milliseconds: number): string {
   const { days, hours, minutes } = parts(milliseconds);
   const [count, unit] = days > 0 ? [days, 'day'] : hours > 0 ? [hours, 'hour'] : [minutes, 'minute'];
   return count === 0 ? 'just now' : `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
+// the time of day in the viewer's own zone, as hours and minutes ("13:45"), for the log's steps
+export function timeOfDay(iso: string): string {
+  const date = new Date(iso);
+  return `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
+}
+
+// the same with its date, for a hover: a game can last for days
+export function dateAndTime(iso: string): string {
+  return new Date(iso).toLocaleString();
 }
 
 function parts(milliseconds: number) {

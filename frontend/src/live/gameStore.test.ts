@@ -36,7 +36,7 @@ class FakeSocket implements SocketLike {
 }
 
 const game = (step: string) => ({ turn: { step } }) as unknown as GameProjection;
-const scope = (scopeId: number) => ({ kind: 'ScopeLog', scopeId, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false }) as LogEntry;
+const scope = (scopeId: number) => ({ kind: 'ScopeLog', scopeId, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at: null }) as LogEntry;
 
 describe('the game store, fed by a socket', () => {
   let sockets: FakeSocket[];

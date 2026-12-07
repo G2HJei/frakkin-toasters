@@ -22,9 +22,10 @@ the frontend owns the wording.
   once, e.g. the action of the Action step), what a player may do at any pause (`anytime`: an `AnytimeAnswers` per
   player the viewer acts for who can do something, his own, a sandbox's every player's; empty once the game has
   ended), and everything once the game has ended. The Mutineer card is faceup once held ("immediately reveal this card").
-- `LiveUpdateProjection.of(journal, from, viewer)` is what happened: the scopes (`ScopeLog`: actor, event type, its
-  fields when public, the facts, and `automatic` for the only answer the engine took, which only its actor sees: that
-  it was his only one can tell what he holds) and the choices (`ChoiceLog`). `LiveUpdateProjector` has an exhaustive switch over every
+- `LiveUpdateProjection.of(journal, times, from, viewer)` is what happened: the scopes (`ScopeLog`: actor, event type,
+  its fields when public, the facts, `automatic` for the only answer the engine took, which only its actor sees: that
+  it was his only one can tell what he holds, and `at`, the time of the entry it begins with, from the `times` the
+  backend stored beside the journal: the engine has no clock, so without them it's `null`) and the choices (`ChoiceLog`). `LiveUpdateProjector` has an exhaustive switch over every
   fact, so a new fact doesn't compile until it has a rule. A fact the viewer may not see becomes `Hidden` (a count;
   the log names the color of a draw by the Skill Card deck it came from). A shuffle never shows its order, a draw only a count. The scope of a `SecretEvent` shows only to its actor until it plays a card face up
   (`Disclosure.isSecret`): a pass, a card played face down or an ability stays hidden, a "Declare Emergency" shows.

@@ -4201,6 +4201,14 @@ button.playable.picked .art {
     color: var(--dradis-glow);
 }
 
+/* when the step began, quieter than its name */
+.table-page .log .step-time {
+    margin-left: 4px;
+    letter-spacing: 0.08em;
+    color: var(--steel-300);
+    font-variant-numeric: tabular-nums;
+}
+
 /* every line of a player starts with his token and his name, its words right after them and wrapping under the name;
    the game's lines have neither */
 .table-page .log .lines {
@@ -4970,10 +4978,11 @@ button.avatar-button {
     scrollbar-color: var(--steel-500) transparent;
 }
 
+/* a row too wide for the screen wraps */
 .decks-row {
-    display: grid;
-    grid-template-columns: repeat(5, max-content);
-    gap: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 28px;
 }
 
 .deck-cell {
@@ -5039,8 +5048,8 @@ button.avatar-button {
     background: #0b111b;
 }
 
-/* the discard pile covers the draw pile's right part: what the draw pile says stays left of it */
-.deck-pile.draw .deck-empty {
+/* a discard pile covers the draw pile's right part: what the draw pile says stays left of it */
+.deck-pile.draw:not(:last-child) .deck-empty {
     justify-items: start;
     padding-left: 12px;
 }

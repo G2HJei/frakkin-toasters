@@ -41,6 +41,8 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -98,12 +100,14 @@ public class GameSessions {
 
     public void start(UUID gameBundleId, GameEngine engine) {
         withLock(gameBundleId, () -> {
-            val session = new GameSession(gameBundleId, withOptions(engine));
+            val session = new GameSession(gameBundleId, withOptions(engine), List.of());
+            val at = now();
             transaction.executeWithoutResult(ignored -> {
-                store.append(gameBundleId, 1, session.journal().entries());
+                store.append(gameBundleId, 1, session.journal().entries(), at);
                 bundles.seed(gameBundleId, engine.seed().orElse(null));
                 updateSummary(session);
             });
+            session.stored(0, at);
             cache.put(gameBundleId, session);
             publish(session, 0, false);
             return null;
@@ -121,7 +125,7 @@ public class GameSessions {
     public void connect(UUID gameBundleId, Viewer viewer, Consumer<Frames> register) {
         withLock(gameBundleId, () -> {
             val session = session(gameBundleId);
-            register.accept(new Frames(null, LiveUpdateProjection.of(session.journal().entries(), viewer),
+            register.accept(new Frames(null, LiveUpdateProjection.of(session.journal().entries(), session.times(), viewer),
                     handOut(session, viewer), session.report().orElse(null)));
             return null;
         });
@@ -130,7 +134,8 @@ public class GameSessions {
     public Frames history(UUID gameBundleId, Viewer viewer) {
         return withLock(gameBundleId, () -> {
             val session = session(gameBundleId);
-            return new Frames(null, LiveUpdateProjection.of(session.journal().entries(), viewer), handOut(session, viewer),
+            return new Frames(null, LiveUpdateProjection.of(session.journal().entries(), session.times(), viewer),
+                    handOut(session, viewer),
                     session.report().orElse(null));
         });
     }
@@ -204,10 +209,11 @@ public class GameSessions {
             val id = session.gameBundleId();
             // the engine kept the entries up to the pause it went back to, and left its trace after them
             val kept = session.sequence() - 1;
+            val at = now();
             try {
                 transaction.executeWithoutResult(ignored -> {
                     store.truncate(id, kept);
-                    store.append(id, kept + 1, session.journal().entries().subList(kept, session.sequence()));
+                    store.append(id, kept + 1, session.journal().entries().subList(kept, session.sequence()), at);
                     updateSummary(session);
                 });
             } catch (RuntimeException e) {
@@ -215,6 +221,7 @@ public class GameSessions {
                 cache.invalidate(id);
                 return rejected(Reason.FAILURE, "The game couldn't be saved");
             }
+            session.stored(kept, at);
             publish(session, session.sequence(), true);
             return accepted();
         });
@@ -388,9 +395,10 @@ public class GameSessions {
             return rejected(Reason.FAILURE, e instanceof FrakCallTheAdmiralException ? e.getMessage() : "The game failed");
         }
         val entries = session.journal().entries().subList(before, session.sequence());
+        val at = now();
         try {
             transaction.executeWithoutResult(ignored -> {
-                store.append(id, before + 1, entries);
+                store.append(id, before + 1, entries, at);
                 updateSummary(session);
             });
         } catch (RuntimeException e) {
@@ -399,12 +407,18 @@ public class GameSessions {
             cache.invalidate(id);
             return rejected(Reason.FAILURE, "The game couldn't be saved");
         }
+        session.stored(before, at);
         publish(session, before, false);
         if (!ended && ended(session)) {
             // the room shows the game's status and winner
             events.publishEvent(new RoomChanged(id));
         }
         return accepted();
+    }
+
+    // the log's times are to the second
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.SECONDS);
     }
 
     private static boolean ended(GameSession session) {
@@ -433,9 +447,10 @@ public class GameSessions {
             throw new GameNotAvailableException("The game was saved by another version (format " + bundle.formatVersion()
                     + "), this one reads format " + JournalCodec.FORMAT_VERSION);
         }
-        val journal = store.load(gameBundleId);
+        val stored = store.load(gameBundleId);
+        val journal = stored.journal();
         val engine = bundle.seed() == null ? GameEngine.restore(journal) : GameEngine.restore(journal, bundle.seed());
-        val session = new GameSession(gameBundleId, withOptions(engine));
+        val session = new GameSession(gameBundleId, withOptions(engine), stored.times());
         if (bundle.abandoned()) {
             session.close();
         }
@@ -548,9 +563,9 @@ public class GameSessions {
         val previous = session.published(viewer).map(GameSession.Published::game);
         if (replacesLog) {
             session.publish(viewer, message.game());
-            return Optional.of(new Frames(null, LiveUpdateProjection.of(entries, viewer), message, report));
+            return Optional.of(new Frames(null, LiveUpdateProjection.of(entries, session.times(), viewer), message, report));
         }
-        val update = LiveUpdateProjection.of(entries, fromSequence, viewer);
+        val update = LiveUpdateProjection.of(entries, session.times(), fromSequence, viewer);
         if (update.isEmpty() && previous.equals(Optional.of(message.game())) && report == null) {
             return Optional.empty(); // he keeps the token he has
         }

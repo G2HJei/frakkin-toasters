@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +40,7 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.PEGASUS_DAMAGE;
 final class LiveUpdateProjector {
 
     private final List<JournalEntry> journal;
+    private final List<Instant>      times;
     private final Viewer             viewer;
     private final boolean            seesEverything;
 
@@ -48,13 +50,15 @@ final class LiveUpdateProjector {
 
     private final List<LogEntry>       entries = new ArrayList<>();
     private       ScopeOpened          openScope;
+    private       Instant              openScopeAt;
     private       boolean              openScopeHidden;
     private       boolean              openScopeAutomatic;
     private       boolean              nextScopeAutomatic;
     private       List<FactProjection> facts;
 
-    LiveUpdateProjector(List<JournalEntry> journal, Viewer viewer) {
+    LiveUpdateProjector(List<JournalEntry> journal, List<Instant> times, Viewer viewer) {
         this.journal = journal;
+        this.times = times;
         this.viewer = viewer;
         this.seesEverything = journal.stream()
                 .anyMatch(entry -> entry instanceof FactRecorded(int ignored, GameFact.GameEnded ignoredFact))
@@ -65,7 +69,7 @@ final class LiveUpdateProjector {
         for (int i = 0; i < journal.size(); i++) {
             val entry = journal.get(i);
             if (i >= from) {
-                project(entry);
+                project(entry, i < times.size() ? times.get(i) : null);
             }
             learn(entry);
         }
@@ -75,10 +79,11 @@ final class LiveUpdateProjector {
         return new LiveUpdateProjection(List.copyOf(entries));
     }
 
-    private void project(JournalEntry entry) {
+    private void project(JournalEntry entry, Instant at) {
         switch (entry) {
             case ScopeOpened opened -> {
                 openScope = opened;
+                openScopeAt = at;
                 openScopeHidden = opened.event() != null && Disclosure.isSecret(opened.event()) && !sees(opened.actor());
                 openScopeAutomatic = nextScopeAutomatic && sees(opened.actor());
                 nextScopeAutomatic = false;
@@ -88,6 +93,7 @@ final class LiveUpdateProjector {
                 if (openScope == null || openScope.scopeId() != scopeId) {
                     // a fact outside a scope of these entries
                     openScope = new ScopeOpened(scopeId, ROOT_SCOPE, null, ROOT_SCOPE);
+                    openScopeAt = at;
                     openScopeHidden = false;
                     openScopeAutomatic = false;
                     facts = new ArrayList<>();
@@ -119,7 +125,7 @@ final class LiveUpdateProjector {
         return new ScopeLog(openScope.scopeId(), openScope.parentId(), openScope.actor(),
                 event == null ? null : event.getClass(),
                 event != null && (seesEverything || Disclosure.isPublic(event)) ? event : null,
-                List.copyOf(facts), openScopeAutomatic);
+                List.copyOf(facts), openScopeAutomatic, openScopeAt);
     }
 
     private void learn(JournalEntry entry) {

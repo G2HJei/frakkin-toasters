@@ -113,6 +113,9 @@ export const NO_CONTEXT: LabelContext = { playerName: (playerNumber) => `Player 
 export const UNDO_BY = 'Host';
 export const UNDO_WORDS = 'used undo to rollback the game';
 
+// The line of a skill check's end, whatever cards it sends to their discard piles.
+export const SKILL_CHECK_DISCARDED = 'The skill check cards are discarded';
+
 export function constantLabel(enumName: string, value: string | null | undefined): string {
   if (value === null || value === undefined) {
     return '—';

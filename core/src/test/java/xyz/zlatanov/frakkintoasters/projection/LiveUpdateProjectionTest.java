@@ -56,6 +56,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -300,8 +301,8 @@ class LiveUpdateProjectionTest {
 
         val observed = LiveUpdateProjection.of(journal, OBSERVER).entries();
 
-        assertEquals(new ScopeLog(1, 0, 2, ChooseCrisisSectionEvent.class, section, List.of(), false), observed.get(0));
-        assertEquals(new ScopeLog(2, 0, 2, ChooseDestinationEvent.class, null, List.of(), false), observed.get(1));
+        assertEquals(new ScopeLog(1, 0, 2, ChooseCrisisSectionEvent.class, section, List.of(), false, null), observed.get(0));
+        assertEquals(new ScopeLog(2, 0, 2, ChooseDestinationEvent.class, null, List.of(), false, null), observed.get(1));
         assertEquals(new ChoiceLog(2, 2, null), observed.get(2)); // a choice shows who chose
         assertEquals(new ChoiceLog(2, 2, single(section)), observed.get(3));
         assertEquals(new ChoiceLog(2, 2, single(destination)), LiveUpdateProjection.of(journal, OTHER).entries().get(2));
@@ -334,6 +335,33 @@ class LiveUpdateProjectionTest {
             assertEquals(new UndoLog(2), LiveUpdateProjection.of(journal, viewer).entries().getLast(), viewer.toString());
         }
         assertEquals(List.of(new UndoLog(2)), LiveUpdateProjection.of(journal, 2, OTHER).entries());
+    }
+
+    // A scope takes the time of the entry it begins with: its opening, or the first fact of a scope opened before the
+    // entries projected. An entry without a time leaves its scope without one.
+    @Test
+    void aScopeHasTheTimeOfTheEntryItBeginsWith() {
+        val opened = Instant.parse("2026-12-07T13:45:00Z");
+        val answered = Instant.parse("2026-12-07T13:47:30Z");
+        val journal = List.<JournalEntry>of(
+                new ScopeOpened(1, 0, new NoOpEvent(1), 1),
+                new ScopeClosed(1, single(new PlayerDecisionEvent<>(1, NoOpEvent.class))),
+                new ScopeOpened(2, 1, new NoOpEvent(1), 1),
+                new FactRecorded(2, new GameFact.StepChanged(GameStep.PREPARE_FOR_JUMP)),
+                new FactRecorded(2, new BoardFact.JumpPreparationIncreased()),
+                new ScopeClosed(2, Followup.NONE),
+                new ScopeOpened(3, 0, new NoOpEvent(1), 1),
+                new ScopeClosed(3, Followup.NONE));
+        val times = Arrays.asList(opened, opened, answered, answered, answered, answered, null, null);
+
+        assertEquals(List.of(opened, answered), times(LiveUpdateProjection.of(journal, times, OBSERVER)).subList(0, 2));
+        assertNull(times(LiveUpdateProjection.of(journal, times, OBSERVER)).get(2));
+        assertEquals(Arrays.asList(answered, null), times(LiveUpdateProjection.of(journal, times, 4, OBSERVER)));
+        assertEquals(Arrays.asList(null, null, null), times(LiveUpdateProjection.of(journal, OBSERVER)));
+    }
+
+    private static List<Instant> times(LiveUpdateProjection projection) {
+        return projection.entries().stream().map(ScopeLog.class::cast).map(ScopeLog::at).toList();
     }
 
     private static List<Boolean> automatic(List<JournalEntry> journal, Viewer viewer) {

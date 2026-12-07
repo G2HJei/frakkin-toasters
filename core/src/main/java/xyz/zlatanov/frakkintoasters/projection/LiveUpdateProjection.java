@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -18,13 +19,23 @@ public record LiveUpdateProjection(List<LogEntry> entries) {
 
     /**
      * @param journal the whole journal, which the rules need, e.g. who was President when a Quorum Card was drawn
+     * @param times   when each entry of the journal was recorded, by its index: the engine keeps no clock, so whoever
+     *                stores the journal tells. An entry it has no time for has none ({@code null}, or past the list's end)
      */
+    public static LiveUpdateProjection of(List<JournalEntry> journal, List<Instant> times, int from, Viewer viewer) {
+        return new LiveUpdateProjector(journal, times, viewer).project(from);
+    }
+
+    public static LiveUpdateProjection of(List<JournalEntry> journal, List<Instant> times, Viewer viewer) {
+        return of(journal, times, 0, viewer);
+    }
+
     public static LiveUpdateProjection of(List<JournalEntry> journal, int from, Viewer viewer) {
-        return new LiveUpdateProjector(journal, viewer).project(from);
+        return of(journal, List.of(), from, viewer);
     }
 
     public static LiveUpdateProjection of(List<JournalEntry> journal, Viewer viewer) {
-        return of(journal, 0, viewer);
+        return of(journal, List.of(), 0, viewer);
     }
 
     public boolean isEmpty() {
@@ -39,9 +50,10 @@ public record LiveUpdateProjection(List<LogEntry> entries) {
      *                  tell what happened
      * @param automatic the engine answered the actor's decision with it, his only answer. Only he sees it: that it was
      *                  his only one can tell what he holds
+     * @param at        when the entry that begins it was recorded, {@code null} without a time
      */
     public record ScopeLog(int scopeId, int parentId, int actor, Class<? extends Event> event, Event details,
-                           List<FactProjection> facts, boolean automatic) implements LogEntry {
+                           List<FactProjection> facts, boolean automatic, Instant at) implements LogEntry {
     }
 
     public record ChoiceLog(int scopeId, int chooser, Followup option) implements LogEntry {

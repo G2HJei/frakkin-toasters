@@ -25,6 +25,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   and `end` never rewrites a finished game.
   Every engine it starts or restores takes only answers while `frakkin.take-only-answers` is on (the default, see
   [Engine](engine.md#engine)). `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed).
+  Each row keeps when it was stored (`journal_entry.recorded_at`, `V13`, to the second; none for the rows from before),
+  and `GameSession.times()` beside the engine's journal (a start, a command, an undo: the entries it stored, all at
+  once), for the times of the log's steps (`ScopeLog.at`). An imported sandbox's entries take the time of the import.
   `SeatResults` (`seat_result`, `V11`): each seat's character, written with the summary whenever one changes while the
   game runs (the session keeps the last written, so a move that changes none writes nothing) and at an abandon (only
   the characters: a running game hides who is a Cylon, and an abandon reveals nothing), and how each seat ended,

@@ -16,6 +16,7 @@ import {
   playerLabel,
   shipMovesParts,
   type ShipMove,
+  SKILL_CHECK_DISCARDED,
   unnamedSource,
   UNDO_BY,
   UNDO_WORDS,
@@ -54,6 +55,8 @@ export interface LogLine {
 export interface StepStory {
   // the step the lines happen in, null before the first step of a turn
   step: string | null;
+  // when the step began, null without a time: a game's entries stored before their times were
+  at: string | null;
   lines: LogLine[];
 }
 
@@ -93,7 +96,6 @@ const TOLD = new Set([
   'TotalSkillCheckStrengthEvent',
   'DetermineSkillCheckResultEvent',
   'ResolveSkillCheckResultEvent',
-  'EndSkillCheckEvent',
   'DrawAndResolveRecklessCardsEvent',
   'ABetterMachineEvent',
   'ASecondChanceEvent',
@@ -328,7 +330,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       scopes.set(entry.scopeId, entry);
     }
   }
-  const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, lines: [] }] }];
+  const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, at: null, lines: [] }] }];
   const add = (line: StoryLine) => addLine(turns, { ...line, character: line.actor !== null ? characterOf(line.actor) : null });
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
@@ -381,11 +383,11 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     followCharacters(characters, facts.filter((fact) => factKind(fact) === CHARACTER_SELECTED));
     const started = shownFact(entry, 'GameFact.TurnStarted');
     if (started) {
-      turns.push({ turn: started.turn as number, player: entry.actor, character: entry.actor !== null ? characterOf(entry.actor) : null, steps: [{ step: null, lines: [] }] });
+      turns.push({ turn: started.turn as number, player: entry.actor, character: entry.actor !== null ? characterOf(entry.actor) : null, steps: [{ step: null, at: null, lines: [] }] });
     }
     const changed = shownFact(entry, 'GameFact.StepChanged');
     if (changed) {
-      turns[turns.length - 1].steps.push({ step: changed.step as string, lines: [] });
+      turns[turns.length - 1].steps.push({ step: changed.step as string, at: entry.at ?? null, lines: [] });
     }
     // a tiebreak with one way to keep the cards asks nobody, and the current player keeps them all the same
     const by = chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
@@ -521,6 +523,13 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
 
   if (SECRET_ANSWERS.has(kind)) {
     return [];
+  }
+  // all cards of a skill check go to their discard piles (rule 10.3.1): one line says so, whichever they are, and they
+  // fly there
+  if (kind === 'EndSkillCheckEvent') {
+    return sentences.length === 0
+      ? []
+      : [{ ...base, key, actor: null, words: [{ text: SKILL_CHECK_DISCARDED }], source: null, facts: sentences.map((one) => sentenceParts(one, null, context)), told: facts, art: [] }];
   }
   // a player who discards nothing does nothing
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {

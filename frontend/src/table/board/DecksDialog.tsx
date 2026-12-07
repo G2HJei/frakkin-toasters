@@ -8,8 +8,8 @@ import { useTable } from '../tableContext';
 import { deckRows, deckSections, FACEDOWN_DISCARDS, hasSkillBack, SKILL_DECKS, useDecks } from './decks';
 
 /**
- * The decks, which the board doesn't show: each deck's back with its draw pile's count, and the top of its discard pile
- * over it with the pile's count. It lies over the table until Escape, a click outside it or its ✕, and the hover reveal
+ * The decks, which the board doesn't show: each deck's back with its draw pile's count, and the top of its discard pile,
+ * if any, over it with the pile's count. It lies over the table until Escape, a click outside it or its ✕, and the hover reveal
  * works as on the board (a sandbox sees the draw piles).
  */
 export function DecksDialog() {
@@ -78,25 +78,23 @@ function DeckCell({ deck }: { deck: DeckProjection }) {
             {deck.size}
           </span>
         </div>
-        <div className={`deck-pile discard${faceDown ? ' face-down' : ''}`} data-pile="discard" {...discard}>
-          {deck.discardSize === 0 ? (
-            <span className="deck-empty">no discards</span>
-          ) : faceDown ? (
-            <>
-              {back ? <ArtImg art={back} preview={false} /> : <span className="deck-empty">{name}</span>}
-              <span className="deck-face-down">face down</span>
-            </>
-          ) : top ? (
-            <ArtImg art={top} preview={false} />
-          ) : (
-            <span className="deck-empty">{deck.discardTop === null ? name : cardLabel(deck.discardTop)}</span>
-          )}
-          {deck.discardSize > 0 && (
+        {deck.discardSize > 0 && (
+          <div className={`deck-pile discard${faceDown ? ' face-down' : ''}`} data-pile="discard" {...discard}>
+            {faceDown ? (
+              <>
+                {back ? <ArtImg art={back} preview={false} /> : <span className="deck-empty">{name}</span>}
+                <span className="deck-face-down">face down</span>
+              </>
+            ) : top ? (
+              <ArtImg art={top} preview={false} />
+            ) : (
+              <span className="deck-empty">{deck.discardTop === null ? name : cardLabel(deck.discardTop)}</span>
+            )}
             <span className="deck-count" aria-label={`${deck.discardSize} in the discard pile`}>
               {deck.discardSize}
             </span>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </figure>
   );

@@ -3462,6 +3462,7 @@ export interface ScopeLog {
   details: Event | null;
   facts: Array<FactProjection> | null;
   automatic: boolean;
+  at: string | null;
 }
 
 export interface ScopeOpened {

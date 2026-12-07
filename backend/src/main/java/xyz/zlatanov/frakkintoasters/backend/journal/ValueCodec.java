@@ -16,6 +16,8 @@ import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -65,6 +67,9 @@ public final class ValueCodec {
         }
         if (raw == String.class) {
             return NODES.stringNode((String) value);
+        }
+        if (raw == Instant.class) {
+            return NODES.stringNode(value.toString());
         }
         if (raw.isEnum()) {
             return NODES.stringNode(((Enum<?>) value).name());
@@ -125,6 +130,13 @@ public final class ValueCodec {
         }
         if (raw == String.class) {
             return text(node);
+        }
+        if (raw == Instant.class) {
+            try {
+                return Instant.parse(text(node));
+            } catch (DateTimeParseException e) {
+                throw new CodecException("Not an instant: " + node, e);
+            }
         }
         if (raw.isEnum()) {
             return readEnum(raw, text(node));

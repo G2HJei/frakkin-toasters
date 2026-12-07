@@ -54,7 +54,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 `table/log/LogPanel.tsx`, the story in `table/log/story.ts`.
 
 - Every turn stays open (named with its current player), grouped by step (`StepChanged`; a step without a line has no
-  header). Each scope is a line, led by its player; an event about no player (no `playerNumber`) has none.
+  header), each header with the time the step began in the viewer's zone ("PREPARE FOR JUMP 13:45", the `at` of the
+  scope that changed it, `timeOfDay`; the date on hover; none in a game stored before the times were). Each scope is a
+  line, led by its player; an event about no player (no `playerNumber`) has none.
+- The end of a skill check is one line, "The skill check cards are discarded" (`SKILL_CHECK_DISCARDED`), which names
+  and pictures none of them: they fly to their discard piles, and a sandbox's facts under it name them.
 - The choice of a character names the user in the seat ("User123 chooses William Adama", `namesUser`, "Player n" in a
   sandbox). An undo's trace (`UndoLog`) is a line of its own where the undo went back to: "Host used undo to rollback
   the game", "Host" in the name's place (`namedAs`); the lines of what it undid are gone.
@@ -208,9 +212,9 @@ below their numbers.
   the destination strips under it), cut on every corner like the table's gear and showing the backs of the Skill,
   Loyalty and Destination Cards fanned out, opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
   click outside it or its ✕. Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
-  the Motive deck only with cards in it), each its back with the draw pile's count and the top of its discard pile over
-  it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back marked "face down", an empty one an
-  outline. Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
+  the Motive deck only with cards in it), wrapping where the screen is narrow, each its back with the draw pile's count
+  and the top of its discard pile over it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back
+  marked "face down", an empty one isn't drawn. Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
 - Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance (the Mission
   Cards reached after them, as the game keeps the two apart), Crisis Cards kept in play by the jump track.
 - From a mission's result until the jump the Bridge carries a plate, "mission" over "completed" (amber) or "failed"

@@ -402,10 +402,10 @@ describe('the board', () => {
         expect(within(cell('CRISIS') as HTMLElement).getByLabelText('2 in the discard pile')).toBeTruthy();
         expect(pile('CRISIS', 'discard').querySelector('img')?.getAttribute('data-art')).toBe('CrisisCard/WATER_SABOTAGED');
         expect(pile('POLITICS', 'discard').querySelector('img')?.getAttribute('data-art')).toContain('RED_TAPE');
-        // a face-down discard pile shows its back, marked; an empty one its outline
+        // a face-down discard pile shows its back, marked; an empty one isn't there
         expect(pile('DESTINATION', 'discard').textContent).toContain('face down');
         expect(pile('DESTINATION', 'discard').querySelector('img')?.getAttribute('data-art')).toBe('DeckId/DESTINATION');
-        expect(pile('QUORUM', 'discard').textContent).toBe('no discards');
+        expect(cell('QUORUM').querySelector('[data-pile="discard"]')).toBeNull();
     });
 
     it("reveals a deck's draw pile on hover only in a sandbox, and the top of a face-up discard pile to everyone", () => {

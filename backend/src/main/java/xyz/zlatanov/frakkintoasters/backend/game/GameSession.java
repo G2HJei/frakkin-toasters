@@ -8,6 +8,9 @@ import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +24,9 @@ public final class GameSession {
 
     private final UUID       gameBundleId;
     private final GameEngine engine;
+
+    // when each entry of the journal was stored, by its index: null for one stored before the times were
+    private final List<Instant> times;
 
     // The last game each viewer was sent, and the sequence its token names: a viewer for whom nothing changed gets
     // nothing, and his token stays good.
@@ -38,9 +44,10 @@ public final class GameSession {
     // the seats' characters last written to seat_result, none since the restore
     private List<Character> recordedCharacters;
 
-    GameSession(UUID gameBundleId, GameEngine engine) {
+    GameSession(UUID gameBundleId, GameEngine engine, List<Instant> times) {
         this.gameBundleId = gameBundleId;
         this.engine = engine;
+        this.times = new ArrayList<>(times);
     }
 
     public UUID gameBundleId() {
@@ -61,6 +68,23 @@ public final class GameSession {
 
     public int sequence() {
         return engine.journal().size();
+    }
+
+    public List<Instant> times() {
+        return Collections.unmodifiableList(times);
+    }
+
+    /**
+     * The journal's entries from the index {@code from} on were stored at {@code at}: those an undo took away are gone.
+     */
+    void stored(int from, Instant at) {
+        times.subList(Math.min(from, times.size()), times.size()).clear();
+        while (times.size() < from) {
+            times.add(null);
+        }
+        while (times.size() < sequence()) {
+            times.add(at);
+        }
     }
 
     public Optional<GameReport> report() {

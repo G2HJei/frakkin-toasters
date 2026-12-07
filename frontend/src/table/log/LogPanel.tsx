@@ -3,6 +3,7 @@ import { ArtImg, ArtStrip } from '../../art/Art';
 import { characterArt } from '../../art/images';
 import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
+import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel, playerLabel } from '../../labels/describe';
 import { useGameStore } from '../../live/gameStore';
 import { entryTargets, useFlash } from '../flash';
@@ -80,7 +81,19 @@ export function LogPanel({ toggle, seenBefore = null, onSeen }: LogPanelProps = 
               </summary>
               {turn.steps.map((step, at) => (
                 <div key={at} className="log-step">
-                  {step.step && <h4 className="step-name">{constantLabel('GameStep', step.step)}</h4>}
+                  {step.step && (
+                    <h4 className="step-name">
+                      {constantLabel('GameStep', step.step)}
+                      {step.at && (
+                        <>
+                          {' '}
+                          <time className="step-time" dateTime={step.at} title={dateAndTime(step.at)}>
+                            {timeOfDay(step.at)}
+                          </time>
+                        </>
+                      )}
+                    </h4>
+                  )}
                   <ol className="lines">
                     {step.lines.map((line) => (
                       <LineWithMark

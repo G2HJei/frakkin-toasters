@@ -47,7 +47,8 @@ class SchemaTest {
                 "ended_at timestamp with time zone YES", "objective character varying NO"), columns("game_bundle"));
         assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO", "player_number integer YES"),
                 columns("participant"));
-        assertEquals(List.of("game_bundle_id uuid NO", "sequence integer NO", "entry jsonb NO"),
+        assertEquals(List.of("game_bundle_id uuid NO", "sequence integer NO", "entry jsonb NO",
+                        "recorded_at timestamp with time zone YES"),
                 columns("journal_entry"));
         assertEquals(List.of("game_bundle_id uuid NO", "player_number integer NO", "user_id uuid NO",
                 "since timestamp with time zone NO", "until timestamp with time zone YES", "reason text YES"),
