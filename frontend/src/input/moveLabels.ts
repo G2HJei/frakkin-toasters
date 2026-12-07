@@ -79,16 +79,14 @@ export function pickHint(pick: Pick): string {
   return `${verb} ${count} ${things}${pick.max === 1 ? '' : 's'}`;
 }
 
-export function deckName(deck: string): string {
-  return `${constantLabel('DeckId', deck)} deck`;
+// what a placement asks: "Select return to top or bottom"
+export function placeHint(places: Place[]): string {
+  return `Select return to ${places.join(' or ')}`;
 }
 
-// what a click on a card of a placement does
-export function placeHint(places: Place[], cards: number): string {
-  const card = cards > 1 ? 'a card' : 'the card';
-  const where = places.map((place) => (place === 'top' ? 'on top' : 'at the bottom'));
-  const clicks = where.length > 1 ? `A click puts ${card} ${where[0]}, another ${where[1]}, a third takes it back` : `A click puts ${card} ${where[0]}, another takes it back`;
-  return cards > 1 ? `${clicks}; each goes under the ones before it` : clicks;
+// the deck as the placed cards leave it, the rest of it an ellipsis
+export function placeResult(top: string[], bottom: string[]): string {
+  return `Result: ${[...top, '…', ...bottom].join(', ')}`;
 }
 
 // where a card goes, its number counted from the top of the deck down within its place, when there are several

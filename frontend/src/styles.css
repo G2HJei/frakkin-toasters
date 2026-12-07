@@ -3315,26 +3315,45 @@ details[open] > summary::before {
     gap: 6px;
 }
 
-.place-widget .place-state {
+.place-widget .card-pick .pick-label {
+    font-size: 0.85rem;
+}
+
+/* a card's place, above it for the top and below it for the bottom; an undecided card says so on both sides, and an
+   empty side keeps its height so the cards stay in line */
+.place-widget .place-slot {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    justify-content: center;
+    gap: 4px;
+    min-height: 24px;
     color: var(--muted);
     font-family: var(--display);
+    font-size: 0.8rem;
     letter-spacing: 0.04em;
 }
 
-.place-widget .place-state .art {
-    height: 14px;
-    width: 14px;
+.place-widget .place-slot .art {
+    height: 22px;
+    width: 22px;
 }
 
-.place-widget .place-state[data-place='top'] {
+.place-widget .place-slot[data-place='top'] {
     color: var(--amber, var(--accent));
 }
 
-.place-widget .place-state[data-place='bottom'] {
+.place-widget .place-slot[data-place='bottom'] {
     color: var(--dradis-glow, var(--accent));
+}
+
+.place-widget .full-card .place-slot {
+    min-height: 34px;
+    font-size: 1rem;
+}
+
+.place-widget .full-card .place-slot .art {
+    height: 30px;
+    width: 30px;
 }
 
 .place-widget .card-pick:disabled:not(.picked) {
@@ -3345,7 +3364,7 @@ details[open] > summary::before {
 .place-widget .place-deck {
     margin: 0;
     color: var(--steel-300, var(--muted));
-    font-size: 0.85rem;
+    font-size: 0.95rem;
 }
 
 /* an answer picked part by part: a row per part */
@@ -3409,16 +3428,24 @@ details[open] > summary::before {
     margin-left: auto;
 }
 
-/* a picker's Skill Cards as large as they are printed (input/FullHand.tsx), a modal dialog over the table: its own
-   panel, which scrolls the cards a small window can't hold */
+/* a picker's cards as large as they are printed and larger (input/FullHand.tsx), a modal dialog over the table: its own
+   panel, which scrolls the cards a small window can't hold. A card is as wide as lets the most cards of a section lie in
+   one row and every section fit the window's height (--cards, --sections), from 200px up to 460px; at 200px more wrap */
 .full-hand {
-    max-width: min(1180px, calc(100vw - 32px));
+    /* the head, the actions and the padding around the cards; more for the sides of a placement */
+    --chrome: 190px;
+    --card-w: clamp(200px, min(calc((100vw - 96px) / var(--cards, 1) - 26px), calc((100vh - 32px - var(--chrome)) / var(--sections, 1) / 1.58)), 460px);
+    max-width: calc(100vw - 32px);
     max-height: calc(100vh - 32px);
     padding: 0;
     border: 0;
     background: transparent;
     color: inherit;
     overflow: visible;
+}
+
+.full-hand.sided {
+    --chrome: 270px;
 }
 
 .full-hand::backdrop {
@@ -3470,7 +3497,10 @@ details[open] > summary::before {
 .table-page .full-hand button.tile.full-card {
     --c: 12px;
     position: relative;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
     padding: 6px;
 }
 
@@ -3483,9 +3513,9 @@ details[open] > summary::before {
     --bw: 4px;
 }
 
-/* the images' own size, 200 by 310 */
+/* the images are 200 to 275 wide, about 1.55 times as high */
 .full-card .art {
-    width: 200px;
+    width: var(--card-w);
     height: auto;
     border-radius: 8px;
 }
@@ -3493,16 +3523,9 @@ details[open] > summary::before {
 .full-card-name {
     display: grid;
     place-items: center;
-    width: 200px;
-    height: 310px;
+    width: var(--card-w);
+    height: calc(var(--card-w) * 1.55);
     color: var(--steel-300);
-}
-
-.full-card-caption {
-    display: flex;
-    justify-content: center;
-    margin-top: 4px;
-    font-size: 0.95rem;
 }
 
 .full-hand .actions {
@@ -3574,6 +3597,16 @@ details[open] > summary::before {
     font: 600 11px/1 var(--display);
     letter-spacing: 0.12em;
     text-transform: uppercase;
+}
+
+/* a picker's actions, its send beside Clear and Full size, all of one size */
+.table-page :is(.input-panel, .anytime-panel, .answer-pop) .actions :is(.primary, .link) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 16px;
+    font: 600 12px/1 var(--display);
 }
 
 /* the Pass, always the last answer: its icon in amber and its word in printed letters, so it doesn't pass for an

@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ArtImg } from '../art/Art';
 import type { ArtRef } from '../art/images';
 
@@ -12,8 +12,9 @@ export interface FullCard {
   disabled?: boolean;
   // its place in an ordered pick
   order?: number;
-  // what the picker says of it under the card, e.g. where a placement puts it
-  caption?: ReactNode;
+  // what the picker says of it above and below the card, e.g. where a placement puts it
+  above?: ReactNode;
+  below?: ReactNode;
   title?: string;
   onClick(): void;
 }
@@ -80,8 +81,11 @@ function FullHandDialog({ title, detail, sections, sends, actions, onClosed }: {
   };
   // a click outside the panel lands on the dialog itself, which only the backdrop shows
   const outside = (event: MouseEvent) => event.target === event.currentTarget && close();
+  // the cards are as large as the window lets the most of a section lie in a row, and every section fit its height
+  const size = { '--cards': Math.max(1, ...sections.map((section) => section.cards.length)), '--sections': sections.length } as CSSProperties;
+  const sided = sections.some((section) => section.cards.some((card) => card.above || card.below));
   return (
-    <dialog ref={ref} className="full-hand" aria-label={title} onClose={onClosed} onClick={outside}>
+    <dialog ref={ref} className={sided ? 'full-hand sided' : 'full-hand'} style={size} aria-label={title} onClose={onClosed} onClick={outside}>
       <div className="full-hand-body panel cf">
         <header className="full-hand-head">
           <button type="button" className="modal-close" aria-label="Close" title="Close" onClick={close}>
@@ -115,7 +119,7 @@ function FullHandDialog({ title, detail, sections, sends, actions, onClosed }: {
   );
 }
 
-function FullCardTile({ art, label, pressed, implied = false, disabled = false, order, caption, title, onClick }: FullCard) {
+function FullCardTile({ art, label, pressed, implied = false, disabled = false, order, above, below, title, onClick }: FullCard) {
   return (
     <button
       type="button"
@@ -126,9 +130,10 @@ function FullCardTile({ art, label, pressed, implied = false, disabled = false, 
       disabled={disabled}
       onClick={onClick}
     >
+      {above}
       {art ? <ArtImg art={art} preview={false} /> : <span className="full-card-name">{label}</span>}
       {order !== undefined && <b className="order">{order}</b>}
-      {caption && <span className="full-card-caption">{caption}</span>}
+      {below}
     </button>
   );
 }

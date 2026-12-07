@@ -139,8 +139,9 @@ option of a choice, and an option that asks a decision first into one per answer
   sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill Cards shows each copy
   too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers take theirs ("Quick
   Fix", "Dogfight"), stay rows.
-- "Full size" (`input/FullHand.tsx`) opens the cards of a picker as large as they are printed in a modal `<dialog>`
-  (the top layer, which the panel's chamfer doesn't cut): the hand's tiles, a shape's cards, a part's cards or damage
+- "Full size" (`input/FullHand.tsx`) opens the cards of a picker in a modal `<dialog>` (the top layer, which the
+  panel's chamfer doesn't cut), each as wide as lets the most cards of a section lie in one row and every section fit
+  the window (`--cards`, `--sections`), from 200px up to 460px: the hand's tiles, a shape's cards, a part's cards or damage
   tokens, the cards of a placement, and answers or options that each name a card of their own (`cardAnswers`: the
   first card component that differs in every answer, e.g. the destination chosen, the Crisis Card "Caprica" resolves).
   A click there picks or sends as its tile does, the picks are the panel's, and the picker's own actions lie under
@@ -163,8 +164,9 @@ option of a choice, and an option that asks a decision first into one per answer
   "Raptor Pilot", a look at the top card; its cards are the first option's, so equal cards count apart), and an
   ordered pick whose list goes on a deck (`PLACE_SHAPES`: on top for "Hybrid Tank", "Influential" and "Glimpse the
   Face of God", at the bottom for "Set the Agenda"). A click on a card puts it in the next place it may go, past the
-  last back to undecided; each place numbers its cards from the top of the deck down ("Top 1" is drawn next; a single
-  card says "Top" or "Bottom"), a new one under the ones before, and a line under them shows the deck they leave. A
+  last back to undecided. The top's place shows above the card and the bottom's below it, with the deck's glyph, an
+  undecided card says so on both sides; each place numbers its cards from the top of the deck down ("Top 1" is drawn
+  next; a single card says "Top" or "Bottom"), a new one under the ones before, and a "Result" line shows the deck. A
   pick sends its list, a choice the option whose `top` and `bottom` are the places' cards in order (`placingOption`,
   from all the options: `withoutAlike` compares lists as multisets, which would merge two orders).
 - A group whose answers are a product of what they differ in (`input/parts.ts`: more ways than its largest part has

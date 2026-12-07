@@ -569,13 +569,25 @@ describe('cards to put back on a deck', () => {
     fireEvent.click(tile('Terrorist Investigations'));
     fireEvent.click(tile('Reunite the Fleet'));
     expect(states(container)).toEqual(['Food Shortage: Top 1', 'Reunite the Fleet: Top 2', 'Terrorist Investigations: Bottom 1']);
-    expect(container.querySelector('.place-deck')?.textContent).toBe('Crisis deck: Food Shortage, Reunite the Fleet, …, Terrorist Investigations');
+    expect(container.querySelector('.place-deck')?.textContent).toBe('Result: Food Shortage, Reunite the Fleet, …, Terrorist Investigations');
     // the next goes under the bottom's, and the next takes it back; the ones under it move up
     fireEvent.click(tile('Food Shortage'));
     expect(states(container)).toEqual(['Food Shortage: Bottom 2', 'Reunite the Fleet: Top 1', 'Terrorist Investigations: Bottom 1']);
     fireEvent.click(tile('Food Shortage'));
     expect(states(container)).toEqual(['Food Shortage: Undecided', 'Reunite the Fleet: Top 1', 'Terrorist Investigations: Bottom 1']);
     expect(send).toBeDisabled();
+  });
+
+  it("say a card's place above it for the top and below it for the bottom, undecided on both sides", () => {
+    const { container } = renderPanel(gasCloud([food, reunite]));
+    const sides = () => [...container.querySelectorAll('.place-card')].map((card) => [...card.querySelectorAll('.place-slot')].map((slot) => slot.textContent));
+
+    expect(screen.getByText('Select return to top or bottom')).toBeInTheDocument();
+    expect(sides()).toEqual([['Undecided', 'Undecided'], ['Undecided', 'Undecided']]);
+    fireEvent.click(tile('Food Shortage'));
+    fireEvent.click(tile('Reunite the Fleet'));
+    fireEvent.click(tile('Reunite the Fleet'));
+    expect(sides()).toEqual([['Top 1', ''], ['', 'Bottom 1']]);
   });
 
   it('go as the one option that places them so', () => {
@@ -664,7 +676,7 @@ describe('cards to put back on a deck', () => {
     fireEvent.click(tile('Food Rationing'));
     expect(states(container)).toEqual(['Food Rationing: Bottom 2', 'Resignation: Not placed', 'Arrest Order: Bottom 1']);
     expect(tile('Resignation')).toBeDisabled();
-    expect(container.querySelector('.place-deck')?.textContent).toBe('Quorum deck: …, Arrest Order, Food Rationing');
+    expect(container.querySelector('.place-deck')?.textContent).toBe('Result: …, Arrest Order, Food Rationing');
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     const agenda = { kind: 'SetTheAgendaChoiceEvent', playerNumber: 1, cards: ['ARREST_ORDER', 'FOOD_RATIONING'] };

@@ -5,15 +5,16 @@ import { constantLabel, skillCardLabel } from '../labels/describe';
 import { sortedPositions } from '../table/skillCards';
 import type { SkillCard } from '../wire/types';
 import { FullHand } from './FullHand';
-import { deckName, placeHint, placeState } from './moveLabels';
+import { placeHint, placeResult, placeState } from './moveLabels';
 import type { Place, Placed, Placing } from './placements';
 
 const NONE: Placed = { top: [], bottom: [] };
 
 /**
  * Cards to put back on a deck: a click on a card puts it in the next place it may go (on top, then at the bottom), and
- * past the last back where it was. Each place numbers its cards from the top of the deck down, a new one under the
- * ones before, and the line under them shows the deck they leave. Sent once as many are placed as the answers take.
+ * past the last back where it was. A card's place shows above it for the top and below it for the bottom, undecided on
+ * both sides; each place numbers its cards from the top of the deck down, a new one under the ones before, and the line
+ * under them shows the result. Sent once as many are placed as the answers take.
  */
 export function PlaceWidget({ title, placing, onSend }: { title: string; placing: Placing; onSend(placed: Placed): void }) {
   const [placed, setPlaced] = useState<Placed>(NONE);
@@ -39,18 +40,20 @@ export function PlaceWidget({ title, placing, onSend }: { title: string; placing
     setPlaced(next ? { ...without, [next]: [...without[next], at] } : without);
   };
   const label = (at: number) => cardLabel(placing.cards[at], placing.type);
-  const stateTag = (at: number) => {
+  // the side of the card that tells its place: the top's above it, the bottom's below it, an undecided card both
+  const slot = (at: number, side: Place) => {
     const place = placeOf(at);
+    const shown = place === null || place === side;
     return (
-      <span className="place-state" data-place={place ?? 'none'}>
-        {place && <ArtImg art={deckPlaceArt(place === 'top' ? 'DECK_TOP' : 'DECK_BOTTOM')} preview={false} />}
-        {state(at)}
+      <span className="place-slot" data-place={place ?? 'none'}>
+        {shown && place && <ArtImg art={deckPlaceArt(place === 'top' ? 'DECK_TOP' : 'DECK_BOTTOM')} preview={false} />}
+        {shown && state(at)}
       </span>
     );
   };
   const status = (
     <>
-      {placeHint(placing.places, placing.cards.length)}
+      {placeHint(placing.places)}
       <span className={ok ? 'count-ok' : 'count-off'}>
         {' · '}
         {count} of {placing.min === placing.max ? placing.max : `${placing.min} to ${placing.max}`} placed
@@ -90,17 +93,16 @@ export function PlaceWidget({ title, placing, onSend }: { title: string; placing
               disabled={place === null && full}
               onClick={() => click(at)}
             >
+              {slot(at, 'top')}
               {art && <ArtImg art={art} />}
               <span className="pick-label">{label(at)}</span>
-              {stateTag(at)}
+              {slot(at, 'bottom')}
             </button>
           );
         })}
       </div>
       {count > 0 && (
-        <p className="place-deck">
-          {deckName(placing.deck)}: {[...placed.top.map(label), '…', ...placed.bottom.map(label)].join(', ')}
-        </p>
+        <p className="place-deck">{placeResult(placed.top.map(label), placed.bottom.map(label))}</p>
       )}
       <div className="actions">
         {buttons()}
@@ -112,7 +114,8 @@ export function PlaceWidget({ title, placing, onSend }: { title: string; placing
                 label: label(at),
                 pressed: place !== null,
                 disabled: place === null && full,
-                caption: stateTag(at),
+                above: slot(at, 'top'),
+                below: slot(at, 'bottom'),
                 title: state(at),
                 onClick: () => click(at),
               };
