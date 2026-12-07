@@ -37,13 +37,12 @@ public class DutifulEventProcessor extends EventProcessor<DutifulEvent> {
     }
 
     // Once during his turn, with a card to discard and the location able to act again, wherever he activated it from.
-    // Not inside "Organized", his only action at another location, which never takes a location twice.
+    // Inside "Organized" too: its "not the same location more than once" limits only its own 3 locations.
     public static boolean canUse(GameView game, PlayerView player, Location location) {
         return locationAction(location).isPresent()
                 && player.number() == game.turn().currentPlayerNumber()
                 && CharacterAbilities.canUseOncePerTurn(game, player, DUTIFUL)
                 && !player.skillCards().isEmpty()
-                && game.turn().remoteActionLocation(player.number()).isEmpty()
                 && LocationEvent.canAct(game, player, location);
     }
 

@@ -32,4 +32,12 @@ class OrganizedNextEventProcessorTest extends EventTestHarness<OrganizedNextEven
     void endsAfterThree() {
         execute(new OrganizedNextEvent(1, List.of(COMMAND, ARMORY, RESEARCH_LAB)));
     }
+
+    // A Treachery Card he discarded for "Dutiful" drew him the Mutiny Card that sent him to the "Brig".
+    @Test
+    void endsInTheBrig() {
+        moveTo(BRIG, LOUIS_HOSHI);
+
+        execute(new OrganizedNextEvent(1, List.of(COMMAND)));
+    }
 }

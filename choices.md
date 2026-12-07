@@ -158,10 +158,11 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Resolute" can't take the "Hangar Deck" from the "Brig", nor Infiltrate again (errata A2.1.1.1). "Visions" waits while
   "Detector Sabotage" is in play, and from the "Brig" ends with the discard down to 3. "Primacy" places its basestar from
   the Cylon Fleet board when the supply is out (rule 11.4.2), and may take one off the main board only then.
-- "Dutiful" follows an activation from anywhere, but not inside "Organized", which never takes a location twice.
-  "Modifications" is asked in every Activate Cylon Ships step, one without a Crisis Card too. "Alert Viper Pilot" is
-  offered when "Launch Reserves" places its vipers, before it activates them. "Clouded" forbids the return to an
-  occupied "Resurrection Ship". "Efficient" always shows every civilian ship.
+- "Dutiful" follows an activation from anywhere, inside "Organized" too: "Organized"'s "same location more than once"
+  limits only its own 3 locations. "Organized" stops once he is in the "Brig", e.g. after a Treachery Card he discarded
+  for "Dutiful" drew him a Mutiny Card. "Modifications" is asked in every Activate Cylon Ships step, one without a
+  Crisis Card too. "Alert Viper Pilot" is offered when "Launch Reserves" places its vipers, before it activates them.
+  "Clouded" forbids the return to an occupied "Resurrection Ship". "Efficient" always shows every civilian ship.
 - "Kleptomania"'s "Brig" comes at the end of the turn, after the discards. "Manipulative" gives the title back to the
   next in line when its previous holder can't hold it.
 - "Nothing But Trouble"'s note bans nothing: no Treachery Card has an action.

@@ -113,9 +113,9 @@ character pauses where it did.
     "Necessary Steps" (`NecessaryStepsEventProcessor.drawFor` in `DrawMutinyCardEvent` and the "Press Room";
     `DrawMutinyCardEventProcessor.afterDrawing` then applies the "Brig" rules), "Dutiful" (`OfferDutifulEvent` after
     "Command", "Communications" and "Weapons Control", wherever he activated them from, a remote action again from
-    elsewhere, never inside "Organized"; `DutifulAgainEvent` offers the action once the discard is done, which may
-    have sent him to the "Brig"), "Alert Viper Pilot" (after an unmanned launch from the "Reserves", and when
-    "Launch Reserves" or "Raider Bay" places its vipers, before it activates them, `GrantEvent(ACTION, ALERT_VIPER_PILOT)`), "Forward Thinker"
+    elsewhere, inside "Organized" too; `DutifulAgainEvent` offers the action once the discard is done, which may
+    have sent him to the "Brig", where "Organized" stops), "Alert Viper Pilot" (after an unmanned launch from the
+    "Reserves", and when "Launch Reserves" or "Raider Bay" places its vipers, before it activates them, `GrantEvent(ACTION, ALERT_VIPER_PILOT)`), "Forward Thinker"
     (`OfferForwardThinkerEvent` after an "Executive Order", a decision on any `LocationEvent`), "Maintenance Engineer"
     (after "Repair", `GrantEvent(ACTION, MAINTENANCE_ENGINEER)`), "Raptor Pilot" (`RaptorPilotEvent` instead of "Launch
     Scout"'s look), "Adaptable" (`OfferAdaptableEvent` after any Quorum Card), "No One Gets Left Behind" (in the jump,

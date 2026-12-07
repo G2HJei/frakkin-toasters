@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.action.character.SkilledPoliticianChoi
 import xyz.zlatanov.frakkintoasters.event.action.character.SkilledPoliticianEvent;
 import xyz.zlatanov.frakkintoasters.event.action.mutiny.FeedThePeopleEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.EnactProductionQuotasEvent;
+import xyz.zlatanov.frakkintoasters.event.character.DutifulEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.PresidentsOfficeEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
@@ -46,7 +47,9 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.DUTIFUL;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TACTICS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
 
 /**
  * Player 1 has the ability, player 2 is President and Admiral.
@@ -77,10 +80,46 @@ class CharacterActionsTest {
         play(engine -> engine.submit(1, new CommandEvent(1, false)));
         choose(1, single(new NoOpEvent(1)));
         choose(1, single(new NoOpEvent(1)));
+        choose(1, single(new NoOpEvent(1))); // not "Dutiful"
 
         assertEquals(skillCards + 3, game().player(1).skillCards().size());
         assertEquals(COMMUNICATIONS, game().locate(LOUIS_HOSHI).orElseThrow());
         assertEquals(0, game().player(1).miracleTokens());
+        assertEquals(new Finished(CYLONS), engine.status(1));
+    }
+
+    // "Dutiful" activates a location of "Organized" again, from "Communications" as a remote action again. "Organized"
+    // then goes on, without that location: its "not the same location more than once" limits only its own 3.
+    @Test
+    void dutifulActivatesALocationOfOrganizedAgain() {
+        start(all(setUp(LOUIS_HOSHI, LAURA_ROSLIN), single(new ActionStepEvent()), CYLONS_WIN));
+        val skillCards = game().player(1).skillCards().size();
+
+        act(1);
+        play(engine -> engine.submit(1, new OrganizedEvent(1)));
+        choose(1, single(new OrganizedLocationEvent(1, RESEARCH_LAB, List.of())));
+        play(engine -> engine.submit(1, new ResearchLabEvent(1, TACTICS)));
+        // a card for "Dutiful", not a Treachery Card, whose discard would draw a Mutiny Card
+        val card = game().player(1).skillCards().cards().stream()
+                .filter(c -> c.type().color() != TREACHERY).findFirst().orElseThrow();
+        choose(1, single(new OrganizedLocationEvent(1, COMMAND, List.of(RESEARCH_LAB))));
+        play(engine -> engine.submit(1, new CommandEvent(1, false)));
+        choose(1, single(new NoOpEvent(1)));
+        choose(1, single(new NoOpEvent(1)));
+        choose(1, single(new DutifulEvent(1, COMMAND, card)));
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, LocationEvent.class)));
+        play(engine -> engine.submit(1, new CommandEvent(1, false)));
+        choose(1, single(new NoOpEvent(1)));
+        choose(1, single(new NoOpEvent(1)));
+        val next = (AwaitingChoice) engine.pendingInput().orElseThrow();
+        assertFalse(next.options().contains(
+                single(new OrganizedLocationEvent(1, COMMAND, List.of(RESEARCH_LAB, COMMAND)))));
+        choose(1, single(new OrganizedLocationEvent(1, PRESIDENTS_OFFICE, List.of(RESEARCH_LAB, COMMAND))));
+        play(engine -> engine.submit(1, new PresidentsOfficeEvent(1)));
+
+        assertEquals(skillCards + 2, game().player(1).skillCards().size());
+        assertTrue(game().turn().hasUsed(1, DUTIFUL));
+        assertEquals(COMMUNICATIONS, game().locate(LOUIS_HOSHI).orElseThrow());
         assertEquals(new Finished(CYLONS), engine.status(1));
     }
 

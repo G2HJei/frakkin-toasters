@@ -93,15 +93,18 @@ class DutifulEventProcessorTest extends EventTestHarness<DutifulEvent> {
         assertFollowup(all(new DiscardSkillCardsEvent(1, List.of(CARD)), new DutifulAgainEvent(1, COMMUNICATIONS)));
     }
 
-    // Not inside "Organized", which never takes the same location twice.
+    // Inside "Organized" too: its "not the same location more than once" limits only its own 3 locations.
     @Test
-    void notDuringOrganized() {
+    void hoshiActivatesALocationOfOrganizedAgain() {
         player(1).character(LOUIS_HOSHI);
         player(1).gainSkillCards(CARD);
         moveTo(RESEARCH_LAB, LOUIS_HOSHI);
         ops.allowRemoteAction(1, COMMUNICATIONS);
+        assertEquals(one(new DutifulEvent(1, COMMUNICATIONS, CARD), new NoOpEvent(1)),
+                DutifulEventProcessor.offer(game, player(1), COMMUNICATIONS));
 
-        assertEquals(NONE, DutifulEventProcessor.offer(game, player(1), COMMUNICATIONS));
-        assertInvalid(new DutifulEvent(1, COMMUNICATIONS, CARD));
+        execute(new DutifulEvent(1, COMMUNICATIONS, CARD));
+
+        assertFollowup(all(new DiscardSkillCardsEvent(1, List.of(CARD)), new DutifulAgainEvent(1, COMMUNICATIONS)));
     }
 }
