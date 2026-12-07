@@ -53,7 +53,7 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   says why (`labels/connection.ts`), its backdrop greys out the page, which stands still meanwhile, and it offers
   "Reconnect" (`connect()`, which tries 3 times again) and the way back to the games. After `4003`,
   `4004`, `4005`, `4006` or `4007` the user is out of the game (`left`, `removed`, `banned`, `cancelled`, `deleted`: a
-  lobby that didn't start within a day, a sandbox done with), and the page gives way to one that says why. Its
+  lobby that didn't start within two days, a sandbox done with), and the page gives way to one that says why. Its
   handshake names the
   page's build, and a `4002` (the server serves another one, e.g. after a redeploy) reloads the page, once per tab and
   build (`mayReloadFrom`, in sessionStorage): should the reload bring the same build again (a cache in between), it

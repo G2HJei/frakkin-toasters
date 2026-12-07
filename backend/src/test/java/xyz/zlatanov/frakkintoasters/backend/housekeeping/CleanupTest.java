@@ -22,9 +22,9 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// The sweep runs over the whole shared database, but only games a day old or finished sandboxes are its business, and
-// the tests make none they still need. So does the start's cleanup, whose games of an older format only the tests that
-// make them need, and only before it runs.
+// The sweep runs over the whole shared database, but only lobbies two days old and sandboxes finished or a day without
+// a move are its business, and the tests make none they still need. So does the start's cleanup, whose games of an
+// older format only the tests that make them need, and only before it runs.
 class CleanupTest extends BackendTest {
 
     @Autowired
@@ -41,7 +41,7 @@ class CleanupTest extends BackendTest {
     ProblemReports problems;
 
     @Test
-    void aLobbyThatDidntStartWithinADayGoesWithEverythingInIt() {
+    void aLobbyThatDidntStartWithinTwoDaysGoesWithEverythingInIt() {
         val adama = createUser("Adama");
         val old = lobby.host(adama, "Old").id();
         lobby.join(old, createUser("Roslin"), Role.PLAYER);
@@ -54,7 +54,7 @@ class CleanupTest extends BackendTest {
         val fresh = lobby.host(adama, "Fresh").id();
         val started = startedGame(adama);
         for (val game : new UUID[]{old, cancelled, started}) {
-            age(game, Duration.ofHours(25));
+            age(game, Duration.ofHours(49));
         }
 
         cleanup.sweep();
@@ -73,7 +73,7 @@ class CleanupTest extends BackendTest {
         val game = startedGame(adama);
         lobby.vote(game, adama, VoteKind.ABANDON, 0);
         val rematch = lobby.rematch(game, adama).id();
-        age(rematch, Duration.ofHours(25));
+        age(rematch, Duration.ofHours(49));
 
         cleanup.sweep();
 

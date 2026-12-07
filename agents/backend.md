@@ -187,7 +187,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   check (`set-cards-before-check.json`), and "Political Prowess"' choice after its window
   (`window-political-prowess.json`).
 - `housekeeping/` - `Cleanup` (`frakkin.cleanup-cron`, every 5 minutes) deletes a lobby that didn't start within
-  `frakkin.lobby-age` (24 h, from its creation; a cancelled one too) and a sandbox that is finished or had no move for
+  `frakkin.lobby-age` (48 h, from its creation; a cancelled one too) and a sandbox that is finished or had no move for
   `frakkin.sandbox-rest` (24 h, `updated_at`), the latter only while nobody has it open and never once a problem was
   reported from it (the report needs its journal). `GameSessions.delete` checks again and deletes under the game's
   lock (`GameBundles.delete`: every row of the game; a finished game whose rematch it was offers a new one), drops the

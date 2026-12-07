@@ -23,9 +23,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Deletes the games nobody will play: a lobby that didn't start within a day (a cancelled one too), and a sandbox that
- * is finished or had no move for a day. A sandbox goes only while nobody has it open, so its user can look at its end,
- * and never once someone reported a problem from it: the report needs its journal.
+ * Deletes the games nobody will play: a lobby that didn't start within two days (a cancelled one too), and a sandbox
+ * that is finished or had no move for a day. A sandbox goes only while nobody has it open, so its user can look at its
+ * end, and never once someone reported a problem from it: the report needs its journal.
  * <p>
  * Once the app has started, so after each deploy, it retires the games of an older journal format, which this version
  * can't play: a lobby that hasn't started goes (its game couldn't be restored once started), a running game is

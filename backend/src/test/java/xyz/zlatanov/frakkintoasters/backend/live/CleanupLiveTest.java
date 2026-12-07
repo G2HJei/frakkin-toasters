@@ -93,7 +93,7 @@ class CleanupLiveTest {
 
     private void age(UUID game) {
         jdbc.sql("UPDATE game_bundle SET created_at = :at, updated_at = :at WHERE id = :id")
-                .param("at", Timestamp.from(Instant.now().minus(Duration.ofHours(25))))
+                .param("at", Timestamp.from(Instant.now().minus(Duration.ofHours(49))))
                 .param("id", game)
                 .update();
     }
