@@ -4,7 +4,7 @@ import { ArtImg, CardBack, CardTile, previewHandlers, SkillCardBack, TargetHint 
 import { Glyph } from '../../art/Glyph';
 import { constantLabel, skillCardLabel } from '../../labels/describe';
 import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillCard, SkillHand } from '../../wire/types';
-import { faceDown, useRevealHandlers, type RevealSection } from '../reveal';
+import { faceDown, Revealing, useRevealHandlers, type RevealSection } from '../reveal';
 import { knowingPlayer, numberedCivilian, useTable, type SeatState } from '../tableContext';
 import { sortSkillCards } from '../skillCards';
 import { CargoIcons } from '../board/resources';
@@ -185,15 +185,24 @@ function quorumCardsInPlay(cards: QuorumCardInPlay[], playerNumber: number, pres
 }
 
 function InPlay({ cards, owner }: { cards: string[]; owner: number }) {
+  const table = useTable();
   if (cards.length === 0) {
     return null;
   }
+  const tiles = cards.map((card) => ({ art: cardArt('QuorumCard', card), label: constantLabel('QuorumCard', card) }));
   return (
-    <div className="in-play" aria-label="Quorum Cards in play" data-flight={`pile-${owner}-IN_PLAY`}>
-      {cards.map((card) => (
-        <CardTile key={card} art={cardArt('QuorumCard', card)} label={constantLabel('QuorumCard', card)} />
+    <Revealing
+      id={`in-play-${owner}`}
+      title={`${table.playerName(owner)}: Quorum Cards in play`}
+      sections={[{ title: '', cards: tiles }]}
+      className="in-play"
+      flight={`pile-${owner}-IN_PLAY`}
+      label="Quorum Cards in play"
+    >
+      {tiles.map((tile, index) => (
+        <CardTile key={index} art={tile.art} label={tile.label} preview={false} />
       ))}
-    </div>
+    </Revealing>
   );
 }
 
@@ -337,25 +346,34 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
   }
   const tile = (card: T, key: string) => (
     <Playable key={key} target={{ type: 'card', deck: enumName, card }}>
-      <CardTile art={cardArt(enumName, card)} label={constantLabel(enumName, card)} size="xs" />
+      <CardTile art={cardArt(enumName, card)} label={constantLabel(enumName, card)} size="xs" preview={false} />
     </Playable>
   );
   const asTiles = (list: T[]) => list.map((card) => ({ art: cardArt(enumName, card), label: constantLabel(enumName, card) }));
+  const title = `${table.playerName(owner)}: ${label}`;
   const sections: RevealSection[] = [
     { title: label, cards: asTiles(down ?? []), hidden: true },
     { title: `${label} Cards looked at`, cards: asTiles(looked) },
   ];
+  // what the viewer sees face up shows together, as a face-up hand does; the backs keep their own popover
+  const shown: RevealSection[] = [
+    { title: 'Revealed', cards: asTiles(revealed) },
+    { title: label, cards: open ? asTiles(down) : [] },
+  ];
   return (
     <div className="pile" data-flight={`pile-${owner}-${pile}`}>
       <span className="pile-cards">
-        {revealed.map((card, index) => tile(card, `revealed-${index}`))}
-        {open
-          ? down.map((card, index) => tile(card, `down-${index}`))
-          : (downCount > 0 || looked.length > 0) && (
-              <Hidden id={`${deck}-${owner}`} title={`${table.playerName(owner)}: ${label}`} sections={sections} className={looked.length > 0 ? 'known' : ''}>
-                <CardBack deck={deck} count={downCount} size="xs" label={`${downCount} face down`} />
-              </Hidden>
-            )}
+        {(revealed.length > 0 || (open && down.length > 0)) && (
+          <Revealing id={`${deck}-${owner}-face-up`} title={title} sections={shown} className="pile-cards">
+            {revealed.map((card, index) => tile(card, `revealed-${index}`))}
+            {open && down.map((card, index) => tile(card, `down-${index}`))}
+          </Revealing>
+        )}
+        {!open && (downCount > 0 || looked.length > 0) && (
+          <Hidden id={`${deck}-${owner}`} title={title} sections={sections} className={looked.length > 0 ? 'known' : ''}>
+            <CardBack deck={deck} count={downCount} size="xs" label={`${downCount} face down`} />
+          </Hidden>
+        )}
       </span>
       <span className="pile-name">{label}</span>
     </div>
@@ -389,15 +407,6 @@ function Learned({ player }: { player: PlayerProjection }) {
     <Hidden id={`learned-${player.number}`} title={`${table.playerName(player.number)} knows`} sections={sections} className="learned-row">
       <span className="learned muted">knows {seen.length + known.length} hidden thing{seen.length + known.length > 1 ? 's' : ''}</span>
     </Hidden>
-  );
-}
-
-function Revealing({ id, title, sections, className, flight, children }: { id: string; title: string; sections: RevealSection[]; className: string; flight?: string; children: ReactNode }) {
-  const handlers = useRevealHandlers(id, title, sections);
-  return (
-    <div className={className} data-flight={flight} {...handlers}>
-      {children}
-    </div>
   );
 }
 

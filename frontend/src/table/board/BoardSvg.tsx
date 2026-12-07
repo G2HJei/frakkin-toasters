@@ -896,14 +896,19 @@ function CivilianPile({ deck, slot }: { deck: DeckProjection | undefined; slot: 
 
 function FreeSpace({ game }: { game: GameProjection }) {
   const slot = SLOTS.inPlay;
+  const kept = game.crisisCardsInPlay ?? [];
+  // they overlap, so they show together on hover, each without a preview of its own
+  const sections = [{ title: '', cards: kept.map((type) => ({ art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })) }];
   return (
     <g className="free-space">
-      <g className="in-play" data-slot="in-play">
-        {(game.crisisCardsInPlay ?? []).map((type, index) => {
-          const art = skillCheckArt(type);
-          return art ? <SvgArt key={`${type}-${index}`} art={art} x={slot.x + index * 30} y={slot.y} width={slot.width} height={slot.height} className="card kept" /> : null;
-        })}
-      </g>
+      <RevealGroup id="kept-crisis-cards" title="Crisis Cards in play" sections={sections}>
+        <g className="in-play" data-slot="in-play">
+          {kept.map((type, index) => {
+            const art = skillCheckArt(type);
+            return art ? <SvgArt key={`${type}-${index}`} art={art} x={slot.x + index * 30} y={slot.y} width={slot.width} height={slot.height} className="card kept" preview={false} /> : null;
+          })}
+        </g>
+      </RevealGroup>
     </g>
   );
 }

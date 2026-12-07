@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { create } from 'zustand';
 import type { Room } from '../../api/queries';
-import { ArtImg, CardTile } from '../../art/Art';
+import { ArtImg } from '../../art/Art';
 import { WinnerMark } from '../../art/Glyph';
 import { cardArt, characterArt } from '../../art/images';
 import { constantLabel } from '../../labels/describe';
@@ -10,6 +10,7 @@ import { endingHeading, gameSummary, momentLabel, PLAYER_STATISTICS, teamLabel }
 import { useGameStore } from '../../live/gameStore';
 import { useRoomStore } from '../../live/roomStore';
 import type { GameReport, PlayerReport } from '../../wire/types';
+import { RevealingTiles } from '../reveal';
 import { useTable } from '../tableContext';
 import { ResourcesChart } from './ResourcesChart';
 
@@ -179,19 +180,24 @@ function PlayerRow({ player, users, won }: { player: PlayerReport; users: string
         </span>
       </th>
       <td>
-        <span className="cards">
-          {(player.loyaltyCards ?? []).map((card, index) => (
-            <CardTile key={index} art={cardArt('LoyaltyCard', card)} label={constantLabel('LoyaltyCard', card)} size="xs" />
-          ))}
-        </span>
+        <RevealingTiles
+          id={`results-loyalty-${player.number}`}
+          title={`${constantLabel('Character', player.character)}: Loyalty Cards`}
+          cards={(player.loyaltyCards ?? []).map((card) => ({ art: cardArt('LoyaltyCard', card), label: constantLabel('LoyaltyCard', card) }))}
+          className="cards"
+        />
       </td>
       <td>
-        <span className="cards">
-          {(player.motiveCards ?? []).length === 0 && <span className="muted">—</span>}
-          {(player.motiveCards ?? []).map((card, index) => (
-            <CardTile key={index} art={cardArt('MotiveCard', card)} label={constantLabel('MotiveCard', card)} size="xs" />
-          ))}
-        </span>
+        {(player.motiveCards ?? []).length === 0 ? (
+          <span className="muted">—</span>
+        ) : (
+          <RevealingTiles
+            id={`results-motives-${player.number}`}
+            title={`${constantLabel('Character', player.character)}: Motive Cards`}
+            cards={(player.motiveCards ?? []).map((card) => ({ art: cardArt('MotiveCard', card), label: constantLabel('MotiveCard', card) }))}
+            className="cards"
+          />
+        )}
       </td>
       <td>{player.turns}</td>
       {PLAYER_STATISTICS.map((statistic) => (

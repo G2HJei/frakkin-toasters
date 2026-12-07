@@ -2392,9 +2392,10 @@ details[open] > summary::before {
     gap: 12px;
 }
 
-/* the Quorum Cards in play, face up in front of their holder */
+/* the Quorum Cards in play, face up in front of their holder; as wide as its cards, so only they open its popover */
 .table-page .mat .in-play {
     display: flex;
+    width: fit-content;
     flex-wrap: wrap;
     gap: 4px;
     margin-top: 6px;
@@ -2902,6 +2903,11 @@ details[open] > summary::before {
     padding: 12px 14px;
     font-size: 13px;
     line-height: 1.3;
+}
+
+/* over the dialog whose cards opened it, e.g. the results, but under the reference and a card's preview */
+.reveal-pop.over-dialog {
+    z-index: 65;
 }
 
 .reveal-title {
@@ -5251,6 +5257,7 @@ button.avatar-button {
 
 .table-page .results-players .cards {
     display: flex;
+    width: fit-content;
     gap: 4px;
 }
 

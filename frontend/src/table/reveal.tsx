@@ -4,7 +4,7 @@
 // as large as their images.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { create } from 'zustand';
-import { ArtImg } from '../art/Art';
+import { ArtImg, CardTile, type CardSize } from '../art/Art';
 import type { ArtRef } from '../art/images';
 import { roomBeside, usePlaceNear, type Point } from '../art/nearPointer';
 import { useTable } from './tableContext';
@@ -38,6 +38,8 @@ interface Open {
   sections: RevealSection[];
   // where the pointer entered the element; the popover stays there, so the pointer can move onto it
   pointer: Point;
+  // opened from a dialog over the table, e.g. the results, which it then lies over
+  overDialog: boolean;
 }
 
 interface RevealState {
@@ -128,10 +130,54 @@ export function useRevealHandlers(id: string, title: string, sections: RevealSec
   }
   return {
     onMouseEnter: (event: React.MouseEvent<Element>) =>
-      useReveal.getState().show({ id, owner, title, sections: shown, pointer: { x: event.clientX, y: event.clientY } }),
+      useReveal.getState().show({
+        id,
+        owner,
+        title,
+        sections: shown,
+        pointer: { x: event.clientX, y: event.clientY },
+        overDialog: event.currentTarget.closest('[role="dialog"]') !== null,
+      }),
     onMouseLeave: () => useReveal.getState().hideSoon(id),
     'data-reveal': id,
   };
+}
+
+export function Revealing({ id, title, sections, className, flight, label, children }: {
+  id: string;
+  title: string;
+  sections: RevealSection[];
+  className: string;
+  flight?: string;
+  label?: string;
+  children: ReactNode;
+}) {
+  const handlers = useRevealHandlers(id, title, sections);
+  return (
+    <span className={className} data-flight={flight} aria-label={label} {...handlers}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Cards face up that show together on hover, as a face-up hand does: the popover shows them all at once, so a card has
+ * no preview of its own.
+ */
+export function RevealingTiles({ id, title, cards, className = 'pile-cards', size = 'xs' }: {
+  id: string;
+  title: string;
+  cards: RevealCard[];
+  className?: string;
+  size?: CardSize;
+}) {
+  return (
+    <Revealing id={id} title={title} sections={[{ title: '', cards }]} className={className}>
+      {cards.map((card, index) => (
+        <CardTile key={index} art={card.art} label={card.label} size={size} preview={false} />
+      ))}
+    </Revealing>
+  );
 }
 
 // a Crisis Card with the popover's padding, border and scrollbar
@@ -164,7 +210,7 @@ export function RevealLayer() {
   return (
     <div
       ref={ref}
-      className="reveal-pop"
+      className={open.overDialog ? 'reveal-pop over-dialog' : 'reveal-pop'}
       role="tooltip"
       style={{ maxWidth: room >= ONE_CARD ? room : undefined }}
       onMouseEnter={() => useReveal.getState().keep()}

@@ -283,8 +283,13 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
 ## Hover
 
 `src/table/reveal.tsx`: a pile shows what it holds in one fixed popover (`RevealLayer`), its cards without a preview of
-their own; a single image shows its preview (`ArtPreview`); a face-up hand shows whole too (`CardTile`'s
-`preview={false}`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the preview a second one;
+their own; a single image shows its preview (`ArtPreview`); a group of face-up cards shows whole too, only its cards
+opening it, each without a preview of its own (`Revealing`, `RevealingTiles`, `CardTile`'s `preview={false}`): a
+face-up hand, the face-up cards of a mat's pile ("Revealed" apart from the viewer's own; its back keeps its own
+popover), the Quorum Cards in play, each player's cards before a skill check, face up in it, in an interrupt window
+and played as interrupts this turn (the "Played by" tooltip on his portrait), a check's matching, not matching and
+resolved cards, the Crisis Cards in play (turn panel and board), the cards that changed a die roll, and each player's
+Loyalty and Motive Cards in the results. A popover opened in a dialog lies over it (`over-dialog`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the preview a second one;
 inside a lit target the board's images drop their `<title>` tooltip (`InTarget`). The top card of a face-up discard
 pile shows to everyone, the cards under it to no one. A sandbox looks like a live table, every hand and deck face down,
 and shows on hover what the players can't see (`hidden` sections: hands, Loyalty and other player cards, draw piles,

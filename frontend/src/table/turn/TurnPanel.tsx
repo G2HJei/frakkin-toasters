@@ -6,7 +6,7 @@ import { DOWN_NOTICE } from '../../labels/connection';
 import { isDown, type ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
 import type { InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
-import { useRevealHandlers, type RevealSection } from '../reveal';
+import { RevealingTiles, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
 import { useChanges } from '../changes';
@@ -110,9 +110,11 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
             )}
             {inPlay.length > 0 && (
               <Frame label="Crisis Cards in play">
-                {inPlay.map((type, index) => (
-                  <CardTile key={index} art={skillCheckArt(type)} label={constantLabel('SkillCheckType', type)} size="xs" />
-                ))}
+                <RevealingTiles
+                  id="crisis-cards-in-play"
+                  title="Crisis Cards in play"
+                  cards={inPlay.map((type) => ({ art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) }))}
+                />
               </Frame>
             )}
             {turn?.dieRoll && <DieRoll withWindow={rollWindow} />}
@@ -123,7 +125,11 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
             )}
             {resolvedInterrupts.length > 0 && (
               <Frame label="Interrupt cards played this turn">
-                <ByPlayer cards={resolvedInterrupts.map((played) => ({ player: played.playerNumber, card: played.card }))} />
+                <ByPlayer
+                  id="interrupts-resolved"
+                  what="Interrupt cards played this turn"
+                  cards={resolvedInterrupts.map((played) => ({ player: played.playerNumber, card: played.card }))}
+                />
               </Frame>
             )}
           </div>
@@ -176,9 +182,13 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
             </span>
           </>
         )}
-        {(roll.cards ?? []).map((type, index) => (
-          <CardTile key={index} art={skillTypeArt(type)} label={constantLabel('SkillCardType', type)} size="xs" />
-        ))}
+        {(roll.cards ?? []).length > 0 && (
+          <RevealingTiles
+            id="die-roll-cards"
+            title="Cards that changed the roll"
+            cards={(roll.cards ?? []).map((type) => ({ art: skillTypeArt(type), label: constantLabel('SkillCardType', type) }))}
+          />
+        )}
       </div>
       {withWindow && (
         <div className="pile-row window-row">
@@ -224,15 +234,19 @@ function WindowCards() {
       ) : table.sandbox ? (
         <CardBack count={cards.length} size="xs" />
       ) : (
-        <ByPlayer cards={cards.map((played) => ({ player: played.playerNumber, card: played.card }))} />
+        <ByPlayer
+          id="interrupt-window"
+          what={`Interrupt cards ${windowLabel(table.game?.turn?.interruptWindow?.kind)}`}
+          cards={cards.map((played) => ({ player: played.playerNumber, card: played.card }))}
+        />
       )}
     </span>
   );
 }
 
 // The cards of several players in one line, in the order they came: each player's portrait before his cards, more
-// space between the players than between the cards.
-function ByPlayer({ cards }: { cards: { player: number; card: SkillCard | null }[] }) {
+// space between the players than between the cards. Each player's cards show together on hover.
+function ByPlayer({ id, what, cards }: { id: string; what: string; cards: { player: number; card: SkillCard | null }[] }) {
   const table = useTable();
   const groups: { player: number; cards: (SkillCard | null)[] }[] = [];
   cards.forEach(({ player, card }) => {
@@ -246,11 +260,9 @@ function ByPlayer({ cards }: { cards: { player: number; card: SkillCard | null }
   return (
     <span className="by-player">
       {groups.map((group) => (
-        <span key={group.player} className="player-cards" title={`Played by ${table.playerName(group.player)}`}>
-          <PlayerPortrait player={group.player} />
-          {group.cards.map((card, index) => (
-            <CardTile key={index} art={skillCardArt(card)} label={skillCardLabel(card)} size="xs" />
-          ))}
+        <span key={group.player} className="player-cards">
+          <PlayerPortrait player={group.player} title={`Played by ${table.playerName(group.player)}`} />
+          <RevealingTiles id={`${id}-${group.player}`} title={`${table.playerName(group.player)}: ${what}`} cards={skillTiles(group.cards)} />
         </span>
       ))}
     </span>
@@ -303,7 +315,11 @@ function SkillCheck() {
             {(check.shownCards ?? []).length === 0 && <span className="muted">none yet</span>}
             {(check.shownCards ?? []).map((shown) => (
               <PlayerRow key={shown.player} player={shown.player} title={`Put in face up by ${table.playerName(shown.player)}`}>
-                <CardList cards={shown.cards ?? []} />
+                <RevealingTiles
+                  id={`face-up-${shown.player}`}
+                  title={`Put in face up by ${table.playerName(shown.player)}`}
+                  cards={skillTiles(shown.cards ?? [])}
+                />
               </PlayerRow>
             ))}
           </Frame>
@@ -317,19 +333,21 @@ function SkillCheck() {
         )}
         {matching.length > 0 && (
           <Frame label="Matching" tone="matching">
-            <CardList cards={matching} />
+            <RevealingTiles id="check-matching" title="Matching cards" cards={skillTiles(matching)} />
           </Frame>
         )}
         {nonMatching.length > 0 && (
           <Frame label="Not matching" tone="not-matching">
-            <CardList cards={nonMatching} />
+            <RevealingTiles id="check-not-matching" title="Cards not matching" cards={skillTiles(nonMatching)} />
           </Frame>
         )}
         {abilities.length > 0 && (
           <Frame label="Abilities resolved" tone="abilities">
-            {abilities.map((type, index) => (
-              <CardTile key={index} art={skillTypeArt(type)} label={constantLabel('SkillCardType', type)} size="xs" />
-            ))}
+            <RevealingTiles
+              id="check-abilities"
+              title="Abilities resolved"
+              cards={abilities.map((type) => ({ art: skillTypeArt(type), label: constantLabel('SkillCardType', type) }))}
+            />
           </Frame>
         )}
       </div>
@@ -500,23 +518,28 @@ function StrengthTrack({ check }: { check: SkillCheckProjection }) {
   );
 }
 
-// a player's cards in a frame: his portrait, then the cards; the title says what he did
+// a player's cards in a frame: his portrait, whose title says what he did, then the cards, whose popover says it, so
+// no tooltip lies over it
 function PlayerRow({ player, title, children }: { player: number; title: string; children: ReactNode }) {
   return (
-    <div className="pile-row" title={title}>
-      <PlayerPortrait player={player} />
-      <span className="pile-cards">{children}</span>
+    <div className="pile-row">
+      <PlayerPortrait player={player} title={title} />
+      {children}
     </div>
   );
 }
 
 // a player's portrait in a circle, his initial before he has a character; the input's heading leads with it too
-export function PlayerPortrait({ player }: { player: number }) {
+export function PlayerPortrait({ player, title }: { player: number; title?: string }) {
   const table = useTable();
   const character = (table.game?.players ?? []).find((candidate) => candidate.number === player)?.character ?? null;
   const portrait = character ? characterArt(character) : null;
   const name = table.playerName(player);
-  return <span className="pile-player">{portrait ? <ArtImg art={portrait} preview={false} /> : <span className="initial">{name.slice(0, 1)}</span>}</span>;
+  return (
+    <span className="pile-player" title={title}>
+      {portrait ? <ArtImg art={portrait} preview={false} /> : <span className="initial">{name.slice(0, 1)}</span>}
+    </span>
+  );
 }
 
 // The stage of the check the game waits for cards in: the asked player's decision, or what the others know of it (the
@@ -550,7 +573,7 @@ function Cards({ id, title, hand, faceUp = false }: { id: string; title: string;
     return <span className="muted">none yet</span>;
   }
   if (hand.cards && (faceUp || !table.sandbox)) {
-    return <CardList cards={hand.cards} />;
+    return <RevealingTiles id={id} title={title} cards={skillTiles(hand.cards)} />;
   }
   // a face down card doesn't show its color
   return (
@@ -560,12 +583,6 @@ function Cards({ id, title, hand, faceUp = false }: { id: string; title: string;
   );
 }
 
-function CardList({ cards }: { cards: SkillCard[] }) {
-  return (
-    <>
-      {cards.map((card, index) => (
-        <CardTile key={index} art={skillCardArt(card)} label={skillCardLabel(card)} size="xs" />
-      ))}
-    </>
-  );
+function skillTiles(cards: (SkillCard | null)[]): RevealCard[] {
+  return cards.map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) }));
 }
