@@ -65,6 +65,32 @@ describe('logStory', () => {
     });
   });
 
+  describe('a look at the top card', () => {
+    const looked = [
+      shown({ kind: 'DeckFact.CardsDrawn', deck: 'CRISIS', cards: ['RIOTS_NO_JUMP'] }),
+      shown({ kind: 'PlayerFact.CardsSeen', playerNumber: 1, deck: 'CRISIS', cards: ['RIOTS_NO_JUMP'] }),
+    ];
+    const queuedBy = (event: string) =>
+      logStory(
+        [
+          { ...scope(1, event, null, shown({ kind: 'PlayerFact.AbilityUsed', playerNumber: 1, ability: 'RECON' })), details: { kind: event, playerNumber: 1 } } as LogEntry,
+          { ...scope(2, 'LookAtTopCardEvent', null, ...looked), parentId: 1, details: { kind: 'LookAtTopCardEvent', playerNumber: 1, deck: 'CRISIS' } } as LogEntry,
+        ],
+        CONTEXT,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    it('joins the line that says it already, which flies its card', () => {
+      const lines = queuedBy('ReconEvent');
+      expect(lines.map(lineText)).toEqual(['looks at the top Crisis Card']);
+      expect(lines[0].source && partsText([lines[0].source])).toBe('Recon');
+      expect(lines[0].told).toEqual(expect.arrayContaining(looked));
+    });
+
+    it("has a line of its own after one that doesn't say it", () => {
+      expect(queuedBy('TacticalPlotEvent').map(lineText)).toEqual(['activates Tactical Plot', 'looks at the top card of the Crisis deck']);
+    });
+  });
+
   it('has no line for a pass, nor a header for a step where nobody did anything', () => {
     const story = logStory(
       [

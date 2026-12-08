@@ -115,7 +115,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   cards went ("2 Destiny cards go into the skill check"). A Skill Card deck reshuffled to build it says so, and the
   setup's "The Destiny deck is built" says it already.
 - An only answer the server took is marked "automatic"; a tag names the card or ability a line comes from when its
-  words don't. A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
+  words don't. A look at the top card joins the line of what queued it where that line says it already (Recon's
+  "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and pictures its card. A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
   are counted ("2 raiders move to Space 4", `countedShipParts`). A ship the table no longer shows (a raider back
   in the supply) is named by the type a typed field of the log gave it (`raiderShipId`, ...), and "a ship" without one.
 - The facts never show under a line, in a sandbox neither: a line told by its facts alone (`toldByFacts`) says those

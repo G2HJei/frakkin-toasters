@@ -771,9 +771,29 @@ function addLine(turns: TurnStory[], line: LogLine) {
     // "Raider #1016, Raider #1017 and Raider #1018 move to Space 4", one activation each
     const ships = { ...previous.ships, names: [...previous.ships.names, ...line.ships.names] };
     lines[lines.length - 1] = { ...previous, ships, words: shipMovesParts(ships.names, ships.move), told: [...previous.told, ...line.told], art: [...previous.art, ...line.art] };
+  } else if (previous && saysTheLook(previous, line)) {
+    lines[lines.length - 1] = { ...previous, told: [...previous.told, ...line.told], art: unique([...previous.art, ...line.art]) };
   } else {
     lines.push(line);
   }
+}
+
+// The abilities and actions whose words say already that the player looks at the top card ("looks at the top Crisis
+// Card"): the look they queue joins their line, which flies and pictures its card.
+const SAY_THE_LOOK = new Set(['ReconEvent', 'HumanFleetLookAtTopCrisisCardEvent', 'HumanFleetLookAtTopDestinationCardEvent']);
+
+function saysTheLook(previous: LogLine, line: LogLine): boolean {
+  const said = previous.entry;
+  const look = line.entry;
+  return (
+    said.kind === 'ScopeLog' &&
+    look.kind === 'ScopeLog' &&
+    look.event === 'LookAtTopCardEvent' &&
+    look.parentId === said.scopeId &&
+    SAY_THE_LOOK.has(said.event ?? '') &&
+    !previous.toldByFacts &&
+    previous.actor === line.actor
+  );
 }
 
 function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, context: FactContext): StoryLine[] {
