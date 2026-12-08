@@ -101,10 +101,12 @@ the player it names ("Choose the top option of Riots").
   character (`playerPart`, the log's `characterOf`; a `Part` keeps the `player` it names); a type of Skill Cards, the
   count of hidden cards and a Skill Card deck's name in the deck's color (`skillColor`; a named card stays a name to
   hover); a part's tone.
-- `labels/pause.ts` words what the game waits for: the heading ("Laura Roslin decides", "Waiting for …") and a line from the
-  decision and the input's `topic` ("Draw Skill Cards · Receive Skills step", "Crisis: Riots"), led by the card or
-  ability the topic comes from when its words don't name it (`unnamedSource`: "Forward Thinker: Lee Adama may activate
-  his location"). A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
+- `labels/pause.ts` words what the game waits for: the heading ("Laura Roslin decides", "Waiting for …", "Waiting for …
+  to choose") and a line from the decision and the input's `topic` ("Draw Skill Cards · Receive Skills step", "Crisis:
+  Riots"), the same for the player asked and whoever waits for him, led by the card or ability the topic comes from when
+  its words don't name it (`unnamedSource`: "Forward Thinker: Lee Adama may activate his location"). Only the chooser
+  sees a choice's options, which may tell what he holds, so whoever waits for it reads its topic, or what it asks where
+  the topic doesn't say (`CHOICES`: "Move or pass" for the Movement step's). A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
   an interrupt card or an ability, the cards before a skill check; `SECRET_WINDOWS`: the windows of a skill check,
   "Political Prowess", "Declare Emergency", "Change of Plans").
 - `results.ts`: the words of the results (the ending, each `Moment`, the statistics' names).

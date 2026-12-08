@@ -16,8 +16,20 @@ const TOPICS: Record<string, string> = {
   DiscardStepEvent: 'Discard step',
   MakeSkillCheckEvent: 'The skill check',
   RevealCardsBeforeSkillCheckEvent: 'The skill check',
+  // it asks for the cards into the check, which its words ("The cards played before the skill check take effect") don't
+  // say the reason for
+  ResolveCardsBeforeSkillCheckEvent: 'The skill check',
   DamageBattlestarEvent: 'A hit on the battlestars',
   ActivateRaiderAreasEvent: 'The raiders activate one area at a time',
+};
+
+// what a choice asks, for whoever waits for it, where its topic doesn't say: only the chooser sees its options (they
+// may tell what he holds), and a step's name says no more than the turn panel's steps
+const CHOICES: Record<string, string> = {
+  MovementStepEvent: 'Move or pass',
+  ActionStepEvent: 'Take an action or pass',
+  // a viper to attack or a civilian ship to destroy
+  ActivateRaiderEvent: "Choose the raider's target",
 };
 
 // what a secret input is about: the event that asked everyone it asks
@@ -78,22 +90,35 @@ export interface Pause {
 
 export function pauseOf(input: InputProjection | null | undefined, context: LabelContext): Pause {
   switch (input?.kind) {
-    case 'Decide': {
-      const topic = topicParts(input.topic, context);
-      const action = input.action ? [{ text: typeLabel(input.action) }] : null;
-      const line = action && topic ? [...action, { text: ' · ' }, ...topic] : (action ?? topic);
-      return { heading: `${context.playerName(input.player)} decides`, player: input.player, line };
-    }
+    case 'Decide':
+      return { heading: `${context.playerName(input.player)} decides`, player: input.player, line: decisionLine(input.action, input.topic, context) };
     case 'Choose':
       return { heading: `${context.playerName(input.player)} chooses`, player: input.player, line: topicParts(input.topic, context) };
-    case 'WaitingFor':
-      return { heading: `Waiting for ${context.playerName(input.player)}`, player: input.player, line: topicParts(input.topic, context) };
+    case 'WaitingFor': {
+      const name = context.playerName(input.player);
+      // a choice has no action
+      return input.action
+        ? { heading: `Waiting for ${name}`, player: input.player, line: decisionLine(input.action, input.topic, context) }
+        : { heading: `Waiting for ${name} to choose`, player: input.player, line: choiceLine(input.topic, context) };
+    }
     case 'Waiting':
       // who holds a card stays unknown: the topic is the same for everyone asked
       return { heading: 'Waiting', player: null, line: [{ text: secretTopic(input.topic) }] };
     default:
       return { heading: 'The game is over', player: null, line: null };
   }
+}
+
+// "Draw Skill Cards · Receive Skills step", the same for the player asked and whoever waits for him
+function decisionLine(action: string | null, topic: Topic | null | undefined, context: LabelContext): Part[] | null {
+  const about = topicParts(topic, context);
+  const asked = action ? [{ text: typeLabel(action) }] : null;
+  return asked && about ? [...asked, { text: ' · ' }, ...about] : (asked ?? about);
+}
+
+function choiceLine(topic: Topic | null | undefined, context: LabelContext): Part[] | null {
+  const asks = topic?.event ? CHOICES[topic.event] : undefined;
+  return asks ? [{ text: asks }] : topicParts(topic, context);
 }
 
 export function pauseLineText(pause: Pause): string | null {

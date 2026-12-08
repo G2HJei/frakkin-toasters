@@ -212,7 +212,7 @@ export function ruleFor(input: InputProjection | null | undefined): Rule | null 
       return ruleOfKind(input.topic?.event) ?? asked.map(ruleOfKind).find((found) => found !== null) ?? null;
     }
     case 'WaitingFor':
-      return ruleOfKind(input.topic?.event);
+      return ruleOfKind(input.action) ?? ruleOfKind(input.topic?.event);
     default:
       return null;
   }

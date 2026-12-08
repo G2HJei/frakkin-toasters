@@ -66,6 +66,19 @@ describe('logStory', () => {
     });
   });
 
+  it('has no line for a pass, nor a header for a step where nobody did anything', () => {
+    const story = logStory(
+      [
+        scope(1, 'MovementStepEvent', null, shown({ kind: 'GameFact.StepChanged', step: 'MOVEMENT' })),
+        { ...scope(2, 'NoOpEvent', null), parentId: 1 } as LogEntry,
+        scope(3, 'ActionStepEvent', null, shown({ kind: 'GameFact.StepChanged', step: 'ACTION' }), shown({ kind: 'BoardFact.JumpPreparationIncreased' })),
+        { ...scope(4, 'NoOpEvent', null), parentId: 3 } as LogEntry,
+      ],
+      CONTEXT,
+    );
+    expect(story.flatMap((turn) => turn.steps).map((step) => [step.step, step.lines.map((line) => line.entry)])).toEqual([['ACTION', [expect.objectContaining({ scopeId: 3 })]]]);
+  });
+
   it('has no line for the end of a skill check that discards nothing', () => {
     const story = logStory([scope(1, 'EndSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckEnded' }))], CONTEXT);
     expect(story.flatMap((turn) => turn.steps.flatMap((step) => step.lines))).toEqual([]);

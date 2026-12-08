@@ -7,8 +7,6 @@ import {
   chosenParts,
   constantLabel,
   eventParts,
-  eventSource,
-  sourcePart,
   hiddenEventParts,
   isPlayerEvent,
   optionLabel,
@@ -326,12 +324,6 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     playerOf: (character) => [...characters].find(([, played]) => played === character)?.[0] ?? null,
     titleHolder: (title) => (holders.has(title) ? (holders.get(title) ?? null) : (learned.titleHolder?.(title) ?? null)),
   };
-  const scopes = new Map<number, ScopeLog>();
-  for (const entry of entries) {
-    if (entry.kind === 'ScopeLog') {
-      scopes.set(entry.scopeId, entry);
-    }
-  }
   const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, at: null, lines: [] }] }];
   const add = (line: StoryLine) => addLine(turns, { ...line, character: line.actor !== null ? characterOf(line.actor) : null });
   // the player who picked the next scope's event in a choice
@@ -393,7 +385,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     }
     // a tiebreak with one way to keep the cards asks nobody, and the current player keeps them all the same
     const by = chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
-    for (const line of scopeLines(entry, index, by, scopes, context)) {
+    for (const line of scopeLines(entry, index, by, context)) {
       add(line);
     }
     followCharacters(characters, facts);
@@ -513,7 +505,7 @@ function addLine(turns: TurnStory[], line: LogLine) {
   }
 }
 
-function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, scopes: Map<number, ScopeLog>, context: FactContext): StoryLine[] {
+function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, context: FactContext): StoryLine[] {
   const kind = entry.event ?? '';
   const details = entry.details as unknown as Record<string, unknown> | null;
   const facts = entry.facts ?? [];
@@ -554,16 +546,9 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
     return storyFirst(sentences).map((one, at) => toldLine(one, `${key}-${at}`, base, context));
   }
 
+  // a pass changes nothing, so it has no line, and a step where nobody did anything has no header either
   if (kind === 'NoOpEvent') {
-    const parent = scopes.get(entry.parentId);
-    if (ASKED_EVERYONE.has(parent?.event ?? '')) {
-      // every player is asked about these cards, so a pass says nothing
-      return [];
-    }
-    const parentDetails = (parent?.details as unknown as Record<string, unknown> | null) ?? null;
-    const source = parent ? eventSource(parent.event ?? '', parentDetails) : null;
-    const words = [{ text: noOpWords(parent?.event ?? null, parentDetails, source !== null) }];
-    return [{ ...base, key, actor, words, source: source ? sourcePart(source, context) : null, facts: [], told: [], art: [] }];
+    return [];
   }
 
   if (sentences.length === 0) {
@@ -613,38 +598,6 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, sco
 
 function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {
   return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, facts: [], told: one.facts, art: unique(one.facts.flatMap(lineArt)), ships: one.ships };
-}
-
-// The scopes that asked every player in turn whether he plays a card ("Political Prowess" before a location's check,
-// "Declare Emergency" once the strength is totaled, "Change of Plans" after the result), holder or not, in the games
-// from before these cards were interrupt windows.
-const ASKED_EVERYONE = new Set([
-  'TotalSkillCheckStrengthEvent',
-  'DetermineSkillCheckResultEvent',
-  'AdmiralsQuartersEvent',
-  'BrigEvent',
-  'AirlockEvent',
-]);
-
-function noOpWords(parent: string | null, details: Record<string, unknown> | null, offered: boolean): string {
-  switch (parent) {
-    case 'MovementStepEvent':
-      return "doesn't move";
-    case 'ActionStepEvent':
-    case 'CriticalSituationEvent':
-      return 'takes no action';
-    case 'GrantEvent':
-      return details?.grant === 'MOVE' ? "doesn't move" : details?.grant === 'ACTION' ? 'takes no action' : 'does nothing';
-    case 'CommunicationsEvent':
-      return 'leaves a civilian ship where it is';
-    // what the start of a turn, the end of a Movement step and the cards before a skill check offer are abilities
-    case 'StartTurnEvent':
-    case 'EndOfMovementStepEvent':
-    case 'ResolveCardsBeforeSkillCheckEvent':
-      return 'declines';
-    default:
-      return offered || parent?.startsWith('Offer') ? 'declines' : 'passes';
-  }
 }
 
 // The images a fact names beside its line; a shuffled deck's order is no picture of what happened, and a card played

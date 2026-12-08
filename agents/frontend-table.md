@@ -66,8 +66,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - The holder of a title is the one at the time of the line: the story follows the `TitleFact.*Assigned` facts
   (`TITLES_ASSIGNED`), and before the first it takes the table's titles.
 - A choice is told by the event it picked, under the player who picked it (a tiebreak nobody was asked about under the
-  current player, `KEPT_BY_CURRENT_PLAYER`), a pass by what it passed on ("doesn't move"). Left out: in older games the
-  passes on the cards every player was asked about (`ASKED_EVERYONE`), the scopes that only ask, an event about no player that changed nothing, the
+  current player, `KEPT_BY_CURRENT_PLAYER`). Left out: a pass (`NoOpEvent`), so a step where nobody did anything has no
+  header, the scopes that only ask, an event about no player that changed nothing, the
   secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check), even the actor's own.
   An event whose facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them, each
   under the player it is about. The reveal of the cards played before a skill check names them by who played them (the
