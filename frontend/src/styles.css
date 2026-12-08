@@ -4349,7 +4349,7 @@ button.playable.picked .art {
     cursor: pointer;
 }
 
-.table-page .log .lines > li:not(.game) {
+.table-page .log .lines > li:not(.game, .check) {
     display: grid;
     grid-template-columns: 22px minmax(0, 1fr);
     column-gap: 6px;
@@ -4387,6 +4387,181 @@ button.playable.picked .art {
 .table-page .log summary .turn-player {
     color: var(--amber);
     letter-spacing: 0.06em;
+}
+
+/* a skill check's lines (LogPanel's CheckGroup): its title over them and a rail down their left, the rail amber while
+   the check is under way; once it is over the title opens and closes it, and folded it shows its overview */
+.table-page .log .lines > li.check {
+    margin: 4px 0;
+    padding: 0 0 2px 8px;
+    border-left: 2px solid rgba(143, 208, 255, 0.3);
+    cursor: default;
+}
+
+.table-page .log .lines > li.check:hover {
+    background: none;
+}
+
+.table-page .log .lines > li.check.running {
+    border-left-color: color-mix(in srgb, var(--amber) 70%, transparent);
+}
+
+.table-page .log .check-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    margin: 0;
+    padding: 4px 2px;
+    border: 0;
+    background: none;
+    text-align: left;
+    font: 600 11px var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dradis-glow);
+    cursor: pointer;
+}
+
+.table-page .log .check-head:disabled {
+    cursor: default;
+}
+
+.table-page .log .check-head:not(:disabled):hover,
+.table-page .log .check-head:focus-visible {
+    background: rgba(143, 208, 255, 0.06);
+}
+
+.table-page .log .check-chevron {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 150ms ease-out;
+}
+
+.table-page .log .check.open .check-chevron {
+    transform: rotate(90deg);
+}
+
+/* while the check runs it can't be closed */
+.table-page .log .check-head:disabled .check-chevron {
+    opacity: 0.35;
+}
+
+/* a row per part of the check: its name, then its players and cards as small as the lines' */
+.table-page .log .check-overview {
+    --partial: #f5c842;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 3px;
+    margin: 0 0 2px;
+    padding: 2px 2px 4px;
+}
+
+.table-page .log .check-overview > div {
+    display: contents;
+}
+
+.table-page .log .check-overview dt {
+    font: 600 10px var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--steel-300);
+}
+
+.table-page .log .check-overview dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 10px;
+    min-height: 34px;
+    margin: 0;
+}
+
+.table-page .log .check-overview .matching > dt {
+    color: var(--ok);
+}
+
+.table-page .log .check-overview .not-matching > dt {
+    color: var(--danger);
+}
+
+.table-page .log .check-by {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.table-page .log .check-cards {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.table-page .log .check-cards .art {
+    height: 34px;
+    border-radius: 3px;
+}
+
+.table-page .log .check-player {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.table-page .log .check-player img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.table-page .log .check-player .initial {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: var(--panel-raised);
+    font: 600 11px var(--display);
+    color: var(--steel-100);
+}
+
+.table-page .log .check-overview .target dd {
+    gap: 6px;
+}
+
+/* the strength in the color of the result, as on the turn panel's track */
+.table-page .log .check-figure {
+    font: 700 18px var(--display);
+    font-variant-numeric: tabular-nums;
+}
+
+.table-page .log .check-overview .pass .check-figure {
+    color: var(--ok);
+}
+
+.table-page .log .check-overview .partial .check-figure {
+    color: var(--partial);
+}
+
+.table-page .log .check-overview .fail .check-figure {
+    color: var(--danger);
+}
+
+/* what the result did, apart from what the check came to */
+.table-page .log .check-result {
+    margin-top: 2px;
+    padding-top: 2px;
+    border-top: 1px dashed rgba(143, 208, 255, 0.25);
 }
 
 .named {

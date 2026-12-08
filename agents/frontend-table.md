@@ -20,9 +20,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   steps, and the skill check beside the turn's Crisis Card: the colors that count and what changed how they count (the
   engine's `effects`), the strength against the partial pass and the difficulty with the engine's other marks (Iron
   Will's "no fail" and "−1 morale", A Second Chance's "miracle"), shown in the engine's `standing` ("?" before the
-  shuffle, unless cards went in face up: then their strength), then every group of its cards (played before, face up,
-  face down until the shuffle, without the face-up ones, matching, not matching, abilities resolved). Its bottom is the decision (`InputPanel`) and its prompts, with the auto-pass toggles
-  ([Answers](frontend.md#answers)) and the pause line.
+  shuffle, unless cards went in face up: then their strength), then every group of its cards (played before, face up
+  until the shuffle, face down until the shuffle, without the face-up ones, matching, not matching, abilities resolved).
+  The piles name who put a card in face up (`pilesByPlayer` in `table/skillCards.ts`: his portrait before his cards),
+  after the cards nobody is known to have played, the Destiny cards, which have no portrait. Its bottom is the decision
+  (`InputPanel`) and its prompts, with the auto-pass toggles ([Answers](frontend.md#answers)) and the pause line.
 - Settings: a gear over the board (`table/settings/SettingsButton`) opens a popover (`table/placePopover.ts`) with what
   is about the game rather than its play: the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the
   browser's now, ticking only while the popover is open; worded by `labels/clock.ts`, days in front of a game played
@@ -60,6 +62,25 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   line, led by its player; an event about no player (no `playerNumber`) has none.
 - The end of a skill check is one line, "The skill check cards are discarded" (`SKILL_CHECK_DISCARDED`), which names
   and pictures none of them: they fly to their discard piles, and a sandbox's facts under it name them.
+- A skill check's lines are a group (`CheckGroup`), "Skill check: Crash Landing" over them, from the scope that records
+  `SkillCheckStarted` to the one that records `SkillCheckEnded` (or `GameEnded`). The story tags each line with its
+  `CheckStory`, built from the viewer's facts: the cards played before it (the reveal's `revealed`, less what a tiebreak
+  sends back), the matching and not-matching piles, by who put a card in face up as the turn panel's are, all as they
+  lay at `ResultDetermined` (the end takes every card out to discard it), the interrupt cards played before
+  `ResolveSkillCheckResultEvent`, the strength and the result. The action that starts a location's check stays above
+  the group, and the line that only says a check begins is the title (`checkPart: 'start'`). The group is open while the
+  check runs and can't be closed. Once it is over and its last line has played, it folds on its own after a moment
+  (`FOLD_AFTER`) into its overview and, under a rule, every line of what the check did to the game, before its result
+  too (`checkPart: 'effect'`). `runsCheck` leaves out what only runs the check: its steps (`CHECK_STEPS`: the reveal
+  and tiebreak of the cards played before it, the Destiny cards, the shuffle, "Dradis Contact takes effect", the
+  Treachery cards Reckless draws, the total, the result, Political Prowess's, the discard), cards played into it (from
+  a hand or a deck, Force Their Hand's face-up card), decks drawn, stacked and shuffled for it about nobody (the Destiny
+  deck refilled, Trust Instincts' cards), the interrupt cards of its windows with the pass Change of Plans replaces, and
+  a choice the viewer doesn't see. A title that changes hands and a character sent to the Brig always show. A Better
+  Machine's line says how many Treachery cards it shuffles into the Destiny deck (`treacheryShuffledParts`), which its
+  facts alone tell as cards on top of the deck. A log that came whole shows a finished check folded. A click on the title switches between the overview and all the
+  lines, holding the title in place (`useFollowBottom`'s `keep`). While it is folded, the chat said during the check
+  shows after it, and the red line above it.
 - The choice of a character names the user in the seat ("User123 chooses William Adama", `namesUser`, "Player n" in a
   sandbox). An undo's trace (`UndoLog`) is a line of its own where the undo went back to: "Host used undo to rollback
   the game", "Host" in the name's place (`namedAs`); the lines of what it undid are gone.

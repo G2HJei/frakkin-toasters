@@ -15,6 +15,9 @@ import {
   shipMovesParts,
   type ShipMove,
   SKILL_CHECK_DISCARDED,
+  skillCheckOutcomeParts,
+  skillCheckTitleParts,
+  treacheryShuffledParts,
   unnamedSource,
   UNDO_BY,
   UNDO_WORDS,
@@ -23,7 +26,7 @@ import {
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { recordNamed } from '../../wire/schema';
-import type { FactProjection, LogEntry, ScopeLog } from '../../wire/types';
+import type { FactProjection, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
 
 export interface LogLine {
   key: string;
@@ -48,6 +51,45 @@ export interface LogLine {
   automatic: boolean;
   // ships that moved alike, which the next such line joins
   ships?: { names: Part[]; move: ShipMove };
+  // the skill check it happens in, whose group of the log it shows in
+  check?: CheckStory;
+  // in that check: the line that only says it begins, which the group's title says; or a line of what the check did to
+  // the game, which shows under its overview
+  checkPart?: 'start' | 'effect';
+}
+
+/** A player's cards in a skill check, named by the character he played then. */
+export interface CheckCards {
+  player: number;
+  character: string | null;
+  cards: SkillCard[];
+}
+
+/**
+ * A skill check as the viewer saw it, from the facts of its scopes: the log groups its lines under its title, and once
+ * it is over folds them into what it came to. Its cards are the ones that counted, as they lay when the result was
+ * determined: the check's end takes them all out to discard them.
+ */
+export interface CheckStory {
+  // the scope that started it
+  key: string;
+  title: Part[];
+  // its end came, or the game ended in it
+  over: boolean;
+  // the character a location's check is about
+  target: { player: number; character: string | null } | null;
+  // the cards played before it, as a tiebreak left them, by who played them
+  before: CheckCards[];
+  // the cards put in face up ("Investigative Committee"), by who put them in, which name the players of the piles' cards
+  faceUp: CheckCards[];
+  matching: SkillCard[];
+  notMatching: SkillCard[];
+  // the interrupt cards played in its windows, before its result took effect
+  interrupts: CheckCards[];
+  strength: number | null;
+  result: string | null;
+  // the result, and what changed it: Change of Plans replaced a pass, Iron Will prevented a fail
+  outcome: Part[] | null;
 }
 
 export interface StepStory {
@@ -306,6 +348,210 @@ function followCharacters(characters: Map<number, string>, facts: FactProjection
   }
 }
 
+const CHECK_STARTED = 'SkillCheckFact.SkillCheckStarted';
+const CHECK_ENDED = 'SkillCheckFact.SkillCheckEnded';
+const GAME_ENDED = 'GameFact.GameEnded';
+
+// A skill check while the story follows it.
+interface CheckState {
+  story: CheckStory;
+  // its result is determined: its cards counted, and the piles as they lie now are the ones that counted
+  decided: boolean;
+  // its result takes effect: an interrupt card played from here on is part of that (on a die roll)
+  resolving: boolean;
+  failPrevented: boolean;
+  passReplaced: boolean;
+}
+
+function openCheck(key: string, entry: ScopeLog, context: FactContext): CheckState {
+  const type = (shownFact(entry, CHECK_STARTED)?.type as string | null | undefined) ?? null;
+  return {
+    story: { key, title: skillCheckTitleParts(type, context), over: false, target: null, before: [], faceUp: [], matching: [], notMatching: [], interrupts: [], strength: null, result: null, outcome: null },
+    decided: false,
+    resolving: false,
+    failPrevented: false,
+    passReplaced: false,
+  };
+}
+
+function onlyStarts(line: StoryLine): boolean {
+  return line.told.length > 0 && line.told.every((fact) => factKind(fact) === CHECK_STARTED);
+}
+
+// A line in the check under way: one of what the check did to the game, unless it only runs the check.
+function inCheck(line: StoryLine, state: CheckState | null): StoryLine {
+  if (!state) {
+    return line;
+  }
+  return { ...line, check: state.story, checkPart: line.checkPart ?? (runsCheck(line, state) ? undefined : 'effect') };
+}
+
+// The steps of a skill check, which its overview tells or whose effects have lines of their own.
+const CHECK_STEPS = new Set([
+  // "Played before", as a tiebreak left them
+  'RevealCardsBeforeSkillCheckEvent',
+  'TiebreakCardsBeforeSkillCheckEvent',
+  // the piles
+  'PlayFromDestinyDeckEvent',
+  'ShuffleAndDivideCardsEvent',
+  // "Dradis Contact takes effect", "resolves All Hands on Deck"
+  'ResolveSkillCheckAbilityEvent',
+  // the Treachery cards Reckless draws and discards, whose abilities take effect
+  'DrawAndResolveRecklessCardsEvent',
+  // "Interrupts"
+  'TiebreakInterruptCardsEvent',
+  // "Strength" and "Result"
+  'TotalSkillCheckStrengthEvent',
+  'DetermineSkillCheckResultEvent',
+  'PoliticalProwessEvent',
+  'EndSkillCheckEvent',
+]);
+
+// Cards that go into a skill check's piles, from a hand or a deck, or are shown there: the piles show them.
+const INTO_CHECK = new Set(['PlayerFact.CardsLost', 'DeckFact.CardsDrawn', 'SkillCheckFact.CardsPlaced', 'SkillCheckFact.CardsShown', 'SkillCheckFact.CardsDrawn', 'SkillCheckFact.CardsDivided']);
+
+// A deck drawn from, stacked or shuffled for a skill check: the Destiny deck refilled, the cards Trust Instincts draws.
+const DECK_WORK = new Set(['DeckFact.CardsDrawn', 'DeckFact.CardsAddedOnTop', 'DeckFact.DeckShuffled']);
+
+const PASS_REPLACED = 'SkillCheckFact.PassResultReplaced';
+
+/**
+ * Whether a line only runs the skill check, so that it doesn't show under the check's overview: one of its steps, cards
+ * played into it, decks that feed it, the interrupt cards played in its windows and a choice the viewer doesn't see,
+ * what comes of which has lines of its own. A title that changes hands and a character sent to the Brig always show.
+ */
+function runsCheck(line: StoryLine, state: CheckState): boolean {
+  const kinds = line.told.map(factKind);
+  const all = (set: Set<string>) => kinds.length > 0 && kinds.every((kind) => set.has(kind));
+  if (changesTitleOrBrig(line)) {
+    return false;
+  }
+  if (line.entry.kind === 'ChoiceLog') {
+    return !line.entry.option;
+  }
+  if (line.entry.kind !== 'ScopeLog') {
+    return false;
+  }
+  if (CHECK_STEPS.has(line.entry.event ?? '')) {
+    return true;
+  }
+  // "puts 2 cards into the skill check", Fast Learner's cards, Force Their Hand's face-up card
+  if (all(INTO_CHECK) && kinds.some((kind) => kind.startsWith('SkillCheckFact.'))) {
+    return true;
+  }
+  // told by these facts alone, about nobody: an event that says what they come to ("2 Treachery cards are shuffled into
+  // the Destiny deck") shows, and so does a player's choice of them ("has Galactica take the damage")
+  if (line.actor === null && line.facts.length === 0 && all(DECK_WORK)) {
+    return true;
+  }
+  // "Change of Plans" and the pass it replaces, "Declare Emergency": the overview's interrupts and result; a card played
+  // on a roll of what the result does shows
+  const played = (kind: string) => kind.startsWith('InterruptFact.') || kind === PASS_REPLACED || kind === 'DeckFact.CardsDiscarded';
+  return !state.resolving && kinds.length > 0 && kinds.every(played) && kinds.some((kind) => kind !== 'DeckFact.CardsDiscarded');
+}
+
+function changesTitleOrBrig(line: StoryLine): boolean {
+  const toBrig = (fact: FactProjection) => fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.CharacterMoved' && (fact.fact as unknown as { to: string | null }).to === 'BRIG';
+  const chooses = line.entry.kind === 'ScopeLog' && line.entry.event === 'ChooseCharacterForBrigEvent';
+  return chooses || line.told.some((fact) => factKind(fact) in TITLES_ASSIGNED || toBrig(fact));
+}
+
+// What a scope's facts tell of the check: the cards as they lie until its result is determined (SkillCheck's piles),
+// then its strength, its result and the interrupt cards played before the result takes effect.
+function followCheck(state: CheckState, facts: FactProjection[], context: FactContext) {
+  const check = state.story;
+  for (const fact of facts) {
+    if (fact.kind !== 'Shown' || !fact.fact) {
+      continue;
+    }
+    const shown = fact.fact as unknown as Record<string, unknown>;
+    switch (shown.kind) {
+      case 'SkillCheckFact.TargetChosen': {
+        const player = shown.playerNumber as number;
+        check.target = { player, character: context.characterOf?.(player) ?? null };
+        break;
+      }
+      case 'SkillCheckFact.TotalStrengthDetermined':
+        check.strength = shown.totalStrength as number;
+        break;
+      case 'SkillCheckFact.ResultDetermined':
+        check.result = (shown.result as string | null) ?? null;
+        state.decided = true;
+        break;
+      case 'SkillCheckFact.FailResultPrevented':
+        state.failPrevented = true;
+        break;
+      case 'SkillCheckFact.PassResultReplaced':
+        state.passReplaced = true;
+        break;
+      case 'InterruptFact.InterruptCardResolved': {
+        const played = shown.card as { playerNumber: number; card: SkillCard } | null;
+        if (played && !state.resolving) {
+          addCards(check.interrupts, played.playerNumber, [played.card], context);
+        }
+        break;
+      }
+      default:
+        if (!state.decided) {
+          followCards(check, shown, fact.revealed, context);
+        }
+    }
+  }
+  check.outcome = check.result ? skillCheckOutcomeParts(check.result, state.failPrevented, state.passReplaced, context) : null;
+}
+
+function followCards(check: CheckStory, shown: Record<string, unknown>, revealed: ShownCards[] | null, context: FactContext) {
+  const cards = (shown.cards as SkillCard[] | null) ?? [];
+  const pile = shown.pile === 'MATCHING' ? check.matching : shown.pile === 'NON_MATCHING' ? check.notMatching : null;
+  switch (shown.kind) {
+    case 'SkillCheckFact.PlayedBeforeRevealed':
+      check.before = [];
+      for (const one of revealed ?? []) {
+        addCards(check.before, one.player, one.cards ?? [], context);
+      }
+      break;
+    case 'SkillCheckFact.CardsShown':
+      addCards(check.faceUp, shown.playerNumber as number, cards, context);
+      break;
+    case 'SkillCheckFact.CardsPlaced':
+      pile?.push(...cards);
+      break;
+    case 'SkillCheckFact.CardsDrawn':
+      cards.forEach((card) => pile && takeCard(pile, card));
+      break;
+    case 'SkillCheckFact.CardRemoved': {
+      // a tiebreak sends a card played before the check back, an ability takes one out of its pile
+      const own = check.before.find((one) => one.player === shown.playerNumber);
+      if (own && takeCard(own.cards, shown.card)) {
+        check.before = check.before.filter((one) => one.cards.length > 0);
+      } else if (!takeCard(check.matching, shown.card)) {
+        takeCard(check.notMatching, shown.card);
+      }
+      break;
+    }
+  }
+}
+
+function addCards(list: CheckCards[], player: number, cards: SkillCard[], context: FactContext) {
+  if (cards.length === 0) {
+    return;
+  }
+  const own = list.find((one) => one.player === player);
+  if (own) {
+    own.cards.push(...cards);
+  } else {
+    list.push({ player, character: context.characterOf?.(player) ?? null, cards: [...cards] });
+  }
+}
+
+function takeCard(cards: SkillCard[], card: unknown): boolean {
+  const at = cards.findIndex((one) => sameCard(one, card));
+  if (at >= 0) {
+    cards.splice(at, 1);
+  }
+  return at >= 0;
+}
+
 // The damage tokens a player chooses among: his words say what they damage, so no token is pictured after them.
 const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDamageTokensEvent']);
 
@@ -325,7 +571,9 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     titleHolder: (title) => (holders.has(title) ? (holders.get(title) ?? null) : (learned.titleHolder?.(title) ?? null)),
   };
   const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, at: null, lines: [] }] }];
-  const add = (line: StoryLine) => addLine(turns, { ...line, character: line.actor !== null ? characterOf(line.actor) : null });
+  // the skill check under way, whose group the lines go into
+  let check: CheckState | null = null;
+  const add = (line: StoryLine) => addLine(turns, { ...inCheck(line, check), character: line.actor !== null ? characterOf(line.actor) : null });
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
   entries.forEach((entry, index) => {
@@ -385,10 +633,35 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     }
     // a tiebreak with one way to keep the cards asks nobody, and the current player keeps them all the same
     const by = chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
-    for (const line of scopeLines(entry, index, by, context)) {
-      add(line);
+    const kinds = facts.map(factKind);
+    const starts = kinds.includes(CHECK_STARTED);
+    if (check && starts) {
+      // a check without an end: the next one starts
+      check.story.over = true;
+      check = null;
+    }
+    if (check && entry.event === 'ResolveSkillCheckResultEvent') {
+      check.resolving = true;
+    }
+    const lines = scopeLines(entry, index, by, context);
+    if (starts) {
+      // the action or the card that starts a check is told above its group, and the line that only says it begins is
+      // the group's title
+      const opened = openCheck(`check-${entry.scopeId}-${index}`, entry, context);
+      lines.filter((line) => !onlyStarts(line)).forEach(add);
+      check = opened;
+      lines.filter(onlyStarts).forEach((line) => add({ ...line, checkPart: 'start' }));
+    } else {
+      lines.forEach(add);
     }
     followCharacters(characters, facts);
+    if (check) {
+      followCheck(check, facts, context);
+      if (kinds.includes(CHECK_ENDED) || kinds.includes(GAME_ENDED)) {
+        check.story.over = true;
+        check = null;
+      }
+    }
     for (const fact of facts) {
       const title = fact.kind === 'Shown' ? TITLES_ASSIGNED[factKind(fact)] : undefined;
       if (title) {
@@ -525,6 +798,23 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       ? []
       : [{ ...base, key, actor: null, words: [{ text: SKILL_CHECK_DISCARDED }], source: null, facts: sentences.map((one) => sentenceParts(one, null, context)), told: facts, art: [] }];
   }
+  // A Better Machine shuffles Treachery cards into the Destiny deck, which its facts alone tell as cards that go on top of
+  // the deck
+  const shuffledIn = kind === 'ABetterMachineEvent' ? cardsAddedOnTop(facts) : 0;
+  if (shuffledIn > 0) {
+    return [
+      {
+        ...base,
+        key,
+        actor: null,
+        words: treacheryShuffledParts(shuffledIn, context),
+        source: null,
+        facts: sentences.map((one) => sentenceParts(one, null, context)),
+        told: facts,
+        art: unique(facts.flatMap(lineArt)),
+      },
+    ];
+  }
   // a player who discards nothing does nothing
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {
     return [];
@@ -605,6 +895,11 @@ function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic
 function lineArt(fact: FactProjection): ArtRef[] {
   const kind = factKind(fact);
   return kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' ? [] : factArt(fact);
+}
+
+function cardsAddedOnTop(facts: FactProjection[]): number {
+  const added = facts.filter((fact) => factKind(fact) === 'DeckFact.CardsAddedOnTop');
+  return added.reduce((sum, fact) => sum + (fact.kind === 'Hidden' ? (fact.count ?? 0) : ((fact.fact as unknown as { cards: unknown[] | null }).cards ?? []).length), 0);
 }
 
 function shows(one: Sentence): boolean {

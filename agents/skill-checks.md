@@ -49,8 +49,8 @@ the state at that moment what follows.
 - "Investigative Committee" is played before the check. `SkillCheckView.investigated()` is true once the revealed
   cards played before it hold one (they stay with the check until it ends). `PlayCardsIntoSkillCheckEventProcessor`
   then records `SkillCheckFact.CardsShown(playerNumber, cards)` after the cards go into the pile like any other, so
-  everyone learns who played what (`SkillCheckProjection.shownCards`, the turn panel's "Face up" rows; its `cards` are
-  only the face-down ones). The Destiny cards are dealt face down before anyone plays.
+  everyone learns who played what (`SkillCheckProjection.shownCards`, the turn panel's "Face up" rows until the
+  shuffle, then the portraits in the piles; its `cards` are only the face-down ones). The Destiny cards are dealt face down before anyone plays.
 - `EndSkillCheckEvent` runs after everything the result queued: it discards the cards of the check, the ones played
   before it too, and records `SkillCheckEnded`, which clears `GameView.activeSkillCheck()`.
 - `DetermineSkillCheckResultEventProcessor.difficulty(game)` is the difficulty so far: Declare Emergency, Jury Rigged,

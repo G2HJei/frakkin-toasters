@@ -116,6 +116,38 @@ export const UNDO_WORDS = 'used undo to rollback the game';
 // The line of a skill check's end, whatever cards it sends to their discard piles.
 export const SKILL_CHECK_DISCARDED = 'The skill check cards are discarded';
 
+// A skill check's group in the log: the names of the rows of the overview it folds into once it is over.
+export const SKILL_CHECK_ROWS = {
+  target: 'Target',
+  before: 'Played before',
+  matching: 'Matching',
+  notMatching: 'Not matching',
+  interrupts: 'Interrupts',
+  strength: 'Strength',
+  // a check decided without its cards: "Political Prowess"
+  result: 'Result',
+};
+
+/** The title of a skill check's group in the log: "Skill check: Crash Landing", its card on hover. */
+export function skillCheckTitleParts(type: string | null, context: LabelContext): Part[] {
+  return fillTemplate('Skill check: {type}', { type }, 'SkillCheckFact.SkillCheckStarted', context);
+}
+
+/** What a skill check came to, and what changed its result: "fails, the fail is prevented". */
+// A Better Machine's line: the Treachery cards it shuffles into the Destiny deck, counted by its facts (fewer when the
+// Treachery deck runs out, rule 8.2.2.5), in the words of a Crisis Card's shuffle
+export function treacheryShuffledParts(count: number, context: LabelContext): Part[] {
+  return fillTemplate(EVENT_TEMPLATES.ShuffleTreacheryIntoDestinyDeckEvent, { count }, 'ShuffleTreacheryIntoDestinyDeckEvent', context);
+}
+
+export function skillCheckOutcomeParts(result: string, failPrevented: boolean, passReplaced: boolean, context: LabelContext): Part[] {
+  return [
+    ...fillTemplate('{result=PASS:<+passes>|PARTIAL_PASS:<+partially passes>|FAIL:<-fails>}', { result }, 'SkillCheckFact.ResultDetermined', context),
+    ...(passReplaced ? markedParts(', the pass is replaced') : []),
+    ...(failPrevented ? markedParts(', the fail is <+prevented>') : []),
+  ];
+}
+
 export function constantLabel(enumName: string, value: string | null | undefined): string {
   if (value === null || value === undefined) {
     return '—';

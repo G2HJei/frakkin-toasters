@@ -37,6 +37,22 @@ export function useFollowBottom(content: unknown) {
     toEnd();
   }, [follow, toEnd]);
 
+  // What the user opens or closes keeps its place on the screen, and the end is followed only if it is still in view:
+  // call it before the change, and what it returns once the change is laid out.
+  const keep = useCallback(
+    (element: HTMLElement | null) => {
+      const scroller = scrollRef.current;
+      if (!scroller || !element) return () => {};
+      const before = element.getBoundingClientRect().top;
+      return () => {
+        scroller.scrollTop += element.getBoundingClientRect().top - before;
+        lastTop.current = scroller.scrollTop;
+        follow(scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= SLACK);
+      };
+    },
+    [follow],
+  );
+
   const onScroll = useCallback(() => {
     const element = scrollRef.current;
     if (!element) return;
@@ -65,5 +81,5 @@ export function useFollowBottom(content: unknown) {
     return () => observer.disconnect();
   }, [toEnd]);
 
-  return { scrollRef, contentRef, following, unseen, onScroll, toBottom };
+  return { scrollRef, contentRef, following, unseen, onScroll, toBottom, keep };
 }

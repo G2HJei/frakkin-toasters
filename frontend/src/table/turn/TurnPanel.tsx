@@ -10,6 +10,7 @@ import { RevealingTiles, useRevealHandlers, type RevealCard, type RevealSection 
 import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
 import { useChanges } from '../changes';
+import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { useReference } from '../reference/ReferenceDrawer';
 
 const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
@@ -245,10 +246,11 @@ function WindowCards() {
 }
 
 // The cards of several players in one line, in the order they came: each player's portrait before his cards, more
-// space between the players than between the cards. Each player's cards show together on hover.
-function ByPlayer({ id, what, cards }: { id: string; what: string; cards: { player: number; card: SkillCard | null }[] }) {
+// space between the players than between the cards, and no portrait before the cards nobody is known to have played (a
+// skill check's Destiny cards). Each player's cards show together on hover.
+function ByPlayer({ id, what, cards }: { id: string; what: string; cards: { player: number | null; card: SkillCard | null }[] }) {
   const table = useTable();
-  const groups: { player: number; cards: (SkillCard | null)[] }[] = [];
+  const groups: { player: number | null; cards: (SkillCard | null)[] }[] = [];
   cards.forEach(({ player, card }) => {
     const group = groups.find((candidate) => candidate.player === player);
     if (group) {
@@ -259,12 +261,18 @@ function ByPlayer({ id, what, cards }: { id: string; what: string; cards: { play
   });
   return (
     <span className="by-player">
-      {groups.map((group) => (
-        <span key={group.player} className="player-cards">
-          <PlayerPortrait player={group.player} title={`Played by ${table.playerName(group.player)}`} />
-          <RevealingTiles id={`${id}-${group.player}`} title={`${table.playerName(group.player)}: ${what}`} cards={skillTiles(group.cards)} />
-        </span>
-      ))}
+      {groups.map((group) =>
+        group.player === null ? (
+          <span key="nobody" className="player-cards">
+            <RevealingTiles id={`${id}-nobody`} title={what} cards={skillTiles(group.cards)} />
+          </span>
+        ) : (
+          <span key={group.player} className="player-cards">
+            <PlayerPortrait player={group.player} title={`Played by ${table.playerName(group.player)}`} />
+            <RevealingTiles id={`${id}-${group.player}`} title={`${table.playerName(group.player)}: ${what}`} cards={skillTiles(group.cards)} />
+          </span>
+        ),
+      )}
     </span>
   );
 }
@@ -280,6 +288,9 @@ function SkillCheck() {
   const abilities = check.resolvedAbilities ?? [];
   const playedBefore = check.playedBefore ?? [];
   const stage = checkStage(table.game?.input, check);
+  // once the cards are divided, the piles name who put a card in face up
+  const divided = matching.length > 0 || nonMatching.length > 0;
+  const [matchingBy, nonMatchingBy] = pilesByPlayer([matching, nonMatching], check.shownCards ?? []);
   return (
     <div className="block skill-check" role="group" aria-label="skill check">
       <h3 className="check-title">Skill check</h3>
@@ -309,8 +320,9 @@ function SkillCheck() {
             ))}
           </Frame>
         )}
-        {/* "Investigative Committee": the cards go in face up, and only the Destiny cards face down */}
-        {stage !== 'before' && ((check.shownCards ?? []).length > 0 || (stage === 'into' && check.investigated)) && (
+        {/* "Investigative Committee": the cards go in face up, and only the Destiny cards face down; once divided, the
+            piles show them by player */}
+        {stage !== 'before' && !divided && ((check.shownCards ?? []).length > 0 || (stage === 'into' && check.investigated)) && (
           <Frame label="Face up" tone="rows" awaited={stage === 'into'}>
             {(check.shownCards ?? []).length === 0 && <span className="muted">none yet</span>}
             {(check.shownCards ?? []).map((shown) => (
@@ -333,12 +345,12 @@ function SkillCheck() {
         )}
         {matching.length > 0 && (
           <Frame label="Matching" tone="matching">
-            <RevealingTiles id="check-matching" title="Matching cards" cards={skillTiles(matching)} />
+            <PileCards id="check-matching" title="Matching cards" groups={matchingBy} />
           </Frame>
         )}
         {nonMatching.length > 0 && (
           <Frame label="Not matching" tone="not-matching">
-            <RevealingTiles id="check-not-matching" title="Cards not matching" cards={skillTiles(nonMatching)} />
+            <PileCards id="check-not-matching" title="Cards not matching" groups={nonMatchingBy} />
           </Frame>
         )}
         {abilities.length > 0 && (
@@ -581,6 +593,15 @@ function Cards({ id, title, hand, faceUp = false }: { id: string; title: string;
       <SkillCardBack count={hand.count} size="xs" />
     </span>
   );
+}
+
+// A pile's cards, the ones put in face up by player after the ones nobody is known to have played (the Destiny cards);
+// when nobody is known, only the cards.
+function PileCards({ id, title, groups }: { id: string; title: string; groups: PlayedCards<SkillCard>[] }) {
+  if (groups.every((group) => group.player === null)) {
+    return <RevealingTiles id={id} title={title} cards={skillTiles(groups.flatMap((group) => group.cards))} />;
+  }
+  return <ByPlayer id={id} what={title} cards={groups.flatMap((group) => group.cards.map((card) => ({ player: group.player, card })))} />;
 }
 
 function skillTiles(cards: (SkillCard | null)[]): RevealCard[] {

@@ -1,18 +1,19 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg, ArtStrip } from '../../art/Art';
-import { characterArt } from '../../art/images';
+import { characterArt, skillCardArt } from '../../art/images';
 import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
-import { constantLabel, playerLabel } from '../../labels/describe';
+import { constantLabel, playerLabel, SKILL_CHECK_ROWS, skillCardLabel } from '../../labels/describe';
 import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
-import type { ChatLine } from '../../wire/types';
+import type { ChatLine, SkillCard } from '../../wire/types';
 import { ChatCompose, ChatLineItem } from '../chat/ChatPanel';
 import { entryTargets, useFlash } from '../flash';
 import { storyLines, usePlayback } from '../playback';
+import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { useTable } from '../tableContext';
-import type { LogLine, TurnStory } from './story';
+import type { CheckCards, CheckStory, LogLine, TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
 import { placeChat, saidSince } from './withChat';
 
@@ -83,9 +84,12 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
     return waiting ? saidKey(waiting) : null;
   }, [log, turns, seenBefore, said, chat?.myId]);
   const content = useMemo(() => [log, messages], [log, messages]);
-  const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(content);
+  const { scrollRef, contentRef, following, unseen, onScroll, toBottom, keep } = useFollowBottom(content);
   const [factsShown, setFactsShown] = useState(false);
   const withFacts = table.sandbox && factsShown;
+  // the skill checks with a line still to come, which stay open until it has come
+  const waiting = useMemo(() => new Set(storyLines(story).flatMap((line) => (line.check && hidden.has(line.key) ? [line.check.key] : []))), [story, hidden]);
+  const view: LineView = { withFacts, firstUnseen, onSeen, entering, said: said.after, keep };
   return (
     <section className="panel cf log" aria-label="log">
       {/* over the top right of the lines, which scroll behind it */}
@@ -138,18 +142,19 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
                     </h4>
                   )}
                   <ol className="lines">
-                    {step.lines.map((line) => (
-                      <Fragment key={line.key}>
-                        <LineWithMark
-                          line={line}
-                          withFacts={withFacts}
-                          unseenFromHere={line.key === firstUnseen}
-                          onSeen={onSeen}
-                          entering={line.key === entering}
+                    {runsOf(step.lines).map((run) =>
+                      run.check ? (
+                        <CheckGroup
+                          key={`${run.check.key}-${run.lines[0].key}`}
+                          check={run.check}
+                          lines={run.lines}
+                          done={run.check.over && !waiting.has(run.check.key)}
+                          view={view}
                         />
-                        <Said messages={said.after.get(line.key)} firstUnseen={firstUnseen} onSeen={onSeen} />
-                      </Fragment>
-                    ))}
+                      ) : (
+                        <LineItem key={run.lines[0].key} line={run.lines[0]} view={view} />
+                      ),
+                    )}
                   </ol>
                 </div>
               ))}
@@ -192,6 +197,254 @@ function shownStory(turns: TurnStory[], hidden: ReadonlySet<string>): TurnStory[
     });
     return steps.length === 0 && turn.steps.length > 0 ? [] : [{ ...turn, steps }];
   });
+}
+
+// How the lines show: the facts under them, the red line, the line coming in, the chat said after each; and `keep`,
+// which holds a group the user opens or closes in its place on the screen.
+interface LineView {
+  withFacts: boolean;
+  firstUnseen: string | null;
+  onSeen?(): void;
+  entering: string | null;
+  said: ReadonlyMap<string, ChatLine[]>;
+  keep(element: HTMLElement | null): () => void;
+}
+
+// A line alone, or the lines of one skill check.
+interface Run {
+  check: CheckStory | null;
+  lines: LogLine[];
+}
+
+function runsOf(lines: LogLine[]): Run[] {
+  const runs: Run[] = [];
+  for (const line of lines) {
+    const last = runs[runs.length - 1];
+    if (line.check && last?.check === line.check) {
+      last.lines.push(line);
+    } else {
+      runs.push({ check: line.check ?? null, lines: [line] });
+    }
+  }
+  return runs;
+}
+
+function LineItem({ line, view }: { line: LogLine; view: LineView }) {
+  return (
+    <>
+      <LineWithMark line={line} withFacts={view.withFacts} unseenFromHere={line.key === view.firstUnseen} onSeen={view.onSeen} entering={line.key === view.entering} />
+      <Said messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
+    </>
+  );
+}
+
+// how long the last line of a skill check shows before its group folds, a little longer than it takes to come in
+const FOLD_AFTER = 1500;
+
+// A skill check's lines under its title, open while the check runs, when it can't be closed. Once it is over and its
+// last line has come, it folds into its overview and, under a rule, the lines of what it did to the game; a click
+// switches between that and all its lines.
+function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: LogLine[]; done: boolean; view: LineView }) {
+  const enters = lines.some((line) => line.key === view.entering);
+  const [open, setOpen] = useState(!done || enters);
+  // it folded on its own, or the user opened or closed it: it doesn't fold on its own (again)
+  const [settled, setSettled] = useState(done && !enters);
+  const itemRef = useRef<HTMLLIElement>(null);
+  const headRef = useRef<HTMLButtonElement>(null);
+  const restore = useRef<(() => void) | null>(null);
+  const bodyId = useId();
+  // its title comes in with the line that says the check begins, which it stands for
+  const titleEnters = useRef(lines.some((line) => line.checkPart === 'start' && line.key === view.entering));
+  useLayoutEffect(() => {
+    if (titleEnters.current && typeof itemRef.current?.animate === 'function') {
+      itemRef.current.animate(ENTER, { duration: 1200, easing: 'ease-out' });
+    }
+  }, []);
+  useEffect(() => {
+    if (!done) {
+      // an undo took its end back
+      setOpen(true);
+      setSettled(false);
+      return;
+    }
+    if (settled) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setOpen(false);
+      setSettled(true);
+    }, FOLD_AFTER);
+    return () => window.clearTimeout(timer);
+  }, [done, settled]);
+  useLayoutEffect(() => {
+    restore.current?.();
+    restore.current = null;
+  }, [open]);
+  const toggle = () => {
+    restore.current = view.keep(headRef.current);
+    setSettled(true);
+    setOpen(!open);
+  };
+  const effects = lines.filter((line) => line.checkPart === 'effect');
+  // a line folded away that the red line would go above: it goes above the group
+  const unseenFolded = !open && lines.some((line) => line.key === view.firstUnseen && line.checkPart !== 'effect');
+  return (
+    <>
+      {unseenFolded && <LastSeen onSeen={view.onSeen} />}
+      <li ref={itemRef} className={`check ${open ? 'open' : 'folded'} ${done ? 'over' : 'running'}`}>
+        <button
+          ref={headRef}
+          type="button"
+          className="check-head"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          disabled={!done}
+          title={!done ? 'The skill check is under way' : open ? 'Show what the skill check came to' : 'Show all the lines of the skill check'}
+          onClick={toggle}
+        >
+          <svg className="check-chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+          <span className="check-name">
+            <Words parts={check.title} />
+          </span>
+        </button>
+        <div id={bodyId} className="check-body">
+          {open ? (
+            <ol className="lines">
+              {lines.map((line) =>
+                // the title says it begins: only the red line and the chat after it show
+                line.checkPart === 'start' ? (
+                  <Fragment key={line.key}>
+                    {line.key === view.firstUnseen && <LastSeen onSeen={view.onSeen} />}
+                    <Said messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
+                  </Fragment>
+                ) : (
+                  <LineItem key={line.key} line={line} view={view} />
+                ),
+              )}
+            </ol>
+          ) : (
+            <>
+              <CheckOverview check={check} />
+              {effects.length > 0 && (
+                <ol className="lines check-result">
+                  {effects.map((line) => (
+                    <LineWithMark key={line.key} line={line} withFacts={view.withFacts} unseenFromHere={line.key === view.firstUnseen} onSeen={view.onSeen} entering={false} />
+                  ))}
+                </ol>
+              )}
+            </>
+          )}
+        </div>
+      </li>
+      {/* what was said during the check, after it while it is folded */}
+      {!open && <Said messages={lines.flatMap((line) => view.said.get(line.key) ?? [])} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />}
+    </>
+  );
+}
+
+// What a skill check came to, as the turn panel showed it: who it was about, the cards played before it by who played
+// them, the piles the cards were divided into, which name who put a card in face up, the interrupt cards played, then
+// its strength and its result.
+function CheckOverview({ check }: { check: CheckStory }) {
+  const tone = check.result === 'PASS' ? 'pass' : check.result === 'PARTIAL_PASS' ? 'partial' : check.result === 'FAIL' ? 'fail' : '';
+  const [matching, notMatching] = pilesByPlayer([check.matching, check.notMatching], check.faceUp);
+  return (
+    <dl className="check-overview">
+      {check.target && (
+        <div className="target">
+          <dt>{SKILL_CHECK_ROWS.target}</dt>
+          <dd>
+            <CheckPlayer player={check.target.player} character={check.target.character} />
+            <span className="actor">{playerLabel(check.target.player, check.target.character)}</span>
+          </dd>
+        </div>
+      )}
+      {check.before.length > 0 && (
+        <div>
+          <dt>{SKILL_CHECK_ROWS.before}</dt>
+          <dd>
+            <CardsByPlayer list={check.before} />
+          </dd>
+        </div>
+      )}
+      {check.matching.length > 0 && (
+        <div className="matching">
+          <dt>{SKILL_CHECK_ROWS.matching}</dt>
+          <dd>
+            <CardsByPlayer list={withCharacters(matching, check.faceUp)} />
+          </dd>
+        </div>
+      )}
+      {check.notMatching.length > 0 && (
+        <div className="not-matching">
+          <dt>{SKILL_CHECK_ROWS.notMatching}</dt>
+          <dd>
+            <CardsByPlayer list={withCharacters(notMatching, check.faceUp)} />
+          </dd>
+        </div>
+      )}
+      {check.interrupts.length > 0 && (
+        <div>
+          <dt>{SKILL_CHECK_ROWS.interrupts}</dt>
+          <dd>
+            <CardsByPlayer list={check.interrupts} />
+          </dd>
+        </div>
+      )}
+      {(check.strength !== null || check.outcome) && (
+        <div className={`total ${tone}`.trim()}>
+          <dt>{check.strength !== null ? SKILL_CHECK_ROWS.strength : SKILL_CHECK_ROWS.result}</dt>
+          <dd>
+            {check.strength !== null && <strong className="check-figure">{check.strength}</strong>}
+            {check.outcome && (
+              <span className="check-outcome">
+                <Words parts={check.outcome} />
+              </span>
+            )}
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+// each player's portrait, then his cards; the cards nobody is known to have played have none: the Destiny cards
+function CardsByPlayer({ list }: { list: { player: number | null; character: string | null; cards: SkillCard[] }[] }) {
+  return list.map((one) => (
+    <span key={one.player ?? 'nobody'} className="check-by">
+      {one.player !== null && <CheckPlayer player={one.player} character={one.character} />}
+      <CardImages cards={one.cards} />
+    </span>
+  ));
+}
+
+// a pile's cards by who put them in, each player with the character he played then
+function withCharacters(groups: PlayedCards<SkillCard>[], faceUp: CheckCards[]) {
+  return groups.map((group) => ({ ...group, character: faceUp.find((one) => one.player === group.player)?.character ?? null }));
+}
+
+function CheckPlayer({ player, character }: { player: number; character: string | null }) {
+  const portrait = character ? characterArt(character) : null;
+  const name = playerLabel(player, character);
+  return (
+    <span className="check-player" title={name}>
+      {portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1)}</span>}
+    </span>
+  );
+}
+
+// the same card may be there twice, so by place
+function CardImages({ cards }: { cards: SkillCard[] }) {
+  return (
+    <span className="check-cards">
+      {cards.map((card, index) => {
+        const art = skillCardArt(card);
+        return art ? <ArtImg key={index} art={art} /> : <span key={index}>{skillCardLabel(card)}</span>;
+      })}
+    </span>
+  );
 }
 
 function LineWithMark({ line, withFacts, unseenFromHere, onSeen, entering }: {

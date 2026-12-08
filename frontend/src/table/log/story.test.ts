@@ -83,4 +83,151 @@ describe('logStory', () => {
     const story = logStory([scope(1, 'EndSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckEnded' }))], CONTEXT);
     expect(story.flatMap((turn) => turn.steps.flatMap((step) => step.lines))).toEqual([]);
   });
+
+  describe('a skill check', () => {
+    const GUTS_2 = { type: 'GUTS_AND_INITIATIVE', value: 2 } as unknown as SkillCard;
+    const AT_ANY_COST_5 = { type: 'AT_ANY_COST', value: 5 } as unknown as SkillCard;
+    const LAUNCH_SCOUT_2 = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
+    const RUN_INTERFERENCE_3 = { type: 'RUN_INTERFERENCE', value: 3 } as unknown as SkillCard;
+    const RED_TAPE_0 = { type: 'RED_TAPE', value: 0 } as unknown as SkillCard;
+    const DECLARE_EMERGENCY_5 = { type: 'DECLARE_EMERGENCY', value: 5 } as unknown as SkillCard;
+    const CHANGE_OF_PLANS_3 = { type: 'CHANGE_OF_PLANS', value: 3 } as unknown as SkillCard;
+    const placed = (pile: string, card: SkillCard) => shown({ kind: 'SkillCheckFact.CardsPlaced', pile, cards: [card], onTop: false });
+    const removed = (card: SkillCard, playerNumber: number | null = null) => shown({ kind: 'SkillCheckFact.CardRemoved', card, playerNumber });
+    const played = (playerNumber: number, card: SkillCard) => shown({ kind: 'InterruptFact.InterruptCardResolved', card: { playerNumber, card, calculationsModifier: null } });
+    const result = (value: string) => shown({ kind: 'SkillCheckFact.ResultDetermined', result: value });
+    const started = (type: string) => shown({ kind: 'SkillCheckFact.SkillCheckStarted', type });
+    const ended = (...cards: SkillCard[]) => scope(90, 'EndSkillCheckEvent', null, ...cards.flatMap((card) => [removed(card), shown({ kind: 'DeckFact.CardsDiscarded', deck: 'TACTICS', cards: [card] })]), shown({ kind: 'SkillCheckFact.SkillCheckEnded' }));
+    const linesOf = (entries: LogEntry[]) => logStory(entries, CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    // a Crisis Card's check, as the log of a game told it
+    const crisis: LogEntry[] = [
+      scope(10, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),
+      {
+        ...scope(11, 'RevealCardsBeforeSkillCheckEvent', null),
+        facts: [{ kind: 'Shown', fact: { kind: 'SkillCheckFact.PlayedBeforeRevealed' }, revealed: [{ player: 2, cards: [GUTS_2] }, { player: 4, cards: [AT_ANY_COST_5] }] }],
+      } as unknown as LogEntry,
+      scope(12, 'TiebreakCardsBeforeSkillCheckEvent', null, removed(GUTS_2, 2)),
+      scope(13, 'PlayCardsIntoSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.CardsShown', playerNumber: 3, cards: [LAUNCH_SCOUT_2] })),
+      scope(14, 'ShuffleAndDivideCardsEvent', null, placed('MATCHING', LAUNCH_SCOUT_2), placed('MATCHING', RUN_INTERFERENCE_3), placed('NON_MATCHING', RED_TAPE_0), shown({ kind: 'SkillCheckFact.CardsDivided' })),
+      scope(15, 'TotalSkillCheckStrengthEvent', null, shown({ kind: 'SkillCheckFact.TotalStrengthDetermined', totalStrength: 5 })),
+      scope(16, 'CloseInterruptWindowEvent', null, played(3, DECLARE_EMERGENCY_5)),
+      scope(17, 'DetermineSkillCheckResultEvent', null, result('FAIL')),
+      scope(18, 'ResolveSkillCheckResultEvent', null),
+      scope(19, 'LoseResourceEvent', null, shown({ kind: 'BoardFact.ResourceDecreased', resource: 'MORALE', amount: 1 })),
+      ended(LAUNCH_SCOUT_2, RUN_INTERFERENCE_3, RED_TAPE_0),
+      scope(91, 'PrepareForJumpStepEvent', null, shown({ kind: 'GameFact.StepChanged', step: 'PREPARE_FOR_JUMP' }), shown({ kind: 'BoardFact.JumpPreparationIncreased' })),
+    ];
+
+    it('puts its lines in its group, from the line that says it begins to the discard of its cards', () => {
+      const lines = linesOf(crisis);
+      const check = lines[0].check;
+
+      expect(check).toBeDefined();
+      expect(partsText(check!.title)).toBe('Skill check: Unidentified Ship');
+      expect(lines.slice(0, -1).every((line) => line.check === check)).toBe(true);
+      expect(lines[lines.length - 1].check).toBeUndefined();
+      expect(check!.over).toBe(true);
+    });
+
+    it('marks the line that only says it begins, which its title says, and the lines of what it did to the game', () => {
+      const parts = linesOf(crisis)
+        .filter((line) => line.check)
+        .map((line) => [line.entry.kind === 'ScopeLog' ? line.entry.event : null, line.checkPart ?? null]);
+
+      expect(parts).toContainEqual(['ResolveCrisisCardEvent', 'start']);
+      expect(parts).toContainEqual(['LoseResourceEvent', 'effect']);
+      // how it ran, its interrupt cards and the discard of its cards show only among all its lines
+      expect(parts).toContainEqual(['CloseInterruptWindowEvent', null]);
+      expect(parts).toContainEqual(['DetermineSkillCheckResultEvent', null]);
+      expect(parts).toContainEqual(['EndSkillCheckEvent', null]);
+    });
+
+    it('comes to its cards as they lay at its result, the ones played before it as the tiebreak left them', () => {
+      const check = linesOf(crisis)[0].check!;
+
+      expect(check.before).toEqual([{ player: 4, character: null, cards: [AT_ANY_COST_5] }]);
+      expect(check.faceUp).toEqual([{ player: 3, character: null, cards: [LAUNCH_SCOUT_2] }]);
+      // the end takes them out of the check to discard them
+      expect(check.matching).toEqual([LAUNCH_SCOUT_2, RUN_INTERFERENCE_3]);
+      expect(check.notMatching).toEqual([RED_TAPE_0]);
+      expect(check.interrupts).toEqual([{ player: 3, character: null, cards: [DECLARE_EMERGENCY_5] }]);
+      expect(check.strength).toBe(5);
+      expect(check.result).toBe('FAIL');
+      expect(partsText(check.outcome!)).toBe('fails');
+    });
+
+    it('is still under way until its end comes', () => {
+      const lines = linesOf(crisis.slice(0, 8));
+
+      expect(lines[0].check!.over).toBe(false);
+      expect(lines.every((line) => line.check === lines[0].check)).toBe(true);
+    });
+
+    it("tells the action that starts a location's check above its group, and names whom it is about", () => {
+      const brig = {
+        ...scope(20, 'BrigEvent', null, started('BRIG'), shown({ kind: 'SkillCheckFact.TargetChosen', playerNumber: 3 })),
+        details: { kind: 'BrigEvent', playerNumber: 3 },
+      } as LogEntry;
+      const lines = linesOf([brig, scope(21, 'ShuffleAndDivideCardsEvent', null, placed('MATCHING', LAUNCH_SCOUT_2))]);
+
+      expect(lines.map((line) => [line.entry, line.check?.key ?? null])).toEqual([
+        [brig, null],
+        [expect.objectContaining({ scopeId: 21 }), 'check-20-0'],
+      ]);
+      expect(lines[1].check!.target).toEqual({ player: 3, character: null });
+    });
+
+    it('shows a Change of Plans played after its pass among its interrupt cards, not among what it did', () => {
+      const lines = linesOf([
+        scope(30, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),
+        scope(31, 'DetermineSkillCheckResultEvent', null, result('PASS')),
+        scope(32, 'CloseInterruptWindowEvent', null, played(2, CHANGE_OF_PLANS_3), shown({ kind: 'DeckFact.CardsDiscarded', deck: 'LEADERSHIP', cards: [CHANGE_OF_PLANS_3] }), shown({ kind: 'SkillCheckFact.PassResultReplaced' })),
+        scope(33, 'ResolveSkillCheckResultEvent', null),
+        ended(),
+      ]);
+      const check = lines[0].check!;
+
+      expect(check.interrupts).toEqual([{ player: 2, character: null, cards: [CHANGE_OF_PLANS_3] }]);
+      const window = lines.filter((line) => line.entry.kind === 'ScopeLog' && line.entry.event === 'CloseInterruptWindowEvent');
+      expect(window.length).toBeGreaterThan(0);
+      expect(window.every((line) => line.checkPart === undefined)).toBe(true);
+      expect(partsText(check.outcome!)).toBe('passes, the pass is replaced');
+      expect(check.over).toBe(true);
+    });
+
+    it('shows under its overview what it did to the game, before its result too, and not how it ran', () => {
+      const hidden = (fact: string, deck: string, count: number) => ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck, pile: null, skillCheckPile: null, count }) as unknown as FactProjection;
+      const raider = (shipId: number) => shown({ kind: 'ShipFact.ShipMoved', shipId, from: 'CYLON_SUPPLY', to: 'GALACTICA_SPACE', location: 'GALACTICA_SPACE_7_8' });
+      const lines = linesOf([
+        scope(40, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),
+        scope(41, 'PlayCardsIntoSkillCheckEvent', null, shown({ kind: 'PlayerFact.CardsLost', playerNumber: 1, cards: [LAUNCH_SCOUT_2] }), placed('CARDS', LAUNCH_SCOUT_2)),
+        scope(42, 'PlayFromDestinyDeckEvent', null, hidden('DeckFact.CardsAddedOnTop', 'DESTINY', 2), hidden('DeckFact.DeckShuffled', 'DESTINY', 12)),
+        scope(43, 'ShuffleAndDivideCardsEvent', null, placed('MATCHING', LAUNCH_SCOUT_2), shown({ kind: 'SkillCheckFact.CardsDivided' })),
+        scope(44, 'DrawAndResolveRecklessCardsEvent', null, hidden('DeckFact.CardsDrawn', 'TREACHERY', 1)),
+        scope(45, 'ResolveSkillCheckAbilityEvent', null, shown({ kind: 'SkillCheckFact.AbilityResolved', type: 'DRADIS_CONTACT' })),
+        scope(46, 'DradisContactEvent', null, raider(1015), raider(1014)),
+        scope(47, 'TrustInstinctsEvent', null, hidden('DeckFact.CardsDrawn', 'DESTINY', 1), placed('NON_MATCHING', RED_TAPE_0)),
+        scope(48, 'ABetterMachineEvent', null, hidden('DeckFact.CardsDrawn', 'TREACHERY', 2), hidden('DeckFact.CardsAddedOnTop', 'DESTINY', 2), hidden('DeckFact.DeckShuffled', 'DESTINY', 12)),
+        { kind: 'ChoiceLog', scopeId: 49, chooser: 2, option: null, at: null } as unknown as LogEntry,
+        scope(50, 'SendToBrigEvent', null, shown({ kind: 'PlayerFact.CharacterMoved', character: 'GAIUS_BALTAR', to: 'BRIG' })),
+        scope(51, 'DetermineNextAdmiralEvent', null, shown({ kind: 'TitleFact.AdmiralAssigned', character: 'SAUL_TIGH' })),
+        scope(52, 'TotalSkillCheckStrengthEvent', null, shown({ kind: 'SkillCheckFact.TotalStrengthDetermined', totalStrength: 2 })),
+        scope(53, 'DetermineSkillCheckResultEvent', null, result('FAIL')),
+        scope(54, 'ResolveSkillCheckResultEvent', null),
+        scope(55, 'LoseResourceEvent', null, shown({ kind: 'BoardFact.ResourceDecreased', resource: 'MORALE', amount: 1 })),
+        ended(LAUNCH_SCOUT_2),
+      ]);
+      const effects = lines.filter((line) => line.checkPart === 'effect');
+
+      expect(effects.map((line) => (line.entry.kind === 'ScopeLog' ? line.entry.event : line.entry.kind))).toEqual([
+        'DradisContactEvent',
+        'ABetterMachineEvent',
+        'SendToBrigEvent',
+        'DetermineNextAdmiralEvent',
+        'LoseResourceEvent',
+      ]);
+      expect(lineText(effects[1])).toBe('2 Treachery cards are shuffled into the Destiny deck');
+    });
+  });
 });

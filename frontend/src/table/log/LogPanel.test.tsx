@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
-import type { ChatLine, LogEntry } from '../../wire/types';
+import type { ChatLine, LogEntry, SkillCard } from '../../wire/types';
 import { usePlayback } from '../playback';
 import { LogPanel, type LogPanelProps } from './LogPanel';
-import type { LogLine, TurnStory } from './story';
+import type { CheckStory, LogLine, TurnStory } from './story';
 
 function entry(at: string): LogEntry {
   return { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at } as LogEntry;
@@ -97,5 +97,116 @@ describe('LogPanel with the chat in it', () => {
 
     expect(items()).toEqual([expect.stringContaining('Draws 2 cards'), expect.stringContaining('Moves to the Armory')]);
     expect(screen.queryByLabelText('message')).toBeNull();
+  });
+});
+
+describe('LogPanel with a skill check', () => {
+  const LAUNCH_SCOUT_2 = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
+  const check = (over: boolean): CheckStory => ({
+    key: 'check-1',
+    title: [{ text: 'Skill check: Crash Landing' }],
+    over,
+    target: null,
+    before: [],
+    faceUp: [],
+    matching: [LAUNCH_SCOUT_2],
+    notMatching: [],
+    interrupts: [],
+    strength: 2,
+    result: 'FAIL',
+    outcome: [{ text: 'fails', tone: 'bad' }],
+  });
+  const story = (over: boolean): TurnStory[] => {
+    const of = check(over);
+    const inCheck = (key: string, words: string, checkPart?: 'start' | 'effect'): LogLine => ({ ...line(key, DRAWS, words), check: of, checkPart });
+    return [
+      {
+        turn: 1,
+        player: 1,
+        character: null,
+        steps: [
+          {
+            step: null,
+            at: null,
+            lines: [
+              inCheck('begins', 'The skill check of Crash Landing begins', 'start'),
+              inCheck('total', 'The cards total 2'),
+              inCheck('fails', 'The skill check fails'),
+              inCheck('loses', 'The fleet loses 1 morale', 'effect'),
+              inCheck('discarded', 'The skill check cards are discarded'),
+              line('moves', MOVES, 'Moves to the Armory'),
+            ],
+          },
+        ],
+      },
+    ];
+  };
+  const title = () => screen.getByRole('button', { name: /Skill check: Crash Landing/ });
+  const shows = (words: string) => items().some((item) => item === words);
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('folds a check that is over into what it came to, and what its result did, and opens to all its lines on a click', () => {
+    usePlayback.setState({ story: story(true) });
+    render(<LogPanel />);
+
+    expect(title().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('Matching')).toBeTruthy();
+    expect(screen.getByText('fails')).toBeTruthy();
+    expect(shows('The fleet loses 1 morale')).toBe(true);
+    expect(shows('The cards total 2')).toBe(false);
+
+    fireEvent.click(title());
+    expect(title().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.queryByText('Matching')).toBeNull();
+    expect(['The cards total 2', 'The skill check fails', 'The fleet loses 1 morale', 'The skill check cards are discarded'].every(shows)).toBe(true);
+    // its title says it begins
+    expect(shows('The skill check of Crash Landing begins')).toBe(false);
+
+    fireEvent.click(title());
+    expect(title().getAttribute('aria-expanded')).toBe('false');
+    expect(shows('Moves to the Armory')).toBe(true);
+  });
+
+  it('names in its piles who put a card in face up, after the cards nobody played', () => {
+    const destiny = { type: 'EXECUTIVE_ORDER', value: 1 } as unknown as SkillCard;
+    const [turn] = story(true);
+    const faceUp: CheckStory = { ...check(true), faceUp: [{ player: 3, character: null, cards: [LAUNCH_SCOUT_2] }], matching: [LAUNCH_SCOUT_2, destiny] };
+    const lines = turn.steps[0].lines.map((one) => (one.check ? { ...one, check: faceUp } : one));
+    usePlayback.setState({ story: [{ ...turn, steps: [{ ...turn.steps[0], lines }] }] });
+    render(<LogPanel />);
+
+    expect(screen.queryByText('Face up')).toBeNull();
+    const pile = [...document.querySelectorAll('.check-overview .matching .check-by')];
+    expect(pile.map((group) => [group.querySelector('.check-player')?.getAttribute('title') ?? null, group.querySelectorAll('.check-cards > *').length])).toEqual([
+      [null, 1],
+      ['Player 3', 1],
+    ]);
+  });
+
+  it('keeps a check under way open, and it cannot be closed', () => {
+    usePlayback.setState({ story: story(false) });
+    render(<LogPanel />);
+
+    expect(title().getAttribute('aria-expanded')).toBe('true');
+    expect((title() as HTMLButtonElement).disabled).toBe(true);
+    expect(shows('The cards total 2')).toBe(true);
+  });
+
+  it('folds a check on its own once its last line has come in', () => {
+    vi.useFakeTimers();
+    usePlayback.setState({ story: story(true), hidden: new Set(['discarded', 'moves']) });
+    render(<LogPanel />);
+    expect(title().getAttribute('aria-expanded')).toBe('true');
+
+    act(() => usePlayback.setState({ hidden: new Set(['moves']), entering: 'discarded' }));
+    expect(shows('The skill check cards are discarded')).toBe(true);
+    expect(title().getAttribute('aria-expanded')).toBe('true');
+
+    act(() => vi.advanceTimersByTime(2000));
+    expect(title().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('Matching')).toBeTruthy();
   });
 });
