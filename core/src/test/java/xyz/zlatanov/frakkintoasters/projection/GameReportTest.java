@@ -89,15 +89,15 @@ class GameReportTest {
 
     @Test
     void anUnrevealedCylonAndAnInfiltratingCylonLeaderAreCylons() {
-        // seed 2 ends with player 1's "You Are a Cylon" still hidden
-        val unrevealed = played(4, 2L);
-        val cylon = unrevealed.view().player(1);
+        // seed 7 ends with player 4's "You Are a Cylon" still hidden
+        val unrevealed = played(4, 7L);
+        val cylon = unrevealed.view().player(4);
         assertTrue(cylon.isHuman());
         assertTrue(cylon.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon));
-        assertTrue(reportOf(unrevealed, 1).cylon());
+        assertTrue(reportOf(unrevealed, 4).cylon());
 
-        // seed 6 ends with player 4 a Cylon Leader who infiltrates, which the rules count as a human
-        val infiltrating = played(4, 6L);
+        // seed 1 ends with player 4 a Cylon Leader who infiltrates, which the rules count as a human
+        val infiltrating = played(4, 1L);
         val leader = infiltrating.view().player(4);
         assertTrue(leader.isHuman());
         assertEquals(CharacterType.CYLON_LEADER, leader.character().type());

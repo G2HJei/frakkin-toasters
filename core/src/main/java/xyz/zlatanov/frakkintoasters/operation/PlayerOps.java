@@ -175,7 +175,7 @@ public class PlayerOps extends GameOps {
     public PlayerOps discard(SkillCard... cards) {
         if (cards.length > 0) {
             record(new CardsLost(player.number(), PlayerPile.SKILL, List.of(cards)));
-            Arrays.stream(cards).forEach(this::discardToDeck);
+            discardToDecks(List.of(cards));
         }
         return this;
     }
@@ -306,7 +306,7 @@ public class PlayerOps extends GameOps {
     public void discard(MutinyCard... cards) {
         if (cards.length > 0) {
             record(new CardsLost(player.number(), PlayerPile.MUTINY, List.of(cards)));
-            Arrays.stream(cards).forEach(this::discardToDeck);
+            discardToDecks(List.of(cards));
         }
     }
 

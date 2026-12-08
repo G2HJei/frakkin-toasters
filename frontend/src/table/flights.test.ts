@@ -94,6 +94,28 @@ describe('flightGroups', () => {
     expect(legs(groups)).toEqual([['draw-LEADERSHIP > pile-2-SKILL: SkillCardColor/LEADERSHIP'], ['pile-3-SKILL > check: Back/SKILL']]);
   });
 
+  it("flies nothing at a skill check's shuffle, and at its end the cards of its piles together to their discard piles", () => {
+    const groups = grouped(
+      [
+        scope(
+          hidden('SkillCheckFact.CardsDrawn', { skillCheckPile: 'CARDS', count: 2 }),
+          shown({ kind: 'SkillCheckFact.CardsPlaced', pile: 'MATCHING', cards: [POLITICS_2], onTop: false }),
+          shown({ kind: 'SkillCheckFact.CardsPlaced', pile: 'NON_MATCHING', cards: [LEADERSHIP_2], onTop: false }),
+        ),
+        scope(
+          shown({ kind: 'SkillCheckFact.CardsDrawn', pile: 'MATCHING', cards: [POLITICS_2] }),
+          shown({ kind: 'SkillCheckFact.CardsDrawn', pile: 'NON_MATCHING', cards: [LEADERSHIP_2] }),
+          shown({ kind: 'DeckFact.CardsDiscarded', deck: 'POLITICS', cards: [POLITICS_2] }),
+          shown({ kind: 'DeckFact.CardsDiscarded', deck: 'LEADERSHIP', cards: [LEADERSHIP_2] }),
+        ),
+      ],
+      LIVE,
+    );
+    expect(legs(groups)).toEqual([
+      ['check > discard-POLITICS: SkillCardType/CONSOLIDATE_POWER_2', 'check > discard-LEADERSHIP: SkillCardType/EXECUTIVE_ORDER_2'],
+    ]);
+  });
+
   it("flies a Crisis Card from its deck to the turn, and no deck's cards into another deck", () => {
     const groups = grouped(
       [

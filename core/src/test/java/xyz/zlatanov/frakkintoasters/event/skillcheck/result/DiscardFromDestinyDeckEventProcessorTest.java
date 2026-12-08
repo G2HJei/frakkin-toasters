@@ -66,7 +66,7 @@ class DiscardFromDestinyDeckEventProcessorTest extends EventTestHarness<DiscardF
 
         execute(new DiscardFromDestinyDeckEvent(1, List.of(first, second)));
 
-        assertEquals(before + 3, journal.facts().size()); // 2 discards and the shuffle
+        assertEquals(before + 2, journal.facts().size()); // the discard of both Politics cards and the shuffle
     }
 
     // The next skill check draws 2 from the deck before it can make a new one, so it can't be left empty.

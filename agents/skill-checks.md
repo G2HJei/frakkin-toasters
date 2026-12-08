@@ -33,6 +33,7 @@ the state at that moment what follows.
 - A card put into the check goes face down onto its pile of cards, even an empty one ("Guts and Initiative" skips the
   Destiny cards), until `ShuffleAndDivideCardsEvent` records `SkillCheckFact.CardsDivided`
   (`SkillCheckView.cardsDivided()`). A card added after that goes face up onto its pile, e.g. "Force Their Hand".
+  The cards of one play go on together, the first on top: "Probation" looks at the top, the cards its holder just put in.
 - `SkillCheckView.pileOf(card, oneStrengthCountsPositive)` names the pile: the matching one for the colors the check
   names and for those that `countsPositive(color)` (Engineering after Scientific Research, Treachery after At Any Cost,
   Politics for the Chief of Staff), for a card of strength 1 when `GameView.oneStrengthCountsPositive()` ("Inspirational

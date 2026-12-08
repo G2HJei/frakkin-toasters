@@ -102,12 +102,24 @@ describe('logStory', () => {
     const RED_TAPE_0 = { type: 'RED_TAPE', value: 0 } as unknown as SkillCard;
     const DECLARE_EMERGENCY_5 = { type: 'DECLARE_EMERGENCY', value: 5 } as unknown as SkillCard;
     const CHANGE_OF_PLANS_3 = { type: 'CHANGE_OF_PLANS', value: 3 } as unknown as SkillCard;
-    const placed = (pile: string, card: SkillCard) => shown({ kind: 'SkillCheckFact.CardsPlaced', pile, cards: [card], onTop: false });
+    const placed = (pile: string, ...cards: SkillCard[]) => shown({ kind: 'SkillCheckFact.CardsPlaced', pile, cards, onTop: false });
     const removed = (card: SkillCard, playerNumber: number | null = null) => shown({ kind: 'SkillCheckFact.CardRemoved', card, playerNumber });
     const played = (playerNumber: number, card: SkillCard) => shown({ kind: 'InterruptFact.InterruptCardResolved', card: { playerNumber, card, calculationsModifier: null } });
     const result = (value: string) => shown({ kind: 'SkillCheckFact.ResultDetermined', result: value });
     const started = (type: string) => shown({ kind: 'SkillCheckFact.SkillCheckStarted', type });
-    const ended = (...cards: SkillCard[]) => scope(90, 'EndSkillCheckEvent', null, ...cards.flatMap((card) => [removed(card), shown({ kind: 'DeckFact.CardsDiscarded', deck: 'TACTICS', cards: [card] })]), shown({ kind: 'SkillCheckFact.SkillCheckEnded' }));
+    // the end takes each pile at once, then discards the cards
+    const ended = (matching: SkillCard[] = [], notMatching: SkillCard[] = []) => {
+      const piles = ([['MATCHING', matching], ['NON_MATCHING', notMatching]] as const).filter(([, cards]) => cards.length > 0);
+      const all = [...matching, ...notMatching];
+      return scope(
+        90,
+        'EndSkillCheckEvent',
+        null,
+        ...piles.map(([pile, cards]) => shown({ kind: 'SkillCheckFact.CardsDrawn', pile, cards })),
+        ...(all.length > 0 ? [shown({ kind: 'DeckFact.CardsDiscarded', deck: 'TACTICS', cards: all })] : []),
+        shown({ kind: 'SkillCheckFact.SkillCheckEnded' }),
+      );
+    };
     const linesOf = (entries: LogEntry[]) => logStory(entries, CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
 
     // a Crisis Card's check, as the log of a game told it
@@ -119,13 +131,13 @@ describe('logStory', () => {
       } as unknown as LogEntry,
       scope(12, 'TiebreakCardsBeforeSkillCheckEvent', null, removed(GUTS_2, 2)),
       scope(13, 'PlayCardsIntoSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.CardsShown', playerNumber: 3, cards: [LAUNCH_SCOUT_2] })),
-      scope(14, 'ShuffleAndDivideCardsEvent', null, placed('MATCHING', LAUNCH_SCOUT_2), placed('MATCHING', RUN_INTERFERENCE_3), placed('NON_MATCHING', RED_TAPE_0), shown({ kind: 'SkillCheckFact.CardsDivided' })),
+      scope(14, 'ShuffleAndDivideCardsEvent', null, placed('MATCHING', LAUNCH_SCOUT_2, RUN_INTERFERENCE_3), placed('NON_MATCHING', RED_TAPE_0), shown({ kind: 'SkillCheckFact.CardsDivided' })),
       scope(15, 'TotalSkillCheckStrengthEvent', null, shown({ kind: 'SkillCheckFact.TotalStrengthDetermined', totalStrength: 5 })),
       scope(16, 'CloseInterruptWindowEvent', null, played(3, DECLARE_EMERGENCY_5)),
       scope(17, 'DetermineSkillCheckResultEvent', null, result('FAIL')),
       scope(18, 'ResolveSkillCheckResultEvent', null),
       scope(19, 'LoseResourceEvent', null, shown({ kind: 'BoardFact.ResourceDecreased', resource: 'MORALE', amount: 1 })),
-      ended(LAUNCH_SCOUT_2, RUN_INTERFERENCE_3, RED_TAPE_0),
+      ended([LAUNCH_SCOUT_2, RUN_INTERFERENCE_3], [RED_TAPE_0]),
       scope(91, 'PrepareForJumpStepEvent', null, shown({ kind: 'GameFact.StepChanged', step: 'PREPARE_FOR_JUMP' }), shown({ kind: 'BoardFact.JumpPreparationIncreased' })),
     ];
 
@@ -226,7 +238,7 @@ describe('logStory', () => {
         scope(53, 'DetermineSkillCheckResultEvent', null, result('FAIL')),
         scope(54, 'ResolveSkillCheckResultEvent', null),
         scope(55, 'LoseResourceEvent', null, shown({ kind: 'BoardFact.ResourceDecreased', resource: 'MORALE', amount: 1 })),
-        ended(LAUNCH_SCOUT_2),
+        ended([LAUNCH_SCOUT_2], [RED_TAPE_0]),
       ]);
       const effects = lines.filter((line) => line.checkPart === 'effect');
 

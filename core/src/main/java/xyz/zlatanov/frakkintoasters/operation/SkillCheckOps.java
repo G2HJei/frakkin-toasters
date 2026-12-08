@@ -14,6 +14,8 @@ import xyz.zlatanov.frakkintoasters.state.skill.*;
 import java.util.*;
 
 import static java.util.Comparator.comparing;
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.toList;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.*;
 
 public class SkillCheckOps extends GameOps {
@@ -37,7 +39,7 @@ public class SkillCheckOps extends GameOps {
     public void discardFromDestinyDeck(List<SkillCard> cards) {
         val remaining = new ArrayList<>(game.decks().destiny().cards());
         cards.forEach(remaining::remove);
-        cards.forEach(this::discardToDeck);
+        discardToDecks(cards);
         record(new DeckShuffled(DeckId.DESTINY, game.randomness().shuffled(remaining)));
         if (remaining.isEmpty()) {
             createDestinyDeck();
@@ -93,7 +95,7 @@ public class SkillCheckOps extends GameOps {
             }
         }
         if (faceUp) {
-            cards.forEach(this::addOnTopOfPile);
+            addOnTopOfPiles(cards);
         } else {
             record(new CardsPlaced(CARDS, cards, true));
         }
@@ -110,16 +112,17 @@ public class SkillCheckOps extends GameOps {
         playCards(playerNumber, Arrays.stream(cards).toList());
     }
 
+    /**
+     * The first card ends on top.
+     */
     public void playCards(int playerNumber, List<SkillCard> cards) {
-        for (val card : cards) {
-            record(new CardsLost(playerNumber, PlayerPile.SKILL, List.of(card)));
-            // Face down until the shuffle, even onto an empty pile ("Guts and Initiative" skips the Destiny cards). After it,
-            // face up on its pile, e.g. "Force Their Hand".
-            if (game.activeSkillCheck().cardsDivided()) {
-                addOnTopOfPile(card);
-            } else {
-                record(new CardsPlaced(CARDS, List.of(card), true));
-            }
+        // Face down until the shuffle, even onto an empty pile ("Guts and Initiative" skips the Destiny cards). After it,
+        // face up on its pile, e.g. "Force Their Hand".
+        if (game.activeSkillCheck().cardsDivided()) {
+            addRevealedCards(playerNumber, cards);
+        } else if (!cards.isEmpty()) {
+            record(new CardsLost(playerNumber, PlayerPile.SKILL, cards));
+            record(new CardsPlaced(CARDS, cards, true));
         }
     }
 
@@ -195,10 +198,11 @@ public class SkillCheckOps extends GameOps {
      * on its pile.
      */
     public void addRevealedCards(int playerNumber, List<SkillCard> cards) {
-        for (val card : cards) {
-            record(new CardsLost(playerNumber, PlayerPile.SKILL, List.of(card)));
-            addOnTopOfPile(card);
-        }
+        // a pile's cards leave the hand right before they go on it: the report and the log pair the two
+        byPile(cards).forEach((pile, onPile) -> {
+            record(new CardsLost(playerNumber, PlayerPile.SKILL, onPile));
+            record(new CardsPlaced(pile, onPile, true));
+        });
     }
 
     public void lookAt(int playerNumber, int targetPlayerNumber, List<SkillCard> cards) {
@@ -234,9 +238,16 @@ public class SkillCheckOps extends GameOps {
         val faceDown = skillCheck.cards().cards();
         if (!faceDown.isEmpty()) {
             record(new CardsDrawn(CARDS, faceDown));
-            faceDown.forEach(this::discardToDeck);
+            discardToDecks(faceDown);
         }
-        skillCheck.dividedCards().forEach(this::discard);
+        val divided = skillCheck.dividedCards();
+        for (val pile : List.of(MATCHING, NON_MATCHING)) {
+            val cards = skillCheck.pile(pile).cards();
+            if (!cards.isEmpty()) {
+                record(new CardsDrawn(pile, cards));
+            }
+        }
+        discardToDecks(divided);
         record(new SkillCheckEnded());
     }
 
@@ -252,13 +263,15 @@ public class SkillCheckOps extends GameOps {
     }
 
     private void splitIntoPiles(List<SkillCard> sortedCards) {
-        for (val card : sortedCards) {
-            record(new CardsPlaced(pileOf(card), List.of(card), false));
-        }
+        byPile(sortedCards).forEach((pile, onPile) -> record(new CardsPlaced(pile, onPile, false)));
     }
 
-    private void addOnTopOfPile(SkillCard card) {
-        record(new CardsPlaced(pileOf(card), List.of(card), true));
+    private void addOnTopOfPiles(List<SkillCard> cards) {
+        byPile(cards).forEach((pile, onPile) -> record(new CardsPlaced(pile, onPile, true)));
+    }
+
+    private Map<SkillCheckPile, List<SkillCard>> byPile(List<SkillCard> cards) {
+        return cards.stream().collect(groupingBy(this::pileOf, LinkedHashMap::new, toList()));
     }
 
     private SkillCheckPile pileOf(SkillCard card) {
@@ -271,7 +284,7 @@ public class SkillCheckOps extends GameOps {
      */
     public void replaceDestinyDeck(SkillCardColor color, int count) {
         val destiny = game.decks().destiny().cards();
-        destiny.forEach(this::discardToDeck);
+        discardToDecks(destiny);
         record(new DeckShuffled(DeckId.DESTINY, List.of()));
         List<SkillCard> cards = draw(DeckId.of(color), Math.min(count, game.decks().skillCardsLeft(color)));
         if (cards.isEmpty()) {

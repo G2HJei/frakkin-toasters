@@ -222,6 +222,11 @@ function moveOf(fact: FactProjection, options: FlightOptions): Move | Move[] | n
       const into = (fact.kind === 'Hidden' ? fact.skillCheckPile : field('pile')) ?? 'CARDS';
       return { way: 'to', spot: { at: 'check', open: into !== 'CARDS' }, kind: 'SkillCard', cards: cards('cards'), deck: null };
     }
+    // the shuffle takes the face down cards to divide them, the end of the check takes the cards off its piles
+    case 'SkillCheckFact.CardsDrawn': {
+      const from = (fact.kind === 'Hidden' ? fact.skillCheckPile : field('pile')) ?? 'CARDS';
+      return { way: 'from', spot: { at: 'check', open: from !== 'CARDS' }, kind: 'SkillCard', cards: cards('cards'), deck: null };
+    }
     case 'SkillCheckFact.CardsPlayedBefore':
       return { way: 'to', spot: { at: 'check', open: false }, kind: 'SkillCard', cards: cards('cards'), deck: null };
     case 'SkillCheckFact.CardRemoved':

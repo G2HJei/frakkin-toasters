@@ -37,6 +37,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 
@@ -126,15 +127,29 @@ public abstract class AbstractOps {
      */
     protected void discardToDeck(Object card) {
         switch (card) {
-            case SkillCard skillCard ->
-                    record(new CardsDiscarded(DeckId.of(skillCard.type().color()), List.of(skillCard)));
-            case MutinyCard mutinyCard -> record(new CardsDiscarded(MUTINY, List.of(mutinyCard)));
-            case QuorumCard quorumCard -> record(new CardsDiscarded(DeckId.QUORUM, List.of(quorumCard)));
             case GalacticaDamage damage -> record(new CardsAddedOnTop(GALACTICA_DAMAGE, List.of(damage)));
             case BasestarDamage damage -> record(new CardsAddedOnTop(BASESTAR_DAMAGE, List.of(damage)));
             case PegasusDamage damage -> record(new CardsAddedOnTop(PEGASUS_DAMAGE, List.of(damage)));
-            case null, default -> throw new FrakCallTheAdmiralException();
+            case null, default -> discardToDecks(List.of(card));
         }
+    }
+
+    /**
+     * One fact for each discard pile, with its cards in their order.
+     */
+    protected void discardToDecks(List<?> cards) {
+        val piles = new LinkedHashMap<DeckId, List<Object>>();
+        cards.forEach(card -> piles.computeIfAbsent(discardPileOf(card), ignored -> new ArrayList<>()).add(card));
+        piles.forEach((deck, discarded) -> record(new CardsDiscarded(deck, discarded)));
+    }
+
+    private static DeckId discardPileOf(Object card) {
+        return switch (card) {
+            case SkillCard skillCard -> DeckId.of(skillCard.type().color());
+            case MutinyCard ignored -> MUTINY;
+            case QuorumCard ignored -> DeckId.QUORUM;
+            case null, default -> throw new FrakCallTheAdmiralException();
+        };
     }
 
     /**

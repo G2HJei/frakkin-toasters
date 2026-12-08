@@ -202,10 +202,10 @@ cards flying faster: `gapOf`, `paceOf`). The table itself shows each message at 
 comes and wait for its game, which the cards fly by; a snapshot or a log that came whole empties the queue.
 
 Which cards move: `flights.ts` pairs each fact that takes cards from a place (a draw, a loss from a hand or pile, the
-skill check's or the turn's cards cleared) with the next one that puts cards of its kind somewhere. `beatsOf` gives each
-card to the line that tells the fact that put it (or took it, or else the first line of its entry); the cards of an
-entry without a line (a secret answer's) fly on their own where its line would be. A deck's cards that go into a deck
-don't fly. The face shows to whom the facts show it (in a sandbox to the player it answered for before or after the
+skill check's cards taken off its piles or cleared, the turn's cards cleared) with the next one that puts cards of its
+kind somewhere. `beatsOf` gives each card to the line that tells the fact that put it (or took it, or else the first
+line of its entry); the cards of an entry without a line (a secret answer's) fly on their own where its line would be. A
+deck's cards that go into a deck don't fly, nor do the cards the skill check's shuffle divides, which stay in the check. The face shows to whom the facts show it (in a sandbox to the player it answered for before or after the
 message, as the mats do, and on the face-up piles), the back of its deck to the others, in its color for a Skill Card
 drawn or discarded.
 
