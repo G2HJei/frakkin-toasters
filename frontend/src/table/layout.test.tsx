@@ -18,28 +18,28 @@ describe('spaceOf', () => {
 });
 
 describe('layoutOf', () => {
-  it('gives the log a column of its own where it has room to grow, then the sides, then stacks the panels', () => {
+  it('gives the log a column of its own where it has room to grow, then the sides, then one panel at a time', () => {
     expect(layoutOf('AUTO', 3)).toBe('wide');
     expect(layoutOf('AUTO', 2)).toBe('sides');
     expect(layoutOf('AUTO', 1)).toBe('sides');
-    expect(layoutOf('AUTO', 0)).toBe('stacked');
+    expect(layoutOf('AUTO', 0)).toBe('mobile');
   });
 
   it('takes the chosen layout where the screen has room for it', () => {
     expect(layoutOf('WIDE', 2)).toBe('wide');
     expect(layoutOf('SIDES', 3)).toBe('sides');
     expect(layoutOf('ZOOM_BOARD', 1)).toBe('zoom-board');
-    expect(layoutOf('STACKED', 3)).toBe('stacked');
+    expect(layoutOf('MOBILE', 3)).toBe('mobile');
   });
 
   it('lays out as Auto where the chosen layout would make the board narrower', () => {
     expect(layoutOf('WIDE', 1)).toBe('sides');
-    expect(layoutOf('SIDES', 0)).toBe('stacked');
-    expect(layoutOf('ZOOM_BOARD', 0)).toBe('stacked');
+    expect(layoutOf('SIDES', 0)).toBe('mobile');
+    expect(layoutOf('ZOOM_BOARD', 0)).toBe('mobile');
   });
 
-  it('always has room for Auto and the stacked layout', () => {
-    const always: LayoutChoice[] = ['AUTO', 'STACKED'];
+  it('always has room for Auto and the mobile layout', () => {
+    const always: LayoutChoice[] = ['AUTO', 'MOBILE'];
     expect(always.every((choice) => fits(choice, 0))).toBe(true);
   });
 });
@@ -54,10 +54,10 @@ describe('LayoutSwitch', () => {
     for (const name of ['Wide', 'Sides', 'Zoom board']) {
       expect(layout.getByRole('radio', { name })).toBeDisabled();
     }
-    fireEvent.click(layout.getByRole('radio', { name: 'Stacked' }));
+    fireEvent.click(layout.getByRole('radio', { name: 'Mobile' }));
 
-    expect(layout.getByRole('radio', { name: 'Stacked' })).toBeChecked();
-    expect(useLayoutChoice.getState().choice).toBe('STACKED');
-    expect(window.localStorage.getItem('frakkin:layout')).toBe('STACKED');
+    expect(layout.getByRole('radio', { name: 'Mobile' })).toBeChecked();
+    expect(useLayoutChoice.getState().choice).toBe('MOBILE');
+    expect(window.localStorage.getItem('frakkin:layout')).toBe('MOBILE');
   });
 });

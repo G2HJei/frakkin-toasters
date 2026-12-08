@@ -26,6 +26,7 @@ import { useYourMoveSound } from '../table/sound';
 import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
+import { PanelSwitch, type MobilePanel } from '../table/MobilePanels';
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
 import { DecksDialog } from '../table/board/DecksDialog';
@@ -250,9 +251,17 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const asked = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' ? game.input.player : null;
   const layout = useLayout();
   const wide = layout === 'wide';
+  const mobile = layout === 'mobile';
   // a sandbox has no chat
   const chatInLog = useChatPlace((state) => state.place) === 'IN_LOG' && !sandbox;
-  const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, wide || chatInLog);
+  const chatApart = !chatInLog && !sandbox;
+  // the mobile layout's panel, the board at first; the chat's goes to the log with the chat
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>('board');
+  const panel = mobilePanel === 'chat' && !chatApart ? 'log' : mobilePanel;
+  const chatIn: MobilePanel | null = sandbox ? null : chatInLog ? 'log' : 'chat';
+  // a narrow screen's switch shows the chat in the log's place; a wide one has it under the turn
+  const switches = chatApart && !wide && !mobile;
+  const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, mobile ? panel === chatIn : wide || chatInLog, switches);
   const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
   // the sandbox's and the host's: the game comes back as it was, nothing to animate
   const undo = () => {
@@ -358,9 +367,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   }, [game, name]);
 
   const say = (text: string) => send({ type: 'say', text });
-  // a wide screen has no switch: the log has a column of its own, and the chat shows under the turn; nor does the chat
-  // in the log
-  const toggle = wide || chatInLog ? null : <ChatToggle chat={chat} unread={unread} />;
+  const toggle = switches ? <ChatToggle chat={chat} unread={unread} /> : null;
   const log = (
     <LogPanel
       toggle={toggle}
@@ -385,9 +392,20 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               <Connecting connection={connection} onReconnect={reconnect} />
             )
           ) : (
+            // the board and the sides keep their places in every layout, so that a new one keeps what they show; the mobile
+            // layout hides all but its panel
             <div className={`table-main ${layout}`}>
-              {wide && <div className="table-side log-column">{log}</div>}
-              <div className="table-side left">
+              {(wide || mobile) && (
+                <div className="table-side log-column" hidden={mobile && panel !== 'log'}>
+                  {log}
+                </div>
+              )}
+              {mobile && chatApart && (
+                <div className="table-side log-column" hidden={panel !== 'chat'}>
+                  <ChatPanel head={null} writes={writes(room, myId)} seenBefore={chatSeenBefore} send={say} />
+                </div>
+              )}
+              <div className="table-side left" hidden={mobile && panel !== 'turn'}>
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
                 <div className={`turn-input ${yourMove ? 'your-move' : ''}`.trim()}>
                   <TurnPanel name={name} connection={connection} />
@@ -400,13 +418,14 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                   }}
                 />
                 {/* the log, or the chat in its place, takes what the panels above leave */}
-                {chat.shown && !chatInLog ? (
-                  <ChatPanel head={toggle} writes={writes(room, myId)} seenBefore={chatSeenBefore} send={say} autoFocus={!wide} />
-                ) : (
-                  !wide && log
-                )}
+                {!mobile &&
+                  (chat.shown && !chatInLog ? (
+                    <ChatPanel head={toggle} writes={writes(room, myId)} seenBefore={chatSeenBefore} send={say} autoFocus={!wide} />
+                  ) : (
+                    !wide && log
+                  ))}
               </div>
-              <div className={`board ${yourMove ? 'your-move' : ''}`.trim()}>
+              <div className={`board ${yourMove ? 'your-move' : ''}`.trim()} hidden={mobile && panel !== 'board'}>
                 {/* what scrolls in the zoomed board's column, under the gear and the glow */}
                 <div className="board-view">
                   <BoardSvg />
@@ -421,10 +440,20 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                   onInject={(event: EventValue) => send(injectMessage(token, event))}
                 />
               </div>
-              <div className="table-side right">
+              <div className="table-side right" hidden={mobile && panel !== 'players'}>
                 <PlayersPanel />
               </div>
             </div>
+          )}
+          {game && mobile && (
+            <PanelSwitch
+              panel={panel}
+              panels={chatApart ? ['log', 'chat', 'turn', 'board', 'players'] : ['log', 'turn', 'board', 'players']}
+              onPick={setMobilePanel}
+              yourMove={yourMove}
+              unread={unread}
+              chatIn={chatIn}
+            />
           )}
           {game && <TablePlayback />}
           {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
@@ -461,7 +490,7 @@ interface ChatSwitch {
 }
 
 // The chat in the log's place and back: one button over the panel's top right, named for where it goes ("Logs" while
-// the chat shows), with what came since the chat was last open. A sandbox has its "Facts" switch there instead.
+// the chat shows), with what came since the chat was last open.
 function ChatToggle({ chat, unread }: { chat: ChatSwitch; unread: number }) {
   return (
     <button type="button" className="log-toggle cf" title={chat.shown ? 'Back to the log' : 'Show the chat'} onClick={() => chat.show(!chat.shown)}>
@@ -478,10 +507,11 @@ function ChatToggle({ chat, unread }: { chat: ChatSwitch; unread: number }) {
 /**
  * Where the viewer left off, kept per game and user in this browser. The log's red line goes above the first entry
  * after his last decision: it moves on with the game that follows his next one. The chat's goes under the last message
- * he had seen when he opened it, and everything in it is seen while it is open (`open`: always on a wide screen, and
- * in the log). A sandbox has neither.
+ * he had seen when he opened it, and everything in it is seen while it is open (`open`: always on a wide screen and in
+ * the log, while its panel shows in the mobile layout; else while the switch says so, where there is one: `switches`).
+ * A sandbox has neither.
  */
-function useTalk(gameId: string, myId: string | undefined, sandbox: boolean, open: boolean) {
+function useTalk(gameId: string, myId: string | undefined, sandbox: boolean, open: boolean, switches: boolean) {
   const logLength = useGameStore((state) => state.log.length);
   const version = useGameStore((state) => state.version);
   const messages = useChatStore((state) => state.messages);
@@ -490,8 +520,8 @@ function useTalk(gameId: string, myId: string | undefined, sandbox: boolean, ope
   const [chatSeen, setChatSeen] = useState<number | null>(() => readLastSeen(key('chat')));
   const [chatSeenBefore, setChatSeenBefore] = useState<number | null>(null);
   const [switched, setSwitched] = useState(false);
-  // a wide screen shows the chat beside the log, a narrower one in its place while the switch says so
-  const shown = (switched || open) && !sandbox;
+  // the switch keeps its word for when the table has it again
+  const shown = ((switches && switched) || open) && !sandbox;
   // the red line goes under the last message seen when the chat opens, either way
   const [wasShown, setWasShown] = useState(false);
   if (shown !== wasShown) {

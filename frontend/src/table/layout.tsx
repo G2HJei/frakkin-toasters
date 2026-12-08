@@ -6,17 +6,17 @@ import { create } from 'zustand';
  * and as wide as its picture then: "wide" gives the log a column of its own (styles.css: .table-main.wide), "sides" a
  * column on each side (.table-main), and "zoom board" keeps those two at their least widths and the board as wide as
  * they leave it, scrolling down its own column, though never more than twice as high as the screen, the sides taking the
- * rest (.table-main.zoom-board). "stacked" lays the board across the screen and the panels under it, to scroll to
- * (.table-main.stacked, as on a phone).
+ * rest (.table-main.zoom-board). "mobile" shows one panel at a time across the whole screen, the board as in the zoom
+ * board's column, and a button picks which (.table-main.mobile, MobilePanels.tsx, as on a phone).
  */
-export type Layout = 'wide' | 'sides' | 'zoom-board' | 'stacked';
+export type Layout = 'wide' | 'sides' | 'zoom-board' | 'mobile';
 
 /** The settings' "Layout": one of the layouts, or "Auto", which picks by the room the screen has. */
-export type LayoutChoice = 'AUTO' | 'WIDE' | 'SIDES' | 'STACKED' | 'ZOOM_BOARD';
+export type LayoutChoice = 'AUTO' | 'WIDE' | 'SIDES' | 'MOBILE' | 'ZOOM_BOARD';
 
-const CHOICES: LayoutChoice[] = ['AUTO', 'WIDE', 'SIDES', 'STACKED', 'ZOOM_BOARD'];
-const CHOICE_LABELS: Record<LayoutChoice, string> = { AUTO: 'Auto', WIDE: 'Wide', SIDES: 'Sides', STACKED: 'Stacked', ZOOM_BOARD: 'Zoom board' };
-const LAYOUTS: Record<Exclude<LayoutChoice, 'AUTO'>, Layout> = { WIDE: 'wide', SIDES: 'sides', STACKED: 'stacked', ZOOM_BOARD: 'zoom-board' };
+const CHOICES: LayoutChoice[] = ['AUTO', 'WIDE', 'SIDES', 'MOBILE', 'ZOOM_BOARD'];
+const CHOICE_LABELS: Record<LayoutChoice, string> = { AUTO: 'Auto', WIDE: 'Wide', SIDES: 'Sides', MOBILE: 'Mobile', ZOOM_BOARD: 'Zoom board' };
+const LAYOUTS: Record<Exclude<LayoutChoice, 'AUTO'>, Layout> = { WIDE: 'wide', SIDES: 'sides', MOBILE: 'mobile', ZOOM_BOARD: 'zoom-board' };
 const NO_ROOM = 'No room for it beside a board as high as this screen: the table lays out as Auto would until there is';
 const KEY = 'frakkin:layout';
 
@@ -35,7 +35,7 @@ const SIDES = 700;
 const AUTO_WIDE = 1180;
 
 // the least space each layout takes, so none makes the board narrower than as high as the screen
-const NEEDS: Record<Layout, Space> = { wide: 2, sides: 1, 'zoom-board': 1, stacked: 0 };
+const NEEDS: Record<Layout, Space> = { wide: 2, sides: 1, 'zoom-board': 1, mobile: 0 };
 
 export function spaceOf(width: number, height: number): Space {
   const beside = width - height * BOARD_RATIO;
@@ -46,12 +46,12 @@ export function fits(choice: LayoutChoice, space: Space): boolean {
   return choice === 'AUTO' || space >= NEEDS[LAYOUTS[choice]];
 }
 
-/** The layout chosen where the screen has room for it, else Auto's: the log's column where it has room to grow, then the sides, then stacked. */
+/** The layout chosen where the screen has room for it, else Auto's: the log's column where it has room to grow, then the sides, then mobile. */
 export function layoutOf(choice: LayoutChoice, space: Space): Layout {
   if (choice !== 'AUTO' && fits(choice, space)) {
     return LAYOUTS[choice];
   }
-  return space === 3 ? 'wide' : space > 0 ? 'sides' : 'stacked';
+  return space === 3 ? 'wide' : space > 0 ? 'sides' : 'mobile';
 }
 
 // kept in this browser for every game; storage can be off or full (a private window), and the table then forgets
@@ -96,7 +96,7 @@ export function useLayout(): Layout {
 }
 
 /**
- * Auto, Wide, Sides, Stacked, Zoom board as one control, like the sound's. A layout the screen has no room for can't be
+ * Auto, Wide, Sides, Mobile, Zoom board as one control, like the sound's. A layout the screen has no room for can't be
  * picked; one picked before keeps its place and comes back with the room.
  */
 export function LayoutSwitch() {

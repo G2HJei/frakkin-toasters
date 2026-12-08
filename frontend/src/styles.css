@@ -373,13 +373,6 @@ input[type='number'] {
     color: var(--accent);
 }
 
-.log .facts {
-    margin: 0.1rem 0 0;
-    padding-left: 1.2rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-}
-
 .inspector {
     max-height: 24rem;
     overflow: auto;
@@ -953,33 +946,48 @@ details[open] > summary::before {
     min-height: 0;
 }
 
-/* no room for the sides beside the board (useLayout): the board across the width, the panels under it, the page
-   scrolling */
-#root:has(> .table-page > .table-main.stacked) {
-    display: block;
-    height: auto;
-}
-
-.table-page:has(> .table-main.stacked) {
-    display: block;
-}
-
-.table-main.stacked {
-    container-type: normal;
-    display: flex;
-    flex-direction: column;
+/* no room for the sides beside the board (useLayout): one panel at a time across the whole screen, scrolling inside it,
+   and the switch over the bottom right that picks it (MobilePanels.tsx), which each panel leaves room for at its end.
+   The board as in the zoom board's column: as wide as the screen, at most twice as high as it, scrolling down its own
+   column under the gear and the glow */
+.table-main.mobile {
+    --switch-room: 64px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
-    padding: 12px;
+    padding: 0;
 }
 
-.table-main.stacked > .board {
-    order: -1;
-    width: 100%;
+.table-main.mobile > [hidden] {
+    display: none;
 }
 
-.table-main.stacked > .table-side {
-    overflow: visible;
-    padding: 12px 0 0;
+.table-main.mobile > .board {
+    align-self: stretch;
+    justify-self: center;
+    width: min(100cqw, 200cqh * 2003 / 2317);
+}
+
+.table-main.mobile > .board > .board-view {
+    height: 100%;
+    overflow-y: auto;
+    padding-bottom: var(--switch-room);
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel-500) transparent;
+}
+
+.table-main.mobile > .table-side {
+    gap: 6px;
+    padding: 0 0 var(--switch-room);
+}
+
+/* the mats keep their edges, off the screen's */
+.table-main.mobile > .table-side.right {
+    padding: 8px 8px var(--switch-room);
+}
+
+/* the log and the chat to the screen's bottom, their lines scrolling behind the switch */
+.table-main.mobile > .table-side.log-column {
+    padding: 0;
 }
 
 .board-svg {
@@ -1894,13 +1902,8 @@ details[open] > summary::before {
     font-size: 15px;
 }
 
-.table-page .log .facts {
-    font-size: 0.9em;
-}
-
-/* the button to the chat and back, or a sandbox's switch for the facts under the lines: over the top right of the log
-   or the chat, clear of its scrollbar, with the lines scrolling behind it; the facts' switch is amber while it is on,
-   as an open tab */
+/* the button to the chat and back: over the top right of the log or the chat, clear of its scrollbar, with the lines
+   scrolling behind it */
 .table-page .log-toggle {
     --c: 6px;
     --edge: var(--steel-500);
@@ -1924,16 +1927,6 @@ details[open] > summary::before {
     --fill: #16263a;
     color: var(--dradis-glow);
     outline: none;
-}
-
-.table-page .log-toggle.on {
-    --edge: var(--amber);
-    --fill: #3b2d10;
-    color: var(--amber);
-}
-
-.table-page .log-toggle.on:is(:hover, :focus-visible) {
-    filter: brightness(1.3);
 }
 
 /* a cut-corner arrow over the bottom right of the log while the user reads further up, clear of its scrollbar */
@@ -2071,13 +2064,40 @@ details[open] > summary::before {
     scrollbar-color: var(--steel-500) transparent;
 }
 
-.table-main.stacked > .table-side.left > .turn-input > .input-panel,
-.table-main.stacked > .table-side.left > .log {
-    flex: none;
+/* the mobile layout: no edges around the panels, nor corners cut at the screen's, but the red edge around the turn and
+   the decision while the game waits for the viewer. The turn's panel scrolls as a whole, the decision at its height,
+   and its two boxes meet across the narrower gap */
+.table-main.mobile .panel.cf {
+    --bw: 0px;
 }
 
-.table-main.stacked .log-body {
-    max-height: 34rem;
+.table-main.mobile .panel.cf,
+.table-main.mobile .panel.cf::before {
+    clip-path: none;
+}
+
+.table-main.mobile > .table-side.left > .turn-input > .input-panel {
+    flex: none;
+    margin-top: -7px;
+}
+
+/* the last lines of the log and the chat scroll clear of the switch, the box to write in stays beside it and the arrow
+   to the end over it */
+.table-main.mobile .log .log-body > div {
+    padding-bottom: 20px;
+}
+
+.table-main.mobile .log:not(:has(> .chat-compose)) .log-body > div {
+    padding-bottom: calc(var(--switch-room) - 12px);
+}
+
+.table-main.mobile .log > :is(.chat-compose, .chat-readonly, .rejected) {
+    margin-right: calc(var(--switch-room) - 6px);
+}
+
+.table-main.mobile .log-to-bottom {
+    right: 21px;
+    bottom: calc(var(--switch-room) + 8px);
 }
 
 /* the player a line is about: amber, in the weight of its words */
@@ -2195,8 +2215,8 @@ details[open] > summary::before {
     color: color-mix(in srgb, var(--treachery) 55%, #f0c08a);
 }
 
-/* the players' mats: no panel around them, each mat has the cut corners and the edge. One column beside the board;
-   under it, across the width, as many as fit */
+/* the players' mats: no panel around them, each mat has the cut corners and the edge. One column beside the board; in
+   the mobile layout's panel, as many across as fit */
 
 .players .mats {
     display: grid;
@@ -2204,8 +2224,9 @@ details[open] > summary::before {
     gap: 12px;
 }
 
-.table-main.stacked .players .mats {
+.table-main.mobile .players .mats {
     grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 8px;
 }
 
 .table-page .mat {
@@ -2876,6 +2897,7 @@ details[open] > summary::before {
 .answer-pop,
 .auto-pass-pop,
 .settings-pop,
+.panel-switch-pop,
 .target-hint {
     --pop-cut: 12px;
     --pop-fill: rgba(9, 18, 34, 0.97);
@@ -4170,6 +4192,147 @@ button.playable.picked .art {
 
 .table-page .settings-open.attention:is(:hover, :focus-visible) {
     filter: brightness(1.3);
+}
+
+/* the mobile layout's switch over the bottom right of the screen, under the drawers and dialogs: a cut-corner face like
+   the gear's with the open panel's icon, and the chat's count over its corner. Red, glowing, while the game waits for
+   the viewer away from the turn's panel */
+.table-page .panel-switch-open {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 20;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+    cursor: pointer;
+}
+
+.table-page .panel-switch-face {
+    --c: 10px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    color: var(--steel-100);
+}
+
+.table-page .panel-switch-face svg {
+    width: 26px;
+    height: 26px;
+}
+
+.table-page .panel-switch-open:is(:hover, :focus-visible) > .panel-switch-face,
+.table-page .panel-switch-open:has(+ .panel-switch-pop:popover-open) > .panel-switch-face {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+}
+
+.table-page .panel-switch-open:focus-visible {
+    outline: none;
+}
+
+.table-page .panel-switch-open.asks > .panel-switch-face {
+    --edge: var(--alert);
+    --bw: 2px;
+    --fill: #3a1512;
+    color: #ffb4ad;
+    animation: panel-switch-asks 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes panel-switch-asks {
+    to {
+        filter: brightness(1.5);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .table-page .panel-switch-open.asks > .panel-switch-face {
+        animation: none;
+    }
+}
+
+.table-page .panel-switch-open > .unread {
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    min-width: 20px;
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: var(--alert);
+    color: #fff;
+    font: 600 11px/1 var(--display);
+    text-align: center;
+}
+
+/* the panels in the top layer over the switch, a row each, the open one amber; the turn's says when the game waits for
+   the viewer, the chat's counts what came */
+.panel-switch-pop {
+    --pop-edge: rgba(143, 208, 255, 0.55);
+    position: fixed;
+    inset: auto 12px 72px auto;
+    margin: 0;
+    padding: 6px;
+    min-width: 200px;
+    color: var(--steel-100);
+}
+
+.panel-switch-pop button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font: 600 12px/1 var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--steel-100);
+}
+
+.panel-switch-pop button svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+.panel-switch-pop button:is(:hover, :focus-visible) {
+    background: #16263a;
+    color: var(--dradis-glow);
+    outline: none;
+}
+
+.panel-switch-pop button.on {
+    color: var(--amber);
+}
+
+.panel-switch-pop .panel-name {
+    flex: 1;
+}
+
+.panel-switch-pop .panel-asks {
+    padding: 3px 6px;
+    background: var(--alert);
+    color: #fff;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+}
+
+.panel-switch-pop .unread {
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: var(--alert);
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 0;
 }
 
 /* the settings, in the top layer over the gear (SettingsButton places it); the popover's own box undone as the

@@ -43,8 +43,6 @@ describe('logStory', () => {
     expect(lines[0].actor).toBeNull();
     expect(lines[0].told).toEqual(facts);
     expect(lines[0].art).toEqual([]);
-    // a sandbox's facts under it still name the cards
-    expect(lines[0].facts.map(partsText)).toEqual(['Consolidate Power 2 and Executive Order 3 are discarded']);
   });
 
   describe('cards put back on a deck', () => {
@@ -275,21 +273,17 @@ describe('logStory', () => {
     });
 
     it('takes in the shuffle of the deck a discard emptied', () => {
-      const discard = {
-        ...scope(1, 'DiscardFromDestinyDeckEvent', null, shown({ kind: 'DeckFact.CardsDiscarded', deck: 'POLITICS', cards: [POLITICS_2] }), shuffled('DESTINY', 0), ...rebuild),
-        details: { kind: 'DiscardFromDestinyDeckEvent', playerNumber: 1, cards: [POLITICS_2] },
-      } as LogEntry;
-      const facts = linesOf(discard).flatMap((line) => line.facts.map(partsText));
+      const discard = [shown({ kind: 'DeckFact.CardsDiscarded', deck: 'POLITICS', cards: [POLITICS_2] }), shuffled('DESTINY', 0), ...rebuild];
+      const sentences = factSentences(discard, CONTEXT).map((one) => partsText(one.parts));
 
-      expect(facts).toContain('The Destiny deck is rebuilt');
-      expect(facts.filter((text) => text.includes('shuffled'))).toEqual([]);
+      expect(sentences).toContain('The Destiny deck is rebuilt');
+      expect(sentences.filter((text) => text.includes('shuffled'))).toEqual([]);
     });
 
     it("is what the setup's line says", () => {
       const lines = linesOf({ ...scope(1, 'CreateDestinyDeckEvent', null, ...rebuild), details: { kind: 'CreateDestinyDeckEvent' } } as LogEntry);
 
       expect(lines.map(lineText)).toEqual(['The Destiny deck is built']);
-      expect(lines[0].facts).toEqual([]);
     });
 
     it('is not Treachery cards shuffled into a deck that still holds cards', () => {

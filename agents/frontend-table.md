@@ -7,11 +7,18 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - Layout (`table/layout.tsx`, `useLayout`, a class on `.table-main`): the board never gives way to the panels. Beside
   them it is as high as the screen: `sides` (a column on each side, 340px and 300px at least), `wide` (the log in a
   column of its own, the chat open, or in the log), `zoom-board` (the sides at their least widths, the board as wide as they leave it,
-  scrolling down its column, `.board-view`, under the gear and the glow); `stacked` lays it across the screen's width
-  with the panels under it, the page scrolling: Auto's choice on a phone in portrait, which is how the table plays on
-  a phone. The settings' "Layout" picks one (`LayoutChoice`, kept
-  in this browser, `frakkin:layout`), or "Auto": `wide` where its columns have room to grow, then `sides`, then
-  `stacked`. A layout the screen has no room for beside a board as high as it (`spaceOf`: the screen's width less the
+  scrolling down its column, `.board-view`, under the gear and the glow); `mobile` shows one panel at a time across the
+  whole screen, scrolling inside it, never the page: the log (with the chat in it, when it is), the chat (when it is
+  apart), the turn with the "At any time" panel, the board (as in `zoom-board`'s column, as wide as the screen; the one
+  open when the page loads) and the mats. The others stay mounted, `hidden`, so they keep their scroll and draft, and a
+  card from one of them doesn't fly (it has no box). A switch floats over the screen's bottom right
+  (`table/MobilePanels.tsx`, `PanelSwitch`): the open panel's icon, a native popover listing the panels, red while the
+  game waits for the viewer away from the turn's panel, with the chat's count away from the chat's (`useTalk`'s `open`
+  follows that panel). Each panel leaves room for it at its end (`--switch-room`). The panels have no edges or cut
+  corners there, but the turn and the decision keep their red edge while the game waits for the viewer. It is Auto's
+  choice on a phone, in portrait or landscape, which is how the table plays on a phone. The settings' "Layout" picks
+  one (`LayoutChoice`, kept in this browser, `frakkin:layout`), or "Auto": `wide` where its columns have room to grow,
+  then `sides`, then `mobile`. A layout the screen has no room for beside a board as high as it (`spaceOf`: the screen's width less the
   board's, which no media query can say) can't be picked, and one picked earlier gives way to Auto's until the room
   comes back. The styles are the "table" section of `styles.css`. Without a mouse (`any-pointer: fine` doesn't match),
   a long press opens no menu on the table (`TablePage`'s `noMenuWithoutMouse`, and `-webkit-touch-callout` for iOS).
@@ -35,7 +42,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
   once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
-  Auto, Wide, Sides, Stacked, Zoom board; the open popover follows the gear to its new place), the "Chat" (`ChatPlaceSwitch`,
+  Auto, Wide, Sides, Mobile, Zoom board; the open popover follows the gear to its new place), the "Chat" (`ChatPlaceSwitch`,
   not in a sandbox: Apart or In the log, see [The chat](#the-chat)) and under it how to
   make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
   touch points, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
@@ -61,7 +68,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   scope that changed it, `timeOfDay`; the date on hover; none in a game stored before the times were). Each scope is a
   line, led by its player; an event about no player (no `playerNumber`) has none.
 - The end of a skill check is one line, "The skill check cards are discarded" (`SKILL_CHECK_DISCARDED`), which names
-  and pictures none of them: they fly to their discard piles, and a sandbox's facts under it name them.
+  and pictures none of them: they fly to their discard piles.
 - A skill check's lines are a group (`CheckGroup`), "Skill check: Crash Landing" over them, from the scope that records
   `SkillCheckStarted` to the one that records `SkillCheckEnded` (or `GameEnded`). The story tags each line with its
   `CheckStory`, built from the viewer's facts: the cards played before it (the reveal's `revealed`, less what a tiebreak
@@ -108,10 +115,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   words don't. A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
   are counted ("2 raiders move to Space 4", `countedShipParts`). A ship the table no longer shows (a raider back
   in the supply) is named by the type a typed field of the log gave it (`raiderShipId`, ...), and "a ship" without one.
-- Facts stay hidden, but a sandbox shows them under each line with the "Facts" switch: the ones that change the table
-  first (`isStoryFact`; a ship destroyed, damaged or launched counts), without the ones the words say already. What the
-  fleet gains or loses is never only under a line: it gets a line of its own after it ("is executed", then "The fleet
-  loses 1 morale"; a loss that "Preventive Policy" makes smaller first says "Preventive Policy saves 1 morale", which a
+- The facts never show under a line, in a sandbox neither: a line told by its facts alone (`toldByFacts`) says those
+  that change the table first (`isStoryFact`; a ship destroyed, damaged or launched counts). What the fleet gains or
+  loses gets a line of its own after the line of its scope ("is executed", then "The fleet loses 1 morale"; a loss that "Preventive Policy" makes smaller first says "Preventive Policy saves 1 morale", which a
   loss of 1 says alone), as an interrupt card a tiebreak sends back does, and the Loyalty Cards a player reveals where his
   event doesn't name them ("is executed", then "reveals You Are Not a Cylon and ...", which then names a Final Five card
   among them; the scope's line pictures none of them again, nor the Loyalty Card back of their discard).

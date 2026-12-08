@@ -44,7 +44,8 @@ export interface LogLine {
   words: Part[];
   // the card or ability it comes from, when its words don't name it
   source: Part | null;
-  facts: Part[][];
+  // told by its facts alone: its event has no words of its own
+  toldByFacts?: boolean;
   // the journal's facts it tells, for the cards it moves on the table
   told: FactProjection[];
   art: ArtRef[];
@@ -227,7 +228,7 @@ const ASKS = new Set([
   'ForcedDiscardEvent',
 ]);
 
-// The facts that change the table, which a line lists first; the rest is mechanics (cards drawn and discarded, decks
+// The facts that change the table, told before the rest, which is mechanics (cards drawn and discarded, decks
 // shuffled).
 const STORY = new Set([
   'BoardFact.ResourceDecreased',
@@ -281,8 +282,7 @@ function returnsInterruptCard(one: Sentence): boolean {
 
 const RESOURCES = new Set(['BoardFact.ResourceDecreased', 'BoardFact.ResourceIncreased', 'GameFact.LossReduced']);
 
-// What the fleet gains or loses is told on its own line, as the facts under a line are a sandbox's only: "is
-// executed", then "The fleet loses 1 morale".
+// What the fleet gains or loses is told on its own line: "is executed", then "The fleet loses 1 morale".
 function changesResource(one: Sentence): boolean {
   return one.facts.some((fact) => RESOURCES.has(factKind(fact)));
 }
@@ -441,7 +441,7 @@ function runsCheck(line: StoryLine, state: CheckState): boolean {
   }
   // told by these facts alone, about nobody: an event that says what they come to ("2 Treachery cards are shuffled into
   // the Destiny deck") shows, and so does a player's choice of them ("has Galactica take the damage")
-  if (line.actor === null && line.facts.length === 0 && all(DECK_WORK)) {
+  if (line.actor === null && line.toldByFacts && all(DECK_WORK)) {
     return true;
   }
   // "Change of Plans" and the pass it replaces, "Declare Emergency": the overview's interrupts and result; a card played
@@ -587,7 +587,6 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         namedAs: seat !== null ? UNDO_BY : undefined,
         words: [{ text: seat !== null ? UNDO_WORDS : `${UNDO_BY} ${UNDO_WORDS}` }],
         source: null,
-        facts: [],
         told: [],
         art: [],
         automatic: false,
@@ -612,7 +611,6 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         actor: entry.chooser,
         words: [{ text: option ? `chooses: ${optionLabel(option, context)}` : 'makes a choice' }],
         source: null,
-        facts: [],
         told: [],
         art: [],
         automatic: false,
@@ -686,7 +684,7 @@ function withoutOwnPortrait(line: LogLine): LogLine {
     return line;
   }
   const own = (parts: Part[]) => parts.map((part) => (part.icon && part.player === line.actor && !part.title ? { ...part, icon: null } : part));
-  return { ...line, words: own(line.words), facts: line.facts.map(own) };
+  return { ...line, words: own(line.words) };
 }
 
 // The images a line's words show already, as a name to hover or an icon, aren't repeated after them.
@@ -796,7 +794,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (kind === 'EndSkillCheckEvent') {
     return sentences.length === 0
       ? []
-      : [{ ...base, key, actor: null, words: [{ text: SKILL_CHECK_DISCARDED }], source: null, facts: sentences.map((one) => sentenceParts(one, null, context)), told: facts, art: [] }];
+      : [{ ...base, key, actor: null, words: [{ text: SKILL_CHECK_DISCARDED }], source: null, told: facts, art: [] }];
   }
   // A Better Machine shuffles Treachery cards into the Destiny deck, which its facts alone tell as cards that go on top of
   // the deck
@@ -809,7 +807,6 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
         actor: null,
         words: treacheryShuffledParts(shuffledIn, context),
         source: null,
-        facts: sentences.map((one) => sentenceParts(one, null, context)),
         told: facts,
         art: unique(facts.flatMap(lineArt)),
       },
@@ -865,9 +862,6 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const said = (one: Sentence) => repeats(one, line, named, actor, context) || (kind === 'CreateDestinyDeckEvent' && one.rebuilt === true);
   const revealed = sentences.filter(revealsLoyaltyCards).flatMap((one) => one.given);
   const ownLine = (one: Sentence) => toldApart(one) || revealsUnnamedFinalFive(one, [...named, ...revealed]);
-  const nested = sentences.filter(
-    (one) => !ownLine(one) && !said(one) && !usesSource(one, source, actor, context) && !activationMove(one, details, line) && !(shownFaceUp && shows(one)),
-  );
   const ownLines = sentences.filter((one) => ownLine(one) && !said(one));
   const apart = new Set(ownLines.flatMap((one) => one.facts));
   // a card a line of its own shows isn't pictured on this one again: the Loyalty Cards an execution reveals, which it
@@ -883,7 +877,6 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       namesUser: kind === 'SelectCharacterEvent',
       words: line,
       source,
-      facts: storyFirst(nested).map((one) => sentenceParts(one, actor, context)),
       told: facts.filter((fact) => !apart.has(fact)),
       art: unique([...recordArt(details), ...facts.filter((fact) => !apart.has(fact)).flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/'))),
     },
@@ -892,7 +885,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
 }
 
 function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {
-  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, facts: [], told: one.facts, art: unique(one.facts.flatMap(lineArt)), ships: one.ships };
+  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, toldByFacts: true, told: one.facts, art: unique(one.facts.flatMap(lineArt)), ships: one.ships };
 }
 
 // The images a fact names beside its line; a shuffled deck's order is no picture of what happened, and a card played
@@ -907,38 +900,8 @@ function cardsAddedOnTop(facts: FactProjection[]): number {
   return added.reduce((sum, fact) => sum + (fact.kind === 'Hidden' ? (fact.count ?? 0) : ((fact.fact as unknown as { cards: unknown[] | null }).cards ?? []).length), 0);
 }
 
-function shows(one: Sentence): boolean {
-  return one.facts.every((fact) => factKind(fact) === 'SkillCheckFact.CardsShown');
-}
-
 function storyFirst(sentences: Sentence[]): Sentence[] {
   return [...sentences.filter((one) => one.facts.some(isStoryFact)), ...sentences.filter((one) => !one.facts.some(isStoryFact))];
-}
-
-// "uses Fast Learner" under a line tagged with Fast Learner
-function usesSource(one: Sentence, source: Part | null, actor: number | null, context: FactContext): boolean {
-  return !!source && partsText(sentenceParts(one, actor, context)) === `uses ${source.text}`;
-}
-
-// The move of a ship the line names, which it says already: the viper an activation moves or launches, the civilian
-// ship a player moves or destroys.
-function activationMove(one: Sentence, details: Record<string, unknown> | null, line: Part[]): boolean {
-  const fact = one.facts.length === 1 && one.facts[0].kind === 'Shown' ? (one.facts[0].fact as unknown as Record<string, unknown>) : null;
-  if (!details || fact?.kind !== 'ShipFact.ShipMoved') {
-    return false;
-  }
-  const activation = details.activation as Record<string, unknown> | null | undefined;
-  if (activation?.moveLocation) {
-    return fact.shipId === activation.humanFighterId && fact.location === activation.moveLocation;
-  }
-  if (activation?.launchShipType) {
-    return fact.from === 'RESERVES' && fact.location === activation.launchLocation;
-  }
-  const named = Object.values(details).includes(fact.shipId);
-  if (!named) {
-    return false;
-  }
-  return fact.location ? Object.values(details).includes(fact.location) : /destroy/.test(partsText(line));
 }
 
 export function lineText(line: LogLine): string {

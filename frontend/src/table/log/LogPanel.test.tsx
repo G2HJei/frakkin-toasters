@@ -15,7 +15,7 @@ const DRAWS = entry('2026-12-07T13:45:00Z');
 const MOVES = entry('2026-12-07T13:50:00Z');
 
 function line(key: string, of: LogEntry, words: string): LogLine {
-  return { key, entry: of, actor: null, character: null, words: [{ text: words }], source: null, facts: [], told: [], art: [], automatic: false };
+  return { key, entry: of, actor: null, character: null, words: [{ text: words }], source: null, told: [], art: [], automatic: false };
 }
 
 const STORY: TurnStory[] = [

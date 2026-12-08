@@ -18,7 +18,7 @@ import { useFollowBottom } from './useFollowBottom';
 import { placeChat, saidSince } from './withChat';
 
 export interface LogPanelProps {
-  // the switch to the chat, over the panel's top right; a sandbox has no chat and shows its "Facts" switch there
+  // the switch to the chat, over the panel's top right
   toggle?: ReactNode;
   // how many entries the viewer had seen at his last decision: a red line goes above the first one after them
   seenBefore?: number | null;
@@ -38,7 +38,6 @@ export interface LogChat {
 const NO_MESSAGES: ChatLine[] = [];
 
 export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelProps = {}) {
-  const table = useTable();
   const log = useGameStore((state) => state.log);
   const messages = useChatStore((state) => (chat ? state.messages : NO_MESSAGES));
   // the story as far as the table has played it (TablePlayback)
@@ -85,27 +84,13 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
   }, [log, turns, seenBefore, said, chat?.myId]);
   const content = useMemo(() => [log, messages], [log, messages]);
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom, keep } = useFollowBottom(content);
-  const [factsShown, setFactsShown] = useState(false);
-  const withFacts = table.sandbox && factsShown;
   // the skill checks with a line still to come, which stay open until it has come
   const waiting = useMemo(() => new Set(storyLines(story).flatMap((line) => (line.check && hidden.has(line.key) ? [line.check.key] : []))), [story, hidden]);
-  const view: LineView = { withFacts, firstUnseen, onSeen, entering, said: said.after, keep };
+  const view: LineView = { firstUnseen, onSeen, entering, said: said.after, keep };
   return (
     <section className="panel cf log" aria-label="log">
       {/* over the top right of the lines, which scroll behind it */}
-      {table.sandbox ? (
-        <button
-          type="button"
-          className={factsShown ? 'log-toggle cf on' : 'log-toggle cf'}
-          aria-pressed={factsShown}
-          title={factsShown ? 'Hide the facts under each line' : 'Show the facts under each line'}
-          onClick={() => setFactsShown(!factsShown)}
-        >
-          Facts
-        </button>
-      ) : (
-        toggle
-      )}
+      {toggle}
       {/* the body scrolls, so the log can take whatever height its column leaves it */}
       <div className="log-body" ref={scrollRef} onScroll={onScroll}>
         <div ref={contentRef}>
@@ -199,10 +184,9 @@ function shownStory(turns: TurnStory[], hidden: ReadonlySet<string>): TurnStory[
   });
 }
 
-// How the lines show: the facts under them, the red line, the line coming in, the chat said after each; and `keep`,
-// which holds a group the user opens or closes in its place on the screen.
+// How the lines show: the red line, the line coming in, the chat said after each; and `keep`, which holds a group the
+// user opens or closes in its place on the screen.
 interface LineView {
-  withFacts: boolean;
   firstUnseen: string | null;
   onSeen?(): void;
   entering: string | null;
@@ -232,7 +216,7 @@ function runsOf(lines: LogLine[]): Run[] {
 function LineItem({ line, view }: { line: LogLine; view: LineView }) {
   return (
     <>
-      <LineWithMark line={line} withFacts={view.withFacts} unseenFromHere={line.key === view.firstUnseen} onSeen={view.onSeen} entering={line.key === view.entering} />
+      <LineWithMark line={line} unseenFromHere={line.key === view.firstUnseen} onSeen={view.onSeen} entering={line.key === view.entering} />
       <Said messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
     </>
   );
@@ -330,7 +314,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
               {effects.length > 0 && (
                 <ol className="lines check-result">
                   {effects.map((line) => (
-                    <LineWithMark key={line.key} line={line} withFacts={view.withFacts} unseenFromHere={line.key === view.firstUnseen} onSeen={view.onSeen} entering={false} />
+                    <LineWithMark key={line.key} line={line} unseenFromHere={line.key === view.firstUnseen} onSeen={view.onSeen} entering={false} />
                   ))}
                 </ol>
               )}
@@ -447,17 +431,11 @@ function CardImages({ cards }: { cards: SkillCard[] }) {
   );
 }
 
-function LineWithMark({ line, withFacts, unseenFromHere, onSeen, entering }: {
-  line: LogLine;
-  withFacts: boolean;
-  unseenFromHere: boolean;
-  onSeen?(): void;
-  entering: boolean;
-}) {
+function LineWithMark({ line, unseenFromHere, onSeen, entering }: { line: LogLine; unseenFromHere: boolean; onSeen?(): void; entering: boolean }) {
   return (
     <>
       {unseenFromHere && <LastSeen onSeen={onSeen} />}
-      <Line line={line} withFacts={withFacts} entering={entering} />
+      <Line line={line} entering={entering} />
     </>
   );
 }
@@ -493,7 +471,7 @@ const ENTER: Keyframe[] = [
   { backgroundColor: 'rgba(143, 208, 255, 0)' },
 ];
 
-function Line({ line, withFacts, entering }: { line: LogLine; withFacts: boolean; entering: boolean }) {
+function Line({ line, entering }: { line: LogLine; entering: boolean }) {
   const table = useTable();
   const flash = () => useFlash.getState().flash(entryTargets(line.entry, table.game));
   const token = line.character ? characterArt(line.character) : null;
@@ -531,15 +509,6 @@ function Line({ line, withFacts, entering }: { line: LogLine; withFacts: boolean
         )}
         {/* his token leads the line already */}
         <ArtStrip refs={token ? line.art.filter((ref) => ref.key !== token.key) : line.art} />
-        {withFacts && line.facts.length > 0 && (
-          <ul className="facts">
-            {line.facts.map((fact, index) => (
-              <li key={index}>
-                <Words parts={fact} />
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </li>
   );

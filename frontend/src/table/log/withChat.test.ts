@@ -5,7 +5,7 @@ import { placeChat, saidSince } from './withChat';
 
 function line(key: string, at: string | null): LogLine {
   const entry = { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at } as LogEntry;
-  return { key, entry, actor: 1, character: null, words: [], source: null, facts: [], told: [], art: [], automatic: false };
+  return { key, entry, actor: 1, character: null, words: [], source: null, told: [], art: [], automatic: false };
 }
 
 function message(id: number, at: string | null, userId = 'u2'): ChatLine {
