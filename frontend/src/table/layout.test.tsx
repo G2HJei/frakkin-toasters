@@ -30,6 +30,8 @@ describe('layoutOf', () => {
     expect(layoutOf('SIDES', 3)).toBe('sides');
     expect(layoutOf('ZOOM_BOARD', 1)).toBe('zoom-board');
     expect(layoutOf('MOBILE', 3)).toBe('mobile');
+    expect(layoutOf('STACKED', 3)).toBe('stacked');
+    expect(layoutOf('STACKED', 0)).toBe('stacked');
   });
 
   it('lays out as Auto where the chosen layout would make the board narrower', () => {
@@ -38,8 +40,8 @@ describe('layoutOf', () => {
     expect(layoutOf('ZOOM_BOARD', 0)).toBe('mobile');
   });
 
-  it('always has room for Auto and the mobile layout', () => {
-    const always: LayoutChoice[] = ['AUTO', 'MOBILE'];
+  it('always has room for Auto, the mobile and the stacked layout', () => {
+    const always: LayoutChoice[] = ['AUTO', 'MOBILE', 'STACKED'];
     expect(always.every((choice) => fits(choice, 0))).toBe(true);
   });
 });
@@ -59,5 +61,11 @@ describe('LayoutSwitch', () => {
     expect(layout.getByRole('radio', { name: 'Mobile' })).toBeChecked();
     expect(useLayoutChoice.getState().choice).toBe('MOBILE');
     expect(window.localStorage.getItem('frakkin:layout')).toBe('MOBILE');
+
+    fireEvent.click(layout.getByRole('radio', { name: 'Stacked' }));
+
+    expect(layout.getByRole('radio', { name: 'Stacked' })).toBeChecked();
+    expect(useLayoutChoice.getState().choice).toBe('STACKED');
+    expect(window.localStorage.getItem('frakkin:layout')).toBe('STACKED');
   });
 });

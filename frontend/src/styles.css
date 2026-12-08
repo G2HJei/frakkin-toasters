@@ -904,7 +904,7 @@ details[open] > summary::before {
 }
 
 /* the board as high as the screen, never narrower; the sides at least 340px and 300px, or useLayout (table/layout.tsx)
-   stacks them under the board */
+   shows one panel at a time, or stacks them under the board */
 .table-main {
     flex: 1;
     min-height: 0;
@@ -1003,6 +1003,34 @@ details[open] > summary::before {
 /* the log and the chat to the screen's bottom, their lines scrolling behind the switch */
 .table-main.mobile > .table-side.log-column {
     padding: 0;
+}
+
+/* stacked (useLayout, only when picked): the board across the width, the panels under it, the page scrolling */
+#root:has(> .table-page > .table-main.stacked) {
+    display: block;
+    height: auto;
+}
+
+.table-page:has(> .table-main.stacked) {
+    display: block;
+}
+
+.table-main.stacked {
+    container-type: normal;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 12px;
+}
+
+.table-main.stacked > .board {
+    order: -1;
+    width: 100%;
+}
+
+.table-main.stacked > .table-side {
+    overflow: visible;
+    padding: 12px 0 0;
 }
 
 .board-svg {
@@ -2115,6 +2143,15 @@ details[open] > summary::before {
     bottom: calc(var(--switch-room) + 8px);
 }
 
+.table-main.stacked > .table-side.left > .turn-input > .input-panel,
+.table-main.stacked > .table-side.left > .log {
+    flex: none;
+}
+
+.table-main.stacked .log-body {
+    max-height: 34rem;
+}
+
 /* the player a line is about: amber, in the weight of its words */
 :is(.table-page, .room) .log .actor {
     color: var(--amber);
@@ -2231,12 +2268,16 @@ details[open] > summary::before {
 }
 
 /* the players' mats: no panel around them, each mat has the cut corners and the edge. One column beside the board; in
-   the mobile layout's panel, as many across as fit */
+   the mobile layout's panel, as many across as fit, and so under the board when stacked */
 
 .players .mats {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+}
+
+.table-main.stacked .players .mats {
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
 }
 
 .table-main.mobile .players .mats {

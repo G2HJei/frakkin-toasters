@@ -16,9 +16,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   game waits for the viewer away from the turn's panel, with the chat's count away from the chat's (`useTalk`'s `open`
   follows that panel). Each panel leaves room for it at its end (`--switch-room`). The panels have no edges or cut
   corners there, but the turn and the decision keep their red edge while the game waits for the viewer. It is Auto's
-  choice on a phone, in portrait or landscape, which is how the table plays on a phone. The settings' "Layout" picks
-  one (`LayoutChoice`, kept in this browser, `frakkin:layout`), or "Auto": `wide` where its columns have room to grow,
-  then `sides`, then `mobile`. A layout the screen has no room for beside a board as high as it (`spaceOf`: the screen's width less the
+  choice on a phone, in portrait or landscape, which is how the table plays on a phone. `stacked` lays the board across
+  the screen's width with the panels under it, the page scrolling; Auto never picks it, only the user does. The
+  settings' "Layout" picks one (`LayoutChoice`, kept in this browser, `frakkin:layout`), or "Auto": `wide` where its
+  columns have room to grow, then `sides`, then `mobile`. A layout the screen has no room for beside a board as high as it (`spaceOf`: the screen's width less the
   board's, which no media query can say) can't be picked, and one picked earlier gives way to Auto's until the room
   comes back. The styles are the "table" section of `styles.css`. Without a mouse (`any-pointer: fine` doesn't match),
   a long press opens no menu on the table (`TablePage`'s `noMenuWithoutMouse`, and `-webkit-touch-callout` for iOS).
@@ -43,7 +44,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
   once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
-  Auto, Wide, Sides, Mobile, Zoom board; the open popover follows the gear to its new place), the "Chat" (`ChatPlaceSwitch`,
+  Auto, Wide, Sides, Mobile, Stacked, Zoom board; the open popover follows the gear to its new place), the "Chat" (`ChatPlaceSwitch`,
   not in a sandbox: Apart or In the log, see [The chat](#the-chat)) and under it how to
   make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
   touch points, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
