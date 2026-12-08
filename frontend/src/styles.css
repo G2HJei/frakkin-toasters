@@ -6871,6 +6871,48 @@ a.announcement-name:hover {
     color: var(--dradis-glow);
 }
 
+/* the notices under the play page's title, a line each: the beta's warning in red to be read first, the invitation to
+   the Discord in the dradis blue, its link at the right (under the line on a narrow screen) */
+.site .notice.cf {
+    --c: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 0 0 12px;
+    padding: 10px 16px;
+    color: var(--steel-100);
+}
+
+.notice p {
+    flex: 1 1 32ch;
+    margin: 0;
+}
+
+.notice-kicker {
+    font: 600 11px/1 var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.site .notice.beta {
+    --edge: var(--alert);
+    --fill: linear-gradient(90deg, #4a1510, #2a1210 40%);
+}
+
+.notice.beta .notice-kicker {
+    color: #ff8a80;
+}
+
+.site .notice.discord {
+    --edge: var(--dradis);
+    --fill: #0e1626;
+}
+
+.notice.discord .notice-kicker {
+    color: var(--dradis-glow);
+}
+
 /* the lobby's objective: the host's radios are tiles of the Objective Cards, the checked one amber as in the settings'
    segmented controls, the radios themselves out of sight. One the engine doesn't play has an empty card and is greyed
    out. Everyone else sees the pick alone, amber as it is checked */

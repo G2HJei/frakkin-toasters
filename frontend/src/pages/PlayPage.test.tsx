@@ -166,6 +166,19 @@ describe('the play page', () => {
     expect(within(await row('Kobol')).getByText('2 vacant seats')).toBeVisible();
   });
 
+  it('warns of the beta and invites to the Discord under the title, before the last game', async () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame });
+    renderPage();
+
+    const last = await screen.findByRole('region', { name: 'Last game' });
+    const beta = screen.getByRole('region', { name: 'Beta' });
+    const discord = screen.getByRole('region', { name: 'Discord' });
+    expect(beta).toHaveTextContent('a game may need to be deleted, even if it is unfinished');
+    expect(within(discord).getByRole('link', { name: 'Join the Discord' })).toHaveAttribute('href', 'https://discord.gg/Uen76Q3rN');
+    expect(beta.compareDocumentPosition(discord) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(discord.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("announces the site's last game above the panels, its winners and its Cylons marked", async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame });
     renderPage();

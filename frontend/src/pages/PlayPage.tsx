@@ -7,6 +7,7 @@ import { LastGameAnnouncement } from './FinishedGames';
 import { openGameTab } from './gameTab';
 import { InfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
+import { DISCORD_URL } from './Site';
 
 // to tell the open lobbies apart: only the form asks for it, the server takes any name
 const MIN_GAME_NAME = 8;
@@ -28,6 +29,17 @@ export function PlayPage() {
         <h1 className="label">Play</h1>
         <p className="flavour">The Cylons were created by man. They rebelled. They evolved. … And they have a plan.</p>
       </header>
+      <section className="notice beta cf" aria-label="Beta">
+        <span className="notice-kicker">Beta</span>
+        <p>Frakkin Toasters is in beta: occasionally a game may need to be deleted, even if it is unfinished.</p>
+      </section>
+      <section className="notice discord cf" aria-label="Discord">
+        <span className="notice-kicker">Discord</span>
+        <p>Join us on Discord to look for players and games, or to take part in testing Frakkin Toasters.</p>
+        <a className="button" href={DISCORD_URL} target="_blank" rel="noreferrer">
+          Join the Discord
+        </a>
+      </section>
       {games.data?.lastGame && <LastGameAnnouncement game={games.data.lastGame} />}
       {host.error && <p className="error">{host.error.message}</p>}
       <div className="play-grid">

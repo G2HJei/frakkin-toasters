@@ -48,6 +48,7 @@ describe('SiteFrame', () => {
     ]) {
       expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
     }
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', 'https://discord.gg/Uen76Q3rN');
     expect(screen.getByText('the page')).toBeInTheDocument();
   });
 

@@ -228,7 +228,7 @@ option of a choice, and an option that asks a decision first into one per answer
 
 Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (Play, Users, Roadmap, About, and the user's menu
 with the profile, the dev profile's "Another user in this tab" and the logout, or "Log in" while nobody is) and the
-footer. A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
+footer (About, GitHub, and Contact: the Discord, `DISCORD_URL`, which the policy's "Your rights" links too). A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
 follows them. A modal has a ✕ first in its head, at the top left (`.modal-close`), but `ConnectionLost`, which only
 connecting again or leaving ends. A hover popover (a card's preview, a pile's, a "?"'s tip) closes on any click, on it
 too (`art/closeOnClick.ts`); the popovers with controls (the settings, the auto-pass toggles, the board's answers) don't. A page a link opens starts at its top (`ScrollToTop` in `Site`); back and forward are the browser's, and a
@@ -242,8 +242,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   `LoginPage` (each provider's button with its mark from its brand kit, `public/icons/<provider>.svg`; then the email
   login: the address, then the code mailed to it; a provider login that came back says why,
   `?error=unverified-email`; a login lands on `/play`).
-- Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: above the
-  panels the site's last game played to its end (`LastGameAnnouncement`: its ending and its players by their character
+- Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: under the
+  title two notices, the beta's warning in red that a game may be deleted unfinished and the invitation to the Discord
+  to find games or help test; above the panels the site's last game played to its end (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
   (the ones I hold a seat of, not one I only observe), my sandboxes with a new one, and all games, mine too: the
   open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the

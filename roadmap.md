@@ -74,7 +74,6 @@ the log every 5 minutes (`ActivityLog`). Left:
 - **Observability**: structured logs with the game id, a metric for rejected inputs and for rollbacks (a rollback is a
   bug: alert on it), and the `FrakCallTheAdmiralException` stack kept with the journal position.
 - **Privacy and legal**:
-  - The policy's "Your rights" and the footer point at a contact link with no address yet (`SiteFooter`); it needs one.
   - Account deletion that keeps other players' finished games intact: the projections name the user "deleted player".
   - A copy of a user's data on request.
   - The Privacy Policy doesn't say yet how long games are kept: a lobby that doesn't start and a sandbox that is done

@@ -1,6 +1,6 @@
 import {useEffect} from 'react';
 import {Link, useLocation} from 'react-router';
-import {REPOSITORY_URL} from './Site';
+import {DISCORD_URL, REPOSITORY_URL} from './Site';
 
 const FANTASY_FLIGHT_URL = 'https://www.fantasyflightgames.com';
 const UPDATED = '3 December 2026';
@@ -129,7 +129,7 @@ export function AboutPage() {
                     <dt>Your rights</dt>
                     <dd>
                         You can change your name in your <Link to="/profile">profile</Link>. To get a copy of your data,
-                        have it corrected or deleted, use the <a href="#">contact</a> link. You may also complain to
+                        have it corrected or deleted, use the <a href={DISCORD_URL} target="_blank" rel="noreferrer">contact</a> link. You may also complain to
                         your data protection authority.
                     </dd>
                 </dl>

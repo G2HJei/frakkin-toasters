@@ -5,6 +5,8 @@ import { setTabUser, tabUser } from '../api/devTab';
 import { useLogins, useLogout, useMe, type Me } from '../api/queries';
 
 export const REPOSITORY_URL = 'https://github.com/G2HJei/frakkin-toasters';
+// the footer's contact, and where the play page sends players to find a game or help test
+export const DISCORD_URL = 'https://discord.gg/Uen76Q3rN';
 // the year the site started, the footer's copyright runs from it
 const FIRST_YEAR = 2025;
 
@@ -165,8 +167,7 @@ export function SiteFooter() {
     <a key="github" href={REPOSITORY_URL} target="_blank" rel="noreferrer">
       GitHub
     </a>,
-    // no address yet
-    <a key="contact" href="#">
+    <a key="contact" href={DISCORD_URL} target="_blank" rel="noreferrer">
       Contact
     </a>,
   ];
