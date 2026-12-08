@@ -12,5 +12,7 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // room for the sides beside a board as high as the window (layout.tsx's spaceOf): Desktop Chrome's 1280x720 has none,
+  // and the mobile layout it gets shows the board alone until its switch picks another panel
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1600, height: 900 } } }],
 });

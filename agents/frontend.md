@@ -283,7 +283,9 @@ with this seed" stays in its tab.
 
 ## e2e
 
-`frontend/e2e/`: each spec follows a game into its tab (`tabs.ts`).
+`frontend/e2e/`: each spec follows a game into its tab (`tabs.ts`). They run in a 1600x900 window
+(`playwright.config.ts`), which Auto lays out as `sides`: Desktop Chrome's own 1280x720 is `mobile`, where the turn, the
+input and the log are hidden behind the panel switch.
 
 - `sandbox.spec.ts` plays a seeded sandbox through a turn (reading the stacked Crisis Card from the Crisis deck's
   hover, Starbuck's "Secret Destiny" letting it resolve; the seed seats the first player), undoes, exports and imports.
