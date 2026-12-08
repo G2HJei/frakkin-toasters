@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { openGame } from './tabs';
+import { openGame } from './games';
 
-// Logs a new browser in through the dev login and opens the games. Its page becomes the game's tab once it opens one.
+// Logs a new browser in through the dev login and opens the games. Its page shows the game once it opens one.
 async function user(browser: Browser, name: string): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -9,9 +9,8 @@ async function user(browser: Browser, name: string): Promise<{ context: BrowserC
   await page.getByLabel('name').fill(name);
   await page.getByRole('button', { name: 'Log in (dev)' }).click();
   await expect(page.getByRole('link', { name: 'New sandbox' })).toBeVisible();
-  // the seats ask before a hand-over, a ban or an abandon, in the game's own tab
+  // the seats ask before a hand-over, a ban or an abandon
   page.on('dialog', (dialog) => void dialog.accept());
-  context.on('page', (tab) => tab.on('dialog', (dialog) => void dialog.accept()));
   return { context, page };
 }
 

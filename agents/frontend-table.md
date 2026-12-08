@@ -23,7 +23,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   comes back. The styles are the "table" section of `styles.css`. Without a mouse (`any-pointer: fine` doesn't match),
   a long press opens no menu on the table (`TablePage`'s `noMenuWithoutMouse`, and `-webkit-touch-callout` for iOS).
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
-  do, then the log. The panel's top is `TurnPanel`: the turn's number, the current character and the acting one, the
+  do, then the log. The panel's top is `TurnPanel`: the "←" and the logo, a link back to `/play`, the game's name, the
+  turn's number, the current character and the acting one, the
   steps, and the skill check beside the turn's Crisis Card: the colors that count and what changed how they count (the
   engine's `effects`), the strength against the partial pass and the difficulty with the engine's other marks (Iron
   Will's "no fail" and "−1 morale", A Second Chance's "miracle"), shown in the engine's `standing` ("?" before the

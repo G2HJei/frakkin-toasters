@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import { withTabUser } from '../api/devTab';
 import type { FinishedGame, LastGame, LastGameSeat, OngoingGame } from '../api/queries';
 import { ArtImg } from '../art/Art';
 import { WinnerMark } from '../art/Glyph';
@@ -37,7 +36,7 @@ export function OngoingGameItem({ game }: { game: OngoingGame }) {
     <li className="finished-game">
       <CharacterToken character={game.character} cylon={null} />
       <div className="game-name">
-        <Link to={withTabUser(`/games/${game.id}`)} target="_blank">
+        <Link to={`/games/${game.id}`}>
           {game.name}
         </Link>
         <span className="status-chip running">running</span>
@@ -61,7 +60,7 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
     <li className="finished-game">
       <CharacterToken character={game.character} cylon={game.cylon} />
       <div className="game-name">
-        <Link to={withTabUser(`/games/${game.id}`)} target="_blank">
+        <Link to={`/games/${game.id}`}>
           {game.name}
         </Link>
         <span className={`status-chip ${abandoned ? 'abandoned' : 'finished'}`}>{endingLine(game.winnerTeam, abandoned)}</span>
@@ -93,7 +92,7 @@ export function LastGameAnnouncement({ game }: { game: LastGame }) {
     <section className="panel cf announcement" aria-label="Last game">
       <div className="announcement-head">
         <span className="announcement-kicker">Last game</span>
-        <Link className="announcement-name" to={withTabUser(`/games/${game.id}`)} target="_blank">
+        <Link className="announcement-name" to={`/games/${game.id}`}>
           {game.name}
         </Link>
         <span className="status-chip finished">{endingLine(game.winnerTeam, false)}</span>

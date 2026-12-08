@@ -1,10 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { withTabUser } from '../api/devTab';
 import { useGames, useHostGame, type GameSummary } from '../api/queries';
 import { timeAgo } from '../labels/clock';
 import { LastGameAnnouncement } from './FinishedGames';
-import { openGameTab } from './gameTab';
 import { InfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 import { DISCORD_URL } from './Site';
@@ -36,7 +34,7 @@ export function PlayPage() {
       <section className="notice discord cf" aria-label="Discord">
         <span className="notice-kicker">Discord</span>
         <p>Join us on Discord to look for players and games, or to take part in testing Frakkin Toasters.</p>
-        <a className="button" href={DISCORD_URL} target="_blank" rel="noreferrer">
+        <a className="button" href={DISCORD_URL} rel="noreferrer">
           Join the Discord
         </a>
       </section>
@@ -113,17 +111,7 @@ function HostForm({ host }: { host: ReturnType<typeof useHostGame> }) {
         if (!event.currentTarget.reportValidity()) {
           return;
         }
-        const tab = openGameTab(navigate);
-        host.mutate(
-          { name },
-          {
-            onSuccess: (room) => {
-              tab.go(room.id);
-              setName('');
-            },
-            onError: tab.close,
-          },
-        );
+        host.mutate({ name }, { onSuccess: (room) => navigate(`/games/${room.id}`) });
       }}
     >
       <input
@@ -161,8 +149,8 @@ function GamePanel({ title, info, tools, children }: GamePanelProps) {
   );
 }
 
-// A game's name opens it in a tab of its own, which makes a visitor its observer over its socket (TablePage's
-// useJoinOnOpen). Someone else's sandbox only its user opens, so its name is no link.
+// A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
+// else's sandbox only its user opens, so its name is no link.
 function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; empty: string }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
@@ -175,7 +163,7 @@ function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; em
             {game.mode === 'SANDBOX' && !game.participant ? (
               <span>{game.name}</span>
             ) : (
-              <Link className="game-link" to={withTabUser(`/games/${game.id}`)} target="_blank">
+              <Link className="game-link" to={`/games/${game.id}`}>
                 {game.name}
               </Link>
             )}

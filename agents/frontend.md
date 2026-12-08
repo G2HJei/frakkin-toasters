@@ -44,8 +44,8 @@ the schema before anything reads a message (`wire/restore.ts`, `withEmptyValues`
 
 - `src/api/`: `http.ts` sends the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN`, `queries.ts` the hooks. `devTab.ts`: a
   tab's own dev user (sessionStorage, set by `?as=<name>`, the login page's "This tab only" or the user menu's "Another
-  user in this tab"), sent as `X-Dev-User` and the socket's `?devUser=`, and carried to the game tabs it opens
-  (`withTabUser`); its "Log out" forgets it, leaving the browser's session alone.
+  user in this tab"), sent as `X-Dev-User` and the socket's `?devUser=`; its "Log out" forgets it, leaving the
+  browser's session alone.
 - `src/live/`: one `GameSocket` per game tab, from its lobby on: `TablePage` opens it (`useGameSocket`) above the lobby
   and the table, so the start keeps the tab's socket. The server keeps one connection per user, so only the game tab
   opened last is connected. It reconnects at once after a `4001` (the seat changed, or the game started). Any other
@@ -258,7 +258,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   form asks, the server takes any), under a rule the running games, the last started first, and under another the
   active sandboxes, everyone's. A game is a row: its
   host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
-  seats and its status, last. Its name links to the game's tab, and the rest of the row with it (lit under the pointer,
+  seats and its status, last. Its name links to the game, and the rest of the row with it (lit under the pointer,
   but the host's name, which opens his page); someone else's sandbox, which only its user opens, has no link (`closed`).
   Opening a game that isn't over makes a visitor its observer, a lobby until he takes a seat: the tab joins over its
   socket once the room comes, unless the user is in the game (`useJoinOnOpen`; a link's `?join=player` joins a seat, a
@@ -272,9 +272,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   red for a Cylon) and side, and how the seat ended, won (with the trophy), lost or left before the end
   (`labels/results.ts`), its name a
   link to the table; his own page leads to `/profile`). A user's name opens his page
-  in the users, the play page's chat and hosts, and a game's lobby (in a tab of its own, which leaves the game's socket
-  alone),
-  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's tab `RoomPage` (the
+  in the users, the play page's chat and hosts, and a game's lobby,
+  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's page `RoomPage` (the
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
   opening it made the visitor an observer); the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the
@@ -283,14 +282,14 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
 
 The table page shows why it doesn't open a game: the server's refusal (no such game, someone else's sandbox, saved by
 another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room,
-"Joining as an observer…" until the tab has joined it (or why the server refused; a finished one anyone watches). A game opens in a tab of its own: the links to it
-open one, and hosting, a new or imported sandbox go through `openGameTab` (`src/pages/gameTab.ts`), which opens the tab
-on the click, while the browser allows it, and points it at the game when the request answers. A sandbox's "Restart
-with this seed" stays in its tab.
+"Joining as an observer…" until the tab has joined it (or why the server refused; a finished one anyone watches).
+Nothing opens a new tab (an installed app has none): the links to a game, hosting, a new or imported sandbox and a
+sandbox's "Restart with this seed" go to the game in this tab, the external links and the rulebook's too, and the logo
+on the turn panel, after a "←", leads back to `/play`.
 
 ## e2e
 
-`frontend/e2e/`: each spec follows a game into its tab (`tabs.ts`). They run in a 1600x900 window
+`frontend/e2e/`: each spec waits for its page to show the game it opens (`games.ts`). They run in a 1600x900 window
 (`playwright.config.ts`), which Auto lays out as `sides`: Desktop Chrome's own 1280x720 is `mobile`, where the turn, the
 input and the log are hidden behind the panel switch.
 

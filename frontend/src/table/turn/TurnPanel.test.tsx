@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { Table, tableContext } from '../tableContext';
 import type { GameProjection, SkillCard, SkillCheckProjection } from '../../wire/types';
@@ -49,9 +50,11 @@ function renderTurn(check: SkillCheckProjection) {
     input: null,
   } as unknown as GameProjection;
   return render(
-    <Table.Provider value={tableContext(game, false, 1)}>
-      <TurnPanel name="Game" connection="open" />
-    </Table.Provider>,
+    <MemoryRouter>
+      <Table.Provider value={tableContext(game, false, 1)}>
+        <TurnPanel name="Game" connection="open" />
+      </Table.Provider>
+    </MemoryRouter>,
   );
 }
 

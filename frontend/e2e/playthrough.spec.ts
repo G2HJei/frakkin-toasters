@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openGame } from './tabs';
+import { openGame } from './games';
 
 // The exit of the roadmap's milestone C (the table's inputs): a seeded four-player sandbox plays from setup to an ending through the
 // answers alone (the options, the answers by kind, the counters and the pickers), once per objective. An input without

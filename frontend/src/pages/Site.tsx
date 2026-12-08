@@ -164,10 +164,10 @@ export function SiteFooter() {
     <Link key="about" to="/about">
       About
     </Link>,
-    <a key="github" href={REPOSITORY_URL} target="_blank" rel="noreferrer">
+    <a key="github" href={REPOSITORY_URL} rel="noreferrer">
       GitHub
     </a>,
-    <a key="contact" href={DISCORD_URL} target="_blank" rel="noreferrer">
+    <a key="contact" href={DISCORD_URL} rel="noreferrer">
       Contact
     </a>,
   ];

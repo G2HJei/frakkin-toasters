@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { Link } from 'react-router';
 import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
 import { constantLabel, inSentence, skillCardLabel, windowLabel } from '../../labels/describe';
@@ -45,7 +46,9 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
   return (
     <section className="panel cf turn" aria-label="turn">
       <div className="tab">
-        <img src="/logo.svg" alt="" className="logo" />
+        <Link to="/play" className="back-home" aria-label="Back to Play" title="Back to Play">
+          ←<img src="/logo.svg" alt="" className="logo" />
+        </Link>
         <span title={name}>{name || 'Game'}</span>
         {/* a connection that is down says why in the dialog over the table (ConnectionLost) */}
         {isDown(connection) ? (

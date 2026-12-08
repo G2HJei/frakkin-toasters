@@ -94,7 +94,7 @@ const FEATURES: { art: ArtRef | null; title: string; text: ReactNode }[] = [
         text: (
             <>
                 No ads, no tracking, no fees. The code is on{' '}
-                <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
+                <a href={REPOSITORY_URL} rel="noreferrer">
                     GitHub
                 </a>
                 .

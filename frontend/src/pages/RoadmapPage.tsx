@@ -220,7 +220,7 @@ export function RoadmapPage() {
 
             <p className="route-end">
                 The course is plotted, not fixed. Missing a jump? Tell us on{' '}
-                <a href={`${REPOSITORY_URL}/issues`} target="_blank" rel="noreferrer">
+                <a href={`${REPOSITORY_URL}/issues`} rel="noreferrer">
                     GitHub
                 </a>
                 .

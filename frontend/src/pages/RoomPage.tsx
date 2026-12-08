@@ -1,6 +1,5 @@
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
-import { withTabUser } from '../api/devTab';
 import { useMe, type Participant, type Room } from '../api/queries';
 import { cardArt } from '../art/images';
 import { constantLabel } from '../labels/describe';
@@ -41,9 +40,8 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
     return <span className={`presence ${online ? 'online' : 'away'}`} role="img" aria-label={online ? 'here' : 'away'} title={online ? 'Here' : 'Away'} />;
   };
 
-  // the user's page opens in a tab of its own: this one keeps the game's socket
   const name = (participant: Participant) => (
-    <Link className="participant-name" to={withTabUser(`/users/${participant.userId}`)} target="_blank">
+    <Link className="participant-name" to={`/users/${participant.userId}`}>
       {participant.name}
     </Link>
   );

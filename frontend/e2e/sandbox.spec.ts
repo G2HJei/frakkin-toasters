@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openGame } from './tabs';
+import { openGame } from './games';
 
-// A seeded sandbox from the start, in a tab of its own: the characters for every seat, a full turn with a stacked
-// Crisis Card, undo, export and import.
+// A seeded sandbox from the start: the characters for every seat, a full turn with a stacked Crisis Card, undo, export
+// and import.
 test('a seeded sandbox is played through a turn, undone, exported and imported', async ({ page: lobby }) => {
   await lobby.goto('/login');
   await lobby.getByLabel('name').fill(`E2E ${Date.now()}`);
@@ -13,8 +13,6 @@ test('a seeded sandbox is played through a turn, undone, exported and imported',
   await lobby.getByLabel('players').selectOption('4');
   await lobby.getByLabel('seed').fill('42');
   let page = await openGame(lobby, (from) => from.getByRole('button', { name: 'Start the sandbox' }).click());
-  // the first tab goes back to the lobby
-  await expect(lobby.getByRole('link', { name: 'New sandbox' })).toBeVisible();
   // the seed seats the first player, before anyone has a character
   await expect(input(page).getByRole('heading')).toHaveText(/^Player [1-4] decides$/);
 

@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router';
 import { useCreateSandbox, useImportSandbox } from '../api/queries';
 import { constantLabel } from '../labels/describe';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
-import { openGameTab } from './gameTab';
 
 export function NewSandboxPage() {
   const navigate = useNavigate();
@@ -26,16 +25,9 @@ export function NewSandboxPage() {
         className="panel cf form-panel"
         onSubmit={(event) => {
           event.preventDefault();
-          const tab = openGameTab(navigate);
           create.mutate(
             { playerCount: players, seed: seed.trim() === '' ? null : Number(seed), objective },
-            {
-              onSuccess: ({ id }) => {
-                navigate('/play');
-                tab.go(id);
-              },
-              onError: tab.close,
-            },
+            { onSuccess: ({ id }) => navigate(`/games/${id}`) },
           );
         }}
       >
@@ -78,15 +70,7 @@ export function NewSandboxPage() {
             onChange={async (event) => {
               const file = event.target.files?.[0];
               if (file) {
-                // the tab opens before the file is read, while the browser still allows it
-                const tab = openGameTab(navigate);
-                importJournal.mutate(await file.text(), {
-                  onSuccess: ({ id }) => {
-                    navigate('/play');
-                    tab.go(id);
-                  },
-                  onError: tab.close,
-                });
+                importJournal.mutate(await file.text(), { onSuccess: ({ id }) => navigate(`/games/${id}`) });
               }
             }}
           />

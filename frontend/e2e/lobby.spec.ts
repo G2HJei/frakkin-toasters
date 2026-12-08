@@ -1,8 +1,8 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { openGame } from './tabs';
+import { openGame } from './games';
 
-// Logs a new browser in through the dev login, as the login page does, and opens the games. Its page becomes the game's
-// tab once it opens one.
+// Logs a new browser in through the dev login, as the login page does, and opens the games. Its page shows the game
+// once it opens one.
 async function user(browser: Browser, name: string): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -30,7 +30,7 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
   await expect(host.page.getByRole('heading', { name: game })).toBeVisible();
 
-  // the others find it among the open lobbies, which poll, and open it by its name: the game's tab makes them observers
+  // the others find it among the open lobbies, which poll, and open it by its name: the game's page makes them observers
   // over its socket, until they take a seat
   for (const joiner of [second, third]) {
     await joiner.page.goto('/play');

@@ -88,7 +88,7 @@ describe('the play page', () => {
     expect(field.validity.valid).toBe(true);
   });
 
-  it("links each game by its name, to its tab: a lobby makes the visitor an observer there, someone else's running game is watched", async () => {
+  it("links each game by its name, in this tab: a lobby makes the visitor an observer there, someone else's running game is watched", async () => {
     const galactica = game('g1', 'Galactica', 'STANDARD', true);
     const scenario = game('s1', 'Scenario', 'SANDBOX', true);
     stubServer({
@@ -110,7 +110,7 @@ describe('the play page', () => {
     ]) {
       const link = await within(screen.getByRole('region', { name: list })).findByRole('link', { name });
       expect(link).toHaveAttribute('href', href);
-      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).not.toHaveAttribute('target');
     }
     expect(screen.queryByRole('link', { name: /^(Open|Join|Observe|Watch)$/ })).toBeNull();
     const pegasus = within(screen.getByRole('region', { name: 'Running games' })).getByRole('link', { name: 'Pegasus' }).closest('li')!;

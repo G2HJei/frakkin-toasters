@@ -800,6 +800,21 @@ details[open] > summary::before {
     margin: 0 0 6px;
 }
 
+/* the logo leads back to the play page: the arrow before it says so */
+.table-page .turn .tab .back-home {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--steel-300);
+    text-decoration: none;
+    font: 700 18px/1 var(--display);
+}
+
+.table-page .turn .tab .back-home:hover {
+    color: var(--amber);
+}
+
 .table-page .turn .tab .logo {
     flex: none;
     width: 28px;
