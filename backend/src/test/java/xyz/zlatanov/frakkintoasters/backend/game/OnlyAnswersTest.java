@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
-import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.engine.EngineStatus.Finished;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
@@ -40,7 +39,7 @@ class OnlyAnswersTest extends BackendTest {
 
     @Test
     void aDecisionWithOneAnswerRunsWithoutItsPlayerAlsoAfterARestore() {
-        val game = bundles.create("only answers", createUser("host"), JournalCodec.FORMAT_VERSION);
+        val game = bundles.create("only answers", createUser("host"));
         sessions.start(game, TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
                 PASS_OR_PASS_TWICE, PASS, PASS_OR_PASS_TWICE, PASS, single(new CylonsWinEvent())))));
 

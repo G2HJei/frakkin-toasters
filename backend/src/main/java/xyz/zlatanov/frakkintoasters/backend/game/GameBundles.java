@@ -22,32 +22,30 @@ public class GameBundles {
 
     private final JdbcClient jdbc;
 
-    public UUID create(String name, UUID hostUserId, int formatVersion) {
+    public UUID create(String name, UUID hostUserId) {
         var id = UUID.randomUUID();
         var now = Timestamp.from(Instant.now());
         jdbc.sql("""
-                        INSERT INTO game_bundle (id, name, status, turn, host_user_id, created_at, updated_at, format_version)
-                        VALUES (:id, :name, 'LOBBY', 0, :host, :now, :now, :formatVersion)""")
+                        INSERT INTO game_bundle (id, name, status, turn, host_user_id, created_at, updated_at)
+                        VALUES (:id, :name, 'LOBBY', 0, :host, :now, :now)""")
                 .param("id", id)
                 .param("name", name)
                 .param("host", hostUserId)
                 .param("now", now)
-                .param("formatVersion", formatVersion)
                 .update();
         return id;
     }
 
-    public UUID createSandbox(String name, UUID userId, int formatVersion) {
+    public UUID createSandbox(String name, UUID userId) {
         var id = UUID.randomUUID();
         var now = Timestamp.from(Instant.now());
         jdbc.sql("""
-                        INSERT INTO game_bundle (id, name, status, turn, host_user_id, created_at, updated_at, format_version, mode)
-                        VALUES (:id, :name, 'LOBBY', 0, :host, :now, :now, :formatVersion, 'SANDBOX')""")
+                        INSERT INTO game_bundle (id, name, status, turn, host_user_id, created_at, updated_at, mode)
+                        VALUES (:id, :name, 'LOBBY', 0, :host, :now, :now, 'SANDBOX')""")
                 .param("id", id)
                 .param("name", name)
                 .param("host", userId)
                 .param("now", now)
-                .param("formatVersion", formatVersion)
                 .update();
         return id;
     }
@@ -135,6 +133,13 @@ public class GameBundles {
                 .update();
     }
 
+    public void formatVersion(UUID id, int formatVersion) {
+        jdbc.sql("UPDATE game_bundle SET format_version = :version WHERE id = :id")
+                .param("id", id)
+                .param("version", formatVersion)
+                .update();
+    }
+
     /**
      * Deletes the game with everything that belongs to it. A finished game whose rematch it was offers a new one.
      */
@@ -160,7 +165,7 @@ public class GameBundles {
                 List.of((Integer[]) row.getArray("waiting_for_player_numbers").getArray()),
                 row.getTimestamp("created_at").toInstant(),
                 row.getTimestamp("updated_at").toInstant(),
-                row.getInt("format_version"),
+                (Integer) row.getObject("format_version"),
                 GameBundle.GameMode.valueOf(row.getString("mode")),
                 (Long) row.getObject("seed"),
                 endReason == null ? null : EndReason.valueOf(endReason),

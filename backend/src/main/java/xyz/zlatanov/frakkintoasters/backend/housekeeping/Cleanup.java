@@ -29,10 +29,9 @@ import java.util.UUID;
  * end, and never once someone reported a problem from it: the report needs its journal. A lobby's chat says so once,
  * an admin line, when it has less than a day left.
  * <p>
- * Once the app has started, so after each deploy, it retires the games of an older journal format, which this version
- * can't play: a lobby that hasn't started goes (its game couldn't be restored once started), a running game is
- * abandoned, which frees its seats. Only older ones: a deploy that fails starts the previous version again, which leaves
- * the newer games alone.
+ * Once the app has started, so after each deploy, it abandons the running games of an older journal format, which this
+ * version can't play, so their seats are free. A lobby has no format until its start writes the journal, so it stays.
+ * Only older ones: a deploy that fails starts the previous version again, which leaves the newer games alone.
  */
 @Slf4j
 @Component
@@ -52,9 +51,6 @@ public class Cleanup {
     private static final String DONE_SANDBOX  = """
             mode = 'SANDBOX' AND (status = 'FINISHED' OR updated_at < :before)
             AND NOT EXISTS (SELECT 1 FROM problem_report r WHERE r.game_bundle_id = game_bundle.id)""";
-    // a sandbox has no player count either: it starts in the transaction after the one that created it
-    private static final String OLDER_LOBBY   = """
-            format_version < :version AND player_count IS NULL AND (status = 'LOBBY' OR end_reason = 'CANCELLED')""";
     private static final String OLDER_RUNNING = "format_version < :version AND status = 'RUNNING'";
 
     private final JdbcClient                jdbc;
@@ -138,10 +134,8 @@ public class Cleanup {
     }
 
     public void retireOlderFormats() {
-        val version = Map.<String, Object>of("version", JournalCodec.FORMAT_VERSION);
-        val lobbies = delete(OLDER_LOBBY, version, false);
         int abandoned = 0;
-        for (val id : candidates(OLDER_RUNNING, version)) {
+        for (val id : candidates(OLDER_RUNNING, Map.<String, Object>of("version", JournalCodec.FORMAT_VERSION))) {
             try {
                 sessions.abandon(id);
                 events.publishEvent(new RoomChanged(id));
@@ -150,9 +144,8 @@ public class Cleanup {
                 log.warn("Game {} couldn't be abandoned", id, e);
             }
         }
-        if (lobbies + abandoned > 0) {
-            log.info("Deleted {} lobbies and abandoned {} running games of a format older than {}", lobbies, abandoned,
-                    JournalCodec.FORMAT_VERSION);
+        if (abandoned > 0) {
+            log.info("Abandoned {} running games of a format older than {}", abandoned, JournalCodec.FORMAT_VERSION);
         }
     }
 

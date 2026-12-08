@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory;
+import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
@@ -102,11 +103,14 @@ class LobbyTest extends BackendTest {
         lobby.leave(room.id(), roslin);
         assertConflict(() -> lobby.start(room.id(), starbuck)); // not the host
         assertNull(room.startedAt());
+        // the start writes the journal, in the format of the version that runs then
+        assertNull(bundles.find(room.id()).orElseThrow().formatVersion());
 
         val started = lobby.start(room.id(), host);
 
         assertEquals(GameStatus.RUNNING, started.status());
         assertNotNull(started.startedAt());
+        assertEquals(JournalCodec.FORMAT_VERSION, bundles.find(room.id()).orElseThrow().formatVersion());
         assertNull(started.endedAt());
         assertEquals(List.of(1, 2, 3), seats(started));
         assertEquals(List.of(host, starbuck, apollo), started.players().stream().map(Participant::userId).toList());

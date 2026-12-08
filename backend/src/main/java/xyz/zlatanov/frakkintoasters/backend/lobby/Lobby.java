@@ -18,7 +18,6 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
 import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory;
 import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory.LastGame;
-import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.Ballot;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
@@ -133,7 +132,7 @@ public class Lobby {
         }
         val id = transaction.execute(ignored -> {
             limit.requireRoom(userId);
-            val created = bundles.create(gameName, userId, JournalCodec.FORMAT_VERSION);
+            val created = bundles.create(gameName, userId);
             participants.add(created, userId, 1);
             return created;
         });
@@ -144,7 +143,7 @@ public class Lobby {
         val bundle = bundles.find(gameBundleId).orElseThrow(() -> refused(HttpStatus.NOT_FOUND, "No such game"));
         val everyone = participants.of(gameBundleId);
         val players = everyone.stream().filter(Participant::isPlayer).toList();
-        val unavailable = bundle.formatVersion() == JournalCodec.FORMAT_VERSION
+        val unavailable = bundle.openable()
                 ? null
                 : "Saved by another version of the game (format " + bundle.formatVersion() + ")";
         val here = presence.online(gameBundleId);
@@ -364,8 +363,7 @@ public class Lobby {
                 throw refused(HttpStatus.CONFLICT, "The rematch is open already");
             }
             val name = bundle.name().startsWith("Rematch: ") ? bundle.name() : "Rematch: " + bundle.name();
-            val created = bundles.create(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, hostId,
-                    JournalCodec.FORMAT_VERSION);
+            val created = bundles.create(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, hostId);
             bundles.objective(created, bundle.objective());
             // A holder who plays as many games as there may be is left out, and can join once he has room. The users' rows
             // are locked in one order, so two rematches at once don't wait for each other.
@@ -463,7 +461,7 @@ public class Lobby {
                             && bundle.playerCount() != null ? bundle.playerCount() - players : 0;
                     return new GameSummary(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.turn(),
                             bundle.hostUserId(), row.getString("host_name"), players, participant, seat, waitingForMe,
-                            bundle.updatedAt(), bundle.formatVersion() == JournalCodec.FORMAT_VERSION, vacant,
+                            bundle.updatedAt(), bundle.openable(), vacant,
                             bundle.createdAt(), bundle.startedAt());
                 })
                 .list();

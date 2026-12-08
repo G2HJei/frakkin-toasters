@@ -67,7 +67,7 @@ class GameSessionsTest extends BackendTest {
     @BeforeEach
     void createGame() {
         host = createUser("host");
-        game = bundles.create("test", host, JournalCodec.FORMAT_VERSION);
+        game = bundles.create("test", host);
     }
 
     // As in a sandbox: back to the pause before, which asks for a character, with the trace of the host's seat stored.
@@ -348,12 +348,17 @@ class GameSessionsTest extends BackendTest {
 
     @Test
     void aGameOfAnotherFormatVersionIsNotOpened() {
-        val old = bundles.create("old", createUser("host"), JournalCodec.FORMAT_VERSION + 1);
+        val old = bundles.create("old", createUser("host"));
         bundles.updateSummary(old, GameStatus.RUNNING, 3, null, List.of(1));
+        bundles.formatVersion(old, JournalCodec.FORMAT_VERSION + 1);
+        // started without a format, by a version from before V15 during the rollback of a failed deploy
+        val unknown = bundles.create("unknown", createUser("host"));
+        bundles.updateSummary(unknown, GameStatus.RUNNING, 3, null, List.of(1));
 
         val failure = assertThrows(GameNotAvailableException.class, () -> sessions.status(old, Viewer.observer()));
 
         assertTrue(failure.getMessage().contains("another version"), failure.getMessage());
+        assertThrows(GameNotAvailableException.class, () -> sessions.status(unknown, Viewer.observer()));
     }
 
     @Test

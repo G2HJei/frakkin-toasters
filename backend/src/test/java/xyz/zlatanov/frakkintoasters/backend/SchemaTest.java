@@ -36,7 +36,7 @@ class SchemaTest {
                 "winner_team text YES",
                 "created_at timestamp with time zone NO",
                 "updated_at timestamp with time zone NO",
-                "format_version integer NO",
+                "format_version integer YES",
                 "mode text NO",
                 "seed bigint YES",
                 "end_reason text YES",

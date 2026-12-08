@@ -105,6 +105,7 @@ public class GameSessions {
             transaction.executeWithoutResult(ignored -> {
                 store.append(gameBundleId, 1, session.journal().entries(), at);
                 bundles.seed(gameBundleId, engine.seed().orElse(null));
+                bundles.formatVersion(gameBundleId, JournalCodec.FORMAT_VERSION);
                 updateSummary(session);
             });
             session.stored(0, at);
@@ -443,7 +444,7 @@ public class GameSessions {
         if (bundle.status() == GameStatus.LOBBY) {
             throw new GameNotAvailableException("The game hasn't started");
         }
-        if (bundle.formatVersion() != JournalCodec.FORMAT_VERSION) {
+        if (!bundle.openable()) {
             throw new GameNotAvailableException("The game was saved by another version (format " + bundle.formatVersion()
                     + "), this one reads format " + JournalCodec.FORMAT_VERSION);
         }

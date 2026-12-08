@@ -68,7 +68,7 @@ the log every 5 minutes (`ActivityLog`). Left:
   login codes and the number of games a user plays at once are limited today).
 - **Data and backups**: Postgres backups with a restore test. A **journal-format migration story**: `JournalCodec`'s
   `FORMAT_VERSION` (52 now) refuses to open games saved by another version (`UNAVAILABLE`), and each start of a new
-  version deletes the lobbies and abandons the running games of an older one (`Cleanup`). That is acceptable in
+  version abandons the running games of an older one (`Cleanup`; a lobby has no format until it starts). That is acceptable in
   development but not for real games. Freeze the format at launch, as late as possible. After that, only additions
   (new facts and events), and no game is ever refused.
 - **Observability**: structured logs with the game id, a metric for rejected inputs and for rollbacks (a rollback is a

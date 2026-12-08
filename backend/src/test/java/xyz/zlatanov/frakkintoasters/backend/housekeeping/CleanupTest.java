@@ -151,33 +151,33 @@ class CleanupTest extends BackendTest {
     }
 
     @Test
-    void theStartDeletesTheLobbiesAndAbandonsTheRunningGamesOfAnOlderFormatOnly() {
+    void theStartAbandonsTheRunningGamesOfAnOlderFormatOnlyAndKeepsTheLobbies() {
         val adama = createUser("Adama");
+        val currentLobby = lobby.host(adama, "Current lobby").id();
+        // as the previous version creates one, while it runs again after a deploy that failed
         val olderLobby = lobby.host(adama, "Older lobby").id();
-        val olderCancelled = lobby.host(adama, "Older cancelled").id();
-        lobby.cancel(olderCancelled, adama);
         val olderRunning = startedGame(adama);
         val current = startedGame(adama);
-        val currentLobby = lobby.host(adama, "Current lobby").id();
         // what a deploy that failed leaves to the previous version it starts again
         val newer = startedGame(adama);
         format(olderLobby, -1);
-        format(olderCancelled, -1);
         format(olderRunning, -1);
         format(newer, 1);
 
         cleanup.retireOlderFormats();
 
-        assertTrue(bundles.find(olderLobby).isEmpty());
-        assertEquals(0, rows("participant", olderLobby));
-        assertTrue(bundles.find(olderCancelled).isEmpty());
         val abandoned = bundles.find(olderRunning).orElseThrow();
         assertEquals(GameStatus.FINISHED, abandoned.status());
         assertEquals(EndReason.ABANDONED, abandoned.endReason());
         assertNotNull(abandoned.endedAt());
         assertEquals(GameStatus.RUNNING, bundles.find(current).orElseThrow().status());
-        assertEquals(GameStatus.LOBBY, bundles.find(currentLobby).orElseThrow().status());
         assertEquals(GameStatus.RUNNING, bundles.find(newer).orElseThrow().status());
+        assertEquals(GameStatus.LOBBY, bundles.find(currentLobby).orElseThrow().status());
+        assertTrue(lobby.room(olderLobby).openable());
+        lobby.join(olderLobby, createUser("Roslin"), Role.PLAYER);
+        lobby.join(olderLobby, createUser("Starbuck"), Role.PLAYER);
+        lobby.start(olderLobby, adama);
+        assertEquals(JournalCodec.FORMAT_VERSION, bundles.find(olderLobby).orElseThrow().formatVersion());
     }
 
     private void format(UUID game, int by) {

@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.backend.game;
 
+import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -10,6 +11,7 @@ import java.util.UUID;
 /**
  * Only the journal is the game's state; the rest is a summary, written with the entries.
  *
+ * @param formatVersion          the journal's, set by the start with its first entries: none in the lobby
  * @param seed                   a restore needs it to go on like the original
  * @param waitingForPlayerNumbers a secret input's too: the lobby only tells a user whether a game waits for him
  * @param startedAt              when it left its lobby, none before
@@ -25,7 +27,7 @@ public record GameBundle(UUID id,
                          List<Integer> waitingForPlayerNumbers,
                          Instant createdAt,
                          Instant updatedAt,
-                         int formatVersion,
+                         Integer formatVersion,
                          GameMode mode,
                          Long seed,
                          EndReason endReason,
@@ -54,5 +56,11 @@ public record GameBundle(UUID id,
 
     public boolean abandoned() {
         return endReason == EndReason.ABANDONED;
+    }
+
+    // A game that never left its lobby has no journal for this version to misread. One that did without a format was
+    // started by a version from before V15, during the rollback of a failed deploy, so nothing says what it wrote.
+    public boolean openable() {
+        return startedAt == null || Integer.valueOf(JournalCodec.FORMAT_VERSION).equals(formatVersion);
     }
 }

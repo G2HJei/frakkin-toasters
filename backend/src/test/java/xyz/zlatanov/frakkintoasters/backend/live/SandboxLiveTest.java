@@ -145,7 +145,7 @@ class SandboxLiveTest {
         val client = client();
         val userId = client.login("Sandboxer " + UUID.randomUUID().toString().substring(0, 6));
         val planning = new SkillCard(3, STRATEGIC_PLANNING);
-        val game = bundles.createSandbox("window", userId, JournalCodec.FORMAT_VERSION);
+        val game = bundles.createSandbox("window", userId);
         participants.add(game, userId, null);
         sessions.start(game, TestEngines.start(3, 5L, new ScriptEvent(all(
                 all(new SelectCharacterEvent(1, WILLIAM_ADAMA), new SelectCharacterEvent(2, LAURA_ROSLIN),

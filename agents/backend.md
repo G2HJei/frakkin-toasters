@@ -24,7 +24,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   undone. An abandon that comes after the game ended (the vote passes before the game's lock) leaves it as it ended,
   and `end` never rewrites a finished game.
   Every engine it starts or restores takes only answers while `frakkin.take-only-answers` is on (the default, see
-  [Engine](engine.md#engine)). `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed).
+  [Engine](engine.md#engine)). `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed;
+  `format_version`, none in the lobby (`V15`): `GameSessions.start` sets it with the journal's first entries, and
+  `GameBundle.openable()` holds a started game to it).
   Each row keeps when it was stored (`journal_entry.recorded_at`, `V13`, to the second; none for the rows from before),
   and `GameSession.times()` beside the engine's journal (a start, a command, an undo: the entries it stored, all at
   once), for the times of the log's steps (`ScopeLog.at`). An imported sandbox's entries take the time of the import.
@@ -199,10 +201,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   reported from it (the report needs its journal). `GameSessions.delete` checks again and deletes under the game's
   lock (`GameBundles.delete`: every row of the game; a finished game whose rematch it was offers a new one), drops the
   session and closes the connections with `4007`. Once the app has started (`ApplicationReadyEvent`, so after each
-  deploy; `frakkin.cleanup-on-start`) it retires the games of an older `FORMAT_VERSION`, which this version can't play:
-  a lobby that hasn't started (a cancelled one too) is deleted the same way, as its game couldn't be restored once
-  started, and a running game is abandoned (`GameSessions.abandon`), which frees its seats (`GameLimit`). Only older
-  ones: a deploy that fails starts the previous version again (`deploy/deploy.sh`), which leaves the newer games alone.
+  deploy; `frakkin.cleanup-on-start`) it abandons the running games of an older `FORMAT_VERSION`, which this version
+  can't play (`GameSessions.abandon`), and so frees their seats (`GameLimit`). A lobby has no format until its start,
+  so it outlives a deploy that raises it. Only older ones: a deploy that fails starts the previous version again
+  (`deploy/deploy.sh`), which leaves the newer games alone.
   A failure there is logged and never stops the app. `ActivityLog` logs at INFO every 5 minutes (`frakkin.activity-log`)
   the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers

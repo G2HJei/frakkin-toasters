@@ -101,7 +101,7 @@ public class Sandboxes {
     private UUID store(UUID userId, String name, GameEngine engine) {
         val id = transaction.execute(ignored -> {
             limit.requireRoom(userId);
-            val created = bundles.createSandbox(name, userId, JournalCodec.FORMAT_VERSION);
+            val created = bundles.createSandbox(name, userId);
             bundles.objective(created, engine.view().objective());
             participants.add(created, userId, null);
             return created;
