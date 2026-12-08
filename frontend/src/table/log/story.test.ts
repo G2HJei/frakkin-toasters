@@ -79,6 +79,17 @@ describe('logStory', () => {
     expect(story.flatMap((turn) => turn.steps).map((step) => [step.step, step.lines.map((line) => line.entry)])).toEqual([['ACTION', [expect.objectContaining({ scopeId: 3 })]]]);
   });
 
+  it('has no line for a random discard from an empty hand', () => {
+    const discards = (...facts: FactProjection[]) =>
+      logStory([{ ...scope(1, 'DiscardRandomSkillCardsEvent', null, ...facts), details: { kind: 'DiscardRandomSkillCardsEvent', playerNumber: 1, count: 1 } } as LogEntry], CONTEXT).flatMap((turn) =>
+        turn.steps.flatMap((step) => step.lines),
+      );
+    const lost = { kind: 'Hidden', fact: 'PlayerFact.CardsLost', playerNumber: 1, otherPlayerNumber: null, deck: null, pile: 'SKILL', skillCheckPile: null, count: 1 } as unknown as FactProjection;
+
+    expect(discards()).toEqual([]);
+    expect(discards(lost).map(lineText)).toEqual(['discards 1 random Skill Card']);
+  });
+
   it('has no line for the end of a skill check that discards nothing', () => {
     const story = logStory([scope(1, 'EndSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckEnded' }))], CONTEXT);
     expect(story.flatMap((turn) => turn.steps.flatMap((step) => step.lines))).toEqual([]);

@@ -74,7 +74,7 @@ function renderPage() {
 
 describe('the play page', () => {
   it('hosts a game only by a name of 8 characters, the spaces around it not counted', () => {
-    stubServer({ mine: [], open: [], running: [], lastGame: null });
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
     renderPage();
     const field = screen.getByLabelText('game name') as HTMLInputElement;
 
@@ -89,10 +89,13 @@ describe('the play page', () => {
   });
 
   it("links each game by its name, to its tab: a lobby makes the visitor an observer there, someone else's running game is watched", async () => {
+    const galactica = game('g1', 'Galactica', 'STANDARD', true);
+    const scenario = game('s1', 'Scenario', 'SANDBOX', true);
     stubServer({
-      mine: [game('g1', 'Galactica', 'STANDARD', true), game('s1', 'Scenario', 'SANDBOX', true)],
+      mine: [galactica, scenario],
       open: [lobby('l1', 'Caprica', '2026-11-26T14:00:00Z')],
-      running: [game('g2', 'Pegasus', 'STANDARD', false)],
+      running: [galactica, game('g2', 'Pegasus', 'STANDARD', false)],
+      sandboxes: [scenario],
       lastGame: null,
     });
     renderPage();
@@ -101,28 +104,44 @@ describe('the play page', () => {
       ['My games', 'Galactica', '/games/g1'],
       ['My sandboxes', 'Scenario', '/games/s1'],
       ['All games', 'Caprica', '/games/l1'],
-      ['Running games', 'Pegasus', '/games/g2?join=observer'],
+      ['Running games', 'Galactica', '/games/g1'],
+      ['Running games', 'Pegasus', '/games/g2'],
+      ['Active sandboxes', 'Scenario', '/games/s1'],
     ]) {
       const link = await within(screen.getByRole('region', { name: list })).findByRole('link', { name });
       expect(link).toHaveAttribute('href', href);
       expect(link).toHaveAttribute('target', '_blank');
     }
     expect(screen.queryByRole('link', { name: /^(Open|Join|Observe|Watch)$/ })).toBeNull();
-    const running = screen.getByRole('region', { name: 'Running games' });
-    expect(within(running).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
+    const pegasus = within(screen.getByRole('region', { name: 'Running games' })).getByRole('link', { name: 'Pegasus' }).closest('li')!;
+    expect(within(pegasus).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
     expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
   });
 
-  it('hosts from the open lobbies, which go first, the running games under them', async () => {
-    stubServer({ mine: [], open: [], running: [], lastGame: null });
+  it("lists everyone's sandboxes, but opens only the user's own", async () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [game('s2', 'Their scenario', 'SANDBOX', false)], lastGame: null });
+    renderPage();
+
+    const sandboxes = screen.getByRole('region', { name: 'Active sandboxes' });
+    const row = (await within(sandboxes).findByText('Their scenario')).closest('li')!;
+    expect(row).toHaveClass('closed');
+    expect(within(row).queryByRole('link', { name: 'Their scenario' })).toBeNull();
+    expect(within(row).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
+  });
+
+  it('hosts from the open lobbies, which go first, the running games under them, then the active sandboxes', async () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
     renderPage();
 
     const lobbies = screen.getByRole('region', { name: 'All games' });
     expect(within(lobbies).getByRole('button', { name: 'Host a game' })).toBeVisible();
     expect(within(screen.getByRole('region', { name: 'My games' })).queryByRole('button')).toBeNull();
     const running = within(lobbies).getByRole('region', { name: 'Running games' });
+    const sandboxes = within(lobbies).getByRole('region', { name: 'Active sandboxes' });
     expect(within(lobbies).getByText('No lobby is open right now.').compareDocumentPosition(running) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(running.compareDocumentPosition(sandboxes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await within(running).findByText('No game is running right now.')).toBeVisible();
+    expect(within(sandboxes).getByText('No sandbox is active right now.')).toBeVisible();
   });
 
   it('shows how long ago a lobby was created and a game started, and its badges at its right, the status last', async () => {
@@ -132,6 +151,7 @@ describe('the play page', () => {
       mine: [game('s1', 'Scenario', 'SANDBOX', true, { startedAt: '2026-11-26T14:59:30Z' })],
       open: [lobby('l1', 'Caprica', '2026-11-26T14:55:00Z')],
       running: [game('g2', 'Pegasus', 'STANDARD', false, { vacantSeats: 1 }), game('g3', 'Kobol', 'STANDARD', false, { vacantSeats: 2 })],
+      sandboxes: [],
       lastGame: null,
     });
     renderPage();
@@ -147,7 +167,7 @@ describe('the play page', () => {
   });
 
   it("announces the site's last game above the panels, its winners and its Cylons marked", async () => {
-    stubServer({ mine: [], open: [], running: [], lastGame });
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame });
     renderPage();
 
     const last = await screen.findByRole('region', { name: 'Last game' });

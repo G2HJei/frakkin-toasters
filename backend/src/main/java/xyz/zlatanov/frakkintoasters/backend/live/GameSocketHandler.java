@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.live;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -214,6 +215,11 @@ public class GameSocketHandler extends TextWebSocketHandler {
         } catch (Chat.Refused e) {
             connection.send(messages.chatRejected(e.getMessage()));
         }
+    }
+
+    @EventListener
+    void posted(Chat.Posted posted) {
+        pool.broadcast(posted.gameBundleId(), GameSocketHandler::readsChat, messages.chat(posted.line()));
     }
 
     // Everyone with the lobby open reads its chat; then whoever is at the table, but in a sandbox. A user who isn't in a

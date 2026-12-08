@@ -89,7 +89,7 @@ export function TablePage() {
   if (room.unavailableReason) {
     return <Unavailable reason={room.unavailableReason} />;
   }
-  // a running game the user isn't in shows only its room: he may watch it (a finished one anyone watches)
+  // a running game the user isn't in shows only its room, until he joins it as an observer (a finished one anyone watches)
   const inGame = [...room.players, ...room.observers].some((participant) => participant.userId === myId);
   if (room.status === 'RUNNING' && room.mode === 'STANDARD' && myId && !inGame) {
     return <NotInTheGame />;
@@ -145,9 +145,9 @@ function useGameSocket(gameId: string): Socket {
 }
 
 /**
- * A visitor who opens a lobby observes it until he takes a seat, and the games' list links to a running game with how to
- * join it (?join=observer): the tab joins once the room comes, unless the user is in the game already, and drops the
- * word from its address, so a reload doesn't join again.
+ * A visitor who opens a game that isn't over observes it, a lobby until he takes a seat: the tab joins once the room
+ * comes, unless the user is in the game already. A link may say how to join (?join=player), a word the tab drops from
+ * its address, so a reload doesn't join again.
  */
 function useJoinOnOpen(room: Room | null, myId: string | undefined) {
   const [params, setParams] = useSearchParams();
@@ -156,8 +156,8 @@ function useJoinOnOpen(room: Room | null, myId: string | undefined) {
   // it as a visitor
   const sent = useRef<string | null>(null);
   useEffect(() => {
-    const lobby = room?.status === 'LOBBY' && room.mode === 'STANDARD';
-    if ((!join && !lobby) || !room || !myId || sent.current === room.id) {
+    const open = (room?.status === 'LOBBY' || room?.status === 'RUNNING') && room.mode === 'STANDARD';
+    if ((!join && !open) || !room || !myId || sent.current === room.id) {
       return;
     }
     sent.current = room.id;
@@ -201,18 +201,14 @@ function Unavailable({ reason }: { reason: string }) {
   );
 }
 
-// An observer who joins connects again, and gets the game.
+// The tab joins a running game as an observer on its own (useJoinOnOpen), then connects again, and gets the game.
 function NotInTheGame() {
-  const act = useRoomStore((state) => state.act);
   const refused = useRoomStore((state) => state.refused);
   return (
     <SiteFrame>
       <main className="page">
-        <p>You are not in this game.</p>
+        <p className={refused ? undefined : 'muted'}>{refused ? 'You are not in this game.' : 'Joining as an observer…'}</p>
         <div className="page-actions">
-          <button type="button" className="primary" onClick={() => act({ type: 'join', as: 'OBSERVER' })}>
-            Watch
-          </button>
           <Link to="/play">Back to the games</Link>
         </div>
         {refused && <p className="error">{refused}</p>}

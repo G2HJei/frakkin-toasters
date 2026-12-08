@@ -1,0 +1,84 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Table, tableContext } from '../tableContext';
+import type { GameProjection, SkillCard, SkillCheckProjection } from '../../wire/types';
+import { TurnPanel } from './TurnPanel';
+
+const SCOUT = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
+const ORDER = { type: 'EXECUTIVE_ORDER', value: 1 } as unknown as SkillCard;
+
+// An "Investigative Committee" check: Laura Roslin put in a Launch Scout face up, the Destiny deck an Executive Order.
+const CHECK = {
+  type: null,
+  colors: ['TACTICS'],
+  targetPlayer: null,
+  difficulty: 5,
+  partialPass: null,
+  failPreventedFrom: null,
+  moraleLostAtOrBelow: null,
+  miracleFrom: null,
+  playedBefore: null,
+  playedBeforeRevealed: false,
+  investigated: true,
+  shownCards: [{ player: 2, cards: [SCOUT] }],
+  cards: { count: 1, cards: null },
+  matchingPile: null,
+  nonMatchingPile: null,
+  resolvedAbilities: null,
+  emergencyDeclared: false,
+  politicsCountPositive: false,
+  zeroStrengthColor: null,
+  effects: null,
+  strength: null,
+  standing: null,
+  totalStrength: null,
+  result: null,
+  passResultReplaced: false,
+  failResultPrevented: false,
+} as unknown as SkillCheckProjection;
+
+function renderTurn(check: SkillCheckProjection) {
+  const game = {
+    viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+    turn: { currentPlayer: 1, actingPlayer: 1 },
+    players: [
+      { number: 1, character: 'WILLIAM_ADAMA' },
+      { number: 2, character: 'LAURA_ROSLIN' },
+    ],
+    skillCheck: check,
+    input: null,
+  } as unknown as GameProjection;
+  return render(
+    <Table.Provider value={tableContext(game, false, 1)}>
+      <TurnPanel name="Game" connection="open" />
+    </Table.Provider>,
+  );
+}
+
+// the groups of a frame's cards: whose portrait leads them, if any, and how many cards follow
+function groups(frame: string) {
+  const legend = screen.getByText(frame, { selector: 'legend' });
+  return [...legend.parentElement!.querySelectorAll('.player-cards')].map((group) => [
+    group.querySelector('.pile-player')?.getAttribute('title') ?? null,
+    group.querySelectorAll('.reveal-tile, .card-tile, img').length > 0,
+  ]);
+}
+
+describe('the turn panel during a skill check', () => {
+  it('shows the cards put in face up in their own frame until the shuffle', () => {
+    renderTurn(CHECK);
+
+    expect(screen.getByText('Face up', { selector: 'legend' })).toBeTruthy();
+    expect(screen.queryByText('Matching', { selector: 'legend' })).toBeNull();
+  });
+
+  it('once divided, names in the piles who put a card in face up, after the Destiny cards, and drops the face-up frame', () => {
+    renderTurn({ ...CHECK, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 } as unknown as SkillCheckProjection);
+
+    expect(screen.queryByText('Face up', { selector: 'legend' })).toBeNull();
+    expect(groups('Matching')).toEqual([
+      [null, true],
+      [expect.stringContaining('Played by'), true],
+    ]);
+  });
+});

@@ -39,8 +39,10 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
     await joiner.page.getByRole('button', { name: 'Take a seat' }).click();
     await expect(joiner.page.getByRole('button', { name: 'Take a seat' })).toBeHidden();
   }
+  // a player who leaves his seat observes the lobby
   await third.page.getByRole('button', { name: 'Leave' }).click();
-  await expect(host.page.getByRole('region', { name: 'seats' })).not.toContainText(`Starbuck ${suffix}`);
+  await expect(host.page.locator('.seats')).not.toContainText(`Starbuck ${suffix}`);
+  await expect(host.page.locator('.observers')).toContainText(`Starbuck ${suffix}`);
   await third.page.getByRole('button', { name: 'Take a seat' }).click();
   await observer.page.goto('/play');
   observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'All games', game).getByRole('link', { name: game, exact: true }).click());
@@ -63,9 +65,13 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
     // an Earth game: Demetrius lies under the Cylon locations from the start
     await expect(seat.page.locator('.ship-box[data-ship-board="DEMETRIUS"]')).toBeVisible();
   }
-  // a running game shows under the open lobbies for anyone else, to watch
+  // a running game shows under the open lobbies for everyone, its players too, and opening it makes anyone else its
+  // observer, without a word in the address
   await watcher.page.goto('/play');
-  await expect(lobbyEntry(watcher.page, 'Running games', game).getByRole('link', { name: game, exact: true })).toHaveAttribute('href', /\?join=observer$/);
+  const running = lobbyEntry(watcher.page, 'Running games', game).getByRole('link', { name: game, exact: true });
+  await expect(running).toHaveAttribute('href', /\/games\/[0-9a-f-]+$/);
+  watcher.page = await openGame(watcher.page, () => running.click());
+  await expect(watcher.page.getByRole('region', { name: 'turn' })).toBeVisible();
 
   // the characters, picked by whoever is asked, through the UI
   const players = [host, second, third];

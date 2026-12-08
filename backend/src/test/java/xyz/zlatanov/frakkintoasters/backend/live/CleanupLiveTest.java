@@ -51,12 +51,28 @@ class CleanupLiveTest {
         val game = adama.host("Expired");
         adama.connect(game);
         adama.awaitRoom(room -> true);
-        age(game);
+        age(game, Duration.ofHours(49));
 
         cleanup.sweep();
 
         assertEquals(ConnectionPool.DELETED.getCode(), adama.awaitClose());
         assertTrue(bundles.find(game).isEmpty());
+    }
+
+    @Test
+    void whoeverHasALobbyOpenReadsTheWarningThatItIsDeletedSoon() {
+        val adama = client("Adama");
+        val game = adama.host("Expiring");
+        adama.connect(game);
+        adama.nextChat("chatLog");
+        age(game, Duration.ofHours(25));
+
+        cleanup.sweep();
+
+        val line = adama.nextChat("chat").get("message");
+        assertTrue(line.get("admin").booleanValue());
+        assertTrue(line.get("userId").isNull());
+        assertTrue(line.get("text").stringValue().startsWith("This lobby will be deleted in less than"));
     }
 
     // so its user can look at its end
@@ -91,9 +107,9 @@ class CleanupLiveTest {
         return client;
     }
 
-    private void age(UUID game) {
+    private void age(UUID game, Duration by) {
         jdbc.sql("UPDATE game_bundle SET created_at = :at, updated_at = :at WHERE id = :id")
-                .param("at", Timestamp.from(Instant.now().minus(Duration.ofHours(49))))
+                .param("at", Timestamp.from(Instant.now().minus(by)))
                 .param("id", game)
                 .update();
     }

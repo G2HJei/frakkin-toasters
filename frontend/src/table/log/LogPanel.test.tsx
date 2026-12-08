@@ -23,7 +23,7 @@ const STORY: TurnStory[] = [
 ];
 
 function message(id: number, at: string, text: string, userId = 'u2'): ChatLine {
-  return { id, userId, name: 'Dee', playerNumber: null, text, at };
+  return { id, userId, name: 'Dee', playerNumber: null, text, at, admin: false };
 }
 
 // what the log shows, top to bottom

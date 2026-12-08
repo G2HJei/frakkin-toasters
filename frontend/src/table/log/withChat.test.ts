@@ -9,7 +9,7 @@ function line(key: string, at: string | null): LogLine {
 }
 
 function message(id: number, at: string | null, userId = 'u2'): ChatLine {
-  return { id, userId, name: 'Dee', playerNumber: 2, text: `message ${id}`, at };
+  return { id, userId, name: 'Dee', playerNumber: 2, text: `message ${id}`, at, admin: false };
 }
 
 function places(lines: LogLine[], messages: ChatLine[]) {

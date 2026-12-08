@@ -517,6 +517,7 @@ export interface ChatLine {
   playerNumber: number | null;
   text: string | null;
   at: string | null;
+  admin: boolean;
 }
 
 export interface ChatLogMessage {

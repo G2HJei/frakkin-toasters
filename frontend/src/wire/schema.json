@@ -2056,6 +2056,12 @@
           "t" : "string",
           "nullable" : true
         }
+      }, {
+        "name" : "admin",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
       } ]
     },
     "ChatLogMessage" : {

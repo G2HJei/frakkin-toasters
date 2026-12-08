@@ -57,11 +57,13 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the app with the `dev` profile, log in in one tab, and in each other tab open `/?as=<name>` (or "Another user in
   this tab" in the user menu, or "This tab only" on the login page); incognito windows and other browsers work with the
   plain dev login too (Chrome's incognito windows share one cookie jar between them).
-- `lobby/` - `/api/games`: list (the games still to play: open lobbies, the newest first, mine, running ones to watch,
-  the last started first, each with when it was created and started; no finished game,
+- `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
+  last started first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
+  his sandboxes, not one he only observes; each with when it was created and started; no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host. Everything
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
-  seat, 7 at most) or an observer, `leave`, and `start` by the host with 3 to 7 players (the seats close up to 1..n). The
+  seat, 7 at most) or an observer, `leave` (a player leaves his seat and observes, an observer leaves the game; the
+  host can't), and `start` by the host with 3 to 7 players (the seats close up to 1..n). The
   host's tools: `kick` (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban`
   keeps him out), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `objective` (`{objective}`: the Objective
   Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `rematch` a
@@ -152,7 +154,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   characters, 5 messages per 10 s per user and game (in memory). The socket's `say` (`text`) posts one and
   `ConnectionPool.broadcast`s `chat` to every connection of the game that reads it (`GameSocketHandler.readsChat`); a
   refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300) after the log (in a lobby, after
-  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. A sandbox has no chat. `LobbyChat`: the play page's chat, for everyone
+  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. An
+  `admin` line is the site's own, without a user or a seat (`V14__chat_admin.sql`), named "Frakkin Toasters" as the
+  play page's are: `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler` broadcast it as a
+  `chat`. A sandbox has no chat. `LobbyChat`: the play page's chat, for everyone
   logged in, in memory only (the last 64 messages, gone with a restart): `GET /api/lobby/chat` lists them oldest first,
   `POST /api/lobby/chat {text}` posts one under the user's name, with the same length and rate limits. A start (so each
   deploy) opens it with the site's welcome, an `admin` line without a user ("Frakkin Toasters": "Welcome to the fleet.
@@ -187,7 +192,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   check (`set-cards-before-check.json`), and "Political Prowess"' choice after its window
   (`window-political-prowess.json`).
 - `housekeeping/` - `Cleanup` (`frakkin.cleanup-cron`, every 5 minutes) deletes a lobby that didn't start within
-  `frakkin.lobby-age` (48 h, from its creation; a cancelled one too) and a sandbox that is finished or had no move for
+  `frakkin.lobby-age` (48 h, from its creation; a cancelled one too; an open one's chat gets an `admin` line when it has
+  less than 24 h left, "This lobby will be deleted in less than 23 hours if its game hasn't started by then.", and only
+  one: the sweep skips a lobby whose chat has an admin line already) and a sandbox that is finished or had no move for
   `frakkin.sandbox-rest` (24 h, `updated_at`), the latter only while nobody has it open and never once a problem was
   reported from it (the report needs its journal). `GameSessions.delete` checks again and deletes under the game's
   lock (`GameBundles.delete`: every row of the game; a finished game whose rematch it was offers a new one), drops the

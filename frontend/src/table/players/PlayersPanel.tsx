@@ -63,7 +63,6 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
   const president = holds(titles?.president);
   const portrait = characterArt(player.character);
   const user = table.userName(player.number);
-  const current = turn?.currentPlayer === player.number;
   const acting = turn?.actingPlayer === player.number;
   // the Loyalty Cards of his that the viewer looked at, whether he still holds them or not
   const knowing = knowingPlayer(table);
@@ -118,7 +117,6 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
           {player.revealedCylon && <Badge className="cylon" art={null} label="Cylon" />}
           {/* a Cylon Leader who isn't infiltrating */}
           {player.human === false && !player.revealedCylon && <Badge className="cylon" art={null} label="Not human" />}
-          {acting && !current && <Badge className="token" art={null} label="Acting" />}
           {player.miracleTokens > 0 && <TokenBadge token="MIRACLE" label={player.miracleTokens > 1 ? `${player.miracleTokens} miracles` : 'Miracle'} />}
         </p>
       </div>

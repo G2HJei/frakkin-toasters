@@ -38,7 +38,17 @@ public class Chat {
     private final Clock                       clock;
     private final Map<String, Deque<Instant>> recent = new ConcurrentHashMap<>();
 
-    public record ChatLine(long id, String userId, String name, Integer playerNumber, String text, String at) {
+    /**
+     * An admin line is the site's own: no user wrote it, so it has no {@code userId} and no seat.
+     */
+    public record ChatLine(long id, String userId, String name, Integer playerNumber, String text, String at,
+                           boolean admin) {
+    }
+
+    /**
+     * An application event: the site posted a line, which every connection that reads the chat gets.
+     */
+    public record Posted(UUID gameBundleId, ChatLine line) {
     }
 
     public static final class Refused extends RuntimeException {
@@ -91,21 +101,43 @@ public class Chat {
                 .param("at", Timestamp.from(at))
                 .query(Long.class)
                 .single();
-        return new ChatLine(id, userId.toString(), participant.name(), participant.playerNumber(), message, at.toString());
+        return new ChatLine(id, userId.toString(), participant.name(), participant.playerNumber(), message, at.toString(),
+                false);
+    }
+
+    /**
+     * Posts an admin line, under the site's name as the play page's chat has them; its caller tells the tables.
+     */
+    public ChatLine announce(UUID gameBundleId, String text) {
+        val at = clock.instant();
+        val id = jdbc.sql("""
+                        INSERT INTO chat_message (game_bundle_id, text, created_at)
+                        VALUES (:game, :text, :at)
+                        RETURNING id""")
+                .param("game", gameBundleId)
+                .param("text", text)
+                .param("at", Timestamp.from(at))
+                .query(Long.class)
+                .single();
+        return new ChatLine(id, null, LobbyChat.ADMIN_NAME, null, text, at.toString(), true);
     }
 
     public List<ChatLine> history(UUID gameBundleId) {
         return jdbc.sql("""
                         SELECT * FROM (
-                            SELECT c.*, u.name FROM chat_message c JOIN app_user u ON u.id = c.user_id
+                            SELECT c.*, u.name FROM chat_message c LEFT JOIN app_user u ON u.id = c.user_id
                             WHERE c.game_bundle_id = :game
                             ORDER BY c.id DESC LIMIT :limit) last
                         ORDER BY id""")
                 .param("game", gameBundleId)
                 .param("limit", HISTORY)
-                .query((row, ignored) -> new ChatLine(row.getLong("id"), row.getObject("user_id", UUID.class).toString(),
-                        row.getString("name"), (Integer) row.getObject("player_number"), row.getString("text"),
-                        row.getTimestamp("created_at").toInstant().toString()))
+                .query((row, ignored) -> {
+                    val userId = row.getObject("user_id", UUID.class);
+                    return new ChatLine(row.getLong("id"), userId == null ? null : userId.toString(),
+                            userId == null ? LobbyChat.ADMIN_NAME : row.getString("name"),
+                            (Integer) row.getObject("player_number"), row.getString("text"),
+                            row.getTimestamp("created_at").toInstant().toString(), userId == null);
+                })
                 .list();
     }
 

@@ -116,6 +116,7 @@ public class Messages {
         }
         node.put("text", line.text());
         node.put("at", line.at());
+        node.put("admin", line.admin());
         return node;
     }
 

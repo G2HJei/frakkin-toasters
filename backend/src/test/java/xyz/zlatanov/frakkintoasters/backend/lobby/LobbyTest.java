@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
@@ -22,6 +23,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -38,6 +40,8 @@ class LobbyTest extends BackendTest {
     GameBundles  bundles;
     @Autowired
     GameSessions sessions;
+    @Autowired
+    Sandboxes    sandboxes;
 
     @Test
     void theHostTakesTheFirstSeatAndOthersTheNextFreeOne() {
@@ -69,6 +73,22 @@ class LobbyTest extends BackendTest {
     }
 
     @Test
+    void aPlayerWhoLeavesTheLobbyObservesItAndAnObserverWhoLeavesIsOut() {
+        val host = createUser("Adama");
+        val room = lobby.host(host, "Galactica");
+        val tigh = createUser("Tigh");
+        lobby.join(room.id(), tigh, Role.PLAYER);
+
+        val left = lobby.leave(room.id(), tigh);
+
+        assertEquals(List.of(1), seats(left));
+        assertEquals(List.of(tigh), left.observers().stream().map(Participant::userId).toList());
+        val out = lobby.leave(room.id(), tigh);
+        assertEquals(List.of(), out.observers());
+        assertConflict(() -> lobby.leave(room.id(), tigh));
+    }
+
+    @Test
     void theHostStartsWith3To7PlayersAndTheSeatsCloseUp() {
         val host = createUser("Adama");
         val room = lobby.host(host, "Galactica");
@@ -92,7 +112,8 @@ class LobbyTest extends BackendTest {
         assertEquals(List.of(host, starbuck, apollo), started.players().stream().map(Participant::userId).toList());
         // after the start, only observers join
         assertConflict(() -> lobby.join(room.id(), createUser("Gaeta"), Role.PLAYER));
-        assertEquals(1, lobby.join(room.id(), createUser("Dualla"), Role.OBSERVER).observers().size());
+        // Roslin, who left her seat in the lobby, and Dualla
+        assertEquals(2, lobby.join(room.id(), createUser("Dualla"), Role.OBSERVER).observers().size());
         // a player who leaves now leaves his seat, see SeatsTest
         assertEquals(List.of(3), lobby.leave(room.id(), apollo).vacantSeats());
     }
@@ -152,23 +173,36 @@ class LobbyTest extends BackendTest {
         assertEquals(List.of(1, 2, 3, 4, 5, 6, 7), seats(lobby.room(room.id())));
     }
 
+    // every game, mine too, and mine are the ones I hold a seat of and my sandboxes: one I only observe isn't
     @Test
-    void theListShowsOpenLobbiesMyGamesAndRunningGames() {
+    void theListShowsEveryGameAndMineAreTheGamesIHoldASeatOf() {
         val me = createUser("Gaeta");
-        val mine = lobby.host(me, "Mine");
-        val open = lobby.host(createUser("Zarek"), "Open");
-        val running = lobby.host(createUser("Cain"), "Running");
-        lobby.join(running.id(), createUser("Fisk"), Role.PLAYER);
-        lobby.join(running.id(), createUser("Shaw"), Role.PLAYER);
-        lobby.start(running.id(), running.hostUserId());
+        val mine = lobby.host(me, "Mine").id();
+        val observed = lobby.host(createUser("Zarek"), "Observed").id();
+        lobby.join(observed, me, Role.OBSERVER);
+        val running = lobby.host(createUser("Cain"), "Running").id();
+        lobby.join(running, createUser("Fisk"), Role.PLAYER);
+        lobby.join(running, me, Role.PLAYER);
+        lobby.start(running, lobby.room(running).hostUserId());
+        val watched = started(createUser("Tigh"), "Watched");
+        lobby.join(watched, me, Role.OBSERVER);
+        val mySandbox = sandboxes.start(me, 3, 1L, null);
+        val theirSandbox = sandboxes.start(createUser("Shaw"), 3, 2L, null);
 
         val games = lobby.games(me);
 
-        assertTrue(ids(games.mine()).contains(mine.id()));
-        assertTrue(ids(games.open()).contains(open.id()));
-        assertFalse(ids(games.open()).contains(mine.id()));
-        assertTrue(ids(games.running()).contains(running.id()));
-        assertFalse(ids(games.open()).contains(running.id()));
+        assertEquals(Set.of(mine, running, mySandbox), Set.copyOf(ids(games.mine())));
+        assertTrue(ids(games.open()).containsAll(List.of(mine, observed)));
+        assertTrue(ids(games.running()).containsAll(List.of(running, watched)));
+        assertTrue(ids(games.sandboxes()).containsAll(List.of(mySandbox, theirSandbox)));
+        assertFalse(ids(games.open()).contains(running));
+        for (val sandbox : List.of(mySandbox, theirSandbox)) {
+            assertFalse(ids(games.open()).contains(sandbox));
+            assertFalse(ids(games.running()).contains(sandbox));
+        }
+        assertFalse(ids(games.sandboxes()).contains(running));
+        val theirs = games.sandboxes().stream().filter(game -> game.id().equals(theirSandbox)).findFirst().orElseThrow();
+        assertFalse(theirs.participant(), "someone else's sandbox, which only its user opens");
     }
 
     @Test

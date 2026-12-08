@@ -5161,6 +5161,36 @@ button.avatar-button {
     display: none;
 }
 
+/* the site's own line (the warning that a lobby is deleted soon): its mark and name in dradis blue, as on the play page */
+:is(.table-page, .room) .chat-line.admin .line-token {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #0b1220;
+    box-shadow: inset 0 0 0 1px var(--dradis-glow);
+}
+
+:is(.table-page, .room) .chat-line.admin .line-token img {
+    width: 70%;
+    height: 70%;
+    object-fit: contain;
+    border-radius: 0;
+}
+
+:is(.table-page, .room) .chat-line.admin .chat-name {
+    color: var(--dradis-glow);
+}
+
+:is(.table-page, .room) .chat-admin {
+    margin-left: 6px;
+    padding: 1px 5px;
+    border: 1px solid var(--dradis-glow);
+    color: var(--dradis-glow);
+    font: 600 10px/1.2 var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
 :is(.table-page, .room) .chat-head {
     display: block;
     font-size: 13px;
@@ -6568,6 +6598,11 @@ button.avatar-button {
 .game-row .game-facts a {
     position: relative;
     z-index: 1;
+}
+
+/* someone else's sandbox: listed, but only its user opens it */
+.game-row.closed::before {
+    display: none;
 }
 
 .game-row:is(:hover:not(:has(.game-facts a:hover)), :has(.game-link:focus-visible))::before {

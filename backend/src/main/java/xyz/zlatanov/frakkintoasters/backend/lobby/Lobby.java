@@ -95,10 +95,13 @@ public class Lobby {
 
     /**
      * Only the games still to play: the open lobbies, the newest first, the running games by their start, the last first,
-     * and the user's own by their last change. Of the finished ones, only the site's last game played to its end,
-     * announced to everyone: a user's own are in his history.
+     * and everyone's sandboxes by their last change, each the user's own too; and the user's own, the games he holds a
+     * seat of and his sandboxes, by their last change. A game he only observes isn't his own: having it open makes him
+     * its observer. Of the finished ones, only the site's last game played to its end, announced to everyone: a user's
+     * own are in his history.
      */
-    public record Games(List<GameSummary> open, List<GameSummary> mine, List<GameSummary> running, LastGame lastGame) {
+    public record Games(List<GameSummary> open, List<GameSummary> mine, List<GameSummary> running,
+                        List<GameSummary> sandboxes, LastGame lastGame) {
     }
 
     // What a change of the seats leaves to do once its transaction is committed: the connections of the user it moved
@@ -215,7 +218,12 @@ public class Lobby {
                 if (host) {
                     throw refused(HttpStatus.CONFLICT, "The host can't leave his game");
                 }
-                participants.remove(gameBundleId, userId);
+                // a player leaves his seat and observes, as in a running game; an observer leaves the game
+                if (me.isPlayer()) {
+                    participants.seat(gameBundleId, userId, null);
+                } else {
+                    participants.remove(gameBundleId, userId);
+                }
                 return Change.none();
             }
             if (me.isPlayer()) {
@@ -439,8 +447,7 @@ public class Lobby {
                         FROM game_bundle g
                         JOIN app_user h ON h.id = g.host_user_id
                         LEFT JOIN participant me ON me.game_bundle_id = g.id AND me.user_id = :user
-                        WHERE (me.user_id IS NOT NULL OR g.mode = 'STANDARD')
-                          AND g.status IN ('LOBBY', 'RUNNING')
+                        WHERE g.status IN ('LOBBY', 'RUNNING')
                         ORDER BY g.updated_at DESC
                         LIMIT 200""")
                 .param("user", userId)
@@ -460,12 +467,15 @@ public class Lobby {
                             bundle.createdAt(), bundle.startedAt());
                 })
                 .list();
+        val standard = summaries.stream().filter(game -> game.mode() == GameMode.STANDARD).toList();
         return new Games(
-                summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.LOBBY)
+                standard.stream().filter(game -> game.status() == GameStatus.LOBBY)
                         .sorted(Comparator.comparing(GameSummary::createdAt).reversed()).toList(),
-                summaries.stream().filter(GameSummary::participant).toList(),
-                summaries.stream().filter(game -> !game.participant() && game.status() == GameStatus.RUNNING)
+                summaries.stream().filter(game -> game.participant()
+                        && (game.mode() == GameMode.SANDBOX || game.myPlayerNumber() != null)).toList(),
+                standard.stream().filter(game -> game.status() == GameStatus.RUNNING)
                         .sorted(Comparator.comparing(GameSummary::startedAt).reversed()).toList(),
+                summaries.stream().filter(game -> game.mode() == GameMode.SANDBOX).toList(),
                 history.lastGame().orElse(null));
     }
 

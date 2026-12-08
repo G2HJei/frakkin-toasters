@@ -53,9 +53,11 @@ class LobbyLiveTest {
             client.awaitRoom(room -> seated(room).equals(users) && strings(room.get("online")).size() == 2);
         }
 
+        // a player who leaves his seat observes, and an observer who leaves is out
         roslin.leave();
-
-        adama.awaitRoom(room -> seated(room).equals(List.of(users.get(0))));
+        adama.awaitRoom(room -> seated(room).equals(List.of(users.get(0))) && room.get("observers").size() == 1);
+        roslin.leave();
+        adama.awaitRoom(room -> room.get("observers").isEmpty());
         // he may come back on the same connection
         roslin.join("OBSERVER");
         adama.awaitRoom(room -> room.get("observers").size() == 1);

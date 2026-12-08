@@ -819,6 +819,10 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {
     return [];
   }
+  // an empty hand has no card to lose at random
+  if (kind === 'DiscardRandomSkillCardsEvent' && !facts.some((fact) => factKind(fact) === 'PlayerFact.CardsLost')) {
+    return [];
+  }
   if (kind === 'PlayCardsIntoSkillCheckEvent') {
     // nobody needs to read that a player put no card in
     const cards = details ? ((details.skillCards as unknown[] | null) ?? []).length : cardsIntoSkillCheck(facts);

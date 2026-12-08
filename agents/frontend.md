@@ -244,14 +244,17 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   `?error=unverified-email`; a login lands on `/play`).
 - Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: above the
   panels the site's last game played to its end (`LastGameAnnouncement`: its ending and its players by their character
-  tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games, my sandboxes with a new one, and all games: the
+  tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
+  (the ones I hold a seat of, not one I only observe), my sandboxes with a new one, and all games, mine too: the
   open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
-  form asks, the server takes any) and under a rule the running games, the last started first. A game is a row: its
+  form asks, the server takes any), under a rule the running games, the last started first, and under another the
+  active sandboxes, everyone's. A game is a row: its
   host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
   seats and its status, last. Its name links to the game's tab, and the rest of the row with it (lit under the pointer,
-  but the host's name, which opens his page): a lobby makes a visitor an observer there until he takes a seat, someone
-  else's running game is watched (`?join=observer`); the tab joins over its socket once the room comes, unless the user
-  is in the game, and drops the word from its address (`useJoinOnOpen`), and `LobbyChat`: everyone's chat, polled every 10 s while the tab shows
+  but the host's name, which opens his page); someone else's sandbox, which only its user opens, has no link (`closed`).
+  Opening a game that isn't over makes a visitor its observer, a lobby until he takes a seat: the tab joins over its
+  socket once the room comes, unless the user is in the game (`useJoinOnOpen`; a link's `?join=player` joins a seat, a
+  word the tab drops from its address), and `LobbyChat`: everyone's chat, polled every 10 s while the tab shows
   (`useLobbyChat`), Enter sends, each line led by its writer's initial in a circle as in a game's chat; the server's
   `admin` line, its welcome after a deploy, by the site's mark, in dradis blue with an "admin" badge, its name no
   link), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
@@ -265,13 +268,14 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   alone),
   `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's tab `RoomPage` (the
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
-  dot for who has the game open, observe, leave, start; the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the
+  dot for who has the game open, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
+  opening it made the visitor an observer); the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the
   table's `ChatPanel`, where a line names only its writer: anyone with the lobby open reads it, its players and observers
   write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`).
 
 The table page shows why it doesn't open a game: the server's refusal (no such game, someone else's sandbox, saved by
-another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room:
-"Watch" joins it as an observer (a finished one anyone watches). A game opens in a tab of its own: the links to it
+another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room,
+"Joining as an observer…" until the tab has joined it (or why the server refused; a finished one anyone watches). A game opens in a tab of its own: the links to it
 open one, and hosting, a new or imported sandbox go through `openGameTab` (`src/pages/gameTab.ts`), which opens the tab
 on the click, while the browser allows it, and points it at the game when the request answers. A sandbox's "Restart
 with this seed" stays in its tab.
@@ -283,8 +287,8 @@ with this seed" stays in its tab.
 - `sandbox.spec.ts` plays a seeded sandbox through a turn (reading the stacked Crisis Card from the Crisis deck's
   hover, Starbuck's "Secret Destiny" letting it resolve; the seed seats the first player), undoes, exports and imports.
 - `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see
-  alone, and Demetrius on every table); nobody sees another player's cards, an observer gets no input, two users race
-  for the last seat.
+  alone, and Demetrius on every table), and the fifth opens it running from the play page, which makes him its
+  observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on
   with a player's and an observer's message, a player who goes away, a vote and the host's hand-over of the seat to the
   observer, who sees it as hers, and the host's abandon, which shows everyone the results.

@@ -4,6 +4,9 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
+import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
+import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLine;
+import xyz.zlatanov.frakkintoasters.backend.chat.LobbyChat;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
@@ -18,6 +21,7 @@ import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,6 +43,8 @@ class CleanupTest extends BackendTest {
     GameSessions   sessions;
     @Autowired
     ProblemReports problems;
+    @Autowired
+    Chat           chat;
 
     @Test
     void aLobbyThatDidntStartWithinTwoDaysGoesWithEverythingInIt() {
@@ -65,6 +71,47 @@ class CleanupTest extends BackendTest {
         assertTrue(bundles.find(cancelled).isEmpty());
         assertTrue(bundles.find(fresh).isPresent());
         assertTrue(bundles.find(started).isPresent());
+    }
+
+    @Test
+    void anOpenLobbyWithLessThanADayLeftIsWarnedInItsChatOnce() {
+        val adama = createUser("Adama");
+        val expiring = lobby.host(adama, "Expiring").id();
+        chat.post(expiring, adama, "Anyone?");
+        val cancelled = lobby.host(adama, "Cancelled").id();
+        lobby.cancel(cancelled, adama);
+        val fresh = lobby.host(adama, "Fresh").id();
+        val started = startedGame(adama);
+        for (val game : new UUID[]{expiring, cancelled, started}) {
+            age(game, Duration.ofHours(25));
+        }
+        age(fresh, Duration.ofHours(23));
+
+        cleanup.sweep();
+        cleanup.sweep();
+
+        val lines = chat.history(expiring);
+        assertEquals(List.of(false, true), lines.stream().map(ChatLine::admin).toList());
+        val warning = lines.getLast();
+        assertNull(warning.userId());
+        assertNull(warning.playerNumber());
+        assertEquals(LobbyChat.ADMIN_NAME, warning.name());
+        assertEquals("This lobby will be deleted in less than 23 hours if its game hasn't started by then.", warning.text());
+        for (val game : new UUID[]{cancelled, fresh, started}) {
+            assertEquals(List.of(), chat.history(game));
+        }
+    }
+
+    @Test
+    void theWarningRoundsTheTimeLeftUp() {
+        assertEquals("This lobby will be deleted in less than 24 hours if its game hasn't started by then.",
+                Cleanup.deletionWarning(Duration.ofHours(23).plusMinutes(55)));
+        assertEquals("This lobby will be deleted in less than 24 hours if its game hasn't started by then.",
+                Cleanup.deletionWarning(Duration.ofHours(23).plusSeconds(30)));
+        assertEquals("This lobby will be deleted in less than 1 hour if its game hasn't started by then.",
+                Cleanup.deletionWarning(Duration.ofMinutes(30)));
+        assertEquals("This lobby will be deleted in less than 1 hour if its game hasn't started by then.",
+                Cleanup.deletionWarning(Duration.ofMinutes(-5)));
     }
 
     @Test

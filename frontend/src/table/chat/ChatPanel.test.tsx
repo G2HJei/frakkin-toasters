@@ -14,6 +14,7 @@ const line = (id: number, text: string, playerNumber: number | null = 1): ChatLi
   playerNumber,
   text,
   at: '2026-11-25T12:00:00Z',
+  admin: false,
 });
 
 function renderPanel(props: Partial<Parameters<typeof ChatPanel>[0]> = {}) {
@@ -87,6 +88,18 @@ describe('ChatPanel', () => {
     expect(head.textContent).toMatch(/^Dee/);
     expect(head).not.toHaveTextContent('seat');
     expect(screen.getByText('Watching').closest('li')).toHaveTextContent('observer');
+  });
+
+  it("shows the site's own line by its mark and name, as an admin, not an observer", () => {
+    const warning = 'This lobby will be deleted in less than 23 hours if its game hasn\'t started by then.';
+    useChatStore.setState({ messages: [{ id: 1, userId: null, name: 'Frakkin Toasters', playerNumber: null, text: warning, at: '2026-11-25T12:00:00Z', admin: true }] });
+    renderPanel();
+
+    const item = screen.getByText(warning).closest('li')!;
+    expect(item).toHaveClass('admin');
+    expect(item.querySelector('.line-token img')).toHaveAttribute('src', '/logo.svg');
+    expect(item.querySelector('.chat-head')!.textContent).toMatch(/^Frakkin Toastersadmin/);
+    expect(item).not.toHaveTextContent('observer');
   });
 
   it('lets whoever only watches a finished game read', () => {

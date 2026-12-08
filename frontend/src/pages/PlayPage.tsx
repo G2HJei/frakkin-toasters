@@ -19,6 +19,7 @@ export function PlayPage() {
   const host = useHostGame();
   const now = useNow();
   const runningId = useId();
+  const sandboxesId = useId();
   const mine = games.data?.mine ?? [];
 
   return (
@@ -61,6 +62,12 @@ export function PlayPage() {
                 Running games
               </h3>
               <GameRows games={games.data?.running ?? []} now={now} empty="No game is running right now." />
+            </section>
+            <section aria-labelledby={sandboxesId}>
+              <h3 className="games-divider" id={sandboxesId}>
+                Active sandboxes
+              </h3>
+              <GameRows games={games.data?.sandboxes ?? []} now={now} empty="No sandbox is active right now." />
             </section>
           </GamePanel>
         </div>
@@ -142,13 +149,8 @@ function GamePanel({ title, info, tools, children }: GamePanelProps) {
   );
 }
 
-// A game's name opens it in a tab of its own, which joins over its socket (TablePage's useJoinOnOpen): a lobby makes the
-// visitor an observer until he takes a seat, and someone else's running game is watched.
-function gameLink(game: GameSummary): string {
-  const watch = !game.participant && game.status === 'RUNNING';
-  return withTabUser(`/games/${game.id}${watch ? '?join=observer' : ''}`);
-}
-
+// A game's name opens it in a tab of its own, which makes a visitor its observer over its socket (TablePage's
+// useJoinOnOpen). Someone else's sandbox only its user opens, so its name is no link.
 function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; empty: string }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
@@ -156,11 +158,15 @@ function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; em
   return (
     <ul className="games">
       {games.map((game) => (
-        <li key={game.id} className="game-row">
+        <li key={game.id} className={game.mode === 'SANDBOX' && !game.participant ? 'game-row closed' : 'game-row'}>
           <div className="game-name">
-            <Link className="game-link" to={gameLink(game)} target="_blank">
-              {game.name}
-            </Link>
+            {game.mode === 'SANDBOX' && !game.participant ? (
+              <span>{game.name}</span>
+            ) : (
+              <Link className="game-link" to={withTabUser(`/games/${game.id}`)} target="_blank">
+                {game.name}
+              </Link>
+            )}
           </div>
           <div className="game-facts muted">
             {game.players} players · host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>

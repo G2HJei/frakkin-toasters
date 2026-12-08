@@ -118,7 +118,6 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
         <RoomChat gameId={room.id} myId={myId} writes={seated || observing} onSay={onSay} />
       </div>
       <div className="page-actions">
-        {!observing && <button type="button" onClick={() => act({ type: 'join', as: 'OBSERVER' })}>Observe</button>}
         {(seated || observing) && !isHost && <button type="button" onClick={() => act({ type: 'leave' })}>Leave</button>}
         {isHost && (
           <button type="button" className="primary" disabled={room.players.length < 3} onClick={() => act({ type: 'start' })}>

@@ -50,9 +50,12 @@ export interface GameSummary {
 }
 
 export interface Games {
+  // every lobby, running game and sandbox, the user's own too
   open: GameSummary[];
+  // the games he holds a seat of, and his sandboxes: not one he only observes
   mine: GameSummary[];
   running: GameSummary[];
+  sandboxes: GameSummary[];
   // the site's last game played to its end, the same for everyone; a user's own are on his page
   lastGame: LastGame | null;
 }

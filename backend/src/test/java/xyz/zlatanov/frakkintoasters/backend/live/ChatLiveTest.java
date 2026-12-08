@@ -130,8 +130,11 @@ class ChatLiveTest {
         for (val client : clients) {
             assertEquals(2, client.nextChat("chat").get("message").get("playerNumber").intValue());
         }
+        // her seat, which makes her an observer, then the game
         roslin.leave();
-        clients.getFirst().awaitRoom(room -> room.get("players").size() == 3);
+        clients.getFirst().awaitRoom(room -> room.get("players").size() == 3 && room.get("observers").size() == 1);
+        roslin.leave();
+        clients.getFirst().awaitRoom(room -> room.get("observers").isEmpty());
 
         // seat 2 is free: the start closes the seats up, and Starbuck plays seat 2
         TestClient.start(clients);

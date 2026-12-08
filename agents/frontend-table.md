@@ -88,7 +88,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   (`TITLES_ASSIGNED`), and before the first it takes the table's titles.
 - A choice is told by the event it picked, under the player who picked it (a tiebreak nobody was asked about under the
   current player, `KEPT_BY_CURRENT_PLAYER`). Left out: a pass (`NoOpEvent`), so a step where nobody did anything has no
-  header, the scopes that only ask, an event about no player that changed nothing, the
+  header, the scopes that only ask, an event about no player that changed nothing, a random discard from an empty hand
+  (`DiscardRandomSkillCardsEvent` without a `PlayerFact.CardsLost`), the
   secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check), even the actor's own.
   An event whose facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them, each
   under the player it is about. The reveal of the cards played before a skill check names them by who played them (the
@@ -123,7 +124,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 The "Chat" switch (`ChatToggle` in `TablePage`) puts the chat in the log's place and counts what came since it was last
 open; a wide screen has no switch, the chat stays open. `table/chat/ChatPanel.tsx`: one chat for everyone at the table;
 a message shows the character of the seat its writer held in amber, then his name (or his name and "observer"), and the
-time as the log's steps show theirs ("13:45", `timeOfDay`, the date on hover). It starts in the lobby
+time as the log's steps show theirs ("13:45", `timeOfDay`, the date on hover). An `admin` line, the site's own (the
+warning that a lobby is deleted soon), shows as on the play page: the site's mark, its name in dradis blue and "admin". It starts in the lobby
 (`RoomPage`), where a line names only its writer. Enter sends (500 characters
 at most), Shift+Enter breaks the line; whoever only watches a finished game reads it. A refusal (too long, too fast)
 shows under it.

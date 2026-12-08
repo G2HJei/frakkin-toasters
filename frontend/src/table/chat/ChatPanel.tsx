@@ -136,20 +136,22 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
 
 /**
  * A message: the character of the seat its writer held in amber, then his name (only the name in the lobby, where nobody
- * plays one yet) or his name and "observer", the time and the words.
+ * plays one yet) or his name and "observer", the time and the words. An admin line is the site's own, as on the play
+ * page: its mark, its name and "admin".
  */
 export function ChatLineItem({ line }: { line: ChatLine }) {
   const table = useTable();
   const character = line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
   const portrait = character ? characterArt(character) : null;
+  const token = line.admin ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{(line.name ?? '?').slice(0, 1)}</span>;
   return (
-    <li className="chat-line">
-      <span className="line-token">{portrait ? <ArtImg art={portrait} /> : <span className="initial">{(line.name ?? '?').slice(0, 1)}</span>}</span>
+    <li className={line.admin ? 'chat-line admin' : 'chat-line'}>
+      <span className="line-token">{token}</span>
       <div className="line-body">
         <span className="chat-head">
           {character && <span className="actor">{constantLabel('Character', character)} </span>}
-          {line.name}
-          {line.playerNumber === null && <span className="muted"> observer</span>}
+          <span className="chat-name">{line.name}</span>
+          {line.admin ? <span className="chat-admin">admin</span> : line.playerNumber === null && <span className="muted"> observer</span>}
           {/* as the log's steps tell their times, which it shows among them in the log */}
           {line.at && (
             <time className="muted" dateTime={line.at} title={dateAndTime(line.at)}>
