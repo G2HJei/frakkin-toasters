@@ -28,10 +28,24 @@ public class FakeDeck<T> extends Deck<T> {
     public java.util.List<T> top(int n) {
         for (int i = 0; i < n && !nextCards.isEmpty(); i++) {
             T nextCard = nextCards.removeFirst();
-            cards.remove(nextCard);
+            cards.subList(i, cards.size()).remove(nextCard); // not an equal card placed above it
             cards.add(i, nextCard);
         }
         return super.top(n);
+    }
+
+    // The stacked cards are in the pile already, as top() puts them there: one the pile holds moves up, another one is
+    // added.
+    @Override
+    public int size() {
+        java.util.List<T> rest = new java.util.ArrayList<>(cards);
+        nextCards.forEach(rest::remove);
+        return rest.size() + nextCards.size();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return size() == 0;
     }
 
     @Override

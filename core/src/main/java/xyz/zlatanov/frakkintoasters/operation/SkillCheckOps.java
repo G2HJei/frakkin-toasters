@@ -81,9 +81,10 @@ public class SkillCheckOps extends GameOps {
 
     public List<SkillCard> playFromDestinyDeck(int count, boolean faceUp) {
         val cards = new ArrayList<SkillCard>();
-        // The deck is built anew as soon as it is empty, also between the two cards of one play.
-        for (int i = 0; i < count; i++) {
-            cards.add(draw(DeckId.DESTINY));
+        // The deck is built anew as soon as it is empty, also between the two cards of one play. An empty deck fails the
+        // draw.
+        while (cards.size() < count) {
+            cards.addAll(draw(DeckId.DESTINY, Math.min(count - cards.size(), Math.max(1, game.decks().destiny().size()))));
             if (game.decks().destiny().isEmpty()) {
                 createDestinyDeck();
                 if (game.decks().destiny().isEmpty()) {

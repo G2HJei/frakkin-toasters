@@ -141,16 +141,19 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
  */
 export function ChatLineItem({ line }: { line: ChatLine }) {
   const table = useTable();
+  const writer = useChatStore((state) => (line.userId ? state.names[line.userId] : undefined));
+  // the site's own lines carry its name on the play page too
+  const name = line.admin ? 'Frakkin Toasters' : (writer ?? '');
   const character = line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
   const portrait = character ? characterArt(character) : null;
-  const token = line.admin ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{(line.name ?? '?').slice(0, 1)}</span>;
+  const token = line.admin ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1) || '?'}</span>;
   return (
     <li className={line.admin ? 'chat-line admin' : 'chat-line'}>
       <span className="line-token">{token}</span>
       <div className="line-body">
         <span className="chat-head">
           {character && <span className="actor">{constantLabel('Character', character)} </span>}
-          <span className="chat-name">{line.name}</span>
+          <span className="chat-name">{name}</span>
           {line.admin ? <span className="chat-admin">admin</span> : line.playerNumber === null && <span className="muted"> observer</span>}
           {/* as the log's steps tell their times, which it shows among them in the log */}
           {line.at && (

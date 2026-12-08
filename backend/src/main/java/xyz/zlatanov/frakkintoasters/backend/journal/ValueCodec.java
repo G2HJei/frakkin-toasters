@@ -262,9 +262,60 @@ public final class ValueCodec {
         }
         val values = componentValues(record);
         for (val component : record.getClass().getRecordComponents()) {
-            object.set(component.getName(), write(values.get(component.getName()), substitute(componentType(component, values), bindings)));
+            val value = values.get(component.getName());
+            val type = substitute(componentType(component, values), bindings);
+            if (!isEmptyValue(value, type)) {
+                object.set(component.getName(), write(value, type));
+            }
         }
         return object;
+    }
+
+    /**
+     * A component at the empty value of its type is left out, and a missing one reads as that value: null, false, 0 of a
+     * primitive, an empty collection. So a null collection is written as null.
+     */
+    private static boolean isEmptyValue(Object value, Type type) {
+        val raw = raw(type);
+        if (value == null) {
+            return !isCollection(raw);
+        }
+        if (raw == boolean.class) {
+            return !(Boolean) value;
+        }
+        if (raw == int.class || raw == long.class) {
+            return ((Number) value).longValue() == 0;
+        }
+        return switch (value) {
+            case Collection<?> collection when isCollection(raw) -> collection.isEmpty();
+            case Map<?, ?> map when isCollection(raw) -> map.isEmpty();
+            default -> false;
+        };
+    }
+
+    private Object emptyValue(Type type) {
+        val raw = raw(type);
+        if (raw == boolean.class) {
+            return false;
+        }
+        if (raw == int.class) {
+            return 0;
+        }
+        if (raw == long.class) {
+            return 0L;
+        }
+        if (isCollection(raw)) {
+            return read(raw == Map.class ? NODES.objectNode() : NODES.arrayNode(), type);
+        }
+        return null;
+    }
+
+    private static boolean isCollection(Class<?> raw) {
+        return raw == List.class || raw == Set.class || raw == Collection.class || raw == Map.class;
+    }
+
+    private Object readComponent(JsonNode node, String name, Type type) {
+        return node.has(name) ? read(node.get(name), type) : emptyValue(type);
     }
 
     private Object readRecord(JsonNode node, Class<?> type, boolean tagged) {
@@ -283,12 +334,12 @@ public final class ValueCodec {
         val values = new LinkedHashMap<String, Object>();
         for (val component : components) {
             if (!takesCardType(component.getGenericType())) {
-                values.put(component.getName(), read(node.get(component.getName()), component.getGenericType()));
+                values.put(component.getName(), readComponent(node, component.getName(), component.getGenericType()));
             }
         }
         for (val component : components) {
             if (takesCardType(component.getGenericType())) {
-                values.put(component.getName(), read(node.get(component.getName()), componentType(component, values)));
+                values.put(component.getName(), readComponent(node, component.getName(), componentType(component, values)));
             }
         }
         val arguments = Arrays.stream(components).map(component -> values.get(component.getName())).toArray();

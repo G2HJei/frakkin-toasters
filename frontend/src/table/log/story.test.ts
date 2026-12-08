@@ -244,19 +244,19 @@ describe('logStory', () => {
   describe('the Destiny deck rebuilt once a draw empties it', () => {
     const hidden = (fact: string, deck: string | null, count: number, skillCheckPile: string | null = null) =>
       ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck, pile: null, skillCheckPile, count }) as unknown as FactProjection;
-    const drawn = (deck: string) => hidden('DeckFact.CardsDrawn', deck, 1);
+    const drawn = (deck: string, count = 1) => hidden('DeckFact.CardsDrawn', deck, count);
     const onTop = (count: number) => hidden('DeckFact.CardsAddedOnTop', 'DESTINY', count);
     const shuffled = (deck: string, count: number) => hidden('DeckFact.DeckShuffled', deck, count);
-    // as SkillCheckOps.createDestinyDeck records it: 2 cards of each Skill Card deck drawn one at a time and put on top of
-    // the Destiny deck, then its shuffle
+    // as SkillCheckOps.createDestinyDeck records it: 2 cards of each Skill Card deck drawn at once and put on top of the
+    // Destiny deck, then its shuffle
     const COLORS = ['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING', 'TREACHERY'];
-    const rebuild = [...COLORS.flatMap((color) => [drawn(color), drawn(color), onTop(2)]), shuffled('DESTINY', 12)];
+    const rebuild = [...COLORS.flatMap((color) => [drawn(color, 2), onTop(2)]), shuffled('DESTINY', 12)];
     const intoCheck = hidden('SkillCheckFact.CardsPlaced', null, 2, 'CARDS');
     const linesOf = (...entries: LogEntry[]) => logStory(entries, CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
     const destinyPlay = (...facts: FactProjection[]) => linesOf(scope(1, 'PlayFromDestinyDeckEvent', null, ...facts)).map(lineText);
 
     it('is one line after the Destiny cards that go into the skill check', () => {
-      expect(destinyPlay(drawn('DESTINY'), drawn('DESTINY'), ...rebuild, intoCheck)).toEqual(['2 Destiny cards go into the skill check', 'The Destiny deck is rebuilt']);
+      expect(destinyPlay(drawn('DESTINY', 2), ...rebuild, intoCheck)).toEqual(['2 Destiny cards go into the skill check', 'The Destiny deck is rebuilt']);
     });
 
     it('is one line also between the two Destiny cards', () => {
@@ -264,8 +264,8 @@ describe('logStory', () => {
     });
 
     it('still tells a Skill Card deck reshuffled to build it', () => {
-      const politicsRunsOut = [drawn('POLITICS'), shuffled('POLITICS', 20), drawn('POLITICS'), onTop(2), ...rebuild.slice(3)];
-      expect(destinyPlay(drawn('DESTINY'), drawn('DESTINY'), ...politicsRunsOut, intoCheck)).toEqual([
+      const politicsRunsOut = [drawn('POLITICS'), shuffled('POLITICS', 20), drawn('POLITICS'), onTop(2), ...rebuild.slice(2)];
+      expect(destinyPlay(drawn('DESTINY', 2), ...politicsRunsOut, intoCheck)).toEqual([
         '2 Destiny cards go into the skill check',
         'The Destiny deck is rebuilt',
         'The Politics deck is shuffled',
@@ -287,8 +287,21 @@ describe('logStory', () => {
     });
 
     it('is not Treachery cards shuffled into a deck that still holds cards', () => {
-      const shuffledIn = factSentences([drawn('TREACHERY'), drawn('TREACHERY'), onTop(2), shuffled('DESTINY', 12)], CONTEXT).map((one) => partsText(one.parts));
+      const shuffledIn = factSentences([drawn('TREACHERY', 2), onTop(2), shuffled('DESTINY', 12)], CONTEXT).map((one) => partsText(one.parts));
       expect(shuffledIn).not.toContain('The Destiny deck is rebuilt');
     });
+  });
+
+  it('tells the cards drawn on both sides of the reshuffle of the pile they emptied as one draw', () => {
+    const hidden = (fact: string, playerNumber: number | null, deck: string | null, pile: string | null, count: number) =>
+      ({ kind: 'Hidden', fact, playerNumber, otherPlayerNumber: null, deck, pile, skillCheckPile: null, count }) as unknown as FactProjection;
+    const facts = [
+      hidden('DeckFact.CardsDrawn', null, 'POLITICS', null, 2),
+      hidden('DeckFact.DeckShuffled', null, 'POLITICS', null, 20),
+      hidden('DeckFact.CardsDrawn', null, 'POLITICS', null, 1),
+      hidden('PlayerFact.CardsGained', 1, null, 'SKILL', 3),
+    ];
+
+    expect(factSentences(facts, CONTEXT).map((one) => partsText(one.parts))).toEqual(['Player 1 draws 3 Politics cards', 'The Politics deck is shuffled']);
   });
 });

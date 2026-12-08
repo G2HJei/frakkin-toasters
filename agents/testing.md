@@ -16,7 +16,8 @@ real game ops in processor tests, not mocks, since processors may read their own
   first. A character can be set only once.
 - `FakeDie`: `nextRoll(int)` controls the die. A result event test calls `rolled(int)` first, which starts and rolls a
   `DieRoll` the way the window and `RollDieEvent` do.
-- `FakeDeck<T>`: `nextCard(T...)` controls draws, `clear()` empties the draw pile.
+- `FakeDeck<T>`: `nextCard(T...)` controls draws (the stacked cards count in `size()` as if on top already), `clear()`
+  empties the draw pile.
 - Engine tests use a seeded `Randomness`, not `FakeDeck`, because restore rebuilds the real decks.
 
 ## Test fixtures

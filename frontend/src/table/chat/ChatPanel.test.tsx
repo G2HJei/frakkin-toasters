@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '../../live/chatStore';
-import type { ChatLine, GameProjection } from '../../wire/types';
+import type { ChatLine, GameProjection, ServerMessage } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
 import { ChatPanel } from './ChatPanel';
 
@@ -10,7 +10,6 @@ const game = { players: [{ number: 1, character: 'WILLIAM_ADAMA' }, { number: 2,
 const line = (id: number, text: string, playerNumber: number | null = 1): ChatLine => ({
   id,
   userId: `u${id}`,
-  name: playerNumber === 1 ? 'Bill' : 'Dee',
   playerNumber,
   text,
   at: '2026-11-25T12:00:00Z',
@@ -33,7 +32,7 @@ describe('the chat store', () => {
   it('keeps a message that came both in the log and on its own once, in order', () => {
     const store = useChatStore.getState();
     store.receive({ type: 'chat', message: line(3, 'third') });
-    store.receive({ type: 'chatLog', messages: [line(1, 'first'), line(3, 'third')] });
+    store.receive({ type: 'chatLog', messages: [line(1, 'first'), line(3, 'third')], names: {} });
     store.receive({ type: 'chat', message: line(2, 'second') });
 
     expect(useChatStore.getState().messages.map((message) => message.id)).toEqual([1, 2, 3]);
@@ -42,9 +41,19 @@ describe('the chat store', () => {
   it("takes the last messages' word for a line it had: the start gives the lobby's lines the seats their writers play", () => {
     const store = useChatStore.getState();
     store.receive({ type: 'chat', message: line(1, 'Seat 3 is mine', 3) });
-    store.receive({ type: 'chatLog', messages: [line(1, 'Seat 3 is mine', 2)] });
+    store.receive({ type: 'chatLog', messages: [line(1, 'Seat 3 is mine', 2)], names: {} });
 
     expect(useChatStore.getState().messages.map((message) => message.playerNumber)).toEqual([2]);
+  });
+
+  it("learns the writers' names from the last messages and from every room, and keeps them once their users left", () => {
+    const store = useChatStore.getState();
+    store.receive({ type: 'chatLog', messages: [line(1, 'first')], names: { u1: 'Bill' } });
+    const room = (players: { userId: string; name: string }[]) => ({ type: 'room', room: { players, observers: [], seatHistory: [] } }) as unknown as ServerMessage;
+    store.receive(room([{ userId: 'u2', name: 'Dee' }]));
+    store.receive(room([]));
+
+    expect(useChatStore.getState().names).toEqual({ u1: 'Bill', u2: 'Dee' });
   });
 
   it('keeps the reason of a refused message', () => {
@@ -70,7 +79,7 @@ describe('ChatPanel', () => {
   });
 
   it('leads with the character in amber, then the name, and an observer by his name', () => {
-    useChatStore.setState({ messages: [line(1, 'So say we all'), line(2, 'Watching', null)] });
+    useChatStore.setState({ messages: [line(1, 'So say we all'), line(2, 'Watching', null)], names: { u1: 'Bill', u2: 'Dee' } });
     renderPanel();
 
     const head = screen.getByText('So say we all').closest('li')!.querySelector('.chat-head')!;
@@ -80,7 +89,7 @@ describe('ChatPanel', () => {
   });
 
   it('only names the writer in the lobby, where nobody plays a character yet', () => {
-    useChatStore.setState({ messages: [line(1, 'Seat 2 is mine', 2), line(2, 'Watching', null)] });
+    useChatStore.setState({ messages: [line(1, 'Seat 2 is mine', 2), line(2, 'Watching', null)], names: { u1: 'Dee', u2: 'Bill' } });
     render(<ChatPanel head={<h2>Chat</h2>} writes seenBefore={null} send={() => true} />);
 
     const head = screen.getByText('Seat 2 is mine').closest('li')!.querySelector('.chat-head')!;
@@ -92,7 +101,7 @@ describe('ChatPanel', () => {
 
   it("shows the site's own line by its mark and name, as an admin, not an observer", () => {
     const warning = 'This lobby will be deleted in less than 23 hours if its game hasn\'t started by then.';
-    useChatStore.setState({ messages: [{ id: 1, userId: null, name: 'Frakkin Toasters', playerNumber: null, text: warning, at: '2026-11-25T12:00:00Z', admin: true }] });
+    useChatStore.setState({ messages: [{ id: 1, userId: null, playerNumber: null, text: warning, at: '2026-11-25T12:00:00Z', admin: true }] });
     renderPanel();
 
     const item = screen.getByText(warning).closest('li')!;

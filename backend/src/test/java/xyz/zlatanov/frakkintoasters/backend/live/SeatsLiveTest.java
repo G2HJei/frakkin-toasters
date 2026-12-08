@@ -167,7 +167,7 @@ class SeatsLiveTest {
         stranger.connect(game);
         val watched = stranger.next("game").get("game");
         assertEquals("Observer", watched.get("viewer").get("kind").stringValue());
-        assertTrue(watched.get("input").isNull());
+        assertFalse(watched.hasNonNull("input"));
         stranger.next("log");
     }
 

@@ -34,6 +34,10 @@ server:
   # Behind a proxy that terminates HTTPS (nginx on the VPS), the OAuth callback URLs and the game socket's same-origin
   # check need the scheme the browser used. Tomcat takes X-Forwarded-* only from internal addresses, like the proxy's.
   forward-headers-strategy: native
+  # The frontend's scripts and styles and the JSON answers go gzipped to a browser that takes it, whatever the proxy in
+  # front does.
+  compression:
+    enabled: true
   servlet:
     session:
       cookie:

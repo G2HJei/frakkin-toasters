@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLine;
-import xyz.zlatanov.frakkintoasters.backend.chat.LobbyChat;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
@@ -90,15 +89,17 @@ class CleanupTest extends BackendTest {
         cleanup.sweep();
         cleanup.sweep();
 
-        val lines = chat.history(expiring);
+        val log = chat.history(expiring);
+        val lines = log.messages();
         assertEquals(List.of(false, true), lines.stream().map(ChatLine::admin).toList());
         val warning = lines.getLast();
         assertNull(warning.userId());
         assertNull(warning.playerNumber());
-        assertEquals(LobbyChat.ADMIN_NAME, warning.name());
+        // the page names the site's own line: only the user's is in the log's names
+        assertEquals(java.util.Set.of(lines.getFirst().userId()), log.names().keySet());
         assertEquals("This lobby will be deleted in less than 23 hours if its game hasn't started by then.", warning.text());
         for (val game : new UUID[]{cancelled, fresh, started}) {
-            assertEquals(List.of(), chat.history(game));
+            assertEquals(List.of(), chat.history(game).messages());
         }
     }
 

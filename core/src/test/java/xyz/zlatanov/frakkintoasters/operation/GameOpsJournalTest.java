@@ -28,6 +28,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.KOBOL;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TACTICS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
 
 class GameOpsJournalTest extends TestHarness {
@@ -178,6 +179,37 @@ class GameOpsJournalTest extends TestHarness {
         assertEquals(3, facts.size());
         assertEquals(List.of(discarded), politicsDeck.cards());
         assertEquals(0, politicsDeck.discardSize());
+    }
+
+    @Test
+    void theCardsOfAColorInARowAreOneDraw() {
+        val politics = politicsDeck.top(2);
+        val tactics = tacticsDeck.top(1);
+
+        ops.player(1).drawSkillCards(POLITICS, POLITICS, TACTICS);
+
+        assertEquals(List.of(
+                new CardsDrawn(DeckId.POLITICS, politics),
+                new CardsGained(1, PlayerPile.SKILL, politics),
+                new CardsDrawn(DeckId.TACTICS, tactics),
+                new CardsGained(1, PlayerPile.SKILL, tactics)), journal.facts());
+    }
+
+    @Test
+    void aDrawThatEmptiesAReshufflingDeckIsOneFactOnEachSideOfTheReshuffle() {
+        val top = politicsDeck.cards().getFirst();
+        politicsDeck.clear();
+        politicsDeck.addOnTop(top);
+        val discarded = new SkillCard(2, CONSOLIDATE_POWER);
+        politicsDeck.discard(discarded);
+
+        ops.player(1).drawSkillCards(POLITICS, POLITICS);
+
+        assertEquals(List.of(
+                new CardsDrawn(DeckId.POLITICS, List.of(top)),
+                new DeckShuffled(DeckId.POLITICS, List.of(discarded)),
+                new CardsDrawn(DeckId.POLITICS, List.of(discarded)),
+                new CardsGained(1, PlayerPile.SKILL, List.of(top, discarded))), journal.facts());
     }
 
     @Test

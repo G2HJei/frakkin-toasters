@@ -72,12 +72,20 @@ public class PlayerOps extends GameOps {
         drawSkillCards(Arrays.stream(colors).toList());
     }
 
+    // The cards of a color in a row are one draw, so the hand holds them in the order of the colors.
     public List<SkillCard> drawSkillCards(List<SkillCardColor> colors) {
         val drawn = new ArrayList<SkillCard>();
-        for (val color : colors) {
-            SkillCard card = draw(DeckId.of(color));
-            gain(PlayerPile.SKILL, List.of(card));
-            drawn.add(card);
+        int from = 0;
+        while (from < colors.size()) {
+            val color = colors.get(from);
+            int to = from + 1;
+            while (to < colors.size() && colors.get(to) == color) {
+                to++;
+            }
+            List<SkillCard> cards = draw(DeckId.of(color), to - from);
+            gain(PlayerPile.SKILL, cards);
+            drawn.addAll(cards);
+            from = to;
         }
         return drawn;
     }
@@ -270,12 +278,15 @@ public class PlayerOps extends GameOps {
      * An empty Destiny deck is built anew before the next card, as after a skill check.
      */
     public void drawFromDestinyDeck(int count) {
-        for (int i = 0; i < count; i++) {
+        int left = count;
+        while (left > 0) {
             if (game.decks().destiny().isEmpty()) {
                 skillCheck().createDestinyDeck();
             }
-            SkillCard card = draw(DeckId.DESTINY);
-            gain(PlayerPile.SKILL, List.of(card));
+            // a deck still empty after it was built anew fails the draw
+            List<SkillCard> cards = draw(DeckId.DESTINY, Math.min(left, Math.max(1, game.decks().destiny().size())));
+            gain(PlayerPile.SKILL, cards);
+            left -= cards.size();
         }
         if (game.decks().destiny().isEmpty()) {
             skillCheck().createDestinyDeck();

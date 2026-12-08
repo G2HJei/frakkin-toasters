@@ -70,13 +70,16 @@ class JournalCodecTest {
 
     @Test
     void anEventIsNamedByItsSimpleNameAndAFactWithItsArea() {
-        val json = codec.toJson(new ScopeOpened(1, 0, new MoveEvent(2, COMMAND, null), 2));
+        val entry = new ScopeOpened(1, 0, new MoveEvent(2, COMMAND, null), 2);
+        val json = codec.toJson(entry);
 
-        assertEquals("{\"kind\":\"ScopeOpened\",\"scopeId\":1,\"parentId\":0,"
-                        + "\"event\":{\"kind\":\"MoveEvent\",\"playerNumber\":2,\"destination\":\"COMMAND\",\"discardCard\":null},"
+        // a component at the empty value of its type is left out (the null card, the root scope's parent 0)
+        assertEquals("{\"kind\":\"ScopeOpened\",\"scopeId\":1,"
+                        + "\"event\":{\"kind\":\"MoveEvent\",\"playerNumber\":2,\"destination\":\"COMMAND\"},"
                         + "\"actor\":2}",
                 JournalCodec.stringify(json));
-        assertEquals("{\"kind\":\"FactRecorded\",\"scopeId\":1,\"fact\":{\"kind\":\"SkillCheckFact.CardsDrawn\",\"pile\":\"MATCHING\",\"cards\":[]}}",
+        assertEquals(entry, codec.fromJson(json));
+        assertEquals("{\"kind\":\"FactRecorded\",\"scopeId\":1,\"fact\":{\"kind\":\"SkillCheckFact.CardsDrawn\",\"pile\":\"MATCHING\"}}",
                 codec.encode(new JournalEntry.FactRecorded(1,
                         new xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact.CardsDrawn(
                                 xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile.MATCHING, List.of()))));
@@ -113,8 +116,6 @@ class JournalCodecTest {
                 "{\"kind\":\"NoOpEvent\",\"playerNumber\":1,\"extra\":2}"), Event.class));
         assertThrows(CodecException.class, () -> codec.readEvent(JournalCodec.parse(
                 "{\"kind\":\"NoOpEvent\",\"playerNumber\":\"1\"}"), Event.class));
-        assertThrows(CodecException.class, () -> codec.readEvent(JournalCodec.parse(
-                "{\"kind\":\"NoOpEvent\"}"), Event.class));
         assertThrows(CodecException.class, () -> codec.readEvent(JournalCodec.parse(
                 "{\"kind\":\"MoveEvent\",\"playerNumber\":1,\"destination\":\"NOWHERE\"}"), Event.class));
         assertThrows(CodecException.class, () -> codec.readEvent(JournalCodec.parse(

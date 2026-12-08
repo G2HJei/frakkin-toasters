@@ -39,7 +39,7 @@ class WireCodecTest {
 
         assertTrue(json.contains("\"viewer\":{\"kind\":\"PlayerViewer\",\"playerNumber\":" + first + "}"), json);
         assertTrue(json.contains("\"input\":{\"kind\":\"Decide\",\"player\":" + first
-                + ",\"action\":\"SelectCharacterEvent\",\"constraints\":[],"
+                + ",\"action\":\"SelectCharacterEvent\","
                 + "\"answers\":{\"events\":[{\"kind\":\"SelectCharacterEvent\""), json);
     }
 

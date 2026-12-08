@@ -52,7 +52,7 @@ class ChatLiveTest {
         for (val client : clients) {
             val line = client.nextChat("chat").get("message");
             assertEquals("He is bluffing", line.get("text").stringValue());
-            assertTrue(line.get("playerNumber").isNull(), "an observer holds no seat");
+            assertFalse(line.hasNonNull("playerNumber"), "an observer holds no seat");
         }
     }
 
@@ -100,7 +100,7 @@ class ChatLiveTest {
         val gaeta = client("Gaeta");
         gaeta.connect(game);
         for (val client : clients) {
-            assertEquals(0, client.nextChat("chatLog").get("messages").size());
+            assertEquals(0, client.nextChat("chatLog").path("messages").size());
         }
 
         dualla.say("Good hunting");
@@ -146,7 +146,10 @@ class ChatLiveTest {
         assertEquals(List.of("Seat 3 is mine", "I'll sit this one out"), texts(chatLog));
         val lines = chatLog.get("messages");
         assertEquals(2, lines.get(0).get("playerNumber").intValue());
-        assertTrue(lines.get(1).get("playerNumber").isNull(), "Roslin left the game");
+        assertFalse(lines.get(1).hasNonNull("playerNumber"), "Roslin left the game");
+        // a line names its writer by id, and the log names its writers: she is in no room now
+        assertFalse(lines.get(1).has("name"));
+        assertTrue(chatLog.get("names").get(lines.get(1).get("userId").stringValue()).stringValue().startsWith("Roslin "));
         // who isn't in the running game doesn't read it
         roslin.connect(game);
         roslin.awaitRoom(room -> room.get("status").stringValue().equals("RUNNING"));
@@ -178,7 +181,7 @@ class ChatLiveTest {
             client.connect(game);
             client.next("game");
             client.next("log");
-            assertEquals(0, client.nextChat("chatLog").get("messages").size());
+            assertEquals(0, client.nextChat("chatLog").path("messages").size());
         }
         return game;
     }

@@ -5,7 +5,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 
 - `journal/` - `JournalCodec` (a `JournalEntry` to JSON and back, `FORMAT_VERSION`), `ValueCodec` (records by their
   components; a value of an interface type carries its `kind`, from the closed `TypeRegistry`; a `List<?>` of cards, or an `Object` that is one card,
-  takes its type from the `DeckId` or `PlayerPile` beside it, `cardType()`), `WireCodec` (the projections), and
+  takes its type from the `DeckId` or `PlayerPile` beside it, `cardType()`; a component at the empty value of its type,
+  null, false, 0 of a primitive or an empty collection, is left out and a missing one reads as that value, so a null
+  collection is written as `null`: the journal's rows and the socket's frames are smaller, and a row of before reads
+  the same), `WireCodec` (the projections), and
   `TypeWalker` (every type and its components, for the format lock). `FormatLockTest` checks the format against
   `src/test/resources/journal-format.txt`: a change needs a new `FORMAT_VERSION`, then run it with
   `-DupdateFormatLock=true`. An event is named by its simple name, a fact with its area (`DeckFact.CardsDrawn`).
@@ -156,10 +159,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   characters, 5 messages per 10 s per user and game (in memory). The socket's `say` (`text`) posts one and
   `ConnectionPool.broadcast`s `chat` to every connection of the game that reads it (`GameSocketHandler.readsChat`); a
   refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300) after the log (in a lobby, after
-  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. An
-  `admin` line is the site's own, without a user or a seat (`V14__chat_admin.sql`), named "Frakkin Toasters" as the
-  play page's are: `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler` broadcast it as a
-  `chat`. A sandbox has no chat. `LobbyChat`: the play page's chat, for everyone
+  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. A
+  line names its writer by `userId` only: `chatLog` (`Chat.ChatLog`) carries the name of each user who wrote one of its
+  lines once (`names`), and a `chat`'s writer is in the game, which the room names. Both go through the wire codec. An
+  `admin` line is the site's own, without a user or a seat (`V14__chat_admin.sql`), which the page names "Frakkin
+  Toasters" as the play page's are: `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler`
+  broadcast it as a `chat`. A sandbox has no chat. `LobbyChat`: the play page's chat, for everyone
   logged in, in memory only (the last 64 messages, gone with a restart): `GET /api/lobby/chat` lists them oldest first,
   `POST /api/lobby/chat {text}` posts one under the user's name, with the same length and rate limits. A start (so each
   deploy) opens it with the site's welcome, an `admin` line without a user ("Frakkin Toasters": "Welcome to the fleet.

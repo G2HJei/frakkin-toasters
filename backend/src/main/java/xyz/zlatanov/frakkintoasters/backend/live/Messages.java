@@ -7,6 +7,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLine;
+import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLog;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.Frames;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.GameMessage;
@@ -85,15 +86,14 @@ public class Messages {
     public String chat(ChatLine line) {
         val message = NODES.objectNode();
         message.put("type", "chat");
-        message.set("message", line(line));
+        message.set("message", codec.values().write(line, ChatLine.class));
         return JournalCodec.stringify(message);
     }
 
-    public String chatLog(List<ChatLine> lines) {
+    public String chatLog(ChatLog log) {
         val message = NODES.objectNode();
         message.put("type", "chatLog");
-        val array = message.putArray("messages");
-        lines.forEach(line -> array.add(line(line)));
+        message.setAll((ObjectNode) codec.values().write(log, ChatLog.class));
         return JournalCodec.stringify(message);
     }
 
@@ -102,22 +102,6 @@ public class Messages {
         message.put("type", "chatRejected");
         message.put("message", text);
         return JournalCodec.stringify(message);
-    }
-
-    private static ObjectNode line(ChatLine line) {
-        val node = NODES.objectNode();
-        node.put("id", line.id());
-        node.put("userId", line.userId());
-        node.put("name", line.name());
-        if (line.playerNumber() == null) {
-            node.putNull("playerNumber");
-        } else {
-            node.put("playerNumber", line.playerNumber());
-        }
-        node.put("text", line.text());
-        node.put("at", line.at());
-        node.put("admin", line.admin());
-        return node;
     }
 
     public String pong() {

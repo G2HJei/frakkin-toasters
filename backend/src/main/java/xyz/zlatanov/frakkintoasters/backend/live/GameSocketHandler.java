@@ -108,7 +108,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
             });
             // read once the connection is in the pool, so a message that comes meanwhile is in both: the client keeps
             // each once
-            connection.send(messages.chatLog(readsChat(connection) ? chat.history(connection.gameBundleId()) : List.of()));
+            connection.send(messages.chatLog(readsChat(connection) ? chat.history(connection.gameBundleId()) : Chat.ChatLog.EMPTY));
             rooms.connected(connection, arrived.get());
         } catch (GameNotAvailableException e) {
             connection.send(messages.rejected("UNAVAILABLE", e.getMessage()));

@@ -268,12 +268,12 @@ class LiveGameTest {
                         continue;
                     }
                     for (val pile : List.of("skillCards", "loyaltyCards", "motiveCards", "mutinyCards", "superCrisisCards")) {
-                        assertTrue(player.get(pile).get("cards").isNull(), "player " + viewer + " sees " + pile + " of "
+                        assertFalse(player.get(pile).hasNonNull("cards"), "player " + viewer + " sees " + pile + " of "
                                 + player.get("number"));
                     }
                 }
                 for (val deck : message.get("game").get("decks")) {
-                    assertTrue(deck.get("drawPile").isNull());
+                    assertFalse(deck.hasNonNull("drawPile"));
                 }
             }
             if (type.equals("update") || type.equals("log")) {

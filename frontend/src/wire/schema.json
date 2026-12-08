@@ -2032,12 +2032,6 @@
           "nullable" : true
         }
       }, {
-        "name" : "name",
-        "type" : {
-          "t" : "string",
-          "nullable" : true
-        }
-      }, {
         "name" : "playerNumber",
         "type" : {
           "t" : "int",
@@ -2077,6 +2071,20 @@
             "nullable" : false,
             "t" : "ref",
             "name" : "ChatLine"
+          }
+        }
+      }, {
+        "name" : "names",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "string",
+            "nullable" : false
+          },
+          "value" : {
+            "t" : "string",
+            "nullable" : false
           }
         }
       } ]

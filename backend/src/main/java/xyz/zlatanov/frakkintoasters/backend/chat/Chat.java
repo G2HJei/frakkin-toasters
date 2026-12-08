@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,10 +40,22 @@ public class Chat {
     private final Map<String, Deque<Instant>> recent = new ConcurrentHashMap<>();
 
     /**
-     * An admin line is the site's own: no user wrote it, so it has no {@code userId} and no seat.
+     * Its writer only by id: the room names the users in the game, the {@link ChatLog} the writers of its lines. An admin
+     * line is the site's own: no user wrote it, so it has no {@code userId} and no seat.
      */
-    public record ChatLine(long id, String userId, String name, Integer playerNumber, String text, String at,
-                           boolean admin) {
+    public record ChatLine(long id, String userId, Integer playerNumber, String text, String at, boolean admin) {
+    }
+
+    /**
+     * @param names the name of each user who wrote one of the messages, by id, once: a user who left the game is in no
+     *              room
+     */
+    public record ChatLog(List<ChatLine> messages, Map<String, String> names) {
+
+        public static final ChatLog EMPTY = new ChatLog(List.of(), Map.of());
+    }
+
+    private record Written(ChatLine line, String name) {
     }
 
     /**
@@ -101,12 +114,12 @@ public class Chat {
                 .param("at", Timestamp.from(at))
                 .query(Long.class)
                 .single();
-        return new ChatLine(id, userId.toString(), participant.name(), participant.playerNumber(), message, at.toString(),
-                false);
+        return new ChatLine(id, userId.toString(), participant.playerNumber(), message, at.toString(), false);
     }
 
     /**
-     * Posts an admin line, under the site's name as the play page's chat has them; its caller tells the tables.
+     * Posts an admin line, which the page shows under the site's name as the play page's chat has them; its caller tells
+     * the tables.
      */
     public ChatLine announce(UUID gameBundleId, String text) {
         val at = clock.instant();
@@ -119,11 +132,11 @@ public class Chat {
                 .param("at", Timestamp.from(at))
                 .query(Long.class)
                 .single();
-        return new ChatLine(id, null, LobbyChat.ADMIN_NAME, null, text, at.toString(), true);
+        return new ChatLine(id, null, null, text, at.toString(), true);
     }
 
-    public List<ChatLine> history(UUID gameBundleId) {
-        return jdbc.sql("""
+    public ChatLog history(UUID gameBundleId) {
+        val written = jdbc.sql("""
                         SELECT * FROM (
                             SELECT c.*, u.name FROM chat_message c LEFT JOIN app_user u ON u.id = c.user_id
                             WHERE c.game_bundle_id = :game
@@ -133,12 +146,17 @@ public class Chat {
                 .param("limit", HISTORY)
                 .query((row, ignored) -> {
                     val userId = row.getObject("user_id", UUID.class);
-                    return new ChatLine(row.getLong("id"), userId == null ? null : userId.toString(),
-                            userId == null ? LobbyChat.ADMIN_NAME : row.getString("name"),
+                    return new Written(new ChatLine(row.getLong("id"), userId == null ? null : userId.toString(),
                             (Integer) row.getObject("player_number"), row.getString("text"),
-                            row.getTimestamp("created_at").toInstant().toString(), userId == null);
+                            row.getTimestamp("created_at").toInstant().toString(), userId == null),
+                            row.getString("name"));
                 })
                 .list();
+        val names = new LinkedHashMap<String, String>();
+        written.stream()
+                .filter(one -> one.line().userId() != null)
+                .forEach(one -> names.put(one.line().userId(), one.name()));
+        return new ChatLog(written.stream().map(Written::line).toList(), names);
     }
 
     private void throttle(UUID gameBundleId, UUID userId) {

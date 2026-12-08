@@ -91,24 +91,34 @@ public abstract class AbstractOps {
      * The card is in no pile afterwards, so the caller has to record where it went.
      */
     protected <T> T draw(DeckId id) {
+        return this.<T>draw(id, 1).getFirst();
+    }
+
+    /**
+     * The cards are in no pile afterwards, so the caller has to record where they went. They are one fact, or one on each
+     * side of the shuffle when they empty a pile that is reshuffled.
+     */
+    protected <T> List<T> draw(DeckId id, int count) {
         Deck<T> deck = game.decks().deck(id);
-        if (deck.autoShuffle() && deck.isEmpty() && deck.discardSize() > 0) {
-            shuffle(id); // the cards were discarded after a draw emptied the pile
+        List<T> cards = new ArrayList<>();
+        while (cards.size() < count) {
+            reshuffleIfEmptied(id); // the cards were discarded after a draw emptied the pile
+            if (deck.isEmpty()) {
+                throw new FrakCallTheAdmiralException();
+            }
+            List<T> drawn = deck.top(Math.min(count - cards.size(), deck.size()));
+            record(new CardsDrawn(id, drawn));
+            cards.addAll(drawn);
+            reshuffleIfEmptied(id);
         }
-        T card = deck.top(1).getFirst();
-        record(new CardsDrawn(id, List.of(card)));
+        return cards;
+    }
+
+    private void reshuffleIfEmptied(DeckId id) {
+        Deck<Object> deck = game.decks().deck(id);
         if (deck.autoShuffle() && deck.isEmpty() && deck.discardSize() > 0) {
             shuffle(id);
         }
-        return card;
-    }
-
-    protected <T> List<T> draw(DeckId id, int count) {
-        List<T> cards = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            cards.add(draw(id));
-        }
-        return cards;
     }
 
     /**

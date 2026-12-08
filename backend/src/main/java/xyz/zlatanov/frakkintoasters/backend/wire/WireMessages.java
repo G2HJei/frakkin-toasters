@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -45,7 +46,10 @@ public final class WireMessages {
     public record ChatMessage(Chat.ChatLine message) implements ServerMessage {
     }
 
-    public record ChatLogMessage(List<Chat.ChatLine> messages) implements ServerMessage {
+    /**
+     * @param names the writers of the messages by user id, each once
+     */
+    public record ChatLogMessage(List<Chat.ChatLine> messages, Map<String, String> names) implements ServerMessage {
     }
 
     public record ChatRejectedMessage(String message) implements ServerMessage {

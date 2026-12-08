@@ -513,7 +513,6 @@ export type CharacterMovementEvent = AggressiveTacticsEvent | GlimpseTheFaceOfGo
 export interface ChatLine {
   id: number;
   userId: string | null;
-  name: string | null;
   playerNumber: number | null;
   text: string | null;
   at: string | null;
@@ -523,6 +522,7 @@ export interface ChatLine {
 export interface ChatLogMessage {
   type: 'chatLog';
   messages: Array<ChatLine> | null;
+  names: Partial<Record<string, string>> | null;
 }
 
 export interface ChatMessage {

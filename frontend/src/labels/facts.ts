@@ -315,24 +315,24 @@ function pair(moves: Move[], facts: FactProjection[], at: number, out: Draft[], 
   const third = moves[at + 2];
   switch (move.t) {
     case 'drawn': {
-      // the cards drawn in a row, and where they went
-      let end = at;
-      let count = 0;
-      while (moves[end]?.t === 'drawn') {
-        count += (moves[end] as { cards: Cards }).cards.count;
-        end++;
-      }
-      const drawn = moves.slice(at, end) as DeckMove[];
-      let target = end;
-      while (moves[target]?.t === 'shuffled') {
+      // the cards drawn in a row, also on both sides of the reshuffle of a pile they emptied, and where they went
+      const drawnAt: number[] = [];
+      let target = at;
+      while (moves[target]?.t === 'drawn') {
+        drawnAt.push(target);
         target++;
+        while (moves[target]?.t === 'shuffled') {
+          target++;
+        }
       }
+      const drawn = drawnAt.map((index) => moves[index] as DeckMove);
+      const count = drawn.reduce((sum, one) => sum + one.cards.count, 0);
       const into = moves[target];
-      const reshuffles = facts.slice(end, target);
-      const used = [...facts.slice(at, end), ...(into ? [facts[target]] : [])];
+      const reshuffledAt = Array.from({ length: target - at }, (_, offset) => at + offset).filter((index) => moves[index].t === 'shuffled');
+      const used = [...drawnAt.map((index) => facts[index]), ...(into ? [facts[target]] : [])];
       const taken = target - at + 1;
       const told = (one: Draft) => {
-        out.push(one, ...reshuffles.map((fact, index) => draft('shuffled', [fact], { decks: [(moves[end + index] as { deck: string | null }).deck ?? ''] })));
+        out.push(one, ...reshuffledAt.map((index) => draft('shuffled', [facts[index]], { decks: [(moves[index] as { deck: string | null }).deck ?? ''] })));
         return taken;
       };
       const fits = into && 'cards' in into && into.cards.count === count;
@@ -360,8 +360,12 @@ function pair(moves: Move[], facts: FactProjection[], at: number, out: Draft[], 
       if (fits && into.t === 'discarded') {
         return told(draft('drawnAndDiscarded', used, { deck, cards: { ...into.cards, list } }));
       }
-      for (const [index, one] of drawn.entries()) {
-        out.push(draft('drawn', [facts[at + index]], { deck: one.deck, cards: one.cards }));
+      // the draws before the first reshuffle, each on its own: the facts after them pair anew
+      let end = at;
+      while (moves[end]?.t === 'drawn') {
+        const one = moves[end] as DeckMove;
+        out.push(draft('drawn', [facts[end]], { deck: one.deck, cards: one.cards }));
+        end++;
       }
       return end - at;
     }

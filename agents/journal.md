@@ -33,8 +33,11 @@ Rules for facts and ops:
    Randomness comes from `Game.randomness()` (`Randomness`, seedable), never from `Collections.shuffle` or
    `new Random()`.
 3. **Ops never write to components.** They compute a fact from the current state and call `record(fact)`. Drawing is
-   `draw(DeckId)` (peek, record `CardsDrawn`, log the reshuffle when the draw empties a reshuffling deck), shuffling is
-   `shuffle(DeckId)`. A drawn card is in no pile until another fact says where it went.
+   `draw(DeckId, count)` (peek, record one `CardsDrawn` for the cards, log the reshuffle when the draw empties a
+   reshuffling deck: one `CardsDrawn` on each side of it), shuffling is `shuffle(DeckId)`. A draw of several cards is one
+   fact, also a run of one color in `drawSkillCards` and the Destiny cards between two rebuilds; the journal is shorter,
+   and since a seeded engine reseeds from its size, a change of how many facts an input records changes the seeded games
+   from the next input on. A drawn card is in no pile until another fact says where it went.
 4. **Fact fields are complete and immutable.** Cards are listed in full. Hiding them is the projections' job (see
    [Projections](projections.md)).
 5. **`@Mutates`** marks every component method that changes state. `ArchitectureTest` (ArchUnit) allows calls only from

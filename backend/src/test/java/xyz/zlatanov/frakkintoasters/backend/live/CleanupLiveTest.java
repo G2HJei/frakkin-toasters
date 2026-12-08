@@ -71,7 +71,7 @@ class CleanupLiveTest {
 
         val line = adama.nextChat("chat").get("message");
         assertTrue(line.get("admin").booleanValue());
-        assertTrue(line.get("userId").isNull());
+        assertFalse(line.hasNonNull("userId"));
         assertTrue(line.get("text").stringValue().startsWith("This lobby will be deleted in less than"));
     }
 

@@ -87,7 +87,7 @@ describe('the room', () => {
   });
 
   it("has the game's chat beside the seats, which the players and observers write in and which the table counts as seen", async () => {
-    useChatStore.setState({ messages: [{ id: 7, userId: 'host', name: 'Adama', playerNumber: 1, text: 'Welcome aboard', at: '2026-12-05T12:00:00Z', admin: false }] });
+    useChatStore.setState({ messages: [{ id: 7, userId: 'host', playerNumber: 1, text: 'Welcome aboard', at: '2026-12-05T12:00:00Z', admin: false }] });
     const onSay = renderRoom('dee', room({ observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
 
     const chat = screen.getByRole('region', { name: 'chat' });

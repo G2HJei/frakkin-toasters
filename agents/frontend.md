@@ -4,7 +4,8 @@
 `./gradlew build` type checks, builds and tests it, and the backend's `bootJar` packs `frontend/dist` under `static/`,
 with `AppRoutesController` forwarding the app's routes to `index.html`. `StaticResources` serves them: `assets/` (Vite's
 hashed names) cached for a year as immutable, the rest (`index.html`, `public/`) `no-cache` with an ETag of the content,
-since a file's modification time is the jar's (fixed in a reproducible image). The build stamps its id into
+since a file's modification time is the jar's (fixed in a reproducible image); Tomcat gzips the scripts, styles and
+JSON answers (`server.compression`, `CompressionTest`). The build stamps its id into
 `index.html` (`<meta name="frakkin-build">`, `vite.config.ts`: a hash of the names of the files it made, each named by
 its content, so the same sources stamp the same id), which the page (`live/build.ts`) and the backend (`FrontendBuild`)
 read; the dev server stamps none. React Router, TanStack Query for REST (the play page's lists poll, hosting a game,
@@ -35,6 +36,10 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   `LINE_OF_SUCCESSION`, highest first, `lineOfSuccession(title)`, for the reference);
 - a `role` for each int by its name (`ComponentRole` in `core`): `player`, `ship`, `scope` or `count`.
 
+The server leaves out a component at the empty value of its type (`ValueCodec`), and `GameSocket` puts each back from
+the schema before anything reads a message (`wire/restore.ts`, `withEmptyValues`: null, false, 0 of a primitive, `[]`,
+`{}`; a null list comes as `null`), in the components' order, so the page sees what `types.ts` says.
+
 ## Source layout
 
 - `src/api/`: `http.ts` sends the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN`, `queries.ts` the hooks. `devTab.ts`: a
@@ -60,8 +65,10 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   plays on without naming it; `gameStore` holds the
   game, its token, the log, the last rejection and the `intent` (an answer to submit once the option just chosen asks
   its decision); `chatStore` the chat's messages from the lobby on (each once, by id, a `chatLog`'s line in place of
-  the one it had: the start gives the lobby's lines the seats their writers play) and the last refusal, fed the
-  `chat`, `chatLog` and `chatRejected` messages by `TablePage`; `roomStore` the room (`room` messages; none until the
+  the one it had: the start gives the lobby's lines the seats their writers play), the writers' names by user id (a
+  line has only the id: from each `chatLog`'s `names` and each room's users, kept once learned, so a line keeps its
+  name after its writer left) and the last refusal, fed the `chat`, `chatLog`, `chatRejected` and `room` messages by
+  `TablePage`; `roomStore` the room (`room` messages; none until the
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
   (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol or Earth, the other two shown, an

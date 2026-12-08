@@ -1,5 +1,6 @@
 import { tabUser } from '../api/devTab';
 import { mayReloadFrom, pageBuild } from './build';
+import { withEmptyValues } from '../wire/restore';
 import type { ClientMessage, ServerMessage } from '../wire/types';
 
 // reconnecting: the connection dropped and it tries again by itself; disconnected: those tries failed too, replaced: the
@@ -192,7 +193,7 @@ export class GameSocket {
     };
     socket.onmessage = (event) => {
       this.heardAt = this.now();
-      const message = JSON.parse(String(event.data)) as ServerMessage;
+      const message = withEmptyValues(JSON.parse(String(event.data)) as ServerMessage);
       if (message.type !== 'pong') {
         this.onMessage(message);
       }

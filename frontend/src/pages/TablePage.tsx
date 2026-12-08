@@ -118,6 +118,8 @@ function useGameSocket(gameId: string): Socket {
       (message) => {
         if (isRoomMessage(message)) {
           useRoomStore.getState().receive(message);
+          // the chat's lines name their writers by id
+          useChatStore.getState().receive(message);
         } else if (isProblemMessage(message)) {
           useProblem.getState().receive(message);
         } else if (isChatMessage(message)) {
