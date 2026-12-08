@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partsText } from '../../labels/describe';
+import { factSentences } from '../../labels/facts';
 import type { FactProjection, LogEntry, SkillCard } from '../../wire/types';
 import { lineText, logStory } from './story';
 
@@ -239,6 +240,61 @@ describe('logStory', () => {
         'LoseResourceEvent',
       ]);
       expect(lineText(effects[1])).toBe('2 Treachery cards are shuffled into the Destiny deck');
+    });
+  });
+
+  describe('the Destiny deck rebuilt once a draw empties it', () => {
+    const hidden = (fact: string, deck: string | null, count: number, skillCheckPile: string | null = null) =>
+      ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck, pile: null, skillCheckPile, count }) as unknown as FactProjection;
+    const drawn = (deck: string) => hidden('DeckFact.CardsDrawn', deck, 1);
+    const onTop = (count: number) => hidden('DeckFact.CardsAddedOnTop', 'DESTINY', count);
+    const shuffled = (deck: string, count: number) => hidden('DeckFact.DeckShuffled', deck, count);
+    // as SkillCheckOps.createDestinyDeck records it: 2 cards of each Skill Card deck drawn one at a time and put on top of
+    // the Destiny deck, then its shuffle
+    const COLORS = ['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING', 'TREACHERY'];
+    const rebuild = [...COLORS.flatMap((color) => [drawn(color), drawn(color), onTop(2)]), shuffled('DESTINY', 12)];
+    const intoCheck = hidden('SkillCheckFact.CardsPlaced', null, 2, 'CARDS');
+    const linesOf = (...entries: LogEntry[]) => logStory(entries, CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const destinyPlay = (...facts: FactProjection[]) => linesOf(scope(1, 'PlayFromDestinyDeckEvent', null, ...facts)).map(lineText);
+
+    it('is one line after the Destiny cards that go into the skill check', () => {
+      expect(destinyPlay(drawn('DESTINY'), drawn('DESTINY'), ...rebuild, intoCheck)).toEqual(['2 Destiny cards go into the skill check', 'The Destiny deck is rebuilt']);
+    });
+
+    it('is one line also between the two Destiny cards', () => {
+      expect(destinyPlay(drawn('DESTINY'), ...rebuild, drawn('DESTINY'), intoCheck)).toEqual(['2 Destiny cards go into the skill check', 'The Destiny deck is rebuilt']);
+    });
+
+    it('still tells a Skill Card deck reshuffled to build it', () => {
+      const politicsRunsOut = [drawn('POLITICS'), shuffled('POLITICS', 20), drawn('POLITICS'), onTop(2), ...rebuild.slice(3)];
+      expect(destinyPlay(drawn('DESTINY'), drawn('DESTINY'), ...politicsRunsOut, intoCheck)).toEqual([
+        '2 Destiny cards go into the skill check',
+        'The Destiny deck is rebuilt',
+        'The Politics deck is shuffled',
+      ]);
+    });
+
+    it('takes in the shuffle of the deck a discard emptied', () => {
+      const discard = {
+        ...scope(1, 'DiscardFromDestinyDeckEvent', null, shown({ kind: 'DeckFact.CardsDiscarded', deck: 'POLITICS', cards: [POLITICS_2] }), shuffled('DESTINY', 0), ...rebuild),
+        details: { kind: 'DiscardFromDestinyDeckEvent', playerNumber: 1, cards: [POLITICS_2] },
+      } as LogEntry;
+      const facts = linesOf(discard).flatMap((line) => line.facts.map(partsText));
+
+      expect(facts).toContain('The Destiny deck is rebuilt');
+      expect(facts.filter((text) => text.includes('shuffled'))).toEqual([]);
+    });
+
+    it("is what the setup's line says", () => {
+      const lines = linesOf({ ...scope(1, 'CreateDestinyDeckEvent', null, ...rebuild), details: { kind: 'CreateDestinyDeckEvent' } } as LogEntry);
+
+      expect(lines.map(lineText)).toEqual(['The Destiny deck is built']);
+      expect(lines[0].facts).toEqual([]);
+    });
+
+    it('is not Treachery cards shuffled into a deck that still holds cards', () => {
+      const shuffledIn = factSentences([drawn('TREACHERY'), drawn('TREACHERY'), onTop(2), shuffled('DESTINY', 12)], CONTEXT).map((one) => partsText(one.parts));
+      expect(shuffledIn).not.toContain('The Destiny deck is rebuilt');
     });
   });
 });

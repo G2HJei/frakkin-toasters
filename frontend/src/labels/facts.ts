@@ -35,6 +35,8 @@ export interface Sentence {
   facts: FactProjection[];
   // ships that moved alike, which the next such sentence may join
   ships?: { names: Part[]; move: ShipMove };
+  // the Destiny deck built anew, which the setup's line says already
+  rebuilt?: boolean;
 }
 
 export type FactContext = LabelContext;
@@ -71,6 +73,8 @@ const QUIET = new Set([
 
 // The damage token piles: the damage a token does says what it was.
 const DAMAGE_DECKS = new Set(['GALACTICA_DAMAGE', 'PEGASUS_DAMAGE', 'BASESTAR_DAMAGE']);
+
+const DESTINY = 'DESTINY';
 
 export function isQuiet(fact: FactProjection): boolean {
   const kind = factKind(fact);
@@ -122,7 +126,7 @@ type Move =
   | { t: 'checkDrawn' }
   | { t: 'removed'; who: number | null; cards: Cards }
   | { t: 'presidentGained' | 'presidentLost' | 'crisis'; cards: Cards }
-  | { t: 'shuffled'; deck: string | null }
+  | { t: 'shuffled'; deck: string | null; count: number }
   | { t: 'shipSeen'; who: number | null; ship: number }
   | { t: 'other' };
 
@@ -159,7 +163,7 @@ function moveOf(fact: FactProjection): Move {
     case 'DeckFact.CardsRemovedFromGame':
       return { t: 'removedFromGame', deck, cards: deckCards() };
     case 'DeckFact.DeckShuffled':
-      return { t: 'shuffled', deck };
+      return { t: 'shuffled', deck, count: deckCards().count };
     case 'PlayerFact.CardsGained':
       return { t: 'gained', who, cards: cardsOf(fact, field('cards'), cardType(null, pile), null, pile) };
     case 'PlayerFact.CardsLost':
@@ -214,16 +218,84 @@ interface Draft {
 const draft = (verb: string, facts: FactProjection[], fields: Partial<Draft> = {}): Draft => ({ verb, who: null, target: null, deck: null, cards: null, decks: [], facts, ...fields });
 
 export function factSentences(facts: FactProjection[], context: FactContext): Sentence[] {
-  const shown = facts.filter((fact) => !isQuiet(fact) && !emptyCards(fact));
+  const { rest: shown, rebuilds } = apartFromRebuilds(facts.filter((fact) => !isQuiet(fact) && !emptyCards(fact)));
   const moves = shown.map(moveOf);
   const drafts: Draft[] = [];
   let at = 0;
   while (at < shown.length) {
     at += pair(moves, shown, at, drafts, context);
   }
-  // a reshuffle in the middle of draws is told after them
-  const reordered = [...drafts.filter((one) => one.verb !== 'shuffled'), ...drafts.filter((one) => one.verb === 'shuffled')];
+  // a reshuffle in the middle of draws is told after them, and so is the Destiny deck rebuilt between them
+  const later = (one: Draft) => one.verb === 'shuffled' || one.verb === 'rebuilt';
+  const all = [...drafts, ...rebuilds];
+  const reordered = [...all.filter((one) => !later(one)), ...all.filter(later)];
   return combine(reordered).map((one) => sentence(one, context));
+}
+
+// The Destiny deck is built anew as soon as a draw empties it, also between the two cards a skill check gets from it:
+// one sentence, apart from the facts around it, so that the cards drawn before and after it go where they went. A Skill
+// Card deck reshuffled to build it still says so.
+function apartFromRebuilds(facts: FactProjection[]): { rest: FactProjection[]; rebuilds: Draft[] } {
+  const moves = facts.map(moveOf);
+  const rest: FactProjection[] = [];
+  const rebuilds: Draft[] = [];
+  let at = 0;
+  while (at < facts.length) {
+    const length = rebuildLength(moves, at);
+    if (length === 0) {
+      rest.push(facts[at]);
+      at++;
+      continue;
+    }
+    const told: FactProjection[] = [];
+    const reshuffles: Draft[] = [];
+    for (let index = at; index < at + length; index++) {
+      const move = moves[index];
+      if (move.t === 'shuffled' && move.deck !== DESTINY) {
+        reshuffles.push(draft('shuffled', [facts[index]], { decks: [move.deck ?? ''] }));
+      } else {
+        told.push(facts[index]);
+      }
+    }
+    rebuilds.push(draft('rebuilt', told, { deck: DESTINY }), ...reshuffles);
+    at += length;
+  }
+  return { rest, rebuilds };
+}
+
+// How many facts from `at` on build the Destiny deck anew, 0 when they don't: the shuffle of the deck a discard emptied
+// maybe, the cards of each Skill Card deck put on top of it, then its shuffle of those cards alone. Cards shuffled into
+// a deck that still holds some ("A Better Machine") build none.
+function rebuildLength(moves: Move[], at: number): number {
+  let end = at;
+  const emptied = moves[end];
+  if (emptied?.t === 'shuffled' && emptied.deck === DESTINY && emptied.count === 0) {
+    end++;
+  }
+  let added = 0;
+  for (let stacked = stackedOnDestiny(moves, end); stacked; stacked = stackedOnDestiny(moves, end)) {
+    added += stacked.count;
+    end = stacked.end;
+  }
+  const shuffled = moves[end];
+  return added > 0 && shuffled?.t === 'shuffled' && shuffled.deck === DESTINY && shuffled.count === added ? end + 1 - at : 0;
+}
+
+// The cards of one Skill Card deck drawn one at a time, with its reshuffles, and put on top of the Destiny deck.
+function stackedOnDestiny(moves: Move[], at: number): { end: number; count: number } | null {
+  const first = moves[at];
+  const deck = first?.t === 'drawn' || first?.t === 'shuffled' ? first.deck : null;
+  if (!deck || !SKILL_COLORS.has(deck)) {
+    return null;
+  }
+  let end = at;
+  let drawn = 0;
+  for (let move = moves[end]; (move?.t === 'drawn' || move?.t === 'shuffled') && move.deck === deck; move = moves[end]) {
+    drawn += move.t === 'drawn' ? move.cards.count : 0;
+    end++;
+  }
+  const onTop = moves[end];
+  return drawn > 0 && onTop?.t === 'onTop' && onTop.deck === DESTINY && onTop.cards.count === drawn ? { end: end + 1, count: drawn } : null;
 }
 
 // A move of no cards, e.g. a player who played none before a skill check.
@@ -647,6 +719,8 @@ function sentence(one: Draft, context: FactContext): Sentence {
       return make(words('The ', [holderPart('PRESIDENT', context)], ' discards ', cards), null);
     case 'crisis':
       return make(words('The Crisis Card is ', cards), null);
+    case 'rebuilt':
+      return { ...make(capitalizedParts(words(deckParts(one.deck), ' is rebuilt')), null), rebuilt: true };
     case 'shuffled':
       return make(
         one.decks.length === 1 ? capitalizedParts(words(deckParts(one.decks[0]), ' is shuffled')) : words('The ', joinParts(one.decks.map((deck) => [deckNamePart(deck)])), ' decks are shuffled'),

@@ -861,7 +861,8 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const line = actor !== null && !chosen ? (withoutSubject(words, context.playerName(actor)) ?? words) : words;
   const named = namedCards(details);
   const source = unnamedSource(kind, details, words, context);
-  const said = (one: Sentence) => repeats(one, line, named, actor, context);
+  // the setup's "The Destiny deck is built" is what its facts tell as a rebuild
+  const said = (one: Sentence) => repeats(one, line, named, actor, context) || (kind === 'CreateDestinyDeckEvent' && one.rebuilt === true);
   const revealed = sentences.filter(revealsLoyaltyCards).flatMap((one) => one.given);
   const ownLine = (one: Sentence) => toldApart(one) || revealsUnnamedFinalFive(one, [...named, ...revealed]);
   const nested = sentences.filter(
