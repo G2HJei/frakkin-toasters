@@ -2954,6 +2954,7 @@ details[open] > summary::before {
 .auto-pass-pop,
 .settings-pop,
 .panel-switch-pop,
+.panel-switch-hint,
 .target-hint {
     --pop-cut: 12px;
     --pop-fill: rgba(9, 18, 34, 0.97);
@@ -4251,8 +4252,8 @@ button.playable.picked .art {
 }
 
 /* the mobile layout's switch over the bottom right of the screen, under the drawers and dialogs: a cut-corner face like
-   the gear's with the open panel's icon, and the chat's count over its corner. Red, glowing, while the game waits for
-   the viewer away from the turn's panel */
+   the gear's with two arrows, and the chat's count over its corner. Red, glowing, while the game waits for
+   the viewer away from the turn's panel. A double tap on it goes back to the panel before, so it never zooms the page */
 .table-page .panel-switch-open {
     position: fixed;
     right: 12px;
@@ -4264,6 +4265,7 @@ button.playable.picked .art {
     background: none;
     filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 .table-page .panel-switch-face {
@@ -4280,6 +4282,14 @@ button.playable.picked .art {
 .table-page .panel-switch-face svg {
     width: 26px;
     height: 26px;
+}
+
+/* the board's icon: the fuel's battlestar, wider than high, a mask in the color around it */
+.panel-icon-board {
+    display: block;
+    background-color: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
 }
 
 .table-page .panel-switch-open:is(:hover, :focus-visible) > .panel-switch-face,
@@ -4354,9 +4364,10 @@ button.playable.picked .art {
     color: var(--steel-100);
 }
 
-.panel-switch-pop button svg {
+/* each icon in a box as wide as the board's battlestar, so that the names line up */
+.panel-switch-pop button :is(svg, .panel-icon-board) {
     flex: none;
-    width: 20px;
+    width: 28px;
     height: 20px;
 }
 
@@ -4389,6 +4400,30 @@ button.playable.picked .art {
     color: #fff;
     font-size: 11px;
     letter-spacing: 0;
+}
+
+/* what a double tap or click on the switch does, left of it while the panels are open, edged like their popover; it
+   takes no tap */
+.table-page .panel-switch-hint {
+    --pop-edge: rgba(143, 208, 255, 0.55);
+    --pop-cut: 8px;
+    position: fixed;
+    right: 72px;
+    bottom: 38px;
+    z-index: 20;
+    display: none;
+    margin: 0;
+    padding: 6px 12px;
+    transform: translateY(50%);
+    color: var(--steel-100);
+    font-size: 13px;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.table-page .panel-switch-pop:popover-open + .panel-switch-hint {
+    display: block;
 }
 
 /* the settings, in the top layer over the gear (SettingsButton places it); the popover's own box undone as the

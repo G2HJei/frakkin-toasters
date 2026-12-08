@@ -1,12 +1,37 @@
-import { useId, useRef, type ReactNode } from 'react';
+import { useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { resourceIconUrl } from './board/resources';
 
-/** The mobile layout's panels, one on the screen at a time: the log, the chat apart from it, the turn, the board, the mats. */
-export type MobilePanel = 'log' | 'chat' | 'turn' | 'board' | 'players';
+/** The mobile layout's panels, one on the screen at a time: the mats, the chat apart from the log, the log, the board, the turn. */
+export type MobilePanel = 'players' | 'chat' | 'log' | 'board' | 'turn';
 
-const LABELS: Record<MobilePanel, string> = { log: 'Log', chat: 'Chat', turn: 'Turn', board: 'Board', players: 'Players' };
+const LABELS: Record<MobilePanel, string> = { players: 'Players', chat: 'Chat', log: 'Log', board: 'Board', turn: 'Turn' };
+
+// a second tap on the switch this soon after the first goes back to the panel open before; a mouse's double click goes by
+// the system's own timing
+const DOUBLE_TAP_MS = 350;
+
+/** The switch's panels from the top: the chat's only while it is apart from the log. */
+export function mobilePanels(chatApart: boolean): MobilePanel[] {
+  return chatApart ? ['players', 'chat', 'log', 'board', 'turn'] : ['players', 'log', 'board', 'turn'];
+}
+
+/**
+ * The mobile layout's open panel, the board at first, and the one open before it, which the switch's double tap goes
+ * back to. The chat's is the log's while the chat is in the log.
+ */
+export function useMobilePanel(chatApart: boolean) {
+  const [picked, setPicked] = useState<{ open: MobilePanel; before: MobilePanel | null }>({ open: 'board', before: null });
+  const shown = (one: MobilePanel) => (one === 'chat' && !chatApart ? 'log' : one);
+  const panel = shown(picked.open);
+  const before = picked.before && shown(picked.before);
+  const pick = (next: MobilePanel) => setPicked((now) => (shown(now.open) === next ? now : { open: next, before: shown(now.open) }));
+  return { panel, previous: before !== panel ? before : null, panels: mobilePanels(chatApart), pick };
+}
 
 export interface PanelSwitchProps {
   panel: MobilePanel;
+  // the panel open before this one, where a double tap goes
+  previous: MobilePanel | null;
   panels: MobilePanel[];
   onPick(panel: MobilePanel): void;
   // the game waits for the viewer, whose decision is in the turn's panel
@@ -17,22 +42,52 @@ export interface PanelSwitchProps {
 }
 
 /**
- * The mobile layout's switch over the bottom right of the screen, with the open panel's icon: it lists the panels in a
- * native popover over it. It goes red while the game waits for the viewer away from the turn's panel, and counts what
- * came in the chat away from the chat's.
+ * The mobile layout's switch over the bottom right of the screen, two arrows on its face: a tap or a click lists the
+ * panels in a native popover over it, with a hint beside the switch while they are open, and a double tap or click goes
+ * back to the panel open before. It goes red while the game waits for the viewer away from the turn's panel, and counts
+ * what came in the chat away from the chat's.
  */
-export function PanelSwitch({ panel, panels, onPick, yourMove, unread, chatIn }: PanelSwitchProps) {
+export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread, chatIn }: PanelSwitchProps) {
   const id = useId();
   const pop = useRef<HTMLDivElement>(null);
+  const lastTap = useRef(-Infinity);
+  // the hint words it for what opened the panels
+  const [mouse, setMouse] = useState(false);
   const asks = yourMove && panel !== 'turn';
   const news = chatIn !== null && panel !== chatIn ? unread : 0;
   const attention = [asks ? 'your move' : '', news > 0 ? `${news} new ${news === 1 ? 'message' : 'messages'}` : ''].filter(Boolean).join(', ');
   const name = `Panels: ${LABELS[panel]}${attention ? `, ${attention}` : ''}`;
+  // the first tap or click opens the panels as any does; the second, instead of closing them, closes them and goes back
+  const tap = (event: MouseEvent<HTMLButtonElement>) => {
+    const now = performance.now();
+    if (event.detail !== 2 && now - lastTap.current > DOUBLE_TAP_MS) {
+      lastTap.current = now;
+      return;
+    }
+    lastTap.current = -Infinity;
+    event.preventDefault();
+    pop.current?.hidePopover?.();
+    if (previous) {
+      onPick(previous);
+    }
+  };
   return (
     <>
-      <button type="button" className={`panel-switch-open ${asks ? 'asks' : ''}`.trim()} popoverTarget={id} aria-label={name} title={name}>
+      <button
+        type="button"
+        className={`panel-switch-open ${asks ? 'asks' : ''}`.trim()}
+        popoverTarget={id}
+        aria-label={name}
+        title={name}
+        onPointerDown={(event) => setMouse(event.pointerType === 'mouse')}
+        onClick={tap}
+      >
         <span className="panel-switch-face cf">
-          <PanelIcon panel={panel} />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            {/* two arrows, one each way */}
+            <path d="M4 8h15M15 4l4 4-4 4" />
+            <path d="M20 16H5M9 12l-4 4 4 4" />
+          </svg>
         </span>
         {news > 0 && (
           <span className="unread" aria-hidden="true">
@@ -48,6 +103,8 @@ export function PanelSwitch({ panel, panels, onPick, yourMove, unread, chatIn }:
             className={one === panel ? 'on' : undefined}
             aria-current={one === panel ? 'true' : undefined}
             onClick={() => {
+              // the tap that opened the panels pairs with no tap after this pick
+              lastTap.current = -Infinity;
               onPick(one);
               pop.current?.hidePopover?.();
             }}
@@ -63,11 +120,18 @@ export function PanelSwitch({ panel, panels, onPick, yourMove, unread, chatIn }:
           </button>
         ))}
       </div>
+      {/* left of the switch while the panels are open (styles.css), not one of them */}
+      <p className="panel-switch-hint">{mouse ? 'Double click for previous' : 'Double tap for previous'}</p>
     </>
   );
 }
 
 function PanelIcon({ panel }: { panel: MobilePanel }) {
+  if (panel === 'board') {
+    // the battlestar of the fuel's dial, a mask in the color around it
+    const style = { '--icon': `url("${resourceIconUrl('fuel')}")` } as CSSProperties;
+    return <span className="panel-icon-board" style={style} aria-hidden="true" />;
+  }
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
       {ICONS[panel]}
@@ -75,7 +139,17 @@ function PanelIcon({ panel }: { panel: MobilePanel }) {
   );
 }
 
-const ICONS: Record<MobilePanel, ReactNode> = {
+const ICONS: Record<Exclude<MobilePanel, 'board'>, ReactNode> = {
+  // two players
+  players: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20.5c.6-3.9 3.1-6 6.5-6s5.9 2.1 6.5 6" />
+      <path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M17.5 14.8c2.2.8 3.5 2.7 4 5.7" />
+    </>
+  ),
+  // a speech bubble
+  chat: <path d="M4 5h16v11h-9l-5 4v-4H4z" />,
   // lines of a list
   log: (
     <>
@@ -83,29 +157,12 @@ const ICONS: Record<MobilePanel, ReactNode> = {
       <path d="M4 6h1.5M4 12h1.5M4 18h1.5" />
     </>
   ),
-  // a speech bubble
-  chat: <path d="M4 5h16v11h-9l-5 4v-4H4z" />,
-  // an arrow round, as the turn goes round the table
+  // a sand clock: the glass between its two plates, the sand running from the top into the bottom
   turn: (
     <>
-      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
-      <path d="M19.5 3v4.5H15" />
-    </>
-  ),
-  // the dradis
-  board: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v19M2.5 12h19" />
-    </>
-  ),
-  // two players
-  players: (
-    <>
-      <circle cx="9" cy="8" r="3.5" />
-      <path d="M2.5 20.5c.6-3.9 3.1-6 6.5-6s5.9 2.1 6.5 6" />
-      <path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M17.5 14.8c2.2.8 3.5 2.7 4 5.7" />
+      <path d="M5 3h14M5 21h14" />
+      <path d="M7 3v3.5l4 5.5-4 5.5V21M17 3v3.5L13 12l4 5.5V21" />
+      <path d="M9.4 8h5.2L12 11.2zM9 20h6l-3-3z" fill="currentColor" stroke="none" />
     </>
   ),
 };

@@ -8,13 +8,17 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   them it is as high as the screen: `sides` (a column on each side, 340px and 300px at least), `wide` (the log in a
   column of its own, the chat open, or in the log), `zoom-board` (the sides at their least widths, the board as wide as they leave it,
   scrolling down its column, `.board-view`, under the gear and the glow); `mobile` shows one panel at a time across the
-  whole screen, scrolling inside it, never the page: the log (with the chat in it, when it is), the chat (when it is
-  apart), the turn with the "At any time" panel, the board (as in `zoom-board`'s column, as wide as the screen; the one
-  open when the page loads) and the mats. The others stay mounted, `hidden`, so they keep their scroll and draft, and a
+  whole screen, scrolling inside it, never the page: the mats, the chat (when it is apart), the log (with the chat in
+  it, when it is), the board (as in `zoom-board`'s column, as wide as the screen; the one open when the page loads) and
+  the turn with the "At any time" panel. The others stay mounted, `hidden`, so they keep their scroll and draft, and a
   card from one of them doesn't fly (it has no box). A switch floats over the screen's bottom right
-  (`table/MobilePanels.tsx`, `PanelSwitch`): the open panel's icon, a native popover listing the panels, red while the
-  game waits for the viewer away from the turn's panel, with the chat's count away from the chat's (`useTalk`'s `open`
-  follows that panel). Each panel leaves room for it at its end (`--switch-room`). The panels have no edges or cut
+  (`table/MobilePanels.tsx`, `PanelSwitch`), two arrows on its face: a tap or click opens a native popover listing the
+  panels in that order (`mobilePanels`) with their icons (the fuel's battlestar for the board, a sand clock for the
+  turn), and while it is open a hint left of the switch, apart from the popover: "Double tap for previous" ("Double
+  click" when a mouse opened it). A double tap, or a mouse's double click as the system times it, goes back to the panel
+  open before (`useMobilePanel` keeps it). It is red while
+  the game waits for the viewer away from the turn's panel, with the chat's count away from the chat's (`useTalk`'s
+  `open` follows that panel). Each panel leaves room for it at its end (`--switch-room`). The panels have no edges or cut
   corners there, but the turn and the decision keep their red edge while the game waits for the viewer. It is Auto's
   choice on a phone, in portrait or landscape, which is how the table plays on a phone. `stacked` lays the board across
   the screen's width with the panels under it, the page scrolling; Auto never picks it, only the user does. The

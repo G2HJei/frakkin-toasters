@@ -26,7 +26,7 @@ import { useYourMoveSound } from '../table/sound';
 import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
-import { PanelSwitch, type MobilePanel } from '../table/MobilePanels';
+import { PanelSwitch, useMobilePanel, type MobilePanel } from '../table/MobilePanels';
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
 import { DecksDialog } from '../table/board/DecksDialog';
@@ -257,9 +257,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   // a sandbox has no chat
   const chatInLog = useChatPlace((state) => state.place) === 'IN_LOG' && !sandbox;
   const chatApart = !chatInLog && !sandbox;
-  // the mobile layout's panel, the board at first; the chat's goes to the log with the chat
-  const [mobilePanel, setMobilePanel] = useState<MobilePanel>('board');
-  const panel = mobilePanel === 'chat' && !chatApart ? 'log' : mobilePanel;
+  const { panel, previous, panels, pick: pickPanel } = useMobilePanel(chatApart);
   const chatIn: MobilePanel | null = sandbox ? null : chatInLog ? 'log' : 'chat';
   // a narrow screen's switch shows the chat in the log's place; a wide one has it under the turn
   const switches = chatApart && !wide && !mobile;
@@ -450,8 +448,9 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
           {game && mobile && (
             <PanelSwitch
               panel={panel}
-              panels={chatApart ? ['log', 'chat', 'turn', 'board', 'players'] : ['log', 'turn', 'board', 'players']}
-              onPick={setMobilePanel}
+              previous={previous}
+              panels={panels}
+              onPick={pickPanel}
               yourMove={yourMove}
               unread={unread}
               chatIn={chatIn}
