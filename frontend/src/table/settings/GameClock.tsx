@@ -6,7 +6,7 @@ const TICK = 1000;
 export interface GameClockProps {
   startedAt: string | null;
   endedAt: string | null;
-  // only while it shows: the popover is in the page all along
+  // only while it shows: the settings are in the page all along
   ticking: boolean;
 }
 

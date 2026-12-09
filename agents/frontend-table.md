@@ -38,9 +38,12 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   The piles name who put a card in face up (`pilesByPlayer` in `table/skillCards.ts`: his portrait before his cards),
   after the cards nobody is known to have played, the Destiny cards, which have no portrait. Its bottom is the decision
   (`InputPanel`) and its prompts, with the auto-pass toggles ([Answers](frontend.md#answers)) and the pause line.
-- Settings: a gear over the board (`table/settings/SettingsButton`) opens a popover (`table/placePopover.ts`) with what
+- Settings: a gear over the board (`table/settings/SettingsButton`) opens a modal (`SettingsDialog`, `useSettings`; at
+  the end of `TablePage`'s `main`, as `.table-main`'s size containment would hold a fixed backdrop in it; in the page
+  while closed, so the sandbox's open Setup and its pick stay; Escape, a click outside, its ✕, or the results or a drawer opening
+  close it; a card's or character's preview and a pile's popover lie over it) with what
   is about the game rather than its play: the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the
-  browser's now, ticking only while the popover is open; worded by `labels/clock.ts`, days in front of a game played
+  browser's now, ticking only while the settings are open; worded by `labels/clock.ts`, days in front of a game played
   over days), the sandbox's tools for its user (`sandboxUser`, not for its observers), the host's in a standard game
   (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once
   the game is over, by the room's status or the game's `outcome`, whichever comes first), the seats of a standard game
@@ -48,7 +51,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
   once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
-  Auto, Wide, Sides, Mobile, Stacked, Zoom board; the open popover follows the gear to its new place), the "Chat" (`ChatPlaceSwitch`,
+  Auto, Wide, Sides, Mobile, Stacked, Zoom board), the "Chat" (`ChatPlaceSwitch`,
   not in a sandbox, by the room's `mode`, for its watchers neither: Apart or In the log, see [The chat](#the-chat)) and under it how to
   make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
   touch points, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a

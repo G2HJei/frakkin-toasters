@@ -10,17 +10,11 @@ const LEAST_HEIGHT = 260;
  * document's coordinates (absolute in the top layer); above it where the screen leaves more room there.
  */
 export function placeAtButton(event: ToggleEvent<HTMLElement>, button: HTMLElement | null, preferredWidth: number) {
-  if (event.newState === 'open') {
-    placeAt(event.currentTarget, button, preferredWidth);
-  }
-}
-
-/** The same for an open popover whose button moved (the table changed its layout). */
-export function placeAt(popover: HTMLElement, button: HTMLElement | null, preferredWidth: number) {
   const anchor = button?.getBoundingClientRect();
-  if (!anchor) {
+  if (event.newState !== 'open' || !anchor) {
     return;
   }
+  const popover = event.currentTarget;
   const viewport = document.documentElement.clientWidth;
   const width = Math.min(preferredWidth, viewport - 2 * MARGIN);
   const left = Math.max(MARGIN, Math.min(anchor.right - width, viewport - width - MARGIN));

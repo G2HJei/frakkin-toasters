@@ -34,6 +34,7 @@ import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
 import { isProblemMessage, ProblemDrawer, useProblem } from '../table/problem/ProblemDrawer';
 import { ResultsDialog } from '../table/results/ResultsDialog';
 import { SettingsButton } from '../table/settings/SettingsButton';
+import { SettingsDialog } from '../table/settings/SettingsDialog';
 import { Table, tableContext, type SeatState } from '../table/tableContext';
 import { TurnPanel } from '../table/turn/TurnPanel';
 import type { ClientMessage } from '../wire/types';
@@ -422,15 +423,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 <div className="board-view">
                   <BoardSvg />
                 </div>
-                <SettingsButton
-                  gameId={gameId}
-                  room={room}
-                  myId={myId}
-                  seed={seed}
-                  hosting={hosting}
-                  onUndo={undo}
-                  onInject={(event: EventValue) => send(injectMessage(token, event))}
-                />
+                <SettingsButton room={room} />
               </div>
               <div className="table-side right" hidden={mobile && panel !== 'players'}>
                 <PlayersPanel />
@@ -452,6 +445,18 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
           {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
           <ArtPreview />
           <DecksDialog />
+          {/* outside the table's columns, whose size containment would hold a fixed backdrop in them */}
+          {game && (
+            <SettingsDialog
+              gameId={gameId}
+              room={room}
+              myId={myId}
+              seed={seed}
+              hosting={hosting}
+              onUndo={undo}
+              onInject={(event: EventValue) => send(injectMessage(token, event))}
+            />
+          )}
           <RevealLayer />
           <AnswerPopover onMove={sendMove} />
           <ReferenceDrawer />

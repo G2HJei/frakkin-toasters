@@ -9,6 +9,7 @@ import { useChatPlace } from '../chat/chatPlace';
 import { useProblem } from '../problem/ProblemDrawer';
 import { Table, tableContext } from '../tableContext';
 import { SettingsButton } from './SettingsButton';
+import { SettingsDialog, useSettings } from './SettingsDialog';
 
 const game = {
   players: [
@@ -49,19 +50,13 @@ const room: Room = {
 // watching: someone else's sandbox, which the viewer observes, seeing every card as its user does
 function renderButton({ sandbox = false, watching = false, hosting = false, onUndo = () => {}, times = {} as Partial<Room> } = {}) {
   const viewed = sandbox || watching ? ({ ...game, viewer: { kind: watching ? 'SandboxObserver' : 'Sandbox' } } as GameProjection) : game;
+  const shown = sandbox || watching ? { ...room, mode: 'SANDBOX' as const, vacantSeats: [], votes: [], ...times } : { ...room, ...times };
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <Table.Provider value={tableContext(viewed, sandbox || watching, null)}>
-          <SettingsButton
-            gameId="g1"
-            room={sandbox || watching ? { ...room, mode: 'SANDBOX', vacantSeats: [], votes: [], ...times } : { ...room, ...times }}
-            myId="adama"
-            seed={7}
-            hosting={hosting}
-            onUndo={onUndo}
-            onInject={() => {}}
-          />
+          <SettingsButton room={shown} />
+          <SettingsDialog gameId="g1" room={shown} myId="adama" seed={7} hosting={hosting} onUndo={onUndo} onInject={() => {}} />
         </Table.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -72,19 +67,15 @@ function settings() {
   return within(screen.getByRole('dialog', { name: 'settings', hidden: true }));
 }
 
-// jsdom has no popovers: the toggle the browser fires as it opens or closes
-function toggle(newState: 'open' | 'closed') {
-  const event = new Event('toggle');
-  Object.defineProperty(event, 'newState', { value: newState });
-  act(() => {
-    screen.getByRole('dialog', { name: 'settings', hidden: true }).dispatchEvent(event);
-  });
+function gear() {
+  return screen.getByRole('button', { name: /^Settings/ });
 }
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   useProblem.getState().hide();
+  useSettings.getState().hide();
   useGameStore.getState().reset();
   useChatPlace.getState().set('APART');
 });
@@ -95,8 +86,8 @@ describe('SettingsButton', () => {
     const onUndo = vi.fn();
     renderButton({ hosting: true, onUndo });
 
-    const gear = screen.getByRole('button', { name: 'Settings: 1 vacant seat, 1 vote' });
-    expect(gear).toHaveTextContent('2');
+    expect(gear()).toHaveAccessibleName('Settings: 1 vacant seat, 1 vote');
+    expect(gear()).toHaveTextContent('2');
     expect(settings().getByRole('region', { name: 'seats', hidden: true })).toHaveTextContent('1 vacant');
     fireEvent.click(within(settings().getByRole('region', { name: 'host', hidden: true })).getByRole('button', { name: 'Undo', hidden: true }));
     expect(onUndo).toHaveBeenCalled();
@@ -112,6 +103,40 @@ describe('SettingsButton', () => {
     expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
 
     fireEvent.click(settings().getByRole('button', { name: 'Report a problem', hidden: true }));
+    expect(useProblem.getState().open).toBe(true);
+  });
+
+  it('opens as a modal from the gear, and closes on Escape, a click outside it, its ✕ and a drawer opened from it', () => {
+    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
+    renderButton();
+    const dialog = screen.getByRole('dialog', { name: 'settings', hidden: true });
+    const backdrop = dialog.parentElement!;
+    expect(backdrop).not.toBeVisible();
+    expect(gear()).toHaveAttribute('aria-expanded', 'false');
+
+    // jsdom's click doesn't focus the button, as a browser's does
+    gear().focus();
+    fireEvent.click(gear());
+    expect(screen.getByRole('dialog', { name: 'settings' })).toHaveAttribute('aria-modal', 'true');
+    expect(gear()).toHaveAttribute('aria-expanded', 'true');
+    expect(dialog).toHaveFocus();
+    fireEvent.click(dialog);
+    expect(backdrop).toBeVisible();
+    fireEvent.click(backdrop);
+    expect(backdrop).not.toBeVisible();
+    expect(gear()).toHaveFocus();
+
+    fireEvent.click(gear());
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(backdrop).not.toBeVisible();
+
+    fireEvent.click(gear());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(backdrop).not.toBeVisible();
+
+    fireEvent.click(gear());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Report a problem' }));
+    expect(backdrop).not.toBeVisible();
     expect(useProblem.getState().open).toBe(true);
   });
 
@@ -163,13 +188,13 @@ describe('SettingsButton', () => {
     expect(clock()).toHaveTextContent('1:02:05');
 
     vi.setSystemTime(new Date('2026-11-26T13:10:00Z'));
-    toggle('open');
+    fireEvent.click(gear());
     expect(clock()).toHaveTextContent('1:10:00');
     act(() => vi.advanceTimersByTime(2000));
     expect(clock()).toHaveTextContent('1:10:02');
     expect(clock().querySelector('time')).toHaveAttribute('datetime', 'PT1H10M2S');
 
-    toggle('closed');
+    fireEvent.keyDown(window, { key: 'Escape' });
     act(() => vi.advanceTimersByTime(5000));
     expect(clock()).toHaveTextContent('1:10:02');
   });

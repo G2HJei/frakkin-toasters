@@ -27,6 +27,12 @@ async function openSettings(page: Page) {
   await expect(settings).toBeVisible();
 }
 
+// the settings are a modal: the table under them takes no click until they close
+async function closeSettings(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'settings' })).toBeHidden();
+}
+
 test('a session: presence, chat, a seat handed over to an observer, and an abandon', async ({ browser }) => {
   const suffix = `${Date.now()}`;
   const game = `Session ${suffix}`;
@@ -73,11 +79,13 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   for (const someone of [host, roslin, starbuck, dualla]) {
     await expect(someone.page.getByRole('region', { name: 'log' })).toContainText('Host used undo to rollback the game');
   }
+  await closeSettings(host.page);
   await expect(answers(first).getByRole('button', { name: 'William Adama', exact: true })).toBeVisible();
   // only the host has the undo
   await openSettings(roslin.page);
   await expect(roslin.page.getByRole('region', { name: 'seats' })).toBeVisible();
   await expect(roslin.page.getByRole('region', { name: 'host' })).toHaveCount(0);
+  await closeSettings(roslin.page);
 
   // one chat for everyone at the table: a player's message, then an observer's, reach all of them. What the host read
   // in the lobby isn't new to him
