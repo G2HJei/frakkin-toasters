@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useCreateSandbox } from '../api/queries';
+import { useCreateSandbox, useMe } from '../api/queries';
 import { typeLabel } from '../labels/describe';
+import { sandboxName } from '../labels/sandboxName';
 import { useGameStore } from '../live/gameStore';
 import type { EventValue } from '../input/eventModel';
 import { schema } from '../wire/schema';
@@ -20,6 +21,7 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject }: SandboxToolba
   const version = useGameStore((state) => state.version);
   const navigate = useNavigate();
   const restart = useCreateSandbox();
+  const me = useMe().data;
   const [setup, setSetup] = useState<string>(schema.lists.sandboxEvents[0] ?? '');
   const over = !!game?.outcome;
 
@@ -41,7 +43,12 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject }: SandboxToolba
           disabled={seed === null || restart.isPending}
           onClick={() =>
             restart.mutate(
-              { playerCount: game?.players?.length ?? 3, seed },
+              {
+                playerCount: game?.players?.length ?? 3,
+                seed,
+                objective: game?.objective ?? undefined,
+                name: me ? sandboxName(me.name) : undefined,
+              },
               { onSuccess: ({ id }) => navigate(`/games/${id}`) },
             )
           }

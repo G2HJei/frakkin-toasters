@@ -79,7 +79,7 @@ the schema before anything reads a message (`wire/restore.ts`, `withEmptyValues`
   moves (`anytimeMoves`) in the answers' `Groups` (e.g. the Motive Cards whose requirement is met), shown only while a
   player the viewer acts for has one, sent as listed.
 - `src/table/`: the board and the panels around it ([frontend-table.md](frontend-table.md)).
-- `src/sandbox/`: undo, export, restart with the seed, setup by injecting a `SandboxEvent` that `SetupForm` builds from
+- `src/sandbox/`: undo, export, restart with the seed and the objective, setup by injecting a `SandboxEvent` that `SetupForm` builds from
   the schema (exactly the codec's JSON), the inspector; once the game has an `outcome`, no undo and no setup, as a
   finished game takes no command. The host of a standard game has the same undo (`table/session/HostToolbar`).
 - `src/art/`: the images ([Art](frontend-table.md#art)). `src/pages/`: the website.
@@ -274,7 +274,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   (`labels/results.ts`), its name a
   link to the table; his own page leads to `/profile`). A user's name opens his page
   in the users, the play page's chat and hosts, and a game's lobby,
-  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed), and in a game's page `RoomPage` (the
+  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
+  Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
   opening it made the visitor an observer); the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the

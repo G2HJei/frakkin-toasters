@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useCreateSandbox, useImportSandbox } from '../api/queries';
+import { useCreateSandbox, useImportSandbox, useMe } from '../api/queries';
 import { constantLabel } from '../labels/describe';
+import { sandboxName } from '../labels/sandboxName';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 
 export function NewSandboxPage() {
   const navigate = useNavigate();
   const create = useCreateSandbox();
   const importJournal = useImportSandbox();
+  const me = useMe().data;
+  const name = () => (me ? sandboxName(me.name) : undefined);
   const [players, setPlayers] = useState(4);
   const [seed, setSeed] = useState('');
   const [objective, setObjective] = useState<ObjectiveCard>('KOBOL');
@@ -26,7 +29,7 @@ export function NewSandboxPage() {
         onSubmit={(event) => {
           event.preventDefault();
           create.mutate(
-            { playerCount: players, seed: seed.trim() === '' ? null : Number(seed), objective },
+            { playerCount: players, seed: seed.trim() === '' ? null : Number(seed), objective, name: name() },
             { onSuccess: ({ id }) => navigate(`/games/${id}`) },
           );
         }}
@@ -70,7 +73,7 @@ export function NewSandboxPage() {
             onChange={async (event) => {
               const file = event.target.files?.[0];
               if (file) {
-                importJournal.mutate(await file.text(), { onSuccess: ({ id }) => navigate(`/games/${id}`) });
+                importJournal.mutate({ file: await file.text(), name: name() }, { onSuccess: ({ id }) => navigate(`/games/${id}`) });
               }
             }}
           />

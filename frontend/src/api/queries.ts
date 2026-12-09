@@ -286,7 +286,8 @@ export function useCreateSandbox() {
 
 export function useImportSandbox() {
   return useMutation({
-    mutationFn: (file: string) => api<{ id: string }>('POST', '/api/sandbox/import', file),
+    mutationFn: ({ file, name }: { file: string; name?: string }) =>
+      api<{ id: string }>('POST', name ? `/api/sandbox/import?name=${encodeURIComponent(name)}` : '/api/sandbox/import', file),
   });
 }
 
