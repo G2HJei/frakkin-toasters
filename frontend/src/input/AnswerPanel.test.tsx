@@ -396,12 +396,87 @@ describe('the answers', () => {
   });
 
   it("send a decision's pass", () => {
-    const play = { kind: 'PlayInterruptCardEvent', playerNumber: 1, card: card('STRATEGIC_PLANNING', 3), calculationsModifier: null };
-    const pass = { ...play, card: null };
+    const play = { kind: 'PlayInterruptCardEvent', playerNumber: 1, cards: [card('STRATEGIC_PLANNING', 3)], calculationsModifier: null };
+    const pass = { ...play, cards: [] };
     const { onMove } = renderPanel(game({ kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], answers: { events: [pass, play], shapes: [] } }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: pass }), pass);
+  });
+
+  const interrupt = (cards: { type: string; value: number }[], calculationsModifier: number | null = null) => ({
+    kind: 'PlayInterruptCardEvent',
+    playerNumber: 1,
+    cards,
+    calculationsModifier,
+  });
+  const interrupts = (events: unknown[]) => game({ kind: 'Decide', player: 1, action: 'PlayInterruptCardEvent', constraints: [], answers: { events, shapes: [] } });
+
+  // "Strategic Planning" and "Best of the Best" both go before a piloted viper's attack
+  it('pick the interrupt cards a window takes together, beside its pass', () => {
+    const planning = card('STRATEGIC_PLANNING', 3);
+    const best = card('BEST_OF_THE_BEST', 5);
+    const events = [interrupt([]), interrupt([planning]), interrupt([best]), interrupt([planning, best])];
+    const { onMove, container } = renderPanel(interrupts(events));
+
+    const send = container.querySelector('.parts-widget button.primary')!;
+    expect(send).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Pass' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Strategic Planning/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Best of the Best/i }));
+    fireEvent.click(send);
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: events[3] }), events[3]);
+  });
+
+  it('pick one interrupt card of a type', () => {
+    const planning = card('STRATEGIC_PLANNING', 3);
+    const stronger = card('STRATEGIC_PLANNING', 4);
+    const best = card('BEST_OF_THE_BEST', 5);
+    const events = [interrupt([]), interrupt([planning]), interrupt([stronger]), interrupt([best]), interrupt([planning, best]), interrupt([stronger, best])];
+    renderPanel(interrupts(events));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Strategic Planning 3/ }));
+    expect(screen.getByRole('button', { name: /^Strategic Planning 4/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Best of the Best/i })).toBeEnabled();
+  });
+
+  // an attacked viper takes both: "Evasive Maneuvers" alone names no +1 or -1, "Calculations" one of them
+  it('send "Evasive Maneuvers" without a change of the roll, and "Calculations" with its own', () => {
+    const calculations = card('CALCULATIONS', 1);
+    const evasive = card('EVASIVE_MANOEUVRES', 1);
+    const events = [
+      interrupt([]),
+      interrupt([calculations], -1),
+      interrupt([calculations], 1),
+      interrupt([evasive]),
+      interrupt([evasive, calculations], -1),
+      interrupt([evasive, calculations], 1),
+    ];
+    const { onMove, container } = renderPanel(interrupts(events));
+    const send = container.querySelector('.parts-widget button.primary')!;
+
+    fireEvent.click(screen.getByRole('button', { name: /^Evasive/ }));
+    fireEvent.click(send);
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[3] }), events[3]);
+    fireEvent.click(screen.getByRole('button', { name: /^Calculations/ }));
+    expect(send).toBeDisabled();
+    fireEvent.click(within(screen.getByRole('group', { name: 'Calculations modifier' })).getByRole('button', { name: /^\+?1$/ }));
+    fireEvent.click(send);
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[5] }), events[5]);
+  });
+
+  // two "Strategic Planning" revealed in a window: the current player keeps one (rule 13.3)
+  it('word the interrupt card a tiebreak keeps as an order', () => {
+    const kept = (playerNumber: number, value: number) => ({
+      kind: 'TiebreakInterruptCardsEvent',
+      keptCards: [{ playerNumber, card: card('STRATEGIC_PLANNING', value), calculationsModifier: null }],
+    });
+    renderPanel(game({ kind: 'Choose', player: 1, options: [kept(1, 3), kept(2, 4)].map((event) => ({ kind: 'Single', event })), answers: [] }));
+
+    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+      "Keep William Adama's Strategic Planning 3",
+      "Keep Laura Roslin's Strategic Planning 4",
+    ]);
   });
 
   it('never take an action that names nothing for a pass, e.g. "Repair" of the location', () => {

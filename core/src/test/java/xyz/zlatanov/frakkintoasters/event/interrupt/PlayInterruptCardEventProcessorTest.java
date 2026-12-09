@@ -8,7 +8,9 @@ import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterViperAttacked;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforePilotedViperAttack;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeSkillCheckMade;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -21,7 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.canPlay;
 import static xyz.zlatanov.frakkintoasters.state.RollKind.RAIDER_ATTACK;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
@@ -59,9 +63,62 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
         assertSkillCards(2, strategicPlanning, calculations);
     }
 
+    // A piloted viper's attack takes "Strategic Planning" and "Best of the Best", and one player may play both.
+    @Test
+    void shouldPlayACardOfEachTypeTheWindowTakes() {
+        val bestOfTheBest = new SkillCard(5, BEST_OF_THE_BEST);
+        player(2).skillCards().addOnTop(bestOfTheBest);
+        ops.interrupts().closeWindow();
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER));
+
+        execute(PlayInterruptCardEvent.play(2, strategicPlanning, bestOfTheBest));
+
+        assertEquals(List.of(new PlayedInterruptCard(2, strategicPlanning, null), new PlayedInterruptCard(2, bestOfTheBest, null)),
+                game.turn().windowCards());
+        assertSkillCards(2, calculations);
+    }
+
+    // An attacked viper takes "Calculations" and "Evasive Maneuvers": the +1 or -1 is the one of "Calculations".
+    @Test
+    void shouldModifyWithCalculationsBesideAnotherCard() {
+        val evasiveManoeuvres = new SkillCard(1, EVASIVE_MANOEUVRES);
+        player(2).skillCards().addOnTop(evasiveManoeuvres);
+        ops.interrupts().closeWindow();
+        rolled(4);
+        ops.interrupts().openWindow(new AfterViperAttacked(1));
+
+        execute(PlayInterruptCardEvent.play(2, 1, evasiveManoeuvres, calculations));
+
+        assertEquals(List.of(new PlayedInterruptCard(2, evasiveManoeuvres, null), new PlayedInterruptCard(2, calculations, 1)),
+                game.turn().windowCards());
+    }
+
+    @Test
+    void shouldPlayOneCardOfAType() {
+        val another = new SkillCard(4, STRATEGIC_PLANNING);
+        player(2).skillCards().addOnTop(another);
+
+        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning, another));
+    }
+
+    @Test
+    void shouldPlayEachCardFromTheHand() {
+        ops.interrupts().closeWindow();
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER));
+
+        assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning, strategicPlanning));
+    }
+
+    @Test
+    void shouldPlayOnlyCardsTheWindowTakes() {
+        reopen();
+
+        assertInvalid(PlayInterruptCardEvent.play(2, 1, calculations, strategicPlanning));
+    }
+
     @Test
     void shouldPlayACardTheWindowTakes() {
-        assertInvalid(new PlayInterruptCardEvent(2, calculations, 1));
+        assertInvalid(PlayInterruptCardEvent.play(2, 1, calculations));
     }
 
     // Each card of a skill check in its own window, while it changes the check: "Political Prowess" before a location's
@@ -111,7 +168,7 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
     void shouldAddOrSubtract1WithCalculations() {
         reopen();
 
-        execute(new PlayInterruptCardEvent(2, calculations, -1));
+        execute(PlayInterruptCardEvent.play(2, -1, calculations));
 
         assertEquals(List.of(new PlayedInterruptCard(2, calculations, -1)), game.turn().windowCards());
     }
@@ -120,7 +177,7 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
     @Test
     void shouldPlayCalculationsOnlyWhenItChangesWhatTheRollDoes() {
         rollForRaiderAttack(3);
-        assertInvalid(new PlayInterruptCardEvent(2, calculations, 1));
+        assertInvalid(PlayInterruptCardEvent.play(2, 1, calculations));
 
         rollForRaiderAttack(7);
         assertTrue(canPlay(game, game.player(2), CALCULATIONS, new AfterDieRoll()));
@@ -139,17 +196,17 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
     void shouldAddOrSubtractOnly1WithCalculations() {
         reopen();
 
-        assertInvalid(new PlayInterruptCardEvent(2, calculations, 2));
+        assertInvalid(PlayInterruptCardEvent.play(2, 2, calculations));
     }
 
     @Test
     void shouldNameAModifierOnlyForCalculations() {
-        assertInvalid(new PlayInterruptCardEvent(2, strategicPlanning, 1));
+        assertInvalid(PlayInterruptCardEvent.play(2, 1, strategicPlanning));
     }
 
     @Test
     void shouldNameNoModifierToPass() {
-        assertInvalid(new PlayInterruptCardEvent(2, null, 1));
+        assertInvalid(new PlayInterruptCardEvent(2, List.of(), 1));
     }
 
     private void rollForRaiderAttack(int value) {

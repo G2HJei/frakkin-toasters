@@ -17,15 +17,19 @@ windows, in `event/interrupt/`.
   only, rule 6.1.2.3, plus each card's own condition), and the same player again when he has a character ability for
   it (`RollAbilities.canUse`, see [Character Abilities](character-abilities.md)), which he answers after his card. The
   questions are decisions on `PlayInterruptCardEvent` and `UseRollAbilityEvent`, and no card or ability means a pass.
-  An answer only lays its card or ability into the window, so none depends on another's. Without holders the window
-  doesn't open and the game doesn't pause.
+  `PlayInterruptCardEvent(cards, calculationsModifier)` plays a card of each type the window takes that its player
+  likes, never two of a type: "Strategic Planning" with "Best of the Best", "Calculations" (the +1 or -1 is its
+  `calculationsModifier`) with "Evasive Maneuvers". The answers list every such set once (`Shapes`). An answer only
+  lays its cards or ability into the window, so none depends on another's. Without holders the window doesn't open and
+  the game doesn't pause.
 - `PlayInterruptCardEvent` and `UseRollAbilityEvent` are `SecretEvent`s, so `PendingInput.secret()` is true while one
   is pending, and `GameEngine.status` shows it only to the player who answers. The others get a plain `Waiting`.
 - `CloseInterruptWindowEvent` runs once everyone has answered. Two cards of a type conflict ("Run Interference" only in
   the same space area), and the current player keeps one, choosing among `TiebreakInterruptCardsEvent` options, one per
   way to keep a card of each conflict (rule 13.3): the options show him the cards. The other goes back to its owner's
-  hand. Then each card resolves in seat order, clockwise from the current player, however the answers came in (`Turn`
-  lays the window's cards and abilities so) (`InterruptCardResolved`, into the discard pile),
+  hand. Then each card resolves in seat order, clockwise from the current player, however the answers came in, and a
+  player's own in the order of his answer (`Turn` lays the window's cards and abilities so) (`InterruptCardResolved`,
+  into the discard pile),
   then each ability (`RollAbilityResolved`, which records its use), and the window closes. One reroll a window: a
   reroll ability after an "Evasive Maneuvers" or another reroll is withdrawn (`RollAbilityWithdrawn`) and can be used
   in the window that opens again on the new roll. Windows never nest: a window closes before what its cards queue

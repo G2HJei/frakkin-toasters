@@ -8,12 +8,12 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.DieRollView;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
-import java.util.List;
 import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
@@ -29,21 +29,21 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
     @Override
     protected boolean isValid() {
         val window = game.turn().interruptWindow();
-        if (window.isEmpty()) {
+        if (window.isEmpty() || !holdsSkillCards(event.cards())) {
             return false;
         }
-        if (event.card() == null) {
-            return event.calculationsModifier() == null;
-        }
-        return holdsSkillCards(List.of(event.card()))
-                && canPlay(game, player, event.card().type(), window.get())
-                && isModifierOfTheCard();
+        // One card of a type takes effect in a window (rule 13.3), so a second one of his own would only go back.
+        val oneOfEachType = event.cards().stream().map(SkillCard::type).distinct().count() == event.cards().size();
+        return oneOfEachType
+                && event.cards().stream().allMatch(card -> canPlay(game, player, card.type(), window.get()))
+                && isModifierOfTheCards();
     }
 
     @Override
     public Followup process() {
-        if (event.card() != null) {
-            ops.interrupts().play(new PlayedInterruptCard(event.playerNumber(), event.card(), event.calculationsModifier()));
+        for (val card : event.cards()) {
+            val modifier = card.type() == CALCULATIONS ? event.calculationsModifier() : null;
+            ops.interrupts().play(new PlayedInterruptCard(event.playerNumber(), card, modifier));
         }
         return Followup.NONE;
     }
@@ -89,8 +89,8 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
                 .map(galactica::locate);
     }
 
-    private boolean isModifierOfTheCard() {
-        if (event.card().type() != CALCULATIONS) {
+    private boolean isModifierOfTheCards() {
+        if (event.cards().stream().noneMatch(card -> card.type() == CALCULATIONS)) {
             return event.calculationsModifier() == null;
         }
         return event.calculationsModifier() != null && Math.abs(event.calculationsModifier()) == CALCULATIONS_MODIFIER;

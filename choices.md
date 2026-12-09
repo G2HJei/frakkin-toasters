@@ -15,6 +15,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
   player at once, and the others see that someone decides, not who. A card shows once revealed, a pass never does. The
   pause still shows that somebody holds one, and no pause that nobody does. Two cards of these three types conflict as
   two interrupt cards do (rule 13.3): the current player keeps one.
+- One answer to an interrupt window may play a card of each type the window takes ("Strategic Planning" and "Best of
+  the Best" before a piloted viper's attack, "Calculations" and "Evasive Maneuvers" after a viper is attacked): rule
+  13.3 conflicts only two cards of a type. Never two of a type, which would only conflict with each other.
 - "Consolidate Power" may draw Treachery, as "Consult the Hybrid" does.
 - A draw "from the skill set" other than the Receive Skills step and the starting hand ("Support the People",
   "Politically Adroit", "Treatment", ...) takes any colors of the skill set, as many of one as the player likes, not the

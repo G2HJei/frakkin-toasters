@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 54,
+  "formatVersion" : 55,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -9265,11 +9265,15 @@
           "role" : "player"
         }
       }, {
-        "name" : "card",
+        "name" : "cards",
         "type" : {
           "nullable" : true,
-          "t" : "ref",
-          "name" : "SkillCard"
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "SkillCard"
+          }
         }
       }, {
         "name" : "calculationsModifier",

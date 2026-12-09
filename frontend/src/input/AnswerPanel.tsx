@@ -37,11 +37,13 @@ import {
   allows,
   distinct,
   fitting,
+  isList,
   isShipPart,
   optionGroups,
   type Part,
   type PartPicks,
   partsOf,
+  partValue,
   picksByPart,
   settled,
   shared,
@@ -379,16 +381,23 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
 
 /**
  * The answers of a group that pass: a `NoOpEvent`, or one that names none of what its group's other answers name, e.g.
- * no interrupt card. A draw's counts and the parts of a product keep theirs, which they pick among.
+ * no interrupt card. A draw's counts keep theirs, which they pick among. A product passes with its answer that names none
+ * of its parts (no interrupt card, where several go together), which its picks would send with nothing picked.
  */
 function passesOf(group: MoveGroup, table: ReturnType<typeof useTable>): Move[] {
     if (group.kind === 'NoOpEvent') {
         return group.moves;
     }
     const varying = varyingComponents(group);
-    const parts = partsOf(group);
-    if (countsComponent(group, varying) || picksByPart(distinct(group.moves, parts), parts)) {
+    if (countsComponent(group, varying)) {
         return [];
+    }
+    const parts = partsOf(group);
+    if (picksByPart(distinct(group.moves, parts), parts)) {
+        return group.moves.filter((move) => parts.every((part) => {
+            const value = partValue(move, part);
+            return part.many ? (value as unknown[]).length === 0 : value === null;
+        }));
     }
     if (group.moves.length === 1) {
         return moveDetail(group.moves[0], shownComponents(group.moves[0]), table) === 'Pass' ? group.moves : [];
@@ -627,15 +636,21 @@ function CardChoice({group, cards}: { group: MoveGroup; cards: FullCard[] }) {
 
 /**
  * Answers that differ only in a card of the hand, e.g. the card "Politically Adroit" gives or the value of a Skill Card
- * played: the hand as tiles, sorted as it lies, each copy a tile of its own that sends the card's answer. Null for
- * anything else, and for cards some answers may take from the skill check instead.
+ * played, or a list of one card each (an interrupt card): the hand as tiles, sorted as it lies, each copy a tile of its
+ * own that sends the card's answer. Null for anything else, and for cards some answers may take from the skill check
+ * instead.
  */
 function handTiles(group: MoveGroup, varying: string[], table: ReturnType<typeof useTable>): { move: Move; card: SkillCard }[] | null {
     const component = recordNamed(group.kind ?? '')?.components.find((candidate) => candidate.name === varying[0]);
-    if (varying.length !== 1 || !component || !isSkillCard(component.type) || group.moves.some((move) => move.pick)) {
+    const element = component && isList(component.type) ? component.type.of : null;
+    const list = !!element && typeof element === 'object' && isSkillCard(element);
+    if (varying.length !== 1 || !component || !(isSkillCard(component.type) || list) || group.moves.some((move) => move.pick)) {
         return null;
     }
-    const cards = group.moves.map((move) => move.event?.[varying[0]] as SkillCard | null | undefined);
+    const cards = group.moves.map((move) => {
+        const value = move.event?.[varying[0]];
+        return (list ? (Array.isArray(value) && value.length === 1 ? value[0] : null) : value) as SkillCard | null | undefined;
+    });
     const held = cards.filter((card): card is SkillCard => !!card);
     const copies = held.length === cards.length ? handCopies(held, answeringPlayer(group.moves[0], table.askedPlayer), table.game) : null;
     if (!copies) {

@@ -123,26 +123,26 @@ public final class AutoPass {
 
     // each card the player may play, and the answer without one
     private static Optional<PassOffer> interruptPass(List<Move> all, DieRollView roll) {
-        val pass = all.stream().filter(move -> move.pick() == null && cardOf(move) == null).findFirst();
+        val pass = all.stream().filter(move -> move.pick() == null && cardsOf(move).isEmpty()).findFirst();
         if (pass.isEmpty()) {
             return Optional.empty();
         }
         val played = all.stream().filter(move -> move != pass.get()).toList();
-        if (played.isEmpty() || played.stream().anyMatch(move -> cardOf(move) == null)) {
+        if (played.isEmpty() || played.stream().anyMatch(move -> cardsOf(move).isEmpty())) {
             return Optional.empty();
         }
         val offers = played.stream()
-                .map(AutoPass::cardOf)
+                .flatMap(move -> cardsOf(move).stream())
                 .distinct()
                 .map(type -> offerOf(PassToggles.card(type), roll))
                 .toList();
         return Optional.of(new AnswerPass(pass.get().event(), offers));
     }
 
-    private static SkillCardType cardOf(Move move) {
-        return move.event() instanceof PlayInterruptCardEvent(var ignored, var card, var ignoredModifier) && card != null
-                ? card.type()
-                : null;
+    private static List<SkillCardType> cardsOf(Move move) {
+        return move.event() instanceof PlayInterruptCardEvent(var ignored, var cards, var ignoredModifier) && cards != null
+                ? cards.stream().map(SkillCard::type).toList()
+                : List.of();
     }
 
     // The cards he may play, and the answer with none of them. The search lists that one as an event, and its shapes

@@ -105,7 +105,7 @@ public final class Disclosure {
             entry("PlaceMissionCardsEvent.top", false),
             entry("PlayCardsBeforeSkillCheckEvent.skillCards", false), // face down until they are revealed
             entry("PlayCardsIntoSkillCheckEvent.skillCards", false), // nobody may know who played which card
-            entry("PlayInterruptCardEvent.card", false),
+            entry("PlayInterruptCardEvent.cards", false),
             entry("RaiderBayEvent.superCrisisCard", true), // the Super Crisis discard pile is face up
             entry("ReorderTopCrisisCardsEvent.order", false), // only he looked at the top of the deck
             entry("UseRollAbilityEvent.card", false),

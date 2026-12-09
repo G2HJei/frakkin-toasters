@@ -398,7 +398,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CylonPowerSendToSickbayEvent: '{playerNumber} sends {targetPlayerNumber} to {Location:SICKBAY}',
 
   OpenInterruptWindowEvent: 'Interrupt cards may be played',
-  PlayInterruptCardEvent: '{playerNumber} plays [{card}|no interrupt card]',
+  PlayInterruptCardEvent: '{playerNumber} plays [{cards}|no interrupt card]',
   UseRollAbilityEvent: '{playerNumber} picks [{ability}|no ability] for the roll',
   CloseInterruptWindowEvent: 'The interrupt cards are revealed',
   TiebreakInterruptCardsEvent: 'The current player keeps {keptCards}',
@@ -509,6 +509,8 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   NoOpEvent: 'Pass',
   GrantEvent: '{grant}',
   ResolveCrisisCardEvent: 'Let {card} resolve',
+  TiebreakCardsBeforeSkillCheckEvent: 'Keep {keptCards}',
+  TiebreakInterruptCardsEvent: 'Keep {keptCards}',
 };
 
 /**

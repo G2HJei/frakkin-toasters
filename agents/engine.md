@@ -141,7 +141,8 @@ judges a client's input.
 - `Shapes`: where a list's elements come from (the hand, the President's hand, the top Quorum Cards for
   "Influential", the top Crisis Cards for "Hybrid Tank", a Skill deck's draw and discard piles for "Datastream", the
   ships of one place and kind), or the few list values to try as they are (the color selections of
-  a draw, up to the constraint's count; enum lists of up to 2; the tiebreak of the cards before a check). The search
+  a draw, up to the constraint's count; enum lists of up to 2; the tiebreak of the cards before a check; the cards of an
+  interrupt window, none or one of each type it takes). The search
   judges a witness per size (the first and the last elements), so a source puts its elements in the order that makes
   the first ones legal: the strongest first for "Selfish" (`minStrength` 20), a Reckless card last before a check.
   Size 0 is a concrete answer, each run of legal sizes a shape, and a shape that another holds is dropped. A record

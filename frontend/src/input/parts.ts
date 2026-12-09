@@ -171,7 +171,8 @@ export function shared(moves: Move[], part: Part): { value: unknown } | null {
 
 /**
  * The moves the picks name in full: each part picked as the move has it, or not picked and the same in every move that
- * fits (for a part of several also none of its elements). One is sent; several differ only in a shape.
+ * fits, or none of it (no elements of a part of several, no value of a single one: "Evasive Maneuvers" without the +1
+ * or -1 of "Calculations"). One is sent; several differ only in a shape.
  */
 export function settled(moves: Move[], parts: Part[], picks: PartPicks): Move[] {
   const left = fitting(moves, parts, picks);
@@ -182,7 +183,7 @@ export function settled(moves: Move[], parts: Part[], picks: PartPicks): Move[] 
       if (picked.length > 0) {
         return canonical(value) === canonical(part.many ? picked : picked[0]);
       }
-      return shared(left, part) !== null || (part.many && (value as unknown[]).length === 0);
+      return shared(left, part) !== null || (part.many ? (value as unknown[]).length === 0 : value === null);
     }),
   );
 }
@@ -201,7 +202,7 @@ function pickComponents(moves: Move[]): Set<string> {
   return new Set(moves.map((move) => move.pick?.component).filter((name): name is string => !!name));
 }
 
-function isList(type: TypeRef): boolean {
+export function isList(type: TypeRef): boolean {
   return type.t === 'list' || type.t === 'set';
 }
 

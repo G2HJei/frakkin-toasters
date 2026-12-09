@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.engine.GiveSkillCardEvent;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
+import xyz.zlatanov.frakkintoasters.engine.PlaceRaiderEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
@@ -28,13 +29,16 @@ import xyz.zlatanov.frakkintoasters.event.Followup.OneOf;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.MeticulousEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ReconEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
@@ -54,9 +58,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.PASS;
 import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.PASS_ONCE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.RESURRECTION_SHIP;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
+import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 
 class AutoPassTest {
@@ -80,6 +88,27 @@ class AutoPassTest {
         val planning = new Offer(PLANNING_TOGGLE, List.of(PassToggles.context(PLANNING_TOGGLE,
                 PassToggles.rollKind(RollKind.OTHER))));
         assertEquals(Optional.of(new AnswerPass(PlayInterruptCardEvent.pass(2), List.of(planning))), offer);
+    }
+
+    // An attacked viper takes "Calculations" and "Evasive Maneuvers": an answer may play both, and each card is an offer
+    // of its own. Seed 1 rolls a 7, where "Calculations" counts.
+    @Test
+    void anInterruptWindowOffersEachCardOfAnAnswerWithSeveral() {
+        engine = TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, WILLIAM_ADAMA), new SelectCharacterEvent(2, LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new CreateDestinyDeckEvent()),
+                all(new GiveSkillCardEvent(2, new SkillCard(1, EVASIVE_MANOEUVRES)),
+                        new GiveSkillCardEvent(2, new SkillCard(1, CALCULATIONS)),
+                        new LaunchViperEvent(1, VIPER, GALACTICA_SPACE_2),
+                        new PlaceRaiderEvent(GALACTICA_SPACE_2),
+                        new ActivateRaidersEvent()),
+                single(new CylonsWinEvent()))));
+
+        val offer = (AnswerPass) offer().orElseThrow();
+
+        assertEquals(PlayInterruptCardEvent.pass(2), offer.answer());
+        assertEquals(Set.of(PassToggles.card(EVASIVE_MANOEUVRES), PassToggles.card(CALCULATIONS)),
+                offer.offers().stream().map(Offer::toggle).collect(Collectors.toSet()));
     }
 
     @Test

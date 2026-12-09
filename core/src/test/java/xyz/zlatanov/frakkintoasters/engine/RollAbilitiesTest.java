@@ -83,7 +83,7 @@ class RollAbilitiesTest {
                 CYLONS_WIN));
 
         assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)));
-        play(engine -> engine.submit(1, new PlayInterruptCardEvent(1, CALCULATIONS_1, 1)));
+        play(engine -> engine.submit(1, PlayInterruptCardEvent.play(1, 1, CALCULATIONS_1)));
         assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class)));
         assertEquals(EngineStatus.waiting(), engine.status(3));
         play(engine -> engine.submit(1, UseRollAbilityEvent.use(1, ECO_OFFICER)));
@@ -111,7 +111,7 @@ class RollAbilitiesTest {
         val karaCard = new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class);
 
         assertEquals(Optional.of(new AwaitingDecisions(List.of(heloCard, heloAbility, karaCard))), engine.pendingInput());
-        play(engine -> engine.submit(1, new PlayInterruptCardEvent(1, CALCULATIONS_1, 1)));
+        play(engine -> engine.submit(1, PlayInterruptCardEvent.play(1, 1, CALCULATIONS_1)));
         assertEquals(EngineStatus.waiting(new AwaitingDecision(heloAbility)), engine.status(1));
         assertEquals(EngineStatus.waiting(new AwaitingDecision(karaCard)), engine.status(3));
         play(engine -> engine.submit(3, PlayInterruptCardEvent.pass(3)));

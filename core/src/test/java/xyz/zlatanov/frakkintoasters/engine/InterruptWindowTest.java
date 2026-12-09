@@ -54,6 +54,7 @@ class InterruptWindowTest {
     private static final SkillCard STRATEGIC_PLANNING_3 = new SkillCard(3, STRATEGIC_PLANNING);
     private static final SkillCard STRATEGIC_PLANNING_4 = new SkillCard(4, STRATEGIC_PLANNING);
     private static final SkillCard EVASIVE_MANOEUVRES_1 = new SkillCard(1, EVASIVE_MANOEUVRES);
+    private static final SkillCard CALCULATIONS_1       = new SkillCard(1, CALCULATIONS);
 
     private static final Followup TWO_HOLDERS = all(setUp(),
             all(new GiveSkillCardEvent(2, STRATEGIC_PLANNING_3), new GiveSkillCardEvent(3, STRATEGIC_PLANNING_4)),
@@ -171,6 +172,26 @@ class InterruptWindowTest {
         assertEquals(0, engine.view().turn().dieRoll().modifier()); // the viper is unmanned
     }
 
+    // An attacked viper takes "Calculations" and "Evasive Maneuvers", and one answer may play both: the reroll keeps the
+    // +1 (rule A2.1.1.10). Seed 1 rolls a 7, which +1 makes a hit that destroys the viper, so "Calculations" counts.
+    @Test
+    void oneAnswerPlaysACardOfEachTypeTheWindowTakes() {
+        start(1, all(setUp(),
+                all(new GiveSkillCardEvent(2, EVASIVE_MANOEUVRES_1), new GiveSkillCardEvent(2, CALCULATIONS_1),
+                        new LaunchViperEvent(1, VIPER, GALACTICA_SPACE_2),
+                        new PlaceRaiderEvent(GALACTICA_SPACE_2),
+                        new ActivateRaidersEvent()),
+                CYLONS_WIN));
+
+        play(engine -> engine.submit(2, PlayInterruptCardEvent.play(2, 1, EVASIVE_MANOEUVRES_1, CALCULATIONS_1)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(2, count(scopesOpened(), RollDieEvent.class));
+        assertEquals(List.of(EVASIVE_MANOEUVRES, CALCULATIONS), engine.view().turn().dieRoll().cards());
+        assertEquals(1, engine.view().turn().dieRoll().modifier());
+        assertEquals(List.of(), engine.view().player(2).skillCards().cards());
+    }
+
     @Test
     void anAnswerNamesACardForTheWindow() {
         start(all(setUp(), single(new GiveSkillCardEvent(2, STRATEGIC_PLANNING_3)), single(new KeepTabsOnVisitorFailEvent()),
@@ -191,7 +212,11 @@ class InterruptWindowTest {
     }
 
     private void start(Followup script) {
-        engine = new GameEngine(3, Randomness.seeded(42), new ScriptEvent(script));
+        start(42, script);
+    }
+
+    private void start(long seed, Followup script) {
+        engine = new GameEngine(3, Randomness.seeded(seed), new ScriptEvent(script));
         assertRestoresTheSameGame();
     }
 

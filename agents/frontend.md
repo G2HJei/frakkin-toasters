@@ -143,10 +143,10 @@ option of a choice, and an option that asks a decision first into one per answer
   opens one, and the anytime panel, which the picks don't narrow, opens it in place (`openInPlace`). The characters to
   choose (`SelectCharacterEvent`) lie by pool: military leader, political leader, pilot, support, Cylon Leader. The
   Pass is last (a
-  `NoOpEvent`, or an answer that names none of what its group's others do, e.g. no interrupt card; its group then names
-  the answer left by what told them apart).
+  `NoOpEvent`, or an answer that names none of what its group's others do, e.g. no interrupt card, a product's too;
+  its group then names the answer left by what told them apart).
 - Answers that differ only in a Skill Card of the hand (the card "Politically Adroit" gives, the value of a card played,
-  an interrupt card) lie as that hand: a tile per card, sorted as a hand lies, and each copy a tile of its own that
+  an interrupt card, a list of one each) lie as that hand: a tile per card, sorted as a hand lies, and each copy a tile of its own that
   sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill Cards shows each copy
   too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers take theirs ("Quick
   Fix", "Dogfight"), stay rows.
@@ -192,7 +192,9 @@ option of a choice, and an option that asks a decision first into one per answer
   values, e.g. the "Engine Room"'s two cards, "Make a Deal"'s target, destination and drawer, every pair of damage
   tokens) is picked part by part (`PartsWidget`): a row of values per part (a list's elements, or numbered siblings such
   as `discardCard1`/`discardCard2` as one pool in any order), each open while an answer still fits, and the answer they
-  name in full is sent as the engine listed it; a pair in either order is one answer. A part of several ships is picked
+  name in full is sent as the engine listed it (a part left unpicked names none of it: "Evasive Maneuvers" without the
+  +1 or -1 of "Calculations"); a pair in either order is one answer. The interrupt cards a window takes together
+  ("Strategic Planning" and "Best of the Best") are picked so, their pass apart. A part of several ships is picked
   so even when there are no more ways than ships (`picksByPart`: the 2 civilian ships "Communications" looks at out of
   3), as the board picks them one at a time; in the input's panel its picks are the board's ship picks (`BoardPicks`),
   and a chip picks or lets go of its ship on the board too.

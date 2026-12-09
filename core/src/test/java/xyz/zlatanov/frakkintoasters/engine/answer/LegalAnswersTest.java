@@ -32,7 +32,9 @@ import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforePilotedViperAttack;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
@@ -418,6 +420,26 @@ class LegalAnswersTest extends TestHarness {
 
         assertEquals(java.util.Arrays.asList(null, -1, 1), Domains.of(new Asked(game,
                 new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)), PlayInterruptCardEvent.class, modifier, null));
+    }
+
+    // A piloted viper's attack takes "Strategic Planning" and "Best of the Best": either card, both or none, never two
+    // of a type.
+    @Test
+    void anInterruptWindowOffersACardOfEachTypeItTakes() {
+        player(1).character(KARA_STARBUCK_THRACE);
+        val planning = new SkillCard(3, STRATEGIC_PLANNING);
+        val stronger = new SkillCard(4, STRATEGIC_PLANNING);
+        val best = new SkillCard(5, BEST_OF_THE_BEST);
+        player(1).skillCards().addOnTop(planning, stronger, best, new SkillCard(1, EVASIVE_MANOEUVRES));
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER));
+
+        val answers = LegalAnswers.of(game, new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class));
+
+        assertEquals(java.util.Set.of(PlayInterruptCardEvent.pass(1), PlayInterruptCardEvent.play(1, planning),
+                PlayInterruptCardEvent.play(1, stronger), PlayInterruptCardEvent.play(1, best),
+                PlayInterruptCardEvent.play(1, planning, best), PlayInterruptCardEvent.play(1, stronger, best)),
+                java.util.Set.copyOf(answers.events()));
+        assertEquals(List.of(), answers.shapes());
     }
 
     @Test

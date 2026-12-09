@@ -8,7 +8,7 @@ import { Table, tableContext } from '../table/tableContext';
 import type { ClientMessage, GameProjection } from '../wire/types';
 
 describe('the auto-pass toggles', () => {
-  const interrupt = (card: { type: string; value: number } | null) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, card, calculationsModifier: null });
+  const interrupt = (card: { type: string; value: number } | null) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, cards: card ? [card] : [], calculationsModifier: null });
   const asked = (viewer: unknown, player: Record<string, unknown> = {}) =>
     ({
       viewer,
@@ -257,7 +257,7 @@ describe('the auto-pass toggles', () => {
     const renderPanel = (projection: GameProjection) =>
       render(
         <Table.Provider value={tableContext(projection, false, 1)}>
-          <InputPanel onMove={(move) => out.push(`move:${move.event?.card ? (move.event.card as { type: string }).type : 'pass'}`)} />
+          <InputPanel onMove={(move) => out.push(`move:${((move.event?.cards ?? []) as { type: string }[]).map((card) => card.type).join('+') || 'pass'}`)} />
         </Table.Provider>,
       );
     const pass = () => fireEvent.click(screen.getByRole('button', { name: 'Pass' }));

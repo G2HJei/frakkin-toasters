@@ -59,7 +59,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CrisisAbilitiesTest`, `SkillCheckAbilitiesTest` | the abilities that act on Crisis Cards, and in a skill check (from the location action to the end of the check) |
 | `CharacterTriggersTest`, `CharacterPenaltiesTest` | triggers that answer something ("Memento", "For Love", "Necessary Steps", "Adaptable", "Manipulative"); penalties, bans and costs |
 | `CrisisCardResolutionTest`, `SuperCrisisCardResolutionTest` | every section (and result) of every card through the real processors with a minimal engine, so none ends in an event without a processor |
-| `InterruptWindowTest` | the secret status, a pass, two holders asked at once and a tiebreak, the same game for either order of their answers, an "Evasive Maneuvers" reroll |
+| `InterruptWindowTest` | the secret status, a pass, two holders asked at once and a tiebreak, the same game for either order of their answers, an "Evasive Maneuvers" reroll, one answer with "Evasive Maneuvers" and "Calculations" |
 | `RollAbilitiesTest` | a reroll, a card and an ability from one player in a secret window, the two while another holder is asked, "Longshot", "FTL Operator" on a scripted "FTL Control" roll, "Hotshot" in a real Action step |
 | `SkillCardActionsTest` | Skill Cards for their "Action:" and "Movement:", a script starting at the step that offers them |
 | `QuorumCardActionsTest`, `MutinyCardActionsTest` | Quorum and Mutiny Card plays |

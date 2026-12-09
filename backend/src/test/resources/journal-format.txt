@@ -1,4 +1,4 @@
-format version 54
+format version 55
 enum Allegiance = HUMAN, CYLON
 enum Area = SPACE, RESERVES, SPACE_OR_RESERVES
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
@@ -482,7 +482,7 @@ record PlaceShipsEvent(basestars: int, raiders: int, civilianShips: int, cylonAr
 record PlayCardsBeforeSkillCheckEvent(playerNumber: int, skillCards: List<SkillCard>)
 record PlayCardsIntoSkillCheckEvent(playerNumber: int, skillCards: List<SkillCard>)
 record PlayFromDestinyDeckEvent()
-record PlayInterruptCardEvent(playerNumber: int, card: SkillCard, calculationsModifier: int?)
+record PlayInterruptCardEvent(playerNumber: int, cards: List<SkillCard>, calculationsModifier: int?)
 record PlayedCard(playerNumber: int, skillCard: SkillCard)
 record PlayedInterruptCard(playerNumber: int, card: SkillCard, calculationsModifier: int?)
 record PlayerDecisionEvent(playerNumber: int, action: Class<Event>, eventConstraints: List<EventConstraint>)
