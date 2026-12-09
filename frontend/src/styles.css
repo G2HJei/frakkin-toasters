@@ -4212,29 +4212,68 @@ button.playable.picked .art {
     color: var(--amber);
 }
 
-/* "Don't play cards into this skill check", under the input's heading while the check asks for cards */
+/* "Don't play cards into this skill check", under the input's heading while the check asks the others for cards: a
+   button like "Auto-play cards into the skill check", its checkbox inside, amber while checked as "Auto-pass" is */
 .table-page .input-panel .skip-check-cards {
+    --c: 6px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin: 6px 0 0;
-    font-size: 13px;
+    gap: 10px;
+    /* as wide and as high as an answer's row (.answer-row) */
+    width: 100%;
+    min-height: 46px;
+    margin: 8px 0 0;
+    padding: 5px 12px;
+    /* lighter than the buttons' 600, or the bold "into" doesn't show: Bahnschrift's weights end at 700, and a 500 is
+       drawn as its 600 */
+    font: 400 11px/1.2 var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     color: var(--steel-100);
     cursor: pointer;
+    user-select: none;
 }
 
 .table-page .input-panel .skip-check-cards input {
-    accent-color: var(--amber);
+    flex: none;
     margin: 0;
+    accent-color: var(--amber);
+    cursor: pointer;
+}
+
+.table-page .input-panel .skip-check-cards strong {
+    font-weight: 700;
+}
+
+.table-page .input-panel .skip-check-cards:is(:hover, :has(input:focus-visible)) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+}
+
+.table-page .input-panel .skip-check-cards:has(input:checked) {
+    --edge: var(--amber);
+    --fill: #3b2d10;
+    color: var(--amber);
+}
+
+.table-page .input-panel .skip-check-cards:has(input:checked):is(:hover, :has(input:focus-visible)) {
+    filter: brightness(1.3);
 }
 
 /* "Auto-play cards into the skill check" (CardsAhead) while the player waits for the others, then the picker his turn
    would show; while the server holds his cards, an amber edge, a line that says so and the cards marked on their tiles */
 .table-page .input-panel .cards-ahead-open {
-    --c: 5px;
+    --c: 6px;
     --edge: var(--steel-500);
     --fill: #1a2129;
-    padding: 7px 11px;
+    /* as wide and as high as an answer's row (.answer-row), its words at the left as an answer's */
+    width: 100%;
+    min-height: 46px;
+    padding: 5px 12px;
+    text-align: left;
     border: 0;
     border-radius: 0;
     font: 600 11px/1 var(--display);

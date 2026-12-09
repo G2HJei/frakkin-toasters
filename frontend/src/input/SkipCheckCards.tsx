@@ -31,8 +31,9 @@ export function answeredIntoCheck(log: LogEntry[]): Set<number> {
 
 /**
  * "Don't play cards into this skill check": from the start of a check until the viewer's players put their cards in,
- * also while the others are asked. Checked, the toggle of the cards into a check passes once (autoPass.ts), and the
- * engine drops it unused at the end of the check.
+ * while the others are asked (InputPanel leaves it out while he is). A button with its checkbox inside, which the whole
+ * label checks. Checked, the toggle of the cards into a check passes once (autoPass.ts), and the engine drops it unused
+ * at the end of the check.
  */
 export function SkipCheckCards() {
   const table = useTable();
@@ -48,13 +49,15 @@ export function SkipCheckCards() {
   }
   const checked = modeOf(modes, CARDS_INTO_CHECK) === 'PASS_ONCE';
   return (
-    <label className="skip-check-cards">
+    <label className="skip-check-cards cf">
       <input
         type="checkbox"
         checked={checked}
         onChange={(event) => useAutoPass.getState().set(CARDS_INTO_CHECK, event.target.checked ? 'PASS_ONCE' : 'ASK')}
       />
-      Don't play cards into this skill check
+      <span>
+        Don't play cards <strong>into</strong> this skill check
+      </span>
     </label>
   );
 }

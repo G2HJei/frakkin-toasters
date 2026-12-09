@@ -73,7 +73,8 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
             {ruleFor(input) && <RuleLink article={ruleFor(input)!.article} found={ruleFor(input)} />}
           </p>
         )}
-        {answersFor && !outcome && <SkipCheckCards />}
+        {/* while the viewer is asked, the input itself is in front of him */}
+        {answersFor && !outcome && !yourMove && <SkipCheckCards />}
         {waitingFor !== null && seat === 'away' && (
           <p className="presence-note" role="status">
             {table.playerName(waitingFor)} is disconnected: the game waits for them.

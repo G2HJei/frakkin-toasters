@@ -217,8 +217,9 @@ option of a choice, and an option that asks a decision first into one per answer
   puts one in too), Ask or Pass once only (`modesFor`, the catalog's `onceOnly`; a section's switch offers the modes
   all its options take). Without a toggle the button isn't shown. Under the input's heading, from the start of a
   skill check until the viewer's players put their cards in (`SkipCheckCards`: no `PlayCardsIntoSkillCheckEvent` of
-  theirs in the log since its `SkillCheckStarted`), also while others are asked, "Don't play cards into this skill
-  check" is that toggle's "Pass once": checked, it goes out as one, and the engine drops it unused when the check ends
+  theirs in the log since its `SkillCheckStarted`), while others are asked (not while the viewer is), "Don't play cards
+  **into** this skill check" (a button like "Auto-play cards into the skill check", its checkbox inside, amber while
+  checked) is that toggle's "Pass once": checked, it goes out as one, and the engine drops it unused when the check ends
   (it and the cards chosen ahead drop each other on the server, see below). A card or an ability of the roll windows has
   narrower toggles always shown under its row ("Pass only…", the catalog's `contexts`, `contextsOf`), keyed
   `<toggle>|<context>`: per `RollKind`, after an attack that missed (`MISSED`). A narrower row is dimmed while its

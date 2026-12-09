@@ -473,6 +473,27 @@ describe("Don't play cards into this skill check", () => {
     renderCheck(inCheck(null));
     expect(box()).toBeNull();
   });
+
+  it('is gone while he is asked, for his cards or anything else', () => {
+    const decide = (action: string, event: unknown) => ({ kind: 'Decide', player: 1, action, constraints: [], answers: { events: [event], shapes: [] }, passToggles: [] });
+
+    const cards = renderCheck({ ...inCheck(), input: decide('PlayCardsIntoSkillCheckEvent', { kind: 'PlayCardsIntoSkillCheckEvent', playerNumber: 1, skillCards: [] }) } as unknown as GameProjection);
+    expect(box()).toBeNull();
+    cards.unmount();
+
+    renderCheck({ ...inCheck(), input: decide('PlayInterruptCardEvent', { kind: 'PlayInterruptCardEvent', playerNumber: 1, cards: [], calculationsModifier: null }) } as unknown as GameProjection);
+    expect(box()).toBeNull();
+  });
+
+  it('is a button whose whole label checks the box, "into" in bold', () => {
+    renderCheck(inCheck());
+
+    const label = box()!.closest('label')!;
+    expect(label).toHaveClass('cf');
+    expect(label.querySelector('strong')).toHaveTextContent(/^into$/);
+    fireEvent.click(label.querySelector('strong')!);
+    expect(box()).toBeChecked();
+  });
 });
 
 describe('Auto-play cards into the skill check', () => {
