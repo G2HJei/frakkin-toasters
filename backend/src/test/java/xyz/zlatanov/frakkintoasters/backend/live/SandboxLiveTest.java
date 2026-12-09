@@ -255,7 +255,7 @@ class SandboxLiveTest {
     }
 
     // The sandbox starts with its user's defaults, which come at the table's connection; a change comes back, its row
-    // keeps it for the next connection, and a toggle the game doesn't know is refused. The profile keeps its defaults.
+    // keeps it for the next connection, and a toggle the game doesn't know is refused. The settings keep their defaults.
     @Test
     void theAutoPassTogglesComeAtTheTableAndAfterAChange() {
         val client = client();

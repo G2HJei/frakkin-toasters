@@ -33,9 +33,9 @@ export interface Toggle {
 export interface Section {
     title: string;
     toggles: Toggle[];
-    // its toggles under heads of their own: the profile's abilities, by character
+    // its toggles under heads of their own: the settings' abilities, by character
     groups?: Group[];
-    // closed until its name is clicked, its switch for all at hand meanwhile: the profile's long lists
+    // closed until its name is clicked, its switch for all at hand meanwhile: the settings' long lists
     collapsed?: boolean;
 }
 
@@ -89,7 +89,7 @@ interface ToggleProps {
 
 /**
  * The auto-pass toggles by section, each with a switch for all of its options: the table's dialog (AutoPassDialog)
- * and the profile's defaults (ProfilePage). The switches lie in one column at the right.
+ * and the settings' defaults (SettingsPage). The switches lie in one column at the right.
  *
  * @param onChange the toggles to set to the mode, at once
  */

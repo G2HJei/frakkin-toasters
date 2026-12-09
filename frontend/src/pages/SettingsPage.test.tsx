@@ -5,7 +5,7 @@ import { usePreview } from '../art/Art';
 import { RECOMMENDED } from '../input/autoPass';
 import { constantLabel } from '../labels/describe';
 import { abilityCharacter } from '../wire/schema';
-import { ProfilePage } from './ProfilePage';
+import { SettingsPage } from './SettingsPage';
 
 const strategic = 'SkillCardType:STRATEGIC_PLANNING';
 
@@ -40,12 +40,12 @@ afterEach(() => {
 function renderPage() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ProfilePage />
+      <SettingsPage />
     </QueryClientProvider>,
   );
 }
 
-describe('the auto-pass defaults on the profile', () => {
+describe('the auto-pass defaults in the settings', () => {
   const starbuck = constantLabel('Character', abilityCharacter('SECRET_DESTINY'));
 
   it("list every card, and every character's abilities and Quorum Card closed until clicked, as the user set them", async () => {

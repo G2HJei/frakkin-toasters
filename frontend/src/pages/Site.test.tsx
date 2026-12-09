@@ -49,10 +49,15 @@ describe('SiteFrame', () => {
       expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
     }
     expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', 'https://discord.gg/Uen76Q3rN');
+    // the site's own pages open in this tab, the external links in a new one
+    for (const name of ['GitHub', 'Contact']) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank');
+    }
+    expect(screen.getByRole('link', { name: 'Roadmap' })).not.toHaveAttribute('target');
     expect(screen.getByText('the page')).toBeInTheDocument();
   });
 
-  it("opens the user's menu: the profile, another user in this tab and the logout", async () => {
+  it("opens the user's menu: his own page, the settings, another user in this tab and the logout", async () => {
     stubServer({ id: 'u1', name: 'Starbuck' }, true);
     renderSite();
 
@@ -60,7 +65,8 @@ describe('SiteFrame', () => {
     expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/users/u1');
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
     expect(await screen.findByRole('button', { name: 'Another user in this tab' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
 

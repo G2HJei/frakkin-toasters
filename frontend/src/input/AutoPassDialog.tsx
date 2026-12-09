@@ -73,8 +73,8 @@ export function AutoPassDialog() {
         }
     }, [none]);
     const [error, setError] = useState<string | null>(null);
-    const profileDefaults = async () => {
-        if (!window.confirm("Replace this game's auto-pass toggles with your profile's defaults?")) {
+    const yourDefaults = async () => {
+        if (!window.confirm("Replace this game's auto-pass toggles with the defaults of your settings?")) {
             return;
         }
         try {
@@ -95,10 +95,10 @@ export function AutoPassDialog() {
                      className={`auto-pass-dialog${columns.length > 1 ? ' two-columns' : ''}`} onClose={hide}>
             <div>
                 <p className="auto-pass-hint"> Automatically pass on playing some cards and abilities, also while you are
-                    away. Your profile sets what a new game starts with. </p>
+                    away. Your settings set what a new game starts with. </p>
                 <div className="auto-pass-presets">
-                    <button type="button" className="auto-pass-preset cf" title="What your profile sets for a new game" onClick={profileDefaults}>
-                        Profile defaults
+                    <button type="button" className="auto-pass-preset cf" title="What your settings set for a new game" onClick={yourDefaults}>
+                        Your defaults
                     </button>
                     <button type="button" className="auto-pass-preset cf" title={RECOMMENDED_TITLE} onClick={recommended}>
                         Recommended defaults

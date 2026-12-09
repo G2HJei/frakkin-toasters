@@ -34,7 +34,7 @@ export function PlayPage() {
       <section className="notice discord cf" aria-label="Discord">
         <span className="notice-kicker">Discord</span>
         <p>Join us on Discord to look for players and games, or to take part in testing Frakkin Toasters.</p>
-        <a className="button" href={DISCORD_URL} rel="noreferrer">
+        <a className="button" href={DISCORD_URL} target="_blank" rel="noreferrer">
           Join the Discord
         </a>
       </section>

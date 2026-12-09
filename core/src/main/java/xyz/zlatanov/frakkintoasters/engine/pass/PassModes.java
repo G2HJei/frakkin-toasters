@@ -22,7 +22,7 @@ public record PassModes(Map<String, PassMode> modes) {
 
     public static final PassModes NONE = new PassModes(Map.of());
 
-    // The "Recommended" of the profile and the table, every user's defaults at V19: the rolls a raider's fight and the
+    // The "Recommended" of the settings and the table, every user's defaults at V19: the rolls a raider's fight and the
     // Cylon Fleet board make many of seldom deserve a card or an ability, and an "Evasive Manoeuvres" after a miss
     // saves nothing.
     public static final PassModes RECOMMENDED = recommended();

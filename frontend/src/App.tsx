@@ -6,8 +6,8 @@ import { LoginPage } from './pages/LoginPage';
 import { NewSandboxPage } from './pages/NewSandboxPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { PlayPage } from './pages/PlayPage';
-import { ProfilePage } from './pages/ProfilePage';
 import { RoadmapPage } from './pages/RoadmapPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { Site } from './pages/Site';
 import { TablePage } from './pages/TablePage';
 import { UsersPage } from './pages/UsersPage';
@@ -25,7 +25,7 @@ export function App() {
           <Route path="/play" element={<PlayPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/users/:id" element={<PlayerPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/sandbox/new" element={<NewSandboxPage />} />
         </Route>
       </Route>

@@ -118,6 +118,6 @@ describe("a user's page", () => {
     stubServer('athena');
     renderPage();
 
-    expect(await screen.findByRole('link', { name: 'Change your name' })).toHaveAttribute('href', '/profile');
+    expect(await screen.findByRole('link', { name: 'Change your name' })).toHaveAttribute('href', '/settings');
   });
 });

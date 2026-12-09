@@ -83,7 +83,7 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
 - Auto-pass (`engine/pass/`): each seat has `PassModes`, a toggle per kind of offer set to `ASK`, `PASS_ONCE` or
   `PASS`. A toggle is `PassToggles`' key of a card or an ability (`SkillCardType:X`, `CharacterAbility:X`,
   `QuorumCard:X`), `CardsIntoSkillCheck` (`CARDS_INTO_CHECK`), or a narrower one of the situation (`…|RollKind:Y`,
-  `…|MISSED`). `PassModes.RECOMMENDED` is a new user's defaults and the "Recommended defaults" of the profile and the table: "Calculations",
+  `…|MISSED`). `PassModes.RECOMMENDED` is a new user's defaults and the "Recommended defaults" of the settings and the table: "Calculations",
   "Strategic Planning", "ECO Officer" and "Hotshot" passed on a raider's attack, an attack on a raider and the Cylon
   Fleet placement, "Evasive Manoeuvres" when the attack missed, everything else asked. `PassToggles` is the catalog: the cards of every `InterruptWindow`, the cards played before a check, the
   cards put into one, the Quorum Cards that ask, and the abilities that may be skipped (`TRIGGER`, and not an "Action:"

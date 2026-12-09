@@ -9,7 +9,6 @@ import { knowingPlayer, numberedCivilian, useTable, type SeatState } from '../ta
 import { sortSkillCards } from '../skillCards';
 import { CargoIcons } from '../board/resources';
 import { signed, useChanges } from '../changes';
-import { useReference } from '../reference/ReferenceDrawer';
 import { anchorOf, hintOf, useAnswering } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
 import { characterSkillSet, characterType } from '../../wire/schema';
@@ -85,23 +84,7 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
     >
       <div className="mat-side">
         <div className="portrait">
-          {portrait ? (
-            <button
-              type="button"
-              className="avatar-frame avatar-button"
-              aria-label={`${constantLabel('Character', player.character)}: character sheet`}
-              onClick={(event) => {
-                event.stopPropagation();
-                useReference.getState().show('characters', player.character);
-              }}
-            >
-              <ArtImg art={portrait} className="avatar" />
-            </button>
-          ) : (
-            <span className="avatar-frame">
-              <span className="avatar empty" />
-            </span>
-          )}
+          <span className="avatar-frame">{portrait ? <ArtImg art={portrait} className="avatar" /> : <span className="avatar empty" />}</span>
           {/* a revealed Cylon draws 2 cards of any colors instead (rule 8.2.2.3), a Cylon Leader his skill set, infiltrating or not (rule 8.2.2.4) */}
           {(!player.revealedCylon || characterType(player.character) === 'CYLON_LEADER') && <SkillStrip character={player.character} />}
         </div>

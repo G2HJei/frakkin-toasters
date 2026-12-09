@@ -118,7 +118,7 @@ public final class WireSchema {
                     val line = linesOfSuccession.putArray(entry.getKey().name());
                     entry.getValue().forEach(character -> line.add(character.name()));
                 });
-        // the auto-pass toggles as the engine judges them, for the table's and the profile's: no list is copied by hand
+        // the auto-pass toggles as the engine judges them, for the table's and the settings': no list is copied by hand
         val autoPass = schema.putObject("autoPass");
         PassToggles.INTERRUPT_CARDS.forEach(card -> autoPass.withArray("interruptCards").add(card.name()));
         PassToggles.BEFORE_CHECK_CARDS.forEach(card -> autoPass.withArray("beforeCheckCards").add(card.name()));

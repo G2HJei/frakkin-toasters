@@ -225,8 +225,8 @@ option of a choice, and an option that asks a decision first into one per answer
   shows a mode only while all of them have it, and "Ask" only while no
   narrower toggle passes either: its "Ask" clears them too. The store (`useAutoPass`) holds what the server sent
   (`autoPass {modes}`: at the table's connection, and after each change, a "Pass once" a pass used up too); a change
-  shows at once and goes out whole over the socket (`setSender`, `TablePage`). Under the dialog's hint, "Profile
-  defaults" (`GET /api/me/auto-pass`, `fetchAutoPassDefaults`) and "Recommended defaults" (the catalog's `recommended`,
+  shows at once and goes out whole over the socket (`setSender`, `TablePage`). Under the dialog's hint, "Your
+  defaults" (the settings', `GET /api/me/auto-pass`, `fetchAutoPassDefaults`) and "Recommended defaults" (the catalog's `recommended`,
   `RECOMMENDED`, its toggles listed in the button's title) replace every toggle of the game at once (`replace`), each
   after the browser's `confirm`. A pass of the server logs as the
   player's own answer, so the table shows nothing of it. The input's own Pass (not one in an option's section, the
@@ -237,7 +237,7 @@ option of a choice, and an option that asks a decision first into one per answer
   (`OTHER_ROLL`: a Crisis Card's, FTL Control's, a nuke's, ..., too many for one Pass to set). Its label checks it too,
   and its title names those toggles and the dialog. Checking it sends nothing, as the server passes at once for a
   change that passes the input: the click on that Pass sends the pass, then sets them to "Pass" (`usePassSender`). It
-  starts unchecked with each input (the panel is keyed by the game's version). The profile's "Auto-pass defaults" (`ProfilePage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
+  starts unchecked with each input (the panel is keyed by the game's version). The settings' "Auto-pass defaults" (`SettingsPage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
   every card, every character's abilities by character (the name showing his sheet) and every Quorum Card that asks,
   the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
   meanwhile; a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
@@ -249,7 +249,7 @@ option of a choice, and an option that asks a decision first into one per answer
 ## Website
 
 Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (Play, Users, Roadmap, About, and the user's menu
-with the profile, the dev profile's "Another user in this tab" and the logout, or "Log in" while nobody is) and the
+with "Profile", his own page `/users/{id}`, "Settings", the dev profile's "Another user in this tab" and the logout, or "Log in" while nobody is) and the
 footer (About, GitHub, and Contact: the Discord, `DISCORD_URL`, which the policy's "Your rights" links too). A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
 follows them. A modal has a ✕ first in its head, at the top left (`.modal-close`), but `ConnectionLost`, which only
 connecting again or leaving ends. A hover popover (a card's preview, a pile's, a "?"'s tip) closes on any click, on it
@@ -290,9 +290,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   `FinishedGameItem` (`pages/FinishedGames.tsx`): how it ended, his seat's character with its token (ringed in
   red for a Cylon) and side, and how the seat ended, won (with the trophy), lost or left before the end
   (`labels/results.ts`), its name a
-  link to the table; his own page leads to `/profile`). A user's name opens his page
+  link to the table; his own page leads to `/settings`). A user's name opens his page
   in the users, the play page's chat and hosts, and a game's lobby,
-  `ProfilePage` (`/profile`: the name, and the email read only, beside the auto-pass defaults, under them on a narrow
+  `SettingsPage` (`/settings`: the name, and the email read only, beside the auto-pass defaults, under them on a narrow
   screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
@@ -304,9 +304,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
 The table page shows why it doesn't open a game: the server's refusal (no such game, saved by
 another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room,
 "Joining as an observer…" until the tab has joined it (or why the server refused; a finished one anyone watches).
-Nothing opens a new tab (an installed app has none): the links to a game, hosting, a new or imported sandbox and a
-sandbox's "Restart with this seed" go to the game in this tab, the external links and the rulebook's too, and the logo
-on the turn panel, after a "←", leads back to `/play`.
+Only the external links (GitHub, the Discord, the publisher) and the rulebook's PDF (`RuleLink`) open a new tab
+(`target="_blank"`, `rel="noreferrer"`): the links to a game, hosting, a new or imported sandbox and a sandbox's
+"Restart with this seed" go to the game in this tab, and the logo on the turn panel, after a "←", leads back to `/play`.
 
 ## e2e
 

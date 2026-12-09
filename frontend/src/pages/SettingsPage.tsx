@@ -16,7 +16,7 @@ import { abilityToggleOf, AutoPassToggles, cardsIntoCheckToggle, cardToggles, qu
 import { constantLabel } from '../labels/describe';
 import { enumValues } from '../wire/schema';
 
-export function ProfilePage() {
+export function SettingsPage() {
   const me = useMe();
   const update = useUpdateMe();
   const [name, setName] = useState<string | null>(null);
@@ -25,10 +25,10 @@ export function ProfilePage() {
   return (
     <main className="page">
       <header className="page-head">
-        <h1 className="label">Profile</h1>
+        <h1 className="label">Settings</h1>
         <p className="muted">Your name is what the other users see: in the user list, the lobbies, the games and their chat.</p>
       </header>
-      <div className="profile-columns">
+      <div className="settings-columns">
         <form
           className="panel cf form-panel"
           onSubmit={(event) => {

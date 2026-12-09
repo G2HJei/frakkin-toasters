@@ -76,7 +76,7 @@ describe('the auto-pass toggles', () => {
     expect(within(pop).getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['Into a skill check']);
   });
 
-  // a check at a time: the profile's or the table's "Pass once" passes the next one
+  // a check at a time: the settings' or the table's "Pass once" passes the next one
   it('pass on the cards into a skill check only once, never for good', () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
     openToggles();
@@ -149,10 +149,10 @@ describe('the auto-pass toggles', () => {
       expect(useAutoPass.getState().modes).toEqual(RECOMMENDED);
     });
 
-    it("by the profile's defaults", async () => {
+    it("by the settings' defaults", async () => {
       renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
       openToggles();
-      const defaults = within(screen.getByRole('dialog', { name: 'Auto-pass' })).getByRole('button', { name: 'Profile defaults' });
+      const defaults = within(screen.getByRole('dialog', { name: 'Auto-pass' })).getByRole('button', { name: 'Your defaults' });
 
       fireEvent.click(defaults);
 

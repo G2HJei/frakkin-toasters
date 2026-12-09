@@ -115,8 +115,11 @@ function UserMenu({ me }: { me: Me }) {
       </button>
       {open && (
         <div id="user-menu" className="user-menu-list cf">
-          <Link to="/profile" onClick={() => setOpen(false)}>
+          <Link to={`/users/${me.id}`} onClick={() => setOpen(false)}>
             Profile
+          </Link>
+          <Link to="/settings" onClick={() => setOpen(false)}>
+            Settings
           </Link>
           {/* the dev profile: this tab as another user, the browser's other tabs as they are */}
           {logins.data?.devLogin && (
@@ -164,10 +167,10 @@ export function SiteFooter() {
     <Link key="about" to="/about">
       About
     </Link>,
-    <a key="github" href={REPOSITORY_URL} rel="noreferrer">
+    <a key="github" href={REPOSITORY_URL} target="_blank" rel="noreferrer">
       GitHub
     </a>,
-    <a key="contact" href={DISCORD_URL} rel="noreferrer">
+    <a key="contact" href={DISCORD_URL} target="_blank" rel="noreferrer">
       Contact
     </a>,
   ];

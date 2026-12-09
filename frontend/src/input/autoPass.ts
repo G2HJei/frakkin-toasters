@@ -1,6 +1,6 @@
 // The viewer's toggles that pass for him: an interrupt card, a card played before a skill check, the cards put into
 // one, an optional character ability, a Quorum Card held in play, and narrower ones for some die rolls only (a kind of roll, an attack that
-// missed). The server keeps them per game and participant, copied from his profile's defaults when he joined, and its
+// missed). The server keeps them per game and participant, copied from his settings' defaults when he joined, and its
 // engine passes for them, without a click and whether the tab is open or not. This holds what the server last sent,
 // and sends it every change; nothing here judges what passes.
 import { create } from 'zustand';
@@ -27,7 +27,7 @@ export const QUORUM_CARDS: string[] = CATALOG.quorumCards;
 // putting no card into a skill check when asked: for a check at a time, its "Pass once" ends with the check it was set in
 export const CARDS_INTO_CHECK: string = CATALOG.cardsIntoCheck;
 
-// what the profile's and the table's "Recommended" set, every other toggle asking
+// what the settings' and the table's "Recommended" set, every other toggle asking
 export const RECOMMENDED: PassModes = CATALOG.recommended;
 
 // the modes a toggle takes: some pass only once, never for good
@@ -132,7 +132,7 @@ interface AutoPassState {
   set(toggle: string, mode: PassMode): void;
   // a section's toggles at once
   setAll(toggles: string[], mode: PassMode): void;
-  // every toggle at once: the profile's defaults, the recommended ones
+  // every toggle at once: the settings' defaults, the recommended ones
   replace(modes: PassModes): void;
   // whether the toggles lie over the table (AutoPassDialog)
   open: boolean;

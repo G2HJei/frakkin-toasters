@@ -1,15 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openGame } from './games';
 
-// A default set on the profile is the toggle a new game starts with; changed at the table, it stays the game's own, and
-// the profile keeps its default.
-test("the profile's auto-pass defaults are a new game's toggles", async ({ page: lobby }) => {
+// A default set in the settings is the toggle a new game starts with; changed at the table, it stays the game's own, and
+// the settings keep their default.
+test("the settings' auto-pass defaults are a new game's toggles", async ({ page: lobby }) => {
   await lobby.goto('/login');
   await lobby.getByLabel('name').fill(`E2E ${Date.now()}`);
   await lobby.getByRole('button', { name: 'Log in (dev)' }).click();
   await expect(lobby.getByRole('link', { name: 'New sandbox' })).toBeVisible();
 
-  await lobby.goto('/profile');
+  await lobby.goto('/settings');
   const defaults = lobby.getByRole('region', { name: 'Auto-pass defaults' });
   await mode(defaults.getByRole('radiogroup', { name: 'Strategic Planning', exact: true }), 'Pass').click();
   await expect(checked(defaults.getByRole('radiogroup', { name: 'Strategic Planning', exact: true }))).toHaveText('Pass');
@@ -33,10 +33,10 @@ test("the profile's auto-pass defaults are a new game's toggles", async ({ page:
   await expect(checked(toggles.getByRole('radiogroup', { name: 'Calculations', exact: true }))).toHaveText('Pass once');
 
   // the game's change stays the game's
-  await page.goto('/profile');
-  const profile = page.getByRole('region', { name: 'Auto-pass defaults' });
-  await expect(checked(profile.getByRole('radiogroup', { name: 'Strategic Planning', exact: true }))).toHaveText('Pass');
-  await expect(checked(profile.getByRole('radiogroup', { name: 'Calculations', exact: true }))).toHaveText('Ask');
+  await page.goto('/settings');
+  const settings = page.getByRole('region', { name: 'Auto-pass defaults' });
+  await expect(checked(settings.getByRole('radiogroup', { name: 'Strategic Planning', exact: true }))).toHaveText('Pass');
+  await expect(checked(settings.getByRole('radiogroup', { name: 'Calculations', exact: true }))).toHaveText('Ask');
 });
 
 function input(page: Page) {

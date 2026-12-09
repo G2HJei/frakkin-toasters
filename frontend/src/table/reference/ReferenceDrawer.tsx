@@ -56,7 +56,7 @@ export function RuleLink({article, found = rule(article)}: { article: string; fo
         return null;
     }
     return (
-        <a className="rule-link" href={ruleHref(found)} rel="noreferrer" title={found.name}>
+        <a className="rule-link" href={ruleHref(found)} target="_blank" rel="noreferrer" title={found.name}>
             {ruleText(found)}
         </a>
     );

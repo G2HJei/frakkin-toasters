@@ -5317,14 +5317,6 @@ button.playable.picked .art {
     vertical-align: 1px;
 }
 
-button.avatar-button {
-    padding: 0;
-    border: none;
-    background: none;
-    line-height: 0;
-    cursor: zoom-in;
-}
-
 /* an answer is on its way after the option it chose */
 .input-panel.sending .answers {
     opacity: 0.5;
@@ -6687,8 +6679,8 @@ button.avatar-button {
     gap: 12px;
 }
 
-/* the profile: the name and the email beside the auto-pass defaults, under them on a narrow screen */
-.profile-columns {
+/* the settings: the name and the email beside the auto-pass defaults, under them on a narrow screen */
+.settings-columns {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 0 16px;
@@ -6701,7 +6693,7 @@ button.avatar-button {
 }
 
 @media (max-width: 900px) {
-    .profile-columns {
+    .settings-columns {
         grid-template-columns: minmax(0, 1fr);
     }
 }

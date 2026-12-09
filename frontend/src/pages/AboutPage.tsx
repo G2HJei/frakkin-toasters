@@ -27,7 +27,7 @@ export function AboutPage() {
                     A free, non-commercial fan project: the Battlestar Galactica board game in the browser, so the
                     people who own it can play it
                     together when they can't sit at one table. The code is open source, on{' '}
-                    <a href={REPOSITORY_URL} rel="noreferrer">
+                    <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
                         GitHub
                     </a>
                     .
@@ -35,7 +35,7 @@ export function AboutPage() {
                 <p>
                     <strong>You need your own copy of the game and its expansions.</strong> The board game was published
                     by{' '}
-                    <a href={FANTASY_FLIGHT_URL} rel="noreferrer">
+                    <a href={FANTASY_FLIGHT_URL} target="_blank" rel="noreferrer">
                         Fantasy Flight Games
                     </a>
                     . Its names, rules, images and artwork belong to their owners, and this site is not affiliated with
@@ -128,8 +128,8 @@ export function AboutPage() {
                     </dd>
                     <dt>Your rights</dt>
                     <dd>
-                        You can change your name in your <Link to="/profile">profile</Link>. To get a copy of your data,
-                        have it corrected or deleted, use the <a href={DISCORD_URL} rel="noreferrer">contact</a> link. You may also complain to
+                        You can change your name in your <Link to="/settings">settings</Link>. To get a copy of your data,
+                        have it corrected or deleted, use the <a href={DISCORD_URL} target="_blank" rel="noreferrer">contact</a> link. You may also complain to
                         your data protection authority.
                     </dd>
                 </dl>

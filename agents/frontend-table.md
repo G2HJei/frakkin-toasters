@@ -349,8 +349,8 @@ auto-pass toggles, the anytime moves and the sandbox's tools are its user's alon
 
 ## Reference
 
-`table/reference/ReferenceDrawer.tsx`, opened by the turn panel's "Reference", the R key outside a field or a mat's
-portrait (its sheet): every card by deck with a search, the character sheets, the titles' lines of succession (from the
+`table/reference/ReferenceDrawer.tsx`, opened by the turn panel's "Reference" or the R key outside a field (a mat's
+portrait only shows its sheet on hover): every card by deck with a search, the character sheets, the titles' lines of succession (from the
 schema's `linesOfSuccession`), the rulebook's sections, cheat sheets (the turn, a skill check, the Attack Table from the
 schema, the Crisis Card's icons, loyalty) and what left the game (the executed characters' sheets, the destroyed ships
 with their cost). `labels/rules.ts` indexes the in-scope articles of the combined rulebook and its Appendix by page (the

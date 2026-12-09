@@ -31,7 +31,7 @@ export function PlayerPage() {
               {mine && (
                 <>
                   {' '}
-                  <Link to="/profile">Change your name</Link>
+                  <Link to="/settings">Change your name</Link>
                 </>
               )}
             </p>
