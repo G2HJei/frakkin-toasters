@@ -201,7 +201,9 @@ option of a choice, and an option that asks a decision first into one per answer
   and the engine passes for them ([Engine](engine.md#engine), `AutoPass`), whether the tab is open or not; nothing here
   judges what passes. The "Auto-pass" button at the right of the input's heading (a player's or a sandbox's user's, not
   an observer's) opens a modal of toggles (`AutoPassDialog`, a `TableDialog` like the settings, every section open; the
-  store's `open`), Ask, Pass once or Pass, the switches in one column at the right, each name showing its card on hover
+  store's `open`; the interrupt cards in a column of their own beside the other sections, `two-columns`, one under the
+  other where the window has no room), Ask, Pass once or Pass, a column's switches in one column at its right, each
+  name showing its card on hover
   (the Skill Card, the sheet that prints an ability, the Quorum Card): one per interrupt card (`INTERRUPT_CARDS`) and
   per card played before a skill check (`BEFORE_CHECK_CARDS`), both from the schema's `autoPass` catalog (each section
   by color, as a hand lies; only while the viewer answers for a human, an Infiltrating Cylon Leader included, as
@@ -225,12 +227,14 @@ option of a choice, and an option that asks a decision first into one per answer
   defaults" (`GET /api/me/auto-pass`, `fetchAutoPassDefaults`) and "Recommended defaults" (the catalog's `recommended`,
   `RECOMMENDED`, its toggles listed in the button's title) replace every toggle of the game at once (`replace`), each
   after the browser's `confirm`. A pass of the server logs as the
-  player's own answer, so the table shows nothing of it. Under the answers of an input the toggles could pass, where
-  its Pass comes last, `AnswerPanel` shows "Can be auto-passed" (a player's only, not while a pick narrows the
-  answers): it calls `reveal` with `togglesToPass`, of each offer in the input's `passToggles` (the engine's, the most
-  specific first) none of whose toggles passes yet the first, which opens the dialog on them and marks the whole block
-  of each one's card or ability, its narrower toggles included (`highlight`); `hide` clears the marks, however it
-  closes. The profile's "Auto-pass defaults" (`ProfilePage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
+  player's own answer, so the table shows nothing of it. The input's own Pass (not one in an option's section, the
+  anytime panel or the board's popover: `FuturePass`) holds "Auto-pass in the future" inside its frame, at its right
+  (`PassRow`: a checkbox laid over the button, not in it), where the toggles could pass the input (a player's only):
+  `togglesToPass`, of each offer in the input's `passToggles` (the engine's, the most specific first) none of whose
+  toggles passes yet the first, none where one of them passes only once (`CARDS_INTO_CHECK`). Its label checks it too,
+  and its title names those toggles and the dialog. Checking it sends nothing, as the server passes at once for a
+  change that passes the input: the click on that Pass sends the pass, then sets them to "Pass" (`usePassSender`). It
+  starts unchecked with each input (the panel is keyed by the game's version). The profile's "Auto-pass defaults" (`ProfilePage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
   every card, every character's abilities by character (the name showing his sheet) and every Quorum Card that asks,
   the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
   meanwhile; a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"

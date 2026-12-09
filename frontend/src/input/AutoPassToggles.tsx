@@ -84,7 +84,6 @@ export function quorumToggleOf(card: string): Toggle {
 
 interface ToggleProps {
     modes: PassModes;
-    highlight: string[] | null;
     onChange(toggles: string[], mode: PassMode): void;
 }
 
@@ -92,23 +91,19 @@ interface ToggleProps {
  * The auto-pass toggles by section, each with a switch for all of its options: the table's dialog (AutoPassDialog)
  * and the profile's defaults (ProfilePage). The switches lie in one column at the right.
  *
- * @param highlight the toggles the hint under an answer's Pass points at, marked with their card
  * @param onChange the toggles to set to the mode, at once
  */
-export function AutoPassToggles({sections, modes, highlight = null, onChange}: Omit<ToggleProps, 'highlight'> & {
-    sections: Section[];
-    highlight?: string[] | null;
-}) {
+export function AutoPassToggles({sections, modes, onChange}: ToggleProps & { sections: Section[] }) {
     return (
         <>
             {sections.map((section) => (
-                <ToggleSection key={section.title} section={section} modes={modes} highlight={highlight} onChange={onChange}/>
+                <ToggleSection key={section.title} section={section} modes={modes} onChange={onChange}/>
             ))}
         </>
     );
 }
 
-function ToggleSection({section, modes, highlight, onChange}: ToggleProps & { section: Section }) {
+function ToggleSection({section, modes, onChange}: ToggleProps & { section: Section }) {
     const [open, setOpen] = useState(!section.collapsed);
     const body = useId();
     const groups = section.groups ?? [];
@@ -121,14 +116,14 @@ function ToggleSection({section, modes, highlight, onChange}: ToggleProps & { se
                          toggles={[...section.toggles, ...groups.flatMap((group) => group.toggles)]} modes={modes} onChange={onChange}/>
             <div id={body} hidden={!open}>
                 {section.toggles.map((toggle) => (
-                    <ModeRow key={toggle.toggle} {...toggle} modes={modes} highlight={highlight} onChange={onChange}/>
+                    <ModeRow key={toggle.toggle} {...toggle} modes={modes} onChange={onChange}/>
                 ))}
                 {groups.map((group) => (
                     <section key={group.title} className="auto-pass-group" aria-label={group.title}>
                         <SectionHead heading={<h4><Words parts={[{text: group.title, art: group.art}]}/></h4>} label={group.title}
                                      toggles={group.toggles} modes={modes} onChange={onChange}/>
                         {group.toggles.map((toggle) => (
-                            <ModeRow key={toggle.toggle} {...toggle} modes={modes} highlight={highlight} onChange={onChange}/>
+                            <ModeRow key={toggle.toggle} {...toggle} modes={modes} onChange={onChange}/>
                         ))}
                     </section>
                 ))}
@@ -138,7 +133,7 @@ function ToggleSection({section, modes, highlight, onChange}: ToggleProps & { se
 }
 
 // a section's or a group's name with the switch for all its options
-function SectionHead({heading, label, toggles, modes, onChange}: Omit<ToggleProps, 'highlight'> & {
+function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
     heading: ReactNode;
     label: string;
     toggles: Toggle[];
@@ -161,12 +156,11 @@ function SectionHead({heading, label, toggles, modes, onChange}: Omit<ToggleProp
     );
 }
 
-// a card or an ability with its narrower toggles under it, all marked while the hint points at any of them
-function ModeRow({toggle, parts, label, contexts, modes, highlight, onChange}: Toggle & ToggleProps) {
+// a card or an ability with its narrower toggles under it
+function ModeRow({toggle, parts, label, contexts, modes, onChange}: Toggle & ToggleProps) {
     const mode = modeOf(modes, toggle);
-    const highlighted = [toggle, ...contexts].some((key) => highlight?.includes(key));
     return (
-        <div className={`auto-pass-card${highlighted ? ' highlight' : ''}`}>
+        <div className="auto-pass-card">
             <div className="auto-pass-row">
                 <span className="auto-pass-name">
                     <Words parts={parts}/>

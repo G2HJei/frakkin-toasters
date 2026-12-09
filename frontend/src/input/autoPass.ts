@@ -73,13 +73,22 @@ export function modeOf(modes: PassModes, toggle: string): PassMode {
 }
 
 /**
- * The toggles that would pass the input for its player: of each card or ability it offers (the projection's
- * passToggles, the most specific first) that none of his toggles passes yet, the most specific one. The hint under an
- * answer's Pass points at them.
+ * The toggles that would pass the input for its player from now on: of each card or ability it offers (the projection's
+ * passToggles, the most specific first) that none of his toggles passes yet, the most specific one. None where one of
+ * them passes only once (the cards into a skill check, which "Don't play cards into this skill check" sets). The
+ * answer's Pass sets them with "Auto-pass in the future".
  */
 export function togglesToPass(input: InputProjection | null | undefined, modes: PassModes): string[] {
   const offers = input?.kind === 'Decide' || input?.kind === 'Choose' ? (input.passToggles ?? []) : [];
-  return offers.filter((toggles) => toggles.length > 0 && toggles.every((toggle) => modeOf(modes, toggle) === 'ASK')).map((toggles) => toggles[0]);
+  const toggles = offers.filter((toggles) => toggles.length > 0 && toggles.every((toggle) => modeOf(modes, toggle) === 'ASK')).map((toggles) => toggles[0]);
+  return toggles.every((toggle) => modesFor(toggle).includes('PASS')) ? toggles : [];
+}
+
+// the tip of "Auto-pass in the future": what it passes, and where to change it
+export function futurePassTitle(toggles: string[]): string {
+  const names = toggles.map(toggleLabel);
+  const named = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
+  return `Checked, your click on Pass also sets ${named} to pass from now on, without asking. You can change it in the auto-pass settings (the Auto-pass button above).`;
 }
 
 /**
@@ -124,11 +133,7 @@ interface AutoPassState {
   // whether the toggles lie over the table (AutoPassDialog)
   open: boolean;
   show(): void;
-  // the marks go with them
   hide(): void;
-  // the toggles the dialog opens on and marks, until it closes
-  highlight: string[] | null;
-  reveal(toggles: string[]): void;
   reset(): void;
 }
 
@@ -136,7 +141,6 @@ export const useAutoPass = create<AutoPassState>((set, get) => ({
   modes: {},
   sender: null,
   open: false,
-  highlight: null,
   setSender: (sender) => set({ sender }),
   received: (modes) => set({ modes }),
   set: (toggle, mode) => get().setAll([toggle], mode),
@@ -146,7 +150,6 @@ export const useAutoPass = create<AutoPassState>((set, get) => ({
     get().sender?.({ type: 'autoPass', modes });
   },
   show: () => set({ open: true }),
-  hide: () => set({ open: false, highlight: null }),
-  reveal: (toggles) => set({ open: true, highlight: toggles }),
-  reset: () => set({ modes: {}, open: false, highlight: null }),
+  hide: () => set({ open: false }),
+  reset: () => set({ modes: {}, open: false }),
 }));

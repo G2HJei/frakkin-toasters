@@ -1,4 +1,4 @@
-import {createContext, useContext, useState} from 'react';
+import {createContext, type ReactNode, useContext, useState} from 'react';
 import {ArtImg, ArtStrip, CardBack} from '../art/Art';
 import {type ArtRef, CARD_ENUMS, dieArt, skillCardArt} from '../art/images';
 import {choiceArt, unique} from '../art/refs';
@@ -51,7 +51,7 @@ import {
 import {useSelection} from './selection';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
-import {togglesToPass, useAutoPass} from './autoPass';
+import {futurePassTitle, togglesToPass, useAutoPass} from './autoPass';
 import {type FullCard, FullHand, type FullHandSection} from './FullHand';
 import {placedList, placingChoice, placingOption, placingShape} from './placements';
 import {PlaceWidget} from './PlaceWidget';
@@ -65,6 +65,9 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     const input = table.game?.input;
     const picked = useSelection((state) => state.picked);
     const picking = useSelection((state) => state.picking);
+    const modes = useAutoPass((state) => state.modes);
+    // the panel is new with each game, and the box unchecked with it
+    const [passForGood, setPassForGood] = useState(false);
     const all = moves(input);
     // ships picked on the board as the elements of a picker's part stay pressed in it, the rest narrows the answers
     const partGroup = shipPartGroup(all, picked);
@@ -84,8 +87,13 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     const constraints = input?.kind === 'Decide' ? (input.constraints ?? []).filter((constraint) => constraint !== null) : [];
     // the answers listed, or the pick open, name their ships apart
     const apart = shipsApart(table, shipsOf(picking ? [picking] : left));
+    // a player's toggles only, as an observer is never asked
+    const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
+    const toggles = answersFor ? togglesToPass(input, modes) : [];
+    const future = toggles.length > 0 ? {toggles, checked: passForGood, setChecked: setPassForGood} : null;
     return (
         <Table.Provider value={apart}>
+        <FuturePass.Provider value={future}>
         <div className="answers" role="group" aria-label="answers">
             {constraints.length > 0 &&
                 <p className="constraint">{constraints.map((constraint) => constantLabel('EventConstraint', constraint)).join(', ')}</p>}
@@ -117,30 +125,56 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
                 <Groups moves={left} onMove={send}/>
             )}
             </BoardPicks.Provider>
-            {!picking && picked.length === 0 && <AutoPassHint/>}
         </div>
+        </FuturePass.Provider>
         </Table.Provider>
     );
 }
 
+interface FuturePassBox {
+    // the toggles that would pass the input for its player from now on (togglesToPass)
+    toggles: string[];
+    checked: boolean;
+    setChecked(checked: boolean): void;
+}
+
 /**
- * Under the answers, where their Pass comes last: a link to the auto-pass toggles that would answer it for the player
- * (the input's passToggles, which the engine reads), which opens them on those toggles. A player's only, as the toggles
- * are; while they pass it, the server never asks.
+ * "Auto-pass in the future" on the input's own Pass: none in the anytime panel, the board's popover and an option's
+ * section, whose passes the toggles don't answer.
  */
-function AutoPassHint() {
-    const table = useTable();
-    const modes = useAutoPass((state) => state.modes);
-    const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
-    const toggles = answersFor ? togglesToPass(table.game?.input, modes) : [];
-    if (toggles.length === 0) {
-        return null;
+const FuturePass = createContext<FuturePassBox | null>(null);
+
+/**
+ * Sends a Pass, and then, where "Auto-pass in the future" is checked, sets its toggles to "Pass": after it, as the
+ * server passes at once for a change that passes the input, and the click is the user's.
+ */
+function usePassSender(onMove: (move: Move) => void): (move: Move) => void {
+    const future = useContext(FuturePass);
+    return (move) => {
+        onMove(move);
+        if (future?.checked) {
+            useAutoPass.getState().setAll(future.toggles, 'PASS');
+        }
+    };
+}
+
+/**
+ * A Pass, with "Auto-pass in the future" inside its frame on the input's own: a box beside the button, not in it, so
+ * checking it never sends the Pass.
+ */
+function PassRow({children}: { children: ReactNode }) {
+    const future = useContext(FuturePass);
+    if (!future) {
+        return children;
     }
     return (
-        <button type="button" className="link auto-pass-offer" title="Show the auto-pass toggles that would pass this for you"
-                onClick={() => useAutoPass.getState().reveal(toggles)}>
-            Can be auto-passed
-        </button>
+        <div className="pass-row">
+            {children}
+            <label className="auto-pass-future" title={futurePassTitle(future.toggles)}>
+                <input type="checkbox" checked={future.checked} onChange={(event) => future.setChecked(event.target.checked)}/>
+                <span>Auto-pass<br/>in the future</span>
+            </label>
+        </div>
     );
 }
 
@@ -165,6 +199,7 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
     onMove(move: Move): void
 }) {
     const table = useTable();
+    const sendPass = usePassSender(onMove);
     // the Pass comes last
     const listed = [...new Set(left.map((move) => move.option as number))];
     const passes = (option: number) => left.some((move) => move.option === option && isNoOp(move));
@@ -218,7 +253,11 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                                 <ArtSlot refs={actionArt(own[0])}/>
                                 <span>{typeLabel(action)}</span>
                             </button>
-                            {expanded && <Groups moves={own} onMove={onMove} section={typeLabel(action)}/>}
+                            {expanded && (
+                                <FuturePass.Provider value={null}>
+                                    <Groups moves={own} onMove={onMove} section={typeLabel(action)}/>
+                                </FuturePass.Provider>
+                            )}
                         </section>
                     );
                 }
@@ -228,9 +267,9 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                 const ownArt = named.filter((ref) => !common.has(ref.key));
                 const art = ownArt.length > 0 ? ownArt : named.slice(0, 1);
                 const pass = isNoOp(move);
-                return (
+                const button = (
                     <button key={option} type="button" className={`option answer-row${pass ? ' pass' : ''}`}
-                            aria-label={moveSentence(move, table)} onClick={() => onMove(move)}>
+                            aria-label={moveSentence(move, table)} onClick={() => (pass ? sendPass : onMove)(move)}>
                         <ArtSlot refs={art} pass={pass}/>
                         <span>{move.event ? <Words parts={optionEventParts(move.event, {
                             ...table,
@@ -238,6 +277,7 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                         })}/> : moveSentence(move, table)}</span>
                     </button>
                 );
+                return pass ? <PassRow key={option}>{button}</PassRow> : button;
             })}
             {fullGroups.length > 0 && (
                 <div className="actions">
@@ -280,6 +320,7 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
     openInPlace?: boolean;
 }) {
     const table = useTable();
+    const sendPass = usePassSender(onMove);
     const [opened, setOpened] = useState<string | null>(null);
     const listed = groupMoves(left);
     const passing = listed.flatMap((group) => passesOf(group, table).map((move) => ({move, title: groupTitle(group, table)})));
@@ -320,14 +361,16 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
             {passing.map(({move, title}, index) => {
                 const label = named && title !== 'Pass' ? `Pass: ${title}` : 'Pass';
                 return (
-                    <button key={`pass:${index}`} type="button" className="option answer-row pass" aria-label={label}
-                            title={moveSentence(move, table)} onClick={() => onMove(move)}>
-                        <ArtSlot refs={[]} pass/>
-                        <span>
-                            Pass
-                            {label !== 'Pass' && <small className="detail">{title}</small>}
-                        </span>
-                    </button>
+                    <PassRow key={`pass:${index}`}>
+                        <button type="button" className="option answer-row pass" aria-label={label}
+                                title={moveSentence(move, table)} onClick={() => sendPass(move)}>
+                            <ArtSlot refs={[]} pass/>
+                            <span>
+                                Pass
+                                {label !== 'Pass' && <small className="detail">{title}</small>}
+                            </span>
+                        </button>
+                    </PassRow>
                 );
             })}
         </div>

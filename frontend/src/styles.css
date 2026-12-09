@@ -4157,27 +4157,59 @@ button.playable.picked .art {
     opacity: 0.55;
 }
 
-/* the card or ability the hint under an answer's Pass opened the popover on, with its narrower toggles, until it closes */
-:is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-card.highlight {
-    margin: 2px -6px;
-    padding: 2px 6px;
-    background: rgba(242, 180, 65, 0.12);
-    box-shadow: inset 2px 0 0 var(--amber), 0 0 0 1px rgba(242, 180, 65, 0.45);
+/* the interrupt cards in a column of their own beside the rest, one under the other where the dialog has no room */
+.auto-pass-dialog.two-columns {
+    width: min(860px, 100%);
 }
 
-/* under the answers, where their Pass comes last: a quiet link to the toggles that would pass it */
-.table-page .input-panel .auto-pass-offer {
-    display: block;
-    margin: 0 0 0 auto;
-    padding: 0;
-    font-size: 12px;
+.auto-pass-dialog .auto-pass-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    column-gap: 24px;
+    align-items: start;
+}
+
+/* the input's Pass with "Auto-pass in the future" inside its frame, at its right: the box lies over the button, beside
+   it rather than in it, so a click on it doesn't pass */
+.table-page .input-panel .pass-row {
+    display: grid;
+}
+
+.table-page .input-panel .pass-row > * {
+    grid-area: 1 / 1;
+}
+
+.table-page .input-panel .pass-row > .answer-row.pass {
+    padding-right: 120px;
+}
+
+.table-page .input-panel .auto-pass-future {
+    position: relative;
+    z-index: 1;
+    justify-self: end;
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 12px;
+    font: 400 11px/1.2 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: var(--steel-300);
     cursor: pointer;
 }
 
-.table-page .input-panel .auto-pass-offer:is(:hover, :focus-visible) {
+.table-page .input-panel .auto-pass-future input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--amber);
+    cursor: pointer;
+}
+
+.table-page .input-panel .auto-pass-future:is(:hover, :has(input:focus-visible)) {
     color: var(--dradis-glow);
-    text-decoration: underline;
+}
+
+.table-page .input-panel .auto-pass-future:has(input:checked) {
+    color: var(--amber);
 }
 
 /* "Don't play cards into this skill check", under the input's heading while the check asks for cards */

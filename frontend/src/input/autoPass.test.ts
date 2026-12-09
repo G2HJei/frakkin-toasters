@@ -8,6 +8,7 @@ import {
   cardToggle,
   contextsOf,
   contextToggle,
+  futurePassTitle,
   INTERRUPT_CARDS,
   modesFor,
   QUORUM_CARDS,
@@ -57,8 +58,8 @@ describe('the catalog', () => {
   });
 });
 
-describe('the hint under a Pass', () => {
-  it('points at the most specific toggle of each offer that none of them passes yet', () => {
+describe('"Auto-pass in the future" on a Pass', () => {
+  it('sets the most specific toggle of each offer that none of them passes yet', () => {
     const input = decide([[onRaiders, strategic], [best]]);
 
     expect(togglesToPass(input, {})).toEqual([onRaiders, best]);
@@ -70,6 +71,19 @@ describe('the hint under a Pass', () => {
     expect(togglesToPass(decide([]), {})).toEqual([]);
     expect(togglesToPass({ kind: 'Waiting', topic: null } as unknown as InputProjection, {})).toEqual([]);
     expect(togglesToPass(null, {})).toEqual([]);
+  });
+
+  // "Don't play cards into this skill check" passes them for a check at a time
+  it('is not there for a toggle that passes only once', () => {
+    expect(togglesToPass(decide([[CARDS_INTO_CHECK]]), {})).toEqual([]);
+  });
+
+  it('names what it passes, and where to change it', () => {
+    expect(futurePassTitle([onRaiders])).toContain("sets Strategic Planning on a raider's attack to pass from now on");
+    expect(futurePassTitle([onRaiders, best, cardToggle('CALCULATIONS')])).toContain(
+      "sets Strategic Planning on a raider's attack, Best of the Best and Calculations to pass",
+    );
+    expect(futurePassTitle([best])).toContain('auto-pass settings');
   });
 });
 

@@ -250,61 +250,121 @@ describe('the auto-pass toggles', () => {
     });
   });
 
-  describe('open from the hint under a Pass', () => {
-    const hint = () => screen.queryByRole('button', { name: 'Can be auto-passed' });
-    // the cards and abilities marked, by name: each with its narrower toggles
-    const highlighted = () =>
-      [...document.querySelectorAll('.auto-pass-card.highlight')].map((card) => card.querySelector(':scope > .auto-pass-row [role="radiogroup"]')?.getAttribute('aria-label'));
+  describe('"Auto-pass in the future" inside the Pass', () => {
+    const box = () => screen.queryByRole('checkbox', { name: 'Auto-pass in the future' });
+    // what goes out, in order: the answers sent (TablePage submits them over the socket) and the toggles' changes
+    const out: string[] = [];
+    const renderPanel = (projection: GameProjection) =>
+      render(
+        <Table.Provider value={tableContext(projection, false, 1)}>
+          <InputPanel onMove={(move) => out.push(`move:${move.event?.card ? (move.event.card as { type: string }).type : 'pass'}`)} />
+        </Table.Provider>,
+      );
+    const pass = () => fireEvent.click(screen.getByRole('button', { name: 'Pass' }));
 
-    it("which shows under an input the toggles can pass, and not under one without a pass", () => {
-      const { unmount } = renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
-      expect(hint()).toBeTruthy();
+    beforeEach(() => {
+      out.length = 0;
+      useAutoPass.getState().setSender((message) => out.push(JSON.stringify(message)) > 0);
+    });
+
+    it('shows on an input the toggles can pass, in the Pass, and not on one without a pass', () => {
+      const { unmount } = renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      expect(box()).not.toBeChecked();
+      expect(box()!.closest('.pass-row')?.querySelector('button.pass')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Can be auto-passed' })).toBeNull();
       unmount();
 
       // no answer without a card: nothing to pass with
-      renderInput(offering(['STRATEGIC_PLANNING', 'CALCULATIONS'], []));
-      expect(hint()).toBeNull();
+      renderPanel(offering(['STRATEGIC_PLANNING', 'CALCULATIONS'], []));
+      expect(box()).toBeNull();
     });
 
-    it('on the card that would pass it, marked as a whole', () => {
-      renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
-      expect(highlighted()).toEqual([]);
+    it('is not there once the toggles pass it anyway, nor for a toggle that passes only once', () => {
+      useAutoPass.getState().received({ [cardToggle('STRATEGIC_PLANNING')]: 'PASS_ONCE' });
+      const { unmount } = renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      expect(box()).toBeNull();
+      unmount();
+      useAutoPass.getState().received({});
 
-      fireEvent.click(hint()!);
-
-      expect(screen.getByRole('dialog', { name: 'Auto-pass' })).toBeTruthy();
-      expect(highlighted()).toEqual(['Strategic Planning']);
-      expect(document.querySelectorAll('.pass-modes .hint')).toHaveLength(0);
+      renderPanel(offering([null, 'STRATEGIC_PLANNING'], [[CARDS_INTO_CHECK]]));
+      expect(box()).toBeNull();
     });
 
-    it("on the card of a roll's narrower toggle, the narrower ones in its mark", () => {
-      renderInput(rolling('RAIDER_ATTACK'));
+    it('is checked from its label too, and neither passes nor changes a toggle', () => {
+      renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
 
-      fireEvent.click(hint()!);
+      fireEvent.click(screen.getByText(/in the future/));
 
-      expect(highlighted()).toEqual(['Strategic Planning']);
-      expect(screen.getByRole('radiogroup', { name: onRaiders }).closest('.auto-pass-card')?.classList.contains('highlight')).toBe(true);
+      expect(box()).toBeChecked();
+      expect(out).toEqual([]);
+      expect(useAutoPass.getState().modes).toEqual({});
     });
 
-    it('on a toggle for each card that still asks', () => {
-      renderInput(offering([null, 'STRATEGIC_PLANNING', 'BEST_OF_THE_BEST'], [[cardToggle('STRATEGIC_PLANNING')], [cardToggle('BEST_OF_THE_BEST')]]));
-      fireEvent.click(hint()!);
-      expect(highlighted().sort()).toEqual(['Best of the Best', 'Strategic Planning']);
+    it("sets the toggle to Pass once the user passes, after the pass, which the server's own pass would beat", () => {
+      renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      fireEvent.click(box()!);
 
-      fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { name: 'Pass' }));
-      fireEvent.click(hint()!);
-      expect(highlighted()).toEqual(['Best of the Best']);
+      pass();
+
+      expect(out).toEqual(['move:pass', JSON.stringify({ type: 'autoPass', modes: { [cardToggle('STRATEGIC_PLANNING')]: 'PASS' } })]);
+      expect(useAutoPass.getState().modes).toEqual({ [cardToggle('STRATEGIC_PLANNING')]: 'PASS' });
     });
 
-    it('and lose the marks once they close', () => {
-      renderInput(rolling('RAIDER_ATTACK'));
-      fireEvent.click(hint()!);
+    it('sets nothing unchecked, nor when another answer goes', () => {
+      const { unmount } = renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      pass();
+      expect(out).toEqual(['move:pass']);
+      unmount();
 
-      fireEvent.click(within(screen.getByRole('dialog', { name: 'Auto-pass' })).getByRole('button', { name: 'Close' }));
-
-      expect(useAutoPass.getState().highlight).toBeNull();
-      expect(highlighted()).toEqual([]);
+      out.length = 0;
+      renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      fireEvent.click(box()!);
+      fireEvent.click(screen.getByRole('button', { name: /Strategic Planning/ }));
+      expect(out).toEqual(['move:STRATEGIC_PLANNING']);
+      expect(useAutoPass.getState().modes).toEqual({});
     });
+
+    it("sets a roll's narrower toggle, and one for each card that still asks", () => {
+      const { unmount } = renderPanel(rolling('RAIDER_ATTACK'));
+      expect(box()!.closest('label')?.title).toContain(onRaiders);
+      fireEvent.click(box()!);
+      pass();
+      expect(useAutoPass.getState().modes).toEqual({ [raiders]: 'PASS' });
+      unmount();
+
+      useAutoPass.getState().received({ [cardToggle('BEST_OF_THE_BEST')]: 'PASS_ONCE' });
+      renderPanel(offering([null, 'STRATEGIC_PLANNING', 'BEST_OF_THE_BEST', 'CALCULATIONS'], [[cardToggle('STRATEGIC_PLANNING')], [cardToggle('BEST_OF_THE_BEST')], [cardToggle('CALCULATIONS')]]));
+      fireEvent.click(box()!);
+      pass();
+      expect(useAutoPass.getState().modes).toEqual({
+        [cardToggle('STRATEGIC_PLANNING')]: 'PASS',
+        [cardToggle('BEST_OF_THE_BEST')]: 'PASS_ONCE',
+        [cardToggle('CALCULATIONS')]: 'PASS',
+      });
+    });
+
+    it('starts unchecked on the next input', () => {
+      const { rerender } = renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      fireEvent.click(box()!);
+      useGameStore.setState({ version: useGameStore.getState().version + 1 });
+      rerender(
+        <Table.Provider value={tableContext(asked({ kind: 'PlayerViewer', playerNumber: 1 }), false, 1)}>
+          <InputPanel onMove={vi.fn()} />
+        </Table.Provider>,
+      );
+      expect(box()).not.toBeChecked();
+    });
+  });
+
+  it('lay the interrupt cards in a column of their own, beside the rest', () => {
+    renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    openToggles();
+
+    const columns = [...screen.getByRole('dialog', { name: 'Auto-pass' }).querySelectorAll('.auto-pass-column')].map((column) =>
+      within(column as HTMLElement).getAllByRole('region').map((region) => region.getAttribute('aria-label')),
+    );
+    expect(columns).toEqual([['Interrupt cards'], ['Before a skill check', 'Into a skill check', 'Character ability']]);
+    expect(screen.getByRole('dialog', { name: 'Auto-pass' }).classList.contains('two-columns')).toBe(true);
   });
 
   it('list the Quorum Cards in play that ask the player', () => {

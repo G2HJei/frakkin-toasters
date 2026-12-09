@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useState} from 'react';
 import {fetchAutoPassDefaults} from '../api/queries';
 import {TableDialog} from '../table/TableDialog';
 import {sandboxUser, useTable} from '../table/tableContext';
@@ -17,6 +17,8 @@ export function useOwnPlayers() {
     return (table.game?.players ?? []).filter((player) => sandboxUser(table) || (viewer?.kind === 'PlayerViewer' && viewer.playerNumber === player.number));
 }
 
+const INTERRUPT_SECTION = 'Interrupt cards';
+
 /**
  * The sections of toggles for the cards and the abilities the viewer's players may be offered in this game, each only
  * where it has any: none for a player who is never asked.
@@ -34,7 +36,7 @@ export function useOwnSections(): Section[] {
         .flatMap((player) => skippableAbilities(player.character)))];
     const quorumCards = skippableQuorumCards(table.game, own.map((player) => player.number));
     return [
-        {title: 'Interrupt cards', toggles: playsCards ? cardToggles(INTERRUPT_CARDS) : []},
+        {title: INTERRUPT_SECTION, toggles: playsCards ? cardToggles(INTERRUPT_CARDS) : []},
         {title: 'Before a skill check', toggles: playsCards ? cardToggles(BEFORE_CHECK_CARDS) : []},
         // a revealed Cylon puts a card into a check too (rule 6.1.2.3)
         {title: 'Into a skill check', toggles: own.length > 0 ? [cardsIntoCheckToggle()] : []},
@@ -52,21 +54,17 @@ export function useOwnSections(): Section[] {
 
 /**
  * The auto-pass toggles (autoPass.ts) of this game, which the button at the right of the input's heading
- * (AutoPassButton) opens: every section open, as only those the viewer may be offered show. A modal over the table
- * (`TableDialog`), so a name shows its card on hover over it.
+ * (AutoPassButton) opens: every section open, as only those the viewer may be offered show, the interrupt cards in a
+ * column of their own beside the rest. A modal over the table (`TableDialog`), so a name shows its card on hover over
+ * it.
  */
 export function AutoPassDialog() {
     const open = useAutoPass((state) => state.open);
     const modes = useAutoPass((state) => state.modes);
-    // the hint under an answer's Pass opens it on the toggles that would pass it
-    const highlight = useAutoPass((state) => state.highlight);
     const sections = useOwnSections();
-    const body = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (open && highlight) {
-            body.current?.querySelector('.auto-pass-card.highlight')?.scrollIntoView?.({block: 'nearest'});
-        }
-    }, [open, highlight]);
+    const interrupts = sections.filter((section) => section.title === INTERRUPT_SECTION);
+    const rest = sections.filter((section) => section.title !== INTERRUPT_SECTION);
+    const columns = [interrupts, rest].filter((column) => column.length > 0);
     // a player left without toggles (a Cylon revealed) doesn't find them open once he has some again
     const none = sections.length === 0;
     useEffect(() => {
@@ -93,8 +91,9 @@ export function AutoPassDialog() {
         }
     };
     return (
-        <TableDialog open={open && !none} label="Auto-pass" title="Auto-pass" className="auto-pass-dialog" onClose={hide}>
-            <div ref={body}>
+        <TableDialog open={open && !none} label="Auto-pass" title="Auto-pass"
+                     className={`auto-pass-dialog${columns.length > 1 ? ' two-columns' : ''}`} onClose={hide}>
+            <div>
                 <p className="auto-pass-hint"> Automatically pass on playing some cards and abilities, also while you are
                     away. Your profile sets what a new game starts with. </p>
                 <div className="auto-pass-presets">
@@ -106,8 +105,14 @@ export function AutoPassDialog() {
                     </button>
                 </div>
                 {error && <p className="error">{error}</p>}
-                <AutoPassToggles sections={sections} modes={modes} highlight={highlight}
-                                 onChange={(toggles, mode) => useAutoPass.getState().setAll(toggles, mode)}/>
+                <div className="auto-pass-columns">
+                    {columns.map((column) => (
+                        <div key={column[0].title} className="auto-pass-column">
+                            <AutoPassToggles sections={column} modes={modes}
+                                             onChange={(toggles, mode) => useAutoPass.getState().setAll(toggles, mode)}/>
+                        </div>
+                    ))}
+                </div>
             </div>
         </TableDialog>
     );
