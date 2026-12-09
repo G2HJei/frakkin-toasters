@@ -290,6 +290,16 @@ describe('the auto-pass toggles', () => {
       expect(box()).toBeNull();
     });
 
+    it('is not there on any other roll, an attack or the Cylon Fleet placement keeping it', () => {
+      const { unmount } = renderPanel(rolling('OTHER'));
+      expect(box()).toBeNull();
+      expect(screen.getByRole('button', { name: 'Pass' })).toBeTruthy();
+      unmount();
+
+      renderPanel(rolling('CYLON_FLEET_PLACEMENT'));
+      expect(box()).toBeTruthy();
+    });
+
     it('is checked from its label too, and neither passes nor changes a toggle', () => {
       renderPanel(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
 

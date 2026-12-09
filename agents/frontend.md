@@ -231,7 +231,8 @@ option of a choice, and an option that asks a decision first into one per answer
   anytime panel or the board's popover: `FuturePass`) holds "Auto-pass in the future" inside its frame, at its right
   (`PassRow`: a checkbox laid over the button, not in it), where the toggles could pass the input (a player's only):
   `togglesToPass`, of each offer in the input's `passToggles` (the engine's, the most specific first) none of whose
-  toggles passes yet the first, none where one of them passes only once (`CARDS_INTO_CHECK`). Its label checks it too,
+  toggles passes yet the first, none where one of them passes only once (`CARDS_INTO_CHECK`) or is for any other roll
+  (`OTHER_ROLL`: a Crisis Card's, FTL Control's, a nuke's, ..., too many for one Pass to set). Its label checks it too,
   and its title names those toggles and the dialog. Checking it sends nothing, as the server passes at once for a
   change that passes the input: the click on that Pass sends the pass, then sets them to "Pass" (`usePassSender`). It
   starts unchecked with each input (the panel is keyed by the game's version). The profile's "Auto-pass defaults" (`ProfilePage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for

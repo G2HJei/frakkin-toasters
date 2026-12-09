@@ -11,6 +11,7 @@ import {
   futurePassTitle,
   INTERRUPT_CARDS,
   modesFor,
+  OTHER_ROLL,
   QUORUM_CARDS,
   skippableAbilities,
   skippableQuorumCards,
@@ -76,6 +77,14 @@ describe('"Auto-pass in the future" on a Pass', () => {
   // "Don't play cards into this skill check" passes them for a check at a time
   it('is not there for a toggle that passes only once', () => {
     expect(togglesToPass(decide([[CARDS_INTO_CHECK]]), {})).toEqual([]);
+  });
+
+  // it would pass the card on every roll that isn't an attack or the Cylon Fleet's placement, from one of them
+  it('is not there for a toggle of any other roll', () => {
+    const otherRoll = contextToggle(strategic, OTHER_ROLL);
+    expect(togglesToPass(decide([[otherRoll, strategic]]), {})).toEqual([]);
+    expect(togglesToPass(decide([[otherRoll, strategic], [best]]), {})).toEqual([]);
+    expect(togglesToPass(decide([[otherRoll, strategic], [best]]), { [otherRoll]: 'PASS' })).toEqual([best]);
   });
 
   it('names what it passes, and where to change it', () => {

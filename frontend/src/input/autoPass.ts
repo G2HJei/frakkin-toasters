@@ -41,6 +41,8 @@ export const contextToggle = (toggle: string, context: string) => `${toggle}|${c
 
 // the attack's roll did nothing (its outcome is the first)
 export const MISSED = 'MISSED';
+// a roll that is none of the attacks nor the Cylon Fleet placement: a Crisis Card's, FTL Control's, a nuke's, ...
+export const OTHER_ROLL = 'RollKind:OTHER';
 
 // the narrower toggles of a toggle, each as its own key, the most specific first
 export const contextsOf = (toggle: string): string[] => CATALOG.contexts[toggle] ?? [];
@@ -75,13 +77,15 @@ export function modeOf(modes: PassModes, toggle: string): PassMode {
 /**
  * The toggles that would pass the input for its player from now on: of each card or ability it offers (the projection's
  * passToggles, the most specific first) that none of his toggles passes yet, the most specific one. None where one of
- * them passes only once (the cards into a skill check, which "Don't play cards into this skill check" sets). The
- * answer's Pass sets them with "Auto-pass in the future".
+ * them passes only once (the cards into a skill check, which "Don't play cards into this skill check" sets), or is for
+ * any other roll, which one roll's Pass doesn't set for all of them. The answer's Pass sets them with "Auto-pass in
+ * the future".
  */
 export function togglesToPass(input: InputProjection | null | undefined, modes: PassModes): string[] {
   const offers = input?.kind === 'Decide' || input?.kind === 'Choose' ? (input.passToggles ?? []) : [];
   const toggles = offers.filter((toggles) => toggles.length > 0 && toggles.every((toggle) => modeOf(modes, toggle) === 'ASK')).map((toggles) => toggles[0]);
-  return toggles.every((toggle) => modesFor(toggle).includes('PASS')) ? toggles : [];
+  const offered = (toggle: string) => modesFor(toggle).includes('PASS') && toggle.split('|')[1] !== OTHER_ROLL;
+  return toggles.every(offered) ? toggles : [];
 }
 
 // the tip of "Auto-pass in the future": what it passes, and where to change it
