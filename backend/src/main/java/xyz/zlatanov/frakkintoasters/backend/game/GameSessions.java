@@ -1,7 +1,5 @@
 package xyz.zlatanov.frakkintoasters.backend.game;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import org.springframework.beans.factory.ObjectProvider;
@@ -44,7 +42,6 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -80,9 +77,9 @@ public class GameSessions {
     private final ObjectProvider<ProjectionSink>      sinks;
     private final ApplicationEventPublisher           events;
     private final boolean                             takeOnlyAnswers;
-    private final Cache<UUID, GameSession>            cache = Caffeine.newBuilder()
-            .expireAfterAccess(Duration.ofMinutes(30))
-            .build();
+    // A running game stays until a restart: its engine holds what the journal doesn't, the cards chosen ahead for a
+    // skill check. An ended game and a sandbox leave once nobody has them open (release).
+    private final ConcurrentHashMap<UUID, GameSession>   cache = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     public GameSessions(GameBundles bundles, SeatResults results, JournalStore store, PassSettings settings,
@@ -229,7 +226,7 @@ public class GameSessions {
                 });
             } catch (RuntimeException e) {
                 log.error("Game {} couldn't undo to sequence {}", id, session.sequence(), e);
-                cache.invalidate(id);
+                cache.remove(id);
                 return rejected(Reason.FAILURE, "The game couldn't be saved");
             }
             session.stored(kept, at);
@@ -339,7 +336,7 @@ public class GameSessions {
                     session.cardsAheadBy(seat, null);
                 }
             });
-            if (session.sharedPassModes()) {
+            if (session.sandbox()) {
                 return null;
             }
             val held = settings.load(gameBundleId, session.view().players().size()).bySeat();
@@ -436,7 +433,32 @@ public class GameSessions {
     }
 
     public void evict(UUID gameBundleId) {
-        cache.invalidate(gameBundleId);
+        cache.remove(gameBundleId);
+    }
+
+    /**
+     * Drops an ended game, won or abandoned, or a sandbox from memory once nobody has it open: the next use restores it
+     * from its journal.
+     */
+    public void release(UUID gameBundleId) {
+        val lock = locks.get(gameBundleId);
+        // a connection that fell behind closes in the thread of the command publishing to it: the sweep comes back
+        if (!cache.containsKey(gameBundleId) || lock != null && lock.isHeldByCurrentThread()) {
+            return;
+        }
+        withLock(gameBundleId, () -> {
+            val session = cache.get(gameBundleId);
+            if (session != null && (session.sandbox() || session.closed() || ended(session))
+                    && sink().connected(gameBundleId).isEmpty()) {
+                cache.remove(gameBundleId);
+            }
+            return null;
+        });
+    }
+
+    // the ones that ended, or were read, while nobody had them open
+    public void releaseAll() {
+        List.copyOf(cache.keySet()).forEach(this::release);
     }
 
     /**
@@ -449,7 +471,7 @@ public class GameSessions {
         val deleted = withLock(gameBundleId, () -> {
             val done = Boolean.TRUE.equals(transaction.execute(ignored -> rows.getAsBoolean()));
             if (done) {
-                cache.invalidate(gameBundleId);
+                cache.remove(gameBundleId);
             }
             return done;
         });
@@ -460,10 +482,8 @@ public class GameSessions {
         return deleted;
     }
 
-    // the games played in the last 30 minutes, which stay in memory
     public long cachedGames() {
-        cache.cleanUp();
-        return cache.estimatedSize();
+        return cache.size();
     }
 
     private interface PlayerCommand {
@@ -545,7 +565,7 @@ public class GameSessions {
         } catch (RuntimeException e) {
             // The engine is ahead of the stored journal, so the next command restores the game from the rows.
             log.error("Game {} couldn't store the entries from sequence {}", id, before + 1, e);
-            cache.invalidate(id);
+            cache.remove(id);
             return rejected(Reason.FAILURE, "The game couldn't be saved");
         }
         session.stored(before, at);
@@ -576,7 +596,7 @@ public class GameSessions {
     }
 
     private GameSession session(UUID gameBundleId) {
-        val cached = cache.getIfPresent(gameBundleId);
+        val cached = cache.get(gameBundleId);
         if (cached != null) {
             return cached;
         }
@@ -609,7 +629,7 @@ public class GameSessions {
     // The participants' auto-pass toggles, also from the next input on: loading a game writes nothing.
     private void loadPassModes(GameSession session) {
         val seats = settings.load(session.gameBundleId(), session.view().players().size());
-        session.sharedPassModes(seats.shared());
+        session.sandbox(seats.shared());
         seats.bySeat().forEach(session.engine()::withPassModes);
     }
 
@@ -637,7 +657,7 @@ public class GameSessions {
             return List.of();
         }
         val id = session.gameBundleId();
-        if (session.sharedPassModes()) {
+        if (session.sandbox()) {
             var row = expected.get(1);
             for (val seat : after.keySet()) {
                 row = row.usedUp(usedUp(expected.get(seat), after.get(seat)));
@@ -794,7 +814,7 @@ public class GameSessions {
         }
     }
 
-    Optional<GameSession> cached(UUID gameBundleId) {
-        return Optional.ofNullable(cache.getIfPresent(gameBundleId));
+    public Optional<GameSession> cached(UUID gameBundleId) {
+        return Optional.ofNullable(cache.get(gameBundleId));
     }
 }

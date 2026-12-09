@@ -304,6 +304,9 @@ public class GameSocketHandler extends TextWebSocketHandler {
             if (left) {
                 rooms.changed(new RoomChanged(connection.gameBundleId()));
             }
+            if (pool.of(connection.gameBundleId()).isEmpty()) {
+                sessions.release(connection.gameBundleId());
+            }
         }
     }
 

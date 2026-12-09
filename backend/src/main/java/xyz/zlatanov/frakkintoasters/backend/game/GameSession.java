@@ -44,8 +44,8 @@ public final class GameSession {
     // the seats' characters last written to seat_result, none since the restore
     private List<Character> recordedCharacters;
 
-    // a sandbox's: its user's auto-pass toggles are every seat's
-    private boolean sharedPassModes;
+    // its user's auto-pass toggles are every seat's, and it leaves memory once nobody has it open
+    private boolean sandbox;
 
     // who chose each seat's cards ahead for a skill check (GameEngine.chooseCardsAhead): not the seat's next holder
     private final Map<Integer, UUID> cardsAheadBy = new HashMap<>();
@@ -93,12 +93,12 @@ public final class GameSession {
         }
     }
 
-    boolean sharedPassModes() {
-        return sharedPassModes;
+    boolean sandbox() {
+        return sandbox;
     }
 
-    void sharedPassModes(boolean shared) {
-        sharedPassModes = shared;
+    void sandbox(boolean sandbox) {
+        this.sandbox = sandbox;
     }
 
     Map<Integer, UUID> cardsAheadBy() {

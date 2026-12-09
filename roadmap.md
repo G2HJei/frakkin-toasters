@@ -174,8 +174,10 @@ for the email login (`SmtpLoginMail`).
 
 - **The pace belongs to the session, not to the rules.** The host opens a lobby "by email" with a deadline per move
   (in days), and the lobby lists those games apart from the live ones. `core` doesn't know the difference: a game by
-  email has the same journal. An idle game already costs nothing: `GameSessions` drops a game from its cache after 30
-  minutes without access and restores it from the journal on the next request.
+  email has the same journal. An idle game isn't free: `GameSessions` keeps a running game in memory until a restart
+  (about 0.4 MB, 0.7 MB for a 40-round game), for the cards chosen ahead for a skill check, and drops only the ended
+  games and sandboxes nobody has open. Games that last weeks may want an idle running game dropped again and restored
+  from its journal on the next request, which loses only those cards.
 - **"Your move" by mail**: when the game asks a seat whose user has no connection (`Presence`), the backend mails them
   a link to the table. One mail per game until they answer, never one per interrupt window, and as an option a daily
   digest of every game that waits for them. The mail names the game and the step it waits at, never a hidden card.

@@ -12,8 +12,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `TypeWalker` (every type and its components, for the format lock). `FormatLockTest` checks the format against
   `src/test/resources/journal-format.txt`: a change needs a new `FORMAT_VERSION`, then run it with
   `-DupdateFormatLock=true`. An event is named by its simple name, a fact with its area (`DeckFact.CardsDrawn`).
-- `game/` - `GameSessions` runs the commands of a game one at a time (a lock per game): session from the Caffeine
-  cache or restored from the rows, the state token (`StateTokens`, the sequence hashed with `frakkin.token-secret`),
+- `game/` - `GameSessions` runs the commands of a game one at a time (a lock per game): session from memory or
+  restored from the rows (a running game stays in memory until a restart, its engine holding the cards chosen ahead;
+  `release` drops an ended game, won or abandoned, and a sandbox once nobody has it open: the last connection's close
+  asks, and `Cleanup`'s sweep for one that ended or was read meanwhile), the state token (`StateTokens`, the sequence hashed with `frakkin.token-secret`),
   the engine, the new entries and the `game_bundle` summary in one transaction (a failed write evicts the session),
   then the projections (with the engine's `pendingScope()`) to the `ProjectionSink`, under the lock. A viewer for whom
   nothing visible changed gets nothing, and keeps his token: `GameSession` records the game and sequence each viewer
@@ -240,7 +242,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.sandbox-rest` (24 h, `updated_at`), the latter only while nobody has it open and never once a problem was
   reported from it (the report needs its journal). `GameSessions.delete` checks again and deletes under the game's
   lock (`GameBundles.delete`: every row of the game; a finished game whose rematch it was offers a new one), drops the
-  session and closes the connections with `4007`. Once the app has started (`ApplicationReadyEvent`, so after each
+  session and closes the connections with `4007`. Each sweep also drops the ended games and sandboxes nobody has open
+  from memory (`GameSessions.releaseAll`). Once the app has started (`ApplicationReadyEvent`, so after each
   deploy; `frakkin.cleanup-on-start`) it abandons the running games of an older `FORMAT_VERSION`, which this version
   can't play (`GameSessions.abandon`), and so frees their seats (`GameLimit`). A lobby has no format until its start,
   so it outlives a deploy that raises it. Only older ones: a deploy that fails starts the previous version again
@@ -249,7 +252,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
   cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is

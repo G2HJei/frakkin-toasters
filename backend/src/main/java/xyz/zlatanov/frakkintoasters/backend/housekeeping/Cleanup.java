@@ -27,7 +27,8 @@ import java.util.UUID;
  * Deletes the games nobody will play: a lobby that didn't start within two days (a cancelled one too), and a sandbox
  * that is finished or had no move for a day. A sandbox goes only while nobody has it open, so its user can look at its
  * end, and never once someone reported a problem from it: the report needs its journal. A lobby's chat says so once,
- * an admin line, when it has less than a day left.
+ * an admin line, when it has less than a day left. Each sweep also drops from memory the ended games and sandboxes
+ * nobody has open (GameSessions.release), which a closing connection doesn't: one ended or was read meanwhile.
  * <p>
  * Once the app has started, so after each deploy, it abandons the running games of an older journal format, which this
  * version can't play, so their seats are free. A lobby has no format until its start writes the journal, so it stays.
@@ -92,6 +93,7 @@ public class Cleanup {
         if (warned > 0) {
             log.info("Warned {} lobbies that they are deleted within {}", warned, WARN_BEFORE);
         }
+        sessions.releaseAll();
     }
 
     private int warnOfDeletion(Instant now) {
