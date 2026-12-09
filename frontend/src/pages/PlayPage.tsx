@@ -13,6 +13,8 @@ const MIN_GAME_NAME = 8;
 // the lists poll, but an unchanged list doesn't render again: "5 minutes ago" moves on by itself
 const TICK = 30_000;
 
+const NOTICE_ROTATION = 7_000;
+
 export function PlayPage() {
   const games = useGames();
   const host = useHostGame();
@@ -27,20 +29,34 @@ export function PlayPage() {
         <h1 className="label">Play</h1>
         <p className="flavour">The Cylons were created by man. They rebelled. They evolved. … And they have a plan.</p>
       </header>
-      <div className="notices">
-        <section className="notice beta" aria-label="Beta">
-          <span className="notice-kicker">Beta</span>
-          <p>Frakkin Toasters is in beta: occasionally a game may need to be deleted, even if it is unfinished.</p>
-        </section>
-        <section className="notice discord" aria-label="Discord">
-          <span className="notice-kicker">Discord</span>
-          <p>Join us on Discord to look for players and games, or to take part in testing Frakkin Toasters.</p>
-          <a className="button" href={DISCORD_URL} target="_blank" rel="noreferrer">
-            Join the Discord
-          </a>
-        </section>
-        {games.data?.lastGame && <LastGameAnnouncement game={games.data.lastGame} />}
-      </div>
+      <NoticeCarousel
+        notices={[
+          {
+            name: 'Beta',
+            kind: 'beta',
+            content: (
+              <>
+                <span className="notice-kicker">Beta</span>
+                <p>Frakkin Toasters is in beta: occasionally a game may need to be deleted, even if it is unfinished.</p>
+              </>
+            ),
+          },
+          {
+            name: 'Discord',
+            kind: 'discord',
+            content: (
+              <>
+                <span className="notice-kicker">Discord</span>
+                <p>Join us on Discord to look for players and games, or to take part in testing Frakkin Toasters.</p>
+                <a className="button" href={DISCORD_URL} target="_blank" rel="noreferrer">
+                  Join the Discord
+                </a>
+              </>
+            ),
+          },
+          ...(games.data?.lastGame ? [{ name: 'Last game', kind: 'announcement', content: <LastGameAnnouncement game={games.data.lastGame} /> }] : []),
+        ]}
+      />
       {host.error && <p className="error">{host.error.message}</p>}
       <div className="play-grid">
         <div className="play-column">
@@ -85,6 +101,78 @@ export function PlayPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+interface Notice {
+  // the notice's region and its dot
+  name: string;
+  kind: string;
+  content: ReactNode;
+}
+
+// One notice at a time, the next every 7 seconds. The pointer on the carousel holds it, and so does the focus in a
+// notice, which an inert notice would lose. The others lie hidden under the one shown, so that the carousel keeps the
+// tallest one's height.
+function NoticeCarousel({ notices }: { notices: Notice[] }) {
+  const [index, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const labelId = useId();
+  const count = notices.length;
+  // the last game can go, and with it the notice shown
+  const shown = index % count;
+  useEffect(() => {
+    if (hovered || focused || count < 2) {
+      return;
+    }
+    const timer = window.setTimeout(() => setIndex((shown + 1) % count), NOTICE_ROTATION);
+    return () => window.clearTimeout(timer);
+  }, [shown, count, hovered, focused]);
+
+  return (
+    <section
+      className="notice-carousel"
+      aria-roledescription="carousel"
+      aria-labelledby={labelId}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <div
+        className="notices"
+        onFocus={() => setFocused(true)}
+        onBlur={(event) => setFocused(event.currentTarget.contains(event.relatedTarget))}
+      >
+        {notices.map((notice, i) => (
+          <section
+            key={notice.name}
+            className={`notice ${notice.kind}`}
+            aria-label={notice.name}
+            aria-hidden={i === shown ? undefined : true}
+            inert={i !== shown}
+          >
+            {notice.content}
+          </section>
+        ))}
+      </div>
+      <div className="notice-nav">
+        <span className="notice-nav-label" id={labelId}>
+          Announcements
+        </span>
+        <div className="notice-dots">
+          {notices.map((notice, i) => (
+            <button
+              key={notice.name}
+              type="button"
+              className="link notice-dot"
+              aria-label={notice.name}
+              aria-current={i === shown}
+              onClick={() => setIndex(i)}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -7306,29 +7306,98 @@ a.announcement-name:hover {
     color: var(--dradis-glow);
 }
 
-/* the notices under the play page's title, stacked as one label: notched at the top left of the first and the bottom
-   right of the last, one fill, a steel edge around them and between them. The colour is only in their kickers, which
-   line up: the beta's warning in red, the invitation to the Discord in the dradis blue (its link at the right, under
-   the line on a narrow screen), the last game in amber like its winners */
+/* the notices under the play page's title, a carousel of one notched label of one fill with a steel edge, one notice
+   at a time: they lie on each other in its one cell, so it keeps the tallest one's height and the page under it stays
+   put, and the one shown fades in. The colour is only in their kickers: the beta's warning in red, the invitation to
+   the Discord in the dradis blue (its link at the right, under the line on a narrow screen), the last game in amber
+   like its winners */
+.site .notice-carousel {
+    margin: 0 0 16px;
+}
+
 .site .notices {
     --c: 12px;
     --edge: #5d6773;
     --fill: #0b1423;
     --bw: 1.5px;
-    margin: 0 0 16px;
+    display: grid;
 }
 
 .site .notice {
+    grid-area: 1 / 1;
+    align-self: center;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
     padding: 10px 16px;
     color: var(--steel-100);
+    transition: opacity 0.4s, visibility 0.4s;
 }
 
-.site .notice + .notice {
-    border-top: var(--bw) solid var(--edge);
+.site .notice[inert] {
+    visibility: hidden;
+    opacity: 0;
+}
+
+/* under the label its name, lined up with the kickers, then a dot for each notice, a dash for the one shown */
+.notice-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 0;
+    padding: 0 16px;
+}
+
+.notice-nav-label {
+    color: var(--steel-500);
+    font: 600 10px/1 var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.notice-dots {
+    display: flex;
+    align-items: center;
+}
+
+.site button.notice-dot {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 3px;
+}
+
+.site button.notice-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--steel-500);
+    transition: width 0.3s, height 0.3s, border-radius 0.3s, background-color 0.3s;
+}
+
+.site button.notice-dot[aria-current='true']::before {
+    width: 18px;
+    height: 2px;
+    border-radius: 0;
+    background: var(--steel-100);
+}
+
+.site button.notice-dot:is(:hover, :focus-visible)::before {
+    background: var(--dradis-glow);
+}
+
+.site button.notice-dot:focus-visible {
+    outline: 1px solid var(--dradis-glow);
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site .notice,
+    .site button.notice-dot::before {
+        transition: none;
+    }
 }
 
 .notice p {
