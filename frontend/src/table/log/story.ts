@@ -17,6 +17,7 @@ import {
   SKILL_CHECK_DISCARDED,
   skillCheckOutcomeParts,
   skillCheckTitleParts,
+  sourcePart,
   treacheryShuffledParts,
   unnamedSource,
   UNDO_BY,
@@ -25,7 +26,7 @@ import {
   type Part,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
-import { recordNamed } from '../../wire/schema';
+import { negativeAbility, recordNamed } from '../../wire/schema';
 import type { FactProjection, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
 
 export interface LogLine {
@@ -576,6 +577,8 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const add = (line: StoryLine) => addLine(turns, { ...inCheck(line, check), character: line.actor !== null ? characterOf(line.actor) : null });
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
+  // the player who pays the cost of his action, until the discard it costs
+  let costOf: number | null = null;
   entries.forEach((entry, index) => {
     if (entry.kind === 'UndoLog') {
       // the lines of what was undone are gone: the log keeps only that it happened
@@ -601,7 +604,10 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         // the answer to the decision follows and tells it
         return;
       }
-      if (event && next?.kind === 'ScopeLog' && next.event === event.kind && next.parentId === entry.scopeId) {
+      // a choice the viewer doesn't see is told by the scope it picked all the same, whose facts say what it did ("puts 1
+      // card back on top of the Destination deck")
+      const picked = next?.kind === 'ScopeLog' && next.parentId === entry.scopeId && (event ? next.event === event.kind : !option);
+      if (picked) {
         chosenBy = entry.chooser;
         return;
       }
@@ -641,7 +647,13 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     if (check && entry.event === 'ResolveSkillCheckResultEvent') {
       check.resolving = true;
     }
-    const lines = scopeLines(entry, index, by, context);
+    const told = scopeLines(entry, index, by, context);
+    const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
+    const lines = payer !== null ? withCostSource(told, payer, context) : told;
+    const costs = costPaid(facts);
+    if (payer !== null || costs !== undefined) {
+      costOf = costs ?? null;
+    }
     if (starts) {
       // the action or the card that starts a check is told above its group, and the line that only says it begins is
       // the group's title
@@ -809,6 +821,10 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (SECRET_ANSWERS.has(kind)) {
     return [];
   }
+  // the action whose cost an ability makes him pay first: the same event follows once he has, and tells the action
+  if (costPaid(facts) != null) {
+    return [];
+  }
   // all cards of a skill check go to their discard piles (rule 10.3.1): one line says so, whichever they are, and they
   // fly there
   if (kind === 'EndSkillCheckEvent') {
@@ -902,6 +918,24 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     },
     ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, context)),
   ];
+}
+
+// The player who pays the cost an ability puts on his action (`GameFact.ActionCostPaid`), null once the action follows,
+// undefined in a scope that records neither.
+function costPaid(facts: FactProjection[]): number | null | undefined {
+  const paid = facts.find((fact) => fact.kind === 'Shown' && factKind(fact) === 'GameFact.ActionCostPaid');
+  return paid?.kind === 'Shown' ? ((paid.fact as unknown as { playerNumber: number | null }).playerNumber ?? null) : undefined;
+}
+
+// The discard an action costs names the ability that costs it, as the scope that asked for it has no line: every cost
+// is the negative ability of the player's sheet ("Reluctant", "Terminal Illness", "Conflicted Loyalties").
+function withCostSource(lines: StoryLine[], player: number, context: FactContext): StoryLine[] {
+  const ability = negativeAbility(context.characterOf?.(player));
+  if (!ability) {
+    return lines;
+  }
+  const source = sourcePart({ enum: 'CharacterAbility', constant: ability }, context);
+  return lines.map((line) => (line.actor === player && !line.source ? { ...line, source } : line));
 }
 
 function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {

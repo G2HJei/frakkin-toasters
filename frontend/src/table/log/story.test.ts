@@ -89,6 +89,48 @@ describe('logStory', () => {
     it("has a line of its own after one that doesn't say it", () => {
       expect(queuedBy('TacticalPlotEvent').map(lineText)).toEqual(['activates Tactical Plot', 'looks at the top card of the Crisis deck']);
     });
+
+    it("is followed by the choice the others don't see, told once by where the card went", () => {
+      const lines = logStory(
+        [
+          { ...scope(1, 'LookAtTopCardEvent', null, shown({ kind: 'DeckFact.CardsDrawn', deck: 'DESTINATION', cards: null })), details: { kind: 'LookAtTopCardEvent', playerNumber: 2, deck: 'DESTINATION' } } as LogEntry,
+          { kind: 'ChoiceLog', scopeId: 1, chooser: 2, option: null, at: null } as unknown as LogEntry,
+          {
+            ...scope(2, 'PlaceDestinationCardsEvent', null, { kind: 'Hidden', fact: 'DeckFact.CardsAddedOnTop', playerNumber: null, otherPlayerNumber: null, deck: 'DESTINATION', pile: null, skillCheckPile: null, count: 1 } as unknown as FactProjection),
+            parentId: 1,
+          } as LogEntry,
+        ],
+        CONTEXT,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(lines.map(lineText)).toEqual(['looks at the top card of the Destination deck', 'puts 1 card back on top of the Destination deck']);
+      expect(lines.map((line) => line.actor)).toEqual([2, 2]);
+    });
+  });
+
+  it('tells an action an ability makes cost a discard once, after the discard, which names the ability', () => {
+    const LAUNCH_SCOUT_2 = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
+    const IRON_WILL_0 = { type: 'IRON_WILL', value: 0 } as unknown as SkillCard;
+    const launchScout = { kind: 'LaunchScoutEvent', playerNumber: 1, card: LAUNCH_SCOUT_2 };
+    const discard = { kind: 'DiscardSkillCardsEvent', playerNumber: 1, cards: [IRON_WILL_0] };
+    const lines = logStory(
+      [
+        scope(1, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber: 1, character: 'LOUIS_HOSHI' })),
+        { ...scope(2, 'LaunchScoutEvent', null, shown({ kind: 'GameFact.ActionCostPaid', playerNumber: 1 })), details: launchScout } as LogEntry,
+        { kind: 'ChoiceLog', scopeId: 2, chooser: 1, option: { kind: 'Single', event: discard }, at: null } as unknown as LogEntry,
+        { ...scope(3, 'DiscardSkillCardsEvent', null, shown({ kind: 'PlayerFact.CardsLost', playerNumber: 1, cards: [IRON_WILL_0] })), parentId: 2, details: discard } as LogEntry,
+        {
+          ...scope(4, 'LaunchScoutEvent', null, shown({ kind: 'GameFact.ActionCostPaid', playerNumber: null }), shown({ kind: 'PlayerFact.CardsLost', playerNumber: 1, cards: [LAUNCH_SCOUT_2] })),
+          parentId: 2,
+          details: launchScout,
+        } as LogEntry,
+      ],
+      CONTEXT,
+    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const played = lines.filter((line) => line.entry.kind === 'ScopeLog' && line.entry.scopeId > 1);
+
+    expect(played.map(lineText)).toEqual(['discards Iron Will 0', 'plays Launch Scout 2']);
+    expect(played.map((line) => line.source && partsText([line.source]))).toEqual(['Reluctant', null]);
   });
 
   it('has no line for a pass, nor a header for a step where nobody did anything', () => {

@@ -123,6 +123,16 @@ export function isMiracle(ability: string | null | undefined): boolean {
   return !!ability && characterAbility?.kind === 'enum' && (characterAbility.miracles?.[ability] ?? 0) > 0;
 }
 
+/** The NEGATIVE ability a character's sheet prints, e.g. LOUIS_HOSHI's RELUCTANT: every sheet prints one. */
+export function negativeAbility(character: string | null | undefined): string | null {
+  const characterAbility = schema.types.CharacterAbility;
+  if (!character || characterAbility?.kind !== 'enum') {
+    return null;
+  }
+  const printed = Object.entries(characterAbility.characters ?? {}).find(([ability, of]) => of === character && characterAbility.kinds?.[ability] === 'NEGATIVE');
+  return printed?.[0] ?? null;
+}
+
 /** When an ability is used (AbilityKind in core): ACTION, MOVEMENT, TRIGGER (when something happens), PASSIVE, NEGATIVE. */
 export function abilityKind(ability: string | null | undefined): string | null {
   const characterAbility = schema.types.CharacterAbility;
