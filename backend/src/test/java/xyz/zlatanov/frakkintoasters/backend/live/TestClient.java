@@ -37,6 +37,8 @@ final class TestClient implements AutoCloseable {
     private final LinkedBlockingQueue<JsonNode> chats   = new LinkedBlockingQueue<>();
     // the room's too, which comes whenever a seat, a vote or who is online changes
     private final LinkedBlockingQueue<JsonNode> rooms   = new LinkedBlockingQueue<>();
+    // and the auto-pass toggles, which come at the table's connection and after each change
+    private final LinkedBlockingQueue<JsonNode> passes  = new LinkedBlockingQueue<>();
     private final List<JsonNode>               received = new ArrayList<>();
     private       int                          port;
     private       WebSocket                    socket;
@@ -93,6 +95,16 @@ final class TestClient implements AutoCloseable {
     }
 
     @SneakyThrows
+    JsonNode put(String path, String json) {
+        val response = http.send(HttpRequest.newBuilder(uri("http", path))
+                .header("Content-Type", "application/json")
+                .header("X-XSRF-TOKEN", cookie("XSRF-TOKEN"))
+                .PUT(HttpRequest.BodyPublishers.ofString(json))
+                .build(), HttpResponse.BodyHandlers.ofString());
+        return check(response);
+    }
+
+    @SneakyThrows
     JsonNode post(String path, String json) {
         val response = http.send(HttpRequest.newBuilder(uri("http", path))
                 .header("Content-Type", "application/json")
@@ -124,6 +136,7 @@ final class TestClient implements AutoCloseable {
         inbox.clear(); // what the old connection had left
         chats.clear();
         rooms.clear();
+        passes.clear();
         closeCode = new CompletableFuture<>();
         port = serverPort;
         val cookieHeader = cookies.getCookieStore().getCookies().stream()
@@ -223,6 +236,15 @@ final class TestClient implements AutoCloseable {
         message.put("type", "say");
         message.put("text", text);
         send(message);
+    }
+
+    @SneakyThrows
+    JsonNode nextAutoPass() {
+        val message = passes.poll(10, TimeUnit.SECONDS);
+        if (message == null) {
+            throw new AssertionError("No autoPass message came");
+        }
+        return message.get("modes");
     }
 
     @SneakyThrows
@@ -408,6 +430,8 @@ final class TestClient implements AutoCloseable {
                     chats.add(message);
                 } else if (message.get("type").stringValue().equals("room")) {
                     rooms.add(message);
+                } else if (message.get("type").stringValue().equals("autoPass")) {
+                    passes.add(message);
                 } else {
                     inbox.add(message);
                 }

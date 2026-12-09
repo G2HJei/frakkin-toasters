@@ -10,6 +10,12 @@ import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameReplayer;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.pass.AutoPass;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer.AnswerPass;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer.OptionPass;
+import xyz.zlatanov.frakkintoasters.engine.pass.SkippedPass;
 import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -37,7 +43,10 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -62,6 +71,8 @@ public class GameEngine {
     // where each input began in the journal, so undo goes back pause by pause
     private Deque<Integer> inputStarts = new ArrayDeque<>();
     private boolean        takesOnlyAnswers;
+    // each seat's auto-pass toggles: settings, not the game's, so a rebuild keeps them
+    private final Map<Integer, PassModes> passModes = new HashMap<>();
 
     GameEngine(int playerCount, Randomness randomness, Event first) {
         this(playerCount, randomness, ObjectiveCard.KOBOL, first);
@@ -145,6 +156,34 @@ public class GameEngine {
         return this;
     }
 
+    /**
+     * The seat's auto-pass toggles from the next input on: the pause the engine stands at stays, so setting them on a
+     * restored game changes no journal.
+     */
+    public GameEngine withPassModes(int seat, PassModes modes) {
+        passModes.put(seat, modes);
+        return this;
+    }
+
+    public PassModes passModes(int seat) {
+        return passModes.getOrDefault(seat, PassModes.NONE);
+    }
+
+    /**
+     * Sets the seat's toggles, and passes the pause the engine stands at if they skip it now. Like every pass of the
+     * toggles it is no input, so undo goes back past it.
+     */
+    public void changePassModes(int seat, PassModes modes) {
+        changePassModes(Map.of(seat, modes));
+    }
+
+    /**
+     * Several seats' toggles at once (a sandbox's, which are one user's), in one call: a failure rolls back all of them.
+     */
+    public void changePassModes(Map<Integer, PassModes> bySeat) {
+        advance(() -> passModes.putAll(bySeat), false);
+    }
+
     public Optional<Long> seed() {
         return Optional.ofNullable(seed);
     }
@@ -214,9 +253,10 @@ public class GameEngine {
     }
 
     /**
-     * Goes back input by input to the last pause that asks a player something with at least two answers, and leaves a
-     * trace there for the log. A secret pause is always undone: standing at it would show the table that someone may
-     * play a card.
+     * Goes back input by input to the last pause that asks a player something with at least two answers, which his
+     * auto-pass toggles don't pass, and leaves a trace there for the log. A secret pause is always undone: standing at
+     * it would show the table that someone may play a card. A pass of the toggles is no input, so it is undone with the
+     * input before it, and a "Pass once" it used stays used.
      *
      * @param playerNumber the seat of whoever undoes, {@code null} without one
      */
@@ -236,11 +276,13 @@ public class GameEngine {
 
     private boolean asksForAnAnswer() {
         return pendingInput().map(input -> switch (input) {
-            case AwaitingChoice choice -> choice.options().size() >= 2;
+            case AwaitingChoice choice -> choice.options().size() >= 2
+                    && skippedPass(choice.player(), choice.options()).isEmpty();
             case AwaitingDecisions ignored -> false; // secret
             // a search that couldn't judge every class asked the player, so he had a decision to make
             case AwaitingDecision(var decision) -> !input.secret() && completeAnswers(decision)
-                    .map(answers -> !answers.isEmpty() && answers.only().isEmpty())
+                    .map(answers -> !answers.isEmpty() && answers.only().isEmpty()
+                            && skippedPass(decision, answers).isEmpty())
                     .orElse(true);
         }).orElse(false);
     }
@@ -266,16 +308,26 @@ public class GameEngine {
         return journal;
     }
 
+    private void advance(Runnable acceptedInput) {
+        advance(acceptedInput, true);
+    }
+
     // All or nothing. Facts apply as they are recorded, so a failure rebuilds the game
     // from the journal as it stood before the input. Only a failure pays for the replay.
-    private void advance(Runnable acceptedInput) {
+    // Undo goes back to where an input began; a change of the toggles is no input.
+    private void advance(Runnable accepted, boolean input) {
         val entriesBefore = journal.size();
+        val modesBefore = Map.copyOf(passModes);
         reseed();
         try {
-            acceptedInput.run();
+            accepted.run();
             runToNextInput();
-            inputStarts.addLast(entriesBefore);
+            if (input) {
+                inputStarts.addLast(entriesBefore);
+            }
         } catch (RuntimeException e) {
+            passModes.clear();
+            passModes.putAll(modesBefore);
             rebuild(new Journal(journal.entries().subList(0, entriesBefore)));
             throw e instanceof FrakCallTheAdmiralException bug
                     ? bug
@@ -332,24 +384,38 @@ public class GameEngine {
                 case Single(PlayerDecisionEvent<?> decision) -> {
                     requireCarriesConstraints(decision);
                     val only = takesOnlyAnswers ? onlyAnswer(decision) : Optional.<Event>empty();
-                    if (only.isEmpty()) {
-                        return;
+                    if (only.isPresent()) {
+                        takeOnlyAnswer(decision, only.get(), frame);
+                    } else {
+                        val pass = skippedPass(decision);
+                        if (pass.isEmpty()) {
+                            return;
+                        }
+                        takeAutoPass(decision, pass.get(), frame);
                     }
-                    takeOnlyAnswer(decision, only.get(), frame);
                 }
                 case Single(SimultaneousDecisionsEvent set) -> {
                     requireSecret(set);
                     set.decisions().forEach(GameEngine::requireCarriesConstraints);
                     val only = takesOnlyAnswers ? onlyAnswer(set) : Optional.<Map.Entry<PlayerDecisionEvent<?>, Event>>empty();
-                    if (only.isEmpty()) {
-                        return;
+                    if (only.isPresent()) {
+                        takeOnlyAnswer(only.get().getKey(), only.get().getValue(), frame);
+                    } else {
+                        val pass = skippedPass(set);
+                        if (pass.isEmpty()) {
+                            return;
+                        }
+                        takeAutoPass(pass.get().getKey(), pass.get().getValue(), frame);
                     }
-                    takeOnlyAnswer(only.get().getKey(), only.get().getValue(), frame);
                 }
                 case Single(Event event) -> runQueued(event, frame.parentScope());
                 case OneOf oneOf -> {
-                    chooser(oneOf); // fails now, not when someone asks for the status
-                    return;
+                    val chooser = chooser(oneOf); // fails now, not when someone asks for the status
+                    val pass = skippedPass(chooser, oneOf.options());
+                    if (pass.isEmpty()) {
+                        return;
+                    }
+                    chooseAutoPass(chooser, pass.get(), frame);
                 }
                 default -> throw new FrakCallTheAdmiralException("The agenda holds only events and choices");
             }
@@ -387,21 +453,8 @@ public class GameEngine {
                 .findFirst();
     }
 
-    // empty when the search couldn't judge a class, so it may have missed an answer
     private Optional<LegalAnswers> completeAnswers(PlayerDecisionEvent<?> decision) {
-        val incomplete = new boolean[1];
-        val answers = LegalAnswers.of(game, decision, new LegalAnswers.Listener() {
-            @Override
-            public void crashed(Class<?> type, Event candidate, RuntimeException thrown) {
-                incomplete[0] = true;
-            }
-
-            @Override
-            public void unsupported(Class<?> type, String component, String why) {
-                incomplete[0] = true;
-            }
-        });
-        return incomplete[0] ? Optional.empty() : Optional.of(answers);
+        return LegalAnswers.complete(game, decision);
     }
 
     // As submit() runs an answer, but it isn't an input of its own: AgendaReplayer skips it, so undo goes back past it.
@@ -415,6 +468,77 @@ public class GameEngine {
         journal.recordOnlyAnswer(frame.parentScope());
         val answersASet = takeOff(frame, decision.playerNumber());
         run(processor, answer, decision.playerNumber(), frame.parentScope(), answersASet);
+    }
+
+    // The pass the player's toggles send: empty without one, or where the search couldn't judge every class.
+    private Optional<SkippedPass> skippedPass(PlayerDecisionEvent<?> decision) {
+        if (passModes(decision.playerNumber()).isEmpty()) {
+            return Optional.empty();
+        }
+        return completeAnswers(decision).flatMap(answers -> skippedPass(decision, answers));
+    }
+
+    private Optional<SkippedPass> skippedPass(PlayerDecisionEvent<?> decision, LegalAnswers answers) {
+        val modes = passModes(decision.playerNumber());
+        if (modes.isEmpty()) {
+            return Optional.empty();
+        }
+        return AutoPass.offer(game, decision, answers, topic()).flatMap(offer -> AutoPass.skipped(offer, modes));
+    }
+
+    // Of the decision each player answers now, as for the only answers.
+    private Optional<Map.Entry<PlayerDecisionEvent<?>, SkippedPass>> skippedPass(SimultaneousDecisionsEvent set) {
+        return new AwaitingDecisions(set.decisions()).players().stream()
+                .map(player -> Agenda.decisionOf(set, player).orElseThrow())
+                .flatMap(decision -> skippedPass(decision)
+                        .<Map.Entry<PlayerDecisionEvent<?>, SkippedPass>>map(pass -> Map.entry(decision, pass))
+                        .stream())
+                .findFirst();
+    }
+
+    private Optional<SkippedPass> skippedPass(int chooser, Collection<Followup> options) {
+        val modes = passModes(chooser);
+        if (modes.isEmpty()) {
+            return Optional.empty();
+        }
+        return AutoPass.offer(game, chooser, List.copyOf(options), this::completeAnswers, topic())
+                .flatMap(offer -> AutoPass.skipped(offer, modes));
+    }
+
+    private Event topic() {
+        return pendingScope().map(ScopeOpened::event).orElse(null);
+    }
+
+    // As takeOnlyAnswer(), under its own mark, and a "Pass once" that sent it asks again.
+    private void takeAutoPass(PlayerDecisionEvent<?> decision, SkippedPass pass, Agenda.Frame frame) {
+        if (!(pass.offer() instanceof AnswerPass(var answer, var ignored))) {
+            throw new FrakCallTheAdmiralException("A decision is passed with an answer, not " + pass);
+        }
+        val processor = ProcessorRegistry.create(answer);
+        try {
+            processor.prepare(game, answer);
+        } catch (InvalidActionException e) {
+            throw new FrakCallTheAdmiralException("The pass " + answer + " is invalid", e);
+        }
+        useUp(decision.playerNumber(), pass);
+        journal.recordAutoPass(frame.parentScope());
+        val answersASet = takeOff(frame, decision.playerNumber());
+        run(processor, answer, decision.playerNumber(), frame.parentScope(), answersASet);
+    }
+
+    // As choose() does, under the mark that it is no input.
+    private void chooseAutoPass(int chooser, SkippedPass pass, Agenda.Frame frame) {
+        if (!(pass.offer() instanceof OptionPass(var option, var ignored))) {
+            throw new FrakCallTheAdmiralException("A choice is passed with an option, not " + pass);
+        }
+        useUp(chooser, pass);
+        journal.recordAutoPass(frame.parentScope());
+        journal.recordChoice(frame.parentScope(), chooser, option);
+        agenda.select(option);
+    }
+
+    private void useUp(int seat, SkippedPass pass) {
+        passModes.put(seat, passModes(seat).usedUp(pass.toggles()));
     }
 
     // The answer's decision leaves the agenda: the whole frame, or the player's first decision of a set.

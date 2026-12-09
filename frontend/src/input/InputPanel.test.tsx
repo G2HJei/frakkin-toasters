@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InputPanel } from './InputPanel';
 import { cardToggle, contextToggle, useAutoPass } from './autoPass';
 import { Table, tableContext } from '../table/tableContext';
-import type { GameProjection } from '../wire/types';
+import type { ClientMessage, GameProjection } from '../wire/types';
 
 describe('the auto-pass toggles', () => {
   const interrupt = (card: { type: string; value: number } | null) => ({ kind: 'PlayInterruptCardEvent', playerNumber: 1, card, calculationsModifier: null });
@@ -17,6 +17,8 @@ describe('the auto-pass toggles', () => {
         action: 'PlayInterruptCardEvent',
         constraints: [],
         answers: { events: [interrupt(null), interrupt({ type: 'STRATEGIC_PLANNING', value: 3 })], shapes: [] },
+        // as the engine judges the window: his toggles can pass it
+        passToggles: [[cardToggle('STRATEGIC_PLANNING')]],
       },
     }) as unknown as GameProjection;
   const renderInput = (projection: GameProjection, askedPlayer: number | null = 1) =>
@@ -26,9 +28,12 @@ describe('the auto-pass toggles', () => {
       </Table.Provider>,
     );
 
+  const sent: ClientMessage[] = [];
+
   beforeEach(() => {
-    window.localStorage.clear();
-    useAutoPass.getState().load('game-1', 'user-1');
+    sent.length = 0;
+    useAutoPass.getState().reset();
+    useAutoPass.getState().setSender((message) => sent.push(message) > 0);
   });
 
   it("list every interrupt card and every card before a skill check, and the player's ability", () => {
@@ -79,14 +84,24 @@ describe('the auto-pass toggles', () => {
     expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Character ability']);
   });
 
-  it('pass for the viewer once a toggle skips every card offered', () => {
+  // The server passes for them, and sends the game it went on to: the answers stay until then.
+  it('send a change to the server, which passes for the viewer', () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
-    expect(screen.getByRole('button', { name: 'Pass' })).toBeTruthy();
 
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { name: 'Pass once' }));
 
     expect(useAutoPass.getState().modes).toEqual({ [cardToggle('STRATEGIC_PLANNING')]: 'PASS_ONCE' });
-    expect(screen.queryByRole('button', { name: 'Pass' })).toBeNull();
+    expect(sent).toEqual([{ type: 'autoPass', modes: { [cardToggle('STRATEGIC_PLANNING')]: 'PASS_ONCE' } }]);
+    expect(screen.getByRole('button', { name: 'Pass' })).toBeTruthy();
+  });
+
+  it("show the server's", () => {
+    useAutoPass.getState().received({ [cardToggle('STRATEGIC_PLANNING')]: 'PASS' });
+    renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    const checked = within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).queryByRole('radio', { checked: true });
+
+    expect(checked?.closest('label')?.textContent).toBe('Pass');
+    expect(screen.getByRole('button', { name: 'Auto-pass' }).classList.contains('on')).toBe(true);
   });
 
   it("set every option of a section at once, which shows a mode only while all its options have it", () => {
@@ -107,12 +122,16 @@ describe('the auto-pass toggles', () => {
 
   const raiders = contextToggle(cardToggle('STRATEGIC_PLANNING'), 'RollKind:RAIDER_ATTACK');
   const onRaiders = "Strategic Planning on a raider's attack";
-  const rolling = (kind: string) =>
-    ({
-      ...asked({ kind: 'PlayerViewer', playerNumber: 1 }),
+  // the window before a raider's attack, whose narrower toggle the engine names first
+  const rolling = (kind: string) => {
+    const projection = asked({ kind: 'PlayerViewer', playerNumber: 1 });
+    return {
+      ...projection,
+      input: { ...projection.input, passToggles: [[contextToggle(cardToggle('STRATEGIC_PLANNING'), `RollKind:${kind}`), cardToggle('STRATEGIC_PLANNING')]] },
       turn: { dieRoll: { value: null, cards: [], modifier: 0, result: null, abilities: [], fixed: false, kind, steps: [8], outcome: null, changedByOne: null } },
-    }) as unknown as GameProjection;
-  const offering = (...cards: (string | null)[]) =>
+    } as unknown as GameProjection;
+  };
+  const offering = (cards: (string | null)[], passToggles: string[][]) =>
     ({
       ...asked({ kind: 'PlayerViewer', playerNumber: 1 }),
       input: {
@@ -121,6 +140,7 @@ describe('the auto-pass toggles', () => {
         action: 'PlayInterruptCardEvent',
         constraints: [],
         answers: { events: cards.map((type) => interrupt(type ? { type, value: 3 } : null)), shapes: [] },
+        passToggles,
       },
     }) as unknown as GameProjection;
 
@@ -139,18 +159,6 @@ describe('the auto-pass toggles', () => {
 
       fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { name: 'Pass' }));
       expect(screen.getByRole('radiogroup', { name: onRaiders }).closest('.auto-pass-context')?.classList.contains('covered')).toBe(true);
-    });
-
-    it('pass on their roll and say which, and ask on another', () => {
-      useAutoPass.getState().set(raiders, 'PASS');
-
-      const { unmount } = renderInput(rolling('RAIDER_ATTACK'));
-      expect(screen.getByText(`Passing for you: ${onRaiders}`)).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Pass' })).toBeNull();
-      unmount();
-
-      renderInput(rolling('ATTACK_ON_BASESTAR'));
-      expect(screen.getByRole('button', { name: 'Pass' })).toBeTruthy();
     });
 
     it("keep the section's switch off \"Ask\" while one passes, and go with its \"Ask\"", () => {
@@ -177,7 +185,8 @@ describe('the auto-pass toggles', () => {
       expect(hint()).toBeTruthy();
       unmount();
 
-      renderInput(offering('STRATEGIC_PLANNING', 'CALCULATIONS'));
+      // no answer without a card: nothing to pass with
+      renderInput(offering(['STRATEGIC_PLANNING', 'CALCULATIONS'], []));
       expect(hint()).toBeNull();
     });
 
@@ -201,7 +210,7 @@ describe('the auto-pass toggles', () => {
     });
 
     it('on a toggle for each card that still asks', () => {
-      renderInput(offering(null, 'STRATEGIC_PLANNING', 'BEST_OF_THE_BEST'));
+      renderInput(offering([null, 'STRATEGIC_PLANNING', 'BEST_OF_THE_BEST'], [[cardToggle('STRATEGIC_PLANNING')], [cardToggle('BEST_OF_THE_BEST')]]));
       fireEvent.click(hint()!);
       expect(highlighted().sort()).toEqual(['Best of the Best', 'Strategic Planning']);
 

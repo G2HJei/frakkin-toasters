@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.projection;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.AutoPassed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ChoiceMade;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.EventInjected;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
@@ -113,6 +114,9 @@ final class LiveUpdateProjector {
             }
             // the scope of the answer follows
             case OnlyAnswerTaken ignored -> nextScopeAutomatic = true;
+            // the pass logs as the player's own answer: an auto-pass is never shown
+            case AutoPassed ignored -> {
+            }
             case Undone(Integer playerNumber) -> entries.add(new UndoLog(playerNumber, at));
             case ChoiceMade(int scopeId, int chooser, var option) ->
                     entries.add(new ChoiceLog(scopeId, chooser,

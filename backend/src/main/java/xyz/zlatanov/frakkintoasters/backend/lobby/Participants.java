@@ -37,8 +37,13 @@ public class Participants {
         return of(gameBundleId).stream().filter(participant -> participant.userId().equals(userId)).findFirst();
     }
 
+    /**
+     * The row starts with the user's auto-pass defaults, which are his own in this game from then on.
+     */
     public void add(UUID gameBundleId, UUID userId, Integer playerNumber) {
-        jdbc.sql("INSERT INTO participant (game_bundle_id, user_id, player_number) VALUES (:game, :user, :seat)")
+        jdbc.sql("""
+                        INSERT INTO participant (game_bundle_id, user_id, player_number, auto_pass)
+                        SELECT :game, :user, :seat, auto_pass FROM app_user WHERE id = :user""")
                 .param("game", gameBundleId)
                 .param("user", userId)
                 .param("seat", playerNumber)

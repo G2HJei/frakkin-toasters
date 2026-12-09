@@ -76,6 +76,9 @@ export interface Schema {
   lists: { events: string[]; sandboxEvents: string[]; anytimeEvents: string[]; facts: string[] };
   // each title's line of succession as the game follows it, highest first
   linesOfSuccession?: Record<string, string[]>;
+  // the auto-pass toggles the engine knows (PassToggles in core): the cards and abilities they skip, and the narrower
+  // toggles of a card or an ability by its toggle, the most specific first
+  autoPass?: { interruptCards: string[]; beforeCheckCards: string[]; quorumCards: string[]; abilities: string[]; contexts: Record<string, string[]> };
   messages: Record<string, string>;
 }
 

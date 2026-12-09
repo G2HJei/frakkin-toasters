@@ -5,6 +5,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ChoiceMade;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.EventInjected;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.AutoPassed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
@@ -92,6 +93,13 @@ public class Journal {
             throw new FrakCallTheAdmiralException();
         }
         entries.add(new OnlyAnswerTaken(scopeId));
+    }
+
+    public void recordAutoPass(int scopeId) {
+        if (openScope != ROOT_SCOPE) {
+            throw new FrakCallTheAdmiralException();
+        }
+        entries.add(new AutoPassed(scopeId));
     }
 
     public void recordUndo(Integer playerNumber) {

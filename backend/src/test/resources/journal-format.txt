@@ -1,4 +1,4 @@
-format version 53
+format version 54
 enum Allegiance = HUMAN, CYLON
 enum Area = SPACE, RESERVES, SPACE_OR_RESERVES
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
@@ -121,6 +121,7 @@ record AttackViperResultEvent(humanFighterId: int)
 record AttorneyEvent(playerNumber: int, targetPlayerNumber: int, destination: Location)
 record AuthorizationOfBrutalForceEvent(playerNumber: int, shipIds: List<int?>)
 record AuthorizationOfBrutalForceResultEvent()
+record AutoPassed(scopeId: int)
 record BaitAndSwitchEvent(playerNumber: int)
 record BaitEvent()
 record BasestarBridgeAbilityEvent(playerNumber: int, ability: BasestarBridgeAbility)

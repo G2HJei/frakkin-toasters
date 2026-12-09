@@ -199,15 +199,24 @@ describe('the game store, fed by a socket', () => {
     expect(useGameStore.getState().rejected?.message).toContain('format 2');
   });
 
-  it("drops an intent once the server took its player's only answer itself", () => {
-    const automatic = (actor: number) => ({ ...scope(4), actor, automatic: true }) as LogEntry;
-    useGameStore.getState().setIntent({ player: 1, event: { kind: 'NoOpEvent', playerNumber: 1 }, afterVersion: 1 });
+  // The server answers a decision itself: its only answer, or the pass of the player's auto-pass toggles, which logs as
+  // his own answer without a mark. An option that asks a decision runs nothing before it, so his scope before the intent
+  // went out is that answer.
+  it("drops an intent once the server answered its player's decision itself", () => {
+    const by = (actor: number, automatic = false) => ({ ...scope(4), actor, automatic }) as LogEntry;
+    const intent = { player: 1, event: { kind: 'NoOpEvent', playerNumber: 1 }, afterVersion: 1 };
+    useGameStore.getState().setIntent(intent);
 
-    sockets[0].receive({ type: 'update', update: { entries: [scope(3), automatic(2)] } });
+    sockets[0].receive({ type: 'update', update: { entries: [by(2), by(2, true)] } });
     expect(useGameStore.getState().intent).not.toBeNull();
 
-    sockets[0].receive({ type: 'update', update: { entries: [automatic(1)] } });
+    sockets[0].receive({ type: 'update', update: { entries: [by(1)] } });
     expect(useGameStore.getState().intent).toBeNull();
+
+    // once it went out, the scope is its own answer
+    useGameStore.getState().setIntent({ ...intent, sent: true });
+    sockets[0].receive({ type: 'update', update: { entries: [by(1)] } });
+    expect(useGameStore.getState().intent).not.toBeNull();
   });
 
   it('counts its tries anew once a connection opens', () => {

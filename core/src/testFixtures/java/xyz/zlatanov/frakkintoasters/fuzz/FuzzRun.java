@@ -29,12 +29,13 @@ import java.util.stream.Stream;
  * a change that must leave the games alone can be compared with a run from before it. Such a run plays only legal
  * answers, without probes and mutations: their candidates come from every event class and constant, so a new one would
  * move the run's random draws although no game changed. {@code --objective} takes {@code KOBOL} (the default),
- * {@code EARTH} or {@code all}, which plays Earth on the even seeds and Kobol on the odd ones.
+ * {@code EARTH} or {@code all}, which plays Earth on the even seeds and Kobol on the odd ones. With {@code --auto-pass}
+ * every seat gets random auto-pass toggles, which change now and then, so the engine passes for the players.
  */
 public final class FuzzRun {
 
     record Arguments(int games, List<Integer> players, String playersText, long firstSeed, Long seed, int threads,
-                     int rounds, Path report, Path traces, boolean digests, String objective) {
+                     int rounds, Path report, Path traces, boolean digests, String objective, boolean autoPass) {
 
         static Arguments parse(String... args) {
             var games = 100;
@@ -47,6 +48,7 @@ public final class FuzzRun {
             var traces = Path.of("core/build/fuzz");
             var digests = false;
             var objective = "KOBOL";
+            var autoPass = false;
             for (int i = 0; i < args.length; i += 2) {
                 if (i + 1 >= args.length) {
                     throw new IllegalArgumentException("No value for " + args[i]);
@@ -63,6 +65,7 @@ public final class FuzzRun {
                     case "--traces" -> traces = Path.of(value);
                     case "--digests" -> digests = !value.equals("false");
                     case "--objective" -> objective = value;
+                    case "--auto-pass" -> autoPass = !value.equals("false");
                     default -> throw new IllegalArgumentException("Unknown argument " + args[i]);
                 }
             }
@@ -73,7 +76,7 @@ public final class FuzzRun {
                 throw new IllegalArgumentException("--objective takes KOBOL, EARTH or all: " + objective);
             }
             return new Arguments(games, playerCounts(players), players, firstSeed, seed, threads, rounds, report,
-                    traces, digests, objective);
+                    traces, digests, objective, autoPass);
         }
 
         // "all" alternates by seed: Earth on the even ones, so the same seed always plays the same objective.
@@ -100,7 +103,8 @@ public final class FuzzRun {
         }
 
         Playout.Options options(long seed) {
-            val options = Playout.Options.defaults().withRoundCap(rounds).withObjective(objective(seed));
+            val options = Playout.Options.defaults().withRoundCap(rounds).withObjective(objective(seed))
+                    .withAutoPass(autoPass);
             return digests ? options.withProbeChance(0).withMutationChance(0) : options;
         }
     }
@@ -199,7 +203,8 @@ public final class FuzzRun {
             return Playout.play(players, seed, options);
         } catch (Throwable thrown) {
             val finding = Finding.of(Finding.Kind.FUZZER, thrown, "Playout");
-            return new PlayoutResult(players, seed, options.objective(), Optional.empty(), Optional.empty(), 0, 0, finding,
+            return new PlayoutResult(players, seed, options.objective(), options.autoPass(), Optional.empty(),
+                    Optional.empty(), 0, 0, finding,
                     List.of(finding), List.of(), Set.of(), "");
         }
     }

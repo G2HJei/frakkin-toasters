@@ -12,7 +12,6 @@ import { PlayerPortrait } from '../table/turn/TurnPanel';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import type { Answer, Move } from './answers';
 import { AutoPassButton } from './AutoPassButton';
-import { toggleLabel, useSkippedPass } from './autoPass';
 
 export interface InputPanelProps {
   onMove(move: Move, event: Answer | null): void;
@@ -35,8 +34,6 @@ export function InputPanel({ onMove }: InputPanelProps) {
 
   // the viewer is asked: a Choose or a Decide only reaches the one who answers
   const yourMove = input?.kind === 'Choose' || input?.kind === 'Decide';
-  // the pass his toggles send for him (TablePage), which shows instead of the answers until the next game
-  const skipped = useSkippedPass(input, table.game?.players?.find((player) => player.number === table.askedPlayer), table.game?.turn?.dieRoll, version);
   // a player has the toggles, an observer is never asked
   const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
   const pause = pauseOf(input, { ...table, artOf: partArt });
@@ -52,7 +49,7 @@ export function InputPanel({ onMove }: InputPanelProps) {
   }, [version]);
   return (
     // the lower part of the turn's panel, which lights up while the viewer is asked (TablePage)
-    <section className={`panel cf input-panel ${sending ? 'sending' : ''}`.trim()} aria-label="input" aria-busy={sending || awaiting || skipped !== null}>
+    <section className={`panel cf input-panel ${sending ? 'sending' : ''}`.trim()} aria-label="input" aria-busy={sending || awaiting}>
       <div className="input-head">
         <div className="input-title">
           <div className="input-who">
@@ -103,13 +100,7 @@ export function InputPanel({ onMove }: InputPanelProps) {
             ))}
           </div>
         )}
-        {skipped ? (
-          <p className="auto-passing" role="status">
-            Passing for you: {skipped.toggles.map(toggleLabel).join(', ')}
-          </p>
-        ) : (
-          yourMove && <AnswerPanel key={version} onMove={onMove} />
-        )}
+        {yourMove && <AnswerPanel key={version} onMove={onMove} />}
       </div>
       {rejected && (
         <p className="rejected" role="alert">

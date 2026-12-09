@@ -4,6 +4,7 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.canPlay;
+import static xyz.zlatanov.frakkintoasters.state.RollKind.RAIDER_ATTACK;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
@@ -114,6 +116,18 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
         assertEquals(List.of(new PlayedInterruptCard(2, calculations, -1)), game.turn().windowCards());
     }
 
+    // A raider's attack on Galactica hits on 8: +1 or -1 changes what a 7 or an 8 does, not a 3.
+    @Test
+    void shouldPlayCalculationsOnlyWhenItChangesWhatTheRollDoes() {
+        rollForRaiderAttack(3);
+        assertInvalid(new PlayInterruptCardEvent(2, calculations, 1));
+
+        rollForRaiderAttack(7);
+        assertTrue(canPlay(game, game.player(2), CALCULATIONS, new AfterDieRoll()));
+        rollForRaiderAttack(8);
+        assertTrue(canPlay(game, game.player(2), CALCULATIONS, new AfterDieRoll()));
+    }
+
     @Test
     void shouldNameWhatCalculationsAdds() {
         reopen();
@@ -136,6 +150,14 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
     @Test
     void shouldNameNoModifierToPass() {
         assertInvalid(new PlayInterruptCardEvent(2, null, 1));
+    }
+
+    private void rollForRaiderAttack(int value) {
+        ops.interrupts().closeWindow();
+        ops.startDieRoll(new RollFor(RAIDER_ATTACK, List.of(8)));
+        nextRoll(value);
+        ops.rollDie();
+        ops.interrupts().openWindow(new AfterDieRoll());
     }
 
     private void reopen() {

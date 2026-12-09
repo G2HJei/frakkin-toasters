@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -135,7 +136,7 @@ final class Shapes {
         if (type == PlayCardsBeforeSkillCheckEvent.class) {
             // Each card once, and a Reckless or "Restore Order" card last, so a size has a witness with only one.
             val playable = hand.stream()
-                    .filter(card -> card.type().playableBeforeSkillCheck())
+                    .filter(card -> PlayCardsBeforeSkillCheckEventProcessor.canPlay(asked.game(), card.type()))
                     .distinct()
                     .sorted(Comparator.comparing((SkillCard card) -> card.type().recklessOrRestoreOrder()))
                     .toList();

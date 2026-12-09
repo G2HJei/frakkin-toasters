@@ -8,8 +8,8 @@ The journal records exactly what the game ops did, so a game can be rebuilt from
   sealed hierarchy can't span packages without a `module-info`. A new fact has to be handled in `FactApplier`'s
   exhaustive `switch`.
 - `Journal` is an append-only flat list of `ScopeOpened(scopeId, parentId, event, actor)` / `FactRecorded` /
-  `ScopeClosed(scopeId, followup)` / `ChoiceMade(scopeId, chooser, option)`, and the engine's `EventInjected` and
-  `OnlyAnswerTaken` (see [Engine](engine.md#engine)). It isn't part of `Game`: `GameEngine`
+  `ScopeClosed(scopeId, followup)` / `ChoiceMade(scopeId, chooser, option)`, and the engine's `EventInjected`,
+  `OnlyAnswerTaken` and `AutoPassed` (see [Engine](engine.md#engine)), and the trace `Undone`. It isn't part of `Game`: `GameEngine`
   owns it, and outside the engine whoever builds the ops does (`TestHarness`, `GameReplayerTest`). Ops never see it,
   they get a `FactRecorder(game, journal)`.
 - At most one scope is open at a time. A followup runs after its parent's scope has closed, so

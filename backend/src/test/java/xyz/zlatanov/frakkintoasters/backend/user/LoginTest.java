@@ -114,6 +114,26 @@ class LoginTest extends BackendTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // The defaults hold only the catalog's toggles; one that asks is no entry.
+    @Test
+    void aUserSetsHisAutoPassDefaults() throws Exception {
+        val session = login("Gaeta " + UUID.randomUUID().toString().substring(0, 6));
+
+        mvc.perform(get("/api/me/auto-pass").cookie(session)).andExpect(status().isOk()).andExpect(content().json("{}"));
+        mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
+                        .content("{\"SkillCardType:STRATEGIC_PLANNING\":\"PASS\",\"CharacterAbility:RECON\":\"ASK\"}"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"SkillCardType:STRATEGIC_PLANNING\":\"PASS\"}", true));
+        mvc.perform(get("/api/me/auto-pass").cookie(session))
+                .andExpect(content().json("{\"SkillCardType:STRATEGIC_PLANNING\":\"PASS\"}", true));
+        mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
+                        .content("{\"SkillCardType:EXECUTIVE_ORDER\":\"PASS\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
+                        .content("{\"SkillCardType:STRATEGIC_PLANNING\":\"ALWAYS\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void theUsersAreListedByNameWhateverItsCase() throws Exception {
         val suffix = UUID.randomUUID().toString().substring(0, 6);

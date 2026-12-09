@@ -35,6 +35,13 @@ public sealed interface JournalEntry {
     }
 
     /**
+     * The engine passed for the player, as his auto-pass toggles say: the answer's scope or the choice follows. Neither a
+     * fact nor an input, and the log doesn't show it.
+     */
+    record AutoPassed(int scopeId) implements JournalEntry {
+    }
+
+    /**
      * An undo's trace for the log, at the pause it went back to. It is neither a fact nor an input.
      *
      * @param playerNumber the seat of whoever undid, {@code null} without one (a sandbox)

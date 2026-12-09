@@ -41,7 +41,7 @@ ability (`event/character/`, `event/action/character/`) and every `Offer...Event
 checks. A Quorum Card held in play names its card (`quorumCard`: `UseArbitratorEvent`, `UseChiefOfStaffEvent`,
 `UseProbationEvent`). On an enum constant it names what the constant stands for, e.g. each `GrantEvent.GrantedBy`.
 `EventSources.of` reads it, and the table names it beside the event (see [Frontend](frontend.md)), so a player sees why
-he is asked; the auto-pass toggles read it too, to tell an ability's or a held card's offer.
+he is asked; the engine's auto-pass (`AutoPass`) reads it too, to tell an ability's or a held card's offer.
 
 `FollowupUtils` builds shared followup sequences, e.g. `beforeSkillCheckFollowups(game)`, and holds the helpers that
 `SkillCheckResultFollowups` and `CrisisCardFollowups` share, e.g. `lose`, `gain` and `discard`. `playersFrom(game, n)`

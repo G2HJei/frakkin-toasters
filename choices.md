@@ -7,7 +7,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
 
 - A card is offered and accepted only when its effect can happen, e.g. "Build Nuke" below 3 nukes, "Repair" with
   something damaged. "Declare Emergency" only when it changes the outcome: the check then passes, or "Iron Will" then
-  prevents its fail effect.
+  prevents its fail effect. "Calculations" only when +1 or -1 changes what the roll does, or where any result may count
+  (a reroll opens its window again on the new roll). "Scientific Research" not in a check that names Engineering, nor
+  "At Any Cost" at the "Airlock", which names Treachery: its Reckless draw goes with it.
 - The cards played before a skill check are asked in secret, as an interrupt window is, and "Political Prowess",
   "Declare Emergency" and "Change of Plans" are interrupt windows: only a player who can play one is asked, every such
   player at once, and the others see that someone decides, not who. A card shows once revealed, a pass never does. The

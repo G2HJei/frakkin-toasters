@@ -183,12 +183,6 @@ for the email login (`SmtpLoginMail`).
   notification while the tab is open and connected (`table/notify.tsx`), set per browser: a tab whose user doesn't use
   it for 30 minutes loses its connection, and with it the notification. The mail settings are the user's, on the
   server (`users.settings`): on or off, per game or for all, the digest, and an unsubscribe link in every mail.
-- **Standing passes on the server**: the auto-pass toggles (`input/autoPass.ts`) live in the browser, and the server
-  never hears of them. A player away from the table holds up every interrupt window and every optional card before a
-  skill check, and in a game by email each of those costs a mail and a day. The toggles move to the server, per game
-  and user, and the backend sends the pass from the `LegalAnswers` of a seat whose user has no connection, through the
-  same path and with the state token, as the browser does today. It is the bots' loop (J) with the player's own
-  policy, and not a default (see "Defaults" below): the player chose it.
 - **Deadlines and silent seats**: a reminder before a move's deadline. Once it passes, the room puts the vote to vacate
   the seat (`VACATE`, D's seats) to the other players, and with the bots (J) a bot can take the seat instead of the
   game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
@@ -215,7 +209,8 @@ Out of scope until 2026-12-03 (the old open question 7). They are now on the pub
   draw.
 - **Running it**: in the backend, after an update that asks a bot. Its thinking stays off the per-game lock. Interrupt
   windows and simultaneous decisions are answered at once, and a short pause before a bot acts lets the humans follow
-  it. The standing passes (I) are a cheap first policy for the windows.
+  it. The auto-pass toggles, which the engine already passes for (`engine/pass/`), are a cheap first policy for the
+  windows.
 - **Playing well**: heuristics per decision kind (what to play into a skill check, crisis choices, where to move,
   combat), then search with determinization over the hidden cards. The Cylon side needs its own policy: when to
   reveal, and what to sabotage. Measure the policies with the fuzzer's harness, bot against bot.

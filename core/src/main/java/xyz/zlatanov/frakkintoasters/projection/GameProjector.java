@@ -7,9 +7,12 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.pass.AutoPass;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ShuffleAndDivideCardsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
@@ -41,6 +44,7 @@ import xyz.zlatanov.frakkintoasters.state.view.SkillCheckView;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -439,9 +443,13 @@ final class GameProjector {
                 return new WaitingFor(waiting.players().getFirst(), action, topic());
             }
             return switch (asked.get()) {
-                case AwaitingDecision(var decision) -> new Decide(decision.playerNumber(),
-                        eventClass(decision.action()), decision.eventConstraints(), LegalAnswers.of(game, decision),
-                        topic());
+                case AwaitingDecision(var decision) -> {
+                    val searched = LegalAnswers.search(game, decision);
+                    val offer = searched.complete()
+                            .flatMap(answers -> AutoPass.offer(game, decision, answers, askingEvent()));
+                    yield new Decide(decision.playerNumber(), eventClass(decision.action()), decision.eventConstraints(),
+                            searched.answers(), topic(), passToggles(offer));
+                }
                 case AwaitingChoice(int player, var options) -> choose(player, List.copyOf(options));
                 case AwaitingDecisions set -> throw new IllegalStateException("A player answers one decision of " + set);
             };
@@ -464,13 +472,27 @@ final class GameProjector {
 
     private Choose choose(int player, List<Followup> options) {
         val answers = new ArrayList<OptionAnswers>();
+        val searched = new HashMap<PlayerDecisionEvent<?>, LegalAnswers.Searched>();
         for (int option = 0; option < options.size(); option++) {
             val decision = LegalAnswers.decisionOf(options.get(option));
             if (decision != null && decision.playerNumber() == player) {
-                answers.add(new OptionAnswers(option, LegalAnswers.of(game, decision)));
+                answers.add(new OptionAnswers(option,
+                        searched.computeIfAbsent(decision, asked -> LegalAnswers.search(game, asked)).answers()));
             }
         }
-        return new Choose(player, options, answers, topic());
+        val offer = AutoPass.offer(game, player, options,
+                decision -> searched.computeIfAbsent(decision, asked -> LegalAnswers.search(game, asked)).complete(),
+                askingEvent());
+        return new Choose(player, options, answers, topic(), passToggles(offer));
+    }
+
+    // the event the input is for, as the engine's auto-pass reads it
+    private Event askingEvent() {
+        return asking.map(ScopeOpened::event).orElse(null);
+    }
+
+    private static List<List<String>> passToggles(Optional<PassOffer> offer) {
+        return offer.map(pass -> pass.offers().stream().map(PassOffer.Offer::toggles).toList()).orElse(List.of());
     }
 
     // Only to the player who may act: they tell what he holds.

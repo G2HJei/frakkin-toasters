@@ -57,8 +57,10 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
             return false; // revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3)
         }
         return switch (type) {
-            // "Only 1 "Calculations" card may be used per die roll", which a reroll doesn't change.
-            case CALCULATIONS -> !game.turn().dieRoll().cards().contains(CALCULATIONS);
+            // "Only 1 "Calculations" card may be used per die roll", which a reroll doesn't change, and only while +1 or
+            // -1 changes what the roll does. A reroll opens the window again on the new roll, where it may then.
+            case CALCULATIONS -> !game.turn().dieRoll().cards().contains(CALCULATIONS)
+                    && !Boolean.FALSE.equals(calculationsChangesOutcome(game.turn().dieRoll()));
             // A reroll needs a die: not after "Hotshot" set the face.
             case EVASIVE_MANOEUVRES -> RollAbilities.canReroll(game.turn().dieRoll());
             // "The first 4 raiders activating in your space area": the player pilots a viper where raiders are.
@@ -96,8 +98,7 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
 
     /**
      * @return whether a "Calculations" card changes what the roll does, as the die shows now, null where that isn't
-     * known. Only a hint for the auto-pass toggles, not a reason to withhold the card: a reroll in the same window keeps
-     * its modifier (rule A2.1.1.10), and offering it only when someone can reroll would tell its holder so.
+     * known (any result may count): then it is offered
      */
     public static Boolean calculationsChangesOutcome(DieRollView roll) {
         val outcome = roll.outcome();

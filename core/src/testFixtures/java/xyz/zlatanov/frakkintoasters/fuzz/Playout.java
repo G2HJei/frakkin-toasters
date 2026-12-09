@@ -8,6 +8,9 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns.Input;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
@@ -46,6 +49,8 @@ import java.util.stream.IntStream;
 public final class Playout {
 
     private static final int LAST_INPUTS = 200;
+    // 1 in how many pauses a player changes his auto-pass toggles
+    private static final int PASS_CHANGE_CHANCE = 40;
 
     /**
      * The trace and the repros change nothing in the game: a seed plays the same game with or without them.
@@ -61,50 +66,56 @@ public final class Playout {
      * @param repro         keep the journal and the failing input of each finding, for a regression journal
      * @param firstEvent    the game's first event, {@code null} for a real start
      * @param objective     the objective the game is started with
+     * @param autoPass      every seat gets random auto-pass toggles, which change now and then, so the engine passes
      */
     public record Options(int roundCap, int turnInputCap, int twins, int anytimeChance, int probeChance,
                           int mutationChance, boolean fullTrace, boolean repro, Event firstEvent,
-                          ObjectiveCard objective) {
+                          ObjectiveCard objective, boolean autoPass) {
 
         public static final int ROUND_CAP = 50;
 
         public static Options defaults() {
-            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL);
+            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL, false);
         }
 
         public Options withRoundCap(int rounds) {
             return new Options(rounds, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, objective);
+                    firstEvent, objective, autoPass);
         }
 
         public Options withProbeChance(int chance) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, chance, mutationChance, fullTrace, repro,
-                    firstEvent, objective);
+                    firstEvent, objective, autoPass);
         }
 
         public Options withMutationChance(int chance) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, chance, fullTrace, repro,
-                    firstEvent, objective);
+                    firstEvent, objective, autoPass);
         }
 
         public Options withFullTrace() {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, true, repro,
-                    firstEvent, objective);
+                    firstEvent, objective, autoPass);
         }
 
         public Options withRepro() {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, true,
-                    firstEvent, objective);
+                    firstEvent, objective, autoPass);
         }
 
         public Options withFirstEvent(Event event) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    event, objective);
+                    event, objective, autoPass);
         }
 
         public Options withObjective(ObjectiveCard card) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, card);
+                    firstEvent, card, autoPass);
+        }
+
+        public Options withAutoPass(boolean on) {
+            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
+                    firstEvent, objective, on);
         }
     }
 
@@ -116,6 +127,8 @@ public final class Playout {
     private final long                 seed;
     private final Options              options;
     private final Random               random;
+    // The toggles draw from their own, so a game without them plays as it did.
+    private final Random               passes;
     private final Map<String, Finding> findings = new LinkedHashMap<>();
     private final Deque<String>        inputs   = new ArrayDeque<>();
     private final TreeSet<Integer>     twinsAt  = new TreeSet<>();
@@ -136,6 +149,7 @@ public final class Playout {
         this.seed = seed;
         this.options = options;
         this.random = new Random(seed * 0x9E3779B97F4A7C15L + 0x5DEECE66DL);
+        this.passes = new Random(seed * 0x2545F4914F6CDD1DL + 0xB5L);
         // Spread over a game's length: early, mid and late, so a long game gets each.
         var from = 1;
         for (int i = 0; i < options.twins(); i++) {
@@ -162,6 +176,11 @@ public final class Playout {
             stop(Finding.of(Kind.CRASH, thrown, "StartGameEvent"), () -> null);
             return result();
         }
+        if (options.autoPass()) {
+            for (int seat = 1; seat <= players; seat++) {
+                engine.withPassModes(seat, randomPassModes());
+            }
+        }
         while (stoppedBy == null) {
             val pending = engine.pendingInput();
             if (pending.isEmpty()) {
@@ -172,6 +191,10 @@ public final class Playout {
                 break;
             }
             if (options.anytimeChance() > 0 && random.nextInt(options.anytimeChance()) == 0 && revealMotiveCard()) {
+                continue;
+            }
+            if (options.autoPass() && passes.nextInt(PASS_CHANGE_CHANCE) == 0) {
+                changePassModes();
                 continue;
             }
             val input = next(pending.get());
@@ -339,6 +362,29 @@ public final class Playout {
         return false;
     }
 
+    // A third of the toggles pass, a sixth pass once, the rest ask.
+    private PassModes randomPassModes() {
+        val modes = new LinkedHashMap<String, PassMode>();
+        for (val toggle : PassToggles.all()) {
+            val draw = passes.nextInt(6);
+            modes.put(toggle, draw < 2 ? PassMode.PASS : draw == 2 ? PassMode.PASS_ONCE : PassMode.ASK);
+        }
+        return new PassModes(modes);
+    }
+
+    // As a player changes them at the table: the pause he stands at passes if they now skip it.
+    private void changePassModes() {
+        val seat = 1 + passes.nextInt(players);
+        val modes = randomPassModes();
+        val waiting = waiting();
+        trace("t" + waiting.turn() + " " + waiting.step() + " p" + seat + ": changes the auto-pass toggles");
+        try {
+            engine.changePassModes(seat, modes);
+        } catch (Throwable thrown) {
+            stop(Finding.of(Kind.CRASH, thrown, "changePassModes"), () -> pause(waiting, null));
+        }
+    }
+
     private boolean acceptable(Event event) {
         try {
             ProcessorRegistry.create(event).prepare(engine.view(), event);
@@ -434,7 +480,12 @@ public final class Playout {
     // A journal that doesn't restore is a regression test by itself.
     private Optional<GameEngine> restore() {
         try {
-            return Optional.of(GameEngine.restore(engine.journal(), seed));
+            val restored = GameEngine.restore(engine.journal(), seed);
+            // the toggles aren't in the journal: the session gives them to the restored game
+            for (int seat = 1; seat <= players; seat++) {
+                restored.withPassModes(seat, engine.passModes(seat));
+            }
+            return Optional.of(restored);
         } catch (Throwable thrown) {
             stop(Finding.of(Kind.RESTORE, thrown, "restore"), () -> pauseNow(repro(0, null, null, null)));
             return Optional.empty();
@@ -553,7 +604,7 @@ public final class Playout {
             }
         }
         val stop = stoppedBy == null ? null : findings.getOrDefault(stoppedBy.id(), stoppedBy);
-        return new PlayoutResult(players, seed, options.objective(),
+        return new PlayoutResult(players, seed, options.objective(), options.autoPass(),
                 view == null ? Optional.empty() : view.outcome(),
                 view == null ? Optional.empty() : Endings.classify(view),
                 view == null ? 0 : view.turn().number() / players,

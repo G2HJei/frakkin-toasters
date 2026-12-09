@@ -9,12 +9,14 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
+ * @param autoPass whether the seats had auto-pass toggles ({@code -PautoPass})
  * @param rounds the player turns played, divided by the players
  * @param digest the SHA-256 of the journal's facts, so two runs of a seed can be compared
  */
 public record PlayoutResult(int players,
                             long seed,
                             ObjectiveCard objective,
+                            boolean autoPass,
                             Optional<Team> winner,
                             Optional<Ending> ending,
                             int rounds,
@@ -35,7 +37,7 @@ public record PlayoutResult(int players,
 
     // What a run of thousands of games keeps of each: no inputs, no event types, no pauses.
     PlayoutResult slim() {
-        return new PlayoutResult(players, seed, objective, winner, ending, rounds, inputCount,
+        return new PlayoutResult(players, seed, objective, autoPass, winner, ending, rounds, inputCount,
                 stoppedBy == null ? null : stoppedBy.withoutPause(),
                 findings.stream().map(Finding::withoutPause).toList(), List.of(), Set.of(), digest);
     }

@@ -19,7 +19,7 @@ function said(input: InputProjection): [string, string | null] {
 
 describe('pauseOf', () => {
   it('tells whoever waits for a player what he decides, as it tells him', () => {
-    const decides: InputProjection = { kind: 'Decide', player: 2, action: 'DrawSkillCardsEvent', constraints: [], answers: null, topic: topic('ReceiveSkillsStepEvent') };
+    const decides: InputProjection = { kind: 'Decide', player: 2, action: 'DrawSkillCardsEvent', constraints: [], answers: null, topic: topic('ReceiveSkillsStepEvent'), passToggles: [] };
 
     expect(said(decides)).toEqual(['Player 2 decides', 'Draw Skill Cards · Receive Skills step']);
     expect(said(waitingFor('DrawSkillCardsEvent', topic('ReceiveSkillsStepEvent')))).toEqual(['Waiting for Player 2', 'Draw Skill Cards · Receive Skills step']);

@@ -9,11 +9,13 @@ import tools.jackson.databind.node.ObjectNode;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLine;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat.ChatLog;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
+import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.Frames;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.GameMessage;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.WireCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Room;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 
@@ -121,6 +123,13 @@ public class Messages {
         val message = NODES.objectNode();
         message.put("type", "problemRefused");
         message.put("message", text);
+        return JournalCodec.stringify(message);
+    }
+
+    public String autoPass(PassModes modes) {
+        val message = NODES.objectNode();
+        message.put("type", "autoPass");
+        message.set("modes", PassSettings.json(modes));
         return JournalCodec.stringify(message);
     }
 

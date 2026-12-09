@@ -160,6 +160,44 @@ class AgendaReplayerTest {
         assertThrows(IllegalArgumentException.class, () -> AgendaReplayer.replay(journalAtTheSet));
     }
 
+    // The mark comes before the choice the engine made, which is no input, as before a decision's answer.
+    @Test
+    void anAutoPassMarksTheChoiceOrTheAnswerThatFollows() {
+        val decision = single(new PlayerDecisionEvent<>(1, NoOpEvent.class));
+        val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
+        journal.closeScope(all(one(event(2), event(3)), decision, event(4), decision));
+        journal.recordAutoPass(first);
+        journal.recordChoice(first, 1, event(2));
+        journal.openScope(new NoOpEvent(2), 1, first);
+        journal.closeScope(NONE);
+        journal.recordAutoPass(first);
+        journal.openScope(new NoOpEvent(1), 1, first);
+        journal.closeScope(NONE);
+        journal.openScope(new NoOpEvent(4), 1, first);
+        journal.closeScope(NONE);
+
+        val replay = AgendaReplayer.replayWithInputs(journal);
+
+        assertEquals(Optional.of(new Frame(decision, first)), replay.agenda().top());
+        assertEquals(List.of(), replay.inputStarts());
+    }
+
+    @Test
+    void anAutoPassAnswersOnlyThePauseOnTop() {
+        val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
+        journal.closeScope(all(event(2), one(event(3), event(4))));
+        journal.recordAutoPass(first);
+        assertDoesntFit();
+    }
+
+    @Test
+    void aJournalCantEndBeforeThePassRan() {
+        val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
+        journal.closeScope(one(event(2), event(3)));
+        journal.recordAutoPass(first);
+        assertDoesntFit();
+    }
+
     private void endTheGameWithEvent3Pending() {
         val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
         journal.closeScope(all(event(2), event(3)));

@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
@@ -417,13 +418,13 @@ class GameProjectionTest extends TestHarness {
         val decision = new AwaitingDecision(new PlayerDecisionEvent<>(1, MoveEvent.class));
 
         val moves = LegalAnswers.of(game, decision.decision());
-        assertEquals(new Decide(1, MoveEvent.class, List.of(), moves, null), projection(HOLDER, decision).input());
+        assertEquals(new Decide(1, MoveEvent.class, List.of(), moves, null, List.of()), projection(HOLDER, decision).input());
         assertEquals(new WaitingFor(1, MoveEvent.class, null), projection(OTHER, decision).input());
         assertEquals(new WaitingFor(1, MoveEvent.class, null), projection(OBSERVER, decision).input());
 
         // the second option asks for the move: its answers come with it
         val options = new LinkedHashSet<Followup>(List.of(single(new NoOpEvent(1)), single(new PlayerDecisionEvent<>(1, MoveEvent.class))));
-        assertEquals(new Choose(1, List.copyOf(options), List.of(new OptionAnswers(1, moves)), null),
+        assertEquals(new Choose(1, List.copyOf(options), List.of(new OptionAnswers(1, moves)), null, List.of()),
                 projection(HOLDER, new AwaitingChoice(1, options)).input());
         // the others learn that he chooses, not between what
         assertEquals(new WaitingFor(1, null, null), projection(OTHER, new AwaitingChoice(1, options)).input());
@@ -479,7 +480,7 @@ class GameProjectionTest extends TestHarness {
     void nobodyElseLearnsWhoAnswersASecretInput() {
         val secret = new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class));
 
-        assertEquals(new Decide(1, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, secret.decision()), null),
+        assertEquals(new Decide(1, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, secret.decision()), null, List.of()),
                 projection(HOLDER, secret).input());
         assertEquals(new Waiting(null), projection(OTHER, secret).input());
         assertEquals(new Waiting(null), projection(OBSERVER, secret).input());
@@ -492,6 +493,19 @@ class GameProjectionTest extends TestHarness {
         assertEquals(new Waiting(topic), projection(OBSERVER, secret, opened).input());
     }
 
+    // The hint under the answers: the toggles that would pass the window for its holder, his card's last (AutoPass).
+    @Test
+    void anInputTheTogglesCanPassNamesThem() {
+        ops.player(1).receiveSkillCard(PLANNING);
+        ops.interrupts().openWindow(new BeforeDieRoll());
+        val window = new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class));
+
+        val toggles = ((Decide) projection(HOLDER, window).input()).passToggles();
+
+        assertEquals(1, toggles.size());
+        assertEquals(PassToggles.card(PLANNING.type()), toggles.getFirst().getLast());
+    }
+
     // Each player of the set sees his own decision, and nobody learns who else it asks: a sandbox answers it in order.
     @Test
     void aSetOfDecisionsShowsEachOfItsPlayersOnlyHisOwn() {
@@ -502,9 +516,9 @@ class GameProjectionTest extends TestHarness {
         val opened = new ScopeOpened(9, 0, window, 0);
         val topic = new Topic(OpenInterruptWindowEvent.class, window);
 
-        assertEquals(new Decide(1, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, holders), topic),
+        assertEquals(new Decide(1, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, holders), topic, List.of()),
                 projection(HOLDER, set, opened).input());
-        assertEquals(new Decide(2, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, others), topic),
+        assertEquals(new Decide(2, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, others), topic, List.of()),
                 projection(OTHER, set, opened).input());
         assertEquals(new Waiting(topic), projection(Viewer.player(3), set, opened).input());
         assertEquals(new Waiting(topic), projection(OBSERVER, set, opened).input());
@@ -552,7 +566,7 @@ class GameProjectionTest extends TestHarness {
         assertEquals(new Cargo(1, 0, 2), civilianShip(Viewer.sandbox()).cargo());
         assertEquals(List.of(played), sandbox.turn().windowCards());
         // a secret input in full
-        assertEquals(new Decide(3, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, secret.decision()), null),
+        assertEquals(new Decide(3, PlayInterruptCardEvent.class, List.of(), LegalAnswers.of(game, secret.decision()), null, List.of()),
                 sandbox.input());
         assertEquals(game.decks().deck(DeckId.CRISIS).cards(), sandbox.decks().stream()
                 .filter(deck -> deck.deck() == DeckId.CRISIS).findFirst().orElseThrow().drawPile());

@@ -38,8 +38,9 @@ windows, in `event/interrupt/`.
   function it decides by (`AttackViperResultEventProcessor.rollFor`, `ArmoryResultEventProcessor.ROLL_FOR`, ...), so
   the steps can't say other; a roll without one is `OTHER` without steps, as is one from a journal before the labels.
   `DieRollView.outcome()` counts the steps the result reached, none once "Best of the Best" makes it a raider count,
-  and `PlayInterruptCardEventProcessor.calculationsChangesOutcome` tells whether ±1 changes it. That is only a hint for
-  the auto-pass toggles: a reroll in the same window keeps the card's ±1, so the card is offered anyway. And
+  and `PlayInterruptCardEventProcessor.calculationsChangesOutcome` tells whether ±1 changes it: "Calculations" is
+  offered only then, or on a roll without steps. A reroll in the same window keeps a card's ±1, and the window opens
+  again on the new roll, where its holder may play it then. And
   `DieRollCardPlayed(card, modifier)` records each card that takes effect on it. A reroll is another `DieRolled` and
   keeps the cards (rule A2.1.1.10). The result is clamped to 1-8 after all of them (rule 13.1). An `ArchitectureTest`
   rule lets only `RollDieEventProcessor` call `GameOps.rollDie()`. An ability that sets the face instead of the die

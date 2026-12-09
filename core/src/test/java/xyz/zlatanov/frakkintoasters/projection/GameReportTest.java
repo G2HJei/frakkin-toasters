@@ -96,8 +96,8 @@ class GameReportTest {
         assertTrue(cylon.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon));
         assertTrue(reportOf(unrevealed, 4).cylon());
 
-        // seed 1 ends with player 4 a Cylon Leader who infiltrates, which the rules count as a human
-        val infiltrating = played(4, 1L);
+        // seed 59 ends with player 4 a Cylon Leader who infiltrates, which the rules count as a human
+        val infiltrating = played(4, 59L);
         val leader = infiltrating.view().player(4);
         assertTrue(leader.isHuman());
         assertEquals(CharacterType.CYLON_LEADER, leader.character().type());

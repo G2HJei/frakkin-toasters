@@ -11,7 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
+import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
+import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 @RestController
 @RequestMapping("/api/me")
@@ -26,6 +29,25 @@ public class MeController {
     @GetMapping
     public AppUser me(@AuthenticationPrincipal AppUserPrincipal principal) {
         return users.find(principal.id()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    @GetMapping("/auto-pass")
+    public JsonNode autoPass(@AuthenticationPrincipal AppUserPrincipal principal) {
+        return PassSettings.json(users.passDefaults(principal.id()));
+    }
+
+    /**
+     * The defaults of the games joined from now on; the games he is in keep their own toggles.
+     */
+    @PutMapping("/auto-pass")
+    public JsonNode autoPass(@AuthenticationPrincipal AppUserPrincipal principal, @RequestBody JsonNode modes) {
+        final PassModes validated;
+        try {
+            validated = PassSettings.validated(modes);
+        } catch (CodecException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+        return PassSettings.json(users.passDefaults(principal.id(), validated));
     }
 
     @PutMapping

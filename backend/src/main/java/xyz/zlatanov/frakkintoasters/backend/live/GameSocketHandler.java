@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.CommandResult;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameNotAvailableException;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
+import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
@@ -106,6 +107,8 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 arrived.set(pool.add(connection));
                 messages.of(frames).forEach(connection::send);
             });
+            sessions.passModes(connection.gameBundleId(), connection.viewer(), connection.userId(),
+                    modes -> connection.send(messages.autoPass(modes)));
             // read once the connection is in the pool, so a message that comes meanwhile is in both: the client keeps
             // each once
             connection.send(messages.chatLog(readsChat(connection) ? chat.history(connection.gameBundleId()) : Chat.ChatLog.EMPTY));
@@ -186,6 +189,8 @@ public class GameSocketHandler extends TextWebSocketHandler {
             case "reportProblem" -> atTable(connection, viewer -> reportProblem(connection, message));
             case "undo" -> atTable(connection, viewer -> reply(connection, sessions.undo(game, viewer, user, token(message))));
             case "inject" -> atTable(connection, viewer -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event"))));
+            case "autoPass" -> atTable(connection, viewer ->
+                    reply(connection, sessions.changePassModes(game, viewer, PassSettings.validated(message.get("modes")))));
             default -> throw new CodecException("Unknown message type '" + type + "'");
         }
     }

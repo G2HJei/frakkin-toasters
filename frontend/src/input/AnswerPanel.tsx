@@ -51,7 +51,7 @@ import {
 import {useSelection} from './selection';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
-import {passOf, togglesToPass, useAutoPass} from './autoPass';
+import {togglesToPass, useAutoPass} from './autoPass';
 import {type FullCard, FullHand, type FullHandSection} from './FullHand';
 import {placedList, placingChoice, placingOption, placingShape} from './placements';
 import {PlaceWidget} from './PlaceWidget';
@@ -125,16 +125,14 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
 
 /**
  * Under the answers, where their Pass comes last: a link to the auto-pass toggles that would answer it for the player
- * (autoPass.ts), which opens them on those toggles. A player's only, as the toggles are; while they already pass it,
- * the panel shows that instead of the answers.
+ * (the input's passToggles, which the engine reads), which opens them on those toggles. A player's only, as the toggles
+ * are; while they pass it, the server never asks.
  */
 function AutoPassHint() {
     const table = useTable();
     const modes = useAutoPass((state) => state.modes);
     const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
-    const asked = table.game?.players?.find((player) => player.number === table.askedPlayer);
-    const pass = answersFor ? passOf(table.game?.input, asked, table.game?.turn?.dieRoll) : null;
-    const toggles = pass ? togglesToPass(pass, modes) : [];
+    const toggles = answersFor ? togglesToPass(table.game?.input, modes) : [];
     if (toggles.length === 0) {
         return null;
     }

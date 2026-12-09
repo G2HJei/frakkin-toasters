@@ -345,6 +345,29 @@ class LiveUpdateProjectionTest {
         assertEquals(List.of(false, false), automatic(journal, OBSERVER));
     }
 
+    // A pass of the toggles logs as the player's own answer: nobody, not even he, sees that the engine sent it.
+    @Test
+    void anAutoPassLogsAsAClick() {
+        val journal = List.<JournalEntry>of(
+                new ScopeOpened(1, 0, new NoOpEvent(1), 1),
+                new ScopeClosed(1, Followup.all(single(new PlayerDecisionEvent<>(1, NoOpEvent.class)),
+                        Followup.one(new NoOpEvent(1), new NoOpEvent(2)))),
+                new JournalEntry.AutoPassed(1),
+                new ScopeOpened(2, 1, new NoOpEvent(1), 1),
+                new ScopeClosed(2, Followup.NONE),
+                new JournalEntry.AutoPassed(1),
+                new JournalEntry.ChoiceMade(1, 1, single(new NoOpEvent(1))));
+        val clicked = journal.stream().filter(entry -> !(entry instanceof JournalEntry.AutoPassed)).toList();
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER, Viewer.sandbox())) {
+            val logged = LiveUpdateProjection.of(journal, viewer);
+            assertEquals(LiveUpdateProjection.of(clicked, viewer), logged, viewer.toString());
+            assertTrue(logged.entries().stream()
+                    .filter(ScopeLog.class::isInstance)
+                    .noneMatch(scope -> ((ScopeLog) scope).automatic()), viewer.toString());
+        }
+    }
+
     @Test
     void anUndosTraceShowsToEveryoneWithItsPlayer() {
         val journal = List.<JournalEntry>of(

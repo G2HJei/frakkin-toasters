@@ -19,7 +19,11 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.AutoPassed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -307,6 +311,32 @@ class LocationSkillCheckTest {
                     .allMatch(scope -> viewer.is(scope.actor())), viewer.toString());
             assertTrue(log.stream().anyMatch(scope -> scope.facts().contains(revealed)), viewer.toString());
         }
+    }
+
+    // Players 1 and 2 hold no such card, and player 3's toggle passes his: the check goes on as if nobody played one.
+    @Test
+    void theTogglesPassTheCardsBeforeTheCheck() {
+        val committee = new SkillCard(3, INVESTIGATIVE_COMMITTEE);
+        start(all(
+                setUp(),
+                give(Map.of(1, List.of(new SkillCard(3, EXECUTIVE_ORDER)), 2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                        3, List.of(new SkillCard(3, LAUNCH_SCOUT)))),
+                single(new GiveSkillCardEvent(3, committee)),
+                single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
+                CYLONS_WIN));
+        engine.takeOnlyAnswers()
+                .withPassModes(3, new PassModes(Map.of(PassToggles.card(INVESTIGATIVE_COMMITTEE), PassMode.PASS)));
+
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(2, PlayCardsIntoSkillCheckEvent.class)));
+        val entries = engine.journal().entries();
+        val pass = (ScopeOpened) entries.get(entries.indexOf(entries.stream()
+                .filter(AutoPassed.class::isInstance)
+                .findFirst()
+                .orElseThrow()) + 1);
+        assertEquals(new PlayCardsBeforeSkillCheckEvent(3, List.of()), pass.event());
+        assertTrue(engine.view().player(3).skillCards().cards().contains(committee));
     }
 
     // The players play before the check at once, so the check is the same whoever answers first.

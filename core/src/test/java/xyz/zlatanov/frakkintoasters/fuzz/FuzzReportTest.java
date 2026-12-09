@@ -117,11 +117,14 @@ class FuzzReportTest {
     // An Earth game names its objective in the repro command and the trace; a Kobol game's are as they were.
     @Test
     void anEarthGameNamesItsObjective() {
-        val earth = new PlayoutResult(4, 135, ObjectiveCard.EARTH, Optional.empty(), Optional.empty(), 10, 500,
+        val earth = new PlayoutResult(4, 135, ObjectiveCard.EARTH, false, Optional.empty(), Optional.empty(), 10, 500,
                 CRASH, List.of(CRASH), List.of(), Set.of(), "");
         val kobol = game(4, 135, null, null, CRASH, CRASH);
 
         assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135 -Pobjective=EARTH", FuzzReport.command(earth, 50));
+        val passing = new PlayoutResult(4, 135, ObjectiveCard.KOBOL, true, Optional.empty(), Optional.empty(), 10, 500,
+                CRASH, List.of(CRASH), List.of(), Set.of(), "");
+        assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135 -PautoPass", FuzzReport.command(passing, 50));
         assertEquals(CRASH.id() + "-4p-135-earth.txt", FuzzReport.traceName(CRASH, earth));
         assertEquals("./gradlew :core:fuzz -Pplayers=4 -Pseed=135", FuzzReport.command(kobol, 50));
         assertEquals(CRASH.id() + "-4p-135.txt", FuzzReport.traceName(CRASH, kobol));
@@ -156,7 +159,7 @@ class FuzzReportTest {
 
     private static PlayoutResult game(int players, long seed, Team winner, Ending ending, Finding stoppedBy,
                                       Finding... findings) {
-        return new PlayoutResult(players, seed, ObjectiveCard.KOBOL, Optional.ofNullable(winner),
+        return new PlayoutResult(players, seed, ObjectiveCard.KOBOL, false, Optional.ofNullable(winner),
                 Optional.ofNullable(ending), 10, 500,
                 stoppedBy, List.of(findings), List.of("t1 MOVEMENT p1"), Set.of("StartGameEvent"), "");
     }

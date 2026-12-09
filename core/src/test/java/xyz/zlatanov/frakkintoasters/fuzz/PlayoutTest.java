@@ -61,6 +61,23 @@ class PlayoutTest {
                 .toList());
     }
 
+    // The engine passes for the seats' toggles, which the restored games are given too, and the same seed passes the same.
+    @Test
+    void theSameSeedPassesTheSameWay() {
+        val passing = TWO_ROUNDS.withAutoPass(true).withFullTrace();
+
+        val first = Playout.play(3, ScriptedTurns.SEED, passing);
+        val second = Playout.play(3, ScriptedTurns.SEED, passing);
+
+        assertEquals(first.inputs(), second.inputs());
+        // the toggles draw from a Random of their own, so only the passes tell the games apart
+        assertNotEquals(Playout.play(3, ScriptedTurns.SEED, TWO_ROUNDS.withFullTrace()).inputs(), first.inputs());
+        assertEquals(List.of(), first.findings().stream()
+                .filter(finding -> Set.of(FUZZER, RESTORE).contains(finding.kind()))
+                .map(Finding::summary)
+                .toList());
+    }
+
     // The repro of a finding holds the journal at its pause, and keeping it changes nothing in the game.
     @Test
     void theReprosChangeNothingInTheGame() {

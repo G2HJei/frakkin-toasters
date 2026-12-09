@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './http';
+import type { PassModes } from '../input/autoPass';
 import type { Character, ObjectiveCard, Team } from '../wire/types';
 
 export interface Me {
@@ -274,6 +275,22 @@ export function useUpdateMe() {
   return useMutation({
     mutationFn: (update: { name: string; settings: Record<string, unknown> }) => api<Me>('PUT', '/api/me', update),
     onSuccess: () => client.invalidateQueries({ queryKey: ['me'] }),
+  });
+}
+
+// the auto-pass toggles each game the user joins from now on starts with: the games he is in keep their own
+export function useAutoPassDefaults() {
+  return useQuery<PassModes>({
+    queryKey: ['me', 'auto-pass'],
+    queryFn: () => api<PassModes>('GET', '/api/me/auto-pass'),
+  });
+}
+
+export function useUpdateAutoPassDefaults() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (modes: PassModes) => api<PassModes>('PUT', '/api/me/auto-pass', modes),
+    onSuccess: (modes) => client.setQueryData(['me', 'auto-pass'], modes),
   });
 }
 

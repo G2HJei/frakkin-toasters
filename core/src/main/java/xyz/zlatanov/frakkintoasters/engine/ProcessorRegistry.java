@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
 import java.util.Map;
+import java.util.Set;
 
 import static java.util.stream.Collectors.toMap;
 import static lombok.AccessLevel.PRIVATE;
@@ -35,6 +36,11 @@ public final class ProcessorRegistry {
 
     public static boolean hasProcessor(Class<?> eventClass) {
         return CONSTRUCTORS.containsKey(eventClass);
+    }
+
+    // every event has a processor, so these are all of them
+    public static Set<Class<?>> eventClasses() {
+        return CONSTRUCTORS.keySet();
     }
 
     private static Map<Class<?>, Constructor<?>> findConstructors() {

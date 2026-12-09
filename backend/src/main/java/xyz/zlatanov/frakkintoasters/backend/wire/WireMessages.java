@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.wire;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
@@ -69,6 +70,14 @@ public final class WireMessages {
     }
 
     public sealed interface ClientMessage {
+    }
+
+    /**
+     * The player's auto-pass toggles in this game, by toggle (a missing one asks). The server sends them at the table's
+     * connection and after each change; the client sends them all when he changes one, without a token: they are a
+     * setting, not an answer.
+     */
+    public record AutoPassMessage(Map<String, PassMode> modes) implements ServerMessage, ClientMessage {
     }
 
     /**
@@ -148,6 +157,7 @@ public final class WireMessages {
             java.util.Map.entry(RefusedMessage.class, "refused"),
             java.util.Map.entry(ProblemReportedMessage.class, "problemReported"),
             java.util.Map.entry(ProblemRefusedMessage.class, "problemRefused"),
+            java.util.Map.entry(AutoPassMessage.class, "autoPass"),
             java.util.Map.entry(PingMessage.class, "ping"),
             java.util.Map.entry(SayMessage.class, "say"),
             java.util.Map.entry(StatusMessage.class, "status"),

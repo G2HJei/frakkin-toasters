@@ -28,6 +28,8 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
@@ -43,8 +45,10 @@ import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -66,6 +70,7 @@ public class GameSessions {
     private final GameBundles                         bundles;
     private final SeatResults                         results;
     private final JournalStore                        store;
+    private final PassSettings                        settings;
     private final JournalCodec                        codec;
     private final StateTokens                         tokens;
     private final RandomnessSource                    randomness;
@@ -78,13 +83,15 @@ public class GameSessions {
             .build();
     private final ConcurrentHashMap<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
 
-    public GameSessions(GameBundles bundles, SeatResults results, JournalStore store, JournalCodec codec,
-                        StateTokens tokens, RandomnessSource randomness, TransactionTemplate transaction,
-                        ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events,
+    public GameSessions(GameBundles bundles, SeatResults results, JournalStore store, PassSettings settings,
+                        JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
+                        TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
+                        ApplicationEventPublisher events,
                         @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers) {
         this.bundles = bundles;
         this.results = results;
         this.store = store;
+        this.settings = settings;
         this.codec = codec;
         this.tokens = tokens;
         this.randomness = randomness;
@@ -101,6 +108,7 @@ public class GameSessions {
     public void start(UUID gameBundleId, GameEngine engine) {
         withLock(gameBundleId, () -> {
             val session = new GameSession(gameBundleId, withOptions(engine), List.of());
+            loadPassModes(session);
             val at = now();
             transaction.executeWithoutResult(ignored -> {
                 store.append(gameBundleId, 1, session.journal().entries(), at);
@@ -241,6 +249,78 @@ public class GameSessions {
             }
             return run(session, () -> session.engine().inject(setup));
         });
+    }
+
+    /**
+     * A seat's player sets his toggles, a sandbox's user every seat's. The row and the engine change together, and the
+     * pause the game stands at passes if they skip it now: as a pass of the engine it is no input, and needs no token.
+     */
+    public CommandResult changePassModes(UUID gameBundleId, Viewer viewer, PassModes modes) {
+        if (!(viewer instanceof Viewer.PlayerViewer) && !(viewer instanceof Viewer.Sandbox)) {
+            return rejected(Reason.INVALID, "An observer doesn't play");
+        }
+        return withLock(gameBundleId, () -> {
+            final GameSession session;
+            try {
+                session = session(gameBundleId);
+            } catch (GameNotAvailableException e) {
+                return rejected(Reason.INVALID, e.getMessage());
+            }
+            val over = over(session);
+            if (over.isPresent()) {
+                return over.get();
+            }
+            val expected = passModes(session);
+            if (viewer instanceof Viewer.PlayerViewer(int seat)) {
+                expected.put(seat, modes);
+            } else {
+                expected.replaceAll((seat, ignored) -> modes);
+            }
+            return run(session, () -> session.engine().changePassModes(expected), expected);
+        });
+    }
+
+    /**
+     * A seat of a running game changed hands: it takes its new holder's toggles, none while it waits for one. A pass
+     * they make is the engine's, as after a change.
+     */
+    public void seatsChanged(UUID gameBundleId) {
+        withLock(gameBundleId, () -> {
+            final GameSession session;
+            try {
+                session = session(gameBundleId);
+            } catch (GameNotAvailableException e) {
+                return null;
+            }
+            if (over(session).isPresent() || session.sharedPassModes()) {
+                return null;
+            }
+            val held = settings.load(gameBundleId, session.view().players().size()).bySeat();
+            val expected = passModes(session);
+            expected.replaceAll((seat, ignored) -> held.getOrDefault(seat, PassModes.NONE));
+            if (!expected.equals(passModes(session))) {
+                run(session, () -> session.engine().changePassModes(expected), expected);
+            }
+            return null;
+        });
+    }
+
+    /**
+     * The toggles of a player or a sandbox's user, to his connection as it comes to the table: under the game's lock, so
+     * a change that comes meanwhile reaches it after them. The consumer must only queue.
+     */
+    public void passModes(UUID gameBundleId, Viewer viewer, UUID userId, Consumer<PassModes> send) {
+        if (!(viewer instanceof Viewer.PlayerViewer) && !(viewer instanceof Viewer.Sandbox)) {
+            return;
+        }
+        withLock(gameBundleId, () -> {
+            settings.of(gameBundleId, userId).ifPresent(send);
+            return null;
+        });
+    }
+
+    private ProjectionSink sink() {
+        return sinks.getIfAvailable(() -> ProjectionSink.NONE);
     }
 
     private boolean isHost(UUID gameBundleId, UUID userId) {
@@ -384,9 +464,17 @@ public class GameSessions {
     }
 
     private CommandResult run(GameSession session, Runnable input) {
+        return run(session, input, passModes(session));
+    }
+
+    /**
+     * @param expected each seat's auto-pass toggles unless a pass uses some up: as they are, or as the input sets them
+     */
+    private CommandResult run(GameSession session, Runnable input, Map<Integer, PassModes> expected) {
         val id = session.gameBundleId();
         val before = session.sequence();
         val ended = ended(session);
+        val modesBefore = passModes(session);
         try {
             input.run();
         } catch (InvalidActionException e) {
@@ -398,10 +486,14 @@ public class GameSessions {
         }
         val entries = session.journal().entries().subList(before, session.sequence());
         val at = now();
+        val passes = new ArrayList<SavedPass>();
         try {
             transaction.executeWithoutResult(ignored -> {
                 store.append(id, before + 1, entries, at);
                 updateSummary(session);
+                // the toggles a pass used up are stored with it, so a restore doesn't give them back
+                passes.addAll(passChanges(session, modesBefore, expected));
+                passes.forEach(pass -> settings.save(id, pass.userId(), pass.modes()));
             });
         } catch (RuntimeException e) {
             // The engine is ahead of the stored journal, so the next command restores the game from the rows.
@@ -411,6 +503,7 @@ public class GameSessions {
         }
         session.stored(before, at);
         publish(session, before, false);
+        passes.forEach(pass -> sink().passModes(id, pass.userId(), pass.modes()));
         if (!ended && ended(session)) {
             // the room shows the game's status and winner
             events.publishEvent(new RoomChanged(id));
@@ -453,6 +546,7 @@ public class GameSessions {
         val journal = stored.journal();
         val engine = bundle.seed() == null ? GameEngine.restore(journal) : GameEngine.restore(journal, bundle.seed());
         val session = new GameSession(gameBundleId, withOptions(engine), stored.times());
+        loadPassModes(session);
         if (bundle.abandoned()) {
             session.close();
         }
@@ -463,6 +557,68 @@ public class GameSessions {
     // From the engine's next input on: the pause it stands at stays, so a restored game is still the stored one.
     private GameEngine withOptions(GameEngine engine) {
         return takeOnlyAnswers ? engine.takeOnlyAnswers() : engine;
+    }
+
+    // The participants' auto-pass toggles, also from the next input on: loading a game writes nothing.
+    private void loadPassModes(GameSession session) {
+        val seats = settings.load(session.gameBundleId(), session.view().players().size());
+        session.sharedPassModes(seats.shared());
+        seats.bySeat().forEach(session.engine()::withPassModes);
+    }
+
+    private static Map<Integer, PassModes> passModes(GameSession session) {
+        val modes = new HashMap<Integer, PassModes>();
+        for (int seat = 1; seat <= session.view().players().size(); seat++) {
+            modes.put(seat, session.engine().passModes(seat));
+        }
+        return modes;
+    }
+
+    private record SavedPass(UUID userId, PassModes modes) {
+    }
+
+    /**
+     * The rows a call changed: each seat's whose toggles changed, by a change or a "Pass once" a pass used up, goes to
+     * its holder. A sandbox's one row loses what any seat used up of what the call left it, and every seat gets it.
+     *
+     * @param expected each seat's toggles unless a pass used some up: as they were, or as the call set them
+     */
+    private List<SavedPass> passChanges(GameSession session, Map<Integer, PassModes> before,
+                                        Map<Integer, PassModes> expected) {
+        val after = passModes(session);
+        if (after.equals(before) && expected.equals(before)) {
+            return List.of();
+        }
+        val id = session.gameBundleId();
+        if (session.sharedPassModes()) {
+            var row = expected.get(1);
+            for (val seat : after.keySet()) {
+                row = row.usedUp(usedUp(expected.get(seat), after.get(seat)));
+            }
+            for (val seat : after.keySet()) {
+                session.engine().withPassModes(seat, row);
+            }
+            if (row.equals(before.get(1))) {
+                return List.of();
+            }
+            val modes = row;
+            return settings.holder(id, 1, true).map(user -> List.of(new SavedPass(user, modes))).orElse(List.of());
+        }
+        val saved = new ArrayList<SavedPass>();
+        for (val seat : after.keySet()) {
+            if (!after.get(seat).equals(before.get(seat))) {
+                settings.holder(id, seat, false).ifPresent(user -> saved.add(new SavedPass(user, after.get(seat))));
+            }
+        }
+        return saved;
+    }
+
+    // the "Pass once" toggles of the expected ones that the seat no longer has
+    private static List<String> usedUp(PassModes expected, PassModes after) {
+        return expected.modes().entrySet().stream()
+                .filter(entry -> entry.getValue() == PassMode.PASS_ONCE && after.modeOf(entry.getKey()) != PassMode.PASS_ONCE)
+                .map(Map.Entry::getKey)
+                .toList();
     }
 
     // The type has to fit the decision before anything else is read, and the player comes from the connection.

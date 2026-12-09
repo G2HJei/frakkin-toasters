@@ -254,6 +254,31 @@ class SandboxLiveTest {
         assertFalse(client.next("log").get("log").get("entries").isEmpty());
     }
 
+    // The sandbox starts with its user's defaults, which come at the table's connection; a change comes back, its row
+    // keeps it for the next connection, and a toggle the game doesn't know is refused. The profile keeps its defaults.
+    @Test
+    void theAutoPassTogglesComeAtTheTableAndAfterAChange() {
+        val client = client();
+        client.login("Passer " + UUID.randomUUID().toString().substring(0, 6));
+        val defaults = NODES.objectNode().put("CharacterAbility:RECON", "PASS_ONCE");
+        client.put("/api/me/auto-pass", JournalCodec.stringify(defaults));
+        val game = startSandbox(client, 42);
+        assertEquals(defaults, client.nextAutoPass());
+
+        val modes = NODES.objectNode().put("SkillCardType:STRATEGIC_PLANNING", "PASS");
+        client.send(NODES.objectNode().put("type", "autoPass").set("modes", modes));
+
+        assertEquals(modes, client.nextAutoPass());
+        client.connect(game);
+        client.next("game");
+        client.next("log");
+        assertEquals(modes, client.nextAutoPass());
+        client.send(NODES.objectNode().put("type", "autoPass")
+                .set("modes", NODES.objectNode().put("SkillCardType:EXECUTIVE_ORDER", "PASS")));
+        assertEquals("INVALID", client.next("rejected").get("reason").stringValue());
+        assertEquals(defaults, client.get("/api/me/auto-pass"));
+    }
+
     private TestClient client() {
         val client = new TestClient(port);
         clients.add(client);

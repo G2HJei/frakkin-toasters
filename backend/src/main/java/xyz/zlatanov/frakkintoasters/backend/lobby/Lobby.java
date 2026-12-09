@@ -489,6 +489,10 @@ public class Lobby {
         if (done.everyone() != null) {
             sessions.disconnectEveryone(gameBundleId, done.everyone());
         }
+        // a seat of the running game changed hands: it plays by its new holder's auto-pass toggles
+        if (done.disconnect().containsValue(Disconnect.SEAT_CHANGED)) {
+            sessions.seatsChanged(gameBundleId);
+        }
         return changed(gameBundleId);
     }
 

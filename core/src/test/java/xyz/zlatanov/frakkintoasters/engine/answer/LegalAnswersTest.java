@@ -30,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
@@ -200,6 +201,29 @@ class LegalAnswersTest extends TestHarness {
         val pick = answers.shapes().getFirst().pick();
         assertEquals(List.of(2, 3), List.of(pick.min(), pick.max()));
         assertFalse(answers.covers(new PlayCardsIntoSkillCheckEvent(1, List.of(planning))));
+    }
+
+    // "Scientific Research" does nothing in a check that names Engineering, nor "At Any Cost" at the "Airlock", which
+    // names Treachery. A player who holds nothing else has only the answer without a card, which the engine takes.
+    @Test
+    void aCardBeforeACheckIsPickedOnlyWhereItDoesSomething() {
+        val research = new SkillCard(3, SCIENTIFIC_RESEARCH);
+        val atAnyCost = new SkillCard(3, AT_ANY_COST);
+        player(1).character(KARA_STARBUCK_THRACE);
+        player(1).gainSkillCards(investigation, research, atAnyCost);
+        player(2).character(LAURA_ROSLIN);
+        player(2).gainSkillCards(research);
+
+        game.startSkillCheck(SkillCheckType.REACTOR_CRITICAL);
+        assertEquals(List.of(investigation, atAnyCost),
+                answers(1, PlayCardsBeforeSkillCheckEvent.class).shapes().getFirst().pick().elements());
+        val researchOnly = answers(2, PlayCardsBeforeSkillCheckEvent.class);
+        assertEquals(List.of(new PlayCardsBeforeSkillCheckEvent(2, List.of())), researchOnly.events());
+        assertTrue(researchOnly.shapes().isEmpty());
+
+        game.startSkillCheck(SkillCheckType.AIRLOCK);
+        assertEquals(List.of(investigation, research),
+                answers(1, PlayCardsBeforeSkillCheckEvent.class).shapes().getFirst().pick().elements());
     }
 
     @Test

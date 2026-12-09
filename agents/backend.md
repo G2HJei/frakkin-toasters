@@ -27,7 +27,17 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   undone. An abandon that comes after the game ended (the vote passes before the game's lock) leaves it as it ended,
   and `end` never rewrites a finished game.
   Every engine it starts or restores takes only answers while `frakkin.take-only-answers` is on (the default, see
-  [Engine](engine.md#engine)). `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed;
+  [Engine](engine.md#engine)), and gets the seats' auto-pass toggles (`PassSettings`, `V18`): each participant row's
+  `auto_pass`, which `Participants.add` copies from the user's `app_user.auto_pass` defaults when the row is inserted
+  (a lobby's join, a rematch, a seat taken by someone new, a sandbox), so a change of the defaults never reaches a game
+  he is in. A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
+  (`GameSession.sharedPassModes`). Loading writes nothing (`withPassModes`). The engine passes for them whether the
+  player is connected or not. `run` compares every seat's toggles before and after the engine call and stores the
+  changed ones (a change, a "Pass once" a pass used up) in the transaction of the journal's rows, then pushes them to
+  their user (`ProjectionSink.passModes`): a restore never gives back a used "Pass once", nor does an undo. A sandbox's
+  row loses what any seat used up, and every seat gets it again. `changePassModes` (a seat's player sets his, a
+  sandbox's user every seat's; an observer has none) and `seatsChanged` (`Lobby.change`, after a commit that moved a
+  seat of a running game) run through `run` too, so a pass they make is journaled and published as the engine's. `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed;
   `format_version`, none in the lobby (`V15`): `GameSessions.start` sets it with the journal's first entries, and
   `GameBundle.openable()` holds a started game to it).
   Each row keeps when it was stored (`journal_entry.recorded_at`, `V13`, to the second; none for the rows from before),
@@ -53,7 +63,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - `AppUserAuthentication` in the HTTP session, which Spring Session keeps in Postgres so a login survives a restart, and which lasts 30 days on the device
   (`spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
   the cookie's settings, so `LoginCookieTest` checks them on a real server; a provider's login lands on `/play`),
-  `GET`/`PUT /api/me`, `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
+  `GET`/`PUT /api/me`, `GET`/`PUT /api/me/auto-pass` (the defaults of the games joined from then on, only toggles of
+  `PassToggles`' catalog: `400` otherwise), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
 - Dev simulation (`dev` profile only, refused with a real provider like the dev login): `DevTabLogin` makes a request
   with `X-Dev-User: <name>` (or `?devUser=<name>`, for the socket's handshake) that dev user's for itself alone,
@@ -127,12 +138,15 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
-  option index), `say` (in a lobby too), `undo`, `inject`, `reportProblem` (see `problem/`). Server messages: `game` (token,
+  option index), `say` (in a lobby too), `undo`, `inject`, `reportProblem` (see `problem/`), `autoPass {modes}` (every
+  toggle of the player's, no token: a setting, not an answer; an unknown toggle is `INVALID`). Server messages: `game` (token,
   projection), `update`, `log`, `report` (the `GameReport` of an ended game: on a new connection after the log, and to
   everyone with the command whose entries hold `GameEnded`; `GameSession.report()` reads it once per sequence, so an
   undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by
-  Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`. A new connection at the table gets `game`,
-  then `log` (then `report`), then `chatLog`, then `room`; in a lobby, the `room`, then `chatLog`. The socket is the only way
+  Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`, `autoPass {modes}` (a player's or a sandbox
+  user's toggles in the game, to his connection, under the game's lock so they arrive in the order they changed). A new
+  connection at the table gets `game`, then `log` (then `report`), then `autoPass` (a player or a sandbox's user), then
+  `chatLog`, then `room`; in a lobby, the `room`, then `chatLog`. The socket is the only way
   the page hears of the room (a rename isn't pushed). `RoomBroadcast` sends `room` to every connection of the game on a `RoomChanged` event: `Lobby` publishes one
   after each change it commits, `GameSessions` when a command ends the game, and the handler when a user's first
   connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is online). It builds and queues a
@@ -193,7 +207,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `option` and/or an `event`) and what it has to do once fixed (`expect`: `runs`, `answers` or `restores`, see `Repro`
   in `fuzz/`), which `RegressionJournalsTest` checks per file. A fuzz journal that a `FORMAT_VERSION` change makes
   unloadable is deleted; the core test of its fix stays. A change that only adds types leaves the journals' entries as
-  they are: their `formatVersion` goes up with it, and `RegressionJournalsTest` shows they still load. A journal can't
+  they are: their `formatVersion` goes up with it, and `RegressionJournalsTest` shows they still load. Such a change
+  also carries the stored games over with a migration that raises their `format_version` (`V17__format_54.sql`, from
+  53), so the deploy abandons none; `FormatMigrationTest` runs it on a schema of its own from the version before and
+  restores a migrated game. A rolled back deploy can't open them, as any game the new version started. A journal can't
   check a fix that changes what an earlier event queued (a decision offered without an answer, a stale queued event):
   the journal records the followup, so a restore queues it again whatever the fix. Such a fix has its core test only.
   `-DwriteExampleJournal` writes the example journals anew: `scripted-turns.json` (`ScriptedTurns`) and the sandbox
@@ -217,7 +234,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `GameLimitTest` the games per user, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `GameLimitTest` the games per user, `CleanupTest` what the
   cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is

@@ -44,6 +44,9 @@ public final class GameSession {
     // the seats' characters last written to seat_result, none since the restore
     private List<Character> recordedCharacters;
 
+    // a sandbox's: its user's auto-pass toggles are every seat's
+    private boolean sharedPassModes;
+
     GameSession(UUID gameBundleId, GameEngine engine, List<Instant> times) {
         this.gameBundleId = gameBundleId;
         this.engine = engine;
@@ -85,6 +88,14 @@ public final class GameSession {
         while (times.size() < sequence()) {
             times.add(at);
         }
+    }
+
+    boolean sharedPassModes() {
+        return sharedPassModes;
+    }
+
+    void sharedPassModes(boolean shared) {
+        sharedPassModes = shared;
     }
 
     public Optional<GameReport> report() {

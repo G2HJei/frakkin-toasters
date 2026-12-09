@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.TypeRegistry;
 import xyz.zlatanov.frakkintoasters.backend.journal.TypeWalker;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.AttackTable;
 import xyz.zlatanov.frakkintoasters.event.ComponentRole;
@@ -115,6 +116,16 @@ public final class WireSchema {
                     val line = linesOfSuccession.putArray(entry.getKey().name());
                     entry.getValue().forEach(character -> line.add(character.name()));
                 });
+        // the auto-pass toggles as the engine judges them, for the table's and the profile's: no list is copied by hand
+        val autoPass = schema.putObject("autoPass");
+        PassToggles.INTERRUPT_CARDS.forEach(card -> autoPass.withArray("interruptCards").add(card.name()));
+        PassToggles.BEFORE_CHECK_CARDS.forEach(card -> autoPass.withArray("beforeCheckCards").add(card.name()));
+        PassToggles.QUORUM_CARDS.forEach(card -> autoPass.withArray("quorumCards").add(card.name()));
+        PassToggles.ABILITIES.forEach(ability -> autoPass.withArray("abilities").add(ability.name()));
+        val contexts = autoPass.putObject("contexts");
+        PassToggles.all().stream()
+                .filter(toggle -> !PassToggles.contextsOf(toggle).isEmpty())
+                .forEach(toggle -> PassToggles.contextsOf(toggle).forEach(context -> contexts.withArray(toggle).add(context)));
         val messages = schema.putObject("messages");
         WireMessages.TYPES.entrySet().stream()
                 .sorted(Map.Entry.comparingByValue())

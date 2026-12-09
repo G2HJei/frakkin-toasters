@@ -52,6 +52,39 @@ public record LegalAnswers(List<Event> events, List<ShapedAnswer> shapes) {
         return new AnswerSearch(new Asked(game, decision), listener).run();
     }
 
+    /**
+     * @param judgedAll the search judged every class: otherwise it may have missed an answer
+     */
+    public record Searched(LegalAnswers answers, boolean judgedAll) {
+
+        /**
+         * What the engine answers for a player (an only answer, an auto-pass) it judges from complete answers alone.
+         */
+        public Optional<LegalAnswers> complete() {
+            return judgedAll ? Optional.of(answers) : Optional.empty();
+        }
+    }
+
+    public static Searched search(GameView game, PlayerDecisionEvent<?> decision) {
+        val incomplete = new boolean[1];
+        val answers = of(game, decision, new Listener() {
+            @Override
+            public void crashed(Class<?> type, Event candidate, RuntimeException thrown) {
+                incomplete[0] = true;
+            }
+
+            @Override
+            public void unsupported(Class<?> type, String component, String why) {
+                incomplete[0] = true;
+            }
+        });
+        return new Searched(answers, !incomplete[0]);
+    }
+
+    public static Optional<LegalAnswers> complete(GameView game, PlayerDecisionEvent<?> decision) {
+        return search(game, decision).complete();
+    }
+
     public static LegalAnswers anytime(GameView game, int playerNumber) {
         return of(game, new PlayerDecisionEvent<>(playerNumber, AnytimeEvent.class));
     }

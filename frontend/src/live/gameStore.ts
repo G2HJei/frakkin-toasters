@@ -100,10 +100,11 @@ export const useGameStore = create<GameState>((set) => ({
   reset: () => set({ ...initial }),
 }));
 
-// The server takes the only answer of a decision itself, so an intent for the decision the option asked was answered
-// already: it must not answer a later decision that takes the same event.
+// The server answers a decision itself: its only answer, or the pass the player's auto-pass toggles take, which logs as
+// his own. An option that asks a decision runs nothing before it, so a scope of the intent's player before the intent
+// went out answered that decision already: the intent must not answer a later one that takes the same event.
 function answeredByTheServer(intent: Intent | null, entries: LogEntry[]): boolean {
-  return intent !== null && entries.some((entry) => entry.kind === 'ScopeLog' && entry.automatic && entry.actor === intent.player);
+  return intent !== null && !intent.sent && entries.some((entry) => entry.kind === 'ScopeLog' && entry.actor === intent.player);
 }
 
 export function submitMessage(token: string | null, event: Event | Record<string, unknown>): ClientMessage {

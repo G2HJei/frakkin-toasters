@@ -282,15 +282,21 @@ public record GameProjection(
     public sealed interface InputProjection {
     }
 
+    /**
+     * @param passToggles the auto-pass toggles that would pass this for the player (AutoPass in the engine): of each card
+     *                    or ability it offers, the toggles that skip it, the most specific first; none when it is no
+     *                    offer the toggles can pass
+     */
     public record Decide(int player, Class<? extends Event> action, List<EventConstraint> constraints,
-                         LegalAnswers answers, Topic topic) implements InputProjection {
+                         LegalAnswers answers, Topic topic, List<List<String>> passToggles) implements InputProjection {
     }
 
     /**
-     * @param answers so the table can show what the option leads to before it is picked
+     * @param answers     so the table can show what the option leads to before it is picked
+     * @param passToggles as a decision's
      */
-    public record Choose(int player, List<Followup> options, List<OptionAnswers> answers, Topic topic)
-            implements InputProjection {
+    public record Choose(int player, List<Followup> options, List<OptionAnswers> answers, Topic topic,
+                         List<List<String>> passToggles) implements InputProjection {
     }
 
     public record OptionAnswers(int option, LegalAnswers answers) {

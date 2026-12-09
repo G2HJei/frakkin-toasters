@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.backend.game;
 
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
@@ -21,6 +22,13 @@ public interface ProjectionSink {
     }
 
     default void disconnectEveryone(UUID gameBundleId, Disconnect why) {
+    }
+
+    /**
+     * The user's auto-pass toggles in the game, to his connections at its table: after a change or a pass that used one
+     * up. Under the game's lock too, so they arrive in the order they changed.
+     */
+    default void passModes(UUID gameBundleId, UUID userId, PassModes modes) {
     }
 
     default Set<UUID> connected(UUID gameBundleId) {

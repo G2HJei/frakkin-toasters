@@ -2239,31 +2239,31 @@ details[open] > summary::before {
 
 /* a type of Skill Cards in its deck's color, lightened to read on the panel; the brown toward a warm light, so it
    stays brown */
-.table-page :is(.log, .auto-pass-pop) :is(.skill-type-politics, .skill-type-leadership, .skill-type-tactics, .skill-type-piloting, .skill-type-engineering, .skill-type-treachery) {
+:is(.table-page :is(.log, .auto-pass-pop), .auto-pass-defaults) :is(.skill-type-politics, .skill-type-leadership, .skill-type-tactics, .skill-type-piloting, .skill-type-engineering, .skill-type-treachery) {
     font-weight: 600;
 }
 
-.table-page :is(.log, .auto-pass-pop) .skill-type-politics {
+:is(.table-page :is(.log, .auto-pass-pop), .auto-pass-defaults) .skill-type-politics {
     color: color-mix(in srgb, var(--politics) 90%, white);
 }
 
-.table-page :is(.log, .auto-pass-pop) .skill-type-leadership {
+:is(.table-page :is(.log, .auto-pass-pop), .auto-pass-defaults) .skill-type-leadership {
     color: color-mix(in srgb, var(--leadership) 75%, white);
 }
 
-.table-page :is(.log, .auto-pass-pop) .skill-type-tactics {
+:is(.table-page :is(.log, .auto-pass-pop), .auto-pass-defaults) .skill-type-tactics {
     color: color-mix(in srgb, var(--tactics) 75%, white);
 }
 
-.table-page :is(.log, .auto-pass-pop) .skill-type-piloting {
+:is(.table-page :is(.log, .auto-pass-pop), .auto-pass-defaults) .skill-type-piloting {
     color: color-mix(in srgb, var(--piloting) 80%, white);
 }
 
-.table-page :is(.log, .auto-pass-pop) .skill-type-engineering {
+:is(.table-page :is(.log, .auto-pass-pop), .auto-pass-defaults) .skill-type-engineering {
     color: color-mix(in srgb, var(--engineering) 70%, white);
 }
 
-.table-page :is(.log, .auto-pass-pop) .skill-type-treachery {
+:is(.table-page :is(.log, .auto-pass-pop), .auto-pass-defaults) .skill-type-treachery {
     color: color-mix(in srgb, var(--treachery) 55%, #f0c08a);
 }
 
@@ -4074,7 +4074,7 @@ button.playable.picked .art {
     color: var(--steel-300);
 }
 
-.auto-pass-pop h3 {
+:is(.auto-pass-pop, .auto-pass-defaults) h3 {
     margin: 0;
     font: 600 11px var(--display);
     letter-spacing: 0.14em;
@@ -4083,13 +4083,13 @@ button.playable.picked .art {
 }
 
 /* a section's name with the switch that sets all its options, over a faint line */
-.auto-pass-pop .auto-pass-section-head {
+:is(.auto-pass-pop, .auto-pass-defaults) .auto-pass-section-head {
     margin-top: 10px;
     padding-bottom: 5px;
     border-bottom: 1px solid rgba(143, 208, 255, 0.2);
 }
 
-.auto-pass-pop .auto-pass-row {
+:is(.auto-pass-pop, .auto-pass-defaults) .auto-pass-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -4097,34 +4097,34 @@ button.playable.picked .art {
     padding: 3px 0;
 }
 
-.auto-pass-pop .auto-pass-name {
+:is(.auto-pass-pop, .auto-pass-defaults) .auto-pass-name {
     min-width: 0;
 }
 
 /* a card's narrower toggles under its row, after "Pass only…", indented on a faint line; dimmed while the card's own
    toggle passes anyway */
-.auto-pass-pop .auto-pass-contexts {
+:is(.auto-pass-pop, .auto-pass-defaults) .auto-pass-contexts {
     margin: 0 0 4px 10px;
     padding-left: 10px;
     border-left: 1px solid rgba(143, 208, 255, 0.2);
     font-size: 12px;
 }
 
-.auto-pass-pop .auto-pass-more {
+:is(.auto-pass-pop, .auto-pass-defaults) .auto-pass-more {
     margin: 0;
     color: var(--steel-300);
 }
 
-.auto-pass-pop .auto-pass-context .auto-pass-name {
+:is(.auto-pass-pop, .auto-pass-defaults) .auto-pass-context .auto-pass-name {
     color: var(--steel-300);
 }
 
-.auto-pass-pop .auto-pass-context.covered {
+:is(.auto-pass-pop, .auto-pass-defaults) .auto-pass-context.covered {
     opacity: 0.55;
 }
 
 /* the card or ability the hint under an answer's Pass opened the popover on, with its narrower toggles, until it closes */
-.auto-pass-pop .auto-pass-card.highlight {
+:is(.auto-pass-pop, .auto-pass-defaults) .auto-pass-card.highlight {
     margin: 2px -6px;
     padding: 2px 6px;
     background: rgba(242, 180, 65, 0.12);
@@ -4147,13 +4147,13 @@ button.playable.picked .art {
 }
 
 /* Ask, Pass once, Pass (and the settings' layout and notifications): one segmented control, the chosen one amber; the radios themselves out of sight */
-:is(.auto-pass-pop, .settings-pop) .pass-modes {
+:is(.auto-pass-pop, .settings-pop, .auto-pass-defaults) .pass-modes {
     display: flex;
     flex: none;
     border: 1px solid var(--steel-500);
 }
 
-:is(.auto-pass-pop, .settings-pop) .pass-modes label {
+:is(.auto-pass-pop, .settings-pop, .auto-pass-defaults) .pass-modes label {
     position: relative;
     padding: 4px 8px;
     font: 600 10px/1 var(--display);
@@ -4165,11 +4165,11 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-:is(.auto-pass-pop, .settings-pop) .pass-modes label + label {
+:is(.auto-pass-pop, .settings-pop, .auto-pass-defaults) .pass-modes label + label {
     border-left: 1px solid var(--steel-500);
 }
 
-:is(.auto-pass-pop, .settings-pop) .pass-modes input {
+:is(.auto-pass-pop, .settings-pop, .auto-pass-defaults) .pass-modes input {
     position: absolute;
     inset: 0;
     margin: 0;
@@ -4177,17 +4177,17 @@ button.playable.picked .art {
     cursor: pointer;
 }
 
-:is(.auto-pass-pop, .settings-pop) .pass-modes label:hover {
+:is(.auto-pass-pop, .settings-pop, .auto-pass-defaults) .pass-modes label:hover {
     color: var(--dradis-glow);
     background: #16263a;
 }
 
-:is(.auto-pass-pop, .settings-pop) .pass-modes label:has(input:focus-visible) {
+:is(.auto-pass-pop, .settings-pop, .auto-pass-defaults) .pass-modes label:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;
 }
 
-:is(.auto-pass-pop, .settings-pop) .pass-modes label.on {
+:is(.auto-pass-pop, .settings-pop, .auto-pass-defaults) .pass-modes label.on {
     color: var(--amber);
     background: #3b2d10;
 }
@@ -4559,11 +4559,6 @@ button.playable.picked .art {
 }
 
 /* in the answers' place while the pass the toggles send is on its way */
-.input-panel .auto-passing {
-    margin: 0;
-    color: var(--steel-300);
-}
-
 .input-panel .input-head h2 {
     margin: 0;
 }

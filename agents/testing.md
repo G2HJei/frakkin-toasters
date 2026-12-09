@@ -52,8 +52,9 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | Test | What it plays |
 |---|---|
 | `GameEngineTest` | a script of real events started by `ScriptEvent`; rollback (`FailingEvent`), anytime input (`AnytimeTestEvent`), a set of decisions (`SecretTestEvent`, whose card is the miracle token; `QueuingSecretTestEvent`, an answer that queues something) |
+| `AutoPassTest` | the offers on real windows and choices ("Strategic Planning" before a roll, "Recon", "Meticulous" without its token, an input the use queued); the engine passing a decision, a set's player and a choice, "Pass once" used up, a change of the toggles at a pause, undo past a pass and past a pause the toggles pass, a rollback that gives the toggles back; the catalog against the windows' cards |
 | `TurnLoopTest` | a seeded game through several full turns (`StackedStartGameEvent`), inputs relative to the first player the seed picks |
-| `LocationSkillCheckTest` | the "Admiral's Quarters", "Brig" and "Airlock" checks from the action to `EndSkillCheckEvent`; cards dealt (`GiveSkillCardEvent`, `StackDestinyDeckEvent`), each check asserts its total strength; the secret cards before a check, asked at once, with only answers taken and the same check for any order of the answers, the window of "Change of Plans", two "Political Prowess" cards at once |
+| `LocationSkillCheckTest` | the "Admiral's Quarters", "Brig" and "Airlock" checks from the action to `EndSkillCheckEvent`; cards dealt (`GiveSkillCardEvent`, `StackDestinyDeckEvent`), each check asserts its total strength; the secret cards before a check, asked at once, with only answers taken and the same check for any order of the answers, the cards passed by a seat's toggles, the window of "Change of Plans", two "Political Prowess" cards at once |
 | `CrisisStepTest` | the Crisis step to the end of Activate Cylon Ships: a card's check or alternate instruction, "Fulfiller of Prophecy", "Secret Destiny" |
 | `CrisisAbilitiesTest`, `SkillCheckAbilitiesTest` | the abilities that act on Crisis Cards, and in a skill check (from the location action to the end of the check) |
 | `CharacterTriggersTest`, `CharacterPenaltiesTest` | triggers that answer something ("Memento", "For Love", "Necessary Steps", "Adaptable", "Manipulative"); penalties, bans and costs |
@@ -92,6 +93,10 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
 - `-Pobjective=EARTH` plays Earth games (`Options.withObjective`), `-Pobjective=all` Earth on the even seeds and Kobol
   on the odd ones, so a seed always plays the same objective. An Earth game's repro command, trace (`...-earth.txt`)
   and digest line name the objective; a Kobol game's are as before there were two.
+- `-PautoPass` gives every seat random auto-pass toggles at the start and changes a random seat's at 1 in 40 pauses
+  (`changePassModes`), from a `Random` of their own, so a run without them plays as before. The twins get the seats'
+  toggles, as the backend gives them to a restored game. A game with them ends later: more of them reach the round cap
+  with a human in and out of the "Brig" (at a cap of 300 every 3-player Earth game of seeds 1-200 ended).
 - `AnswerFinder` answers from the game's `LegalAnswers` ([Legal answers](engine.md#legal-answers)): a random class among
   them, then a random answer of it, a shape filled at random and judged again (its example when no filling fits). Empty
   answers are a `NO_ANSWER`, or a `DEAD_OPTION` for a choice (it looks ahead at the decision an option leads to).

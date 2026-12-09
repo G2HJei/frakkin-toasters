@@ -4,7 +4,7 @@ import { useMe, type Room } from '../api/queries';
 import { AnytimePanel } from '../input/AnytimePanel';
 import { InputPanel } from '../input/InputPanel';
 import { intentDue, moves, plan, type Answer, type Move } from '../input/answers';
-import { useAutoPass, useSkippedPass } from '../input/autoPass';
+import { useAutoPass } from '../input/autoPass';
 import { useShipView } from '../table/board/shipView';
 import { useSelection } from '../input/selection';
 import type { EventValue } from '../input/eventModel';
@@ -113,10 +113,14 @@ function useGameSocket(gameId: string): Socket {
     useGameStore.getState().reset();
     useChatStore.getState().reset();
     useRoomStore.getState().reset();
+    useAutoPass.getState().reset();
     const live = new GameSocket(
       gameId,
       (message) => {
-        if (isRoomMessage(message)) {
+        if (message.type === 'autoPass') {
+          // the viewer's auto-pass toggles in this game, as the server keeps them
+          useAutoPass.getState().received(message.modes ?? {});
+        } else if (isRoomMessage(message)) {
           useRoomStore.getState().receive(message);
           // the chat's lines name their writers by id
           useChatStore.getState().receive(message);
@@ -132,9 +136,11 @@ function useGameSocket(gameId: string): Socket {
     );
     socket.current = live;
     useRoomStore.getState().setSender((message) => live.send(message));
+    useAutoPass.getState().setSender((message) => live.send(message));
     live.connect();
     return () => {
       useRoomStore.getState().setSender(null);
+      useAutoPass.getState().setSender(null);
       live.close();
     };
   }, [gameId]);
@@ -275,12 +281,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     useGameStore.getState().expectSnapshot();
     send(undoMessage(token));
   };
-  // the viewer's auto-pass toggles, kept per game and user in this browser
-  useEffect(() => useAutoPass.getState().load(gameId, myId), [gameId, myId]);
   useEffect(() => useShipView.getState().load(gameId), [gameId]);
-  const skipped = useSkippedPass(game?.input, game?.players?.find((player) => player.number === asked), game?.turn?.dieRoll, version);
-  // a pass the toggles send offers nothing on the board
-  const all = useMemo(() => (skipped ? [] : moves(game?.input)), [game, skipped]);
+  const all = useMemo(() => moves(game?.input), [game]);
   const picked = useSelection((state) => state.picked);
 
   // a move picks an option, submits an answer, or picks the option and answers the decision it asks next
@@ -338,25 +340,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     }
   }, [version, game]);
 
-  // the pass the toggles skip goes at once, without the viewer's click: once per game (a reconnect's game sends it
-  // again when the first was lost), not while an intent waits, and not as his decision for the log's red line. A "Pass
-  // once" asks again after it
-  useEffect(() => {
-    const store = useGameStore.getState();
-    if (!skipped || useAutoPass.getState().sent?.version === version || store.intent) {
-      return;
-    }
-    const { choose, submit } = plan(skipped.move, skipped.event);
-    const sent = choose !== null ? send(chooseMessage(store.token, choose)) : submit ? send(submitMessage(store.token, submit)) : false;
-    if (sent) {
-      useAutoPass.getState().passed(version, skipped);
-    }
-    // send reads the socket of this table
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skipped, version]);
-
-  // a pass the toggles send isn't the viewer's move: no red edge, no notice
-  const yourMove = (game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose') && !skipped;
+  // what the toggles pass the server passes itself: the viewer is never asked it
+  const yourMove = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose';
   // what the game asks, for the notification while the tab is in the background
   const asks = yourMove ? [pauseOf(game?.input, context).heading, pauseLineText(pauseOf(game?.input, context))].filter(Boolean).join(': ') : null;
   useYourMoveNotice(yourMove, name || 'Frakkin Toasters', asks, gameId, sandbox);

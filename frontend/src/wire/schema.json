@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 53,
+  "formatVersion" : 54,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -815,6 +815,40 @@
       "tagged" : true,
       "interfaces" : [ "Event" ],
       "components" : [ ]
+    },
+    "AutoPassMessage" : {
+      "kind" : "record",
+      "type" : "autoPass",
+      "interfaces" : [ "ClientMessage", "ServerMessage" ],
+      "components" : [ {
+        "name" : "modes",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "t" : "string",
+            "nullable" : false
+          },
+          "value" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "PassMode"
+          }
+        }
+      } ]
+    },
+    "AutoPassed" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "JournalEntry" ],
+      "components" : [ {
+        "name" : "scopeId",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "scope"
+        }
+      } ]
     },
     "BaitAndSwitchEvent" : {
       "kind" : "record",
@@ -2218,6 +2252,20 @@
           "t" : "ref",
           "name" : "Topic"
         }
+      }, {
+        "name" : "passToggles",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "list",
+            "of" : {
+              "t" : "string",
+              "nullable" : false
+            }
+          }
+        }
       } ]
     },
     "ChooseADifferentPathEvent" : {
@@ -2555,7 +2603,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "CancelMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AutoPassMessage", "CancelMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -3426,6 +3474,20 @@
           "nullable" : true,
           "t" : "ref",
           "name" : "Topic"
+        }
+      }, {
+        "name" : "passToggles",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "list",
+            "of" : {
+              "t" : "string",
+              "nullable" : false
+            }
+          }
         }
       } ]
     },
@@ -7014,7 +7076,7 @@
     "JournalEntry" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "ChoiceMade", "EventInjected", "FactRecorded", "OnlyAnswerTaken", "ScopeClosed", "ScopeOpened", "Undone" ]
+      "members" : [ "AutoPassed", "ChoiceMade", "EventInjected", "FactRecorded", "OnlyAnswerTaken", "ScopeClosed", "ScopeOpened", "Undone" ]
     },
     "JumpPreparation" : {
       "kind" : "enum",
@@ -8719,6 +8781,10 @@
           "role" : "player"
         }
       } ]
+    },
+    "PassMode" : {
+      "kind" : "enum",
+      "values" : [ "ASK", "PASS_ONCE", "PASS" ]
     },
     "PassMutineerCardEvent" : {
       "kind" : "record",
@@ -12256,7 +12322,7 @@
     "ServerMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
+      "members" : [ "AutoPassMessage", "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
     },
     "SetATrapPassEvent" : {
       "kind" : "record",
@@ -14812,7 +14878,21 @@
     "ADMIRAL" : [ "HELENA_CAIN", "WILLIAM_ADAMA", "SAUL_TIGH", "KARL_HELO_AGATHON", "FELIX_GAETA", "LOUIS_HOSHI", "TOM_ZAREK_ALT", "LEE_APOLLO_ADAMA", "ANASTASIA_DEE_DUALLA", "KARL_HELO_AGATHON_ALT", "KARA_STARBUCK_THRACE", "LOUANNE_KAT_KATRAINE", "SHARON_BOOMER_VALERII", "BRENDAN_HOTDOG_COSTANZA", "SAMUEL_T_ANDERS", "CHIEF_GALEN_TYROL", "CALLANDRA_CALLY_TYROL", "SHERMAN_DOC_COTTLE", "LEE_ADAMA", "TOM_ZAREK", "ELLEN_TIGH", "GAIUS_BALTAR_ALT", "GAIUS_BALTAR", "ROMO_LAMPKIN", "TORY_FOSTER", "LAURA_ROSLIN" ],
     "CAG" : [ "LEE_APOLLO_ADAMA", "KARA_STARBUCK_THRACE", "LOUANNE_KAT_KATRAINE", "KARL_HELO_AGATHON_ALT", "SHARON_BOOMER_VALERII", "BRENDAN_HOTDOG_COSTANZA", "SAMUEL_T_ANDERS", "LEE_ADAMA", "KARL_HELO_AGATHON", "WILLIAM_ADAMA", "HELENA_CAIN", "SAUL_TIGH", "FELIX_GAETA", "ANASTASIA_DEE_DUALLA", "LOUIS_HOSHI", "TOM_ZAREK_ALT", "CHIEF_GALEN_TYROL", "CALLANDRA_CALLY_TYROL", "SHERMAN_DOC_COTTLE", "TOM_ZAREK", "ELLEN_TIGH", "GAIUS_BALTAR_ALT", "GAIUS_BALTAR", "TORY_FOSTER", "ROMO_LAMPKIN", "LAURA_ROSLIN" ]
   },
+  "autoPass" : {
+    "interruptCards" : [ "STRATEGIC_PLANNING", "CALCULATIONS", "EVASIVE_MANOEUVRES", "RUN_INTERFERENCE", "BEST_OF_THE_BEST", "MAJOR_VICTORY", "POLITICAL_PROWESS", "DECLARE_EMERGENCY", "CHANGE_OF_PLANS" ],
+    "beforeCheckCards" : [ "INVESTIGATIVE_COMMITTEE", "SUPPORT_THE_PEOPLE", "AT_ANY_COST", "RESTORE_ORDER", "GUTS_AND_INITIATIVE", "A_SECOND_CHANCE", "SCIENTIFIC_RESEARCH", "JURY_RIGGED" ],
+    "quorumCards" : [ "ASSIGN_ARBITRATOR", "ASSIGN_CHIEF_OF_STAFF", "PROBATION" ],
+    "abilities" : [ "METICULOUS", "EFFICIENT", "FAST_LEARNER", "MEMENTO", "ESCORT", "QUICK_FIX", "HUMAN_DELUSION", "MAINTENANCE_ENGINEER", "BLIND_DEVOTION", "POLITICALLY_ADROIT", "MANIPULATIVE", "FTL_OPERATOR", "DELUSIONAL_INTUITION", "INTOLERANT", "ECO_OFFICER", "MORAL_COMPASS", "NO_ONE_GETS_LEFT_BEHIND", "SECRET_DESTINY", "FORWARD_THINKER", "CHOOSE_A_DIFFERENT_PATH", "ALERT_VIPER_PILOT", "HOTSHOT", "DUTIFUL", "LONGSHOT", "CYLON_HATRED", "FOR_LOVE", "RECON", "MYSTERIOUS_INTUITION", "MODIFICATIONS", "FRIENDS_IN_LOW_PLACES", "NECESSARY_STEPS", "ADAPTABLE", "COMMAND_AUTHORITY" ],
+    "contexts" : {
+      "SkillCardType:STRATEGIC_PLANNING" : [ "SkillCardType:STRATEGIC_PLANNING|RollKind:RAIDER_ATTACK", "SkillCardType:STRATEGIC_PLANNING|RollKind:BASESTAR_ATTACK", "SkillCardType:STRATEGIC_PLANNING|RollKind:ATTACK_ON_RAIDER", "SkillCardType:STRATEGIC_PLANNING|RollKind:ATTACK_ON_HEAVY_RAIDER", "SkillCardType:STRATEGIC_PLANNING|RollKind:ATTACK_ON_BASESTAR", "SkillCardType:STRATEGIC_PLANNING|RollKind:CYLON_FLEET_PLACEMENT", "SkillCardType:STRATEGIC_PLANNING|RollKind:OTHER" ],
+      "SkillCardType:CALCULATIONS" : [ "SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK", "SkillCardType:CALCULATIONS|RollKind:BASESTAR_ATTACK", "SkillCardType:CALCULATIONS|RollKind:ATTACK_ON_RAIDER", "SkillCardType:CALCULATIONS|RollKind:ATTACK_ON_HEAVY_RAIDER", "SkillCardType:CALCULATIONS|RollKind:ATTACK_ON_BASESTAR", "SkillCardType:CALCULATIONS|RollKind:CYLON_FLEET_PLACEMENT", "SkillCardType:CALCULATIONS|RollKind:OTHER" ],
+      "SkillCardType:EVASIVE_MANOEUVRES" : [ "SkillCardType:EVASIVE_MANOEUVRES|MISSED" ],
+      "CharacterAbility:ECO_OFFICER" : [ "CharacterAbility:ECO_OFFICER|RollKind:RAIDER_ATTACK", "CharacterAbility:ECO_OFFICER|RollKind:BASESTAR_ATTACK", "CharacterAbility:ECO_OFFICER|RollKind:ATTACK_ON_RAIDER", "CharacterAbility:ECO_OFFICER|RollKind:ATTACK_ON_HEAVY_RAIDER", "CharacterAbility:ECO_OFFICER|RollKind:ATTACK_ON_BASESTAR", "CharacterAbility:ECO_OFFICER|RollKind:CYLON_FLEET_PLACEMENT", "CharacterAbility:ECO_OFFICER|RollKind:OTHER" ],
+      "CharacterAbility:HOTSHOT" : [ "CharacterAbility:HOTSHOT|RollKind:RAIDER_ATTACK", "CharacterAbility:HOTSHOT|RollKind:BASESTAR_ATTACK", "CharacterAbility:HOTSHOT|RollKind:ATTACK_ON_RAIDER", "CharacterAbility:HOTSHOT|RollKind:ATTACK_ON_HEAVY_RAIDER", "CharacterAbility:HOTSHOT|RollKind:ATTACK_ON_BASESTAR", "CharacterAbility:HOTSHOT|RollKind:CYLON_FLEET_PLACEMENT", "CharacterAbility:HOTSHOT|RollKind:OTHER" ]
+    }
+  },
   "messages" : {
+    "autoPass" : "AutoPassMessage",
     "cancel" : "CancelMessage",
     "chat" : "ChatMessage",
     "chatLog" : "ChatLogMessage",

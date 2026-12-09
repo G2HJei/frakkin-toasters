@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.Disconnect;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 import java.time.Duration;
 import java.util.IdentityHashMap;
@@ -157,6 +158,12 @@ public class ConnectionPool implements ProjectionSink {
             case CANCELLED -> CANCELLED;
             case DELETED -> DELETED;
         };
+    }
+
+    @Override
+    public void passModes(UUID gameBundleId, UUID userId, PassModes modes) {
+        broadcast(gameBundleId, connection -> connection.viewer() != null && connection.userId().equals(userId),
+                messages.autoPass(modes));
     }
 
     @Override

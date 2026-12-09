@@ -23,7 +23,8 @@ class SchemaTest {
 
     @Test
     void theTablesHaveTheColumnsOfThePlan() {
-        assertEquals(List.of("id uuid NO", "name text NO", "settings jsonb NO", "email text YES"), columns("app_user"));
+        assertEquals(List.of("id uuid NO", "name text NO", "settings jsonb NO", "email text YES", "auto_pass jsonb NO"),
+                columns("app_user"));
         assertEquals(List.of("user_id uuid NO", "code_hash text NO", "created_at timestamp with time zone NO",
                 "expires_at timestamp with time zone NO", "attempts integer NO"), columns("login_code"));
         assertEquals(List.of("provider text NO", "subject text NO", "user_id uuid NO"), columns("user_identity"));
@@ -45,8 +46,8 @@ class SchemaTest {
                 "waiting_for_player_numbers ARRAY NO",
                 "started_at timestamp with time zone YES",
                 "ended_at timestamp with time zone YES", "objective character varying NO"), columns("game_bundle"));
-        assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO", "player_number integer YES"),
-                columns("participant"));
+        assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO", "player_number integer YES",
+                "auto_pass jsonb NO"), columns("participant"));
         assertEquals(List.of("game_bundle_id uuid NO", "sequence integer NO", "entry jsonb NO",
                         "recorded_at timestamp with time zone YES"),
                 columns("journal_entry"));

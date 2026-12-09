@@ -7,7 +7,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
+import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 import java.util.List;
 import java.util.Locale;
@@ -85,6 +87,26 @@ public class Users {
                 .param("settings", JournalCodec.stringify(settings))
                 .update();
         return find(id).orElseThrow();
+    }
+
+    /**
+     * The auto-pass toggles each game he joins from now on starts with: the games he is in keep their own.
+     */
+    public PassModes passDefaults(UUID id) {
+        return jdbc.sql("SELECT auto_pass::text FROM app_user WHERE id = :id")
+                .param("id", id)
+                .query(String.class)
+                .optional()
+                .map(PassSettings::read)
+                .orElse(PassModes.NONE);
+    }
+
+    public PassModes passDefaults(UUID id, PassModes modes) {
+        jdbc.sql("UPDATE app_user SET auto_pass = :modes::jsonb WHERE id = :id")
+                .param("id", id)
+                .param("modes", PassSettings.write(modes))
+                .update();
+        return passDefaults(id);
     }
 
     private AppUser linkOrCreate(String provider, String subject, String email, String defaultName) {

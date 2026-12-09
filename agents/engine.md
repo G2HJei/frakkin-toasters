@@ -54,7 +54,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   `undo(playerNumber)` goes back input by input to the
   last pause that asks a player for one of at least two answers: a choice of two options or more, or a decision that
   isn't a `SecretEvent` and whose `LegalAnswers` aren't one `only()` answer (a search that couldn't judge every class
-  counts, as the player was asked). A secret pause is always undone, a set's too: standing at it would show the table
+  counts, as the player was asked), and that the seat's auto-pass toggles don't pass (the engine would never stand
+  there). A secret pause is always undone, a set's too: standing at it would show the table
   that someone may play a card. The engine knows where each input began (live from `advance`, after a restore from
   `AgendaReplayer.replayWithInputs`: the scope that answered a decision, its actor's first one in a set, each
   `ChoiceMade`, each `EventInjected`),
@@ -79,6 +80,23 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   asked or taken. In a set, it takes the only answer of each player's first decision left as the set reaches the top
   and after each answer, and pauses while one is left. It applies from the next input on: the pause it stands at
   stays, so a restore changes no journal.
+- Auto-pass (`engine/pass/`): each seat has `PassModes`, a toggle per kind of offer set to `ASK`, `PASS_ONCE` or
+  `PASS`. A toggle is `PassToggles`' key of a card or an ability (`SkillCardType:X`, `CharacterAbility:X`,
+  `QuorumCard:X`), or a narrower one of the situation (`…|RollKind:Y`, `…|MISSED`). `PassToggles` is the catalog: the
+  cards of every `InterruptWindow`, the cards played before a check, the Quorum Cards that ask, and the abilities that
+  may be skipped (`TRIGGER`, and not an "Action:" or
+  "Movement:" taken as one). `AutoPass.offer` judges a pause from its `LegalAnswers`: an interrupt window passed
+  without a card, the cards before a check passed with none, or a choice between one card's or ability's use and going
+  on without it (not a miracle ability without its token, nor what the use itself queued). It gives the pass (an
+  answer, or a choice's option) and each offer's toggles, most specific first; `AutoPass.skipped` passes when each
+  offer has a toggle that doesn't ask. The run loop passes after it looks for an only answer: a decision, each
+  player's first one in a set, and a choice, by the chooser's toggles. `JournalEntry.AutoPassed(scopeId)` comes before
+  the answer's scope or the `ChoiceMade`, the pass is no input (undo goes back past it, `AgendaReplayer`) and logs as
+  the player's own answer: nobody sees that the engine sent it. A pass uses up the `PASS_ONCE` toggles that decided
+  it, and an undo doesn't give them back: the toggles aren't the game's. `withPassModes(seat, modes)` sets them where
+  the engine stands without passing (the backend at a start and a restore, so a load writes no journal);
+  `changePassModes(seat, modes)` sets them and passes the pause it stands at if they now skip it, as an `advance`
+  that is no input. A rollback restores the toggles with the journal.
 - `event/sandbox/` holds the `SandboxEvent` marker and the setup events, plain `Event`s with typed fields (one per kind
   of card): put a Crisis, Destination, Skill or Destiny card on top, give a Skill Card, a Mutiny Card, a Super Crisis
   Card or a Loyalty Card (`GiveLoyaltyCardToPlayerEvent`: from the Loyalty or the "You Are Not a Cylon" deck, or a "You

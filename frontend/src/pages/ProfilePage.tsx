@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { useMe, useUpdateMe } from '../api/queries';
+import { useAutoPassDefaults, useMe, useUpdateAutoPassDefaults, useUpdateMe } from '../api/queries';
+import { BEFORE_CHECK_CARDS, INTERRUPT_CARDS, type PassModes, QUORUM_CARDS, skippableAbilities, withModes } from '../input/autoPass';
+import { abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section } from '../input/AutoPassToggles';
+import { constantLabel } from '../labels/describe';
+import { enumValues } from '../wire/schema';
 
 export function ProfilePage() {
   const me = useMe();
@@ -40,6 +44,50 @@ export function ProfilePage() {
         </div>
         {update.error && <p className="error">{update.error.message}</p>}
       </form>
+      <AutoPassDefaults />
     </main>
+  );
+}
+
+// every toggle the engine knows: the abilities of each character with any, by the character's name
+const SECTIONS: Section[] = [
+  { title: 'Interrupt cards', toggles: cardToggles(INTERRUPT_CARDS) },
+  { title: 'Before a skill check', toggles: cardToggles(BEFORE_CHECK_CARDS) },
+  ...enumValues('Character')
+    .map((character) => ({ title: constantLabel('Character', character), toggles: skippableAbilities(character).map((ability) => abilityToggleOf(ability, false)) }))
+    .filter((section) => section.toggles.length > 0)
+    .sort((one, other) => one.title.localeCompare(other.title)),
+  { title: 'Quorum Cards in play', toggles: QUORUM_CARDS.map(quorumToggleOf) },
+];
+
+/**
+ * The auto-pass toggles a game starts with: each game the user joins from now on copies them, and keeps its own after
+ * (the table's Auto-pass changes those). A change is saved at once, and never reaches a game he is in.
+ */
+function AutoPassDefaults() {
+  const defaults = useAutoPassDefaults();
+  const update = useUpdateAutoPassDefaults();
+  // shown at once, until the saved ones come back
+  const [changed, setChanged] = useState<PassModes | null>(null);
+  const modes = changed ?? defaults.data ?? {};
+  return (
+    <section className="panel cf form-panel auto-pass-defaults" aria-label="Auto-pass defaults">
+      <h2 className="label">Auto-pass defaults</h2>
+      <p className="muted">
+        What each game you join from now on passes for you without asking: a card you may play, an ability you may use. At the table, Auto-pass changes them for that game only.
+      </p>
+      {defaults.data && (
+        <AutoPassToggles
+          sections={SECTIONS}
+          modes={modes}
+          onChange={(toggles, mode) => {
+            const next = withModes(modes, toggles, mode);
+            setChanged(next);
+            update.mutate(next, { onSettled: () => setChanged(null) });
+          }}
+        />
+      )}
+      {(defaults.error ?? update.error) && <p className="error">{(defaults.error ?? update.error)?.message}</p>}
+    </section>
   );
 }

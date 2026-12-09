@@ -54,10 +54,6 @@ const WAYPOINTS: Waypoint[] = [
                 title: 'Your move, by email',
                 text: 'An email when the game needs you, a reminder before your move is due, and a link straight back to the table.',
             },
-            {
-                title: 'Standing orders',
-                text: "The interrupts and optional cards you'd rather pass are passed for you, so the game doesn't wait on you for them.",
-            },
             {title: 'Catching up', text: 'What happened since your last visit, marked in the log, with the chat you missed.'},
         ],
         scene: MailScene,
