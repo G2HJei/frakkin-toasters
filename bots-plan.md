@@ -1,9 +1,6 @@
  Bots plan (roadmap J)
 
- Status (2026-12-06): planned, nothing executed. On approval this file is saved as bots-plan.md in the repo root,
- Bots plan (roadmap J)
-
- Status (2026-12-06): planned, nothing executed. On approval this file is saved as bots-plan.md in the repo root,
+ Status (2026-12-09): planned, nothing executed. The open questions are answered (decisions 8, 9, 12, 14 and 15),
  and only the phases the user names are executed.
 
  Bots hold seats in lobbies and running games, answer in the backend when the game asks their seat, pick only from
@@ -32,7 +29,7 @@
      from the log: a PlayCardsIntoSkillCheckEvent scope isn't secret, and each card is a
      Hidden(CardsLost, playerNumber, SKILL, 1); the Destiny cards are the PlayFromDestinyDeckEvent scope. The
      seat's PlayerProjection has its seenLoyaltyCards, and every player's hand count, revealedCylon and titles.
-   - The decks: 35 cards per colour with strengths 0 to 6 (a mean of about 2.2), Treachery 26 cards (about 2), the
+   - The decks: 35 cards per colour with strengths 0 to 6 (a mean of about 2.2), Treachery 26 cards (about 2), the
      Destiny deck 2 cards of each of the five colours (AllCardsProvider).
    - A leak to fix first: GameProjector builds the skill check's difficulty and partialPass from
      DetermineSkillCheckResultEventProcessor.difficulty(game), which takes 4 off for a "Jury Rigged" as soon as it is
@@ -117,7 +114,14 @@
    skill check result (pass, partial pass, fail of every SkillCheckType), per Crisis Card section without a check
    (the alternate instructions and the event crises), per Super Crisis Card, per Destination Card and per Cylon reveal
    power. EffectTableGenerator (a core test, beside CrisisCardResolutionTest) runs each through the real
-   processors on a small TestHarnes
+   processors on a small TestHarness game, averages a die roll over its eight faces, takes a decision inside an
+   effect by its first legal answer, and diffs the game before and after. An effect that reads the state ("Low
+   Supplies" looks at the food, "Deceitful" changes discards) is measured in one standard mid-game state, so the table
+   is an estimate, which is all a heuristic needs. It writes
+   core/src/main/resources/bot/effects.txt; EffectTableTest fails while the file is stale (like FormatLockTest,
+   rerun with -DupdateEffects=true). The card text stays in the followup builders, and a card fixed there changes
+   the table in the same change.
+ - PositionValue: V(state) for the humans, from the projection: each resource through a concave curve with a
    cliff near 0, distance and jump track progress (more as the end nears), damaged Galactica locations (cliff at the
    sixth), the boarding party track (cliff at its end), the threat in space (raiders and heavy raiders by area, next
    to civilian ships and vipers, basestars), vipers and raptors left, nukes, and the humans' Skill Cards. A hidden or
@@ -144,6 +148,12 @@
      before the Sleeper Agent phase: human until then;
    - a chooser's pick that cost the humans much more than the other section by the EffectTable (a Crisis section,
      a destination, a target); an accusation of a player the bot knows to be human;
+   - ◆ the Sleeper Agent phase: what a player did before it counts less after it (a new Loyalty Card may have
+     turned him), and a player who helped before it and holds back after it is suspect;
+   - ◆ a player who draws a colour (his skill set, or the deck the log shows him choosing) and keeps it out of the
+     checks that count it, e.g. a Politics drawer who never plays an "Investigative Committee" on a decisive check;
+     a choice of deck against the coming checks ("Delusional Intuition" drawing Piloting before a Politics check);
+   - ◆ an "Executive Order" or a once-per-game ability spent to little effect when a better use was on the board;
    - a revealed Cylon: certain.
      The same function, run as the others would run it (without what only the bot knows), is the bot's exposure.
 
@@ -202,8 +212,9 @@
  BotTuning and personas
 
  A record of weights and thresholds: the resource curves, helpRate, card thrift (keep cards early, spend late),
- risk appetite, sabotage boldness, stealth (how much exposure costs a hidden Cylon), reveal patience, the suspicion
- needed to accuse, and the temperature. A few named presets ("Steady", "Bold", "Wary", and "Rookie" with a high
+ risk appetite, sabotage boldness, stealth (how much exposure costs a hidden Cylon), reveal patience, the quiet
+ turns after the Sleeper Agent phase before an untitled Cylon reveals, the suspicion needed to accuse, and the
+ temperature. A few named presets ("Steady", "Bold", "Wary", and "Rookie" with a high
  temperature and low thrift for new players), each seat's copy jittered a little from its seed. The arena tunes the
  defaults; the presets differ only in a few numbers.
 
@@ -228,33 +239,46 @@
 
  Backend (backend/bot/)
 
- - Bot users. A bot is an app_user row with bot set to its preset (migration V13__bots.sql: the column,
-   and seven bot users with neutral names, e.g. "Bot Alpha" to "Bot Golf", no identity, no email). The participant
-   key (game, user) then needs nothing new: each bot seat is a different bot user, and seven cover a table of seven
-   bots (decision 9). GameLimit skips bot users, GET /api/users leaves them out, and a bot's page
-   (/users/{id}) shows its record, which makes the bots' results visible for free.
+ - Bot users. A bot is an app_user row with bot set to its preset (migration V23__bots.sql: the column, and six
+   bot users per preset named after it, "Steady Bot 1" to "Steady Bot 6", "Bold Bot 1" and so on, no identity, no
+   email; a person who already holds one of these names, case ignored, is first renamed as Users renames a taken
+   default name, and a rename to one is refused like any taken name). The participant key (game, user) then needs
+   nothing new: each bot seat is a different bot user, and six of a preset cover a table of one person and six bots
+   (decision 9). GameLimit skips bot users, GET /api/users leaves them out, and a bot's page (/users/{id}) shows its
+   record, which makes each preset's results visible for free.
  - Lobby and seats (Lobby, each a room command over the socket, the room re-sent to everyone):
-   - addBot {preset?}: the host seats a free bot user in the lobby's next free seat, or in a vacant seat of a
-     running game (takeSeat's path, seat_holder row as usual).
+   - The host controls every bot (decision 8): only he adds and removes them, and the one bot command of anyone
+     else is leave {toBot}, for his own seat.
+   - addBot {preset?}: the host seats a free bot user of the preset in the lobby's next free seat, or in a vacant
+     seat of a running game (takeSeat's path, seat_holder row as usual). A lobby takes at most six bots, as a game
+     needs a person (decision 9).
    - removeBot {playerNumber}: the host takes a bot out of a lobby, or out of a running game, whose seat becomes
-     vacant (seat_holder.reason REMOVED), and the game waits there.
-   - leave {toBot: true}: a seated player of a running game leaves (LEFT, staying as an observer as today) and a
-     bot takes his seat at once.
-   - takeSeat on a bot's seat: a user takes it over as he would take a vacant one (the bot leaves with REPLACED;
-     a user who held a seat of the game may still only take that one back).
+     vacant (seat_holder.reason REMOVED), and the game waits there until someone takes it or the host seats
+     another bot.
+   - leave {toBot: true, preset?}: a seated player of a running game leaves (LEFT, staying as an observer as today)
+     and a bot takes his seat at once. He asks nobody: no vote, no host. To play the seat again he needs the host to
+     remove the bot, and then takes it back like any vacant seat (as today, the only seat of the game he may take).
+   - takeSeat isn't offered on a bot's seat, and is refused there as on any held seat ("The seat is taken": the
+     bot's participant row holds it). A bot's seat becomes free only through removeBot.
    - A bot that leaves a seat leaves the game (its participant row goes; a bot never observes), and the rule "only
      your own seat back" doesn't apply to bots, whose memory belongs to the seat, not to the bot user. addBot picks a
      bot user that hasn't held a seat of the game when there is one, so the names don't wander between seats.
-   - rematch seats the bots again with the people. The seat_holder.reason check (if the migrations have one) takes
-     REMOVED and REPLACED.
-   - start needs at least one human player. Bots never vote and don't count among the voters. A running game whose
-     seats are all bots plays on to its end.
+   - rematch seats the bots again with the people. V23 adds REMOVED to seat_holder.reason's check (LEFT,
+     VOTED_OUT, KICKED and BANNED today).
+   - start needs at least one human player. Bots never vote and don't count among the voters.
+   - No person, no game: a command that empties the last seat a person holds in a running game (leave,
+     leave {toBot}, a VACATE vote, the host's kick or ban) also abandons the game, as a passed ABANDON vote does
+     (GameSessions.abandon, EndReason.ABANDONED, nothing revealed); Lobby's Change then carries both the disconnect
+     and the abandon. A person who is only disconnected still holds his seat, so the bots wait for him as for anyone.
+     The frontend warns the last person before he confirms (Frontend). Only the arena, which has no backend, plays
+     games of bots alone.
    - Room gets the bots: Participant.bot (the preset, null for a person). online stays the people with a
      socket; the frontend draws a bot chip from bot where it draws the presence dot, and never calls a bot away.
  - BotDriver. GameSessions publishes GameAdvanced(gameId, sequence, asked) after each command that changed
    the game (start, answer, anytime event, undo; a plain Spring event, like RoomChanged; under the lock its listener
    only queues, as the lock is reentrant and a submit there would nest in it). BotDriver keeps the bot seats of each
-   running game (from Seats, refreshed on RoomChanged, which also wakes a bot just seated where the game waits),
+   running game (from Seats, refreshed on RoomChanged, which also wakes a bot just seated where the game waits and
+   drops the seats of a game that ended or was abandoned),
    and for each bot seat the game asks (waiting_for_player_numbers, or a Cylon Leader bot's anytime answers)
    schedules one task on a bot executor (virtual threads, at most one task per seat):
    a. after frakkin.bots.pace (1.5 s by default, 0 in the tests; the same for every decision, so the time a bot
@@ -263,11 +287,11 @@
       connection's frames do (GameSession.published), so seesTheSame keeps a bot's token good while another
       player answers in secret, exactly as for a person;
    b. it updates the seat's BotMemory (kept in a Caffeine cache per game and seat; a miss or a sequence that went
-      back, after an undo, rebuilds it from sequence 0) and calls Bot.answer, off the lock;
+      back, after an undo, rebuilds it from sequence 0) and calls Bot.answer, off the lock;
    c. it answers through GameSessions.submit/choose with that token, the event written by JournalCodec as a
       client's would be. A STALE rejection (someone answered first) drops the task; the next GameAdvanced asks
       again. Any other rejection is a bot bug: logged with the game id and position, and the seat answers with its
-      first listed answer instead (a shape's example, option 0), so a game never waits on a bot.
+      first listed answer instead (a shape's example, option 0), so a game never waits on a bot.
       A wake that comes while the seat's task runs marks it to run once more afterwards. A sweep every 30 s
       (frakkin.bots.sweep, a query on waiting_for_player_numbers of the running games with bot seats) and the start
       of the app (ApplicationReadyEvent) wake every game that waits for a bot seat without a task, so a restart or a
@@ -283,148 +307,13 @@
    bot's seat; a bot's seat shows its name, a "bot" chip and its preset, and no link to a user's page is broken
    (bots have pages). "Start" counts the bots and needs a human player among the seats.
  - Table (SessionPanel, PlayersPanel, InputPanel): a bot's seat shows the "bot" chip where a person's shows
-   - a revealed Cylon: certain.
-     The same function, run as the others would run it (without what only the bot knows), is the bot's exposure.
-
- Policies (bot/policy/)
-
- A policy per kind of decision, chosen by the decision's action class or the choice's option events, and a default
- for everything else. Each scores its answers and returns the best, with a little noise from BotTuning.temperature
- so bots aren't predictable.
-
- - DefaultPolicy: optional things that cost a card or a token are passed (an interrupt card, a card before a
-   check, an ability offered on a trigger: the same "pass" shapes as input/autoPass.ts's passOf), otherwise a
-   random answer of a random class, like AnswerFinder without probes. A shape is filled with its cheapest legal
-   elements (the lowest strength first). The arena reports how often each kind reached it, which orders the work.
- - The others are listed in Behaviour, each with the side it plays for: human, hidden Cylon
-   (plays for −V and against its exposure), revealed Cylon (plays for −V, nothing to hide), and the Cylon
-   Leader (plays the side its Motive Cards favour; reveals a Motive Card as soon as its requirement is met).
-
- Where each kind of decision goes (D: a decision on that action class, C: a choice among those events):
-
- ┌───────────────────────────────────────────────────────────────────────────────────────────┬──────────────────────────┬───────┐
- │                                         Decision                                          │          Policy          │ Phase │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ D PlayCardsIntoSkillCheckEvent; secret D PlayCardsBeforeSkillCheckEvent; C                │ SkillCheckPolicy         │ 5     │
- │ TiebreakCardsBeforeSkillCheckEvent                                                        │                          │       │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ C ChooseCrisisSectionEvent, ChooseSuperCrisisSectionEvent, ReligiousVisionsEvent,         │ CrisisPolicy             │ 5     │
- │ "Caprica"'s choice                                                                        │                          │       │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ Secret D PlayInterruptCardEvent, UseRollAbilityEvent; C TiebreakInterruptCardsEvent,      │ InterruptPolicy (pass    │ 5, 7  │
- │ PoliticalProwessEvent                                                                     │ until phase 7)           │       │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ D ActionEvent with RevealCylonEvent among its answers; C the CylonPower*Events,           │ RevealPolicy             │ 6     │
- │ RevealCylonOnExecutionEvent, PassMutineerCardEvent, ChooseExtraLoyaltyCardEvent           │                          │       │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ D ChooseCrisisTargetEvent, the "Admiral's Quarters" and "Airlock" targets,                │ AccusationPolicy         │ 6     │
- │ ChooseCharacterForBrigEvent, Quorum Card targets                                          │                          │       │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ C Movement and Action steps (MoveEvent, MovementAbilityEvent, ActionEvent,                │ TurnPolicy               │ 7     │
- │ ActivateViperEvent, NoOpEvent) and their follow-ups                                       │                          │       │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ C AttackViperEvent, ActivateRaiderAreaEvent, DamageGalacticaEvent/DamagePegasusEvent,     │ CombatPolicy             │ 7     │
- │ viper activations, the nuke                                                               │                          │       │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ C ChooseDestinationEvent, GasGiantEvent, RiskShipsEvent, ReturnAssaultRaptorEvent         │ JumpPolicy               │ 7     │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ D DrawSkillCardsEvent, DiscardSkillCardsEvent (every DISCARD_*), DiscardQuorumCardsEvent, │ CardsPolicy              │ 7     │
- │  Discard1MutinyCardEvent                                                                  │                          │       │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ D SelectCharacterEvent, C PlaceInSetupLocationEvent                                       │ SetupPolicy              │ 7     │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ RevealMotiveCardEvent (the only AnytimeEvent)                                             │ RevealPolicy (at once)   │ 6     │
- ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ everything else                                                                           │ DefaultPolicy            │ 1     │
- └───────────────────────────────────────────────────────────────────────────────────────────┴──────────────────────────┴───────┘
-
- BotTuning and personas
-
- A record of weights and thresholds: the resource curves, helpRate, card thrift (keep cards early, spend late),
- risk appetite, sabotage boldness, stealth (how much exposure costs a hidden Cylon), reveal patience, the suspicion
- needed to accuse, and the temperature. A few named presets ("Steady", "Bold", "Wary", and "Rookie" with a high
- temperature and low thrift for new players), each seat's copy jittered a little from its seed. The arena tunes the
- defaults; the presets differ only in a few numbers.
-
- The arena (core test fixtures, arena/)
-
- ./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default [-Pobjective=EARTH] [-Pseed=S]
- (a preset's name, default for DefaultPolicy, or random for the fuzzer's AnswerFinder)
- plays seeded games with a policy per side (each seat asks its own projection which side it is on, so the split is
- fair), building each seat's projection and log at each pause like the backend does. It reuses the fuzzer's playout
- loop (which gets an Answerer seam per seat, AnswerFinder being the fuzzer's), its restores, its Endings and
- the GameReport of each game (who was a Cylon, the turn he revealed, cards into checks), and writes bot-report.md
- (between markers, like fuzzer-report.md):
-
- - win rates per side and preset, with the game length (turns, distance);
- - skill checks: pass rate by stakes bucket, cards spent per check, how often a hidden Cylon's sabotage flipped a
-   result, how often a hidden Cylon was sent to the "Brig" or executed before it revealed;
- - reveals: turn, distance, power and why (the reason tag), immediate wins from a reveal;
- - the decisions that reached DefaultPolicy, by kind, and every fallback (BOT_FALLBACK, a finding);
- - the time per decision (median, 99th percentile);
- - the fuzzer's findings still apply: a bot game that doesn't end, crashes or restores differently is reported as
-   the fuzzer would.
-
- Backend (backend/bot/)
-
- - Bot users. A bot is an app_user row with bot set to its preset (migration V13__bots.sql: the column,
-   and seven bot users with neutral names, e.g. "Bot Alpha" to "Bot Golf", no identity, no email). The participant
-   key (game, user) then needs nothing new: each bot seat is a different bot user, and seven cover a table of seven
-   bots (decision 9). GameLimit skips bot users, GET /api/users leaves them out, and a bot's page
-   (/users/{id}) shows its record, which makes the bots' results visible for free.
- - Lobby and seats (Lobby, each a room command over the socket, the room re-sent to everyone):
-   - addBot {preset?}: the host seats a free bot user in the lobby's next free seat, or in a vacant seat of a
-     running game (takeSeat's path, seat_holder row as usual).
-   - removeBot {playerNumber}: the host takes a bot out of a lobby, or out of a running game, whose seat becomes
-     vacant (seat_holder.reason REMOVED), and the game waits there.
-   - leave {toBot: true}: a seated player of a running game leaves (LEFT, staying as an observer as today) and a
-     bot takes his seat at once.
-   - takeSeat on a bot's seat: a user takes it over as he would take a vacant one (the bot leaves with REPLACED;
-     a user who held a seat of the game may still only take that one back).
-   - A bot that leaves a seat leaves the game (its participant row goes; a bot never observes), and the rule "only
-     your own seat back" doesn't apply to bots, whose memory belongs to the seat, not to the bot user. addBot picks a
-     bot user that hasn't held a seat of the game when there is one, so the names don't wander between seats.
-   - rematch seats the bots again with the people. The seat_holder.reason check (if the migrations have one) takes
-     REMOVED and REPLACED.
-   - start needs at least one human player. Bots never vote and don't count among the voters. A running game whose
-     seats are all bots plays on to its end.
-   - Room gets the bots: Participant.bot (the preset, null for a person). online stays the people with a
-     socket; the frontend draws a bot chip from bot where it draws the presence dot, and never calls a bot away.
- - BotDriver. GameSessions publishes GameAdvanced(gameId, sequence, asked) after each command that changed
-   the game (start, answer, anytime event, undo; a plain Spring event, like RoomChanged; under the lock its listener
-   only queues, as the lock is reentrant and a submit there would nest in it). BotDriver keeps the bot seats of each
-   running game (from Seats, refreshed on RoomChanged, which also wakes a bot just seated where the game waits),
-   and for each bot seat the game asks (waiting_for_player_numbers, or a Cylon Leader bot's anytime answers)
-   schedules one task on a bot executor (virtual threads, at most one task per seat):
-   a. after frakkin.bots.pace (1.5 s by default, 0 in the tests; the same for every decision, so the time a bot
-      takes says nothing about its hand), it asks GameSessions.botView(id, viewer, fromSequence): the token, the
-      projection and the log since the bot's last sequence, under the lock. It records what it hands out as a
-      connection's frames do (GameSession.published), so seesTheSame keeps a bot's token good while another
-      player answers in secret, exactly as for a person;
-   b. it updates the seat's BotMemory (kept in a Caffeine cache per game and seat; a miss or a sequence that went
-      back, after an undo, rebuilds it from sequence 0) and calls Bot.answer, off the lock;
-   c. it answers through GameSessions.submit/choose with that token, the event written by JournalCodec as a
-      client's would be. A STALE rejection (someone answered first) drops the task; the next GameAdvanced asks
-      again. Any other rejection is a bot bug: logged with the game id and position, and the seat answers with its
-      first listed answer instead (a shape's example, option 0), so a game never waits on a bot.
-      A wake that comes while the seat's task runs marks it to run once more afterwards. A sweep every 30 s
-      (frakkin.bots.sweep, a query on waiting_for_player_numbers of the running games with bot seats) and the start
-      of the app (ApplicationReadyEvent) wake every game that waits for a bot seat without a task, so a restart or a
-      lost task never leaves a game stuck.
- - Observability. ActivityLog adds the bot seats and the tasks queued. A bot fallback is a WARN with the game
-   id, the seat, the sequence and the policy's reason.
- - No new fact, event or projection: the journal can't tell a bot's answer from a person's, so FORMAT_VERSION
-   stays. The socket's new room commands go through WireSchemaTest and npm run gen.
-
- Frontend
-
- - Lobby (RoomPage): the host's "Add bot" on a free seat (a menu of presets, "Steady" by default), "Remove" on a
-   bot's seat; a bot's seat shows its name, a "bot" chip and its preset, and no link to a user's page is broken
-   (bots have pages). "Start" counts the bots and needs a human player among the seats.
- - Table (SessionPanel, PlayersPanel, InputPanel): a bot's seat shows the "bot" chip where a person's shows
-   presence; the host's "Give to a bot" on a vacant seat and "Remove bot" on a bot's; anyone's "Take this seat" on a
-   bot's seat; a seated player's "Leave and let a bot play"; the waiting line names the bot ("Bot Alpha decides").
-   The VACATE vote isn't offered on a bot's seat.
+   presence; the host's "Give to a bot" on a vacant seat and "Remove bot" on a bot's; a seated player's "Leave and
+   let a bot play" (a menu of presets); the waiting line names the bot ("Steady Bot 1 decides"). Neither "Take this
+   seat" nor the VACATE vote is offered on a bot's seat.
+ - The last person: when the user is the only person seated in a running game, the confirmation of "Leave" and of
+   "Leave and let a bot play" says that the game is abandoned for everyone, the bots not playing on alone; so do the
+   host's kick, ban and VACATE on the last person's seat. The page reads it from the room's seats; the backend
+   abandons the game whatever the page knew.
  - Practice: "Practice against bots" on the play page (PlayPage): players and objective, then a lobby with the
    user seated and bots in the other seats, started at once (POST /api/practice: Lobby.host, addBot per seat
    and start in one request; it counts toward the user's 8 games like any other).
@@ -436,7 +325,10 @@
  Behaviour
 
  What each policy does, with the side it plays for. "Stakes" are PositionValue differences of EffectTable rows in
- the current state, so the same card matters more when a resource is low. The ideas from the request are marked ★.
+ the current state, so the same card matters more when a resource is low. The ideas from the request are marked ★,
+ those from two BoardGameGeek threads ("How to get good as a Cylon?" and "A comprehensive strategy guide to
+ Battlestar Galactica: The Boardgame") ◆. Their advice that works by talking to the table doesn't apply: bots don't
+ chat (decision 13), so only what a bot does says anything.
 
  Skill checks
 
@@ -448,8 +340,8 @@
    as few cards as the cover allows (what the Destiny cards and the other contributors can explain), and weigh each subset by the
    exposure it would add (the public suspicion model run on himself). When the check fails anyway or matters little, a low
    matching card or nothing, to look helpful.
- Revealed Cylon: At most 1 card (rule 6.1.2.3): his strongest non-matching card when the check matters to the humans, otherwise
-   nothing.
+ Revealed Cylon: At most 1 card (rule 6.1.2.3): his strongest non-matching card when the check matters to the humans and is
+   close (◆ not won or lost without it), otherwise nothing.
  ────────────────────────────────────────
  Situation: ★ Important check
  Human: The stakes multiply everything: a fail that would empty a resource, damage the sixth location or end the boarding party
@@ -486,6 +378,40 @@
  Human: Puts in nothing (saves the cards), unless a partial pass is in reach.
  Hidden Cylon: Puts in a low matching card: help that costs nothing.
  Revealed Cylon: Nothing.
+ ────────────────────────────────────────
+ Situation: ◆ Picking the battles
+ Human: The table draws about a hand a turn and can't pass every check: one whose pass gains little and costs many cards is let
+   go (nothing in), and so is one that passes only if every hand empties into it, which is a sabotage's or a reveal's best
+   moment. While a revealed Cylon holds a Super Crisis Card, the humans keep enough cards between them to meet it.
+ Hidden Cylon: Over-helps where nobody can blame him: pours his matching cards into a check that passes anyway, so the cards the
+   next check needs are gone and his empty hand is his excuse.
+ Revealed Cylon: —
+ ────────────────────────────────────────
+ Situation: ◆ Enough is in
+ Human: Once CheckOdds makes the pass likely with the cards already in, the next human adds nothing: fewer contributors keep
+   the cards for later and leave a sabotage fewer suspects.
+ Hidden Cylon: —
+ Revealed Cylon: —
+ ────────────────────────────────────────
+ Situation: ◆ A sabotage worth its cover
+ Human: —
+ Hidden Cylon: No petty sabotage: one non-matching card narrows the suspects, so he sabotages only where the stakes pay for the
+   exposure it adds. When he does, the result he wants holds by 3 or more, out of reach of "Declare Emergency"'s 2; his
+   non-matching cards are of colours many seated characters draw (the skill sets are public), so the suspicion spreads; and
+   what he gives besides is many weak matching cards, which look like a lot of help.
+ Revealed Cylon: —
+ ────────────────────────────────────────
+ Situation: ◆ The crisis before his turn
+ Human: —
+ Hidden Cylon: When he plays next and means to reveal at his own Action step, he sabotages this turn's crisis with everything
+   that fits: the cover he spends is cover he gives up anyway.
+ Revealed Cylon: —
+ ────────────────────────────────────────
+ Situation: ◆ His Super Crisis Card
+ Human: As any check, with the stakes of the card's fail.
+ Hidden Cylon: Keeps a strong card of a colour his Super Crisis Card's check counts against, for the day he reveals.
+ Revealed Cylon: Plays it when the humans' hands are thin (the hand counts are public) and its check can be failed; keeps a
+   card of a colour that check counts against to put in.
 
  Crisis Cards and choices
 
@@ -498,6 +424,14 @@
  - Destination (Admiral): the card with the best V after its row and its distance, preferring distance while the
    resources hold and safety when one is low; a hidden Cylon Admiral takes the worst card within his deniability.
    The Mission Specialist's three cards the same way.
+ - ◆ Distance first: every extra jump cycle brings its crises and attacks, so a human Admiral takes a 3-distance card
+   over a safe short one even at a cost ("Cylon Ambush" too, unless vipers or pilots are short), aiming at 5 or 6
+   distance by the Sleeper Agent phase. A hidden Cylon Admiral mostly picks well, since a run of short destinations is
+   evidence (Suspicion), and spends his choice once, on the worst card, when his exposure is already high and he
+   reveals at his next Action step.
+ - ◆ Looking at a deck ("Recon" at the end of Boomer's turn, "Launch Scout"): a human sends a card worse than the
+   deck's average to the bottom (a short destination, a costly crisis) and leaves a good one on top; a Cylon does the
+   opposite, a hidden one only while it stays deniable.
  - Targets of an effect (a miracle token, a Mutiny Card, "Interrogation", a player to discard or lose cards):
    humans pick the most suspicious who it hurts, Cylons the most valuable human (a title, a big hand).
 
@@ -522,6 +456,21 @@
    short and the reveal's damage counts more.
  - Hold: while he holds a title he can misuse (Admiral's destinations, President's Quorum Cards, CAG), or his
    exposure is low and many checks are left, the hidden future wins.
+ - ◆ The hidden future is worth only the harm he does while hidden: a turn spent looking human helps the humans, so
+   hiddenFuture counts the sabotage his position allows (a title, his skill set against the coming checks), not the
+   trust he builds, which the Sleeper Agent phase wipes anyway. A power that does moderate damage now beats waiting
+   for a perfect moment that may not come.
+ - ◆ Nobody has revealed: a few turns into the Sleeper Agent phase (BotTuning.quietTurns) with no revealed Cylon,
+   a hidden Cylon without a title reveals: a revealed Cylon and a hidden one do more than two hidden ones, and a
+   partner with a title can then stay hidden. One with a title holds (above).
+ - ◆ Given an "Executive Order": the humans count on what he does with it, which makes it his best moment. He spends
+   the first action on harm they don't expect (civilian ships towards raiders at "Communications", vipers away from
+   a fight) and reveals with the second when the reveal is among the answers; or, still hidden, spends both to little
+   effect when the harm would be traced to him.
+ - ◆ Next to his partner: when he knows the other Cylon (he saw his Loyalty Card) and they play one after the other,
+   the earlier one reveals first and the other follows on his turn: two powers in a row.
+ - ◆ Asked to save the day: when only his once-per-game ability (or, as Admiral, a nuke) would save a resource,
+   he reveals instead of spending it.
  - An execution reveals him by the rules (RevealCylonOnExecutionEvent): he shows the card whose power he lost least.
 
  The "Brig", titles and accusations
@@ -537,6 +486,17 @@
    a hidden Cylon gives them to someone plausible, never to himself in an obvious way.
  - President: plays a Quorum Card when its value in the state (resources it restores, a suspect it arrests) beats
    keeping it, holds "Arrest Order" for a suspect; a hidden Cylon President sits on the useful cards.
+ - ◆ Loyalty looks ("Cylon Detector", "Visions", the Quorum Cards that show a Loyalty Card): a human looks at the
+   President first (a Cylon President with "Arrest Order" and "Presidential Pardon" is the humans' worst case), then
+   the Admiral, then the most suspicious; before the Sleeper Agent phase only when a title holder is suspect now,
+   since the answer may not last. A Cylon who looks and finds his partner never accuses him and never sends him to
+   the "Brig"; one who finds a human acts against him only where the table already suspects him.
+ - ◆ A revealed Cylon's Loyalty Cards (GiveLoyaltyCardsEvent, rules 6.1.1, 7.1): to the Admiral or the President,
+   whatever they say: a "You Are a Cylon" turns the strongest seat, and any other card brings suspicion where it
+   costs the humans most.
+ - ◆ "Executive Order": a human gives it to the trusted player whose two actions remove the most danger (a pilot at
+   "Command" activates four vipers, "Weapons Control" twice against a basestar, the "President's Office" twice), never
+   to a suspect, for whom two actions are the moment to strike.
 
  The turn
 
@@ -554,11 +514,26 @@
  - Combat: a viper attacks the raider next to a civilian ship first, then heavy raiders, then basestars; it moves
    into an area where raiders threaten civilians; the Admiral nukes two basestars or a basestar about to hit Galactica
    hard; the CAG activates unmanned vipers by the same scores.
+ - ◆ Calm turns: with no danger on the board, the humans scout (the Destination deck first, "Launch Scout" with a
+   "Strategic Planning" when they have one), push the jump track and draw, rather than take a low-value action.
+ - ◆ "FTL Control": the humans jump early whenever the population the roll may cost is affordable, since a jump
+   skips a whole cycle of crises; keeping population out of danger keeps that option open.
  - Hidden Cylon turns look like a human's: he mostly draws cards and moves plausibly, takes a weaker but plausible
    action against a threat, and keeps strong non-matching cards for checks.
+ - ◆ A hidden Cylon wears down the resource his position controls, each loss one a human could have chosen: as
+   Admiral the fuel (the destinations' costs), as President the morale and food (the Quorum Cards he doesn't play), as
+   a pilot the population (civilian ships left to the raiders). He switches to another resource once one is low.
+ - ◆ Plausibly useless: a hidden Cylon's "Executive Order" goes where it does little, his "Launch Scout" risks a
+   raptor without "Strategic Planning", and a pilot of his doesn't save his own viper with "Evasive Maneuvers".
  - Revealed Cylon turns: a Super Crisis Card at "Caprica" when it has one worth playing, otherwise the Cylon Fleet
    when raiders could hit civilians or vipers, "Caprica"'s two Crisis Cards, the "Human Fleet", the "Resurrection Ship"
    for a Super Crisis Card; Earth's "Hub Destroyed" and the Rebel Basestar on its side by the same scores.
+ - ◆ A revealed Cylon picks one way to win at his reveal and sticks to it while it holds: with Cylon ships on the
+   board and population low or Galactica damaged, the "Cylon Fleet" every turn; with morale or food lowest, the
+   Crisis Cards of "Caprica", whose extra crises also wear down the humans' hands. The "Resurrection Ship" trades his
+   Super Crisis Card only early in the game, or when his card can't hurt the humans now.
+ - ◆ A revealed Cylon's draws: Treachery, which counts against nearly every check, or else the colour the coming
+   checks count against most.
 
  Cards and windows
 
@@ -570,9 +545,18 @@
    population, an attack on a basestar), "Calculations" when ±1 changes the outcome (the projection's changedByOne)
    and it matters, "Evasive Maneuvers" after a hit on his piloted viper, "Run Interference" when raiders threaten
    civilians, "Major Victory" when morale is below its top. A hidden Cylon plays them against the humans only when it
-   is deniable or decisive, since the card shows once the window closes.
+   is deniable or decisive, since the card shows once the window closes; ◆ the helpful ones he leaves to others.
+ - ◆ Before the Sleeper Agent phase a "You Are Not a Cylon" bot may still become one (his chance from the Loyalty
+   deck's cards left): he pays for actions with weak cards and keeps the strong and rare ones, and he keeps his
+   once-per-game ability for a resource or a decisive check in danger. After it, a human uses that ability as soon as
+   it fits, never saving it for a day that may not come, and the Admiral's nukes alike.
  - Character selection (setup and after an execution): balance the table (a pilot if nobody is one, a military or a
-   political leader), within the pools the legal answers allow, the preset's taste breaking ties.
+   political leader), within the pools the legal answers allow, the preset's taste breaking ties. ◆ The table wants
+   one Engineering drawer for repairs, and a second political leader adds little.
+ - ◆ Abilities with a choice: Leoben's Destiny swap lays low cards of the colours most checks count for a human, and
+   non-matching ones for a Cylon, and the bot remembers what it laid (BotMemory), which CheckOdds then uses; Kat's
+   "Hotshot" keeps its piloting cards for heavy raiders, centurions and decisive rolls rather than raiders, which a
+   die hits easily.
  - Personal Goals: revealed when the condition holds and no threat needs the action. Motive Cards: at once.
 
  The table's phase
@@ -580,9 +564,11 @@
  - Early (0 to 3 distance): thrift high, cards kept, threats handled cheaply.
  - Middle: the Sleeper Agent phase re-reads the bot's own Loyalty Cards (a bot that becomes a Cylon switches sides on
    the spot) and raises the prior suspicion of everyone.
- - Late (from 6 distance, Earth 8): thrift low, humans push the jump track and spend hands on checks; hidden Cylons
+ - Late (from 6 distance, Earth 8): thrift low, humans push the jump track and spend hands on checks; hidden Cylons
    reveal for damage.
  - Crisis of a resource (2 or less): every check whose fail touches it is decisive.
+ - ◆ Fuel is counted against the jumps still to make (PositionValue): the jumps spend it at a known pace, so a fuel
+   lost to anything else weighs more than its number, and two such losses can put the last jump out of reach.
 
  Decisions
 
@@ -600,19 +586,26 @@
     running each outcome through the real processors and checked in with a lock test.
  6. A bot's randomness is its own, seeded from the game, the seat and the journal's size; never
     Game.randomness().
- 7. A bot is an app_user with a preset (app_user.bot), seven of them seeded by migration. Each bot seat is a
+ 7. A bot is an app_user with a preset (app_user.bot), six per preset seeded by migration. Each bot seat is a
     different bot user, so the participant key, the seat history and the results need no change. Bot users skip
     GameLimit, aren't listed among the users, never vote and don't count among the voters.
- 8. The host adds and removes bots, in the lobby and in a running game (a vacant seat only, or his removal leaves
-    the seat vacant); a seated player may hand his own seat to a bot as he leaves; anyone may take a bot's
-    seat as he would a vacant one.
- 9. A game starts with at least one human player. If every seat later holds a bot, the game plays to its end.
+ 8. The host controls every bot: he adds them, in the lobby and in a running game's vacant seats, and removes them,
+    which leaves a running game's seat vacant. A seated player may hand his own seat to a bot as he leaves, without
+    asking anyone; that is the only bot command of anyone but the host, and there is no vote about bots. Nobody
+    takes a bot's seat: the host removes the bot first, and the vacant seat is then taken like any other.
+ 9. A game starts with at least one human player, and a running game whose seats are all bots or vacant is
+    abandoned at once, as a passed ABANDON vote would abandon it. Whoever is about to empty the last seat a person
+    holds (leaving, or the host's kick, ban or VACATE) is told so before he confirms. Only the arena plays games of
+    bots alone.
  10. One pace for every visible bot answer (frakkin.bots.pace), whatever the bot thought, so timing tells
-     nothing; tests run at 0.
+     nothing; tests run at 0.
  11. A bot never stalls a game: a fallback answers with the first listed answer, and the sweep wakes any game
      that waits for a bot without a task.
- 12. Presets instead of difficulty levels: "Steady" (the default), "Bold", "Wary", and "Rookie" for new players.
+ 12. Presets only, no difficulty levels: "Steady" (the default), "Bold", "Wary", and "Rookie" for new players.
  13. Bots don't chat.
+ 14. A bot's name carries its preset ("Steady Bot 1"), so the table sees how each bot plays.
+ 15. Practice games are games like any other: they count toward the user's 8 games, show in the players' pages and
+     results, and can be the site's last game (SiteHistory.lastGame).
 
  Phases
 
@@ -639,23 +632,27 @@
 
  Phase 2: bot seats and the driver (backend)
 
- - V13__bots.sql, Lobby.addBot/removeBot, leave {toBot}, takeSeat on a bot's seat, start's human, the
+ - V23__bots.sql, Lobby.addBot/removeBot, leave {toBot}, the abandon when no person is seated, start's human, the
    votes, GameLimit, /api/users, Room's bot, the room's commands.
  - GameAdvanced, GameSessions.botView, BotDriver with the pace, the cache of memories, the sweep and the start's
    wake; ActivityLog.
- - Tests: BotSeatsTest (adding and removing in a lobby and a running game, the hand-over to a bot, a takeover of a
-   bot's seat, the start's human, votes without bots, GameLimit), BotDriverTest (a game of one AnswerFinder seat
+ - Tests: BotSeatsTest (adding and removing in a lobby and a running game, only by the host, the lobby's six bots,
+   the hand-over to a bot, takeSeat refused on a bot's seat and allowed once the host removed the bot, the abandon
+   when the last person leaves, hands his seat to a bot, is voted out, kicked or banned, and none while he is only
+   disconnected, the start's human, votes without bots, GameLimit, the bot names a rename can't take),
+   BotDriverTest (a game of one AnswerFinder seat
    and three bots through GameSessions to its ending, with an eviction and a restart in the middle, a host's undo,
    a stale token, a policy that throws), BotLiveTest (bots and one socket client: the bots answer only when asked,
    after the pace).
 
  Phase 3: bots at the table (frontend)
 
- - The lobby's and the table's bot tools and chips, the waiting line, the results' names, "Practice against bots",
-   the sandbox's "Let the bot answer".
- - Tests: RoomPage.test.tsx and unit tests of the table's seat tools; e2e: lobby.spec.ts adds and removes a bot
-   and starts with two; a new bots.spec.ts plays a practice game for a few turns (the human answers, the bots answer
-   by themselves) and hands a seat to a bot and back.
+ - The lobby's and the table's bot tools and chips, the waiting line, the last person's warning, the results' names,
+   "Practice against bots", the sandbox's "Let the bot answer".
+ - Tests: RoomPage.test.tsx and unit tests of the table's seat tools (no "Take this seat" on a bot's seat, the last
+   person's warning); e2e: lobby.spec.ts adds and removes a bot and starts with two; a new bots.spec.ts plays a
+   practice game for a few turns (the human answers, the bots answer by themselves), hands a seat to a bot, has the
+   host remove it and takes the seat back, and leaves a practice game as its last person, which abandons it.
  - From here bots play legal, plain games; the next phases make them play well, each measured in the arena.
 
  Phase 4: evaluation
@@ -676,14 +673,17 @@
 
  Phase 6: Cylons, the "Brig" and accusations
 
- - The reveal policy, the "Brig", accusations and titles handed on, the revealed Cylons' locations and Super Crisis
-   Cards, the Cylon Leaders' side and Motive Cards, the execution's card.
+ - The reveal policy, the "Brig", accusations and titles handed on, the revealed Cylons' locations, way to win and
+   Super Crisis Cards, the loyalty looks and the Loyalty Cards a revealed Cylon hands on, the Cylon Leaders' side and
+   Motive Cards, the execution's card.
  - Arena: reveal reasons and timings, hidden Cylons brigged before their reveal, wins from a reveal.
 
  Phase 7: the turn, combat, titles and cards
 
- - Threats, the movement and action pair, the action values, combat and the nuke, the CAG, destinations, the
-   President's Quorum Cards, draws, discards, interrupt windows, character selection, Personal Goals.
+ - Threats, the movement and action pair, the action values, calm turns and "FTL Control", combat and the nuke, the
+   CAG, destinations and the looks at a deck, "Executive Order"'s target, the President's Quorum Cards, draws,
+   discards, interrupt windows, once-per-game abilities, character selection, the abilities with a choice, Personal
+   Goals.
  - Arena: the share of decisions reaching DefaultPolicy falls to the rare kinds, listed in the report.
 
  Phase 8: tuning and the presets
@@ -694,32 +694,12 @@
  - CLAUDE.md ("Status": bots built; "Next"), roadmap.md (J out; I, K, M and N's references to the bots), the
    /roadmap page (J reached), and this file deleted, its decisions living on in CLAUDE.md and agents/bots.md.
 
- Open questions
-
- 1. Who controls bots in a running game: the host alone plus a player for his own seat (decision 8), or also a
-    vote of the seated players (the existing vote with a new kind, the host's vote passing at once)?
- 2. Taking a bot's seat: anyone, like a vacant seat (decision 8), or only with the host's or the table's consent?
- 3. Difficulty: presets only (decision 12), or an explicit level picked with the bot?
- 4. Names: neutral call signs ("Bot Alpha"...) or names with the presets in them ("Steady Bot")?
- 5. Practice games in the site's records: like any game (as planned), or left out of SiteHistory.lastGame?
-
  Not in this plan
 
  - Search: determinization over hidden cards, rollouts, learning from games. The arena's numbers decide whether a
    later plan needs them.
  - Bots that chat, explain themselves to the table, or answer accusations.
- - Bots in ranked games and tournaments (roadmap open question 3), the clock's fallback (K), the silent seat by email
+ - Bots in ranked games and tournaments (roadmap open question 3), the clock's fallback (K), the silent seat by email
    (I) and the tutorial (M): they use these bots later.
  - A "hint" for human players from the bot of their own seat.
  - New Caprica, the Ionian Nebula, variants (G): the bots play what core plays.
- (a preset's name, default for DefaultPolicy, or random for the fuzzer's AnswerFinder)
- plays seeded games with a policy per side (each seat asks its own projection which side it is on, so the split is
- fair), building each seat's projection and log at each pause like the backend does. It reuses the fuzzer's playout
- loop (which gets an Answerer seam per seat, AnswerFinder being the fuzzer's), its restores, its Endings and
- the GameReport of each game (who was a Cylon, the turn he revealed, cards into checks), and writes bot-report.md
- (between markers, like fuzzer-report.md)
-   - rematch seats the bots again with the people. The seat_holder.reason check (if the migrations have one) takes
-     REMOVED and REPLACED.
-   - start needs at least one human player. Bots never vote and don't count among the voters. A running game whose
-     seats are all bots plays on to its end.
-   - Room gets the bots: Participant.bot
