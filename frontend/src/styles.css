@@ -4600,7 +4600,6 @@ button.playable.picked .art {
 
 .table-page .log .lines > li {
     padding: 2px;
-    cursor: pointer;
 }
 
 .table-page .log .lines > li:not(.game, .check) {
@@ -4634,10 +4633,6 @@ button.playable.picked .art {
     border-radius: 50%;
 }
 
-.table-page .log .lines > li:hover {
-    background: rgba(143, 208, 255, 0.06);
-}
-
 .table-page .log summary .turn-player {
     color: var(--amber);
     letter-spacing: 0.06em;
@@ -4649,11 +4644,6 @@ button.playable.picked .art {
     margin: 4px 0;
     padding: 0 0 2px 8px;
     border-left: 2px solid rgba(143, 208, 255, 0.3);
-    cursor: default;
-}
-
-.table-page .log .lines > li.check:hover {
-    background: none;
 }
 
 .table-page .log .lines > li.check.running {
@@ -4822,36 +4812,6 @@ button.playable.picked .art {
     text-decoration: underline dotted rgba(143, 208, 255, 0.6);
     text-underline-offset: 3px;
     cursor: help;
-}
-
-/* what a clicked log entry touched, lit for a moment */
-@keyframes flash-on-board {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.35;
-    }
-}
-
-.board-svg .location.flash .frame {
-    fill: rgba(143, 208, 255, 0.14);
-    stroke: var(--dradis-glow);
-    stroke-width: 4;
-    animation: flash-on-board 0.6s ease-in-out 3;
-}
-
-.board-svg .location.flash .space-sector {
-    color: var(--dradis-glow);
-    animation: flash-on-board 0.6s ease-in-out 3;
-}
-
-.board-svg .ship.flash .target-ring,
-.board-svg .character.flash .token-ring {
-    stroke: var(--dradis-glow);
-    stroke-width: 4;
-    animation: flash-on-board 0.6s ease-in-out 3;
 }
 
 /* what changed with the last game message (table/changes.ts): it floats, slides, tumbles or pulses once */

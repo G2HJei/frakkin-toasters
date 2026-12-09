@@ -130,9 +130,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   loss of 1 says alone), as an interrupt card a tiebreak sends back does, and the Loyalty Cards a player reveals where his
   event doesn't name them ("is executed", then "reveals You Are Not a Cylon and ...", which then names a Final Five card
   among them; the scope's line pictures none of them again, nor the Loyalty Card back of their discard).
-- A click on a line lights what it names on the board for a moment (`table/flash.ts`, `entryTargets`, `useFlash`). The
-  log follows the newest entry until the user scrolls up (`useFollowBottom`: only a scroll up leaves the end, since a
-  scroll event arrives a frame late).
+- The log follows the newest entry until the user scrolls up (`useFollowBottom`: only a scroll up leaves the end, since
+  a scroll event arrives a frame late).
 - The log shows the story as far as the table has played it (`table/playback.ts`, see [Animations](#animations)): the
   lines of an update come one after another, each sliding in lit; a log that came whole (a page opened, a reconnect, an
   undo) shows at once. The story is built once, for the playback and the log (`useLogStory`), and each line keeps the

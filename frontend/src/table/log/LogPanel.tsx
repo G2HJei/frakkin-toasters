@@ -9,7 +9,6 @@ import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, SkillCard } from '../../wire/types';
 import { ChatCompose, ChatLineItem } from '../chat/ChatPanel';
-import { entryTargets, useFlash } from '../flash';
 import { storyLines, usePlayback } from '../playback';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { useTable } from '../tableContext';
@@ -473,7 +472,6 @@ const ENTER: Keyframe[] = [
 
 function Line({ line, entering }: { line: LogLine; entering: boolean }) {
   const table = useTable();
-  const flash = () => useFlash.getState().flash(entryTargets(line.entry, table.game));
   const token = line.character ? characterArt(line.character) : null;
   const ref = useRef<HTMLLIElement>(null);
   // once, as it comes: a turn closed and opened again shows it as it is
@@ -484,7 +482,7 @@ function Line({ line, entering }: { line: LogLine; entering: boolean }) {
     }
   }, []);
   return (
-    <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'} onClick={flash}>
+    <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'}>
       {line.actor !== null && <span className="line-token">{token && <ArtImg art={token} />}</span>}
       <div className="line-body">
         {line.actor !== null && (

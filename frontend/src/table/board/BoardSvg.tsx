@@ -19,7 +19,6 @@ import { constantLabel, shortName } from '../../labels/describe';
 import type { Character, DeckProjection, GameProjection, Location, MissionOutcome, ShipProjection } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
-import { useFlash } from '../flash';
 import type { Target } from '../../input/answers';
 import { shipsApart, shipsOf } from '../../input/shipsApart';
 import { useRevealHandlers, type RevealSection } from '../reveal';
@@ -73,7 +72,6 @@ import { cutBox, notchBox, outsideCut, topCutBox } from './shapes';
 export function BoardSvg() {
   const table = useTable();
   const { offer, onTarget } = useAnswering();
-  const flashed = useFlash((state) => state.keys);
   const { changes, version } = useChanges();
   const svg = useRef<SVGSVGElement>(null);
   useBoardMotion(svg, version);
@@ -133,7 +131,6 @@ export function BoardSvg() {
         const lit = offer.targets.get(targetKey);
         const isTarget = lit !== undefined;
         const picked = offer.picked.has(targetKey);
-        const flash = flashed.has(targetKey);
         const act = offer.acts.get(name);
         const space = place.area === 'galacticaSpace' || place.area === 'cylonFleetSpace';
         const destroyed = (place.area === 'colonialOne' && (galactica?.colonialOneDestroyed ?? false))
@@ -152,7 +149,6 @@ export function BoardSvg() {
               destroyed ? 'destroyed' : '',
               isTarget ? 'target' : '',
               picked ? 'picked' : '',
-              flash ? 'flash' : '',
               changes.damaged.includes(name) ? 'just-damaged' : '',
             ].join(' ')}
             data-location={name}
@@ -165,9 +161,9 @@ export function BoardSvg() {
             {lit && <TargetHint text={hintOf(lit, table)} />}
             <InTarget value={isTarget}>
               {name === 'HUB_DESTROYED' && card && <HubDestroyedCard place={place} art={card} />}
-              {/* a space area has no frame: it lights as a whole while it is a target, picked or flashed */}
+              {/* a space area has no frame: it lights as a whole while it is a target or picked */}
               {!space && <polygon className="frame" points={cutBox(place.x - 6, place.y - 6, place.width + 12, place.height + 12, outsideCut(LOCATION_CUT, 6))} />}
-              {space && (isTarget || picked || flash) && <SpaceSector name={name} model={place.area === 'cylonFleetSpace' ? 'basestar' : 'galactica'} />}
+              {space && (isTarget || picked) && <SpaceSector name={name} model={place.area === 'cylonFleetSpace' ? 'basestar' : 'galactica'} />}
               {space ? (
                 <Ships name={name} place={place} ships={ships.filter((ship) => ship.location === name)} toMiss={game.turn?.raidersToMiss?.[name] ?? 0} />
               ) : (
@@ -1044,7 +1040,6 @@ function Standees({ place, title, characters, acting, nameOf, game }: {
 }) {
   const table = useTable();
   const { offer, onTarget } = useAnswering();
-  const flashed = useFlash((state) => state.keys);
   const inTarget = useContext(InTarget);
   if (characters.length === 0) {
     return null;
@@ -1063,7 +1058,7 @@ function Standees({ place, title, characters, acting, nameOf, game }: {
         const x = left + index * step;
         const key = player ? `player:${player.number}` : '';
         const lit = player ? offer.targets.get(key) : undefined;
-        const classes = ['character', character === acting ? 'acting' : '', lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '', flashed.has(key) ? 'flash' : '']
+        const classes = ['character', character === acting ? 'acting' : '', lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '']
           .join(' ')
           .trim();
         return (
@@ -1796,12 +1791,11 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
   const art = shipArt(ship.type);
   const label = boardShipLabel(ship);
   const pilot = ship.pilot ? pilotArt(ship.pilot) : null;
-  const flashed = useFlash((state) => state.keys);
   const inTarget = useContext(InTarget);
   const key = `ship:${ship.id}`;
   const lit = inStack ? undefined : offer.targets.get(key);
   const taken = !lit && !inStack && (offer.unpicks?.has(key) ?? false) && !!onUnpick;
-  const classes = ['ship', `ship-${(ship.type ?? '').toLowerCase()}`, lit ? 'target' : '', taken ? 'unpick' : '', offer.picked.has(key) ? 'picked' : '', flashed.has(key) ? 'flash' : ''].join(' ').trim();
+  const classes = ['ship', `ship-${(ship.type ?? '').toLowerCase()}`, lit ? 'target' : '', taken ? 'unpick' : '', offer.picked.has(key) ? 'picked' : ''].join(' ').trim();
   const unpick = {
     role: 'button',
     onClick: (event: React.MouseEvent) => {
@@ -1816,7 +1810,7 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
       {taken && <TargetHint text={UNPICK_HINT} />}
       <InTarget value={inTarget || lit !== undefined || taken}>
         <g transform={tilt}>
-          {(lit || flashed.has(key)) && <polygon className="target-ring" points={cutBox(x - 4, y - 4, width + 8, height + 8, RING_CUT)} />}
+          {lit && <polygon className="target-ring" points={cutBox(x - 4, y - 4, width + 8, height + 8, RING_CUT)} />}
           {art ? (
             <SvgArt art={art} x={x} y={y} width={width} height={height} title={label} className="piece" preview={preview} />
           ) : (
