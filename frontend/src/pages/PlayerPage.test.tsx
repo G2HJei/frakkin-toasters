@@ -25,6 +25,7 @@ const played = (id: string, overrides: Partial<FinishedGame>): FinishedGame => (
 const athena: Profile = {
   id: 'athena',
   name: 'Athena',
+  createdAt: '2026-11-02T10:00:00Z',
   ongoing: [
     {
       id: 'g5',
@@ -81,7 +82,9 @@ describe("a user's page", () => {
 
     const name = await screen.findByRole('heading', { name: 'Athena' });
     // beside the name, which has no plate
-    expect(name.nextElementSibling).toHaveTextContent('4 finished games, 1 won.');
+    expect(name.nextElementSibling?.textContent).toBe(
+      `Joined ${new Date('2026-11-02T10:00:00Z').toLocaleDateString()} · 4 finished games, 1 won.`,
+    );
     expect(document.querySelector('.monogram')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Change your name' })).toBeNull();
     const items = within(screen.getByRole('region', { name: 'Finished games' })).getAllByRole('listitem');

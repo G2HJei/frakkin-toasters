@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.backend.user;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,12 +53,16 @@ public class MeController {
 
     @PutMapping
     public AppUser update(@AuthenticationPrincipal AppUserPrincipal principal, @RequestBody MeUpdate update) {
-        if (update.name() == null || update.name().isBlank() || update.name().length() > 40) {
+        if (update.name() == null || update.name().isBlank() || update.name().length() > Users.MAX_NAME_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A name has 1 to 40 characters");
         }
         var settings = update.settings() == null || !update.settings().isObject()
                 ? JsonNodeFactory.instance.objectNode()
                 : update.settings();
-        return users.update(principal.id(), update.name().strip(), settings);
+        try {
+            return users.update(principal.id(), update.name().strip(), settings);
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Another user has that name");
+        }
     }
 }

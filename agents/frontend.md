@@ -285,7 +285,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   (`useLobbyChat`), Enter sends, each line led by its writer's initial in a circle as in a game's chat; the server's
   `admin` line, its welcome after a deploy, by the site's mark, in dradis blue with an "admin" badge, its name no
   link), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
-  /api/users/{id}`: his name with the count of his games and wins beside it, the games he plays (`OngoingGameItem`:
+  /api/users/{id}`: his name with the day he joined and the count of his games and wins beside it, the games he plays (`OngoingGameItem`:
   the character his seat plays, nothing the table hides), then his finished games, the last first, each a
   `FinishedGameItem` (`pages/FinishedGames.tsx`): how it ended, his seat's character with its token (ringed in
   red for a Cylon) and side, and how the seat ended, won (with the trophy), lost or left before the end

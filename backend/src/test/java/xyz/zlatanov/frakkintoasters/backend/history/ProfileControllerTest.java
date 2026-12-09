@@ -45,9 +45,10 @@ class ProfileControllerTest extends BackendTest {
     PlayerHistory history;
 
     @Test
-    void anyoneLoggedInSeesAUsersNameAndFinishedGamesButNeverHisEmail() throws Exception {
+    void anyoneLoggedInSeesAUsersNameJoinedAndFinishedGamesButNeverHisEmail() throws Exception {
         val email = "helo-" + UUID.randomUUID() + "@example.com";
-        val helo = users.byEmail(email, "Helo").id();
+        val name = "Helo " + UUID.randomUUID().toString().substring(0, 6);
+        val helo = users.byEmail(email, name).id();
         val game = lobby.host(helo, "Caprica").id();
         lobby.join(game, createUser("Athena"), Role.PLAYER);
         lobby.join(game, createUser("Starbuck"), Role.PLAYER);
@@ -57,7 +58,8 @@ class ProfileControllerTest extends BackendTest {
 
         val body = mvc.perform(get("/api/users/" + helo).with(authentication(viewer)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Helo"))
+                .andExpect(jsonPath("$.name").value(name))
+                .andExpect(jsonPath("$.createdAt").value(users.find(helo).orElseThrow().createdAt().toString()))
                 .andExpect(jsonPath("$.ongoing.length()").value(0))
                 .andExpect(jsonPath("$.games.length()").value(1))
                 .andExpect(jsonPath("$.games[0].id").value(game.toString()))

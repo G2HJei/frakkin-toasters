@@ -46,7 +46,8 @@ class LobbyChatTest extends BackendTest {
         val adama = createUser("Adama");
 
         val first = chat.post(new AppUserPrincipal(adama), new Message("  Action stations  "));
-        assertEquals(new LobbyLine(first.id(), adama.toString(), "Adama", "Action stations", clock.instant().toString(), false), first);
+        val name = users.find(adama).orElseThrow().name();
+        assertEquals(new LobbyLine(first.id(), adama.toString(), name, "Action stations", clock.instant().toString(), false), first);
         for (int i = 0; i < LobbyChat.HISTORY; i++) {
             clock.advance(Duration.ofSeconds(3));
             chat.post(new AppUserPrincipal(adama), new Message("Message " + i));

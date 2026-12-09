@@ -3,8 +3,8 @@ import { useMe, useProfile } from '../api/queries';
 import { FinishedGameItem, OngoingGameItem } from './FinishedGames';
 
 /**
- * A user's page, which anyone logged in opens from his name: the games he plays, then the finished ones he played, the
- * last ones first.
+ * A user's page, which anyone logged in opens from his name: when he joined, the games he plays, then the finished ones
+ * he played, the last ones first.
  */
 export function PlayerPage() {
   const { id = '' } = useParams();
@@ -27,6 +27,7 @@ export function PlayerPage() {
           <header className="page-head">
             <h1 className="label">{profile.data.name}</h1>
             <p className="flavour">
+              {`Joined ${new Date(profile.data.createdAt).toLocaleDateString()} · `}
               {games.length === 0 ? 'No finished game yet.' : `${games.length} finished ${games.length === 1 ? 'game' : 'games'}, ${won} won.`}
               {mine && (
                 <>

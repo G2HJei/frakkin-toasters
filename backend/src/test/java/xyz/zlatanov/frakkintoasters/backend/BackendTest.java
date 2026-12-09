@@ -10,7 +10,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import java.util.UUID;
 
 /**
- * The context, and with it the database, is shared by the tests, so each test makes its own users and games.
+ * The context, and with it the database, is shared by the tests, so each test makes its own users and games. A name is
+ * one user's, so a user's name is the one given with a suffix of its own.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -25,7 +26,7 @@ public abstract class BackendTest {
         var id = UUID.randomUUID();
         jdbc.sql("INSERT INTO app_user (id, name) VALUES (:id, :name)")
                 .param("id", id)
-                .param("name", name)
+                .param("name", name + " " + id.toString().substring(0, 6))
                 .update();
         return id;
     }

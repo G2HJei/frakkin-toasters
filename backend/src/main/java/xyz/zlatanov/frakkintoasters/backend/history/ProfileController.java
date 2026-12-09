@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.FinishedGame;
 import xyz.zlatanov.frakkintoasters.backend.history.PlayerHistory.OngoingGame;
 import xyz.zlatanov.frakkintoasters.backend.user.Users;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,15 +30,16 @@ public class ProfileController {
     private final PlayerHistory history;
 
     /**
-     * @param ongoing the running games he holds a seat of
-     * @param games   the finished ones, the last first
+     * @param createdAt when he joined the site
+     * @param ongoing   the running games he holds a seat of
+     * @param games     the finished ones, the last first
      */
-    public record Profile(UUID id, String name, List<OngoingGame> ongoing, List<FinishedGame> games) {
+    public record Profile(UUID id, String name, Instant createdAt, List<OngoingGame> ongoing, List<FinishedGame> games) {
     }
 
     @GetMapping("/{id}")
     public Profile profile(@PathVariable UUID id) {
         var user = users.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such user"));
-        return new Profile(user.id(), user.name(), history.ongoing(id), history.finished(id, GAMES));
+        return new Profile(user.id(), user.name(), user.createdAt(), history.ongoing(id), history.finished(id, GAMES));
     }
 }

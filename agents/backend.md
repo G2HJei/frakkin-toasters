@@ -54,7 +54,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
   is the account (`app_user.email`, lowercased, unique; none for the dev users): a provider's first login joins the user
   with its email, which the providers hand over only once verified (`verifiedEmail`; otherwise the login goes back to
-  `/login?error=unverified-email`), and a later change of it at the provider leaves the account alone.
+  `/login?error=unverified-email`), and a later change of it at the provider leaves the account alone. A name is one
+  user's whatever its case (a unique index on `lower(app_user.name)`): `PUT /api/me` refuses another user's with a
+  `409`, and a new user whose default name is taken gets the first free one of `<name> 2`, `<name> 3`, ...
+  (`Users.freeName`). `V21__unique_names.sql` deleted, once, every user whose name another one had too, in any case,
+  with every game he hosted, joined or held a seat of, his rows in the games that stayed, his logins and his sessions.
+  `app_user.created_at` is when the user was created (`V22`: the users from before have its deploy's time).
   - The email login (`EmailLogin`, on with a `LoginMail`: `SmtpLoginMail` once `spring.mail.host` is set, from
     `frakkin.mail-from`, or the `dev` profile's `DevLoginMail`, which logs the code and keeps it for the tests):
     `POST /api/login/email {email}` creates the user of a new address at once and mails a 6-digit code, the one live
@@ -165,7 +170,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   character), and the finished games he played (held a seat of: the participant's seat at the end, or his last
   `seat_holder` row, so the games from before `V4` count too), won or abandoned, never a sandbox, the last first, each
   with its seat's `seat_result` (none for a game of an older format) and whether he held the seat to the end.
-  `GET /api/users/{id}` (`ProfileController`, anyone logged in): the user's name, his running games and his last 200
+  `GET /api/users/{id}` (`ProfileController`, anyone logged in): the user's name, when he was created, his running games and his last 200
   finished games, never his email. `SiteHistory.lastGame`: the site's last game won by a side (an abandoned one wasn't played to its
   end, and a deploy abandons the running games of an older format), each seat with its holder at the end and its
   `seat_result`.
@@ -238,7 +243,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `AutoPassMigrationTest` V19's recommended defaults, `GameLimitTest` the games per user, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `CleanupTest` what the
   cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is

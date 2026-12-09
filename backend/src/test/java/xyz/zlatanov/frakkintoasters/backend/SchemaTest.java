@@ -23,8 +23,8 @@ class SchemaTest {
 
     @Test
     void theTablesHaveTheColumnsOfThePlan() {
-        assertEquals(List.of("id uuid NO", "name text NO", "settings jsonb NO", "email text YES", "auto_pass jsonb NO"),
-                columns("app_user"));
+        assertEquals(List.of("id uuid NO", "name text NO", "settings jsonb NO", "email text YES", "auto_pass jsonb NO",
+                "created_at timestamp with time zone NO"), columns("app_user"));
         assertEquals(List.of("user_id uuid NO", "code_hash text NO", "created_at timestamp with time zone NO",
                 "expires_at timestamp with time zone NO", "attempts integer NO"), columns("login_code"));
         assertEquals(List.of("provider text NO", "subject text NO", "user_id uuid NO"), columns("user_identity"));
@@ -94,6 +94,11 @@ class SchemaTest {
                                 ORDER BY 1""")
                         .query(String.class)
                         .list());
+        // a name is one user's whatever its case: an index on an expression, which is no constraint
+        assertEquals("CREATE UNIQUE INDEX app_user_name_key ON public.app_user USING btree (lower(name))",
+                jdbc.sql("SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'app_user_name_key'")
+                        .query(String.class)
+                        .single());
         assertEquals(List.of(
                         "chat_message.game_bundle_id -> game_bundle",
                         "chat_message.user_id -> app_user",

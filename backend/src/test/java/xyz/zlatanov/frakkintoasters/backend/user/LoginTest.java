@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,16 +33,34 @@ class LoginTest extends BackendTest {
     void aFirstLoginCreatesTheUserAndALaterOneFindsHim() {
         val subject = UUID.randomUUID().toString();
         val email = "starbuck-" + subject + "@example.com";
+        val starbuck = "Starbuck " + subject.substring(0, 6);
 
-        val first = users.login("google", subject, email, "Starbuck");
-        val second = users.login("google", subject, email, "Apollo");
+        val first = users.login("google", subject, email, starbuck);
+        val second = users.login("google", subject, email, "Apollo " + subject.substring(0, 6));
 
         assertEquals(first, second);
-        assertEquals("Starbuck", second.name());
+        assertEquals(starbuck, second.name());
         assertEquals(email, second.email());
         assertEquals(1, jdbc.sql("SELECT count(*) FROM user_identity WHERE subject = :subject")
                 .param("subject", subject).query(Integer.class).single());
-        assertNotEquals(first.id(), users.login("discord", subject, null, "Starbuck").id()); // another provider's subject
+        assertNotEquals(first.id(), users.login("discord", subject, null, starbuck).id()); // another provider's subject
+    }
+
+    // a name is one user's
+    @Test
+    void aNewUserWhoseNameIsTakenGetsAFreeOne() {
+        val suffix = UUID.randomUUID().toString().substring(0, 6);
+        val kat = "Kat " + suffix;
+        val longName = "L".repeat(Users.MAX_NAME_LENGTH - 7) + " " + suffix;
+
+        assertEquals(kat, users.login("google", "g-" + suffix, null, kat).name());
+        assertEquals(kat + " 2", users.login("discord", "d-" + suffix, null, kat).name());
+        assertEquals(kat + " 3", users.byEmail("kat-" + suffix + "@example.com", kat).name());
+        // whatever its case
+        assertEquals("KAT " + suffix + " 4", users.login("google", "g-kat-" + suffix, null, "KAT " + suffix).name());
+        assertEquals(longName, users.login("google", "g-long-" + suffix, null, longName).name());
+        assertEquals(longName.substring(0, Users.MAX_NAME_LENGTH - 2) + " 2",
+                users.login("discord", "d-long-" + suffix, null, longName).name());
     }
 
     @Test
@@ -105,15 +124,40 @@ class LoginTest extends BackendTest {
 
     @Test
     void aUserChangesHisNameAndSettings() throws Exception {
-        val session = login("Athena " + UUID.randomUUID().toString().substring(0, 6));
+        val suffix = UUID.randomUUID().toString().substring(0, 6);
+        val session = login("Athena " + suffix);
 
         mvc.perform(put("/api/me").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
-                        .content("{\"name\":\"Boomer\",\"settings\":{\"theme\":\"dark\"}}"))
+                        .content("{\"name\":\"Boomer " + suffix + "\",\"settings\":{\"theme\":\"dark\"}}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Boomer"))
+                .andExpect(jsonPath("$.name").value("Boomer " + suffix))
                 .andExpect(jsonPath("$.settings.theme").value("dark"));
         mvc.perform(put("/api/me").cookie(session).with(csrf()).contentType(APPLICATION_JSON).content("{\"name\":\" \"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    // A name is one user's whatever its case: a rename to another user's is refused and changes nothing, one of his own
+    // name's case is his.
+    @Test
+    void aUserCantTakeAnotherUsersName() throws Exception {
+        val suffix = UUID.randomUUID().toString().substring(0, 6);
+        val athena = "Athena " + suffix;
+        login("Boomer " + suffix);
+        val session = login(athena);
+
+        for (val taken : List.of("Boomer " + suffix, " boomer " + suffix.toUpperCase() + " ")) {
+            mvc.perform(put("/api/me").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
+                            .content("{\"name\":\"" + taken + "\",\"settings\":{\"theme\":\"dark\"}}"))
+                    .andExpect(status().isConflict())
+                    .andExpect(status().reason("Another user has that name"));
+        }
+        mvc.perform(get("/api/me").cookie(session))
+                .andExpect(jsonPath("$.name").value(athena))
+                .andExpect(jsonPath("$.settings.theme").doesNotExist());
+        mvc.perform(put("/api/me").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
+                        .content("{\"name\":\"" + athena.toUpperCase() + "\",\"settings\":{\"theme\":\"dark\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(athena.toUpperCase()));
     }
 
     // A new user starts with the recommended defaults. They hold only the catalog's toggles; one that asks is no entry.

@@ -26,6 +26,8 @@ public class Users {
     public record Listed(UUID id, String name) {
     }
 
+    public static final int MAX_NAME_LENGTH = 40;
+
     // V19 gave the users before it the same, so the column's default of none is no user's
     private static final String NEW_USER_PASS_DEFAULTS = PassSettings.write(PassModes.RECOMMENDED);
 
@@ -50,15 +52,17 @@ public class Users {
     }
 
     public AppUser byEmail(String email, String defaultName) {
-        jdbc.sql("""
-                        INSERT INTO app_user (id, name, email, auto_pass) VALUES (:id, :name, :email, :autoPass::jsonb)
-                        ON CONFLICT (email) DO NOTHING""")
-                .param("id", UUID.randomUUID())
-                .param("name", defaultName)
-                .param("email", lowercase(email))
-                .param("autoPass", NEW_USER_PASS_DEFAULTS)
-                .update();
-        return findByEmail(email).orElseThrow();
+        return findByEmail(email).orElseGet(() -> {
+            jdbc.sql("""
+                            INSERT INTO app_user (id, name, email, auto_pass) VALUES (:id, :name, :email, :autoPass::jsonb)
+                            ON CONFLICT (email) DO NOTHING""")
+                    .param("id", UUID.randomUUID())
+                    .param("name", freeName(defaultName))
+                    .param("email", lowercase(email))
+                    .param("autoPass", NEW_USER_PASS_DEFAULTS)
+                    .update();
+            return findByEmail(email).orElseThrow();
+        });
     }
 
     public Optional<AppUser> findByEmail(String email) {
@@ -70,13 +74,14 @@ public class Users {
     }
 
     public Optional<AppUser> find(UUID id) {
-        return jdbc.sql("SELECT id, name, email, settings::text AS settings FROM app_user WHERE id = :id")
+        return jdbc.sql("SELECT id, name, email, settings::text AS settings, created_at FROM app_user WHERE id = :id")
                 .param("id", id)
                 .query((row, ignored) -> new AppUser(
                         row.getObject("id", UUID.class),
                         row.getString("name"),
                         row.getString("email"),
-                        JournalCodec.parse(row.getString("settings"))))
+                        JournalCodec.parse(row.getString("settings")),
+                        row.getTimestamp("created_at").toInstant()))
                 .optional();
     }
 
@@ -86,6 +91,10 @@ public class Users {
                 .list();
     }
 
+    /**
+     * Throws {@link DuplicateKeyException} when another user has the name, whatever its case: a name is one user's
+     * ({@code V21}).
+     */
     public AppUser update(UUID id, String name, JsonNode settings) {
         jdbc.sql("UPDATE app_user SET name = :name, settings = :settings::jsonb WHERE id = :id")
                 .param("id", id)
@@ -134,7 +143,7 @@ public class Users {
         val id = UUID.randomUUID();
         jdbc.sql("INSERT INTO app_user (id, name, email, auto_pass) VALUES (:id, :name, :email, :autoPass::jsonb)")
                 .param("id", id)
-                .param("name", name)
+                .param("name", freeName(name))
                 .param("email", email == null ? null : lowercase(email))
                 .param("autoPass", NEW_USER_PASS_DEFAULTS)
                 .update();
@@ -148,6 +157,27 @@ public class Users {
                 .query(UUID.class)
                 .optional()
                 .flatMap(this::find);
+    }
+
+    /**
+     * A new user's default name, or once another user has it in any case, the first of "name 2", "name 3", ... that nobody has, cut
+     * to a name's 40 characters. Two new users who get the same one at once collide on the unique name, and
+     * {@link #login} tries again.
+     */
+    private String freeName(String name) {
+        var candidate = name;
+        for (var n = 2; taken(candidate); n++) {
+            val suffix = " " + n;
+            candidate = name.substring(0, Math.min(name.length(), MAX_NAME_LENGTH - suffix.length())) + suffix;
+        }
+        return candidate;
+    }
+
+    private boolean taken(String name) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM app_user WHERE lower(name) = lower(:name))")
+                .param("name", name)
+                .query(Boolean.class)
+                .single();
     }
 
     private static String lowercase(String email) {

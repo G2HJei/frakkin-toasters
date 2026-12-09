@@ -73,12 +73,13 @@ class EmailLoginTest extends BackendTest {
     @Test
     void aProviderLoginAndAnEmailLoginAreOneUser() throws Exception {
         val email = email("helo");
-        val google = users.login("google", UUID.randomUUID().toString(), email, "Helo");
+        val name = "Helo " + UUID.randomUUID().toString().substring(0, 6);
+        val google = users.login("google", UUID.randomUUID().toString(), email, name);
 
         requestCode(email).andExpect(status().isNoContent());
 
         logIn(email, code(email)).andExpect(jsonPath("$.id").value(google.id().toString()))
-                .andExpect(jsonPath("$.name").value("Helo"));
+                .andExpect(jsonPath("$.name").value(name));
     }
 
     @Test

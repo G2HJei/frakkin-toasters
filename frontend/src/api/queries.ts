@@ -120,6 +120,8 @@ export interface OngoingGame {
 export interface Profile {
   id: string;
   name: string;
+  // when he joined the site; the users from before the server stored it have its deploy's time
+  createdAt: string;
   // the one moved last first
   ongoing: OngoingGame[];
   // the last ones first
