@@ -84,14 +84,14 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
 }
 
 /**
- * The site's last game played to its end, announced to everyone above the play page's panels: its players by their
- * characters, the winners' names in amber with a trophy.
+ * The site's last game played to its end, announced to everyone as the last of the play page's notices: its players by
+ * their characters, the winners' names in amber with a trophy.
  */
 export function LastGameAnnouncement({ game }: { game: LastGame }) {
   return (
-    <section className="panel cf announcement" aria-label="Last game">
+    <section className="notice announcement" aria-label="Last game">
       <div className="announcement-head">
-        <span className="announcement-kicker">Last game</span>
+        <span className="notice-kicker">Last game</span>
         <Link className="announcement-name" to={`/games/${game.id}`}>
           {game.name}
         </Link>

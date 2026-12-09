@@ -279,8 +279,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   login: the address, then the code mailed to it; a provider login that came back says why,
   `?error=unverified-email`; a login lands on `/play`).
 - Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: under the
-  title two notices, the beta's warning in red that a game may be deleted unfinished and the invitation to the Discord
-  to find games or help test; above the panels the site's last game played to its end (`LastGameAnnouncement`: its ending and its players by their character
+  title the notices, stacked as one notched label of one fill with the colour only in their kickers: the beta's warning
+  in red that a game may be deleted unfinished, the invitation to the Discord in blue to find games or help test, and
+  last the site's last game played to its end in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
   (the ones I hold a seat of, not one I only observe), my sandboxes with a new one, and all games, mine too: the
   open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the

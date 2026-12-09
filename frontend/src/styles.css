@@ -6578,8 +6578,8 @@ button.playable.picked .art {
 }
 
 /* labels notched like the table's (the turn's line, the mats' badges), cut at the top left and the bottom right, with
-   the edge along the cuts: the badges, the games' status, the titles */
-.site :is(.badge, .status-chip, h1.label, .section-title span) {
+   the edge along the cuts: the badges, the games' status, the titles, the play page's notices and their kickers */
+.site :is(.badge, .status-chip, .notice-kicker, .notices, h1.label, .section-title span) {
     position: relative;
     isolation: isolate;
     border: 0;
@@ -6588,7 +6588,7 @@ button.playable.picked .art {
     clip-path: var(--notch);
 }
 
-.site :is(.badge, .status-chip, h1.label, .section-title span)::before {
+.site :is(.badge, .status-chip, .notice-kicker, .notices, h1.label, .section-title span)::before {
     content: '';
     position: absolute;
     inset: var(--bw);
@@ -7237,24 +7237,22 @@ a.lobby-chat-name {
     color: var(--muted);
 }
 
-/* the site's last game played to its end, above the play page's panels: its name and ending, then its players by
-   their characters, the winners' names in amber with a trophy */
-.site .panel.announcement {
-    --edge: var(--amber);
+/* the site's last game played to its end, the last of the play page's notices: its name and ending, then its players
+   by their characters, the winners' names in amber with a trophy */
+.site .notice.announcement {
+    display: block;
+    padding-bottom: 14px;
 }
 
 .announcement-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 12px;
+    gap: 6px 14px;
 }
 
-.announcement-kicker {
-    color: var(--amber);
-    font: 600 11px/1 var(--display);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+.site .notice.announcement .status-chip {
+    --edge: var(--amber);
 }
 
 a.announcement-name {
@@ -7308,17 +7306,29 @@ a.announcement-name:hover {
     color: var(--dradis-glow);
 }
 
-/* the notices under the play page's title, a line each: the beta's warning in red to be read first, the invitation to
-   the Discord in the dradis blue, its link at the right (under the line on a narrow screen) */
-.site .notice.cf {
-    --c: 10px;
+/* the notices under the play page's title, stacked as one label: notched at the top left of the first and the bottom
+   right of the last, one fill, a steel edge around them and between them. The colour is only in their kickers, which
+   line up: the beta's warning in red, the invitation to the Discord in the dradis blue (its link at the right, under
+   the line on a narrow screen), the last game in amber like its winners */
+.site .notices {
+    --c: 12px;
+    --edge: #5d6773;
+    --fill: #0b1423;
+    --bw: 1.5px;
+    margin: 0 0 16px;
+}
+
+.site .notice {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-    margin: 0 0 12px;
     padding: 10px 16px;
     color: var(--steel-100);
+}
+
+.site .notice + .notice {
+    border-top: var(--bw) solid var(--edge);
 }
 
 .notice p {
@@ -7326,28 +7336,32 @@ a.announcement-name:hover {
     margin: 0;
 }
 
-.notice-kicker {
-    font: 600 11px/1 var(--display);
+.site .notice-kicker {
+    --c: 5px;
+    --bw: 1px;
+    flex: none;
+    min-width: 92px;
+    padding: 4px 8px;
+    text-align: center;
+    font: 600 10px/1 var(--display);
     letter-spacing: 0.14em;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
-.site .notice.beta {
+.site .notice.beta .notice-kicker {
     --edge: var(--alert);
-    --fill: linear-gradient(90deg, #4a1510, #2a1210 40%);
-}
-
-.notice.beta .notice-kicker {
     color: #ff8a80;
 }
 
-.site .notice.discord {
+.site .notice.discord .notice-kicker {
     --edge: var(--dradis);
-    --fill: #0e1626;
+    color: var(--dradis-glow);
 }
 
-.notice.discord .notice-kicker {
-    color: var(--dradis-glow);
+.site .notice.announcement .notice-kicker {
+    --edge: var(--amber);
+    color: var(--amber);
 }
 
 /* the lobby's objective: the host's radios are tiles of the Objective Cards, the checked one amber as in the settings'
