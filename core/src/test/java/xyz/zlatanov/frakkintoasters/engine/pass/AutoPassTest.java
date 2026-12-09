@@ -137,6 +137,17 @@ class AutoPassTest {
     }
 
     // The interrupt cards are those of the windows, and every toggle is known.
+    // the cards into a skill check are passed for one check at a time
+    @Test
+    void theCardsIntoACheckAreNeverPassedForGood() {
+        val modes = new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS));
+
+        assertEquals(PassModes.NONE, modes);
+        assertTrue(PassToggles.isKnown(PassToggles.CARDS_INTO_CHECK));
+        assertEquals(PassMode.PASS_ONCE, new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE))
+                .modeOf(PassToggles.CARDS_INTO_CHECK));
+    }
+
     @Test
     void theCatalogHoldsTheCardsOfEveryWindow() {
         val windows = Arrays.stream(InterruptWindow.class.getPermittedSubclasses())

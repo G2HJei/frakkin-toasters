@@ -4173,6 +4173,22 @@ button.playable.picked .art {
     text-decoration: underline;
 }
 
+/* "Don't play cards into this skill check", under the input's heading while the check asks for cards */
+.table-page .input-panel .skip-check-cards {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--steel-100);
+    cursor: pointer;
+}
+
+.table-page .input-panel .skip-check-cards input {
+    accent-color: var(--amber);
+    margin: 0;
+}
+
 /* Ask, Pass once, Pass (and the settings' layout and notifications): one segmented control, the chosen one amber; the radios themselves out of sight */
 :is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes {
     display: flex;

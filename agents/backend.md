@@ -64,7 +64,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
   the cookie's settings, so `LoginCookieTest` checks them on a real server; a provider's login lands on `/play`),
   `GET`/`PUT /api/me`, `GET`/`PUT /api/me/auto-pass` (the defaults of the games joined from then on, only toggles of
-  `PassToggles`' catalog: `400` otherwise), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
+  `PassToggles`' catalog, each with a mode it takes: `400` otherwise), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
 - Dev simulation (`dev` profile only, refused with a real provider like the dev login): `DevTabLogin` makes a request
   with `X-Dev-User: <name>` (or `?devUser=<name>`, for the socket's handshake) that dev user's for itself alone,
@@ -139,7 +139,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
   option index), `say` (in a lobby too), `undo`, `inject`, `reportProblem` (see `problem/`), `autoPass {modes}` (every
-  toggle of the player's, no token: a setting, not an answer; an unknown toggle is `INVALID`). Server messages: `game` (token,
+  toggle of the player's, no token: a setting, not an answer; an unknown toggle, or a mode it doesn't take
+  (`PassToggles.allows`), is `INVALID`). Server messages: `game` (token,
   projection), `update`, `log`, `report` (the `GameReport` of an ended game: on a new connection after the log, and to
   everyone with the command whose entries hold `GameEnded`; `GameSession.report()` reads it once per sequence, so an
   undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by

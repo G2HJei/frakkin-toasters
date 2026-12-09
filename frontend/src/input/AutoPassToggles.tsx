@@ -6,10 +6,12 @@ import {sortSkillCards} from '../table/skillCards';
 import {abilityCharacter, isMiracle, skillCardColor} from '../wire/schema';
 import {
     abilityToggle,
+    CARDS_INTO_CHECK,
     cardToggle,
     contextLabel,
     contextsOf,
     modeOf,
+    modesFor,
     PASS_MODES,
     type PassMode,
     type PassModes,
@@ -67,6 +69,12 @@ export function abilityToggleOf(ability: string, named: boolean): Toggle {
         label,
         contexts: contextsOf(abilityToggle(ability)),
     };
+}
+
+// putting no card into a skill check: "Pass once" for the next check only
+export function cardsIntoCheckToggle(): Toggle {
+    const label = toggleLabel(CARDS_INTO_CHECK);
+    return {toggle: CARDS_INTO_CHECK, parts: [{text: label}], label, contexts: []};
 }
 
 export function quorumToggleOf(card: string): Toggle {
@@ -142,10 +150,12 @@ function SectionHead({heading, label, toggles, modes, onChange}: Omit<ToggleProp
     const modesOf = new Set(keys.map((toggle) => modeOf(modes, toggle)));
     const [only] = modesOf;
     const shared = modesOf.size === 1 && !(only === 'ASK' && contexts.some((context) => modeOf(modes, context) !== 'ASK')) ? only : null;
+    // the modes every option takes
+    const options = PASS_MODES.filter((mode) => keys.every((toggle) => modesFor(toggle).includes(mode)));
     return (
         <div className="auto-pass-row auto-pass-section-head">
             {heading}
-            <ModeSwitch label={`${label}: all`} mode={shared}
+            <ModeSwitch label={`${label}: all`} mode={shared} options={options}
                         onChange={(mode) => onChange(mode === 'ASK' ? [...keys, ...contexts] : keys, mode)}/>
         </div>
     );
@@ -161,7 +171,7 @@ function ModeRow({toggle, parts, label, contexts, modes, highlight, onChange}: T
                 <span className="auto-pass-name">
                     <Words parts={parts}/>
                 </span>
-                <ModeSwitch label={label} mode={mode} onChange={(option) => onChange([toggle], option)}/>
+                <ModeSwitch label={label} mode={mode} options={modesFor(toggle)} onChange={(option) => onChange([toggle], option)}/>
             </div>
             {contexts.length > 0 && (
                 <div className="auto-pass-contexts" role="group" aria-label={`${label}: pass only…`}>
@@ -171,7 +181,7 @@ function ModeRow({toggle, parts, label, contexts, modes, highlight, onChange}: T
                              title={mode !== 'ASK' ? `${label} is passed whenever it is offered` : undefined}>
                             {/* a narrower toggle under its card's, which covers it while it doesn't ask */}
                             <span className="auto-pass-name">{contextLabel(context.split('|')[1])}</span>
-                            <ModeSwitch label={toggleLabel(context)} mode={modeOf(modes, context)}
+                            <ModeSwitch label={toggleLabel(context)} mode={modeOf(modes, context)} options={modesFor(context)}
                                         onChange={(option) => onChange([context], option)}/>
                         </div>
                     ))}
@@ -181,12 +191,17 @@ function ModeRow({toggle, parts, label, contexts, modes, highlight, onChange}: T
     );
 }
 
-// Ask, Pass once, Pass as one control; none of them chosen for a section whose options differ
-function ModeSwitch({label, mode, onChange}: { label: string; mode: PassMode | null; onChange(mode: PassMode): void }) {
+// Ask, Pass once, Pass, those the toggles take, as one control; none of them chosen for a section whose options differ
+function ModeSwitch({label, mode, options, onChange}: {
+    label: string;
+    mode: PassMode | null;
+    options: PassMode[];
+    onChange(mode: PassMode): void
+}) {
     const name = useId();
     return (
         <div className="pass-modes" role="radiogroup" aria-label={label}>
-            {PASS_MODES.map((option) => (
+            {options.map((option) => (
                 <label key={option} className={option === mode ? 'on' : undefined}>
                     <input type="radio" name={name} value={option} checked={option === mode}
                            onChange={() => onChange(option)}/>

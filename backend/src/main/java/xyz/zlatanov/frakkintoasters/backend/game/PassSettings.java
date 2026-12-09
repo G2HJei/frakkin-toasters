@@ -111,7 +111,7 @@ public class PassSettings {
     }
 
     /**
-     * What a client sends: every toggle has to be one of the catalog, with a mode.
+     * What a client sends: every toggle has to be one of the catalog, with a mode it takes.
      */
     public static PassModes validated(JsonNode node) {
         if (node == null || !node.isObject()) {
@@ -125,6 +125,9 @@ public class PassSettings {
             val mode = modeOf(entry.getValue());
             if (mode == null) {
                 throw new CodecException("The toggle " + entry.getKey() + " needs ASK, PASS_ONCE or PASS");
+            }
+            if (!PassToggles.allows(entry.getKey(), mode)) {
+                throw new CodecException("The toggle " + entry.getKey() + " takes no " + mode);
             }
             modes.put(entry.getKey(), mode);
         }

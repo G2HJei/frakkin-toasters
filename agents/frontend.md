@@ -34,7 +34,8 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   (the strip beside a mat's portrait), the `attackTable` (`AttackTable` in `core`, read from the attack results'
   thresholds, for the cheat sheet), the `linesOfSuccession` of the titles (the `DetermineNext*EventProcessor`s'
   `LINE_OF_SUCCESSION`, highest first, `lineOfSuccession(title)`, for the reference), the `autoPass` catalog
-  (`PassToggles` in `core`: the cards, abilities and Quorum Cards a toggle skips, and each one's narrower toggles);
+  (`PassToggles` in `core`: the cards, abilities and Quorum Cards a toggle skips, `cardsIntoCheck`, the toggles that
+  take no "Pass" (`onceOnly`), and each one's narrower toggles);
 - a `role` for each int by its name (`ComponentRole` in `core`): `player`, `ship`, `scope` or `count`.
 
 The server leaves out a component at the empty value of its type (`ValueCodec`), and `GameSocket` puts each back from
@@ -208,7 +209,12 @@ option of a choice, and an option that asks a decision first into one per answer
   catalog lists (`skippableAbilities`: offered when something happens, a miracle one marked with the token), where the
   abilities apply (`PlayerView.hasAbility`: not a revealed Cylon's, a Cylon Leader's always), and one per Quorum Card in
   play that asks his players (`skippableQuorumCards`: "Assign Arbitrator" and "Assign Chief of Staff" their holder,
-  "Probation" the President). Without a toggle the button isn't shown. A card or an ability of the roll windows has
+  "Probation" the President), and "Cards into a skill check" (`CARDS_INTO_CHECK`, for any player: a revealed Cylon
+  puts one in too), Ask or Pass once only (`modesFor`, the catalog's `onceOnly`; a section's switch offers the modes
+  all its options take). Without a toggle the button isn't shown. Under the input's heading, from the start of a
+  skill check until the viewer's players put their cards in (`SkipCheckCards`: no `PlayCardsIntoSkillCheckEvent` of
+  theirs in the log since its `SkillCheckStarted`), also while others are asked, "Don't play cards into this skill
+  check" is that toggle's "Pass once": checked, it goes out as one, and the engine drops it unused when the check ends. A card or an ability of the roll windows has
   narrower toggles always shown under its row ("Pass only…", the catalog's `contexts`, `contextsOf`), keyed
   `<toggle>|<context>`: per `RollKind`, after an attack that missed (`MISSED`). A narrower row is dimmed while its
   card's own toggle passes anyway. Each section's heading has the same switch for all its options (`setAll`), which

@@ -557,7 +557,11 @@ public class GameEngine {
 
     private void run(EventProcessor<?> processor, Event event, int actor, int parentScope, boolean answersASet) {
         val scope = journal.openScope(event, actor, parentScope);
+        val checking = game.activeSkillCheck() != null;
         val queued = processor.run(ops);
+        if (checking && game.activeSkillCheck() == null) {
+            passModes.replaceAll((seat, modes) -> AutoPass.checkEnded(modes));
+        }
         // A win runs before what the event queued, then the abilities it triggered ("Memento"). The journal records
         // them all, so restore never runs the checks.
         val followup = allOf(WinChecks.check(game), AbilityTriggers.check(game), queued);

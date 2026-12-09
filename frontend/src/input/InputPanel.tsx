@@ -12,6 +12,7 @@ import { PlayerPortrait } from '../table/turn/TurnPanel';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import type { Answer, Move } from './answers';
 import { AutoPassButton } from './AutoPassButton';
+import { SkipCheckCards } from './SkipCheckCards';
 
 export interface InputPanelProps {
   onMove(move: Move, event: Answer | null): void;
@@ -69,6 +70,7 @@ export function InputPanel({ onMove }: InputPanelProps) {
             {ruleFor(input) && <RuleLink article={ruleFor(input)!.article} found={ruleFor(input)} />}
           </p>
         )}
+        {answersFor && !outcome && <SkipCheckCards />}
         {waitingFor !== null && seat === 'away' && (
           <p className="presence-note" role="status">
             {table.playerName(waitingFor)} is disconnected: the game waits for them.

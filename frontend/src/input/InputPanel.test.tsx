@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InputPanel } from './InputPanel';
-import { cardToggle, contextToggle, useAutoPass } from './autoPass';
+import { CARDS_INTO_CHECK, cardToggle, contextToggle, useAutoPass } from './autoPass';
+import { useGameStore } from '../live/gameStore';
 import { AutoPassDialog } from './AutoPassDialog';
 import { Table, tableContext } from '../table/tableContext';
 import type { ClientMessage, GameProjection } from '../wire/types';
@@ -66,12 +67,24 @@ describe('the auto-pass toggles', () => {
   });
 
   // Revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3), and their character's are ignored (rule
-  // 6.1.2.2): nothing is left to pass on.
-  it('show no auto-pass to a revealed Cylon', () => {
+  // 6.1.2.2): only the card they may put into a skill check is left to pass on.
+  it('show a revealed Cylon only the cards into a skill check', () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, { human: false, revealedCylon: true, miracleTokens: 0 }));
+    openToggles();
 
-    expect(screen.queryByRole('button', { name: 'Auto-pass' })).toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Auto-pass' })).toBeNull();
+    const pop = screen.getByRole('dialog', { name: 'Auto-pass' });
+    expect(within(pop).getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['Into a skill check']);
+  });
+
+  // a check at a time: the profile's or the table's "Pass once" passes the next one
+  it('pass on the cards into a skill check only once, never for good', () => {
+    renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    openToggles();
+    const modes = (name: string) => within(screen.getByRole('radiogroup', { name })).getAllByRole('radio').map((radio) => radio.closest('label')?.textContent);
+
+    expect(modes('Cards into a skill check')).toEqual(['Ask', 'Pass once']);
+    expect(modes('Into a skill check: all')).toEqual(['Ask', 'Pass once']);
+    expect(modes('Strategic Planning')).toEqual(['Ask', 'Pass once', 'Pass']);
   });
 
   // A Cylon Leader's character abilities always apply (rule 6.2.1.2), the abilities of Skill Cards only while he is
@@ -82,13 +95,13 @@ describe('the auto-pass toggles', () => {
 
     const outside = renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, leader));
     openToggles();
-    expect(sections()).toEqual(['Character ability']);
+    expect(sections()).toEqual(['Into a skill check', 'Character ability']);
     expect(screen.getByRole('radiogroup', { name: 'Human Delusion' })).toBeTruthy();
     outside.unmount();
 
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, { ...leader, human: true, infiltrating: true }));
     openToggles();
-    expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Character ability']);
+    expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Into a skill check', 'Character ability']);
   });
 
   // The server passes for them, and sends the game it went on to: the answers stay until then.
@@ -283,5 +296,60 @@ describe('the auto-pass toggles', () => {
 
     expect(screen.queryByRole('button', { name: 'Auto-pass' })).toBeNull();
     expect(screen.queryByRole('button', { name: /pass/i })).toBeNull();
+  });
+});
+
+describe("Don't play cards into this skill check", () => {
+  const sent: ClientMessage[] = [];
+  const checkStarted = { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'AdmiralsQuartersEvent', details: null, facts: [{ kind: 'Shown', fact: { kind: 'SkillCheckFact.SkillCheckStarted', type: 'ADMIRALS_QUARTERS' } }], automatic: false, at: null };
+  const cardsInto = (actor: number, scopeId: number) => ({ kind: 'ScopeLog', scopeId, parentId: 0, actor, event: 'PlayCardsIntoSkillCheckEvent', details: null, facts: [], automatic: false, at: null });
+  // player 2 is asked for the cards before the check, player 1 waits
+  const inCheck = (skillCheck: unknown = { type: 'ADMIRALS_QUARTERS' }) =>
+    ({
+      viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+      players: [{ number: 1, character: 'KARA_STARBUCK_THRACE', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false }],
+      skillCheck,
+      input: { kind: 'Waiting', topic: null },
+    }) as unknown as GameProjection;
+  const renderCheck = (projection: GameProjection) =>
+    render(
+      <Table.Provider value={tableContext(projection, false, 1)}>
+        <InputPanel onMove={vi.fn()} />
+      </Table.Provider>,
+    );
+  const box = () => screen.queryByRole('checkbox', { name: "Don't play cards into this skill check" });
+
+  beforeEach(() => {
+    sent.length = 0;
+    useAutoPass.getState().reset();
+    useAutoPass.getState().setSender((message) => sent.push(message) > 0);
+    useGameStore.setState({ log: [checkStarted] as never });
+  });
+
+  it('shows from the start of the check, while the others are asked, and passes once', () => {
+    renderCheck(inCheck());
+
+    expect(box()).not.toBeChecked();
+    fireEvent.click(box()!);
+
+    expect(sent).toEqual([{ type: 'autoPass', modes: { [CARDS_INTO_CHECK]: 'PASS_ONCE' } }]);
+    expect(box()).toBeChecked();
+    fireEvent.click(box()!);
+    expect(sent.at(-1)).toEqual({ type: 'autoPass', modes: {} });
+  });
+
+  it('is gone once his cards went in, and without a check', () => {
+    useGameStore.setState({ log: [checkStarted, cardsInto(2, 2)] as never });
+    const before = renderCheck(inCheck());
+    expect(box()).toBeInTheDocument();
+    before.unmount();
+
+    useGameStore.setState({ log: [cardsInto(1, 1), checkStarted, cardsInto(2, 2), cardsInto(1, 3)] as never });
+    const after = renderCheck(inCheck());
+    expect(box()).toBeNull();
+    after.unmount();
+
+    renderCheck(inCheck(null));
+    expect(box()).toBeNull();
   });
 });

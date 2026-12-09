@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup.Single;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -37,7 +38,7 @@ import static xyz.zlatanov.frakkintoasters.engine.pass.PassToggles.MISSED;
 
 /**
  * Whether an input offers only what the toggles skip, and its pass: of an interrupt window, a card played before a
- * skill check, an optional character ability or a Quorum Card held in play. It adds no rule: it reads the legal
+ * skill check, the cards put into one, an optional character ability or a Quorum Card held in play. It adds no rule: it reads the legal
  * answers, which the processors judged.
  */
 @NoArgsConstructor(access = PRIVATE)
@@ -60,6 +61,9 @@ public final class AutoPass {
         }
         if (decision.action() == PlayCardsBeforeSkillCheckEvent.class) {
             return beforeCheckPass(all, answers);
+        }
+        if (decision.action() == PlayCardsIntoSkillCheckEvent.class) {
+            return intoCheckPass(decision.playerNumber(), all, answers);
         }
         return abilityPass(game, decision.playerNumber(), all, topic, roll);
     }
@@ -157,6 +161,27 @@ public final class AutoPass {
         }
         return Optional.of(new AnswerPass(listed.get().event(),
                 types.stream().map(type -> new Offer(PassToggles.card(type), List.of())).toList()));
+    }
+
+    // The answer without a card, where he may put one in: without any, his only answer is no offer.
+    private static Optional<PassOffer> intoCheckPass(int player, List<Move> all, LegalAnswers answers) {
+        val none = new PlayCardsIntoSkillCheckEvent(player, List.of());
+        val anyCard = all.stream().anyMatch(move -> move.pick() != null
+                ? move.pick().max() > 0 && !move.pick().elements().isEmpty()
+                : move.event() instanceof PlayCardsIntoSkillCheckEvent(var ignored, var cards) && cards != null
+                && !cards.isEmpty());
+        if (!anyCard || !answers.covers(none)) {
+            return Optional.empty();
+        }
+        return Optional.of(new AnswerPass(none, List.of(new Offer(PassToggles.CARDS_INTO_CHECK, List.of()))));
+    }
+
+    /**
+     * @return the toggles once a skill check ended: a "Pass once" of the cards put into it that passed nothing, e.g. in
+     * a check decided before anyone was asked, doesn't pass the next one
+     */
+    public static PassModes checkEnded(PassModes modes) {
+        return modes.usedUp(List.of(PassToggles.CARDS_INTO_CHECK));
     }
 
     private static List<SkillCard> cardsOf(Event event) {

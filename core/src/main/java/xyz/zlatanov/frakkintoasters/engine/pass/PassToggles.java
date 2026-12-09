@@ -29,7 +29,7 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 /**
  * The toggles a player sets: one per interrupt card, card played before a skill check, optional character ability and
- * Quorum Card held in play, and narrower ones for some die rolls only. A toggle is its constant as
+ * Quorum Card held in play, one to put no card into a skill check, and narrower ones for some die rolls only. A toggle is its constant as
  * {@code "SkillCardType:CALCULATIONS"}, a narrower one adds what it says of the roll: {@code
  * "SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK"}. The table and the stored settings use these keys too.
  */
@@ -38,6 +38,10 @@ public final class PassToggles {
 
     // the attack's roll did nothing: its outcome is the first
     public static final String MISSED    = "MISSED";
+
+    // Putting no card into a skill check when asked. Only for a check at a time: it never passes for good, and a "Pass
+    // once" it didn't use ends with the check it was set in (AutoPass.checkEnded).
+    public static final String CARDS_INTO_CHECK = "CardsIntoSkillCheck";
 
     // the cards of the interrupt windows (InterruptWindow.cards()), in the table's order
     public static final List<SkillCardType> INTERRUPT_CARDS    = List.of(STRATEGIC_PLANNING, CALCULATIONS,
@@ -125,6 +129,13 @@ public final class PassToggles {
     }
 
     /**
+     * @return whether the toggle takes the mode: every one but {@link #CARDS_INTO_CHECK} takes them all
+     */
+    public static boolean allows(String toggle, PassMode mode) {
+        return mode != PassMode.PASS || !CARDS_INTO_CHECK.equals(toggle);
+    }
+
+    /**
      * @return every toggle, each followed by its narrower ones
      */
     public static List<String> all() {
@@ -144,6 +155,7 @@ public final class PassToggles {
         Stream.concat(INTERRUPT_CARDS.stream(), BEFORE_CHECK_CARDS.stream()).map(PassToggles::card).forEach(toggles::add);
         ABILITIES.stream().map(PassToggles::ability).forEach(toggles::add);
         QUORUM_CARDS.stream().map(PassToggles::quorumCard).forEach(toggles::add);
+        toggles.add(CARDS_INTO_CHECK);
         return toggles.stream()
                 .flatMap(toggle -> Stream.concat(Stream.of(toggle), contextsOf(toggle).stream()))
                 .toList();

@@ -339,6 +339,62 @@ class LocationSkillCheckTest {
         assertTrue(engine.view().player(3).skillCards().cards().contains(committee));
     }
 
+    // Player 2 put nothing into this check ("Don't play cards into this skill check"): he is passed, and asked again at
+    // the next one.
+    @Test
+    void aPassOnceOfTheCardsIntoTheCheckPassesThemOnce() {
+        val order = new SkillCard(2, EXECUTIVE_ORDER);
+        start(all(
+                setUp(),
+                give(Map.of(1, List.of(new SkillCard(3, EXECUTIVE_ORDER)), 2, List.of(order),
+                        3, List.of(new SkillCard(3, LAUNCH_SCOUT)))),
+                single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
+                CYLONS_WIN));
+        engine.withPassModes(2, new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE)));
+
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+        passPoliticalProwess();
+        playNothingBefore();
+
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(3, PlayCardsIntoSkillCheckEvent.class)));
+        val entries = engine.journal().entries();
+        val pass = (ScopeOpened) entries.get(entries.indexOf(entries.stream()
+                .filter(AutoPassed.class::isInstance)
+                .findFirst()
+                .orElseThrow()) + 1);
+        assertEquals(new PlayCardsIntoSkillCheckEvent(2, List.of()), pass.event());
+        assertTrue(engine.view().player(2).skillCards().cards().contains(order));
+        assertEquals(PassModes.NONE, engine.passModes(2));
+    }
+
+    // Set once he put his cards in, it passes nothing in this check, and isn't left for the next one.
+    @Test
+    void aPassOnceOfTheCardsIntoTheCheckEndsWithTheCheck() {
+        val cards = Map.of(
+                1, List.of(new SkillCard(3, EXECUTIVE_ORDER)),
+                2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                3, List.of(new SkillCard(3, LAUNCH_SCOUT)));
+        start(all(
+                setUp(),
+                give(cards),
+                single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
+                CYLONS_WIN));
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+        passPoliticalProwess();
+        playNothingBefore();
+        play(engine -> engine.submit(2, new PlayCardsIntoSkillCheckEvent(2, cards.get(2))));
+
+        engine.changePassModes(2, new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE)));
+        assertEquals(PassMode.PASS_ONCE, engine.passModes(2).modeOf(PassToggles.CARDS_INTO_CHECK));
+        for (val player : List.of(3, 1)) {
+            play(engine -> engine.submit(player, new PlayCardsIntoSkillCheckEvent(player, cards.get(player))));
+        }
+        finishTheCheck(8);
+
+        assertSkillCheckEnded();
+        assertEquals(PassModes.NONE, engine.passModes(2));
+    }
+
     // The players play before the check at once, so the check is the same whoever answers first.
     @Test
     void theCardsBeforeTheCheckGiveTheSameCheckInAnyOrder() {

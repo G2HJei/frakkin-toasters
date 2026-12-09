@@ -3,7 +3,7 @@ import { useAutoPassDefaults, useMe, useUpdateAutoPassDefaults, useUpdateMe } fr
 import { ArtPreview } from '../art/Art';
 import { characterSheetArt } from '../art/images';
 import { BEFORE_CHECK_CARDS, INTERRUPT_CARDS, type PassModes, QUORUM_CARDS, skippableAbilities, withModes } from '../input/autoPass';
-import { abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section } from '../input/AutoPassToggles';
+import { abilityToggleOf, AutoPassToggles, cardsIntoCheckToggle, cardToggles, quorumToggleOf, type Section } from '../input/AutoPassToggles';
 import { constantLabel } from '../labels/describe';
 import { enumValues } from '../wire/schema';
 
@@ -60,6 +60,7 @@ export function ProfilePage() {
 const SECTIONS: Section[] = [
   { title: 'Interrupt cards', toggles: cardToggles(INTERRUPT_CARDS) },
   { title: 'Before a skill check', toggles: cardToggles(BEFORE_CHECK_CARDS) },
+  { title: 'Into a skill check', toggles: [cardsIntoCheckToggle()] },
   {
     title: 'Character abilities',
     toggles: [],

@@ -4,10 +4,12 @@ import { abilityCharacter } from '../wire/schema';
 import {
   abilityToggle,
   BEFORE_CHECK_CARDS,
+  CARDS_INTO_CHECK,
   cardToggle,
   contextsOf,
   contextToggle,
   INTERRUPT_CARDS,
+  modesFor,
   QUORUM_CARDS,
   skippableAbilities,
   skippableQuorumCards,
@@ -38,6 +40,14 @@ describe('the catalog', () => {
     expect(contextsOf(strategic)).toContain(onRaiders);
     expect(contextsOf(cardToggle('EVASIVE_MANOEUVRES'))).toEqual([contextToggle(cardToggle('EVASIVE_MANOEUVRES'), MISSED)]);
     expect(contextsOf(cardToggle('INVESTIGATIVE_COMMITTEE'))).toEqual([]);
+  });
+
+  // a check at a time: its "Pass once" ends with the check
+  it('passes on the cards into a skill check only once', () => {
+    expect(CARDS_INTO_CHECK).toBe('CardsIntoSkillCheck');
+    expect(modesFor(CARDS_INTO_CHECK)).toEqual(['ASK', 'PASS_ONCE']);
+    expect(modesFor(strategic)).toEqual(['ASK', 'PASS_ONCE', 'PASS']);
+    expect(toggleLabel(CARDS_INTO_CHECK)).toBe('Cards into a skill check');
   });
 
   it('names when they pass', () => {

@@ -1,5 +1,5 @@
-// The viewer's toggles that pass for him: an interrupt card, a card played before a skill check, an optional character
-// ability, a Quorum Card held in play, and narrower ones for some die rolls only (a kind of roll, an attack that
+// The viewer's toggles that pass for him: an interrupt card, a card played before a skill check, the cards put into
+// one, an optional character ability, a Quorum Card held in play, and narrower ones for some die rolls only (a kind of roll, an attack that
 // missed). The server keeps them per game and participant, copied from his profile's defaults when he joined, and its
 // engine passes for them, without a click and whether the tab is open or not. This holds what the server last sent,
 // and sends it every change; nothing here judges what passes.
@@ -16,13 +16,19 @@ export const PASS_MODES: PassMode[] = ['ASK', 'PASS_ONCE', 'PASS'];
 export type PassModes = Partial<Record<string, PassMode>>;
 
 // the toggles the engine knows (PassToggles in core, the wire schema's autoPass)
-const CATALOG = schema.autoPass ?? { interruptCards: [], beforeCheckCards: [], quorumCards: [], abilities: [], contexts: {} };
+const CATALOG = schema.autoPass ?? { interruptCards: [], beforeCheckCards: [], quorumCards: [], abilities: [], cardsIntoCheck: '', onceOnly: [], contexts: {} };
 
 // the cards of the interrupt windows (see agents/interrupts.md), and those played before a skill check
 export const INTERRUPT_CARDS: string[] = CATALOG.interruptCards;
 export const BEFORE_CHECK_CARDS: string[] = CATALOG.beforeCheckCards;
 // every Quorum Card that asks a player while it is in play
 export const QUORUM_CARDS: string[] = CATALOG.quorumCards;
+
+// putting no card into a skill check when asked: for a check at a time, its "Pass once" ends with the check it was set in
+export const CARDS_INTO_CHECK: string = CATALOG.cardsIntoCheck;
+
+// the modes a toggle takes: some pass only once, never for good
+export const modesFor = (toggle: string): PassMode[] => (CATALOG.onceOnly.includes(toggle) ? ['ASK', 'PASS_ONCE'] : PASS_MODES);
 
 export const cardToggle = (type: string) => `SkillCardType:${type}`;
 export const abilityToggle = (ability: string) => `CharacterAbility:${ability}`;
@@ -47,6 +53,9 @@ export function contextLabel(context: string): string {
 
 // the card or ability a toggle is for, and when for a narrower one: "Strategic Planning on a raider's attack"
 export function toggleLabel(toggle: string): string {
+  if (toggle === CARDS_INTO_CHECK) {
+    return 'Cards into a skill check';
+  }
   const [base, context] = toggle.split('|');
   const [enumName, constant] = base.split(':');
   const label = constantLabel(enumName, constant);

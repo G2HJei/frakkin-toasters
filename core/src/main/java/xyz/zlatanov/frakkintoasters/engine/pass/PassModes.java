@@ -11,7 +11,7 @@ import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.PASS_ONCE;
 
 /**
  * A player's auto-pass toggles ({@link PassToggles}), each with its mode. A toggle that isn't there asks, so an "Ask"
- * is never kept: two equal settings are equal maps.
+ * is never kept, nor a mode its toggle doesn't take: two equal settings are equal maps.
  */
 public record PassModes(Map<String, PassMode> modes) {
 
@@ -20,7 +20,7 @@ public record PassModes(Map<String, PassMode> modes) {
     public PassModes {
         val kept = new HashMap<String, PassMode>();
         modes.forEach((toggle, mode) -> {
-            if (mode != null && mode != ASK) {
+            if (mode != null && mode != ASK && PassToggles.allows(toggle, mode)) {
                 kept.put(toggle, mode);
             }
         });
@@ -36,7 +36,7 @@ public record PassModes(Map<String, PassMode> modes) {
     }
 
     /**
-     * @return without the "Pass once" toggles that passed for the player: they ask again
+     * @return without these toggles' "Pass once": they passed for the player, or their check ended, and ask again
      */
     public PassModes usedUp(Collection<String> toggles) {
         val left = new HashMap<>(modes);

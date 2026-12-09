@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.TypeRegistry;
 import xyz.zlatanov.frakkintoasters.backend.journal.TypeWalker;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.AttackTable;
@@ -122,6 +123,12 @@ public final class WireSchema {
         PassToggles.BEFORE_CHECK_CARDS.forEach(card -> autoPass.withArray("beforeCheckCards").add(card.name()));
         PassToggles.QUORUM_CARDS.forEach(card -> autoPass.withArray("quorumCards").add(card.name()));
         PassToggles.ABILITIES.forEach(ability -> autoPass.withArray("abilities").add(ability.name()));
+        autoPass.put("cardsIntoCheck", PassToggles.CARDS_INTO_CHECK);
+        // the toggles without a "Pass" for good
+        val onceOnly = autoPass.putArray("onceOnly");
+        PassToggles.all().stream()
+                .filter(toggle -> !PassToggles.allows(toggle, PassMode.PASS))
+                .forEach(onceOnly::add);
         val contexts = autoPass.putObject("contexts");
         PassToggles.all().stream()
                 .filter(toggle -> !PassToggles.contextsOf(toggle).isEmpty())

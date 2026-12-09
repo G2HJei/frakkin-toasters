@@ -1,0 +1,86 @@
+import {useEffect, useRef} from 'react';
+import {TableDialog} from '../table/TableDialog';
+import {sandboxUser, useTable} from '../table/tableContext';
+import {characterType} from '../wire/schema';
+import {BEFORE_CHECK_CARDS, INTERRUPT_CARDS, skippableAbilities, skippableQuorumCards, useAutoPass} from './autoPass';
+import {abilityToggleOf, AutoPassToggles, cardsIntoCheckToggle, cardToggles, quorumToggleOf, type Section} from './AutoPassToggles';
+
+const hide = () => useAutoPass.getState().hide();
+
+/**
+ * The players the viewer answers for: his own, every one in a sandbox.
+ */
+export function useOwnPlayers() {
+    const table = useTable();
+    const viewer = table.game?.viewer;
+    return (table.game?.players ?? []).filter((player) => sandboxUser(table) || (viewer?.kind === 'PlayerViewer' && viewer.playerNumber === player.number));
+}
+
+/**
+ * The sections of toggles for the cards and the abilities the viewer's players may be offered in this game, each only
+ * where it has any: none for a player who is never asked.
+ */
+export function useOwnSections(): Section[] {
+    const table = useTable();
+    const own = useOwnPlayers();
+    // revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3), so they are never asked to play one; a
+    // Cylon Leader is human only while Infiltrating (rules 6.2.1, 6.2.3.2)
+    const playsCards = own.some((player) => player.human === true);
+    // a revealed Cylon's character abilities are ignored (rule 6.1.2.2), a Cylon Leader's always apply (rule 6.2.1.2),
+    // as PlayerView.hasAbility in core
+    const abilities = [...new Set(own
+        .filter((player) => !player.revealedCylon || characterType(player.character) === 'CYLON_LEADER')
+        .flatMap((player) => skippableAbilities(player.character)))];
+    const quorumCards = skippableQuorumCards(table.game, own.map((player) => player.number));
+    return [
+        {title: 'Interrupt cards', toggles: playsCards ? cardToggles(INTERRUPT_CARDS) : []},
+        {title: 'Before a skill check', toggles: playsCards ? cardToggles(BEFORE_CHECK_CARDS) : []},
+        // a revealed Cylon puts a card into a check too (rule 6.1.2.3)
+        {title: 'Into a skill check', toggles: own.length > 0 ? [cardsIntoCheckToggle()] : []},
+        {
+            title: abilities.length > 1 ? 'Character abilities' : 'Character ability',
+            // a sandbox's players each have theirs: named with the character
+            toggles: abilities.map((ability) => abilityToggleOf(ability, own.length > 1)),
+        },
+        {
+            title: quorumCards.length > 1 ? 'Quorum Cards in play' : 'Quorum Card in play',
+            toggles: quorumCards.map(quorumToggleOf),
+        },
+    ].filter((section) => section.toggles.length > 0);
+}
+
+/**
+ * The auto-pass toggles (autoPass.ts) of this game, which the button at the right of the input's heading
+ * (AutoPassButton) opens: every section open, as only those the viewer may be offered show. A modal over the table
+ * (`TableDialog`), so a name shows its card on hover over it.
+ */
+export function AutoPassDialog() {
+    const open = useAutoPass((state) => state.open);
+    const modes = useAutoPass((state) => state.modes);
+    // the hint under an answer's Pass opens it on the toggles that would pass it
+    const highlight = useAutoPass((state) => state.highlight);
+    const sections = useOwnSections();
+    const body = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (open && highlight) {
+            body.current?.querySelector('.auto-pass-card.highlight')?.scrollIntoView?.({block: 'nearest'});
+        }
+    }, [open, highlight]);
+    // a player left without toggles (a Cylon revealed) doesn't find them open once he has some again
+    const none = sections.length === 0;
+    useEffect(() => {
+        if (none) {
+            hide();
+        }
+    }, [none]);
+    return (
+        <TableDialog open={open && !none} label="Auto-pass" title="Auto-pass" className="auto-pass-dialog" onClose={hide}>
+            <div ref={body}>
+                <p className="auto-pass-hint"> Automatically pass on playing some cards and abilities, also while you are
+                    away. Your profile sets what a new game starts with. </p>
+                <AutoPassToggles sections={sections} modes={modes} highlight={highlight}
+                                 onChange={(toggles, mode) => useAutoPass.getState().setAll(toggles, mode)}/>
+            </div>
+        </TableDialog>
+    );
+}

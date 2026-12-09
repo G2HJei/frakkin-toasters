@@ -54,7 +54,7 @@ describe('the auto-pass defaults on the profile', () => {
     const defaults = await screen.findByRole('region', { name: 'Auto-pass defaults' });
     await within(defaults).findByRole('radiogroup', { name: 'Strategic Planning' });
     const sections = () => within(defaults).getAllByRole('region').map((region) => region.getAttribute('aria-label'));
-    expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Character abilities', 'Quorum Cards in play']);
+    expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Into a skill check', 'Character abilities', 'Quorum Cards in play']);
     const checked = within(within(defaults).getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { checked: true });
     expect(checked.closest('label')?.textContent).toBe('Pass');
     expect(within(defaults).queryByRole('radiogroup', { name: 'Secret Destiny' })).toBeNull();
