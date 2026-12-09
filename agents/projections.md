@@ -1,6 +1,7 @@
 # Projections
 
-`projection/` holds what each `Viewer` (`PlayerViewer(n)` or `Observer`) may know. Projections are data, not text:
+`projection/` holds what each `Viewer` (`PlayerViewer(n)`, `Observer`, a sandbox's user `Sandbox` or anyone else at a
+sandbox, `SandboxObserver`, who sees what its user sees: `Viewer.seesEverything`) may know. Projections are data, not text:
 the frontend owns the wording.
 
 - `GameProjection.of(view, pendingInput, viewer)` is the game. What lies open on the table is public: the boards list
@@ -17,11 +18,12 @@ the frontend owns the wording.
   `Topic` (`GameProjection.of(view, pendingInput, pendingScope, viewer)`: the event that queued it, a `SecretEvent` only
   to its actor and its fields only when public, as the log shows the scope; a secret input is a `Waiting` with its topic
   and no player, as one event asks every player it asks; a set of decisions shows each of its players his own decision, a
-  sandbox the first one left, and everyone else, a player of it who has answered too, a `Waiting`) and with its legal
+  sandbox the first one left, and everyone else, a player of it who has answered too, a `Waiting`; a sandbox's
+  observer answers nothing, so he gets a `WaitingFor` that names the seat its user answers, a secret input's too) and with its legal
   answers (`Decide.answers`, and `Choose.answers`: an `OptionAnswers` per option that asks the chooser a decision at
   once, e.g. the action of the Action step), what a player may do at any pause (`anytime`: an `AnytimeAnswers` per
-  player the viewer acts for who can do something, his own, a sandbox's every player's; empty once the game has
-  ended), and everything once the game has ended. The Mutineer card is faceup once held ("immediately reveal this card").
+  player the viewer acts for who can do something, his own, a sandbox's every player's, none to its observer; empty
+  once the game has ended), and everything once the game has ended. The Mutineer card is faceup once held ("immediately reveal this card").
 - `LiveUpdateProjection.of(journal, times, from, viewer)` is what happened: the scopes (`ScopeLog`: actor, event type,
   its fields when public, the facts, `automatic` for the only answer the engine took, which only its actor sees: that
   it was his only one can tell what he holds, and `at`, the time of the entry it begins with, from the `times` the

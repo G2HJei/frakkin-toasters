@@ -288,6 +288,26 @@ class LiveUpdateProjectionTest {
                 .map(ScopeLog.class::cast).findFirst().orElseThrow().facts().getFirst());
     }
 
+    // A sandbox's observers see its log as its user does: the facts as recorded, a secret scope too.
+    @Test
+    void aSandboxsObserverSeesTheLogAsItsUserDoes() {
+        val drawn = new DeckFact.CardsDrawn(DeckId.POLITICS, List.of(CONSOLIDATE));
+        val journal = List.<JournalEntry>of(
+                new ScopeOpened(1, 0, new NoOpEvent(1), 1),
+                new FactRecorded(1, drawn),
+                new ScopeClosed(1, Followup.NONE),
+                new ScopeOpened(2, 0, PlayInterruptCardEvent.pass(2), 2),
+                new ScopeClosed(2, Followup.NONE));
+
+        val watched = LiveUpdateProjection.of(journal, Viewer.sandboxObserver());
+
+        assertEquals(LiveUpdateProjection.of(journal, Viewer.sandbox()), watched);
+        val scopes = watched.entries().stream().map(ScopeLog.class::cast).toList();
+        assertEquals(new Shown(drawn), scopes.getFirst().facts().getFirst());
+        assertEquals(PlayInterruptCardEvent.pass(2), scopes.get(1).details());
+        assertNotEquals(LiveUpdateProjection.of(journal, OBSERVER), watched);
+    }
+
     @Test
     void anEventShowsItsFieldsOnlyWhenTheyArePublic() {
         val section = new ChooseCrisisSectionEvent(2, CrisisCard.DETENTE, ChooseCrisisSectionEvent.Section.TOP);

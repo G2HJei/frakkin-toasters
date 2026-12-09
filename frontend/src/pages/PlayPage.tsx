@@ -51,8 +51,8 @@ export function PlayPage() {
             info={
               <InfoTip label="What is a sandbox?">
                 A game of your own to try things out: you play every seat and see every card, and you can undo moves, set up
-                scenarios and export the journal. A sandbox is deleted once it is finished and you close it, or after 24
-                hours without a move.
+                scenarios and export the journal. Anyone logged in can watch it, seeing every card as you do. A
+                sandbox is deleted once it is finished and nobody has it open, or after 24 hours without a move.
               </InfoTip>
             }
             tools={
@@ -150,7 +150,7 @@ function GamePanel({ title, info, tools, children }: GamePanelProps) {
 }
 
 // A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
-// else's sandbox only its user opens, so its name is no link.
+// else's sandbox he watches without joining it.
 function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; empty: string }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
@@ -158,15 +158,11 @@ function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; em
   return (
     <ul className="games">
       {games.map((game) => (
-        <li key={game.id} className={game.mode === 'SANDBOX' && !game.participant ? 'game-row closed' : 'game-row'}>
+        <li key={game.id} className="game-row">
           <div className="game-name">
-            {game.mode === 'SANDBOX' && !game.participant ? (
-              <span>{game.name}</span>
-            ) : (
-              <Link className="game-link" to={`/games/${game.id}`}>
-                {game.name}
-              </Link>
-            )}
+            <Link className="game-link" to={`/games/${game.id}`}>
+              {game.name}
+            </Link>
           </div>
           <div className="game-facts muted">
             {game.players} players · host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>

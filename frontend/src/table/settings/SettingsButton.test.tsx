@@ -46,14 +46,16 @@ const room: Room = {
   online: ['adama'],
 };
 
-function renderButton({ sandbox = false, hosting = false, onUndo = () => {}, times = {} as Partial<Room> } = {}) {
+// watching: someone else's sandbox, which the viewer observes, seeing every card as its user does
+function renderButton({ sandbox = false, watching = false, hosting = false, onUndo = () => {}, times = {} as Partial<Room> } = {}) {
+  const viewed = sandbox || watching ? ({ ...game, viewer: { kind: watching ? 'SandboxObserver' : 'Sandbox' } } as GameProjection) : game;
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <Table.Provider value={tableContext(game, sandbox, null)}>
+        <Table.Provider value={tableContext(viewed, sandbox || watching, null)}>
           <SettingsButton
             gameId="g1"
-            room={sandbox ? { ...room, mode: 'SANDBOX', vacantSeats: [], votes: [], ...times } : { ...room, ...times }}
+            room={sandbox || watching ? { ...room, mode: 'SANDBOX', vacantSeats: [], votes: [], ...times } : { ...room, ...times }}
             myId="adama"
             seed={7}
             hosting={hosting}
@@ -128,6 +130,17 @@ describe('SettingsButton', () => {
     expect(settings().getByRole('region', { name: 'display', hidden: true })).toBeInTheDocument();
     // a sandbox has no chat
     expect(settings().queryByRole('radiogroup', { name: 'Chat', hidden: true })).toBeNull();
+  });
+
+  it("gives someone else's sandbox's watcher none of its tools, and neither chat nor notifications", () => {
+    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
+    renderButton({ watching: true });
+
+    expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
+    expect(settings().queryByRole('region', { name: 'seats', hidden: true })).toBeNull();
+    expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
+    expect(settings().queryByRole('radiogroup', { name: 'Chat', hidden: true })).toBeNull();
+    expect(settings().getByRole('button', { name: 'Report a problem', hidden: true })).toBeInTheDocument();
   });
 
   it('leaves a sandbox that ended without undo and setup, as any finished game', () => {

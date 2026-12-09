@@ -247,21 +247,28 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const rejected = useGameStore((state) => state.rejected);
   const version = useGameStore((state) => state.version);
 
-  const sandbox = game?.viewer?.kind === 'Sandbox';
+  // the sandbox's user, who answers for every seat, and anyone else who watches it see every card
+  const viewer = game?.viewer?.kind;
+  const sandbox = viewer === 'Sandbox' || viewer === 'SandboxObserver';
+  // a sandbox has no chat, nor the log's red line, for its watchers neither
+  const noTalk = room.mode === 'SANDBOX';
   // a finished game takes no command, not even an undo: the game's ending may come before the room's
   const hosting = room.mode === 'STANDARD' && room.hostUserId === myId && room.status !== 'FINISHED' && !game?.outcome;
-  const asked = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' ? game.input.player : null;
+  // a sandbox's observer is shown the seat its user answers for, as the user is
+  const asked =
+    game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' || (viewer === 'SandboxObserver' && game?.input?.kind === 'WaitingFor')
+      ? game.input.player
+      : null;
   const layout = useLayout();
   const wide = layout === 'wide';
   const mobile = layout === 'mobile';
-  // a sandbox has no chat
-  const chatInLog = useChatPlace((state) => state.place) === 'IN_LOG' && !sandbox;
-  const chatApart = !chatInLog && !sandbox;
+  const chatInLog = useChatPlace((state) => state.place) === 'IN_LOG' && !noTalk;
+  const chatApart = !chatInLog && !noTalk;
   const { panel, previous, panels, pick: pickPanel } = useMobilePanel(chatApart);
-  const chatIn: MobilePanel | null = sandbox ? null : chatInLog ? 'log' : 'chat';
+  const chatIn: MobilePanel | null = noTalk ? null : chatInLog ? 'log' : 'chat';
   // a narrow screen's switch shows the chat in the log's place; a wide one has it under the turn
   const switches = chatApart && !wide && !mobile;
-  const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, sandbox, mobile ? panel === chatIn : wide || chatInLog, switches);
+  const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, noTalk, mobile ? panel === chatIn : wide || chatInLog, switches);
   const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
   // the sandbox's and the host's: the game comes back as it was, nothing to animate
   const undo = () => {
@@ -371,7 +378,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const log = (
     <LogPanel
       toggle={toggle}
-      seenBefore={sandbox ? null : logSeen}
+      seenBefore={noTalk ? null : logSeen}
       onSeen={markLogSeen}
       chat={chatInLog ? { writes: writes(room, myId), send: say, myId } : undefined}
     />

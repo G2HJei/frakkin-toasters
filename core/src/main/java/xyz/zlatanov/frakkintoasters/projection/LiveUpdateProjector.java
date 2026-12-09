@@ -62,7 +62,7 @@ final class LiveUpdateProjector {
         this.viewer = viewer;
         this.seesEverything = journal.stream()
                 .anyMatch(entry -> entry instanceof FactRecorded(int ignored, GameFact.GameEnded ignoredFact))
-                || viewer instanceof Viewer.Sandbox;
+                || viewer.seesEverything();
     }
 
     LiveUpdateProjection project(int from) {

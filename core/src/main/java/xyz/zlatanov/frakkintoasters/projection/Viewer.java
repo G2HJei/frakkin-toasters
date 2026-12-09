@@ -15,6 +15,13 @@ public sealed interface Viewer {
     record Sandbox() implements Viewer {
     }
 
+    /**
+     * Anyone else at a sandbox: he sees what its user sees, but answers nothing, so he is asked nothing either. The
+     * input shows him whom the user answers for.
+     */
+    record SandboxObserver() implements Viewer {
+    }
+
     static Viewer player(int playerNumber) {
         return new PlayerViewer(playerNumber);
     }
@@ -25,6 +32,15 @@ public sealed interface Viewer {
 
     static Viewer sandbox() {
         return new Sandbox();
+    }
+
+    static Viewer sandboxObserver() {
+        return new SandboxObserver();
+    }
+
+    // a sandbox's user and its observers, as everyone once the game has ended
+    default boolean seesEverything() {
+        return this instanceof Sandbox || this instanceof SandboxObserver;
     }
 
     default boolean is(int playerNumber) {

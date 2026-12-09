@@ -6,7 +6,7 @@ import {actionArt, isNoOp, moveArt, partValueArt, staysOnEachAnswer} from './ans
 import {ArtSlot, NextIcon} from './ArtSlot';
 import {cardChoiceWords, constantLabel, optionEventParts, skillCardLabel, typeLabel, valueLabel} from '../labels/describe';
 import {partArt, Words} from '../art/Words';
-import {Table, useTable} from '../table/tableContext';
+import {sandboxUser, Table, useTable} from '../table/tableContext';
 import {sortedPositions} from '../table/skillCards';
 import {characterType, enumValues, lineOfSuccession, recordNamed, type TypeRef} from '../wire/schema';
 import type {InputProjection, Pick, SkillCard} from '../wire/types';
@@ -131,7 +131,7 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
 function AutoPassHint() {
     const table = useTable();
     const modes = useAutoPass((state) => state.modes);
-    const answersFor = table.sandbox || table.game?.viewer?.kind === 'PlayerViewer';
+    const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
     const asked = table.game?.players?.find((player) => player.number === table.askedPlayer);
     const pass = answersFor ? passOf(table.game?.input, asked, table.game?.turn?.dieRoll) : null;
     const toggles = pass ? togglesToPass(pass, modes) : [];

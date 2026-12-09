@@ -1,4 +1,4 @@
-import { Table, useTable } from '../table/tableContext';
+import { sandboxUser, Table, useTable } from '../table/tableContext';
 import { Groups } from './AnswerPanel';
 import { anytimeMoves } from './answers';
 import type { EventValue } from './eventModel';
@@ -16,7 +16,7 @@ export function AnytimePanel({ onSubmit }: AnytimePanelProps) {
   if (actors.length === 0) {
     return null;
   }
-  const sandbox = table.game?.viewer?.kind === 'Sandbox';
+  const sandbox = sandboxUser(table);
   return (
     <section className="panel cf anytime-panel" aria-label="at any time">
       <h2>At any time</h2>

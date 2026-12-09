@@ -108,11 +108,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   with `4008` (`REPLACED`) once the new one is in, so opening the same game again never shows him away, and only his
   game tab opened last is connected. The handshake needs a logged-in user and
   an allowed `Origin`, and `GameHandshakeInterceptor` gives the connection its `Admission`, which says why the page
-  can't open the game over the socket, as a failed handshake can't: `Refused` (no such game, someone else's sandbox:
+  can't open the game over the socket, as a failed handshake can't: `Refused` (no such game:
   `rejected` `UNAVAILABLE` with why, then 1008), `Shut` (a cancelled lobby, `4006`; a banned user, `4005`), `InLobby`
   (a game in its lobby, for anyone: the connection gets the room and the chat, and no viewer; `LiveConnection.lobby`),
   or `Admitted` with its `Viewer`: none for a user who isn't in a running standard game (the connection gets only the
-  room, and may `join`), the seat's for a participant, an observer for anyone watching a finished standard game (the
+  room, and may `join`), the seat's for a participant, an observer for anyone watching a finished standard game, and
+  a `SandboxObserver` for anyone watching someone else's sandbox, who sees what its user sees, without joining it (the
   table's URL is a read-only link). A page that names another build of the frontend
   (`?build=`) than the one served (`wire/FrontendBuild`, read from `index.html`'s stamp at startup) is closed with
   `4002` (`GameSocketHandler.NEW_BUILD`) before it gets anything, and reloads; a page that names none (the dev
@@ -175,7 +176,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   table may report, 20 times per game at most.
 - `sandbox/` - `POST /api/sandbox {playerCount, seed?, objective?}` starts a sandbox (`game_bundle.mode = SANDBOX`, a seeded
   engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked, a set's
-  players in its order). The socket
+  players in its order; anyone else watches it as a `SandboxObserver`, who sees every card as its user does but isn't
+  a participant: no `join`, answer, `undo`, `inject` or export; `GameSessions` takes answers only from a seat's player
+  and a sandbox's user). The socket
   takes `undo` in a sandbox and from the host of a standard game (`GameSessions.undo`, the connection's user against
   `game_bundle.host_user_id`; not once the game is over): the engine goes back as [Engine](engine.md#engine) says and leaves
   its `Undone` trace with the host's seat (none in a sandbox), the rows after the kept entries are deleted and the

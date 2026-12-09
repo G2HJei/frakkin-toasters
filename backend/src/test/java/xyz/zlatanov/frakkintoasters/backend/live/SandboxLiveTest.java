@@ -8,7 +8,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.web.socket.CloseStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
@@ -194,11 +193,52 @@ class SandboxLiveTest {
         assertEquals("INVALID", host.next("rejected").get("reason").stringValue());
         val export = assertThrows(AssertionError.class, () -> host.get("/api/games/" + game + "/journal"));
         assertTrue(export.getMessage().startsWith("403"), export.getMessage());
-        // nobody else opens a sandbox, nor joins it
-        val sandbox = startSandbox(others.get(0), 3);
-        host.connect(sandbox);
-        assertEquals("This sandbox is someone else's", host.next("rejected").get("message").stringValue());
-        assertEquals(CloseStatus.POLICY_VIOLATION.getCode(), host.awaitClose());
+    }
+
+    @Test
+    void anyoneWatchesSomeoneElsesSandboxSeeingWhatItsUserSeesAndChangesNothing() {
+        val owner = client();
+        val sandbox = startSandbox(owner, 3);
+        val inMemory = GameEngine.start(3, 3L);
+        val inputs = ScriptedTurns.inputs();
+        play(owner, inMemory, inputs.get(0).apply(inMemory.view()));
+        val watcher = client();
+        val watcherId = watcher.login("Watcher " + UUID.randomUUID().toString().substring(0, 6));
+
+        watcher.connect(sandbox);
+
+        val watched = watcher.next("game");
+        assertEquals("SandboxObserver", watched.get("game").get("viewer").get("kind").stringValue());
+        assertEquals(owner.token(), watched.get("token").stringValue());
+        val watchedLog = watcher.next("log").get("log");
+        owner.send(message("history", owner.token()));
+        owner.next("game");
+        assertEquals(owner.next("log").get("log"), watchedLog);
+        // every hidden card shows to him, the draw piles too, and he waits for whom the owner answers
+        assertEquals(owner.game().get("decks"), watched.get("game").get("decks"));
+        assertEquals(owner.game().get("players"), watched.get("game").get("players"));
+        assertWaitsForTheOwnersSeat(owner, watcher);
+        // he follows the owner's moves
+        play(owner, inMemory, inputs.get(1).apply(inMemory.view()));
+        watcher.awaitToken(owner.token());
+        assertEquals(owner.game().get("players"), watcher.game().get("players"));
+        assertWaitsForTheOwnersSeat(owner, watcher);
+        // and changes nothing: no answer, undo, setup, export or join
+        val next = inputs.get(2).apply(inMemory.view());
+        watcher.send(next.submit() != null
+                ? withEvent("submit", watcher.token(), codec.writeEvent(next.submit()))
+                : withChoice(watcher.token(), 0));
+        assertEquals("INVALID", watcher.next("rejected").get("reason").stringValue());
+        watcher.send(message("undo", watcher.token()));
+        assertEquals("INVALID", watcher.next("rejected").get("reason").stringValue());
+        watcher.send(withEvent("inject", watcher.token(), codec.writeEvent(new ChangeResourceEvent(Resource.FOOD, -1))));
+        assertEquals("INVALID", watcher.next("rejected").get("reason").stringValue());
+        val export = assertThrows(AssertionError.class, () -> watcher.get("/api/games/" + sandbox + "/journal"));
+        assertTrue(export.getMessage().startsWith("403"), export.getMessage());
+        watcher.join("OBSERVER");
+        assertEquals("Nobody else can join a sandbox", watcher.next("refused").get("message").stringValue());
+        assertEquals(owner.token(), watcher.token());
+        assertTrue(participants.find(sandbox, watcherId).isEmpty(), "a watcher isn't a participant");
     }
 
     @Test
@@ -268,6 +308,21 @@ class SandboxLiveTest {
         val message = NODES.objectNode();
         message.put("type", type);
         message.put("token", token);
+        return message;
+    }
+
+    private static void assertWaitsForTheOwnersSeat(TestClient owner, TestClient watcher) {
+        val input = watcher.game().get("input");
+        assertEquals("WaitingFor", input.get("kind").stringValue());
+        assertEquals(owner.game().get("input").get("player"), input.get("player"));
+        assertTrue(watcher.game().path("anytime").isEmpty(), "he acts for nobody");
+    }
+
+    private static JsonNode withChoice(String token, int option) {
+        val message = NODES.objectNode();
+        message.put("type", "choose");
+        message.put("token", token);
+        message.put("option", option);
         return message;
     }
 

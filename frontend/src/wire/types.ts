@@ -3422,6 +3422,10 @@ export interface Sandbox {
 
 export type SandboxEvent = AssignTitleEvent | ChangeResourceEvent | DamageLocationEvent | DestroyHubEvent | GiveLoyaltyCardToPlayerEvent | GiveMutinyCardToPlayerEvent | GiveQuorumCardToPresidentEvent | GiveSkillCardToPlayerEvent | GiveSuperCrisisCardToPlayerEvent | MoveCharacterEvent | PlaceShipEvent | PutCrisisCardOnTopEvent | PutDestinationCardOnTopEvent | PutDestinyCardOnTopEvent | PutMissionCardOnTopEvent | PutSkillCardOnTopEvent | SetJumpPreparationEvent | SetRebelBasestarEvent;
 
+export interface SandboxObserver {
+  kind: 'SandboxObserver';
+}
+
 export interface SayMessage {
   type: 'say';
   text: string | null;
@@ -4131,7 +4135,7 @@ export interface UsedRollAbility {
   result: number | null;
 }
 
-export type Viewer = Observer | PlayerViewer | Sandbox;
+export type Viewer = Observer | PlayerViewer | Sandbox | SandboxObserver;
 
 export interface ViolentOutburstsEvent {
   kind: 'ViolentOutburstsEvent';

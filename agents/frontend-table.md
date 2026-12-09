@@ -41,7 +41,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - Settings: a gear over the board (`table/settings/SettingsButton`) opens a popover (`table/placePopover.ts`) with what
   is about the game rather than its play: the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the
   browser's now, ticking only while the popover is open; worded by `labels/clock.ts`, days in front of a game played
-  over days), the sandbox's tools in a sandbox, the host's in a standard game
+  over days), the sandbox's tools for its user (`sandboxUser`, not for its observers), the host's in a standard game
   (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once
   the game is over, by the room's status or the game's `outcome`, whichever comes first), the seats of a standard game
   (`table/session/SessionPanel`: each seat's character and user, "Take this seat" for whoever holds none, votes to
@@ -49,7 +49,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
   Auto, Wide, Sides, Mobile, Stacked, Zoom board; the open popover follows the gear to its new place), the "Chat" (`ChatPlaceSwitch`,
-  not in a sandbox: Apart or In the log, see [The chat](#the-chat)) and under it how to
+  not in a sandbox, by the room's `mode`, for its watchers neither: Apart or In the log, see [The chat](#the-chat)) and under it how to
   make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
   touch points, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
   browser's font size leaves alone, or the steps through each phone or tablet browser's menus), "Notifications" (not in a sandbox:
@@ -341,7 +341,9 @@ the tap that opened one doesn't close it. The top card of a face-up discard
 pile shows to everyone, the cards under it to no one. A sandbox looks like a live table, every hand and deck face down,
 and shows on hover what the players can't see (`hidden` sections: hands, Loyalty and other player cards, draw piles,
 the top of a face-down discard pile, a skill check's cards); the cards played before a skill check lie face up there
-once revealed (`playedBeforeRevealed`).
+once revealed (`playedBeforeRevealed`). Its observers (`SandboxObserver`) see it as its user does (`table.sandbox`), the
+seat the user answers for face up too (`askedPlayer`: their input's `WaitingFor`), and answer nothing: the answers, the
+auto-pass toggles, the anytime moves and the sandbox's tools are its user's alone (`sandboxUser`).
 
 ## Reference
 

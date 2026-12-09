@@ -108,10 +108,11 @@ public class GameHandshakeInterceptor implements HandshakeInterceptor {
         if (participant.isPresent()) {
             return new Admitted(viewer(bundle.mode(), participant.get()));
         }
+        // someone else's sandbox is watched without joining, seeing what its user sees, and a finished game as an
+        // observer: the table's URL is a read-only link
         if (bundle.mode() == GameMode.SANDBOX) {
-            return new Refused("This sandbox is someone else's");
+            return new Admitted(Viewer.sandboxObserver());
         }
-        // a finished game is watched as an observer: the table's URL is a read-only link
         return new Admitted(bundle.status() == GameStatus.FINISHED ? Viewer.observer() : null);
     }
 

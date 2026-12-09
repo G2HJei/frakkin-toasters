@@ -118,15 +118,14 @@ describe('the play page', () => {
     expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
   });
 
-  it("lists everyone's sandboxes, but opens only the user's own", async () => {
+  it("lists everyone's sandboxes, and links someone else's to watch it", async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [game('s2', 'Their scenario', 'SANDBOX', false)], lastGame: null });
     renderPage();
 
     const sandboxes = screen.getByRole('region', { name: 'Active sandboxes' });
-    const row = (await within(sandboxes).findByText('Their scenario')).closest('li')!;
-    expect(row).toHaveClass('closed');
-    expect(within(row).queryByRole('link', { name: 'Their scenario' })).toBeNull();
-    expect(within(row).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
+    const link = await within(sandboxes).findByRole('link', { name: 'Their scenario' });
+    expect(link).toHaveAttribute('href', '/games/s2');
+    expect(within(link.closest('li')!).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
   });
 
   it('hosts from the open lobbies, which go first, the running games under them, then the active sandboxes', async () => {

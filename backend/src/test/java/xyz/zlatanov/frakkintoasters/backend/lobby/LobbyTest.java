@@ -206,7 +206,7 @@ class LobbyTest extends BackendTest {
         }
         assertFalse(ids(games.sandboxes()).contains(running));
         val theirs = games.sandboxes().stream().filter(game -> game.id().equals(theirSandbox)).findFirst().orElseThrow();
-        assertFalse(theirs.participant(), "someone else's sandbox, which only its user opens");
+        assertFalse(theirs.participant(), "someone else's sandbox, which he only watches");
     }
 
     @Test

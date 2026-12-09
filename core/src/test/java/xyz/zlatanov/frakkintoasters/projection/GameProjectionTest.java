@@ -558,6 +558,45 @@ class GameProjectionTest extends TestHarness {
                 .filter(deck -> deck.deck() == DeckId.CRISIS).findFirst().orElseThrow().drawPile());
     }
 
+    // Anyone else at a sandbox sees what its user sees, and is asked nothing: he waits for whom the user answers.
+    @Test
+    void aSandboxsObserverSeesWhatItsUserSeesAndAnswersNothing() {
+        ops.player(1).receiveSkillCard(CONSOLIDATE);
+        loyaltyDeck.nextCard(NOT_CYLON, NOT_CYLON_SELFISH);
+        ops.player(2).drawLoyaltyCards(1);
+        ops.titles().assignPresident(LAURA_ROSLIN);
+        quorumDeck.nextCard(QuorumCard.values()[0]);
+        ops.titles().drawQuorumCard();
+        civilianShips.nextCard(new CivilianShip(2001, 1, 0, 2));
+        ops.galactica().placeCivilianShip(GALACTICA_SPACE_4);
+        ops.player(2).receiveSkillCard(PLANNING);
+        ops.interrupts().openWindow(new BeforeDieRoll());
+        ops.interrupts().play(new PlayedInterruptCard(2, PLANNING, null));
+        player(1).motiveCards().addOnTop(MotiveCard.END_THE_CHASE);
+        galacticaBoard.damage(FTL_CONTROL);
+        val secret = new AwaitingDecision(new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class));
+        val pass = new ScopeOpened(8, 0, PlayInterruptCardEvent.pass(2), 2);
+        val observer = Viewer.sandboxObserver();
+
+        val sandbox = projection(Viewer.sandbox(), secret, pass);
+        val watched = projection(observer, secret, pass);
+
+        assertEquals(sandbox.players(), watched.players());
+        assertEquals(sandbox.presidentHand(), watched.presidentHand());
+        assertEquals(sandbox.decks(), watched.decks());
+        assertEquals(sandbox.turn(), watched.turn());
+        assertEquals(civilianShip(Viewer.sandbox()).cargo(), civilianShip(observer).cargo());
+        // a secret input names its player to him, with the scope that queued it in full
+        assertEquals(new WaitingFor(3, PlayInterruptCardEvent.class, new Topic(PlayInterruptCardEvent.class, PlayInterruptCardEvent.pass(2))),
+                watched.input());
+        assertFalse(sandbox.anytime().isEmpty());
+        assertEquals(List.of(), watched.anytime());
+        // a set: the one its user answers first
+        val set = new AwaitingDecisions(List.of(new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class),
+                new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)));
+        assertEquals(new WaitingFor(2, PlayInterruptCardEvent.class, null), projection(observer, set).input());
+    }
+
     private GameProjection projection(Viewer viewer) {
         return GameProjection.of(game, Optional.empty(), viewer);
     }

@@ -7,7 +7,7 @@ import { ruleFor } from '../labels/rules';
 import { RuleLink } from '../table/reference/ReferenceDrawer';
 import { useGameStore } from '../live/gameStore';
 import { useResults } from '../table/results/ResultsDialog';
-import { useTable } from '../table/tableContext';
+import { sandboxUser, useTable } from '../table/tableContext';
 import { PlayerPortrait } from '../table/turn/TurnPanel';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import type { Answer, Move } from './answers';
@@ -38,7 +38,7 @@ export function InputPanel({ onMove }: InputPanelProps) {
   // the pass his toggles send for him (TablePage), which shows instead of the answers until the next game
   const skipped = useSkippedPass(input, table.game?.players?.find((player) => player.number === table.askedPlayer), table.game?.turn?.dieRoll, version);
   // a player has the toggles, an observer is never asked
-  const answersFor = table.sandbox || table.game?.viewer?.kind === 'PlayerViewer';
+  const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
   const pause = pauseOf(input, { ...table, artOf: partArt });
   // the game waits for a seat whose user isn't there, or that nobody holds
   const waitingFor = input?.kind === 'WaitingFor' ? input.player : null;

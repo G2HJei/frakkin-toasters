@@ -259,7 +259,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   active sandboxes, everyone's. A game is a row: its
   host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
   seats and its status, last. Its name links to the game, and the rest of the row with it (lit under the pointer,
-  but the host's name, which opens his page); someone else's sandbox, which only its user opens, has no link (`closed`).
+  but the host's name, which opens his page); someone else's sandbox too, which a visitor watches without joining it,
+  seeing every card as its user does.
   Opening a game that isn't over makes a visitor its observer, a lobby until he takes a seat: the tab joins over its
   socket once the room comes, unless the user is in the game (`useJoinOnOpen`; a link's `?join=player` joins a seat, a
   word the tab drops from its address), and `LobbyChat`: everyone's chat, polled every 10 s while the tab shows
@@ -280,7 +281,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   table's `ChatPanel`, where a line names only its writer: anyone with the lobby open reads it, its players and observers
   write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`).
 
-The table page shows why it doesn't open a game: the server's refusal (no such game, someone else's sandbox, saved by
+The table page shows why it doesn't open a game: the server's refusal (no such game, saved by
 another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room,
 "Joining as an observer…" until the tab has joined it (or why the server refused; a finished one anyone watches).
 Nothing opens a new tab (an installed app has none): the links to a game, hosting, a new or imported sandbox and a

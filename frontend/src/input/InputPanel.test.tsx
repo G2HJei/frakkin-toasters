@@ -244,4 +244,21 @@ describe('the auto-pass toggles', () => {
 
     expect(screen.queryByRole('button', { name: 'Auto-pass' })).toBeNull();
   });
+
+  it("are the sandbox's user's, not its observer's, who sees every card and the seat the user answers for", () => {
+    const sandbox = (projection: GameProjection) =>
+      render(
+        <Table.Provider value={tableContext(projection, true, 1)}>
+          <InputPanel onMove={vi.fn()} />
+        </Table.Provider>,
+      );
+    const user = sandbox(asked({ kind: 'Sandbox' }));
+    expect(screen.getByRole('button', { name: 'Auto-pass' })).toBeInTheDocument();
+    user.unmount();
+
+    sandbox({ ...asked({ kind: 'SandboxObserver' }), input: { kind: 'WaitingFor', player: 1, action: 'PlayInterruptCardEvent', topic: null } } as unknown as GameProjection);
+
+    expect(screen.queryByRole('button', { name: 'Auto-pass' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /pass/i })).toBeNull();
+  });
 });

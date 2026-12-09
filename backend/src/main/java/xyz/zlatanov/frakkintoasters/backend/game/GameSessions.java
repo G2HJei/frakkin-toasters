@@ -344,7 +344,8 @@ public class GameSessions {
     }
 
     private CommandResult command(UUID gameBundleId, Viewer viewer, String token, PlayerCommand command) {
-        if (viewer instanceof Viewer.Observer) {
+        // only a seat's player and a sandbox's user play: an observer, of a sandbox too, answers nothing
+        if (!(viewer instanceof Viewer.PlayerViewer) && !(viewer instanceof Viewer.Sandbox)) {
             return rejected(Reason.INVALID, "An observer doesn't play");
         }
         return withLock(gameBundleId, () -> {

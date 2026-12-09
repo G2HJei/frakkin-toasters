@@ -12,7 +12,7 @@ import { useResults } from '../results/ResultsDialog';
 import { HostToolbar } from '../session/HostToolbar';
 import { SessionPanel } from '../session/SessionPanel';
 import { SoundSwitch } from '../sound';
-import { useTable } from '../tableContext';
+import { sandboxUser, useTable } from '../tableContext';
 import { GameClock } from './GameClock';
 import { ZoomHint } from './ZoomHint';
 
@@ -43,6 +43,8 @@ export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onIn
   const pop = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const seats =room && room.mode === 'STANDARD' && room.status !== 'LOBBY' ? room : null;
+  // a sandbox has neither chat nor notifications (its user is always asked), for its watchers neither
+  const sandboxGame = table.sandbox || room?.mode === 'SANDBOX';
   const vacant = seats?.vacantSeats.length ?? 0;
   const votes = seats?.votes.length ?? 0;
   const attention = [vacant > 0 ? `${vacant} vacant ${vacant === 1 ? 'seat' : 'seats'}` : '', votes > 0 ? `${votes} ${votes === 1 ? 'vote' : 'votes'}` : '']
@@ -93,16 +95,16 @@ export function SettingsButton({ gameId, room, myId, seed, hosting, onUndo, onIn
         onToggle={(event: ToggleEvent<HTMLDivElement>) => setOpen(event.newState === 'open')}
       >
         {room && <GameClock startedAt={room.startedAt} endedAt={room.endedAt} ticking={open} />}
-        {table.sandbox &&<SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} />}
+        {sandboxUser(table) && <SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} />}
         {hosting && <HostToolbar onUndo={onUndo} />}
         {seats && <SessionPanel room={seats} myId={myId} />}
         <section aria-label="display" className="settings-grid">
           <h3 className="settings-head">Display</h3>
           <LayoutSwitch />
-          {!table.sandbox && <ChatPlaceSwitch />}
+          {!sandboxGame && <ChatPlaceSwitch />}
           <ZoomHint />
         </section>
-        {!table.sandbox && (
+        {!sandboxGame && (
           <section aria-label="notifications">
             <h3 className="settings-head">Notifications</h3>
             <SoundSwitch />

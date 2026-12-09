@@ -6854,11 +6854,6 @@ button.avatar-button {
     z-index: 1;
 }
 
-/* someone else's sandbox: listed, but only its user opens it */
-.game-row.closed::before {
-    display: none;
-}
-
 .game-row:is(:hover:not(:has(.game-facts a:hover)), :has(.game-link:focus-visible))::before {
     opacity: 1;
 }

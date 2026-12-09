@@ -125,7 +125,7 @@ final class GameProjector {
     }
 
     private boolean seesEverything() {
-        return ended || viewer instanceof Viewer.Sandbox;
+        return ended || viewer.seesEverything();
     }
 
     private boolean sees(int owner) {
@@ -311,7 +311,7 @@ final class GameProjector {
             val faceUp = seesEverything() || !FACEDOWN_DISCARDS.contains(id);
             result.add(new DeckProjection(id, deck.size(), deck.discardSize(),
                     faceUp ? deck.lastDiscarded() : null,
-                    viewer instanceof Viewer.Sandbox ? deck.cards() : null));
+                    viewer.seesEverything() ? deck.cards() : null));
         }
         return result;
     }
@@ -429,12 +429,14 @@ final class GameProjector {
         return pendingInput.map(input -> {
             val asked = asked(input);
             if (asked.isEmpty()) {
-                if (input.secret()) {
+                if (input.secret() && !seesEverything()) {
                     // the event that queued it asks every player it asks, so it names none of them
                     return new Waiting(topic());
                 }
-                Class<? extends Event> action = input instanceof AwaitingDecision(var decision) ? eventClass(decision.action()) : null;
-                return new WaitingFor(input.players().getFirst(), action, topic());
+                // a sandbox's observer waits for whom its user answers
+                val waiting = viewer.seesEverything() ? answeredInSandbox(input) : input;
+                Class<? extends Event> action = waiting instanceof AwaitingDecision(var decision) ? eventClass(decision.action()) : null;
+                return new WaitingFor(waiting.players().getFirst(), action, topic());
             }
             return switch (asked.get()) {
                 case AwaitingDecision(var decision) -> new Decide(decision.playerNumber(),
@@ -449,10 +451,15 @@ final class GameProjector {
     // What the viewer answers now. A sandbox answers for whoever is asked, a set's players in its order.
     private Optional<PendingInput> asked(PendingInput input) {
         return switch (viewer) {
-            case Viewer.Sandbox ignored -> Optional.of(input instanceof AwaitingDecisions set ? set.first() : input);
+            case Viewer.Sandbox ignored -> Optional.of(answeredInSandbox(input));
             case Viewer.PlayerViewer(int player) -> input.asks(player);
             case Viewer.Observer ignored -> Optional.empty();
+            case Viewer.SandboxObserver ignored -> Optional.empty();
         };
+    }
+
+    private static PendingInput answeredInSandbox(PendingInput input) {
+        return input instanceof AwaitingDecisions set ? set.first() : input;
     }
 
     private Choose choose(int player, List<Followup> options) {

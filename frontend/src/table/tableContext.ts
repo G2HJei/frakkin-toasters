@@ -12,7 +12,10 @@ export type SeatState = 'online' | 'away' | 'vacant';
  */
 export interface TableContext extends LabelContext {
   game: GameProjection | null;
+  // the viewer sees every card, as a sandbox's user and its observers do: the table shows them as a live table does,
+  // but the asked player's own (sandboxUser: the one who answers)
   sandbox: boolean;
+  // whom the input asks: the viewer's own seat, the seat a sandbox's user answers for, or that its observer waits for
   askedPlayer: number | null;
   // the name of the user in a seat, which only the players panel shows: everywhere else a player is his character
   userName(playerNumber: number): string | null;
@@ -124,6 +127,11 @@ export function shipMarks(ship: ShipProjection): string[] {
     ...(ship.pilot ? [shortName(constantLabel('Character', ship.pilot))] : []),
     ...(damage.length > 0 ? [damage.map((token) => constantLabel('BasestarDamage', token)).join(', ')] : []),
   ];
+}
+
+/** The sandbox's user, who answers for every seat and has its tools: its observers see as much, and answer nothing. */
+export function sandboxUser(table: Pick<TableContext, 'game'>): boolean {
+  return table.game?.viewer?.kind === 'Sandbox';
 }
 
 /**

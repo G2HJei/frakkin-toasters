@@ -84,7 +84,7 @@ public class Chat {
     }
 
     public static boolean reads(Viewer viewer) {
-        return !(viewer instanceof Viewer.Sandbox);
+        return !(viewer instanceof Viewer.Sandbox) && !(viewer instanceof Viewer.SandboxObserver);
     }
 
     public ChatLine post(UUID gameBundleId, UUID userId, String text) {

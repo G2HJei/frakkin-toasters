@@ -11879,6 +11879,12 @@
       "discriminator" : "kind",
       "members" : [ "AssignTitleEvent", "ChangeResourceEvent", "DamageLocationEvent", "DestroyHubEvent", "GiveLoyaltyCardToPlayerEvent", "GiveMutinyCardToPlayerEvent", "GiveQuorumCardToPresidentEvent", "GiveSkillCardToPlayerEvent", "GiveSuperCrisisCardToPlayerEvent", "MoveCharacterEvent", "PlaceShipEvent", "PutCrisisCardOnTopEvent", "PutDestinationCardOnTopEvent", "PutDestinyCardOnTopEvent", "PutMissionCardOnTopEvent", "PutSkillCardOnTopEvent", "SetJumpPreparationEvent", "SetRebelBasestarEvent" ]
     },
+    "SandboxObserver" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Viewer" ],
+      "components" : [ ]
+    },
     "SayMessage" : {
       "kind" : "record",
       "type" : "say",
@@ -14407,7 +14413,7 @@
     "Viewer" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "Observer", "PlayerViewer", "Sandbox" ]
+      "members" : [ "Observer", "PlayerViewer", "Sandbox", "SandboxObserver" ]
     },
     "ViolentOutburstsEvent" : {
       "kind" : "record",

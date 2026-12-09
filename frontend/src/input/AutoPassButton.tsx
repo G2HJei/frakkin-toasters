@@ -3,7 +3,7 @@ import {partIcon, Words} from '../art/Words';
 import {constantLabel, type Part} from '../labels/describe';
 import {placeAtButton} from '../table/placePopover';
 import {sortSkillCards} from '../table/skillCards';
-import {useTable} from '../table/tableContext';
+import {sandboxUser, useTable} from '../table/tableContext';
 import {abilityCharacter, characterType, isMiracle, skillCardColor} from '../wire/schema';
 import {
     abilityToggle,
@@ -67,7 +67,7 @@ export function AutoPassButton() {
     }, [highlight]);
     const viewer = table.game?.viewer;
     // the players the viewer answers for: his own, every one in a sandbox
-    const own = (table.game?.players ?? []).filter((player) => table.sandbox || (viewer?.kind === 'PlayerViewer' && viewer.playerNumber === player.number));
+    const own = (table.game?.players ?? []).filter((player) => sandboxUser(table) || (viewer?.kind === 'PlayerViewer' && viewer.playerNumber === player.number));
     // revealed Cylons can't use the abilities of Skill Cards (rule 6.1.2.3), so they are never asked to play one; a
     // Cylon Leader is human only while Infiltrating (rules 6.2.1, 6.2.3.2)
     const playsCards = own.some((player) => player.human === true);
