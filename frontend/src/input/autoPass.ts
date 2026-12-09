@@ -104,15 +104,21 @@ interface AutoPassState {
   set(toggle: string, mode: PassMode): void;
   // a section's toggles at once
   setAll(toggles: string[], mode: PassMode): void;
-  // the toggles the popover opens on and marks, until it closes
+  // whether the toggles lie over the table (AutoPassDialog)
+  open: boolean;
+  show(): void;
+  // the marks go with them
+  hide(): void;
+  // the toggles the dialog opens on and marks, until it closes
   highlight: string[] | null;
-  reveal(toggles: string[] | null): void;
+  reveal(toggles: string[]): void;
   reset(): void;
 }
 
 export const useAutoPass = create<AutoPassState>((set, get) => ({
   modes: {},
   sender: null,
+  open: false,
   highlight: null,
   setSender: (sender) => set({ sender }),
   received: (modes) => set({ modes }),
@@ -122,6 +128,8 @@ export const useAutoPass = create<AutoPassState>((set, get) => ({
     set({ modes });
     get().sender?.({ type: 'autoPass', modes });
   },
-  reveal: (toggles) => set({ highlight: toggles }),
-  reset: () => set({ modes: {}, highlight: null }),
+  show: () => set({ open: true }),
+  hide: () => set({ open: false, highlight: null }),
+  reveal: (toggles) => set({ open: true, highlight: toggles }),
+  reset: () => set({ modes: {}, open: false, highlight: null }),
 }));

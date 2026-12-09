@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InputPanel } from './InputPanel';
 import { cardToggle, contextToggle, useAutoPass } from './autoPass';
+import { AutoPassDialog } from './AutoPassDialog';
 import { Table, tableContext } from '../table/tableContext';
 import type { ClientMessage, GameProjection } from '../wire/types';
 
@@ -21,12 +22,15 @@ describe('the auto-pass toggles', () => {
         passToggles: [[cardToggle('STRATEGIC_PLANNING')]],
       },
     }) as unknown as GameProjection;
+  // the dialog beside the panel, as TablePage has them
   const renderInput = (projection: GameProjection, askedPlayer: number | null = 1) =>
     render(
       <Table.Provider value={tableContext(projection, false, askedPlayer)}>
         <InputPanel onMove={vi.fn()} />
+        <AutoPassDialog />
       </Table.Provider>,
     );
+  const openToggles = () => fireEvent.click(screen.getByRole('button', { name: 'Auto-pass' }));
 
   const sent: ClientMessage[] = [];
 
@@ -38,6 +42,7 @@ describe('the auto-pass toggles', () => {
 
   it("list every interrupt card and every card before a skill check, and the player's ability", () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    openToggles();
 
     const pop = screen.getByRole('dialog', { name: 'Auto-pass' });
     const names = (section: string) =>
@@ -76,17 +81,20 @@ describe('the auto-pass toggles', () => {
     const sections = () => within(screen.getByRole('dialog', { name: 'Auto-pass' })).getAllByRole('region').map((region) => region.getAttribute('aria-label'));
 
     const outside = renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, leader));
+    openToggles();
     expect(sections()).toEqual(['Character ability']);
     expect(screen.getByRole('radiogroup', { name: 'Human Delusion' })).toBeTruthy();
     outside.unmount();
 
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }, { ...leader, human: true, infiltrating: true }));
+    openToggles();
     expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Character ability']);
   });
 
   // The server passes for them, and sends the game it went on to: the answers stay until then.
   it('send a change to the server, which passes for the viewer', () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    openToggles();
 
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { name: 'Pass once' }));
 
@@ -98,6 +106,7 @@ describe('the auto-pass toggles', () => {
   it("show the server's", () => {
     useAutoPass.getState().received({ [cardToggle('STRATEGIC_PLANNING')]: 'PASS' });
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    openToggles();
     const checked = within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).queryByRole('radio', { checked: true });
 
     expect(checked?.closest('label')?.textContent).toBe('Pass');
@@ -106,6 +115,7 @@ describe('the auto-pass toggles', () => {
 
   it("set every option of a section at once, which shows a mode only while all its options have it", () => {
     renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+    openToggles();
     const all = screen.getByRole('radiogroup', { name: 'Interrupt cards: all' });
     const checked = (group: HTMLElement) => within(group).queryByRole('radio', { checked: true })?.closest('label')?.textContent ?? null;
     expect(checked(all)).toBe('Ask');
@@ -149,6 +159,7 @@ describe('the auto-pass toggles', () => {
 
     it("show under their card, each its own toggle, dimmed while the card's passes anyway", () => {
       renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      openToggles();
       const under = within(screen.getByRole('group', { name: 'Strategic Planning: pass only…' }));
       expect(under.getAllByRole('radiogroup')).toHaveLength(7);
 
@@ -164,6 +175,7 @@ describe('the auto-pass toggles', () => {
     it("keep the section's switch off \"Ask\" while one passes, and go with its \"Ask\"", () => {
       useAutoPass.getState().set(raiders, 'PASS');
       renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      openToggles();
       const all = screen.getByRole('radiogroup', { name: 'Interrupt cards: all' });
       expect(checked(all)).toBeNull();
 
@@ -196,6 +208,7 @@ describe('the auto-pass toggles', () => {
 
       fireEvent.click(hint()!);
 
+      expect(screen.getByRole('dialog', { name: 'Auto-pass' })).toBeTruthy();
       expect(highlighted()).toEqual(['Strategic Planning']);
       expect(document.querySelectorAll('.pass-modes .hint')).toHaveLength(0);
     });
@@ -223,7 +236,7 @@ describe('the auto-pass toggles', () => {
       renderInput(rolling('RAIDER_ATTACK'));
       fireEvent.click(hint()!);
 
-      fireEvent(screen.getByRole('dialog', { name: 'Auto-pass' }), Object.assign(new Event('toggle'), { newState: 'closed', oldState: 'open' }));
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Auto-pass' })).getByRole('button', { name: 'Close' }));
 
       expect(useAutoPass.getState().highlight).toBeNull();
       expect(highlighted()).toEqual([]);
@@ -239,6 +252,7 @@ describe('the auto-pass toggles', () => {
         { card: 'PROBATION', holderPlayerNumber: 2 },
       ],
     } as unknown as GameProjection);
+    openToggles();
 
     const region = within(screen.getByRole('dialog', { name: 'Auto-pass' })).getByRole('region', { name: 'Quorum Cards in play' });
     expect(within(region).getAllByRole('radiogroup').map((group) => group.getAttribute('aria-label'))).toEqual([

@@ -38,8 +38,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   The piles name who put a card in face up (`pilesByPlayer` in `table/skillCards.ts`: his portrait before his cards),
   after the cards nobody is known to have played, the Destiny cards, which have no portrait. Its bottom is the decision
   (`InputPanel`) and its prompts, with the auto-pass toggles ([Answers](frontend.md#answers)) and the pause line.
-- Settings: a gear over the board (`table/settings/SettingsButton`) opens a modal (`SettingsDialog`, `useSettings`; at
-  the end of `TablePage`'s `main`, as `.table-main`'s size containment would hold a fixed backdrop in it; in the page
+- Settings: a gear over the board (`table/settings/SettingsButton`) opens a modal (`SettingsDialog`, `useSettings`; a
+  `table/TableDialog`, as the auto-pass toggles' `AutoPassDialog` is, at the end of `TablePage`'s `main`, as `.table-main`'s size containment would hold a fixed backdrop in it; in the page
   while closed, so the sandbox's open Setup and its pick stay; Escape, a click outside, its ✕, or the results or a drawer opening
   close it; a card's or character's preview and a pile's popover lie over it) with what
   is about the game rather than its play: the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the

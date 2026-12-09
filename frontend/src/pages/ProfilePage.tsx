@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useAutoPassDefaults, useMe, useUpdateAutoPassDefaults, useUpdateMe } from '../api/queries';
+import { ArtPreview } from '../art/Art';
+import { characterSheetArt } from '../art/images';
 import { BEFORE_CHECK_CARDS, INTERRUPT_CARDS, type PassModes, QUORUM_CARDS, skippableAbilities, withModes } from '../input/autoPass';
 import { abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section } from '../input/AutoPassToggles';
 import { constantLabel } from '../labels/describe';
@@ -12,52 +14,66 @@ export function ProfilePage() {
   const shown = name ?? me.data?.name ?? '';
 
   return (
-    <main className="page narrow">
+    <main className="page">
       <header className="page-head">
         <h1 className="label">Profile</h1>
         <p className="muted">Your name is what the other users see: in the user list, the lobbies, the games and their chat.</p>
       </header>
-      <form
-        className="panel cf form-panel"
-        onSubmit={(event) => {
-          event.preventDefault();
-          update.mutate({ name: shown, settings: me.data?.settings ?? {} });
-        }}
-      >
-        <label className="field">
-          <span className="field-name">Name</span>
-          <input value={shown} maxLength={40} onChange={(event) => setName(event.target.value)} aria-label="name" />
-        </label>
-        {me.data?.email && (
-          <div className="field">
-            <span className="field-name">Email</span>
-            <span>
-              {me.data.email} <span className="muted small">· you log in with it, and nobody else sees it</span>
-            </span>
+      <div className="profile-columns">
+        <form
+          className="panel cf form-panel"
+          onSubmit={(event) => {
+            event.preventDefault();
+            update.mutate({ name: shown, settings: me.data?.settings ?? {} });
+          }}
+        >
+          <label className="field">
+            <span className="field-name">Name</span>
+            <input value={shown} maxLength={40} onChange={(event) => setName(event.target.value)} aria-label="name" />
+          </label>
+          {me.data?.email && (
+            <div className="field">
+              <span className="field-name">Email</span>
+              <span>
+                {me.data.email} <span className="muted small">· you log in with it, and nobody else sees it</span>
+              </span>
+            </div>
+          )}
+          <div className="form-actions">
+            <button type="submit" className="primary" disabled={update.isPending || !shown.trim()}>
+              Save
+            </button>
+            {update.isSuccess && <span className="muted">Saved.</span>}
           </div>
-        )}
-        <div className="form-actions">
-          <button type="submit" className="primary" disabled={update.isPending || !shown.trim()}>
-            Save
-          </button>
-          {update.isSuccess && <span className="muted">Saved.</span>}
-        </div>
-        {update.error && <p className="error">{update.error.message}</p>}
-      </form>
-      <AutoPassDefaults />
+          {update.error && <p className="error">{update.error.message}</p>}
+        </form>
+        <AutoPassDefaults />
+      </div>
+      {/* the site has no hover layer of its own: the toggles' names show their cards and sheets */}
+      <ArtPreview />
     </main>
   );
 }
 
-// every toggle the engine knows: the abilities of each character with any, by the character's name
+// every toggle the engine knows: the abilities of each character with any, by the character's name; the long lists
+// closed until clicked
 const SECTIONS: Section[] = [
   { title: 'Interrupt cards', toggles: cardToggles(INTERRUPT_CARDS) },
   { title: 'Before a skill check', toggles: cardToggles(BEFORE_CHECK_CARDS) },
-  ...enumValues('Character')
-    .map((character) => ({ title: constantLabel('Character', character), toggles: skippableAbilities(character).map((ability) => abilityToggleOf(ability, false)) }))
-    .filter((section) => section.toggles.length > 0)
-    .sort((one, other) => one.title.localeCompare(other.title)),
-  { title: 'Quorum Cards in play', toggles: QUORUM_CARDS.map(quorumToggleOf) },
+  {
+    title: 'Character abilities',
+    toggles: [],
+    groups: enumValues('Character')
+      .map((character) => ({
+        title: constantLabel('Character', character),
+        art: characterSheetArt(character),
+        toggles: skippableAbilities(character).map((ability) => abilityToggleOf(ability, false)),
+      }))
+      .filter((group) => group.toggles.length > 0)
+      .sort((one, other) => one.title.localeCompare(other.title)),
+    collapsed: true,
+  },
+  { title: 'Quorum Cards in play', toggles: QUORUM_CARDS.map(quorumToggleOf), collapsed: true },
 ];
 
 /**

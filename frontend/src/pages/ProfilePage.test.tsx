@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { usePreview } from '../art/Art';
 import { constantLabel } from '../labels/describe';
 import { abilityCharacter } from '../wire/schema';
 import { ProfilePage } from './ProfilePage';
@@ -30,7 +31,10 @@ function stubServer(defaults: Record<string, string>) {
   return saved;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  usePreview.setState({ art: null, extra: null });
+});
 
 function renderPage() {
   render(
@@ -41,18 +45,61 @@ function renderPage() {
 }
 
 describe('the auto-pass defaults on the profile', () => {
-  it("list every card and every character's abilities, as the user set them", async () => {
+  const starbuck = constantLabel('Character', abilityCharacter('SECRET_DESTINY'));
+
+  it("list every card, and every character's abilities and Quorum Card closed until clicked, as the user set them", async () => {
     stubServer({ [strategic]: 'PASS' });
     renderPage();
 
     const defaults = await screen.findByRole('region', { name: 'Auto-pass defaults' });
     await within(defaults).findByRole('radiogroup', { name: 'Strategic Planning' });
-    const sections = within(defaults).getAllByRole('region').map((region) => region.getAttribute('aria-label'));
-    expect(sections.slice(0, 2)).toEqual(['Interrupt cards', 'Before a skill check']);
-    expect(sections).toContain(constantLabel('Character', abilityCharacter('SECRET_DESTINY')));
-    expect(sections.at(-1)).toBe('Quorum Cards in play');
+    const sections = () => within(defaults).getAllByRole('region').map((region) => region.getAttribute('aria-label'));
+    expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Character abilities', 'Quorum Cards in play']);
     const checked = within(within(defaults).getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { checked: true });
     expect(checked.closest('label')?.textContent).toBe('Pass');
+    expect(within(defaults).queryByRole('radiogroup', { name: 'Secret Destiny' })).toBeNull();
+    expect(within(defaults).queryByRole('radiogroup', { name: 'Assign Arbitrator' })).toBeNull();
+
+    fireEvent.click(within(defaults).getByRole('button', { name: 'Character abilities', expanded: false }));
+
+    expect(sections()).toContain(starbuck);
+    expect(within(within(defaults).getByRole('region', { name: starbuck })).getByRole('radiogroup', { name: 'Secret Destiny' })).toBeTruthy();
+    expect(within(defaults).queryByRole('radiogroup', { name: 'Assign Arbitrator' })).toBeNull();
+
+    fireEvent.click(within(defaults).getByRole('button', { name: 'Quorum Cards in play', expanded: false }));
+
+    expect(within(defaults).getByRole('radiogroup', { name: 'Assign Arbitrator' })).toBeTruthy();
+  });
+
+  it("set every character's abilities at once while they are closed", async () => {
+    const saved = stubServer({});
+    renderPage();
+    const all = await screen.findByRole('radiogroup', { name: 'Character abilities: all' });
+
+    fireEvent.click(within(all).getByRole('radio', { name: 'Pass' }));
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    const modes = saved[0] as Record<string, string>;
+    expect(modes['CharacterAbility:SECRET_DESTINY']).toBe('PASS');
+    expect(Object.keys(modes).every((toggle) => toggle.startsWith('CharacterAbility:'))).toBe(true);
+    expect(Object.values(modes).every((mode) => mode === 'PASS')).toBe(true);
+  });
+
+  it("show a name's card on hover: the Skill Card, the character's sheet, the Quorum Card", async () => {
+    stubServer({});
+    renderPage();
+    const defaults = await screen.findByRole('region', { name: 'Auto-pass defaults' });
+    await within(defaults).findByRole('radiogroup', { name: 'Strategic Planning' });
+    const hover = (name: string) => {
+      fireEvent.mouseEnter(within(defaults).getByText(name, { selector: '.named' }));
+      return usePreview.getState().art?.key;
+    };
+
+    expect(hover('Strategic Planning')).toMatch(/^SkillCardType\/STRATEGIC_PLANNING_\d+$/);
+    fireEvent.click(within(defaults).getByRole('button', { name: 'Character abilities' }));
+    expect(hover('Secret Destiny')).toBe(`Character/card/${abilityCharacter('SECRET_DESTINY')}`);
+    expect(hover(starbuck)).toBe(`Character/card/${abilityCharacter('SECRET_DESTINY')}`);
+    expect(hover('Assign Arbitrator')).toBe('QuorumCard/ASSIGN_ARBITRATOR');
   });
 
   it('save a change at once, the other toggles with it', async () => {

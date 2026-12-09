@@ -1,4 +1,5 @@
-import {useId} from 'react';
+import {type ReactNode, useId, useState} from 'react';
+import {type ArtRef, enumArt} from '../art/images';
 import {partIcon, Words} from '../art/Words';
 import {constantLabel, type Part} from '../labels/describe';
 import {sortSkillCards} from '../table/skillCards';
@@ -20,6 +21,7 @@ const MODE_LABELS: Record<PassMode, string> = {ASK: 'Ask', PASS_ONCE: 'Pass once
 
 export interface Toggle {
     toggle: string;
+    // the name shows its card on hover: a Skill Card, the sheet that prints an ability, a Quorum Card
     parts: Part[];
     label: string;
     // its narrower toggles, for some of its offers only (contextsOf)
@@ -29,6 +31,17 @@ export interface Toggle {
 export interface Section {
     title: string;
     toggles: Toggle[];
+    // its toggles under heads of their own: the profile's abilities, by character
+    groups?: Group[];
+    // closed until its name is clicked, its switch for all at hand meanwhile: the profile's long lists
+    collapsed?: boolean;
+}
+
+export interface Group {
+    title: string;
+    // what the title names, on hover: a character's sheet
+    art: ArtRef | null;
+    toggles: Toggle[];
 }
 
 // the cards of a section as a hand lies (table/skillCards.ts): by color, then by name
@@ -36,7 +49,8 @@ export const cardToggles = (types: string[]): Toggle[] => sortSkillCards(types.m
     .map((card) => card.type as string)
     .map((type) => {
         const label = constantLabel('SkillCardType', type);
-        return {toggle: cardToggle(type), parts: [{text: label, skillColor: skillCardColor(type)}], label, contexts: contextsOf(cardToggle(type))};
+        const name = {text: label, skillColor: skillCardColor(type), art: enumArt('SkillCardType', type)};
+        return {toggle: cardToggle(type), parts: [name], label, contexts: contextsOf(cardToggle(type))};
     });
 
 /**
@@ -49,7 +63,7 @@ export function abilityToggleOf(ability: string, named: boolean): Toggle {
     const miracle = isMiracle(ability) ? [{text: '', icon: partIcon('Token', 'MIRACLE')}] : [];
     return {
         toggle: abilityToggle(ability),
-        parts: [...miracle, {text: label}, ...(character ? [{text: ` · ${character}`}] : [])],
+        parts: [...miracle, {text: label, art: enumArt('CharacterAbility', ability)}, ...(character ? [{text: ` · ${character}`}] : [])],
         label,
         contexts: contextsOf(abilityToggle(ability)),
     };
@@ -57,56 +71,88 @@ export function abilityToggleOf(ability: string, named: boolean): Toggle {
 
 export function quorumToggleOf(card: string): Toggle {
     const label = constantLabel('QuorumCard', card);
-    return {toggle: quorumToggle(card), parts: [{text: label}], label, contexts: []};
+    return {toggle: quorumToggle(card), parts: [{text: label, art: enumArt('QuorumCard', card)}], label, contexts: []};
+}
+
+interface ToggleProps {
+    modes: PassModes;
+    highlight: string[] | null;
+    onChange(toggles: string[], mode: PassMode): void;
 }
 
 /**
- * The auto-pass toggles by section, each with a switch for all of its options: the table's popover (AutoPassButton)
- * and the profile's defaults (ProfilePage).
+ * The auto-pass toggles by section, each with a switch for all of its options: the table's dialog (AutoPassDialog)
+ * and the profile's defaults (ProfilePage). The switches lie in one column at the right.
  *
  * @param highlight the toggles the hint under an answer's Pass points at, marked with their card
  * @param onChange the toggles to set to the mode, at once
  */
-export function AutoPassToggles({sections, modes, highlight = null, onChange}: {
+export function AutoPassToggles({sections, modes, highlight = null, onChange}: Omit<ToggleProps, 'highlight'> & {
     sections: Section[];
-    modes: PassModes;
     highlight?: string[] | null;
-    onChange(toggles: string[], mode: PassMode): void;
 }) {
     return (
         <>
-            {sections.map((section) => {
-                const toggles = section.toggles.map(({toggle}) => toggle);
-                const contexts = section.toggles.flatMap((toggle) => toggle.contexts);
-                // the mode every option of the section has, none while they differ; "Ask" only while no narrower
-                // toggle passes either, as "Ask" for all clears them too
-                const modesOf = new Set(toggles.map((toggle) => modeOf(modes, toggle)));
-                const [only] = modesOf;
-                const shared = modesOf.size === 1 && !(only === 'ASK' && contexts.some((context) => modeOf(modes, context) !== 'ASK')) ? only : null;
-                return (
-                    <section key={section.title} className="auto-pass-section" aria-label={section.title}>
-                        <div className="auto-pass-row auto-pass-section-head">
-                            <h3>{section.title}</h3>
-                            <ModeSwitch label={`${section.title}: all`}
-                                        mode={shared}
-                                        onChange={(mode) => onChange(mode === 'ASK' ? [...toggles, ...contexts] : toggles, mode)}/>
-                        </div>
-                        {section.toggles.map((toggle) => (
-                            <ModeRow key={toggle.toggle} {...toggle} modes={modes} highlight={highlight} onChange={onChange}/>
-                        ))}
-                    </section>
-                );
-            })}
+            {sections.map((section) => (
+                <ToggleSection key={section.title} section={section} modes={modes} highlight={highlight} onChange={onChange}/>
+            ))}
         </>
     );
 }
 
-// a card or an ability with its narrower toggles under it, all marked while the hint points at any of them
-function ModeRow({toggle, parts, label, contexts, modes, highlight, onChange}: Toggle & {
-    modes: PassModes;
-    highlight: string[] | null;
-    onChange(toggles: string[], mode: PassMode): void;
+function ToggleSection({section, modes, highlight, onChange}: ToggleProps & { section: Section }) {
+    const [open, setOpen] = useState(!section.collapsed);
+    const body = useId();
+    const groups = section.groups ?? [];
+    const title = section.collapsed
+        ? <button type="button" className="link auto-pass-expand" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>{section.title}</button>
+        : section.title;
+    return (
+        <section className="auto-pass-section" aria-label={section.title}>
+            <SectionHead heading={<h3>{title}</h3>} label={section.title}
+                         toggles={[...section.toggles, ...groups.flatMap((group) => group.toggles)]} modes={modes} onChange={onChange}/>
+            <div id={body} hidden={!open}>
+                {section.toggles.map((toggle) => (
+                    <ModeRow key={toggle.toggle} {...toggle} modes={modes} highlight={highlight} onChange={onChange}/>
+                ))}
+                {groups.map((group) => (
+                    <section key={group.title} className="auto-pass-group" aria-label={group.title}>
+                        <SectionHead heading={<h4><Words parts={[{text: group.title, art: group.art}]}/></h4>} label={group.title}
+                                     toggles={group.toggles} modes={modes} onChange={onChange}/>
+                        {group.toggles.map((toggle) => (
+                            <ModeRow key={toggle.toggle} {...toggle} modes={modes} highlight={highlight} onChange={onChange}/>
+                        ))}
+                    </section>
+                ))}
+            </div>
+        </section>
+    );
+}
+
+// a section's or a group's name with the switch for all its options
+function SectionHead({heading, label, toggles, modes, onChange}: Omit<ToggleProps, 'highlight'> & {
+    heading: ReactNode;
+    label: string;
+    toggles: Toggle[];
 }) {
+    const keys = toggles.map(({toggle}) => toggle);
+    const contexts = toggles.flatMap((toggle) => toggle.contexts);
+    // the mode every option has, none while they differ; "Ask" only while no narrower toggle passes either, as "Ask"
+    // for all clears them too
+    const modesOf = new Set(keys.map((toggle) => modeOf(modes, toggle)));
+    const [only] = modesOf;
+    const shared = modesOf.size === 1 && !(only === 'ASK' && contexts.some((context) => modeOf(modes, context) !== 'ASK')) ? only : null;
+    return (
+        <div className="auto-pass-row auto-pass-section-head">
+            {heading}
+            <ModeSwitch label={`${label}: all`} mode={shared}
+                        onChange={(mode) => onChange(mode === 'ASK' ? [...keys, ...contexts] : keys, mode)}/>
+        </div>
+    );
+}
+
+// a card or an ability with its narrower toggles under it, all marked while the hint points at any of them
+function ModeRow({toggle, parts, label, contexts, modes, highlight, onChange}: Toggle & ToggleProps) {
     const mode = modeOf(modes, toggle);
     const highlighted = [toggle, ...contexts].some((key) => highlight?.includes(key));
     return (

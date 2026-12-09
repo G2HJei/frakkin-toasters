@@ -18,6 +18,7 @@ import { TablePlayback } from '../table/TablePlayback';
 import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
 import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, type Answering } from '../input/boardAnswers';
+import { AutoPassDialog } from '../input/AutoPassDialog';
 import { pauseLineText, pauseOf } from '../labels/pause';
 import { ChatPanel } from '../table/chat/ChatPanel';
 import { useChatPlace } from '../table/chat/chatPlace';
@@ -446,6 +447,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
           <ArtPreview />
           <DecksDialog />
           {/* outside the table's columns, whose size containment would hold a fixed backdrop in them */}
+          {game && <AutoPassDialog />}
           {game && (
             <SettingsDialog
               gameId={gameId}

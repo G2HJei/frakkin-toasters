@@ -196,10 +196,12 @@ option of a choice, and an option that asks a decision first into one per answer
   3), as the board picks them one at a time; in the input's panel its picks are the board's ship picks (`BoardPicks`),
   and a chip picks or lets go of its ship on the board too.
 - The board and the mats answer too ([Board answers](frontend-table.md#board-answers)).
-- Auto-pass (`input/autoPass.ts`, `AutoPassButton`, `AutoPassToggles`): the toggles are the server's, and the engine
-  passes for them ([Engine](engine.md#engine), `AutoPass`), whether the tab is open or not; nothing here judges what
-  passes. The "Auto-pass" button at the right of the input's heading (a player's or a sandbox's user's, not an
-  observer's) opens a native popover of toggles, Ask, Pass once or Pass: one per interrupt card (`INTERRUPT_CARDS`) and
+- Auto-pass (`input/autoPass.ts`, `AutoPassButton`, `AutoPassDialog`, `AutoPassToggles`): the toggles are the server's,
+  and the engine passes for them ([Engine](engine.md#engine), `AutoPass`), whether the tab is open or not; nothing here
+  judges what passes. The "Auto-pass" button at the right of the input's heading (a player's or a sandbox's user's, not
+  an observer's) opens a modal of toggles (`AutoPassDialog`, a `TableDialog` like the settings, every section open; the
+  store's `open`), Ask, Pass once or Pass, the switches in one column at the right, each name showing its card on hover
+  (the Skill Card, the sheet that prints an ability, the Quorum Card): one per interrupt card (`INTERRUPT_CARDS`) and
   per card played before a skill check (`BEFORE_CHECK_CARDS`), both from the schema's `autoPass` catalog (each section
   by color, as a hand lies; only while the viewer answers for a human, an Infiltrating Cylon Leader included, as
   revealed Cylons play no Skill Card's ability), one per ability of the characters the viewer answers for that the
@@ -217,11 +219,12 @@ option of a choice, and an option that asks a decision first into one per answer
   player's own answer, so the table shows nothing of it. Under the answers of an input the toggles could pass, where
   its Pass comes last, `AnswerPanel` shows "Can be auto-passed" (a player's only, not while a pick narrows the
   answers): it calls `reveal` with `togglesToPass`, of each offer in the input's `passToggles` (the engine's, the most
-  specific first) none of whose toggles passes yet the first, and `AutoPassButton` opens on them (`showPopover`) and
-  marks the whole block of each one's card or ability, its narrower toggles included (`highlight`). The popover's
-  `toggle` to closed clears the marks, however it closes. The profile's "Auto-pass defaults" (`ProfilePage`,
-  `GET`/`PUT /api/me/auto-pass`) show the same toggles for every card, every character's abilities by character and
-  every Quorum Card that asks; a change is saved at once, and only the games joined later start with it.
+  specific first) none of whose toggles passes yet the first, which opens the dialog on them and marks the whole block
+  of each one's card or ability, its narrower toggles included (`highlight`); `hide` clears the marks, however it
+  closes. The profile's "Auto-pass defaults" (`ProfilePage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
+  every card, every character's abilities by character (the name showing his sheet) and every Quorum Card that asks,
+  the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
+  meanwhile; a change is saved at once, and only the games joined later start with it.
 - The intent guard (`gameStore`'s `answeredByTheServer`): the server answers a decision itself, its only answer or the
   pass of the player's toggles, and an option that asks a decision runs nothing before it, so a scope of the intent's
   player that comes before the intent went out drops it: it must not answer a later decision that takes the same event.
@@ -233,9 +236,10 @@ with the profile, the dev profile's "Another user in this tab" and the logout, o
 footer (About, GitHub, and Contact: the Discord, `DISCORD_URL`, which the policy's "Your rights" links too). A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
 follows them. A modal has a ✕ first in its head, at the top left (`.modal-close`), but `ConnectionLost`, which only
 connecting again or leaving ends. A hover popover (a card's preview, a pile's, a "?"'s tip) closes on any click, on it
-too (`art/closeOnClick.ts`); the popovers with controls (the auto-pass toggles, the board's answers) and the modals don't.
-A modal with something to hover (the decks, the results, the settings) is a backdrop in the page, not in the top layer
-(`showModal`, a native popover), so the hover popovers lie over it. A page a link opens starts at its top (`ScrollToTop` in `Site`); back and forward are the browser's, and a
+too (`art/closeOnClick.ts`); the popovers with controls (the board's answers) and the modals don't.
+A modal with something to hover (the decks, the results, the settings and the auto-pass toggles, both a
+`table/TableDialog`) is a backdrop in the page, not in the top layer (`showModal`, a native popover), so the hover
+popovers lie over it. A page a link opens starts at its top (`ScrollToTop` in `Site`); back and forward are the browser's, and a
 page opened at an anchor scrolls to it itself. The home page and the roadmap show the board's pieces
 (`src/table/board/*.webp`), not a picture of the whole board.
 
@@ -271,7 +275,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   (`labels/results.ts`), its name a
   link to the table; his own page leads to `/profile`). A user's name opens his page
   in the users, the play page's chat and hosts, and a game's lobby,
-  `ProfilePage` (`/profile`, the name, and the email read only), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
+  `ProfilePage` (`/profile`: the name, and the email read only, beside the auto-pass defaults, under them on a narrow
+  screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
