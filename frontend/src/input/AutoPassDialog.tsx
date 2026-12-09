@@ -1,8 +1,9 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
+import {fetchAutoPassDefaults} from '../api/queries';
 import {TableDialog} from '../table/TableDialog';
 import {sandboxUser, useTable} from '../table/tableContext';
 import {characterType} from '../wire/schema';
-import {BEFORE_CHECK_CARDS, INTERRUPT_CARDS, skippableAbilities, skippableQuorumCards, useAutoPass} from './autoPass';
+import {BEFORE_CHECK_CARDS, INTERRUPT_CARDS, RECOMMENDED, RECOMMENDED_TITLE, skippableAbilities, skippableQuorumCards, useAutoPass} from './autoPass';
 import {abilityToggleOf, AutoPassToggles, cardsIntoCheckToggle, cardToggles, quorumToggleOf, type Section} from './AutoPassToggles';
 
 const hide = () => useAutoPass.getState().hide();
@@ -73,11 +74,38 @@ export function AutoPassDialog() {
             hide();
         }
     }, [none]);
+    const [error, setError] = useState<string | null>(null);
+    const profileDefaults = async () => {
+        if (!window.confirm("Replace this game's auto-pass toggles with your profile's defaults?")) {
+            return;
+        }
+        try {
+            useAutoPass.getState().replace(await fetchAutoPassDefaults());
+            setError(null);
+        } catch (failure) {
+            setError(failure instanceof Error ? failure.message : String(failure));
+        }
+    };
+    const recommended = () => {
+        if (window.confirm("Replace this game's auto-pass toggles with the recommended ones?")) {
+            useAutoPass.getState().replace(RECOMMENDED);
+            setError(null);
+        }
+    };
     return (
         <TableDialog open={open && !none} label="Auto-pass" title="Auto-pass" className="auto-pass-dialog" onClose={hide}>
             <div ref={body}>
                 <p className="auto-pass-hint"> Automatically pass on playing some cards and abilities, also while you are
                     away. Your profile sets what a new game starts with. </p>
+                <div className="auto-pass-presets">
+                    <button type="button" className="auto-pass-preset cf" title="What your profile sets for a new game" onClick={profileDefaults}>
+                        Profile defaults
+                    </button>
+                    <button type="button" className="auto-pass-preset cf" title={RECOMMENDED_TITLE} onClick={recommended}>
+                        Recommended defaults
+                    </button>
+                </div>
+                {error && <p className="error">{error}</p>}
                 <AutoPassToggles sections={sections} modes={modes} highlight={highlight}
                                  onChange={(toggles, mode) => useAutoPass.getState().setAll(toggles, mode)}/>
             </div>

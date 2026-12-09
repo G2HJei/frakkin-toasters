@@ -5,9 +5,14 @@ import lombok.val;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 
-import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.ASK;
-import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.PASS_ONCE;
+import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.*;
+import static xyz.zlatanov.frakkintoasters.engine.pass.PassToggles.*;
+import static xyz.zlatanov.frakkintoasters.state.RollKind.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_OFFICER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.HOTSHOT;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
 /**
  * A player's auto-pass toggles ({@link PassToggles}), each with its mode. A toggle that isn't there asks, so an "Ask"
@@ -16,6 +21,11 @@ import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.PASS_ONCE;
 public record PassModes(Map<String, PassMode> modes) {
 
     public static final PassModes NONE = new PassModes(Map.of());
+
+    // The "Recommended" of the profile and the table, every user's defaults at V19: the rolls a raider's fight and the
+    // Cylon Fleet board make many of seldom deserve a card or an ability, and an "Evasive Manoeuvres" after a miss
+    // saves nothing.
+    public static final PassModes RECOMMENDED = recommended();
 
     public PassModes {
         val kept = new HashMap<String, PassMode>();
@@ -42,5 +52,14 @@ public record PassModes(Map<String, PassMode> modes) {
         val left = new HashMap<>(modes);
         toggles.stream().filter(toggle -> modeOf(toggle) == PASS_ONCE).forEach(left::remove);
         return new PassModes(left);
+    }
+
+    private static PassModes recommended() {
+        val modes = new HashMap<String, PassMode>();
+        Stream.of(card(CALCULATIONS), card(STRATEGIC_PLANNING), ability(ECO_OFFICER), ability(HOTSHOT))
+                .forEach(toggle -> Stream.of(RAIDER_ATTACK, ATTACK_ON_RAIDER, CYLON_FLEET_PLACEMENT)
+                        .forEach(kind -> modes.put(context(toggle, rollKind(kind)), PASS)));
+        modes.put(context(card(EVASIVE_MANOEUVRES), MISSED), PASS);
+        return new PassModes(modes);
     }
 }

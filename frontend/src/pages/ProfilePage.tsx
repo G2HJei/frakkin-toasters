@@ -2,7 +2,16 @@ import { useState } from 'react';
 import { useAutoPassDefaults, useMe, useUpdateAutoPassDefaults, useUpdateMe } from '../api/queries';
 import { ArtPreview } from '../art/Art';
 import { characterSheetArt } from '../art/images';
-import { BEFORE_CHECK_CARDS, INTERRUPT_CARDS, type PassModes, QUORUM_CARDS, skippableAbilities, withModes } from '../input/autoPass';
+import {
+  BEFORE_CHECK_CARDS,
+  INTERRUPT_CARDS,
+  type PassModes,
+  QUORUM_CARDS,
+  RECOMMENDED,
+  RECOMMENDED_TITLE,
+  skippableAbilities,
+  withModes,
+} from '../input/autoPass';
 import { abilityToggleOf, AutoPassToggles, cardsIntoCheckToggle, cardToggles, quorumToggleOf, type Section } from '../input/AutoPassToggles';
 import { constantLabel } from '../labels/describe';
 import { enumValues } from '../wire/schema';
@@ -87,6 +96,10 @@ function AutoPassDefaults() {
   // shown at once, until the saved ones come back
   const [changed, setChanged] = useState<PassModes | null>(null);
   const modes = changed ?? defaults.data ?? {};
+  const save = (next: PassModes) => {
+    setChanged(next);
+    update.mutate(next, { onSettled: () => setChanged(null) });
+  };
   return (
     <section className="panel cf form-panel auto-pass-defaults" aria-label="Auto-pass defaults">
       <h2 className="label">Auto-pass defaults</h2>
@@ -94,15 +107,16 @@ function AutoPassDefaults() {
         What each game you join from now on passes for you without asking: a card you may play, an ability you may use. At the table, Auto-pass changes them for that game only.
       </p>
       {defaults.data && (
-        <AutoPassToggles
-          sections={SECTIONS}
-          modes={modes}
-          onChange={(toggles, mode) => {
-            const next = withModes(modes, toggles, mode);
-            setChanged(next);
-            update.mutate(next, { onSettled: () => setChanged(null) });
-          }}
-        />
+        <>
+          <button
+            type="button"
+            title={RECOMMENDED_TITLE}
+            onClick={() => window.confirm('Replace your auto-pass defaults with the recommended ones?') && save(RECOMMENDED)}
+          >
+            Recommended defaults
+          </button>
+          <AutoPassToggles sections={SECTIONS} modes={modes} onChange={(toggles, mode) => save(withModes(modes, toggles, mode))} />
+        </>
       )}
       {(defaults.error ?? update.error) && <p className="error">{(defaults.error ?? update.error)?.message}</p>}
     </section>

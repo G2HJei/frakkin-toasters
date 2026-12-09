@@ -279,10 +279,12 @@ export function useUpdateMe() {
 }
 
 // the auto-pass toggles each game the user joins from now on starts with: the games he is in keep their own
+export const fetchAutoPassDefaults = () => api<PassModes>('GET', '/api/me/auto-pass');
+
 export function useAutoPassDefaults() {
   return useQuery<PassModes>({
     queryKey: ['me', 'auto-pass'],
-    queryFn: () => api<PassModes>('GET', '/api/me/auto-pass'),
+    queryFn: fetchAutoPassDefaults,
   });
 }
 

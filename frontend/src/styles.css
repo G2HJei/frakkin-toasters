@@ -4020,8 +4020,8 @@ button.playable.picked .art {
     font-size: 14px;
 }
 
-/* a small steel button like the log's switch, amber while a toggle skips something */
-.table-page .auto-pass-open {
+/* a small steel button like the log's switch, amber while a toggle skips something; the dialog's presets alike */
+.table-page :is(.auto-pass-open, .auto-pass-preset) {
     --c: 5px;
     --edge: var(--steel-500);
     --fill: #1a2129;
@@ -4036,7 +4036,7 @@ button.playable.picked .art {
     cursor: pointer;
 }
 
-.table-page .auto-pass-open:is(:hover, :focus-visible),
+.table-page :is(.auto-pass-open, .auto-pass-preset):is(:hover, :focus-visible),
 .table-page .auto-pass-open.open {
     --edge: var(--dradis-glow);
     --fill: #16263a;
@@ -4058,6 +4058,13 @@ button.playable.picked .art {
 .auto-pass-dialog .auto-pass-hint {
     margin: 6px 0 4px;
     color: var(--steel-300);
+}
+
+.auto-pass-dialog .auto-pass-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 2px;
 }
 
 :is(.auto-pass-dialog, .auto-pass-defaults) h3 {

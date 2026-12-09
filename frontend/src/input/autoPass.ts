@@ -16,7 +16,7 @@ export const PASS_MODES: PassMode[] = ['ASK', 'PASS_ONCE', 'PASS'];
 export type PassModes = Partial<Record<string, PassMode>>;
 
 // the toggles the engine knows (PassToggles in core, the wire schema's autoPass)
-const CATALOG = schema.autoPass ?? { interruptCards: [], beforeCheckCards: [], quorumCards: [], abilities: [], cardsIntoCheck: '', onceOnly: [], contexts: {} };
+const CATALOG = schema.autoPass ?? { interruptCards: [], beforeCheckCards: [], quorumCards: [], abilities: [], cardsIntoCheck: '', onceOnly: [], contexts: {}, recommended: {} };
 
 // the cards of the interrupt windows (see agents/interrupts.md), and those played before a skill check
 export const INTERRUPT_CARDS: string[] = CATALOG.interruptCards;
@@ -26,6 +26,9 @@ export const QUORUM_CARDS: string[] = CATALOG.quorumCards;
 
 // putting no card into a skill check when asked: for a check at a time, its "Pass once" ends with the check it was set in
 export const CARDS_INTO_CHECK: string = CATALOG.cardsIntoCheck;
+
+// what the profile's and the table's "Recommended" set, every other toggle asking
+export const RECOMMENDED: PassModes = CATALOG.recommended;
 
 // the modes a toggle takes: some pass only once, never for good
 export const modesFor = (toggle: string): PassMode[] => (CATALOG.onceOnly.includes(toggle) ? ['ASK', 'PASS_ONCE'] : PASS_MODES);
@@ -61,6 +64,9 @@ export function toggleLabel(toggle: string): string {
   const label = constantLabel(enumName, constant);
   return context ? `${label} ${contextLabel(context)}` : label;
 }
+
+// the title of the buttons that set the recommended toggles: what they pass, a line each
+export const RECOMMENDED_TITLE = ['Pass, and ask about everything else:', ...Object.keys(RECOMMENDED).map(toggleLabel).sort()].join('\n');
 
 export function modeOf(modes: PassModes, toggle: string): PassMode {
   return modes[toggle] ?? 'ASK';
@@ -113,6 +119,8 @@ interface AutoPassState {
   set(toggle: string, mode: PassMode): void;
   // a section's toggles at once
   setAll(toggles: string[], mode: PassMode): void;
+  // every toggle at once: the profile's defaults, the recommended ones
+  replace(modes: PassModes): void;
   // whether the toggles lie over the table (AutoPassDialog)
   open: boolean;
   show(): void;
@@ -132,8 +140,8 @@ export const useAutoPass = create<AutoPassState>((set, get) => ({
   setSender: (sender) => set({ sender }),
   received: (modes) => set({ modes }),
   set: (toggle, mode) => get().setAll([toggle], mode),
-  setAll: (toggles, mode) => {
-    const modes = withModes(get().modes, toggles, mode);
+  setAll: (toggles, mode) => get().replace(withModes(get().modes, toggles, mode)),
+  replace: (modes) => {
     set({ modes });
     get().sender?.({ type: 'autoPass', modes });
   },

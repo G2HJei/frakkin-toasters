@@ -26,6 +26,9 @@ public class Users {
     public record Listed(UUID id, String name) {
     }
 
+    // V19 gave the users before it the same, so the column's default of none is no user's
+    private static final String NEW_USER_PASS_DEFAULTS = PassSettings.write(PassModes.RECOMMENDED);
+
     private final JdbcClient          jdbc;
     private final TransactionTemplate transaction;
 
@@ -47,10 +50,13 @@ public class Users {
     }
 
     public AppUser byEmail(String email, String defaultName) {
-        jdbc.sql("INSERT INTO app_user (id, name, email) VALUES (:id, :name, :email) ON CONFLICT (email) DO NOTHING")
+        jdbc.sql("""
+                        INSERT INTO app_user (id, name, email, auto_pass) VALUES (:id, :name, :email, :autoPass::jsonb)
+                        ON CONFLICT (email) DO NOTHING""")
                 .param("id", UUID.randomUUID())
                 .param("name", defaultName)
                 .param("email", lowercase(email))
+                .param("autoPass", NEW_USER_PASS_DEFAULTS)
                 .update();
         return findByEmail(email).orElseThrow();
     }
@@ -126,10 +132,11 @@ public class Users {
 
     private UUID insert(String name, String email) {
         val id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO app_user (id, name, email) VALUES (:id, :name, :email)")
+        jdbc.sql("INSERT INTO app_user (id, name, email, auto_pass) VALUES (:id, :name, :email, :autoPass::jsonb)")
                 .param("id", id)
                 .param("name", name)
                 .param("email", email == null ? null : lowercase(email))
+                .param("autoPass", NEW_USER_PASS_DEFAULTS)
                 .update();
         return id;
     }

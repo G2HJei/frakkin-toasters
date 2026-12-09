@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.TypeWalker;
 import xyz.zlatanov.frakkintoasters.backend.journal.ValueCodec;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.AttackTable;
@@ -133,6 +134,8 @@ public final class WireSchema {
         PassToggles.all().stream()
                 .filter(toggle -> !PassToggles.contextsOf(toggle).isEmpty())
                 .forEach(toggle -> PassToggles.contextsOf(toggle).forEach(context -> contexts.withArray(toggle).add(context)));
+        val recommended = autoPass.putObject("recommended");
+        new TreeMap<>(PassModes.RECOMMENDED.modes()).forEach((toggle, mode) -> recommended.put(toggle, mode.name()));
         val messages = schema.putObject("messages");
         WireMessages.TYPES.entrySet().stream()
                 .sorted(Map.Entry.comparingByValue())

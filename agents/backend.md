@@ -30,7 +30,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   [Engine](engine.md#engine)), and gets the seats' auto-pass toggles (`PassSettings`, `V18`): each participant row's
   `auto_pass`, which `Participants.add` copies from the user's `app_user.auto_pass` defaults when the row is inserted
   (a lobby's join, a rematch, a seat taken by someone new, a sandbox), so a change of the defaults never reaches a game
-  he is in. A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
+  he is in. `V19` set every user's defaults then to `PassModes.RECOMMENDED` (`AutoPassMigrationTest` holds its JSON to
+  it), leaving the participants' rows, and `Users` inserts each new user with them (the column's `{}` default is no
+  user's). A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
   (`GameSession.sharedPassModes`). Loading writes nothing (`withPassModes`). The engine passes for them whether the
   player is connected or not. `run` compares every seat's toggles before and after the engine call and stores the
   changed ones (a change, a "Pass once" a pass used up) in the transaction of the journal's rows, then pushes them to
@@ -235,7 +237,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `GameLimitTest` the games per user, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `AutoPassMigrationTest` V19's recommended defaults, `GameLimitTest` the games per user, `CleanupTest` what the
   cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is

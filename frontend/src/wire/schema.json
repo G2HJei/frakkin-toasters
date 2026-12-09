@@ -14891,6 +14891,21 @@
       "SkillCardType:EVASIVE_MANOEUVRES" : [ "SkillCardType:EVASIVE_MANOEUVRES|MISSED" ],
       "CharacterAbility:ECO_OFFICER" : [ "CharacterAbility:ECO_OFFICER|RollKind:RAIDER_ATTACK", "CharacterAbility:ECO_OFFICER|RollKind:BASESTAR_ATTACK", "CharacterAbility:ECO_OFFICER|RollKind:ATTACK_ON_RAIDER", "CharacterAbility:ECO_OFFICER|RollKind:ATTACK_ON_HEAVY_RAIDER", "CharacterAbility:ECO_OFFICER|RollKind:ATTACK_ON_BASESTAR", "CharacterAbility:ECO_OFFICER|RollKind:CYLON_FLEET_PLACEMENT", "CharacterAbility:ECO_OFFICER|RollKind:OTHER" ],
       "CharacterAbility:HOTSHOT" : [ "CharacterAbility:HOTSHOT|RollKind:RAIDER_ATTACK", "CharacterAbility:HOTSHOT|RollKind:BASESTAR_ATTACK", "CharacterAbility:HOTSHOT|RollKind:ATTACK_ON_RAIDER", "CharacterAbility:HOTSHOT|RollKind:ATTACK_ON_HEAVY_RAIDER", "CharacterAbility:HOTSHOT|RollKind:ATTACK_ON_BASESTAR", "CharacterAbility:HOTSHOT|RollKind:CYLON_FLEET_PLACEMENT", "CharacterAbility:HOTSHOT|RollKind:OTHER" ]
+    },
+    "recommended" : {
+      "CharacterAbility:ECO_OFFICER|RollKind:ATTACK_ON_RAIDER" : "PASS",
+      "CharacterAbility:ECO_OFFICER|RollKind:CYLON_FLEET_PLACEMENT" : "PASS",
+      "CharacterAbility:ECO_OFFICER|RollKind:RAIDER_ATTACK" : "PASS",
+      "CharacterAbility:HOTSHOT|RollKind:ATTACK_ON_RAIDER" : "PASS",
+      "CharacterAbility:HOTSHOT|RollKind:CYLON_FLEET_PLACEMENT" : "PASS",
+      "CharacterAbility:HOTSHOT|RollKind:RAIDER_ATTACK" : "PASS",
+      "SkillCardType:CALCULATIONS|RollKind:ATTACK_ON_RAIDER" : "PASS",
+      "SkillCardType:CALCULATIONS|RollKind:CYLON_FLEET_PLACEMENT" : "PASS",
+      "SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK" : "PASS",
+      "SkillCardType:EVASIVE_MANOEUVRES|MISSED" : "PASS",
+      "SkillCardType:STRATEGIC_PLANNING|RollKind:ATTACK_ON_RAIDER" : "PASS",
+      "SkillCardType:STRATEGIC_PLANNING|RollKind:CYLON_FLEET_PLACEMENT" : "PASS",
+      "SkillCardType:STRATEGIC_PLANNING|RollKind:RAIDER_ATTACK" : "PASS"
     }
   },
   "messages" : {

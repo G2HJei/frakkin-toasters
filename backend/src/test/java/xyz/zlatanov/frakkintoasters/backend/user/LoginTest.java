@@ -6,7 +6,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import jakarta.servlet.http.Cookie;
 import org.springframework.test.web.servlet.MockMvc;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
+import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -114,12 +116,13 @@ class LoginTest extends BackendTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // The defaults hold only the catalog's toggles; one that asks is no entry.
+    // A new user starts with the recommended defaults. They hold only the catalog's toggles; one that asks is no entry.
     @Test
     void aUserSetsHisAutoPassDefaults() throws Exception {
         val session = login("Gaeta " + UUID.randomUUID().toString().substring(0, 6));
 
-        mvc.perform(get("/api/me/auto-pass").cookie(session)).andExpect(status().isOk()).andExpect(content().json("{}"));
+        mvc.perform(get("/api/me/auto-pass").cookie(session)).andExpect(status().isOk())
+                .andExpect(content().json(PassSettings.write(PassModes.RECOMMENDED), true));
         mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
                         .content("{\"SkillCardType:STRATEGIC_PLANNING\":\"PASS\",\"CharacterAbility:RECON\":\"ASK\"}"))
                 .andExpect(status().isOk())

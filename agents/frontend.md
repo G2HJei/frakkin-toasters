@@ -35,7 +35,7 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
   thresholds, for the cheat sheet), the `linesOfSuccession` of the titles (the `DetermineNext*EventProcessor`s'
   `LINE_OF_SUCCESSION`, highest first, `lineOfSuccession(title)`, for the reference), the `autoPass` catalog
   (`PassToggles` in `core`: the cards, abilities and Quorum Cards a toggle skips, `cardsIntoCheck`, the toggles that
-  take no "Pass" (`onceOnly`), and each one's narrower toggles);
+  take no "Pass" (`onceOnly`), each one's narrower toggles, and the `recommended` modes, `PassModes.RECOMMENDED`);
 - a `role` for each int by its name (`ComponentRole` in `core`): `player`, `ship`, `scope` or `count`.
 
 The server leaves out a component at the empty value of its type (`ValueCodec`), and `GameSocket` puts each back from
@@ -221,7 +221,10 @@ option of a choice, and an option that asks a decision first into one per answer
   shows a mode only while all of them have it, and "Ask" only while no
   narrower toggle passes either: its "Ask" clears them too. The store (`useAutoPass`) holds what the server sent
   (`autoPass {modes}`: at the table's connection, and after each change, a "Pass once" a pass used up too); a change
-  shows at once and goes out whole over the socket (`setSender`, `TablePage`). A pass of the server logs as the
+  shows at once and goes out whole over the socket (`setSender`, `TablePage`). Under the dialog's hint, "Profile
+  defaults" (`GET /api/me/auto-pass`, `fetchAutoPassDefaults`) and "Recommended defaults" (the catalog's `recommended`,
+  `RECOMMENDED`, its toggles listed in the button's title) replace every toggle of the game at once (`replace`), each
+  after the browser's `confirm`. A pass of the server logs as the
   player's own answer, so the table shows nothing of it. Under the answers of an input the toggles could pass, where
   its Pass comes last, `AnswerPanel` shows "Can be auto-passed" (a player's only, not while a pick narrows the
   answers): it calls `reveal` with `togglesToPass`, of each offer in the input's `passToggles` (the engine's, the most
@@ -230,7 +233,8 @@ option of a choice, and an option that asks a decision first into one per answer
   closes. The profile's "Auto-pass defaults" (`ProfilePage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
   every card, every character's abilities by character (the name showing his sheet) and every Quorum Card that asks,
   the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
-  meanwhile; a change is saved at once, and only the games joined later start with it.
+  meanwhile; a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
+  replaces every default with `RECOMMENDED` after the browser's `confirm`.
 - The intent guard (`gameStore`'s `answeredByTheServer`): the server answers a decision itself, its only answer or the
   pass of the player's toggles, and an option that asks a decision runs nothing before it, so a scope of the intent's
   player that comes before the intent went out drops it: it must not answer a later decision that takes the same event.

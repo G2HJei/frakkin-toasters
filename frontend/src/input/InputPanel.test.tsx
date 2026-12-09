@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InputPanel } from './InputPanel';
-import { CARDS_INTO_CHECK, cardToggle, contextToggle, useAutoPass } from './autoPass';
+import { CARDS_INTO_CHECK, cardToggle, contextToggle, RECOMMENDED, useAutoPass } from './autoPass';
 import { useGameStore } from '../live/gameStore';
 import { AutoPassDialog } from './AutoPassDialog';
 import { Table, tableContext } from '../table/tableContext';
@@ -114,6 +114,57 @@ describe('the auto-pass toggles', () => {
     expect(useAutoPass.getState().modes).toEqual({ [cardToggle('STRATEGIC_PLANNING')]: 'PASS_ONCE' });
     expect(sent).toEqual([{ type: 'autoPass', modes: { [cardToggle('STRATEGIC_PLANNING')]: 'PASS_ONCE' } }]);
     expect(screen.getByRole('button', { name: 'Pass' })).toBeTruthy();
+  });
+
+  describe('replaced at once, once the user confirms', () => {
+    const confirm = vi.fn(() => false);
+    const profile = { [cardToggle('CALCULATIONS')]: 'PASS', [CARDS_INTO_CHECK]: 'PASS_ONCE' };
+
+    beforeEach(() => {
+      confirm.mockReset().mockReturnValue(false);
+      vi.stubGlobal('confirm', confirm);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (path: string) => new Response(JSON.stringify(path === '/api/me/auto-pass' ? profile : {}), { status: path === '/api/me/auto-pass' ? 200 : 404 })),
+      );
+      useAutoPass.getState().received({ [cardToggle('STRATEGIC_PLANNING')]: 'PASS' });
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('by the recommended ones', () => {
+      renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      openToggles();
+      const recommended = within(screen.getByRole('dialog', { name: 'Auto-pass' })).getByRole('button', { name: 'Recommended defaults' });
+
+      fireEvent.click(recommended);
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(sent).toEqual([]);
+
+      confirm.mockReturnValue(true);
+      fireEvent.click(recommended);
+
+      expect(sent).toEqual([{ type: 'autoPass', modes: RECOMMENDED }]);
+      expect(useAutoPass.getState().modes).toEqual(RECOMMENDED);
+    });
+
+    it("by the profile's defaults", async () => {
+      renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      openToggles();
+      const defaults = within(screen.getByRole('dialog', { name: 'Auto-pass' })).getByRole('button', { name: 'Profile defaults' });
+
+      fireEvent.click(defaults);
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(fetch).not.toHaveBeenCalled();
+
+      confirm.mockReturnValue(true);
+      fireEvent.click(defaults);
+
+      await waitFor(() => expect(sent).toEqual([{ type: 'autoPass', modes: profile }]));
+      expect(useAutoPass.getState().modes).toEqual(profile);
+    });
   });
 
   it("show the server's", () => {

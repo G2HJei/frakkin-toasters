@@ -39,6 +39,7 @@ import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
@@ -160,6 +161,23 @@ class AutoPassTest {
         assertTrue(PassToggles.isKnown(PassToggles.ability(RECON)));
         assertFalse(PassToggles.isKnown(PassToggles.ability(SKILLED_POLITICIAN))); // an "Action:"
         assertFalse(PassToggles.isKnown("SkillCardType:EXECUTIVE_ORDER"));
+    }
+
+    @Test
+    void theRecommendedTogglesPassOnlyOnSomeRolls() {
+        val modes = PassModes.RECOMMENDED.modes();
+
+        assertEquals(13, modes.size());
+        assertTrue(modes.keySet().stream().allMatch(PassToggles::isKnown));
+        assertTrue(modes.keySet().stream().allMatch(toggle -> PassToggles.contextOf(toggle) != null));
+        assertEquals(Set.of(PASS), Set.copyOf(modes.values()));
+        assertEquals(PASS, PassModes.RECOMMENDED.modeOf(PassToggles.context(PassToggles.ability(HOTSHOT),
+                PassToggles.rollKind(RollKind.CYLON_FLEET_PLACEMENT))));
+        assertEquals(PASS, PassModes.RECOMMENDED.modeOf(PassToggles.context(
+                PassToggles.card(SkillCardType.EVASIVE_MANOEUVRES), PassToggles.MISSED)));
+        assertEquals(PassMode.ASK, PassModes.RECOMMENDED.modeOf(PLANNING_TOGGLE));
+        assertEquals(PassMode.ASK, PassModes.RECOMMENDED.modeOf(PassToggles.context(PLANNING_TOGGLE,
+                PassToggles.rollKind(RollKind.BASESTAR_ATTACK))));
     }
 
     // The pass is the player's answer, under the mark the engine gave it, and no input: undo goes back past it.

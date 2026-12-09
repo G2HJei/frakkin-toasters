@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePreview } from '../art/Art';
+import { RECOMMENDED } from '../input/autoPass';
 import { constantLabel } from '../labels/describe';
 import { abilityCharacter } from '../wire/schema';
 import { ProfilePage } from './ProfilePage';
@@ -100,6 +101,32 @@ describe('the auto-pass defaults on the profile', () => {
     expect(hover('Secret Destiny')).toBe(`Character/card/${abilityCharacter('SECRET_DESTINY')}`);
     expect(hover(starbuck)).toBe(`Character/card/${abilityCharacter('SECRET_DESTINY')}`);
     expect(hover('Assign Arbitrator')).toBe('QuorumCard/ASSIGN_ARBITRATOR');
+  });
+
+  it('replace every toggle with the recommended ones once the user confirms', async () => {
+    const saved = stubServer({ [strategic]: 'PASS', 'SkillCardType:CALCULATIONS': 'PASS_ONCE' });
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    renderPage();
+    const recommended = await screen.findByRole('button', { name: 'Recommended defaults' });
+
+    fireEvent.click(recommended);
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(saved).toEqual([]);
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(recommended);
+
+    await waitFor(() => expect(saved).toEqual([RECOMMENDED]));
+    expect(RECOMMENDED['SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK']).toBe('PASS');
+    expect(RECOMMENDED['SkillCardType:EVASIVE_MANOEUVRES|MISSED']).toBe('PASS');
+    expect(Object.keys(RECOMMENDED)).toHaveLength(13);
+    await waitFor(() =>
+      expect(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { checked: true }).closest('label')?.textContent).toBe('Ask'),
+    );
+    const raider = within(screen.getByRole('group', { name: 'Strategic Planning: pass only…' })).getByRole('radiogroup', { name: "Strategic Planning on a raider's attack" });
+    expect(within(raider).getByRole('radio', { checked: true }).closest('label')?.textContent).toBe('Pass');
   });
 
   it('save a change at once, the other toggles with it', async () => {
