@@ -102,6 +102,15 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   the engine stands without passing (the backend at a start and a restore, so a load writes no journal);
   `changePassModes(seat, modes)` sets them and passes the pause it stands at if they now skip it, as an `advance`
   that is no input. A rollback restores the toggles with the journal.
+- Cards ahead (`chooseCardsAhead(seat, cards)`, `cardsAhead(seat)`, `engine/pass/CardsAhead`): a seat whose decision on
+  the cards into the skill check under way (`PlayCardsIntoSkillCheckEvent`) waits under another input
+  (`Agenda.queued`) may choose them now, judged by the processor's `prepare` as his answer would be. The engine keeps
+  them per seat beside the toggles, never in the journal nor stored (a restore loses them), and answers his decision
+  with them as the run loop reaches it, after an only answer and before the toggles, judged again: cards no longer
+  legal leave him asked. The answer is marked `AutoPassed`: no input, and it logs as his own. His decision, the end of
+  the check and an undo drop them (a rollback gives them back with the toggles), an empty list takes them back, and a
+  "Pass once" of `CARDS_INTO_CHECK` and the cards drop each other, the later one staying. `cardsAhead(seat)` is his queued decision with his cards, for
+  the projection.
 - `event/sandbox/` holds the `SandboxEvent` marker and the setup events, plain `Event`s with typed fields (one per kind
   of card): put a Crisis, Destination, Skill or Destiny card on top, give a Skill Card, a Mutiny Card, a Super Crisis
   Card or a Loyalty Card (`GiveLoyaltyCardToPlayerEvent`: from the Loyalty or the "You Are Not a Cylon" deck, or a "You

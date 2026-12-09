@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.pass.AutoPass;
+import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -49,6 +50,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntFunction;
 
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
@@ -69,6 +71,7 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
  *     <li>the pending input: the player who answers it, with its legal answers. The others learn who is asked, and
  *     while it is secret only what about. A set of decisions is secret: each player it asks sees only his own</li>
  *     <li>what a player may do at any pause ({@code AnytimeEvent}s): only he</li>
+ *     <li>the cards a player may choose ahead for a skill check, and the ones he chose: only he</li>
  *     <li>everything, once the game has ended, and to the user of a sandbox, who sees the draw piles in order too</li>
  * </ul>
  */
@@ -83,13 +86,16 @@ final class GameProjector {
     private final Optional<ScopeOpened>  asking;
     private final Viewer                 viewer;
     private final boolean                ended;
+    private final IntFunction<Optional<CardsAhead>> cardsAhead;
 
-    GameProjector(GameView game, Optional<PendingInput> pendingInput, Optional<ScopeOpened> asking, Viewer viewer) {
+    GameProjector(GameView game, Optional<PendingInput> pendingInput, Optional<ScopeOpened> asking, Viewer viewer,
+                  IntFunction<Optional<CardsAhead>> cardsAhead) {
         this.game = game;
         this.pendingInput = pendingInput;
         this.asking = asking;
         this.viewer = viewer;
         this.ended = game.outcome().isPresent();
+        this.cardsAhead = cardsAhead;
     }
 
     GameProjection project() {
@@ -125,6 +131,7 @@ final class GameProjector {
                         .toList(),
                 input(),
                 anytime(),
+                cardsAhead(),
                 game.outcome().map(winner -> new Outcome(winner, game.winners())).orElse(null));
     }
 
@@ -505,6 +512,17 @@ final class GameProjector {
                 .map(player -> new AnytimeAnswers(player.number(), LegalAnswers.anytime(game, player.number())))
                 .filter(answers -> !answers.answers().isEmpty())
                 .toList();
+    }
+
+    // Only to the player himself, who waits for the players before him: a sandbox's user answers each decision as it comes.
+    private CardsAheadAnswers cardsAhead() {
+        if (ended || !(viewer instanceof Viewer.PlayerViewer(int seat))) {
+            return null;
+        }
+        return cardsAhead.apply(seat)
+                .map(ahead -> new CardsAheadAnswers(seat, LegalAnswers.search(game, ahead.decision()).answers(),
+                        ahead.cards()))
+                .orElse(null);
     }
 
     // The event that queued the input, as the log shows its scope: a secret one only to its actor, its fields only when

@@ -493,6 +493,17 @@ export interface CaptainsCabinEvent {
   color: SkillCardColor | null;
 }
 
+export interface CardsAheadAnswers {
+  player: number;
+  answers: LegalAnswers | null;
+  cards: Array<SkillCard> | null;
+}
+
+export interface CardsAheadMessage {
+  type: 'cardsAhead';
+  event: Event | null;
+}
+
 export interface Cargo {
   fuel: number;
   morale: number;
@@ -657,7 +668,7 @@ export interface CivilianShip {
   populationCost: number;
 }
 
-export type ClientMessage = AutoPassMessage | CancelMessage | ChooseMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
+export type ClientMessage = AutoPassMessage | CancelMessage | CardsAheadMessage | ChooseMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
 
 export interface ClippedWingsEvent {
   kind: 'ClippedWingsEvent';
@@ -1703,6 +1714,7 @@ export interface GameProjection {
   destroyedShips: Array<ShipProjection> | null;
   input: InputProjection | null;
   anytime: Array<AnytimeAnswers> | null;
+  cardsAhead: CardsAheadAnswers | null;
   outcome: Outcome | null;
 }
 

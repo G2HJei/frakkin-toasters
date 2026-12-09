@@ -39,7 +39,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   their user (`ProjectionSink.passModes`): a restore never gives back a used "Pass once", nor does an undo. A sandbox's
   row loses what any seat used up, and every seat gets it again. `changePassModes` (a seat's player sets his, a
   sandbox's user every seat's; an observer has none) and `seatsChanged` (`Lobby.change`, after a commit that moved a
-  seat of a running game) run through `run` too, so a pass they make is journaled and published as the engine's. `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed;
+  seat of a running game) run through `run` too, so a pass they make is journaled and published as the engine's.
+  `chooseCardsAhead` (a seat's player's cards ahead for a skill check, see [Engine](engine.md#engine)) runs through
+  `run` as well: it journals nothing, publishes his projection again (`cardsAhead`) and stores a "Pass once" it
+  dropped. The cards live only in the engine, so a restore (a redeploy) loses them; `GameSession.cardsAheadBy` names
+  who chose them, and `seatsChanged` drops a seat's once it changes hands. `JournalStore`, `GameBundles` (with `mode` and `seed`: a seeded game restores with its seed;
   `format_version`, none in the lobby (`V15`): `GameSessions.start` sets it with the journal's first entries, and
   `GameBundle.openable()` holds a started game to it).
   Each row keeps when it was stored (`journal_entry.recorded_at`, `V13`, to the second; none for the rows from before),
@@ -147,7 +151,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
   option index), `say` (in a lobby too), `undo`, `inject`, `reportProblem` (see `problem/`), `autoPass {modes}` (every
   toggle of the player's, no token: a setting, not an answer; an unknown toggle, or a mode it doesn't take
-  (`PassToggles.allows`), is `INVALID`). Server messages: `game` (token,
+  (`PassToggles.allows`), is `INVALID`), `cardsAhead {event}` (the `PlayCardsIntoSkillCheckEvent` the engine answers
+  the player's queued decision with, none to take it back; no token, a seat's player only, `INVALID` when the engine
+  judges it so). Server messages: `game` (token,
   projection), `update`, `log`, `report` (the `GameReport` of an ended game: on a new connection after the log, and to
   everyone with the command whose entries hold `GameEnded`; `GameSession.report()` reads it once per sequence, so an
   undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by
@@ -243,7 +249,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `CleanupTest` what the
   cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is

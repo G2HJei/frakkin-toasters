@@ -191,6 +191,8 @@ public class GameSocketHandler extends TextWebSocketHandler {
             case "inject" -> atTable(connection, viewer -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event"))));
             case "autoPass" -> atTable(connection, viewer ->
                     reply(connection, sessions.changePassModes(game, viewer, PassSettings.validated(message.get("modes")))));
+            case "cardsAhead" -> atTable(connection, viewer ->
+                    reply(connection, sessions.chooseCardsAhead(game, viewer, user, message.get("event"))));
             default -> throw new CodecException("Unknown message type '" + type + "'");
         }
     }

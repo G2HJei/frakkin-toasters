@@ -11,7 +11,7 @@ import type { EventValue } from '../input/eventModel';
 import { DOWN_NOTICE, deletedNotice } from '../labels/connection';
 import { GameSocket, isDown, type ConnectionState } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
-import { chooseMessage, injectMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
+import { cardsAheadMessage, chooseMessage, injectMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
 import { isRoomMessage, useRoomStore } from '../live/roomStore';
 import { BoardSvg } from '../table/board/BoardSvg';
 import { TablePlayback } from '../table/TablePlayback';
@@ -403,7 +403,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
                 <div className={`turn-input ${yourMove ? 'your-move' : ''}`.trim()}>
                   <TurnPanel name={name} connection={connection} />
-                  <InputPanel onMove={sendMove} />
+                  <InputPanel onMove={sendMove} onCardsAhead={(event) => send(cardsAheadMessage(event))} />
                 </div>
                 <AnytimePanel
                   onSubmit={(event) => {

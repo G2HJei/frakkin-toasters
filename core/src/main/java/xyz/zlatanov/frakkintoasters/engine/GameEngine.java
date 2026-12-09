@@ -12,9 +12,12 @@ import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.pass.AutoPass;
+import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer.AnswerPass;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer.OptionPass;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.engine.pass.SkippedPass;
 import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -31,6 +34,7 @@ import xyz.zlatanov.frakkintoasters.event.endgame.WinChecks;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.StartGameEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.Die;
@@ -39,6 +43,7 @@ import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayDeque;
@@ -73,6 +78,8 @@ public class GameEngine {
     private boolean        takesOnlyAnswers;
     // each seat's auto-pass toggles: settings, not the game's, so a rebuild keeps them
     private final Map<Integer, PassModes> passModes = new HashMap<>();
+    // each seat's cards chosen ahead for the skill check under way: neither the game's nor stored, so a restore loses them
+    private final Map<Integer, List<SkillCard>> cardsAhead = new HashMap<>();
 
     GameEngine(int playerCount, Randomness randomness, Event first) {
         this(playerCount, randomness, ObjectiveCard.KOBOL, first);
@@ -181,7 +188,61 @@ public class GameEngine {
      * Several seats' toggles at once (a sandbox's, which are one user's), in one call: a failure rolls back all of them.
      */
     public void changePassModes(Map<Integer, PassModes> bySeat) {
-        advance(() -> passModes.putAll(bySeat), false);
+        advance(() -> {
+            passModes.putAll(bySeat);
+            // "Don't play cards into this skill check" takes back the cards chosen ahead for it
+            bySeat.forEach((seat, modes) -> {
+                if (modes.modeOf(PassToggles.CARDS_INTO_CHECK) == PassMode.PASS_ONCE) {
+                    cardsAhead.remove(seat);
+                }
+            });
+        }, false);
+    }
+
+    /**
+     * @return what the seat may choose ahead now: his decision on the cards into the skill check under way, while
+     * another input comes before it, with the cards he chose for it
+     */
+    public Optional<CardsAhead> cardsAhead(int seat) {
+        return queuedIntoCheck(seat).map(decision -> new CardsAhead(decision, cardsAhead.getOrDefault(seat, List.of())));
+    }
+
+    /**
+     * The cards the engine puts into the skill check for the seat as it reaches his decision, chosen while the players
+     * before him decide. They are judged as his answer would be now, and again then: should they no longer be legal, he
+     * is asked. His decision, the end of the check and an undo drop them, and so does a "Pass once" of the cards into a
+     * check, which they drop in turn: the later one stays. An empty list takes them back.
+     */
+    public void chooseCardsAhead(int seat, List<SkillCard> cards) {
+        if (cards.isEmpty()) {
+            cardsAhead.remove(seat);
+            return;
+        }
+        val decision = queuedIntoCheck(seat)
+                .orElseThrow(() -> new InvalidActionException("Player " + seat + " isn't asked for cards later in a skill check"));
+        val answer = new PlayCardsIntoSkillCheckEvent(decision.playerNumber(), List.copyOf(cards));
+        ProcessorRegistry.create(answer).prepare(game, answer);
+        cardsAhead.put(seat, answer.skillCards());
+        val modes = passModes(seat);
+        if (modes.modeOf(PassToggles.CARDS_INTO_CHECK) == PassMode.PASS_ONCE) {
+            passModes.put(seat, modes.usedUp(List.of(PassToggles.CARDS_INTO_CHECK)));
+        }
+    }
+
+    // The seat's decision on the cards into the skill check under way, queued under the input pending now: the one on top
+    // he answers as it is.
+    private Optional<PlayerDecisionEvent<?>> queuedIntoCheck(int seat) {
+        if (game.activeSkillCheck() == null) {
+            return Optional.empty();
+        }
+        return agenda.queued().stream()
+                .map(Agenda.Frame::followup)
+                .flatMap(followup -> followup instanceof Single(PlayerDecisionEvent<?> decision)
+                        && decision.playerNumber() == seat
+                        && decision.action() == PlayCardsIntoSkillCheckEvent.class
+                        ? Stream.<PlayerDecisionEvent<?>>of(decision)
+                        : Stream.empty())
+                .findFirst();
     }
 
     public Optional<Long> seed() {
@@ -256,7 +317,8 @@ public class GameEngine {
      * Goes back input by input to the last pause that asks a player something with at least two answers, which his
      * auto-pass toggles don't pass, and leaves a trace there for the log. A secret pause is always undone: standing at
      * it would show the table that someone may play a card. A pass of the toggles is no input, so it is undone with the
-     * input before it, and a "Pass once" it used stays used.
+     * input before it, and a "Pass once" it used stays used. The cards chosen ahead are dropped: the check they were
+     * chosen for may not be under way there.
      *
      * @param playerNumber the seat of whoever undoes, {@code null} without one
      */
@@ -267,6 +329,7 @@ public class GameEngine {
             rebuild(new Journal(entries.subList(0, starts.get(at))));
             if (asksForAnAnswer()) {
                 journal.recordUndo(playerNumber);
+                cardsAhead.clear();
                 return;
             }
         }
@@ -318,6 +381,7 @@ public class GameEngine {
     private void advance(Runnable accepted, boolean input) {
         val entriesBefore = journal.size();
         val modesBefore = Map.copyOf(passModes);
+        val aheadBefore = Map.copyOf(cardsAhead);
         reseed();
         try {
             accepted.run();
@@ -328,6 +392,8 @@ public class GameEngine {
         } catch (RuntimeException e) {
             passModes.clear();
             passModes.putAll(modesBefore);
+            cardsAhead.clear();
+            cardsAhead.putAll(aheadBefore);
             rebuild(new Journal(journal.entries().subList(0, entriesBefore)));
             throw e instanceof FrakCallTheAdmiralException bug
                     ? bug
@@ -383,9 +449,12 @@ public class GameEngine {
             switch (frame.followup()) {
                 case Single(PlayerDecisionEvent<?> decision) -> {
                     requireCarriesConstraints(decision);
+                    val ahead = cardsAheadFor(decision);
                     val only = takesOnlyAnswers ? onlyAnswer(decision) : Optional.<Event>empty();
                     if (only.isPresent()) {
                         takeOnlyAnswer(decision, only.get(), frame);
+                    } else if (ahead.isPresent()) {
+                        takeCardsAhead(decision, ahead.get(), frame);
                     } else {
                         val pass = skippedPass(decision);
                         if (pass.isEmpty()) {
@@ -541,6 +610,35 @@ public class GameEngine {
         passModes.put(seat, passModes(seat).usedUp(pass.toggles()));
     }
 
+    private record PreparedAnswer(EventProcessor<?> processor, Event answer) {
+    }
+
+    // The cards chosen ahead for the decision, which it uses up: none where they are no longer a legal answer.
+    private Optional<PreparedAnswer> cardsAheadFor(PlayerDecisionEvent<?> decision) {
+        if (decision.action() != PlayCardsIntoSkillCheckEvent.class) {
+            return Optional.empty();
+        }
+        val cards = cardsAhead.remove(decision.playerNumber());
+        if (cards == null) {
+            return Optional.empty();
+        }
+        val answer = new PlayCardsIntoSkillCheckEvent(decision.playerNumber(), cards);
+        val processor = ProcessorRegistry.create(answer);
+        try {
+            processor.prepare(game, answer);
+        } catch (InvalidActionException e) {
+            return Optional.empty();
+        }
+        return Optional.of(new PreparedAnswer(processor, answer));
+    }
+
+    // The player's answer as an auto-pass is, under its mark: no input, and the log shows it as his own.
+    private void takeCardsAhead(PlayerDecisionEvent<?> decision, PreparedAnswer ahead, Agenda.Frame frame) {
+        journal.recordAutoPass(frame.parentScope());
+        val answersASet = takeOff(frame, decision.playerNumber());
+        run(ahead.processor(), ahead.answer(), decision.playerNumber(), frame.parentScope(), answersASet);
+    }
+
     // The answer's decision leaves the agenda: the whole frame, or the player's first decision of a set.
     private boolean takeOff(Agenda.Frame frame, int player) {
         if (frame.followup() instanceof Single(SimultaneousDecisionsEvent ignored)) {
@@ -561,6 +659,7 @@ public class GameEngine {
         val queued = processor.run(ops);
         if (checking && game.activeSkillCheck() == null) {
             passModes.replaceAll((seat, modes) -> AutoPass.checkEnded(modes));
+            cardsAhead.clear(); // of a player the check never asked
         }
         // A win runs before what the event queued, then the abilities it triggered ("Memento"). The journal records
         // them all, so restore never runs the checks.

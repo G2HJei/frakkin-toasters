@@ -46,6 +46,11 @@ export function anytimeMoves(answers: LegalAnswers | null | undefined): Move[] {
   return answerMoves(answers, null, null).filter((move) => !move.pick);
 }
 
+// the picker of the cards chosen ahead for a skill check (the game's cardsAhead): its shape, which picks one card at least
+export function cardsAheadMove(answers: LegalAnswers | null | undefined): Move | null {
+  return answerMoves(answers, null, null).find((move) => move.pick?.kind === 'SkillCardPick') ?? null;
+}
+
 function answerMoves(answers: LegalAnswers | null | undefined, option: number | null, followup: Followup | null): Move[] {
   const events = ((answers?.events ?? []) as unknown as (Answer | null)[])
     .filter((event): event is Answer => event !== null)

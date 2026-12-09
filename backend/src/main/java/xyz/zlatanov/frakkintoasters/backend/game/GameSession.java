@@ -47,6 +47,9 @@ public final class GameSession {
     // a sandbox's: its user's auto-pass toggles are every seat's
     private boolean sharedPassModes;
 
+    // who chose each seat's cards ahead for a skill check (GameEngine.chooseCardsAhead): not the seat's next holder
+    private final Map<Integer, UUID> cardsAheadBy = new HashMap<>();
+
     GameSession(UUID gameBundleId, GameEngine engine, List<Instant> times) {
         this.gameBundleId = gameBundleId;
         this.engine = engine;
@@ -96,6 +99,19 @@ public final class GameSession {
 
     void sharedPassModes(boolean shared) {
         sharedPassModes = shared;
+    }
+
+    Map<Integer, UUID> cardsAheadBy() {
+        return Map.copyOf(cardsAheadBy);
+    }
+
+    // null when nobody holds cards ahead for the seat
+    void cardsAheadBy(int seat, UUID userId) {
+        if (userId == null) {
+            cardsAheadBy.remove(seat);
+        } else {
+            cardsAheadBy.put(seat, userId);
+        }
     }
 
     public Optional<GameReport> report() {

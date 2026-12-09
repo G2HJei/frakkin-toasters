@@ -1386,6 +1386,50 @@
         }
       } ]
     },
+    "CardsAheadAnswers" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "player",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "answers",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "LegalAnswers"
+        }
+      }, {
+        "name" : "cards",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "SkillCard"
+          }
+        }
+      } ]
+    },
+    "CardsAheadMessage" : {
+      "kind" : "record",
+      "type" : "cardsAhead",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "event",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "Event"
+        }
+      } ]
+    },
     "Cargo" : {
       "kind" : "record",
       "tagged" : false,
@@ -2603,7 +2647,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AutoPassMessage", "CancelMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AutoPassMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -6010,6 +6054,13 @@
             "t" : "ref",
             "name" : "AnytimeAnswers"
           }
+        }
+      }, {
+        "name" : "cardsAhead",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "CardsAheadAnswers"
         }
       }, {
         "name" : "outcome",
@@ -14915,6 +14966,7 @@
   "messages" : {
     "autoPass" : "AutoPassMessage",
     "cancel" : "CancelMessage",
+    "cardsAhead" : "CardsAheadMessage",
     "chat" : "ChatMessage",
     "chatLog" : "ChatLogMessage",
     "chatRejected" : "ChatRejectedMessage",

@@ -23,7 +23,10 @@ the frontend owns the wording.
   answers (`Decide.answers`, and `Choose.answers`: an `OptionAnswers` per option that asks the chooser a decision at
   once, e.g. the action of the Action step), what a player may do at any pause (`anytime`: an `AnytimeAnswers` per
   player the viewer acts for who can do something, his own, a sandbox's every player's, none to its observer; empty
-  once the game has ended), and everything once the game has ended. The Mutineer card is faceup once held ("immediately reveal this card").
+  once the game has ended), the cards a seat's player may choose ahead for the skill check under way (`cardsAhead`,
+  `CardsAheadAnswers`: the legal answers of his queued decision and the cards he chose, from `GameEngine.cardsAhead`
+  through `GameProjection.of(…, cardsAhead)`; only to him, not to a sandbox's user, who answers each decision as it
+  comes), and everything once the game has ended. The Mutineer card is faceup once held ("immediately reveal this card").
 - `LiveUpdateProjection.of(journal, times, from, viewer)` is what happened: the scopes (`ScopeLog`: actor, event type,
   its fields when public, the facts, `automatic` for the only answer the engine took, which only its actor sees: that
   it was his only one can tell what he holds, and `at`, the time of the entry it begins with, from the `times` the

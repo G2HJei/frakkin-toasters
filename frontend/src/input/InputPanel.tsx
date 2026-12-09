@@ -12,13 +12,16 @@ import { PlayerPortrait } from '../table/turn/TurnPanel';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import type { Answer, Move } from './answers';
 import { AutoPassButton } from './AutoPassButton';
+import { CardsAhead } from './CardsAhead';
 import { SkipCheckCards } from './SkipCheckCards';
 
 export interface InputPanelProps {
   onMove(move: Move, event: Answer | null): void;
+  // the cards the engine puts into the skill check for the viewer once it asks him (CardsAhead); null takes them back
+  onCardsAhead?(event: Answer | null): void;
 }
 
-export function InputPanel({ onMove }: InputPanelProps) {
+export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   const table = useTable();
   const rejected = useGameStore((state) => state.rejected);
   const version = useGameStore((state) => state.version);
@@ -103,6 +106,8 @@ export function InputPanel({ onMove }: InputPanelProps) {
           </div>
         )}
         {yourMove && <AnswerPanel key={version} onMove={onMove} />}
+        {/* a player who waits for the others to put their cards into the check picks his now */}
+        {!yourMove && onCardsAhead && <CardsAhead onSend={onCardsAhead} />}
       </div>
       {rejected && (
         <p className="rejected" role="alert">

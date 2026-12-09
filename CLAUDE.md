@@ -30,7 +30,8 @@ Mutiny, Loyalty and Motive Card, every location and Title Card action, Pegasus' 
 abilities) and of the Earth game (Demetrius, the Mission Cards, the Rebel Basestar, "Hub Destroyed", the Earth
 Objective Card), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
 and the session around a game (seats that change hands, votes, presence, chat, notifications, results and rematch, the
-auto-pass toggles the engine passes for, and each player's page of finished games).
+auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, and each player's page of
+finished games).
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending
 (`./gradlew :core:fuzz`, also `-Pobjective=EARTH`; 10,000 seeds per player count leave only `NO_END` games that are a
 valid stall: every human in the "Brig", where nobody draws a Crisis Card), legal-move hints, the table's inputs

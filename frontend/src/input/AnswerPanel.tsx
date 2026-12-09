@@ -995,16 +995,32 @@ function isSkillCard(type: TypeRef): boolean {
     return type.t === 'ref' && type.name === 'SkillCard';
 }
 
-function PickWidget({move, onSend}: { move: Move; onSend(event: Answer | null): void }) {
+export interface PickWidgetProps {
+    move: Move;
+    onSend(event: Answer | null): void;
+    // the positions picked from the start
+    initial?: number[];
+    sendLabel?: string;
+    // between the pick's status and its elements
+    note?: ReactNode;
+    // after Send and Clear
+    actions?: ReactNode;
+    // the positions the server holds for the player, each marked on its tile with markLabel; Send takes other picks only
+    marked?: number[];
+    markLabel?: string;
+}
+
+export function PickWidget({move, onSend, initial = [], sendLabel = 'Send', note, actions, marked = [], markLabel}: PickWidgetProps) {
     const table = useTable();
     const pick = move.pick!;
     const elements = pickElements(pick);
-    const [picked, setPicked] = useState<number[]>([]);
+    const [picked, setPicked] = useState<number[]>(initial);
     const cards = pick.kind === 'SkillCardPick' ? (elements as SkillCard[]) : null;
     const order = cards ? sortedPositions(cards) : elements.map((_, position) => position);
     const strength = cards ? picked.reduce((sum, position) => sum + cards[position].value, 0) : 0;
     const minStrength = pick.kind === 'SkillCardPick' ? pick.minStrength : 0;
-    const ok = picked.length >= pick.min && picked.length <= pick.max && strength >= minStrength;
+    const unchanged = marked.length > 0 && marked.length === picked.length && marked.every((position) => picked.includes(position));
+    const ok = picked.length >= pick.min && picked.length <= pick.max && strength >= minStrength && !unchanged;
     const toggle = (position: number) => {
         if (picked.includes(position)) {
             setPicked(picked.filter((candidate) => candidate !== position));
@@ -1032,19 +1048,21 @@ function PickWidget({move, onSend}: { move: Move; onSend(event: Answer | null): 
                 before?.();
                 onSend(fillPick(move, picked.map((position) => elements[position])));
             }}>
-                Send
+                {sendLabel}
             </button>
             <button type="button" className="link" disabled={picked.length === 0} onClick={() => setPicked([])}>
                 Clear
             </button>
+            {actions}
         </>
     );
     // the cards to pick, full size; ships are on the board
     const fullCards = pick.kind === 'ShipPick' ? [] : order.map((position) => {
         const {arts, label} = valueTile(elements[position], pickType(pick), table, pick.component ?? '');
+        const mark = marked.includes(position) ? markLabel : undefined;
         return {
             art: arts[0] ?? null,
-            label,
+            label: mark ? `${label} · ${mark}` : label,
             pressed: picked.includes(position),
             order: ordered && picked.includes(position) ? picked.indexOf(position) + 1 : undefined,
             onClick: () => toggle(position),
@@ -1063,23 +1081,26 @@ function PickWidget({move, onSend}: { move: Move; onSend(event: Answer | null): 
                 })()}
             </p>
             <p className="constraint">{status}</p>
+            {note}
             <div className="picker">
                 {order.map((position) => {
                     const element = elements[position];
                     const at = picked.indexOf(position);
                     const {arts: [art], label} = valueTile(element, pickType(pick), table, pick.component ?? '');
+                    const mark = marked.includes(position) ? markLabel : undefined;
                     return (
                         <button
                             key={position}
                             type="button"
-                            className={['tile', 'card-pick', at >= 0 ? 'picked' : ''].join(' ').trim()}
+                            className={['tile', 'card-pick', at >= 0 ? 'picked' : '', mark ? 'marked' : ''].join(' ').trim()}
                             aria-pressed={at >= 0}
-                            aria-label={label}
+                            aria-label={mark ? `${label}: ${mark}` : label}
                             onClick={() => toggle(position)}
                         >
                             {art && <ArtImg art={art}/>}
                             <span className="pick-label">{label}</span>
                             {ordered && at >= 0 && <b className="order">{at + 1}</b>}
+                            {mark && <b className="pick-mark">{mark}</b>}
                         </button>
                     );
                 })}

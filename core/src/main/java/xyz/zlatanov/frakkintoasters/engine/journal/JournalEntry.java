@@ -35,8 +35,8 @@ public sealed interface JournalEntry {
     }
 
     /**
-     * The engine passed for the player, as his auto-pass toggles say: the answer's scope or the choice follows. Neither a
-     * fact nor an input, and the log doesn't show it.
+     * The engine answered for the player, as his auto-pass toggles say or with the cards he chose ahead for a skill
+     * check: the answer's scope or the choice follows. Neither a fact nor an input, and the log doesn't show it.
      */
     record AutoPassed(int scopeId) implements JournalEntry {
     }

@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -37,6 +38,13 @@ public class Agenda {
 
     public Optional<Frame> top() {
         return Optional.ofNullable(frames.peek());
+    }
+
+    /**
+     * @return the frames under the top one, the next to run first
+     */
+    public List<Frame> queued() {
+        return frames.stream().skip(1).toList();
     }
 
     public Frame take() {

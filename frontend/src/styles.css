@@ -4228,6 +4228,76 @@ button.playable.picked .art {
     margin: 0;
 }
 
+/* "Auto-play cards into the skill check" (CardsAhead) while the player waits for the others, then the picker his turn
+   would show; while the server holds his cards, an amber edge, a line that says so and the cards marked on their tiles */
+.table-page .input-panel .cards-ahead-open {
+    --c: 5px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
+    padding: 7px 11px;
+    border: 0;
+    border-radius: 0;
+    font: 600 11px/1 var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--steel-100);
+    cursor: pointer;
+}
+
+.table-page .input-panel .cards-ahead-open:is(:hover, :focus-visible) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+    outline: none;
+}
+
+.table-page .input-panel .cards-ahead {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.table-page .input-panel .cards-ahead.held {
+    padding-left: 10px;
+    border-left: 3px solid var(--amber);
+}
+
+.table-page .input-panel .cards-ahead-held {
+    margin: 0;
+    font-weight: 600;
+    color: var(--amber);
+}
+
+.table-page .input-panel .cards-ahead-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--steel-300);
+}
+
+.pick-widget .card-pick.marked {
+    box-shadow: 0 0 0 2px var(--amber);
+}
+
+.pick-widget .card-pick.marked:not(.picked) {
+    opacity: 0.7;
+}
+
+.pick-widget .pick-mark {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 1px 6px;
+    border-radius: 2px;
+    background: var(--amber);
+    color: var(--accent-text);
+    font-size: 10px;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
 /* Ask, Pass once, Pass (and the settings' layout and notifications): one segmented control, the chosen one amber; the radios themselves out of sight */
 :is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes {
     display: flex;

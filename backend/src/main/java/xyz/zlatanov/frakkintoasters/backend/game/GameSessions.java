@@ -34,6 +34,7 @@ import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
@@ -41,6 +42,7 @@ import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -281,8 +283,44 @@ public class GameSessions {
     }
 
     /**
-     * A seat of a running game changed hands: it takes its new holder's toggles, none while it waits for one. A pass
-     * they make is the engine's, as after a change.
+     * A player chooses the cards the engine puts into the skill check for him once it asks him, while the players before
+     * him decide, or takes them back (no event). A setting, not an answer: no token, only his own projection shows them,
+     * and nothing is journaled or stored, so a restore (a redeploy) loses them. They are judged as his answer would be
+     * now, and a "Pass once" of the cards into a check they drop is stored as a pass's is.
+     */
+    public CommandResult chooseCardsAhead(UUID gameBundleId, Viewer viewer, UUID userId, JsonNode event) {
+        if (!(viewer instanceof Viewer.PlayerViewer(int seat))) {
+            return rejected(Reason.INVALID, "Only a seat's player chooses cards ahead");
+        }
+        return withLock(gameBundleId, () -> {
+            final GameSession session;
+            try {
+                session = session(gameBundleId);
+            } catch (GameNotAvailableException e) {
+                return rejected(Reason.INVALID, e.getMessage());
+            }
+            val over = over(session);
+            if (over.isPresent()) {
+                return over.get();
+            }
+            final List<SkillCard> cards;
+            try {
+                cards = event == null || event.isNull()
+                        ? List.of()
+                        : ((PlayCardsIntoSkillCheckEvent) decode(event, PlayCardsIntoSkillCheckEvent.class, seat)).skillCards();
+            } catch (CodecException e) {
+                return rejected(Reason.INVALID, e.getMessage());
+            }
+            return run(session, () -> {
+                session.engine().chooseCardsAhead(seat, cards);
+                session.cardsAheadBy(seat, cards.isEmpty() ? null : userId);
+            });
+        });
+    }
+
+    /**
+     * A seat of a running game changed hands: it takes its new holder's toggles, none while it waits for one, and loses
+     * the cards its last holder chose ahead. A pass they make is the engine's, as after a change.
      */
     public void seatsChanged(UUID gameBundleId) {
         withLock(gameBundleId, () -> {
@@ -292,7 +330,16 @@ public class GameSessions {
             } catch (GameNotAvailableException e) {
                 return null;
             }
-            if (over(session).isPresent() || session.sharedPassModes()) {
+            if (over(session).isPresent()) {
+                return null;
+            }
+            session.cardsAheadBy().forEach((seat, user) -> {
+                if (!settings.holder(gameBundleId, seat, false).equals(Optional.of(user))) {
+                    session.engine().chooseCardsAhead(seat, List.of());
+                    session.cardsAheadBy(seat, null);
+                }
+            });
+            if (session.sharedPassModes()) {
                 return null;
             }
             val held = settings.load(gameBundleId, session.view().players().size()).bySeat();
@@ -670,8 +717,9 @@ public class GameSessions {
             val game = GameProjection.of(session.view(), Optional.empty(), Optional.empty(), viewer);
             return new GameMessage(token, withoutAnytime(game));
         }
+        val engine = session.engine();
         return new GameMessage(token,
-                GameProjection.of(session.view(), session.engine().pendingInput(), session.engine().pendingScope(), viewer));
+                GameProjection.of(session.view(), engine.pendingInput(), engine.pendingScope(), viewer, engine::cardsAhead));
     }
 
     private static GameProjection withoutAnytime(GameProjection game) {
@@ -680,7 +728,7 @@ public class GameSessions {
                 game.cylonSupply(), game.decks(),
                 game.presidentHand(), game.quorumCardsInPlay(), game.skillCheck(), game.nukes(),
                 game.crisisCardsInPlay(), game.destinations(), game.distanceTraveled(), game.removedCharacters(),
-                game.destroyedShips(), null, List.of(), game.outcome());
+                game.destroyedShips(), null, List.of(), null, game.outcome());
     }
 
     // The viewer's connection gets the current game, which every other connection of his has already: so it counts as

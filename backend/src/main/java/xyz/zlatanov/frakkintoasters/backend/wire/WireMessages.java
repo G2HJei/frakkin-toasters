@@ -81,6 +81,13 @@ public final class WireMessages {
     }
 
     /**
+     * The cards the player puts into the skill check under way once he is asked, chosen while the players before him
+     * decide: his answer as he would submit it, or none to take them back. No token: a setting, not an answer.
+     */
+    public record CardsAheadMessage(Event event) implements ClientMessage {
+    }
+
+    /**
      * @param active the user used the page since the last ping: a connection whose user doesn't closes after a while
      */
     public record PingMessage(boolean active) implements ClientMessage {
@@ -158,6 +165,7 @@ public final class WireMessages {
             java.util.Map.entry(ProblemReportedMessage.class, "problemReported"),
             java.util.Map.entry(ProblemRefusedMessage.class, "problemRefused"),
             java.util.Map.entry(AutoPassMessage.class, "autoPass"),
+            java.util.Map.entry(CardsAheadMessage.class, "cardsAhead"),
             java.util.Map.entry(PingMessage.class, "ping"),
             java.util.Map.entry(SayMessage.class, "say"),
             java.util.Map.entry(StatusMessage.class, "status"),

@@ -122,3 +122,8 @@ export function undoMessage(token: string | null): ClientMessage {
 export function injectMessage(token: string | null, event: Event | Record<string, unknown>): ClientMessage {
   return { type: 'inject', token, event: event as Event };
 }
+
+// the cards the engine puts into the skill check for the player once it asks him, as his answer; null takes them back
+export function cardsAheadMessage(event: Event | Record<string, unknown> | null): ClientMessage {
+  return { type: 'cardsAhead', event: event as Event | null };
+}

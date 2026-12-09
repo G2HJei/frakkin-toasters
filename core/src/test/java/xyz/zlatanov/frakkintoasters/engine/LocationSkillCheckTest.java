@@ -21,6 +21,7 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.AutoPassed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
+import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
@@ -50,6 +51,7 @@ import xyz.zlatanov.frakkintoasters.event.turn.StartTurnEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -393,6 +395,130 @@ class LocationSkillCheckTest {
 
         assertSkillCheckEnded();
         assertEquals(PassModes.NONE, engine.passModes(2));
+    }
+
+    // Player 3 chooses his card while player 2 decides: the engine puts it in as it reaches him, as his own answer, and
+    // player 1 is asked next.
+    @Test
+    void cardsChosenAheadGoInWhenThePlayerIsAsked() {
+        val cards = Map.of(
+                1, List.of(new SkillCard(3, EXECUTIVE_ORDER)),
+                2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                3, List.of(new SkillCard(3, LAUNCH_SCOUT)));
+        startTheCardsInto(cards);
+
+        engine.chooseCardsAhead(3, cards.get(3));
+
+        val asked = new PlayerDecisionEvent<>(3, PlayCardsIntoSkillCheckEvent.class);
+        assertEquals(Optional.of(new CardsAhead(asked, cards.get(3))), engine.cardsAhead(3));
+        val ahead = projection(Viewer.player(3)).cardsAhead();
+        assertEquals(cards.get(3), ahead.cards());
+        assertTrue(ahead.answers().covers(new PlayCardsIntoSkillCheckEvent(3, cards.get(3))));
+        // player 1 waits too, with nothing chosen; player 2 is asked now, and an observer chooses nothing
+        assertEquals(List.of(), projection(Viewer.player(1)).cardsAhead().cards());
+        assertNull(projection(Viewer.player(2)).cardsAhead());
+        assertNull(projection(Viewer.observer()).cardsAhead());
+
+        play(engine -> engine.submit(2, new PlayCardsIntoSkillCheckEvent(2, cards.get(2))));
+
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayCardsIntoSkillCheckEvent.class)));
+        assertEquals(new PlayCardsIntoSkillCheckEvent(3, cards.get(3)), autoAnswered().event());
+        assertEquals(List.of(), engine.view().player(3).skillCards().cards());
+        assertEquals(Optional.empty(), engine.cardsAhead(3));
+        play(engine -> engine.submit(1, new PlayCardsIntoSkillCheckEvent(1, cards.get(1))));
+        finishTheCheck(8);
+        assertSkillCheckEnded();
+    }
+
+    // Only a player whose decision comes later chooses ahead, and only cards he could put in now.
+    @Test
+    void cardsAheadAreJudgedAsHisAnswer() {
+        val cards = Map.of(
+                1, List.of(new SkillCard(3, EXECUTIVE_ORDER)),
+                2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                3, List.of(new SkillCard(3, LAUNCH_SCOUT)));
+        start(all(setUp(), give(cards), single(new PlayerDecisionEvent<>(1, ActionEvent.class)), CYLONS_WIN));
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+        passPoliticalProwess();
+
+        // before the check nobody is asked for the cards into it yet
+        assertThrows(InvalidActionException.class, () -> engine.chooseCardsAhead(3, cards.get(3)));
+        playNothingBefore();
+        // player 2 answers now, and player 3 holds no such card
+        assertThrows(InvalidActionException.class, () -> engine.chooseCardsAhead(2, cards.get(2)));
+        assertThrows(InvalidActionException.class, () -> engine.chooseCardsAhead(3, cards.get(1)));
+
+        assertEquals(Optional.of(new CardsAhead(new PlayerDecisionEvent<>(3, PlayCardsIntoSkillCheckEvent.class), List.of())),
+                engine.cardsAhead(3));
+        assertEquals(Optional.empty(), engine.cardsAhead(2));
+    }
+
+    // "Don't play cards into this skill check" and the cards chosen ahead exclude each other: the later one stays.
+    @Test
+    void cardsAheadAndAPassOnceOfTheCardsIntoTheCheckExcludeEachOther() {
+        val cards = Map.of(
+                1, List.of(new SkillCard(3, EXECUTIVE_ORDER)),
+                2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                3, List.of(new SkillCard(3, LAUNCH_SCOUT)));
+        startTheCardsInto(cards);
+        val passOnce = new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE));
+
+        engine.changePassModes(3, passOnce);
+        engine.chooseCardsAhead(3, cards.get(3));
+        assertEquals(PassModes.NONE, engine.passModes(3));
+
+        engine.changePassModes(3, passOnce);
+        assertEquals(List.of(), engine.cardsAhead(3).orElseThrow().cards());
+
+        play(engine -> engine.submit(2, new PlayCardsIntoSkillCheckEvent(2, cards.get(2))));
+        assertEquals(new PlayCardsIntoSkillCheckEvent(3, List.of()), autoAnswered().event());
+    }
+
+    // Taking them back, or an undo, leaves him to answer himself.
+    @Test
+    void cardsAheadAreTakenBackAndUndone() {
+        val cards = Map.of(
+                1, List.of(new SkillCard(3, EXECUTIVE_ORDER)),
+                2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                3, List.of(new SkillCard(3, LAUNCH_SCOUT)));
+        startTheCardsInto(cards);
+
+        engine.chooseCardsAhead(3, cards.get(3));
+        engine.chooseCardsAhead(3, List.of());
+        assertEquals(List.of(), engine.cardsAhead(3).orElseThrow().cards());
+
+        engine.chooseCardsAhead(3, cards.get(3));
+        // the secret pauses before the check are undone too, back to the action
+        engine.undo();
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, ActionEvent.class)));
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+        passPoliticalProwess();
+        playNothingBefore();
+        assertEquals(List.of(), engine.cardsAhead(3).orElseThrow().cards());
+        play(engine -> engine.submit(2, new PlayCardsIntoSkillCheckEvent(2, cards.get(2))));
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(3, PlayCardsIntoSkillCheckEvent.class)));
+    }
+
+    // Player 1 sends Kara Thrace to the "Brig", and player 2 is asked for the cards into the check.
+    private void startTheCardsInto(Map<Integer, List<SkillCard>> cards) {
+        start(all(setUp(), give(cards), single(new PlayerDecisionEvent<>(1, ActionEvent.class)), CYLONS_WIN));
+        play(engine -> engine.submit(1, new AdmiralsQuartersEvent(1, 3)));
+        passPoliticalProwess();
+        playNothingBefore();
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(2, PlayCardsIntoSkillCheckEvent.class)));
+    }
+
+    private GameProjection projection(Viewer viewer) {
+        return GameProjection.of(engine.view(), engine.pendingInput(), engine.pendingScope(), viewer, engine::cardsAhead);
+    }
+
+    // the scope of the engine's first answer for a player
+    private ScopeOpened autoAnswered() {
+        val entries = engine.journal().entries();
+        return (ScopeOpened) entries.get(entries.indexOf(entries.stream()
+                .filter(AutoPassed.class::isInstance)
+                .findFirst()
+                .orElseThrow()) + 1);
     }
 
     // The players play before the check at once, so the check is the same whoever answers first.

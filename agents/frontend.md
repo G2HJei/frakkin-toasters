@@ -218,7 +218,8 @@ option of a choice, and an option that asks a decision first into one per answer
   all its options take). Without a toggle the button isn't shown. Under the input's heading, from the start of a
   skill check until the viewer's players put their cards in (`SkipCheckCards`: no `PlayCardsIntoSkillCheckEvent` of
   theirs in the log since its `SkillCheckStarted`), also while others are asked, "Don't play cards into this skill
-  check" is that toggle's "Pass once": checked, it goes out as one, and the engine drops it unused when the check ends. A card or an ability of the roll windows has
+  check" is that toggle's "Pass once": checked, it goes out as one, and the engine drops it unused when the check ends
+  (it and the cards chosen ahead drop each other on the server, see below). A card or an ability of the roll windows has
   narrower toggles always shown under its row ("Pass only…", the catalog's `contexts`, `contextsOf`), keyed
   `<toggle>|<context>`: per `RollKind`, after an attack that missed (`MISSED`). A narrower row is dimmed while its
   card's own toggle passes anyway. Each section's heading has the same switch for all its options (`setAll`), which
@@ -242,6 +243,15 @@ option of a choice, and an option that asks a decision first into one per answer
   the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
   meanwhile; a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
   replaces every default with `RECOMMENDED` after the browser's `confirm`.
+- Cards ahead (`input/CardsAhead.tsx`): while the game has `cardsAhead` (the viewer's player waits for others to put
+  their cards into the skill check, [Projections](projections.md)) and the viewer isn't asked, the input's body shows
+  "Auto-play cards into the skill check". It opens the picker of his turn (`PickWidget` on the shape of
+  `cardsAheadMove`), with a note that the cards are played for him once his turn comes, "Auto-play" for its Send and
+  "Cancel". The pick goes out as `cardsAhead {event}` (`cardsAheadMessage`, through `InputPanel`'s `onCardsAhead`).
+  While the server holds cards the picker stays, whatever else changes: an amber edge, a line that says what goes in,
+  each held card marked "Will be played" on its tile (and full size), "Change" (once the picks differ) and "Don't
+  auto-play" (no event). His turn, the check's end and "Don't play cards into this skill check" drop them on the
+  server, so the picker follows the game.
 - The intent guard (`gameStore`'s `answeredByTheServer`): the server answers a decision itself, its only answer or the
   pass of the player's toggles, and an option that asks a decision runs nothing before it, so a scope of the intent's
   player that comes before the intent went out drops it: it must not answer a later decision that takes the same event.

@@ -474,3 +474,82 @@ describe("Don't play cards into this skill check", () => {
     expect(box()).toBeNull();
   });
 });
+
+describe('Auto-play cards into the skill check', () => {
+  const scout = { type: 'LAUNCH_SCOUT', value: 3 };
+  const order = { type: 'EXECUTIVE_ORDER', value: 2 };
+  const into = (cards: unknown[]) => ({ kind: 'PlayCardsIntoSkillCheckEvent', playerNumber: 3, skillCards: cards });
+  // player 2 is asked for his cards into the check, and player 3, who holds two, waits for him
+  const waiting = (held: unknown[] = []) =>
+    ({
+      viewer: { kind: 'PlayerViewer', playerNumber: 3 },
+      players: [{ number: 3, character: 'KARA_STARBUCK_THRACE', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false }],
+      skillCheck: { type: 'ADMIRALS_QUARTERS' },
+      input: { kind: 'WaitingFor', player: 2, action: 'PlayCardsIntoSkillCheckEvent', topic: null },
+      cardsAhead: {
+        player: 3,
+        answers: {
+          events: [into([])],
+          shapes: [{ example: into([scout]), pick: { kind: 'SkillCardPick', component: 'skillCards', cards: [scout, order], min: 1, max: 2, ordered: false, minStrength: 0 } }],
+        },
+        cards: held,
+      },
+    }) as unknown as GameProjection;
+  const onCardsAhead = vi.fn();
+  const renderWaiting = (projection: GameProjection) =>
+    render(
+      <Table.Provider value={tableContext(projection, false, null)}>
+        <InputPanel onMove={vi.fn()} onCardsAhead={onCardsAhead} />
+      </Table.Provider>,
+    );
+  const open = () => screen.queryByRole('button', { name: 'Auto-play cards into the skill check' });
+
+  beforeEach(() => {
+    onCardsAhead.mockReset();
+    useAutoPass.getState().reset();
+    useGameStore.setState({ log: [] as never });
+  });
+
+  it("opens his turn's picker with a note, and sends his picks as his answer", () => {
+    renderWaiting(waiting());
+
+    fireEvent.click(open()!);
+
+    expect(screen.getByText(/played for you once it is your turn to put cards into this skill check/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Launch Scout 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Auto-play' }));
+    expect(onCardsAhead).toHaveBeenCalledWith(into([scout]));
+  });
+
+  it('closes without sending', () => {
+    renderWaiting(waiting());
+    fireEvent.click(open()!);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(open()).toBeInTheDocument();
+    expect(onCardsAhead).not.toHaveBeenCalled();
+  });
+
+  it('stays while the server holds them, marked, to change or take back', () => {
+    renderWaiting(waiting([scout]));
+
+    expect(open()).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('This card goes into the skill check for you when your turn comes.');
+    expect(screen.getByRole('button', { name: 'Launch Scout 3: Will be played' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Change' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Executive Order 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    expect(onCardsAhead).toHaveBeenLastCalledWith(into([scout, order]));
+
+    fireEvent.click(screen.getByRole('button', { name: "Don't auto-play" }));
+    expect(onCardsAhead).toHaveBeenLastCalledWith(null);
+  });
+
+  it('is there only while the server offers it', () => {
+    renderWaiting({ ...waiting(), cardsAhead: null } as GameProjection);
+
+    expect(open()).toBeNull();
+  });
+});

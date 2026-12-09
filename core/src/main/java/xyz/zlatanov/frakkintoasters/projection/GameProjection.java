@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.projection;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
@@ -45,6 +46,7 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.IntFunction;
 
 /**
  * What is hidden shows only to who may know it, see {@link GameProjector}: a hidden card is a count, its back doesn't
@@ -75,6 +77,7 @@ public record GameProjection(
         List<ShipProjection> destroyedShips,
         InputProjection input,
         List<AnytimeAnswers> anytime,
+        CardsAheadAnswers cardsAhead,
         Outcome outcome) {
 
     public static GameProjection of(GameView game, Optional<PendingInput> pendingInput, Viewer viewer) {
@@ -83,7 +86,15 @@ public record GameProjection(
 
     public static GameProjection of(GameView game, Optional<PendingInput> pendingInput, Optional<ScopeOpened> asking,
                                     Viewer viewer) {
-        return new GameProjector(game, pendingInput, asking, viewer).project();
+        return of(game, pendingInput, asking, viewer, seat -> Optional.empty());
+    }
+
+    /**
+     * @param cardsAhead each seat's {@code GameEngine.cardsAhead}
+     */
+    public static GameProjection of(GameView game, Optional<PendingInput> pendingInput, Optional<ScopeOpened> asking,
+                                    Viewer viewer, IntFunction<Optional<CardsAhead>> cardsAhead) {
+        return new GameProjector(game, pendingInput, asking, viewer, cardsAhead).project();
     }
 
     /**
@@ -309,6 +320,16 @@ public record GameProjection(
     }
 
     public record AnytimeAnswers(int player, LegalAnswers answers) {
+    }
+
+    /**
+     * The cards the player may choose now to put into the skill check under way once he is asked, while the players
+     * before him decide ({@code GameEngine.chooseCardsAhead}).
+     *
+     * @param answers the answers of his decision as the game stands
+     * @param cards   the cards the engine puts in for him, none until he chose some
+     */
+    public record CardsAheadAnswers(int player, LegalAnswers answers, List<SkillCard> cards) {
     }
 
     /**
