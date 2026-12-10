@@ -274,7 +274,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
 - Anyone: `HomePage` (`/`: the way in (register or log in, or Play when logged in) and what the site offers),
   `AboutPage` (`/about`: what the site is, `#terms` and `#privacy`; registering confirms the user owns the game),
   `RoadmapPage` (`/roadmap`: the plans after Kobol as a course of jumps, each a card of its details beside a scene
-  from the game's art; an entry of `WAYPOINTS`),
+  from the game's art; an entry of `WAYPOINTS`, where a built one (`reached`, the bots) comes first, amber and ticked
+  off, and the plans are numbered after it),
   `LoginPage` (each provider's button with its mark from its brand kit, `public/icons/<provider>.svg`; then the email
   login: the address, then the code mailed to it; a provider login that came back says why,
   `?error=unverified-email`; a login lands on `/play`).

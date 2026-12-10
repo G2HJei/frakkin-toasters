@@ -1,5 +1,5 @@
 import type {CSSProperties, ReactNode} from 'react';
-import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon} from '../art/images';
+import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon, tokenArt} from '../art/images';
 import galacticaUrl from '../table/board/galactica.webp';
 import {REPOSITORY_URL} from './Site';
 
@@ -17,6 +17,8 @@ interface Waypoint {
     text: string;
     details: Detail[];
     scene: () => ReactNode;
+    // a jump the fleet has made: playable now, with a tick for a number
+    reached?: boolean;
 }
 
 // the backgrounds the rulebook prints each objective's rules on
@@ -25,6 +27,19 @@ const IONIAN_NEBULA = '#5fbf86';
 const EARTH = '#ea8f3e';
 
 const WAYPOINTS: Waypoint[] = [
+    {
+        id: 'bots',
+        kicker: 'Machines at the table',
+        title: 'Bot players',
+        text: 'Fill a table when the players are short, or play a whole game against the machines.',
+        details: [
+            {title: 'Fill a seat', text: 'A bot sits in where a player is missing: at the start, or in a seat its player left.'},
+            {title: 'Practice', text: 'Learn the game at a table of bots, at your own pace.'},
+            {title: 'Fair play', text: 'A bot plays by the same rules and sees only what its seat may see.'},
+        ],
+        scene: DradisScene,
+        reached: true,
+    },
     {
         id: 'objectives',
         kicker: 'New destinations',
@@ -137,6 +152,7 @@ const WAYPOINTS: Waypoint[] = [
 
 export function RoadmapPage() {
     const objectives = [cardArt('ObjectiveCard', 'KOBOL'), cardArt('ObjectiveCard', 'EARTH')].filter((art) => art !== null);
+    const plotted = WAYPOINTS.filter((waypoint) => !waypoint.reached);
     return (
         <main className="page wide roadmap">
             <header className="page-head">
@@ -144,8 +160,8 @@ export function RoadmapPage() {
                 <p className="flavour">Good hunting.</p>
             </header>
             <p className="roadmap-lead muted">
-                Kobol and Earth are in reach today. These are the jumps plotted after them, with no dates: the fleet
-                jumps when the jump is ready.
+                Kobol and Earth are in reach today, with bots to fill the seats. After them come the jumps plotted
+                ahead, with no dates: the fleet jumps when the jump is ready.
             </p>
 
             <ol className="route">
@@ -164,8 +180,7 @@ export function RoadmapPage() {
                             The whole game, played to the Kobol or the Earth objective: every Crisis, Super Crisis,
                             Destination, Skill, Quorum, Mutiny, Loyalty, Motive and Mission Card, the 99 character
                             abilities, Pegasus, the Cylon Leaders, Demetrius and the Rebel Basestar, whose allegiance
-                            can turn, at a live table or in the sandbox. Bots fill the seats nobody takes, play a
-                            practice game with you, and see only what their seat may see.
+                            can turn, at a live table or in the sandbox.
                         </p>
                     </article>
                     <div className="waypoint-scene scene-cards" aria-hidden="true">
@@ -174,13 +189,17 @@ export function RoadmapPage() {
                         ))}
                     </div>
                 </li>
-                {WAYPOINTS.map((waypoint, index) => (
-                    <li key={waypoint.id} className="waypoint" id={waypoint.id}>
+                {WAYPOINTS.map((waypoint) => (
+                    <li key={waypoint.id} className={waypoint.reached ? 'waypoint reached' : 'waypoint'}
+                        id={waypoint.id}>
                         <span className="waypoint-marker" aria-hidden="true">
-                            <span>{index + 1}</span>
+                            <span>{waypoint.reached ? <TickIcon/> : plotted.indexOf(waypoint) + 1}</span>
                         </span>
                         <article className="waypoint-card cf">
-                            <p className="kicker">{waypoint.kicker}</p>
+                            <p className="kicker">
+                                {waypoint.kicker}
+                                {waypoint.reached && <span className="badge">Playable now</span>}
+                            </p>
                             <h2>{waypoint.title}</h2>
                             <p className="waypoint-text">{waypoint.text}</p>
                             <ul className="waypoint-details">
@@ -466,3 +485,24 @@ function VariantsScene() {
     );
 }
 
+// a Centurion on the dradis, swept like any other contact
+function DradisScene() {
+    const centurion = tokenArt('CENTURION');
+    return (
+        <div className="scene-dradis">
+            <span className="dradis-sweep"/>
+            <span className="dradis-blip" style={{left: '24%', top: '30%'}}/>
+            <span className="dradis-blip" style={{left: '72%', top: '64%', animationDelay: '-1.4s'}}/>
+            <span className="dradis-blip" style={{left: '64%', top: '22%', animationDelay: '-2.6s'}}/>
+            {centurion && <img src={centurion.url} alt=""/>}
+        </div>
+    );
+}
+
+function TickIcon() {
+    return (
+        <svg className="waypoint-tick" viewBox="0 0 24 24">
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+        </svg>
+    );
+}
