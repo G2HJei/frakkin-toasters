@@ -28,7 +28,7 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 /**
- * The cards into a skill check and before it (bots plan, "Skill checks"). A human weighs each set of his matching
+ * The cards into a skill check and before it (agents/bots.md, "Policies"). A human weighs each set of his matching
  * cards by the check's odds with them and what each result leaves the humans, less what the cards cost; a hidden Cylon
  * weighs every set by the humans' loss and the exposure it adds; a revealed Cylon puts in at most one card (rule
  * 6.1.2.3), against the check where that matters.
@@ -47,6 +47,10 @@ public final class SkillCheckPolicy implements Policy {
     private static final int    JURY_RIGGED_REDUCTION = 4;
     // what a card played for its ability is worth against its strength alone
     private static final double ABILITY      = 2;
+    // how far the humans still to play follow a human's lead into a check: some help even when he holds back, and
+    // none puts in more than twice his share
+    private static final double LEAST_LEAD   = 0.3;
+    private static final double MOST_LEAD    = 2;
 
     @Override
     public String name() {
@@ -97,6 +101,7 @@ public final class SkillCheckPolicy implements Policy {
         };
         val drewTheColor = drewTheColor(situation, active.colors());
         val scored = new ArrayList<Candidate>();
+        val share = situation.tuning().helpRate() * situation.me().skillCards().count();
         for (val candidate : candidates(answers, odds, usable)) {
             val chances = odds.odds(candidate.cards());
             val expected = Outcomes.expected(chances, results);
@@ -105,9 +110,14 @@ public final class SkillCheckPolicy implements Policy {
             final String reason;
             switch (situation.playing()) {
                 case HUMAN -> {
-                    score = expected - cost;
+                    // The humans still to play follow his lead: they put in about as much of their hands as he did,
+                    // and their cards cost the humans too.
+                    val lead = Math.clamp(candidate.cards().size() / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
+                    val followed = odds.following(lead).odds(candidate.cards());
+                    val followers = (lead - 1) * odds.expectedCards() * outcomes.cardCost();
+                    score = Outcomes.expected(followed, results) - cost - followers;
                     reason = String.format(Locale.ROOT, "%d in, pass %.0f%%", candidate.cards().size(),
-                            100 * chances.pass());
+                            100 * followed.pass());
                 }
                 case HIDDEN_CYLON -> {
                     val against = candidate.cards().stream()

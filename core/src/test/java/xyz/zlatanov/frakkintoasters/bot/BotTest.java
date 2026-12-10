@@ -130,6 +130,20 @@ class BotTest {
     }
 
     @Test
+    void aBotThatSlipsLeavesItsAnswersToTheDefaultPolicy() {
+        val play = new BotPlay(4, SEED, Bot.standard());
+        play.playUntil(game -> false, 200);
+        val seat = play.asked();
+        play.memories[seat].intent(null);
+        val input = play.input(seat);
+        val slipping = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, 2, 0.65, 1);
+
+        val answer = Bot.standard().answer(new BotInput(input.projection(), input.memory(), slipping, input.random()));
+
+        assertEquals(Bot.SLIP, answer.policy());
+    }
+
+    @Test
     void theBotsRandomnessIsItsOwnAndRepeats() {
         assertEquals(Bot.random(7, 2, 100).nextLong(), Bot.random(7, 2, 100).nextLong());
         assertTrue(Bot.random(7, 2, 100).nextLong() != Bot.random(7, 3, 100).nextLong());

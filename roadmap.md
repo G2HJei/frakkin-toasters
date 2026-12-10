@@ -99,7 +99,7 @@ E and F are independent. F's staging gates inviting players, and the format free
 ## Part 2: long term
 
 High level only. Each is a separate project. They are in the order they are planned: the other objectives, then play
-by email with the bots right behind it. What each one needs is in "Order and dependencies" at the end.
+by email. What each one needs is in "Order and dependencies" at the end.
 
 ### G. Lobby options and official variants
 
@@ -186,8 +186,8 @@ for the email login (`SmtpLoginMail`).
   it for 30 minutes loses its connection, and with it the notification. The mail settings are the user's, on the
   server (`users.settings`): on or off, per game or for all, the digest, and an unsubscribe link in every mail.
 - **Deadlines and silent seats**: a reminder before a move's deadline. Once it passes, the room puts the vote to vacate
-  the seat (`VACATE`, D's seats) to the other players, and with the bots (J) a bot can take the seat instead of the
-  game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
+  the seat (`VACATE`, D's seats) to the other players, or a bot takes the seat (as the host's `addBot` seats one in a
+  vacant seat today) instead of the game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
   rule, like the clock (K).
 - **Coming back to a game**: the log marks the first entry since the player's last visit, and the chat they missed.
   The lobby's "my games" lists the games that wait for the player first, with since when. The cap of 8 games per
@@ -198,41 +198,15 @@ mails as their only prompt.
 
 ### J. Bot players
 
-Out of scope until 2026-12-03 (the old open question 7). They are now on the public roadmap.
+Built (2026-12-10, [bots.md](agents/bots.md)): bots hold seats in lobbies and running games, fill the seats of a
+practice game, and answer from their seat's projection only what the engine lists, through the same path as a player.
+The arena (`./gradlew :core:arena`) plays them against each other and writes `bot-report.md`. Left:
 
-Done already: the bot's frame in `core` (`bot/`, [bots.md](agents/bots.md)): a bot answers from its seat's projection
-and its memory of the seat's log, only what the engine lists, and never throws; `ArchitectureTest` holds it to what
-its player sees, and the projection's skill check no longer gives away a "Jury Rigged" played before it. The arena
-(`./gradlew :core:arena`) plays bots against bots through the fuzzer's playout and writes `bot-report.md`; bots of the
-default policy play every game to an ending. In the backend the bots are users who hold seats like anyone (`V23`):
-the host seats them in his lobby or a vacant seat and removes them, a player may leave his seat to one, and a game
-needs a person (at its start, and it is abandoned once none holds a seat). `BotDriver` plays them after each update
-that asks them, off the game's lock and after a pace, with the seat's token, so a stale answer is dropped; their
-choices are inputs like any other, and their randomness is their own. The lobby and the table have the tools for
-them (a "bot" chip, the waiting line naming the bot, the last person's warning), "Practice against bots" starts a
-game of the user and bots, and the sandbox's "Let the bot answer" shows why a bot answers as it does. The bots have
-their estimates: a table of what each outcome of a card does, measured through the processors and held in step with
-the cards by a test, a value of the humans' position that makes the same loss weigh more when a resource is low, the
-odds of a skill check, and each player's suspicion with the bot's own exposure; the arena reports the stakes of the
-checks and how suspect the true Cylons look against the humans. The bots play the skill checks and the crises: a
-human weighs each set of his cards by the odds and what each result leaves the humans, a hidden Cylon sabotages
-where the stakes pay for the exposure, and the section, card and "Declare Emergency" choices go by the same values;
-the arena reports the checks the hidden Cylons flipped. The Cylons play their side: a hidden Cylon reveals when his
-power and the rounds in the open do more than he does hidden, or at once where it wins, he is exposed or an
-accusation sent him to the "Brig"; a revealed Cylon goes where his action hurts most; a Cylon Leader plays the team
-his Motive Cards favour and reveals them as soon as he may. Humans accuse and send to the "Brig" the players they
-suspect, every target of an effect (the "Brig", an execution, a title, a look at a Loyalty Card) goes by the same
-suspicion, and the arena reports why and when the Cylons reveal and how many the humans brig first. The bots play the
-rest of the game: the move by the action it is for, each action by the threats on the board ("FTL Control" by the
-crises a jump skips), combat, the nuke and the vipers, the destinations and the looks at a deck, draws and discards,
-every interrupt window and roll ability, character selection, and the abilities with a choice, a once-per-game one
-kept before the Sleeper Agent phase; the default policy answers under 1% of the arena's decisions, the rare kinds the
-report lists. Left:
-
-- **A seat a bot holds**: a bot for a seat whose player went silent in a game by email (I); practice games meet G's
-  one-player variant.
-- **Playing well**: the presets tuned in the arena, bot against bot, until both sides win often with "Steady" in every
-  seat (the humans win 3% now); then search with determinization over the hidden cards.
+- **Playing well**: the bots look one move ahead, with heuristics and no search, and the human side falls short.
+  Between "Steady" bots the humans win about 3% of the games, and no weight of the arena's coordinate search moves
+  that past the noise: the losses come from everywhere at once (raiders reaching the civilian ships, skill checks the
+  hands can't meet, Mutiny Cards sending humans to the "Brig"). Next: search with determinization over the hidden
+  cards (rollouts of a turn and its checks), measured in the arena until both sides win often.
 - Bots in ranked games and tournaments are an open question.
 
 ### K. Ranked games, history and tournaments
@@ -251,7 +225,7 @@ These need E's replays and a launched site (F).
   observer could pass hidden moves to a player. Delay the observers' stream (in `ConnectionPool`).
 - **Tournaments and private groups**: invites, groups, scheduled rounds of many tables at once, and the standings.
   Tournaments need a **clock**, which D left out on purpose. A seat whose time runs out needs a rule: a vote as today,
-  or a bot (J).
+  or a bot.
 
 ### L. Mobile app and push notifications
 
@@ -267,8 +241,8 @@ These need E's replays and a launched site (F).
 ### M. Learning and the table's comfort
 
 - **A tutorial and challenge scenarios**: a guided first game (a fixed seed, a scripted setup, a tip at each step) is
-  the biggest help for new players. It is built on the sandbox's setup events and the engine's answers, and later with
-  bots in the other seats (J).
+  the biggest help for new players. It is built on the sandbox's setup events and the engine's answers, with bots in
+  the other seats.
 - **Table settings**: the animations always play (no setting yet), and ordering is by numbered clicks (drag and drop
   was left out in C). Settings live in the user's `settings` like the rest.
 - **Sound and music**: an optional soundscape (the table is silent), sounds per event, muted by default.
@@ -281,15 +255,15 @@ These need E's replays and a launched site (F).
 - **Horizontal scale**: Postgres advisory locks per game instead of the in-process lock, and the sockets' fan-out
   through Postgres `LISTEN/NOTIFY` or Redis, so more than one node serves a game.
 - **Analytics and balance**: from E's data, which characters, cards, options and objectives decide games. Random play
-  says nothing about balance: the fuzzer's Cylons win nearly every game. Bots (J) give the first useful numbers before
-  enough humans have played.
+  says nothing about balance: the fuzzer's Cylons win nearly every game, and so do the arena's while its bots only
+  look one move ahead (J). Bots that search would give the first useful numbers before enough humans have played.
 
 ### Order and dependencies
 
 ```text
 G options and variants ──► H objectives ──► BSG Campaign
 F launch ──► I play by email ──► L push (the same prompt on another channel)
-J bots ──► I (a silent seat), K (the clock's fallback), M tutorial with bots, N balance numbers
+J bots that search ──► N balance numbers
 E replays + F launch ──► K ranked, history, tournaments
                     └──► L mobile and push
 ```
@@ -306,8 +280,9 @@ E replays + F launch ──► K ranked, history, tournaments
   all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A clock (K) would need a new rule.
 - **Chat** (2026-11-22): only public chat. One chat for players and observers (2026-11-25).
 - **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
-- **Bots** (2026-12-03): in, as seats and as practice opponents (J). This reverses "out of scope" from 2026-11-22.
-- **Play by email** (2026-12-03): in (I), right after the other objectives, with the bots (J) right behind it.
+- **Bots** (2026-12-03): in, as seats and as practice opponents. This reverses "out of scope" from 2026-11-22. Built
+  2026-12-10, with heuristics; playing well is left (J).
+- **Play by email** (2026-12-03): in (I), right after the other objectives.
 
 ## Open questions
 
@@ -315,10 +290,10 @@ E replays + F launch ──► K ranked, history, tournaments
    abandoned game counts at all.
 2. **The clock** (K): only in tournaments, or in ranked games too, and what happens when a seat's time runs out (a
    vote, a pass, or a bot).
-3. **Bots in ranked games and tournaments** (J, K): never, or only to finish a seat whose player left.
+3. **Bots in ranked games and tournaments** (K): never, or only to finish a seat whose player left.
 4. **A store app** (L): a PWA only, or a wrapper in the app stores as well.
 5. **Deadlines by email** (I): the deadline a lobby offers by default, and whether a passed deadline only opens the
-   vote or, once there are bots, hands the seat to one at once.
+   vote or hands the seat to a bot at once.
 
 ## Not in this roadmap
 

@@ -1,5 +1,5 @@
 import type {CSSProperties, ReactNode} from 'react';
-import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon, tokenArt} from '../art/images';
+import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon} from '../art/images';
 import galacticaUrl from '../table/board/galactica.webp';
 import {REPOSITORY_URL} from './Site';
 
@@ -57,18 +57,6 @@ const WAYPOINTS: Waypoint[] = [
             {title: 'Catching up', text: 'What happened since your last visit, marked in the log, with the chat you missed.'},
         ],
         scene: MailScene,
-    },
-    {
-        id: 'bots',
-        kicker: 'Machines at the table',
-        title: 'Bot players',
-        text: 'Fill a table when the players are short, or play a whole game against the machines.',
-        details: [
-            {title: 'Fill a seat', text: 'A bot sits in where a player is missing: at the start, or in a seat its player left.'},
-            {title: 'Practice', text: 'Learn the game at a table of bots, at your own pace.'},
-            {title: 'Fair play', text: 'A bot plays by the same rules and sees only what its seat may see.'},
-        ],
-        scene: DradisScene,
     },
     {
         id: 'mobile',
@@ -176,7 +164,8 @@ export function RoadmapPage() {
                             The whole game, played to the Kobol or the Earth objective: every Crisis, Super Crisis,
                             Destination, Skill, Quorum, Mutiny, Loyalty, Motive and Mission Card, the 99 character
                             abilities, Pegasus, the Cylon Leaders, Demetrius and the Rebel Basestar, whose allegiance
-                            can turn, at a live table or in the sandbox.
+                            can turn, at a live table or in the sandbox. Bots fill the seats nobody takes, play a
+                            practice game with you, and see only what their seat may see.
                         </p>
                     </article>
                     <div className="waypoint-scene scene-cards" aria-hidden="true">
@@ -477,16 +466,3 @@ function VariantsScene() {
     );
 }
 
-// a Centurion on the dradis, swept like any other contact
-function DradisScene() {
-    const centurion = tokenArt('CENTURION');
-    return (
-        <div className="scene-dradis">
-            <span className="dradis-sweep"/>
-            <span className="dradis-blip" style={{left: '24%', top: '30%'}}/>
-            <span className="dradis-blip" style={{left: '72%', top: '64%', animationDelay: '-1.4s'}}/>
-            <span className="dradis-blip" style={{left: '64%', top: '22%', animationDelay: '-2.6s'}}/>
-            {centurion && <img src={centurion.url} alt=""/>}
-        </div>
-    );
-}

@@ -10,7 +10,7 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import java.util.Optional;
 
 /**
- * A Cylon Leader's Motive Card (bots plan, "Cards and windows"): revealed as soon as its requirement is met, ahead of
+ * A Cylon Leader's Motive Card (agents/bots.md, "Policies"): revealed as soon as its requirement is met, ahead of
  * whatever the seat is asked, since a requirement met now may not hold at the next pause. Of several, a card of the
  * team he plays for ({@link Side#leaderTeam}) first.
  */

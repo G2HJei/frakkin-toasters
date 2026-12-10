@@ -31,7 +31,9 @@ abilities) and of the Earth game (Demetrius, the Mission Cards, the Rebel Basest
 Objective Card), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
 and the session around a game (seats that change hands, votes, presence, chat, notifications, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, and each player's page of
-finished games).
+finished games), and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
+arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
+humans win about 3%, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending
 (`./gradlew :core:fuzz`, also `-Pobjective=EARTH`; 10,000 seeds per player count leave only `NO_END` games that are a
 valid stall: every human in the "Brig", where nobody draws a Crisis Card), legal-move hints, the table's inputs
@@ -52,6 +54,8 @@ and rules are silent.
 ./gradlew :core:fuzz -Pplayers=4 -Pseed=117     # One game, with a full trace in core/build/fuzz
 ./gradlew :core:fuzz -Pobjective=EARTH          # Earth games (all: Earth on the even seeds, Kobol on the odd)
 ./gradlew :core:arena -Pgames=200 -Phumans=steady -Pcylons=default  # bots against bots, writes bot-report.md
+./gradlew :core:arena -Pplayers=4 -Pseed=3      # One bot game, its answers and turns traced in core/build/arena
+./gradlew :core:arena -PhumanTuning=helpRate=0.5,value.jump=0.5 -Preport=tmp.md  # A side's weights moved for a run
 docker compose up -d     # Postgres for local runs, on port 5433
 ./gradlew :backend:bootRun --args='--spring.profiles.active=dev'  # builds the frontend and serves the whole app on 8080
 ```

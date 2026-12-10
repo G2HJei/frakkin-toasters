@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.function.IntToDoubleFunction;
 
 /**
- * The chance of each result of a skill check (bots plan, "Evaluation"). Its total is a sum of contributions, each a
+ * The chance of each result of a skill check (agents/bots.md, "Evaluation"). Its total is a sum of contributions, each a
  * normal distribution: the bot's own cards (exact), the cards others put in (their count known, each card's strength
  * from the decks, for the check from a human and against it from a Cylon, mixed by the player's suspicion), the cards
  * the players still to play are expected to put in, and the Destiny cards. Once the cards are divided, the strength
@@ -164,6 +164,27 @@ public final class CheckOdds {
      */
     public double otherCards() {
         return check.others().stream().mapToDouble(Cards::cards).sum();
+    }
+
+    /**
+     * The cards the players still to play are expected to put in.
+     */
+    public double expectedCards() {
+        return check.others().stream().filter(Cards::expected).mapToDouble(Cards::cards).sum();
+    }
+
+    /**
+     * The same estimate with the humans still to play following the seat's lead: each puts in that many times the
+     * cards expected of him, as far as he is human (a Cylon's sabotage doesn't follow).
+     */
+    public CheckOdds following(double lead) {
+        val others = check.others().stream()
+                .map(cards -> cards.expected()
+                        ? new Cards(cards.cards() * (1 + (lead - 1) * (1 - cards.suspicion())), cards.suspicion(), true)
+                        : cards)
+                .toList();
+        return new CheckOdds(new Check(check.difficulty(), check.partialPass(), check.colors(), check.zeroColor(),
+                check.own(), others, check.known()));
     }
 
     public double mean() {

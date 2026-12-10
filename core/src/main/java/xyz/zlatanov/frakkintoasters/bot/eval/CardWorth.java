@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.function.ToDoubleFunction;
 
 /**
- * What a Skill Card is worth to keep (bots plan, "Cards and windows"), in resources at 8: to the humans its strength in
+ * What a Skill Card is worth to keep (agents/bots.md, "Policies"), in resources at 8: to the humans its strength in
  * the checks that count its colour, by how many of the Crisis deck's checks do, and its ability; to a Cylon its
  * strength against the checks, Treachery's against nearly all of them.
  */

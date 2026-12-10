@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactApplier;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
@@ -23,6 +24,8 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
@@ -33,13 +36,16 @@ import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -78,6 +84,45 @@ final class ArenaGame {
     ArenaGame(int players, long seed) {
         this.players = players;
         this.seed = seed;
+    }
+
+    // a single game's answers and the state at each turn, kept only when asked for (ArenaRun's --seed)
+    List<String> trace;
+    private int  tracedTurn;
+
+    void trace(int seat, String kind, Side side, GameProjection projection, BotAnswer answer) {
+        if (trace == null) {
+            return;
+        }
+        val turn = projection.turn().number();
+        if (turn != tracedTurn) {
+            tracedTurn = turn;
+            val galactica = projection.galactica();
+            val space = new TreeMap<String, Integer>();
+            for (val ship : galactica.ships()) {
+                if (ship.location() != null && ship.location().isSpaceLocation()) {
+                    space.merge(ship.location().name().toLowerCase() + " " + ship.type().name().toLowerCase(), 1,
+                            Integer::sum);
+                }
+            }
+            trace.add("== turn " + turn + " (p" + projection.turn().currentPlayer() + "): fuel " + galactica.fuel()
+                    + ", food " + galactica.food() + ", morale " + galactica.morale() + ", population "
+                    + galactica.population() + ", jump " + galactica.jumpPreparation() + ", distance "
+                    + projection.distanceTraveled() + "\n   space " + space);
+        }
+        var check = "";
+        if (projection.skillCheck() != null && kind.endsWith("PlayCardsIntoSkillCheckEvent")) {
+            val active = projection.skillCheck();
+            val hand = projection.players().stream().filter(player -> player.number() == seat).findFirst()
+                    .map(player -> player.skillCards().cards()).orElse(List.of());
+            val matching = hand == null ? List.<SkillCard>of()
+                    : hand.stream().filter(card -> active.colors().contains(card.type().color())).toList();
+            check = " [" + active.type() + " difficulty " + active.difficulty() + " " + active.colors() + ", in "
+                    + active.cards().count() + ", hand " + (hand == null ? 0 : hand.size()) + ", matching "
+                    + matching.size() + " of " + matching.stream().mapToInt(card -> card.value()).sum() + "]";
+        }
+        trace.add("t" + turn + " " + projection.turn().step() + " p" + seat + " " + side.name().toLowerCase() + " "
+                + kind + check + " -> " + answer.policy() + ": " + answer.reason() + " | " + answer.move());
     }
 
     void answered(int seat, String kind, Side side, BotAnswer answer, long nanos) {
@@ -189,6 +234,35 @@ final class ArenaGame {
         }
     }
 
+    // what the game spent (each resource lost, the Skill Cards that left and reached the hands, the Mutiny Cards drawn,
+    // the players sent to the "Brig"), keyed "what|the events it happened in" ({@link #cause})
+    final Map<String, Integer> losses = new TreeMap<>();
+    static final String        IN     = "|";
+    // how often each event ran
+    final Map<String, Integer> events   = new TreeMap<>();
+    // each resource at 0 when the game ended, with the events of the loss that emptied it
+    final List<String>         emptied  = new ArrayList<>();
+    private final Map<Resource, String> lastLoss = new EnumMap<>(Resource.class);
+
+    // The innermost events a fact was recorded in, the closest first: what cost the resource.
+    private static String cause(Map<Integer, JournalEntry.ScopeOpened> scopes, int scopeId) {
+        val names = new ArrayList<String>();
+        var scope = scopes.get(scopeId);
+        while (scope != null && names.size() < CAUSE_DEPTH) {
+            val name = scope.event().getClass().getSimpleName().replace("Event", "");
+            if (names.isEmpty() || !names.getLast().equals(name)) {
+                names.add(name);
+            }
+            scope = scope.parentId() == scope.scopeId() ? null : scopes.get(scope.parentId());
+        }
+        return String.join(" < ", names);
+    }
+
+    private static final int CAUSE_DEPTH = 3;
+    // the events whose causes the report lists beside the resources
+    private static final Map<Class<?>, String> COUNTED = Map.of(DrawMutinyCardEvent.class, "Mutiny Cards drawn",
+            SendToBrigEvent.class, "Sent to the \"Brig\"");
+
     // Whether the scope or one it runs in is of the event type.
     private static boolean within(Map<Integer, JournalEntry.ScopeOpened> scopes, int scopeId, Class<?> type) {
         var scope = scopes.get(scopeId);
@@ -209,7 +283,14 @@ final class ArenaGame {
         val recorded = new ArrayList<FactRecorded>();
         for (val entry : engine.journal().entries()) {
             switch (entry) {
-                case JournalEntry.ScopeOpened opened -> scopes.put(opened.scopeId(), opened);
+                case JournalEntry.ScopeOpened opened -> {
+                    scopes.put(opened.scopeId(), opened);
+                    events.merge(opened.event().getClass().getSimpleName(), 1, Integer::sum);
+                    val counted = COUNTED.get(opened.event().getClass());
+                    if (counted != null) {
+                        losses.merge(counted + IN + cause(scopes, opened.parentId()), 1, Integer::sum);
+                    }
+                }
                 case FactRecorded fact -> recorded.add(fact);
                 default -> {
                 }
@@ -235,7 +316,14 @@ final class ArenaGame {
             leftHand = null;
             switch (fact) {
                 case SkillCheckFact.SkillCheckStarted ignored -> played.clear();
-                case PlayerFact.CardsLost lost when lost.pile() == PlayerPile.SKILL -> leftHand = lost;
+                case PlayerFact.CardsLost lost when lost.pile() == PlayerPile.SKILL -> {
+                    leftHand = lost;
+                    losses.merge("Skill Cards lost" + IN + cause(scopes, entry.scopeId()), lost.cards().size(),
+                            Integer::sum);
+                }
+                case PlayerFact.CardsGained gained when gained.pile() == PlayerPile.SKILL ->
+                        losses.merge("Skill Cards gained" + IN + cause(scopes, entry.scopeId()), gained.cards().size(),
+                                Integer::sum);
                 case SkillCheckFact.CardsPlaced placed when cameFromHand != null
                         && cameFromHand.cards().equals(placed.cards()) ->
                         placed.cards().forEach(card -> played.add(new PlayedCard(cameFromHand.playerNumber(), card)));
@@ -250,12 +338,30 @@ final class ArenaGame {
                         && !revealed.containsKey(player) ->
                         revealed.put(player, new Revealed(card, game.turn().number(), game.distanceTraveled(),
                                 within(scopes, entry.scopeId(), RevealCylonOnExecutionEvent.class)));
+                case BoardFact.ResourceDecreased(var resource, int amount) -> {
+                    val cause = cause(scopes, entry.scopeId());
+                    losses.merge(resource.name().charAt(0) + resource.name().substring(1).toLowerCase() + " lost" + IN
+                            + cause, amount, Integer::sum);
+                    lastLoss.put(resource, cause);
+                }
                 case GameFact.GameEnded(var winner, var ignored) when winner == Team.CYLONS ->
                         cylonsWon = game.turn().number();
                 default -> {
                 }
             }
             FactApplier.apply(game, fact);
+        }
+        val galactica = game.boards().galactica();
+        for (val resource : Resource.values()) {
+            val level = switch (resource) {
+                case FUEL -> galactica.fuel();
+                case FOOD -> galactica.food();
+                case MORALE -> galactica.morale();
+                case POPULATION -> galactica.population();
+            };
+            if (level <= 0) {
+                emptied.add(resource + " " + lastLoss.getOrDefault(resource, UNRECORDED));
+            }
         }
         for (val entry : revealed.entrySet()) {
             val reveal = entry.getValue();

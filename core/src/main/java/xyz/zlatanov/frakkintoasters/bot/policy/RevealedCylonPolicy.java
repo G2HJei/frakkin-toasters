@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * A revealed Cylon's turn (bots plan, "The turn"): he goes to the Cylon location whose action hurts the humans most and
+ * A revealed Cylon's turn (agents/bots.md, "Policies"): he goes to the Cylon location whose action hurts the humans most and
  * takes it. "Caprica" plays his worst Super Crisis Card, or draws two Crisis Cards; the "Cylon Fleet" activates the
  * ships of the type that does the most harm, or launches from the basestars; the "Resurrection Ship" draws a Super
  * Crisis Card when he has none; the "Human Fleet" looks at a deck. Earth's "Hub Destroyed" counts its Super Crisis Card

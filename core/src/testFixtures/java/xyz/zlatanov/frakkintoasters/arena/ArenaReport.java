@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Rewrites the block of {@code bot-report.md} between its markers; anything written around it stays.
@@ -24,7 +25,7 @@ final class ArenaReport {
     private static final String HEADER = """
             # Bot report
 
-            Written by `./gradlew :core:arena` (bots plan, "The arena"): seeded games with a player per side, `default`
+            Written by `./gradlew :core:arena` (`agents/bots.md`, "Arena"): seeded games with a player per side, `default`
             the default policy alone, `random` the fuzzer's answers. Notes go outside the markers.
 
             """;
@@ -34,7 +35,7 @@ final class ArenaReport {
     private static final int               KINDS  = 40;
 
     record Run(LocalDateTime started, Duration duration, String commit, long firstSeed, int games, String players,
-               int rounds, String humans, String cylons, String objective) {
+               int rounds, String humans, String cylons, String humanTuning, String cylonTuning, String objective) {
     }
 
     private ArenaReport() {
@@ -59,7 +60,8 @@ final class ArenaReport {
                 .append(run.games()).append(" games per player count (").append(run.players()).append(", seeds ")
                 .append(run.firstSeed()).append(" to ").append(run.firstSeed() + run.games() - 1).append("), ")
                 .append(run.objective().toUpperCase(Locale.ROOT)).append(", humans `").append(run.humans())
-                .append("`, Cylons `").append(run.cylons()).append("`, a cap of ").append(run.rounds())
+                .append(tuned(run.humanTuning())).append("`, Cylons `").append(run.cylons())
+                .append(tuned(run.cylonTuning())).append("`, a cap of ").append(run.rounds())
                 .append(" rounds, in ").append(duration(run.duration())).append(".\n\n");
 
         out.append("## Results\n\n");
@@ -77,6 +79,20 @@ final class ArenaReport {
                     .append(" | ").append(mean(count.distance(), count.games()))
                     .append(" |\n");
         });
+
+        out.append("\n## Endings\n\n");
+        val counts = totals.byPlayers().keySet().stream().sorted().toList();
+        out.append("| Ending |");
+        counts.forEach(players -> out.append(" ").append(players).append(" |"));
+        out.append("\n|---|").append("---|".repeat(counts.size())).append("\n");
+        totals.endings().forEach((ending, byPlayers) -> {
+            out.append("| ").append(ending.label).append(" |");
+            counts.forEach(players -> out.append(" ").append(byPlayers.getOrDefault(players, 0)).append(" |"));
+            out.append("\n");
+        });
+
+        losses(out, totals);
+        events(out, totals);
 
         out.append("\n## Skill checks\n\n");
         out.append("By their stakes when their cards were first asked for: how much better a pass left the humans than ")
@@ -211,7 +227,7 @@ final class ArenaReport {
         return out.toString();
     }
 
-    // Every kind the default policy answered, the most frequent first: what the policies leave to it (bots plan, phase 7).
+    // Every kind the default policy answered, the most frequent first: what the policies leave to it.
     private static void defaults(StringBuilder out, Map<String, Map<String, Integer>> decisions) {
         out.append("\nThe kinds the default policy answered, with the share of the kind's answers it gave:\n\n");
         out.append("| Kind | By the default policy | Of the kind |\n|---|---|---|\n");
@@ -226,6 +242,62 @@ final class ArenaReport {
                 .forEach(entry -> out.append("| ").append(cell(entry.getKey())).append(" | ")
                         .append(entry.getValue()[0]).append(" | ").append(share(entry.getValue()[0], entry.getValue()[1]))
                         .append(" |\n"));
+    }
+
+    // What the games spent per game, with the events that cost the most of each: where a side's play leaks.
+    private static void losses(StringBuilder out, ArenaTotals totals) {
+        val games = Math.max(1, totals.games());
+        val byWhat = new TreeMap<String, Map<String, Long>>();
+        totals.losses().forEach((key, amount) -> {
+            val in = key.indexOf(ArenaGame.IN);
+            byWhat.computeIfAbsent(key.substring(0, in), ignored -> new TreeMap<>())
+                    .merge(key.substring(in + 1), amount, Long::sum);
+        });
+        out.append("\n## Losses\n\n");
+        out.append("Per game, each resource lost, the Skill Cards that left and reached the hands, the Mutiny Cards ")
+                .append("drawn and the players sent to the \"Brig\", by the events they happened in (the closest first, ")
+                .append("`<` the event it ran in), the ").append(LOSS_CAUSES).append(" largest of each.\n\n");
+        out.append("| What | Per game | In |\n|---|---|---|\n");
+        byWhat.forEach((resource, causes) -> {
+            val total = causes.values().stream().mapToLong(Long::longValue).sum();
+            out.append("| ").append(resource).append(" | ").append(String.format(Locale.ROOT, "%.2f", (double) total / games))
+                    .append(" | ");
+            causes.entrySet().stream()
+                    .sorted(Comparator.comparingLong((Map.Entry<String, Long> entry) -> -entry.getValue()))
+                    .limit(LOSS_CAUSES)
+                    .forEach(entry -> out.append(cell(entry.getKey())).append(" ")
+                            .append(String.format(Locale.ROOT, "%.2f", (double) entry.getValue() / games)).append("<br>"));
+            out.append(" |\n");
+        });
+        out.append("\nThe losses that emptied a resource, in the games that ended with it at 0:\n\n");
+        out.append("| Resource and loss | Games |\n|---|---|\n");
+        totals.emptied().entrySet().stream()
+                .sorted(Comparator.comparingInt((Map.Entry<String, Integer> entry) -> -entry.getValue())
+                        .thenComparing(Map.Entry::getKey))
+                .limit(EMPTIED)
+                .forEach(entry -> out.append("| ").append(cell(entry.getKey())).append(" | ").append(entry.getValue())
+                        .append(" |\n"));
+    }
+
+    // How often the events of the game ran per game: how the play goes, its jumps, launches and attacks.
+    private static void events(StringBuilder out, ArenaTotals totals) {
+        val games = Math.max(1, totals.games());
+        out.append("\n## Events\n\nPer game, the ").append(EVENTS).append(" most frequent:\n\n");
+        out.append("| Event | Per game |\n|---|---|\n");
+        totals.events().entrySet().stream()
+                .sorted(Comparator.comparingLong((Map.Entry<String, Long> entry) -> -entry.getValue())
+                        .thenComparing(Map.Entry::getKey))
+                .limit(EVENTS)
+                .forEach(entry -> out.append("| ").append(entry.getKey()).append(" | ")
+                        .append(String.format(Locale.ROOT, "%.2f", (double) entry.getValue() / games)).append(" |\n"));
+    }
+
+    private static final int EVENTS      = 60;
+    private static final int LOSS_CAUSES = 8;
+    private static final int EMPTIED     = 12;
+
+    private static String tuned(String overrides) {
+        return overrides == null || overrides.isBlank() ? "" : " " + overrides;
     }
 
     private static String revealRow(String label, ArenaTotals.Reveals reveals) {

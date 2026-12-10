@@ -12,7 +12,7 @@ import java.util.TreeMap;
 
 /**
  * What each outcome of a card does, as {@code EffectTableGenerator} measured it through the real processors on one
- * mid-game test game (bots plan, "Evaluation"): an estimate, which is all a heuristic needs. The cards' text stays in
+ * mid-game test game (agents/bots.md, "Evaluation"): an estimate, which is all a heuristic needs. The cards' text stays in
  * the followup builders; {@code EffectTableTest} fails while {@code bot/effects.txt} is out of step with them.
  */
 public final class EffectTable {

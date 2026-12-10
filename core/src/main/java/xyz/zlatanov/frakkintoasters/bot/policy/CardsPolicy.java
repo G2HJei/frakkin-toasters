@@ -18,7 +18,6 @@ import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,7 +28,7 @@ import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 
 /**
- * Draws and discards (bots plan, "Cards and windows"). A draw takes the colours the Crisis deck's checks count most,
+ * Draws and discards (agents/bots.md, "Policies"). A draw takes the colours the Crisis deck's checks count most,
  * fewer of a colour the hand already holds; a revealed Cylon draws Treachery, or else the colour the checks count least.
  * A discard lets go of what the side's hand misses least ({@link CardWorth}): a human his Treachery first, a hidden
  * Cylon his weak matching cards before the strong ones of other colours. The President discards his weakest Quorum
@@ -43,8 +42,6 @@ public final class CardsPolicy implements Policy {
     private static final double BALANCE     = 0.25;
     // what a revealed Cylon's Treachery draw is worth, against a colour no check counts
     private static final double TREACHERY   = 1;
-    // a human's chosen discard of these draws a Mutiny Card (rule A2.3.8.1)
-    private static final double MUTINY_DRAW = 0.3;
 
     @Override
     public String name() {
@@ -166,15 +163,16 @@ public final class CardsPolicy implements Policy {
         return Optional.of(new Proposal(new BotMove.Choose(best, null), "discards the least"));
     }
 
-    // What a card is worth to the seat's side in its hand; a human's chosen discard of "Bait" or "Dradis Contact"
-    // costs a Mutiny Card besides.
+    // What a card is worth to the seat's side in its hand; a chosen discard of "Bait" or "Dradis Contact" costs a Mutiny
+    // Card besides, the "Brig" for a player who holds one already.
     private static ToDoubleFunction<SkillCard> discardWorth(Situation situation) {
-        return switch (situation.playing()) {
-            case HUMAN, CYLON_LEADER -> card -> CardWorth.human(card)
-                    + (card.type() == SkillCardType.BAIT || card.type() == SkillCardType.DRADIS_CONTACT ? MUTINY_DRAW : 0);
+        val mutinyCard = new Outcomes(situation).mutinyCardDrawn();
+        final ToDoubleFunction<SkillCard> worth = switch (situation.playing()) {
+            case HUMAN, CYLON_LEADER -> CardWorth::human;
             case HIDDEN_CYLON -> CardWorth::hidden;
             case REVEALED_CYLON -> CardWorth::cylon;
         };
+        return card -> worth.applyAsDouble(card) + (Outcomes.drawsMutinyCard(card) ? mutinyCard : 0);
     }
 
     // The positions of the pick's fewest elements it allows, those the hand misses least.

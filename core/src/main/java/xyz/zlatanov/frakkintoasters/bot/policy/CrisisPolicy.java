@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * The choices among Crisis Cards and their sections (bots plan, "Crisis Cards and choices"): a section by its check's
+ * The choices among Crisis Cards and their sections (agents/bots.md, "Policies"): a section by its check's
  * expected value or its row of the table, a card to resolve by what it is expected to do. A human takes the better one
  * for the humans; a hidden Cylon the worse one where the others can't tell or the gap pays for the exposure; a revealed
  * Cylon ("Caprica") always the worse.

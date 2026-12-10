@@ -37,7 +37,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * The Cylon reveal (bots plan, "The Cylon reveal"): a hidden Cylon reveals at his Action step when his power, a Super
+ * The Cylon reveal (agents/bots.md, "Policies"): a hidden Cylon reveals at his Action step when his power, a Super
  * Crisis Card and the rounds he then plays in the open do more than he does hidden for the rest of the game, his
  * sabotage, worth more with a title and less the more the table suspects him. He reveals at once where the power wins
  * the game, where he is exposed, to leave the "Brig" he can't leave otherwise, or where nobody has revealed for a few

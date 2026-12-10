@@ -3,7 +3,7 @@ package xyz.zlatanov.frakkintoasters.bot.eval;
 import lombok.val;
 
 /**
- * V, how well the humans stand (bots plan, "Evaluation"): a hidden or revealed Cylon plays for −V. Its unit is a
+ * V, how well the humans stand (agents/bots.md, "Evaluation"): a hidden or revealed Cylon plays for −V. Its unit is a
  * resource at 8, so "stakes" read as resources: each resource counts through a concave curve with a cliff at 0, where
  * the humans lose, so the same loss matters more the lower the resource. Stakes are the difference V makes between two
  * outcomes in the current position.

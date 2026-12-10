@@ -30,7 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The choices of combat (bots plan, "The turn"): where a civilian ship is placed and which one is lost, which ship takes
+ * The choices of combat (agents/bots.md, "Policies"): where a civilian ship is placed and which one is lost, which ship takes
  * a hit, which viper a raider attacks or is damaged, which area's raiders activate first, where a civilian ship moves,
  * "Escort" and the nuke's basestar. Each is scored by what it costs the humans, read from the board ({@link Board}),
  * and picked for the seat's side ({@link Scored#best}).
@@ -129,9 +129,9 @@ public final class CombatPolicy implements Policy {
                 Measure.CIVILIAN_SHIPS, -1)));
     }
 
-    // what a raider next to it does to the ship: the more raiders, the likelier its loss
+    // what the raiders beside it that no fighter holds off do to the ship: the more of them, the likelier its loss
     private static double civilianThreat(Board board, Location area) {
-        return area == null ? 0 : -Board.CIVILIAN_THREAT * board.count(area, ShipType.RAIDER);
+        return area == null ? 0 : -board.civilianThreat() * board.looseRaiders(area);
     }
 
     // the viper as a fighter, its pilot sent to "Sickbay" if it has one

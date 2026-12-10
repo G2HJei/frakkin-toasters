@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.arena;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.fuzz.Endings;
 import xyz.zlatanov.frakkintoasters.fuzz.RunResults;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
@@ -36,6 +37,15 @@ final class ArenaTotals {
 
     private final RunResults                         results    = new RunResults();
     private final Map<Integer, Count>                byPlayers  = new TreeMap<>();
+    // the resources lost by their cause (ArenaGame.losses), over all the games
+    private final Map<String, Long>                  losses     = new TreeMap<>();
+    private       int                                games;
+    // the losses that emptied a resource (ArenaGame.emptied), by how often
+    private final Map<String, Integer>               emptied    = new TreeMap<>();
+    // how often each event ran, over all the games
+    private final Map<String, Long>                  events     = new TreeMap<>();
+    // by the ending, the games of each player count
+    private final Map<Endings.Ending, Map<Integer, Integer>> endings = new EnumMap<>(Endings.Ending.class);
     private final Map<String, Map<String, Integer>>  decisions  = new TreeMap<>();
     private final Map<String, List<ArenaGame.Fallback>> fallbacks = new TreeMap<>();
     private final Map<String, Integer>               fallbackCounts = new TreeMap<>();
@@ -100,6 +110,12 @@ final class ArenaTotals {
         val game = result.game();
         byPlayers.merge(game.players, new Count(0, 0, 0, 0, 0, 0, 0).plus(game),
                 (kept, ignored) -> kept.plus(game));
+        game.losses.forEach((cause, amount) -> losses.merge(cause, (long) amount, Long::sum));
+        game.emptied.forEach(cause -> emptied.merge(cause, 1, Integer::sum));
+        game.events.forEach((event, count) -> events.merge(event, (long) count, Long::sum));
+        games++;
+        result.playout().ending().ifPresent(ending -> endings.computeIfAbsent(ending, ignored -> new TreeMap<>())
+                .merge(game.players, 1, Integer::sum));
         game.decisions.forEach((kind, byPolicy) -> byPolicy.forEach((policy, count) ->
                 decisions.computeIfAbsent(kind, ignored -> new TreeMap<>()).merge(policy, count, Integer::sum)));
         for (val fallback : game.fallbacks) {
@@ -149,6 +165,26 @@ final class ArenaTotals {
 
     synchronized Map<Integer, Count> byPlayers() {
         return Map.copyOf(byPlayers);
+    }
+
+    synchronized Map<String, Long> losses() {
+        return Map.copyOf(losses);
+    }
+
+    synchronized Map<String, Long> events() {
+        return Map.copyOf(events);
+    }
+
+    synchronized Map<String, Integer> emptied() {
+        return Map.copyOf(emptied);
+    }
+
+    synchronized int games() {
+        return games;
+    }
+
+    synchronized Map<Endings.Ending, Map<Integer, Integer>> endings() {
+        return new EnumMap<>(endings);
     }
 
     synchronized Map<String, Map<String, Integer>> decisions() {

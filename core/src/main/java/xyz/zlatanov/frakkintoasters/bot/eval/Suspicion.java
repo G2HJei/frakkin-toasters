@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * The chance that each other player is a hidden Cylon, as the seat reads the game (bots plan, "Evaluation"): a prior
+ * The chance that each other player is a hidden Cylon, as the seat reads the game (agents/bots.md, "Evaluation"): a prior
  * from the Loyalty deck's composition and the cards each player holds, moved in log-odds by what the seat's log
  * showed. The same model on the seat itself, from what everyone sees, is its exposure: how suspect the others may
  * find it.

@@ -34,6 +34,8 @@ public final class Bot {
 
     // the policy of an answer picked earlier with the option that asked it
     public static final String  INTENT        = "intent";
+    // an answer the tuning's slips left to the default policy
+    public static final String  SLIP          = "slip";
     private static final String FIRST         = "first";
     private static final String THREW         = "THREW";
     private static final String NOT_LISTED    = "NOT_LISTED";
@@ -90,6 +92,14 @@ public final class Bot {
         val intended = intent(situation);
         if (intended.isPresent()) {
             return new BotAnswer(intended.get(), "as intended", INTENT, List.of());
+        }
+        val slips = situation.tuning().slips();
+        if (slips > 0 && (situation.decide() != null || situation.choose() != null)
+                && situation.random().nextDouble() < slips) {
+            val slip = propose(fallback, situation, fallbacks);
+            if (slip.isPresent()) {
+                return answer(situation, slip.get(), SLIP, fallbacks);
+            }
         }
         for (val policy : policies) {
             val proposal = propose(policy, situation, fallbacks);

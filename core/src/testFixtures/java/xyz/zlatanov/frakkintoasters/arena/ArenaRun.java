@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -32,7 +33,8 @@ import java.util.stream.IntStream;
 public final class ArenaRun {
 
     record Arguments(int games, List<Integer> players, String playersText, long firstSeed, Long seed, int threads,
-                     int rounds, Path report, String humans, String cylons, String objective) {
+                     int rounds, Path report, Path traceDir, String humans, String cylons, String humanTuning,
+                     String cylonTuning, String objective) {
 
         static Arguments parse(String... args) {
             var games = 100;
@@ -43,8 +45,11 @@ public final class ArenaRun {
             // bots that send each other to the "Brig" play slow games: at 50 rounds some are still going
             var rounds = ROUND_CAP;
             var report = Path.of("bot-report.md");
+            Path traceDir = null;
             var humans = "steady";
             var cylons = "steady";
+            String humanTuning = null;
+            String cylonTuning = null;
             var objective = "KOBOL";
             for (int i = 0; i < args.length; i += 2) {
                 if (i + 1 >= args.length) {
@@ -59,8 +64,11 @@ public final class ArenaRun {
                     case "--threads" -> threads = Integer.parseInt(value);
                     case "--rounds" -> rounds = Integer.parseInt(value);
                     case "--report" -> report = Path.of(value);
+                    case "--trace-dir" -> traceDir = Path.of(value);
                     case "--humans" -> humans = value;
                     case "--cylons" -> cylons = value;
+                    case "--human-tuning" -> humanTuning = value;
+                    case "--cylon-tuning" -> cylonTuning = value;
                     case "--objective" -> objective = value;
                     default -> throw new IllegalArgumentException("Unknown argument " + args[i]);
                 }
@@ -71,10 +79,10 @@ public final class ArenaRun {
             if (!List.of("KOBOL", "EARTH", "ALL").contains(objective.toUpperCase())) {
                 throw new IllegalArgumentException("--objective takes KOBOL, EARTH or all: " + objective);
             }
-            ArenaPlayer.parse(humans);
-            ArenaPlayer.parse(cylons);
+            ArenaPlayer.parse(humans, humanTuning);
+            ArenaPlayer.parse(cylons, cylonTuning);
             return new Arguments(games, playerCounts(players), players, firstSeed, seed, threads, rounds, report,
-                    humans, cylons, objective);
+                    traceDir, humans, cylons, humanTuning, cylonTuning, objective);
         }
 
         ObjectiveCard objective(long seed) {
@@ -133,10 +141,17 @@ public final class ArenaRun {
         }
     }
 
+    @SneakyThrows
     private static void single(Arguments arguments) {
         for (val players : arguments.players()) {
-            val result = play(players, arguments.seed(), arguments);
+            val result = play(players, arguments.seed(), arguments, true);
             val game = result.game();
+            if (arguments.traceDir() != null) {
+                Files.createDirectories(arguments.traceDir());
+                val file = arguments.traceDir().resolve(players + "p-" + arguments.seed() + ".txt");
+                Files.write(file, game.trace, StandardCharsets.UTF_8);
+                System.out.println("trace: " + file);
+            }
             System.out.println(players + " players, seed " + arguments.seed() + ": "
                     + (game.winner == null ? "no winner" : game.winner + " won") + ", turn " + game.turns
                     + ", distance " + game.distance + ", " + game.answerTime.total() + " bot answers, "
@@ -167,7 +182,7 @@ public final class ArenaRun {
         for (val players : arguments.players()) {
             for (long seed = arguments.firstSeed(); seed < arguments.firstSeed() + arguments.games(); seed++) {
                 val gameSeed = seed;
-                completion.submit(() -> play(players, gameSeed, arguments));
+                completion.submit(() -> play(players, gameSeed, arguments, false));
                 tasks++;
             }
         }
@@ -188,16 +203,20 @@ public final class ArenaRun {
         val report = arguments.report().toAbsolutePath();
         val run = new ArenaReport.Run(started, Duration.ofNanos(System.nanoTime() - start), commit(report.getParent()),
                 arguments.firstSeed(), arguments.games(), arguments.playersText(), arguments.rounds(),
-                arguments.humans(), arguments.cylons(), arguments.objective());
+                arguments.humans(), arguments.cylons(), arguments.humanTuning(), arguments.cylonTuning(),
+                arguments.objective());
         ArenaReport.write(report, run, totals);
         System.out.println("arena: " + tasks + " games in " + ArenaReport.duration(run.duration()) + ", "
                 + totals.fallbackCount() + " fallbacks, " + totals.results().findings().size() + " findings: " + report);
     }
 
-    static Result play(int players, long seed, Arguments arguments) {
+    static Result play(int players, long seed, Arguments arguments, boolean traced) {
         val game = new ArenaGame(players, seed);
-        val humans = ArenaPlayer.parse(arguments.humans());
-        val cylons = ArenaPlayer.parse(arguments.cylons());
+        if (traced) {
+            game.trace = new ArrayList<>();
+        }
+        val humans = ArenaPlayer.parse(arguments.humans(), arguments.humanTuning());
+        val cylons = ArenaPlayer.parse(arguments.cylons(), arguments.cylonTuning());
         val seats = new ArenaSeat[players + 1];
         for (int seat = 1; seat <= players; seat++) {
             seats[seat] = new ArenaSeat(seat, seed, game, humans, cylons);

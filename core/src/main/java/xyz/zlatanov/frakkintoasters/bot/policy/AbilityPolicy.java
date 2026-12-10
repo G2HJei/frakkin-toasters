@@ -51,7 +51,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The character abilities with a choice and their once-per-game uses (bots plan, "Cards and windows"). An optional
+ * The character abilities with a choice and their once-per-game uses (agents/bots.md, "Policies"). An optional
  * ability helps its owner's side, so it is used when it does something: a crisis swapped for the average one when it
  * is worse ("Secret Destiny", "Choose a Different Path"), the other section ("Moral Compass") or a pass ("Mysterious
  * Intuition") when it is better, a card taken out of a check or put into it by what its colour does there, a Mutiny

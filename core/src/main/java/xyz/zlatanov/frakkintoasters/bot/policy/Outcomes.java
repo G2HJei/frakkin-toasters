@@ -19,6 +19,7 @@ import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisChooser;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -38,6 +39,12 @@ final class Outcomes {
     // what a Skill Card is worth, in resources at 8, before its strength
     private static final double CARD_WORTH    = 0.15;
     private static final double STRENGTH_UNIT = 6;
+    // the decks' mean strength (DeckStats)
+    private static final double AVERAGE_STRENGTH = 2.2;
+    // a Mutiny Card held: a human draws about one every three rounds, and the next sends him to the "Brig"
+    private static final double MUTINY_CARD_HELD = 0.6;
+    // the "Brig": his actions spent getting out, one card at most into each check
+    private static final double SELF_TO_BRIG     = 3;
     // how much less a card counts at the end of the game than at its start
     private static final double LATE_THRIFT   = 0.7;
     private static final int    REVEALED_DRAW = 2;
@@ -320,6 +327,46 @@ final class Outcomes {
         }
         val thrift = situation.tuning().thrift() * (1 - LATE_THRIFT * progress());
         return cost * thrift * (situation.playing().cylon() ? CYLON_CARDS : 1);
+    }
+
+    /**
+     * What discarding these cards by choice costs: their worth, and a Mutiny Card for a "Bait" or a "Dradis Contact"
+     * among them (rule 10.2.1).
+     */
+    double discardCost(List<SkillCard> cards) {
+        return cost(cards) + (cards.stream().anyMatch(Outcomes::drawsMutinyCard) ? mutinyCardDrawn() : 0);
+    }
+
+    static boolean drawsMutinyCard(SkillCard card) {
+        return card != null && (card.type() == SkillCardType.BAIT || card.type() == SkillCardType.DRADIS_CONTACT);
+    }
+
+    /**
+     * What a Mutiny Card drawn costs the seat: the "Brig" at once when he already holds the cards he may keep, one, two
+     * for the Mutineer (rules 5.2.3.2 and 5.2.3.3), otherwise the chance the next one sends him there. A revealed Cylon
+     * draws none.
+     */
+    double mutinyCardDrawn() {
+        val me = situation.me();
+        if (me.revealedCylon()) {
+            return 0;
+        }
+        return me.mutinyCards().count() >= (me.mutineer() ? 2 : 1) ? SELF_TO_BRIG : MUTINY_CARD_HELD;
+    }
+
+    /**
+     * What playing a Mutiny Card the seat holds frees him from: the "Brig" its next draw may bring.
+     */
+    double mutinyCardPlayed() {
+        return situation.me().revealedCylon() ? 0 : MUTINY_CARD_HELD;
+    }
+
+    /**
+     * What a card of average strength costs a player who has to pay for it, as {@link #cost} counts it.
+     */
+    double cardCost() {
+        return CARD_WORTH * (1 + AVERAGE_STRENGTH / STRENGTH_UNIT) * situation.tuning().thrift()
+                * (1 - LATE_THRIFT * progress());
     }
 
     // how far the fleet is towards its final jump, 0 to 1

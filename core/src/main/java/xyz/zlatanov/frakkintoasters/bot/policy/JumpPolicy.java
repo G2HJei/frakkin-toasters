@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
 /**
- * The jump and the looks at a deck (bots plan, "Crisis Cards and choices"): the Admiral's destination by its effect
+ * The jump and the looks at a deck (agents/bots.md, "Policies"): the Admiral's destination by its effect
  * and distance (the effect table's rows), the risks of "Cylon Refinery", "Icy Moon" and "Tylium Planet" by their odds,
  * "Gas Giant"'s viper for fuel, the deck a look goes to, and the order a look leaves the Crisis or Destination Cards
  * in: the humans' best on top. Each is picked for the seat's side ({@link Scored#best}), so a hidden Cylon Admiral

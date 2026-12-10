@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Accusations and the "Brig" at the Movement and Action steps (bots plan, "The "Brig", titles and accusations"). A
+ * Accusations and the "Brig" at the Movement and Action steps (agents/bots.md, "Policies"). A
  * human in the "Brig" tries its check when it is likely to pass. A human accuses the most suspect player once his
  * suspicion passes {@code BotTuning.accuse}: "Arrest Order", the "Admiral's Quarters", which he moves to, and the
  * "Airlock" only for a player nearly sure to be a Cylon or already in the "Brig". A hidden Cylon who stays hidden does

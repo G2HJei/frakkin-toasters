@@ -86,6 +86,16 @@ class CardsPolicyTest extends PolicyHarness {
                 discarded(decide(APOLLO, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
     }
 
+    // A chosen "Bait" discard draws a Mutiny Card, and a second one sends a human to the "Brig".
+    @Test
+    void aHumanWhoHoldsAMutinyCardKeepsHisBait() {
+        player(GAETA).<MutinyCard>pile(PlayerPile.MUTINY).addOnTop(MutinyCard.SEND_A_MESSAGE);
+        hand(GAETA, new SkillCard(1, BAIT), new SkillCard(1, LAUNCH_SCOUT));
+
+        assertEquals(List.of(new SkillCard(1, LAUNCH_SCOUT)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+    }
+
     // "Bait and Switch" shuffles two Treachery cards into the Destiny deck, "Send a Message" attacks a centurion.
     @Test
     void aHumanKeepsTheMutinyCardThatHarmsTheHumansLeastAndACylonTheOther() {

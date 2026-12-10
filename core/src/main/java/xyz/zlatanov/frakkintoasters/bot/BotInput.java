@@ -6,7 +6,7 @@ import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import java.util.Random;
 
 /**
- * What a bot's seat knows, and nothing more (bots plan, decision 2).
+ * What a bot's seat knows, and nothing more (agents/bots.md, decision 2).
  *
  * @param projection the game for the seat's viewer, with the answers it is asked for
  * @param memory     what the seat's log told it so far, folded up to the projection's journal

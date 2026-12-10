@@ -58,7 +58,7 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.*;
 
 /**
  * Measures the {@link EffectTable}: runs each outcome through the real processors on a mid-game test game and diffs
- * the game before and after it (bots plan, "Evaluation"). A decision inside an effect takes its first legal answer, a
+ * the game before and after it (agents/bots.md, "Evaluation"). A decision inside an effect takes its first legal answer, a
  * choice its first option that has one, and an outcome that rolls the die is measured on each of its eight faces and
  * averaged. An outcome that reads the state is measured in this one state, so the table is an estimate.
  */

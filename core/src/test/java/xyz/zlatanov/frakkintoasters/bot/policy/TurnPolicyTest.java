@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.WeaponsControlEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
@@ -35,6 +36,23 @@ class TurnPolicyTest extends PolicyHarness {
         }
 
         assertEquals(new BotMove.Submit(new FTLControlEvent(GAETA)), move(decide(GAETA, ActionEvent.class)));
+    }
+
+    // At Kobol's 8 distance the next jump wins, unless the roll's 3 population take the last of it first (rule 16.1).
+    @Test
+    void theFinalJumpWaitsWhileItsRollMayTakeTheLastPopulation() {
+        moveTo(FTL_CONTROL, FELIX_GAETA);
+        game.reachDestination(DestinationCard.ASTEROID_FIELD);
+        game.reachDestination(DestinationCard.CYLON_AMBUSH);
+        game.reachDestination(DestinationCard.BARREN_PLANET);
+        for (int space = 0; space < 3; space++) {
+            galacticaBoard.advanceJumpPreparation();
+        }
+        galacticaBoard.decreasePopulation(galacticaBoard.population() - 4);
+        assertEquals(new BotMove.Submit(new FTLControlEvent(GAETA)), move(decide(GAETA, ActionEvent.class)));
+
+        galacticaBoard.decreasePopulation(1);
+        assertNotEquals(new BotMove.Submit(new FTLControlEvent(GAETA)), move(decide(GAETA, ActionEvent.class)));
     }
 
     // A raider next to a civilian ship destroys it when it activates; the other one only attacks Galactica.

@@ -33,7 +33,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The interrupt windows (bots plan, "Cards and windows"): each card the window takes is worth what it changes for the
+ * The interrupt windows (agents/bots.md, "Policies"): each card the window takes is worth what it changes for the
  * seat's side, against what the card is worth kept. "Strategic Planning" and "Calculations" by the outcomes of the roll
  * they move (its steps, a human's rolls better high, a Cylon ship's attack worse), "Evasive Maneuvers" by the hit it may
  * undo, "Run Interference" and "Best of the Best" by the raiders in the area, "Major Victory" by its morale, "Declare

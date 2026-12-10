@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The turn's movement and action (bots plan, "The turn"): every listed answer scored by {@link ActionValues}, the
+ * The turn's movement and action (agents/bots.md, "Policies"): every listed answer scored by {@link ActionValues}, the
  * movement by the best action at its destination less the Skill Card a move between ships costs, so the move carries
  * the action it is for, and picked for the seat's side ({@link Scored#best}). The Cylon locations, the "Brig" and the
  * accusations are the policies before this one's.

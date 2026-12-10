@@ -55,8 +55,8 @@ final class ArenaSeat implements Answerer {
         this.cylons = cylons;
         this.viewer = Viewer.player(seat);
         val jitter = new Random(seed * 31 + seat);
-        this.humanTuning = humans.preset().tuning().jittered(jitter);
-        this.cylonTuning = cylons.preset().tuning().jittered(jitter);
+        this.humanTuning = humans.tuning().jittered(jitter);
+        this.cylonTuning = cylons.tuning().jittered(jitter);
         this.random = new Random(seed * 0x2545F4914F6CDD1DL + seat);
         this.memory = new BotMemory(seat);
     }
@@ -112,6 +112,7 @@ final class ArenaSeat implements Answerer {
         val start = System.nanoTime();
         val answer = bot.answer(input);
         game.answered(seat, kind(projection), side, answer, System.nanoTime() - start);
+        game.trace(seat, kind(projection), side, projection, answer);
         game.observe(seat, engine, projection, memory, side, input.tuning());
         return answer;
     }

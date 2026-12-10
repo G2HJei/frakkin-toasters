@@ -33,7 +33,9 @@ Cards first or, for a `minStrength`, the strongest until it's reached. A `ShipPi
 of several kinds are one pick, where a rule may take only one kind ("Authorization of Brutal Force").
 
 `BotTuning` holds a bot's numbers; `BotPreset` names them ("Steady", the default, "Bold", "Wary", "Rookie"), and a
-seat's copy is jittered by its seed (`jittered`).
+seat's copy is jittered by its seed (`jittered`). The weights shape how a bot plays more than how often it wins (see
+"Arena"); `slips` is the share of its answers a bot leaves to `DefaultPolicy`, as a new player slips (`Bot.SLIP`,
+only "Rookie", at 0.4), which is what makes it lose.
 
 ## Fair by construction
 
@@ -140,7 +142,11 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
 
 - `SkillCheckPolicy`, the cards into a check (`PlayCardsIntoSkillCheckEvent`): every set of the seat's usable cards
   (its 10 strongest by what they add) within the pick's sizes, each scored by the expected value of the results with
-  `CheckOdds.odds(cards)` less their cost. A human uses only the cards the check counts; a hidden Cylon any card but
+  `CheckOdds.odds(cards)` less their cost. A human uses only the cards the check counts, and the humans still to play
+  follow his lead (`CheckOdds.following`): each puts in his expected cards times the share of his own hand the set is
+  (0.3 to 2 times), as far as he is trusted, and the extra cards they spend cost the humans too
+  (`Outcomes.cardCost`); so a first player who holds back isn't counting on help that won't come, and a cheap check is
+  let go by the whole table. A hidden Cylon any card but
   Treachery (unless the stakes are 10 or more), scored by the humans' loss times `sabotageBoldness`, less the exposure
   cost of the evidence the others will read (`Suspicion.expectedEvidence`: the strength against the check that the
   Destiny cards don't explain, shared by everyone's cards and raised by the stakes, or seen directly under
@@ -200,8 +206,9 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   and its "Cylon Fleet", less the 3 Skill Cards).
 - `CardsPolicy`: a draw takes the colours the Crisis deck's checks count most (`CardWorth.need`), less of a colour the
   hand holds, a revealed Cylon's Treachery or the colour the checks count least; a discard lets go of the cards the
-  side misses least (`CardWorth` by `playing()`, a human's "Bait" and "Dradis Contact" a little dearer since a chosen
-  discard of them draws a Mutiny Card), the President's of his weakest Quorum Cards (`CardValues.quorum`), and of two
+  side misses least (`CardWorth` by `playing()`; "Bait" and "Dradis Contact" dearer by `Outcomes.mutinyCardDrawn`,
+  since a chosen discard of them draws a Mutiny Card: the "Brig" at once for a player who holds the Mutiny Cards he
+  may keep, otherwise the risk of it), the President's of his weakest Quorum Cards (`CardValues.quorum`), and of two
   Mutiny Cards a human keeps the one that harms the humans least, a Cylon the one that harms them most
   (`CardValues.mutinyHarm`, from what each card's processor queues).
 - `SetupPolicy`: character selection (`worth`): a pilot if nobody flies, a military and a political leader, one
@@ -215,8 +222,12 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   the viper a raider attacks (a Mark VII's lower odds, a pilot sent to "Sickbay") or is damaged, the raider area that
   activates first (the least dangerous: a raider moving into an area still to come doesn't act again), a civilian
   ship moved from the raiders, "Escort" (the viper and its use against the ship), the nuke's basestar. `Board` reads
-  the space areas: the ships of each, what killing a Cylon ship there is worth (a raider beside civilian ships more, a
-  heavy raider its boarding party), each area's danger.
+  the space areas: the ships of each, what killing a Cylon ship there is worth, each area's danger. A raider attacks a
+  fighter of its area first, so each fighter holds off about two raiders and shields the civilian ships beside it; a
+  raider no fighter holds off costs what a civilian ship is worth in the position (`civilianThreat`: the position
+  value of an average one lost, by the chance the raiders activate first), so it weighs more as the population
+  falls. A fighter's `arrival` in an area and its `departure` are the shield and the later attack it brings or takes;
+  a heavy raider is its boarding party.
 - `JumpPolicy`: the Admiral's destination by its effect table row and distance, "Gas Giant"'s viper for fuel, the
   risks of "Cylon Refinery", "Icy Moon" and "Tylium Planet" by their odds, an assault raptor flown home, the deck a
   look goes to, and the order a look leaves the Crisis or Destination Cards in (the best for the humans first).
@@ -234,14 +245,19 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
 - `TurnPolicy`, the Movement and Action steps, granted actions and viper activations (decisions of an action, options
   of them, staying, grants): each listed answer scored by `ActionValues` and picked by `Scored.best`. A move is worth
   the best action at its destination less the card a move between ships costs, so it carries its action; staying is
-  worth the best action where he stands; a movement ability adds to it. `ActionValues` holds one small function per
-  action from the threats on the board: "Weapons Control" by its hit odds on the most dangerous Cylon ship, "Command"
-  by the two best activations, "Communications" by the civilian ships the raiders threaten, "FTL Control" by the
-  crises the track would still take and the ships a jump clears against the population the roll risks (the final jump
-  always), the Research Lab by the colour's need, the Armory by the centurion's step, "Executive Order" by its target's
-  trust and where he stands, the nuke by what it destroys, a Skill Card's action, a Quorum Card (`CardValues.quorum`),
-  a Mutiny Card, a Personal Goal by its resource, the Cylon locations through `RevealedCylonPolicy.harm`; an action it
-  doesn't know is worth a little. The accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are
+  worth the best action where he stands; a movement ability adds to it. A card paid for something (a move, the Engine
+  Room, a Personal Goal) is a chosen discard (`Outcomes.discardCost`), a Mutiny Card besides for a "Bait".
+  `ActionValues` holds one small function per action from the threats on the board: "Weapons Control" by its hit odds
+  on the most dangerous Cylon ship, "Command" by the two best activations, a viper's launch or move by its arrival less
+  its departure, "Communications" by the civilian ships the raiders reach, "Main Batteries" by its roll (raiders only:
+  two on 4 to 6, four on 7 or 8, a fighter there hit on 2 or 3, a civilian ship on 1), "FTL Control" by the crises
+  the track would still take and the Cylon ships a jump puts off (they go to the Cylon Fleet board, and the pursuit
+  track brings them back) against the population the roll risks, divided by `riskAppetite` (the final jump always,
+  unless its roll may take the last population), the Research Lab by the colour's need, the Armory by the centurion's
+  step, "Executive Order" by its target's trust and where he stands, the nuke by what it destroys, a Skill Card's
+  action, a Quorum Card (`CardValues.quorum`), a Mutiny Card (its harm less the "Brig" risk it frees its holder of), a
+  Personal Goal by its resource, the Cylon locations through `RevealedCylonPolicy.harm`; an action it doesn't know is
+  worth a little. The accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are
   `AccusePolicy`'s, past the seat's threshold; "Execute Prisoner" only on a known Cylon.
 
 The tests (`bot/policy/`, `PolicyHarness`) ask a policy about a set-up four-player game projected for the seat, with
@@ -250,46 +266,59 @@ a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lis
 ## Arena
 
 `./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default [-Pobjective=EARTH|all]
-[-Pseed=S] [-Prounds=300]` plays seeded games with a player per side: a preset's name, `default` for `Bot.plain()`,
-`random` for the fuzzer's answers. Each seat (`ArenaSeat`, an `Answerer` for `Playout`) builds its projection and
-folds its log at each pause, as the backend does, and plays for its side as its projection says. A filling the
-processor refuses, or a wait while asked, is a fallback (`REFUSED`, `WAITED`) and the first listed answer plays.
-Between decisions a seat is asked only about its Motive Cards, the one anytime answer at a table (the test fixtures'
-own anytime event isn't one).
-The round cap is 300: bots that send each other to the "Brig" play long games.
+[-Pseed=S] [-Prounds=300] [-PhumanTuning=...] [-PcylonTuning=...] [-Preport=path]` plays seeded games with a player
+per side: a preset's name, `default` for `Bot.plain()`, `random` for the fuzzer's answers. Each seat (`ArenaSeat`, an
+`Answerer` for `Playout`) builds its projection and folds its log at each pause, as the backend does, and plays for its
+side as its projection says. A filling the processor refuses, or a wait while asked, is a fallback (`REFUSED`,
+`WAITED`) and the first listed answer plays. Between decisions a seat is asked only about its Motive Cards, the one
+anytime answer at a table (the test fixtures' own anytime event isn't one). The round cap is 300: bots that send each
+other to the "Brig" play long games. `-PhumanTuning` and `-PcylonTuning` move a side's weights for a run
+(`ArenaTuning`: `helpRate=0.5,value.jump=0.5,suspicion.sabotage=0.3`, a dotted name reaching into the position and
+evidence weights), the coordinate search by hand; the report's run line names them, and `-Preport` writes the report
+elsewhere.
 
-`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count, the skill
-checks by their stakes when their cards were first asked for (how many passed, partly passed, the cards in, and how
-many the hidden Cylons flipped: the journal played again at the end, each card by the hand it left, a check whose
-result would have been another without their cards), how
-suspect the human bots found the true hidden Cylons and the humans by the round (`ArenaGame.observe`, once a turn per
-seat, outside the answer's time), the hidden Cylons (each player who held a "You Are a Cylon" card, a Cylon Leader not
-counted: whether he revealed, at his execution, which the journal shows as a reveal inside a
-`RevealCylonOnExecutionEvent` scope, and whether he went to the "Brig" while hidden), the reveals by the reason of the
-bot's answer (`ArenaGame.revealing`, its numbers left out) and by power, each with its round, distance and how often
-the Cylons won in its turn, the fuzzer's findings (a `NO_END` with every human in the "Brig" is the valid stall, and
-every other stop is listed), the fallbacks, the decisions by kind and by policy, the kinds the default policy
-answered with the share of each kind's answers it gave, and the time per answer and per fold.
-`-Pseed` plays one game and prints how it ended, with the inputs before a finding.
+`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count, the endings
+per player count (the fuzzer's `Endings`), the losses per game (each resource, the Skill Cards that left and reached
+the hands, the Mutiny Cards drawn and the players sent to the "Brig", each by the events it happened in, and the loss
+that emptied the resource a game ended on), how often each event ran, the skill checks by their stakes when their
+cards were first asked for (how many passed, partly passed, the cards in, and how many the hidden Cylons flipped: the
+journal played again at the end, each card by the hand it left, a check whose result would have been another without
+their cards), how suspect the human bots found the true hidden Cylons and the humans by the round
+(`ArenaGame.observe`, once a turn per seat, outside the answer's time), the hidden Cylons (each player who held a "You
+Are a Cylon" card, a Cylon Leader not counted: whether he revealed, at his execution, which the journal shows as a
+reveal inside a `RevealCylonOnExecutionEvent` scope, and whether he went to the "Brig" while hidden), the reveals by
+the reason of the bot's answer (`ArenaGame.revealing`, its numbers left out) and by power, each with its round,
+distance and how often the Cylons won in its turn, the fuzzer's findings (a `NO_END` with every human in the "Brig" is
+the valid stall, and every other stop is listed), the fallbacks, the decisions by kind and by policy (a Rookie's slips
+as `slip`), the kinds the default policy answered with the share of each kind's answers it gave, and the time per
+answer and per fold. `-Pseed` plays one game, prints how it ended with the inputs before a finding, and traces it in
+`core/build/arena/<players>p-<seed>.txt`: each answer with its policy, reason and move, each check's difficulty with
+the seat's matching cards, and a line per turn with the resources, the jump track and the ships in space.
 
-Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding:
+Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding but one valid "Brig" stall:
 
-- The checks and the crises: "Steady" humans pass the checks with stakes about half the time (47% to 50% from 1 up
-  against `default` Cylons, against 5% to 7% for `default` humans) with 3.7 to 5.5 cards a check. Before the Cylon
-  policies, "Steady" hidden Cylons flipped 9% of the checks at stakes 3 to 10 against 4% below 3; now that they reveal
-  in the third or fourth round, they are hidden for fewer checks and flip 2% to 3% at every stake.
-- The Cylons ("Steady" on both sides): 91% of the hidden Cylons reveal, half of them by the weighing (in round 3, at
-  distance 2.5), a third from the "Brig" (after a round there, accused, or with no way out), a sixth exposed, and 2% at
-  their execution; each of the 5 reveals that won at once won. "Steady" humans send 46% of the `default` hidden Cylons
-  to the "Brig" before they reveal, `default` humans 31%, and "Steady" Cylons are sent there 20% of the time.
-- The decisions ("Steady" on both sides): the default policy answers 0.4% of them (1,751 of 448,787, Earth 1,972 of
-  503,765), down from 52% before the turn's policies; what is left are kinds below 250 answers in 1,000 games ("Choose
-  a Different Path" beside a section choice, a resource lost by choice, the tiebreaks, "Treatment", ...), listed in
-  the report.
-- "Steady" humans win 29 games in 1,000 against "Steady" Cylons (Earth 6), and 85 against `default` Cylons, passing
-  54% of the checks with stakes from 1 up. The "Brig" stall the turn's policies first brought (every human sent there
-  by Mutiny Cards, each holding 10 cards and playing one into the "Brig" check) is gone since a full hand's next draw
-  counts as free cards. The balance of the sides is phase 8's.
+- "Steady" humans win 33 games in 1,000 against "Steady" Cylons (Earth 4), 96 against `default` Cylons, and
+  `default` humans none. The coordinate search (`helpRate` 0.2 to 0.5, `thrift` 0 to 1, `temperature` up to 3,
+  `value.jump`, `value.resourceScale` 4 to 8, `value.cliff`, `value.civilianShip`) left every run within the noise of
+  2.5% to 4.5% at 500 games: the weights change how a bot plays, not how often the humans win. So the defaults stand,
+  and the human side falls short with heuristics (decision 4).
+- Where the humans lose: the population (11.3 a game of 12; raiders reaching civilian ships 5.5, "FTL Control"'s roll
+  2.3) ends half the games, a raider's attack on a civilian ship being the last loss in 500 of 1,000; morale 7.1 (3.7
+  from failed checks). The checks pass 27% to 39% by stakes with 2.5 to 4.8 cards: most hands hold 1 to 5 cards, 0 to
+  2 of them matching, against difficulties of 9 to 14. A game draws 7.3 Mutiny Cards, and 2.9 players go to the "Brig"
+  (from 4.3 in a four-player game before a "Bait" discard paid the Mutiny Card it draws).
+- What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
+  hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
+  take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
+  Contact" discard pays for its Mutiny Card.
+- The presets: "Bold" and "Wary" win as "Steady" does (2.8% and 2.6% between themselves at 500 games). "Rookie"
+  (`slips` 0.4) loses to "Steady" on either side: its humans win 3 games in 1,000 against "Steady" Cylons, passing 26%
+  of the checks, and "Steady" humans win 46 against its Cylons.
+- The Cylons ("Steady" on both sides): 92% of the hidden Cylons reveal, two thirds of them by the weighing (in round 3,
+  at distance 3.5), a fifth from the "Brig" (after a round there, accused, or with no way out), an eighth exposed, and
+  1% at their execution; 18% go to the "Brig" while hidden. They flip 1% to 4% of the checks.
+- The decisions: the default policy answers 0.4% of them (1,929 of 447,971); a bot answers in 0.04 ms at the median,
+  0.65 ms at the 99th percentile.
 
 ## Backend
 
@@ -319,3 +348,39 @@ a bot and removes one, and a player leaves his seat to a bot (`table/session/Bot
 "Practice against bots" on the play page starts a game of the user and bots (`POST /api/practice`), and the sandbox's
 "Let the bot answer" answers its asked seat once through the standard bot at the default preset and shows its policy and reason: the tool to
 look at a policy in a set-up position.
+
+## Decisions
+
+What the bots plan decided (the plan is done and deleted; roadmap J keeps what is left):
+
+1. Bots live in `core` (`bot/`), and the backend only drives them: the arena measures them without Spring, and `core`
+   stays without libraries.
+2. A bot reads only its seat's projection and its viewer's log (`ArchitectureTest`), so it is fair to the table and to
+   the seat's next holder.
+3. Bots answer only with the listed answers, through `GameSessions.submit`/`choose` with the state token, the event
+   written by the codec as a client's. The journal can't tell a bot from a person: no fact, event or `FORMAT_VERSION`
+   came with them.
+4. Heuristics, no search: one-step scores with closed-form odds and a memory folded from the log. The arena shows them
+   falling short on the human side (see "Arena"), so search with determinization over the hidden cards is the next
+   step (roadmap J).
+5. The effects come from the engine: `EffectTable` is measured through the real processors and locked by a test,
+   never a second copy of the card text.
+6. A bot's randomness is its own, seeded from the game, the seat and the journal's size; never `Game.randomness()`.
+7. A bot is an `app_user` with a preset, six per preset (`V23`). Each bot seat is a different bot user, so the seats,
+   their history and the results need nothing new. Bot users skip `GameLimit`, aren't listed among the users, never
+   vote and don't count among the voters.
+8. The host controls every bot: he seats and removes them, in his lobby and in a running game's vacant seats. A seated
+   player may hand his own seat to a bot as he leaves, the only bot command of anyone else. Nobody takes a bot's seat
+   until the host removes the bot.
+9. A game starts with a person, and a running game with no person seated is abandoned at once, as a passed ABANDON
+   vote would abandon it; whoever is about to empty the last person's seat is warned first. Only the arena plays bots
+   alone.
+10. One pace for every visible bot answer (`frakkin.bots.pace`), whatever the bot thought, so its timing tells nothing;
+    the tests run at 0.
+11. A bot never stalls a game: a refused answer falls back to the first listed answer, and the sweep wakes any game
+    that waits for a bot without a task.
+12. Presets only, no difficulty levels: "Steady" (the default), "Bold", "Wary", and "Rookie" for new players.
+13. Bots don't chat.
+14. A bot's name carries its preset ("Steady Bot 1"), so the table sees how each one plays.
+15. Practice games are games like any other: they count toward the user's 8 games, show in the players' pages and
+    results, and can be the site's last game.

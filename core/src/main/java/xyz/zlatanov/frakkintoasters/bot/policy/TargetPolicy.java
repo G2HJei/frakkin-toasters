@@ -36,7 +36,7 @@ import java.util.Optional;
 import java.util.function.IntToDoubleFunction;
 
 /**
- * The choice of the player an effect lands on (bots plan, "The "Brig", titles and accusations"): the "Brig", "Sickbay",
+ * The choice of the player an effect lands on (agents/bots.md, "Policies"): the "Brig", "Sickbay",
  * an execution or a burden for the most suspect, a title or a token for the most trusted, a look at the card that
  * matters most. A human weighs each player by the chance he is a Cylon; a revealed Cylon hits the human who counts
  * most; a hidden Cylon too, as far as the table would have chosen alike, since a choice against its suspicion shows. A

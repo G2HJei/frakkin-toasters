@@ -8985,84 +8985,6 @@ a.announcement-name:hover {
     --turn: 15deg;
 }
 
-/* bots: a Centurion on the dradis, under its sweep */
-.scene-dradis {
-    position: relative;
-    width: min(100%, 280px);
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 50%;
-    background: radial-gradient(circle closest-side, transparent 32.4%, #4fa3e055 32.6% 33.4%, transparent 33.6% 65.6%, #4fa3e055 65.8% 66.6%, transparent 66.8%),
-    linear-gradient(#4fa3e030, #4fa3e030) center / 1px 100% no-repeat,
-    linear-gradient(#4fa3e030, #4fa3e030) center / 100% 1px no-repeat,
-    radial-gradient(circle closest-side, #0c1b2e, #050a12);
-    box-shadow: 0 0 0 2px #4fa3e066, 0 0 48px #4fa3e033, inset 0 0 40px #000;
-}
-
-.dradis-sweep {
-    position: absolute;
-    inset: 0;
-    background: conic-gradient(transparent 70%, #8fd0ff40 99%, #cfeaff 100%);
-    animation: dradis-sweep 4s linear infinite;
-}
-
-@keyframes dradis-sweep {
-    to {
-        transform: rotate(1turn);
-    }
-}
-
-.dradis-blip {
-    position: absolute;
-    width: 7px;
-    height: 7px;
-    translate: -50% -50%;
-    border-radius: 50%;
-    background: var(--dradis-glow);
-    box-shadow: 0 0 10px var(--dradis-glow);
-    animation: dradis-blip 4s linear infinite;
-}
-
-@keyframes dradis-blip {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    70% {
-        opacity: 0.1;
-    }
-}
-
-.scene-dradis img {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 34%;
-    translate: -50% -50%;
-    filter: drop-shadow(0 6px 10px #000);
-}
-
-/* the contact the dradis marks as hostile */
-.scene-dradis::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 50%;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border: 2px solid var(--alert);
-    border-radius: 50%;
-    box-shadow: 0 0 14px #c8322b99, inset 0 0 14px #c8322b66;
-    animation: hostile-pulse 2s ease-in-out infinite;
-}
-
-@keyframes hostile-pulse {
-    50% {
-        opacity: 0.35;
-    }
-}
-
 /* play by email: an airmail envelope stamped with a move that waits, over another game's letter */
 .scene-mail {
     width: min(100%, 420px);
@@ -9175,8 +9097,7 @@ a.announcement-name:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(.scene-chart .course, .here-ring, .phone-toast, .replay-played, .dradis-sweep, .dradis-blip, .mail-mark),
-    .scene-dradis::after {
+    :is(.scene-chart .course, .here-ring, .phone-toast, .replay-played, .mail-mark) {
         animation: none;
     }
 }

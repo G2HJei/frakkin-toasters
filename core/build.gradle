@@ -55,6 +55,8 @@ tasks.register('fuzz', JavaExec) {
 // Bots against bots: ./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default writes
 // bot-report.md. A side takes a preset (steady, bold, wary, rookie), default for the default policy alone, or random
 // for the fuzzer's answers. -Pobjective=EARTH or all as for the fuzzer; -Pseed=S plays one game per player count.
+// -PhumanTuning=helpRate=0.5,value.cliff=30 (and -PcylonTuning) move a side's weights for a run, -Preport=path writes
+// its report elsewhere.
 tasks.register('arena', JavaExec) {
     group = 'verification'
     description = 'Plays bots against bots and writes bot-report.md'
@@ -63,9 +65,11 @@ tasks.register('arena', JavaExec) {
     enableAssertions = true
     jvmArgs '-XX:-OmitStackTraceInFastThrow'
     workingDir = rootProject.projectDir
-    args '--report', rootProject.file('bot-report.md').absolutePath
+    args '--report', rootProject.file('bot-report.md').absolutePath,
+            '--trace-dir', layout.buildDirectory.dir('arena').get().asFile.absolutePath
     [games: '--games', players: '--players', firstSeed: '--first-seed', seed: '--seed', threads: '--threads',
-     rounds: '--rounds', humans: '--humans', cylons: '--cylons', objective: '--objective'].each { property, option ->
+     rounds: '--rounds', humans: '--humans', cylons: '--cylons', humanTuning: '--human-tuning',
+     cylonTuning: '--cylon-tuning', objective: '--objective', report: '--report'].each { property, option ->
         def value = providers.gradleProperty(property)
         if (value.present) {
             args option, value.get()
