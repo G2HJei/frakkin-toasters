@@ -2,12 +2,17 @@ package xyz.zlatanov.frakkintoasters.bot;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotAnswer.Fallback;
+import xyz.zlatanov.frakkintoasters.bot.policy.AccusePolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CrisisPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.DefaultPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.InterruptPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.MotivePolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy.Proposal;
+import xyz.zlatanov.frakkintoasters.bot.policy.RevealPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.RevealedCylonPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.SkillCheckPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.TargetPolicy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +26,8 @@ import java.util.Random;
  */
 public final class Bot {
 
-    private static final String INTENT        = "intent";
+    // the policy of an answer picked earlier with the option that asked it
+    public static final String  INTENT        = "intent";
     private static final String FIRST         = "first";
     private static final String THREW         = "THREW";
     private static final String NOT_LISTED    = "NOT_LISTED";
@@ -38,7 +44,8 @@ public final class Bot {
      * The bot with every policy, which the presets tune.
      */
     public static Bot standard() {
-        return new Bot(List.of(new SkillCheckPolicy(), new CrisisPolicy(), new InterruptPolicy()));
+        return new Bot(List.of(new MotivePolicy(), new SkillCheckPolicy(), new CrisisPolicy(), new InterruptPolicy(),
+                new TargetPolicy(), new AccusePolicy(), new RevealPolicy(), new RevealedCylonPolicy()));
     }
 
     /**

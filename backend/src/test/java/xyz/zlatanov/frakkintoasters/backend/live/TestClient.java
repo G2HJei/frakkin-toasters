@@ -338,6 +338,22 @@ final class TestClient implements AutoCloseable {
         }
     }
 
+    // The log of a connection may trail its game message, in either order: only another message counts.
+    @SneakyThrows
+    void assertNothingCameButTheLog() {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(500);
+        while (true) {
+            val left = deadline - System.nanoTime();
+            val message = left <= 0 ? null : inbox.poll(left, TimeUnit.NANOSECONDS);
+            if (message == null) {
+                return;
+            }
+            if (!message.get("type").stringValue().equals("log")) {
+                throw new AssertionError("Nothing should have come, but got " + message);
+            }
+        }
+    }
+
 
     private void read(JsonNode message) {
         if (message.get("type").stringValue().equals("game")) {

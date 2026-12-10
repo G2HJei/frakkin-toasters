@@ -55,9 +55,6 @@ public final class SkillCheckPolicy implements Policy {
 
     @Override
     public Optional<Proposal> propose(Situation situation) {
-        if (situation.side() == Side.CYLON_LEADER) {
-            return Optional.empty(); // his side is in his Motive Cards
-        }
         val decide = situation.decide();
         if (decide != null && decide.action() == PlayCardsIntoSkillCheckEvent.class) {
             return intoCheck(situation, decide.answers());
@@ -91,7 +88,7 @@ public final class SkillCheckPolicy implements Policy {
         val hit = active.targetPlayer() != null ? active.targetPlayer() : game.turn().currentPlayer();
         val results = outcomes.results(active.type(), hit);
         val stakes = results[0] - results[2];
-        final Predicate<SkillCard> usable = switch (situation.side()) {
+        final Predicate<SkillCard> usable = switch (situation.playing()) {
             case HUMAN -> card -> odds.strength(card) > 0;
             // a Treachery card says who played it, unless the check decides the game
             case HIDDEN_CYLON -> card -> odds.strength(card) != 0
@@ -106,7 +103,7 @@ public final class SkillCheckPolicy implements Policy {
             val cost = outcomes.cost(candidate.cards());
             final double score;
             final String reason;
-            switch (situation.side()) {
+            switch (situation.playing()) {
                 case HUMAN -> {
                     score = expected - cost;
                     reason = String.format(Locale.ROOT, "%d in, pass %.0f%%", candidate.cards().size(),
@@ -204,7 +201,7 @@ public final class SkillCheckPolicy implements Policy {
         val pass = decide.pass() != null ? decide.pass()
                 : new PlayCardsBeforeSkillCheckEvent(situation.seat(), List.of());
         val active = situation.projection().skillCheck();
-        if (situation.side() != Side.HUMAN || active == null) {
+        if (situation.playing() != Side.HUMAN || active == null) {
             return Optional.of(new Proposal(new BotMove.Submit(pass), "pass"));
         }
         val outcomes = new Outcomes(situation);
@@ -263,7 +260,7 @@ public final class SkillCheckPolicy implements Policy {
             double score = outcomes.noise();
             for (val kept : tiebreak.keptCards()) {
                 val cylon = outcomes.cylon(kept.playerNumber());
-                score += situation.side() == Side.HUMAN ? 1 - cylon : cylon;
+                score += situation.playing() == Side.HUMAN ? 1 - cylon : cylon;
             }
             if (score > bestScore) {
                 bestScore = score;

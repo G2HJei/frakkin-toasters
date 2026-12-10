@@ -69,6 +69,7 @@ final class ArenaSeat implements Answerer {
             return Optional.empty();
         }
         val answer = ask(engine, projection, side, player.bot());
+        game.revealing(seat, projection, answer);
         return Optional.of(input(engine, projection, answer));
     }
 

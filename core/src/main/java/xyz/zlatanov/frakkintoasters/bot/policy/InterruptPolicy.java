@@ -37,7 +37,7 @@ public final class InterruptPolicy implements Policy {
     public Optional<Proposal> propose(Situation situation) {
         val decide = situation.decide();
         val active = situation.projection().skillCheck();
-        if (decide == null || decide.action() != PlayInterruptCardEvent.class || situation.side() == Side.CYLON_LEADER
+        if (decide == null || decide.action() != PlayInterruptCardEvent.class
                 || active == null || active.totalStrength() == null || active.result() != null) {
             return Optional.empty();
         }

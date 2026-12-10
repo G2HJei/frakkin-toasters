@@ -1,8 +1,10 @@
 package xyz.zlatanov.frakkintoasters.arena;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotAnswer;
 import xyz.zlatanov.frakkintoasters.bot.BotMemory;
+import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.eval.EffectKey;
@@ -12,10 +14,15 @@ import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactApplier;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
+import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
@@ -34,11 +41,13 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 /**
  * What one arena game's bots did: one thread fills it, the run merges it.
@@ -133,14 +142,80 @@ final class ArenaGame {
         }
     }
 
-    // How each check whose stakes were read went, the journal played again: each card put in by the hand it left (as
-    // GameReporter counts them), and whether the hidden Cylons' cards changed the result.
-    private void settleChecks(GameEngine engine) {
-        val facts = engine.journal().entries().stream()
-                .filter(FactRecorded.class::isInstance)
-                .map(entry -> ((FactRecorded) entry).fact())
-                .toList();
-        if (facts.isEmpty() || !(facts.getFirst() instanceof GameFact.GameStarted started)) {
+    /**
+     * A hidden Cylon's reveal, as the journal shows it.
+     *
+     * @param reason the policy and reason of the bot's answer, its numbers left out; {@code executed} for the reveal an
+     *               execution brings, {@code unrecorded} where no bot answered it
+     * @param won    the Cylons won in the turn of the reveal
+     */
+    record Reveal(String reason, LoyaltyCard card, int round, int distance, boolean won) {
+    }
+
+    /**
+     * A player who held a "You Are a Cylon" card, a Cylon Leader not counted.
+     *
+     * @param executed revealed at his execution
+     * @param brigged  sent to the "Brig" while he held it hidden
+     */
+    record HiddenCylon(boolean revealed, boolean executed, boolean brigged) {
+    }
+
+    private record Revealed(LoyaltyCard card, int turn, int distance, boolean executed) {
+    }
+
+    static final String EXECUTED   = "executed";
+    static final String UNRECORDED = "unrecorded";
+    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?%?");
+
+    final List<Reveal>                 reveals      = new ArrayList<>();
+    final List<HiddenCylon>            hiddenCylons = new ArrayList<>();
+    // the reason of each seat's latest answer that reveals it, until the journal shows whether it did
+    private final Map<Integer, String> revealing    = new HashMap<>();
+
+    void revealing(int seat, GameProjection projection, BotAnswer answer) {
+        if (Bot.INTENT.equals(answer.policy())) {
+            return; // the answer picked with its option, whose reason is kept
+        }
+        final Event event = switch (answer.move()) {
+            case BotMove.Submit(var submitted) -> submitted;
+            case BotMove.Choose(var ignored, var then) when then != null -> then;
+            case BotMove.Choose(int option, var ignored) when projection.input() instanceof GameProjection.Choose choose
+                    && choose.options().get(option) instanceof Followup.Single(var single) -> single;
+            default -> null;
+        };
+        if (event instanceof RevealCylonEvent) {
+            revealing.put(seat, answer.policy() + ": " + NUMBER.matcher(answer.reason()).replaceAll("#"));
+        }
+    }
+
+    // Whether the scope or one it runs in is of the event type.
+    private static boolean within(Map<Integer, JournalEntry.ScopeOpened> scopes, int scopeId, Class<?> type) {
+        var scope = scopes.get(scopeId);
+        while (scope != null) {
+            if (type.isInstance(scope.event())) {
+                return true;
+            }
+            scope = scope.parentId() == scope.scopeId() ? null : scopes.get(scope.parentId());
+        }
+        return false;
+    }
+
+    // The journal played again: how each check whose stakes were read went (each card put in by the hand it left, as
+    // GameReporter counts them, and whether the hidden Cylons' cards changed the result), and the hidden Cylons' reveals
+    // and their time in the "Brig" before them.
+    private void replay(GameEngine engine) {
+        val scopes = new HashMap<Integer, JournalEntry.ScopeOpened>();
+        val recorded = new ArrayList<FactRecorded>();
+        for (val entry : engine.journal().entries()) {
+            switch (entry) {
+                case JournalEntry.ScopeOpened opened -> scopes.put(opened.scopeId(), opened);
+                case FactRecorded fact -> recorded.add(fact);
+                default -> {
+                }
+            }
+        }
+        if (recorded.isEmpty() || !(recorded.getFirst().fact() instanceof GameFact.GameStarted started)) {
             return;
         }
         val randomness = new Randomness();
@@ -150,8 +225,12 @@ final class ArenaGame {
                 .die(new Die(randomness))
                 .build();
         val played = new ArrayList<PlayedCard>();
+        val revealed = new TreeMap<Integer, Revealed>();
+        val brigged = new HashSet<Integer>();
+        Integer cylonsWon = null;
         PlayerFact.CardsLost leftHand = null;
-        for (val fact : facts.subList(1, facts.size())) {
+        for (val entry : recorded.subList(1, recorded.size())) {
+            val fact = entry.fact();
             val cameFromHand = leftHand;
             leftHand = null;
             switch (fact) {
@@ -162,10 +241,36 @@ final class ArenaGame {
                         placed.cards().forEach(card -> played.add(new PlayedCard(cameFromHand.playerNumber(), card)));
                 case SkillCheckFact.ResultDetermined(var result) when game.activeSkillCheck() != null ->
                         settle(game, played, result);
+                case PlayerFact.CharacterMoved(var character, var to) when to == Location.BRIG ->
+                        game.players().stream()
+                                .filter(player -> player.character() == character && !player.isRevealedCylon()
+                                        && player.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon))
+                                .forEach(player -> brigged.add(player.number()));
+                case PlayerFact.LoyaltyCardRevealed(int player, var card) when card.isCylon()
+                        && !revealed.containsKey(player) ->
+                        revealed.put(player, new Revealed(card, game.turn().number(), game.distanceTraveled(),
+                                within(scopes, entry.scopeId(), RevealCylonOnExecutionEvent.class)));
+                case GameFact.GameEnded(var winner, var ignored) when winner == Team.CYLONS ->
+                        cylonsWon = game.turn().number();
                 default -> {
                 }
             }
             FactApplier.apply(game, fact);
+        }
+        for (val entry : revealed.entrySet()) {
+            val reveal = entry.getValue();
+            val reason = reveal.executed() ? EXECUTED : revealing.getOrDefault(entry.getKey(), UNRECORDED);
+            reveals.add(new Reveal(reason, reveal.card(), (reveal.turn() - 1) / players + 1, reveal.distance(),
+                    cylonsWon != null && cylonsWon == reveal.turn()));
+        }
+        for (val player : game.players()) {
+            val cylon = player.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon)
+                    || player.loyaltyCards().revealedCards().stream().anyMatch(LoyaltyCard::isCylon);
+            if (cylon) {
+                val reveal = revealed.get(player.number());
+                hiddenCylons.add(new HiddenCylon(reveal != null, reveal != null && reveal.executed(),
+                        brigged.contains(player.number())));
+            }
         }
     }
 
@@ -208,7 +313,7 @@ final class ArenaGame {
         distance = view.distanceTraveled();
         winner = view.outcome().orElse(null);
         report = GameReport.of(engine.journal().entries()).orElse(null);
-        settleChecks(engine);
+        replay(engine);
         brigStall = winner == null && view.players().stream()
                 .filter(PlayerView::isHuman)
                 .allMatch(player -> view.locate(player.character()).filter(Location.BRIG::equals).isPresent());

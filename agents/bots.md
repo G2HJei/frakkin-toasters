@@ -111,15 +111,24 @@ seat, and fold a hand-built log where they need one.
 
 ## Policies
 
-`Bot.standard()` asks `SkillCheckPolicy`, `CrisisPolicy` and `InterruptPolicy`, then `DefaultPolicy`. A Cylon
-Leader's side is in his Motive Cards, so the policies leave him to the default for now. `Outcomes` (`bot/policy/`) is
-what they share, read once per answer: the humans' value after a row of the table, with a player the effect sends
-to the "Brig" (as good for the humans when he is a Cylon as bad when he is human), to "Sickbay" or to his execution
-weighed by the seat's suspicion of him (the check's target, otherwise the current player); a prospective check
-(`CheckOdds.prospective`, everyone putting in his share); the cost of cards (`CARD_WORTH` plus their strength, by
-`thrift`, less late in the game, nothing for the cards over the hand limit, half for a Cylon); a hidden Cylon's
-exposure cost (the exposure an act adds by `stealth`, less where the stakes are high, more as the end nears); and the
-noise by `temperature`. The side plays for the humans' value or against it.
+`Bot.standard()` asks `MotivePolicy`, `SkillCheckPolicy`, `CrisisPolicy`, `InterruptPolicy`, `TargetPolicy`,
+`AccusePolicy`, `RevealPolicy` and `RevealedCylonPolicy`, then `DefaultPolicy`. They play for `Situation.playing()`:
+the seat's side, and for a Cylon Leader the team of his Motive Cards (`Side.leaderTeam`: the allegiance of most of
+them, a revealed one counting twice, the Cylons on a tie), as a human or as a revealed Cylon, since everyone knows what
+he is. `Outcomes` (`bot/policy/`) is what they share, read once per answer: the humans' value after a row of the table,
+with a player the effect sends to the "Brig" (as good for the humans when he is a Cylon as bad when he is human), to
+"Sickbay" or to his execution weighed by the seat's suspicion of him (the check's target, otherwise the current
+player); a prospective check (`CheckOdds.prospective`, everyone putting in his share); the cost of cards (`CARD_WORTH`
+plus their strength, by `thrift`, less late in the game, nothing for the cards over the hand limit, half for a Cylon);
+a hidden Cylon's exposure cost (the exposure an act adds by `stealth`, less where the stakes are high, more as the end
+nears); the noise by `temperature`; and for the Cylon policies a Super Crisis Card's value played now and drawn blind
+(`superCrisisWorth`), whether an effect ends the game (`loses`), a player's weight as a target (`importance`: his
+titles and his hand), the suspicion the table gives a player as far as the seat can tell (`tableCylon`: its exposure
+for itself, and for a Cylon it knows of the average of the others), and the rounds left (`roundsLeft`, the distance to
+go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for the humans' value or against it.
+
+- `MotivePolicy`: a Cylon Leader reveals a Motive Card as soon as one is listed, ahead of whatever he is asked (the
+  engine runs an anytime event before the pending input), a card of the team he plays for first.
 
 - `SkillCheckPolicy`, the cards into a check (`PlayCardsIntoSkillCheckEvent`): every set of the seat's usable cards
   (its 10 strongest by what they add) within the pick's sizes, each scored by the expected value of the results with
@@ -142,6 +151,38 @@ noise by `temperature`. The side plays for the humans' value or against it.
   nears), and the worse card where nobody sees the other one; a revealed Cylon the worse.
 - `InterruptPolicy`: "Declare Emergency" when the result it brings (2 off the difficulty, or a fail "Iron Will" then
   prevents) is worth twice the card to the seat's side. Every other window is the default's pass.
+- `TargetPolicy`: the player an effect lands on, where a decision's answers or a choice's options are each one event
+  (`hits`): the "Brig" (`ChooseCharacterForBrigEvent`, "Arrest Order", the "Admiral's Quarters", the "Send to Brig"
+  power), "Sickbay", an execution ("Execute Prisoner", the "Airlock"), a burden (the Mutineer card, a Loyalty Card more,
+  a revealed Cylon's Loyalty Cards handed on), a boon (a title an "Assign ..." card hands on, a miracle token, the
+  presidency "The Circle" and "Requested Resignation" move), a look at a Loyalty Card ("Cylon Detector", "Visions",
+  "Interrogation"'s). Each hit is worth the position value's own weight times the player's importance, by the chance
+  he is a Cylon: the "Brig", an execution or a burden is as good on a Cylon as it is bad on a human, "Sickbay" only
+  costs, a boon is the reverse; a look is worth more on a suspect with a title, nothing on a player the seat knows. A
+  human plays for the humans and a Cylon against them, never hitting a Cylon he knows of; a hidden Cylon also pays the
+  exposure of the gap between his pick and the one the table's suspicion would make. So a revealed Cylon's Loyalty
+  Cards go to a title holder, and a title to a player the seat knows to be human.
+- `AccusePolicy`, at the Movement and Action steps (a decision, or an option whose decision it is): a human in the
+  "Brig" tries its check when it passes at 40% (his exposure against the others' help); a human accuses the most
+  suspect player past `BotTuning.accuse` with "Arrest Order" or the "Admiral's Quarters" (moving there to do it), and
+  the "Airlock" only for one in the "Brig" or a player 85% sure. A hidden Cylon who doesn't reveal accuses the human the
+  table suspects most past the same threshold, or the Admiral or the President once his exposure nears his patience.
+- `RevealPolicy`: a hidden Cylon with a reveal listed (in the Action step's decision or an option's) reveals when his
+  power, a Super Crisis Card's blind worth and the rounds left at half a harm a round beat the rounds left hidden at a
+  full one, more with each title and less with his exposure (`verdict`). The power is read from the state: "Damage
+  Galactica" by the worst two of the tokens the pile can hold, "Decrease Jump Track" more from 3 on the track, "Send to
+  Brig"/"Send to Sickbay" by the human who counts most. He reveals at once where it wins now (morale to 0, Galactica
+  destroyed), past `revealPatience` or once a human saw his card, in the "Brig" where an accusation sent him, after a
+  round there or with its check out of reach (below 25%), and `quietTurns` rounds into the Sleeper Agent phase with
+  nobody revealed when he holds no title; next to a Cylon he knows of who plays after him, the reveal counts more.
+  Staying hidden he takes another listed answer (`hold`), since the default's random one may be the reveal. It also
+  takes a power's "may", picks the "Damage Galactica" tokens that hurt the humans most, and at an execution reveals
+  his weakest card: the others go on to a human, who becomes a Cylon.
+- `RevealedCylonPolicy`: a revealed Cylon moves to the Cylon location whose best action hurts the humans most and
+  takes it: "Caprica" (his worst Super Crisis Card for the humans, or two Crisis Cards), the "Cylon Fleet" (the type of
+  ship whose activation does the most by the ships in space, or the basestars' launch), the "Resurrection Ship" (a
+  Super Crisis Card when he holds none), the "Human Fleet"'s look, and Earth's "Hub Destroyed" (its Super Crisis Card
+  and its "Cylon Fleet", less the 3 Skill Cards).
 
 The tests (`bot/policy/`, `PolicyHarness`) ask a policy about a set-up four-player game projected for the seat, with
 a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lists.
@@ -160,16 +201,26 @@ checks by their stakes when their cards were first asked for (how many passed, p
 many the hidden Cylons flipped: the journal played again at the end, each card by the hand it left, a check whose
 result would have been another without their cards), how
 suspect the human bots found the true hidden Cylons and the humans by the round (`ArenaGame.observe`, once a turn per
-seat, outside the answer's time), the fuzzer's
-findings (a `NO_END` with every human in the "Brig" is the valid stall, and every other stop is listed), the
-fallbacks, the decisions by kind and by policy, and the time per answer and per fold. `-Pseed` plays one game and
-prints how it ended, with the inputs before a finding.
+seat, outside the answer's time), the hidden Cylons (each player who held a "You Are a Cylon" card, a Cylon Leader not
+counted: whether he revealed, at his execution, which the journal shows as a reveal inside a
+`RevealCylonOnExecutionEvent` scope, and whether he went to the "Brig" while hidden), the reveals by the reason of the
+bot's answer (`ArenaGame.revealing`, its numbers left out) and by power, each with its round, distance and how often
+the Cylons won in its turn, the fuzzer's findings (a `NO_END` with every human in the "Brig" is the valid stall, and
+every other stop is listed), the fallbacks, the decisions by kind and by policy, and the time per answer and per fold.
+`-Pseed` plays one game and prints how it ended, with the inputs before a finding.
 
-The targets of the skill check and crisis policies, measured at 200 games per player count (3 to 7, Kobol): "Steady"
-humans pass the checks with stakes about half the time (45% to 50% from 1 up, against 5% to 7% for `default`) with
-fewer cards in (4 to 5.5 a check against 3.7 to 5.2); "Steady" hidden Cylons flip 9% of the checks at stakes 3 to 10
-against 4% below 3 (3% at 10 and more, where the humans put in the most); "Steady" humans win 9 games in 1,000 against `default` Cylons, `default` humans none. The
-humans still lose almost every game: everything but the checks and the crises is random until the turn's policies.
+Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding:
+
+- The checks and the crises: "Steady" humans pass the checks with stakes about half the time (47% to 50% from 1 up
+  against `default` Cylons, against 5% to 7% for `default` humans) with 3.7 to 5.5 cards a check. Before the Cylon
+  policies, "Steady" hidden Cylons flipped 9% of the checks at stakes 3 to 10 against 4% below 3; now that they reveal
+  in the third or fourth round, they are hidden for fewer checks and flip 2% to 3% at every stake.
+- The Cylons ("Steady" on both sides): 91% of the hidden Cylons reveal, half of them by the weighing (in round 3, at
+  distance 2.5), a third from the "Brig" (after a round there, accused, or with no way out), a sixth exposed, and 2% at
+  their execution; each of the 5 reveals that won at once won. "Steady" humans send 46% of the `default` hidden Cylons
+  to the "Brig" before they reveal, `default` humans 31%, and "Steady" Cylons are sent there 20% of the time.
+- "Steady" humans win 5 games in 1,000 against `default` Cylons and none against "Steady" ones; `default` humans win
+  none. Everything but the checks, the crises and the Cylons' choices is random until the turn's policies.
 
 ## Backend
 
@@ -197,5 +248,5 @@ names the bot. The lobby's host seats bots in the free seats and removes them; a
 a bot and removes one, and a player leaves his seat to a bot (`table/session/BotMenu`: the presets as one menu,
 "Steady" first). The last person's leave, and the host's hand-over or ban of him, warn that the game is abandoned.
 "Practice against bots" on the play page starts a game of the user and bots (`POST /api/practice`), and the sandbox's
-"Let the bot answer" answers its asked seat once through the default bot and shows its policy and reason: the tool to
+"Let the bot answer" answers its asked seat once through the standard bot at the default preset and shows its policy and reason: the tool to
 look at a policy in a set-up position.

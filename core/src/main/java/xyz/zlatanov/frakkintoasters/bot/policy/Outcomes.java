@@ -43,9 +43,18 @@ final class Outcomes {
     private static final double HIDDEN_WORTH  = 5;
     // stakes from which a check or a choice is worth being noticed for
     static final double         HIGH_STAKES   = 3;
-    // a Cylon Leader plays either side
-    private static final double EVEN          = 0.5;
     private static final double NOISE         = 0.3;
+    // Galactica is destroyed with 6 locations damaged
+    private static final int    GALACTICA_DESTROYED = 6;
+    // how much more a player counts as a target per title he holds and per Skill Card in his hand
+    private static final double TITLE         = 0.75;
+    private static final double HAND_CARD     = 0.05;
+    // from here a seat knows a player to be a Cylon: it saw his card or he revealed
+    private static final double KNOWN         = 0.99;
+    // the rounds a distance unit takes, about a jump of 2 every 3 rounds; half as many with a resource at 2 or less
+    private static final double ROUNDS_PER_DISTANCE = 1.5;
+    private static final int    LOW_RESOURCE  = 2;
+    private static final double LOW_FACTOR    = 0.5;
 
     private final Situation   situation;
     private final Position    position;
@@ -69,7 +78,7 @@ final class Outcomes {
      */
     double cylon(int player) {
         if (player == situation.seat()) {
-            return situation.side() == Side.CYLON_LEADER ? EVEN : situation.side().cylon() ? 1 : 0;
+            return situation.playing().cylon() ? 1 : 0;
         }
         return suspicion().of(player);
     }
@@ -150,6 +159,105 @@ final class Outcomes {
         return value(table.effect(EffectKey.superCrisis(card, section)), situation.projection().turn().currentPlayer());
     }
 
+    /**
+     * What playing the Super Crisis Card now is expected to do to the humans: its check, or the section its title
+     * holder picks.
+     */
+    double superCrisis(SuperCrisisCard card) {
+        if (card.skillCheck() != null) {
+            return prospective(card.skillCheck(), situation.projection().turn().currentPlayer());
+        }
+        val top = section(card, Section.TOP);
+        val bottom = section(card, Section.BOTTOM);
+        val cylon = chooser(card.chooser()).map(this::cylon).orElse(0.0);
+        return (1 - cylon) * Math.max(top, bottom) + cylon * Math.min(top, bottom);
+    }
+
+    /**
+     * What a Super Crisis Card drawn blind costs the humans, on the average of the cards.
+     */
+    double superCrisisWorth() {
+        val now = value();
+        double loss = 0;
+        for (val card : SuperCrisisCard.values()) {
+            loss += now - superCrisis(card);
+        }
+        return loss / SuperCrisisCard.values().length;
+    }
+
+    /**
+     * Whether the effect ends the game for the humans: a resource emptied or Galactica destroyed.
+     */
+    boolean loses(Effect effect) {
+        val after = position.plus(effect);
+        for (val resource : new Measure[]{Measure.FUEL, Measure.FOOD, Measure.MORALE, Measure.POPULATION}) {
+            if (after.level(resource) <= 0) {
+                return true;
+            }
+        }
+        return after.level(Measure.GALACTICA_DAMAGE) >= GALACTICA_DESTROYED;
+    }
+
+    Position position() {
+        return position;
+    }
+
+    int titles(int player) {
+        val character = situation.player(player).character();
+        if (character == null) {
+            return 0;
+        }
+        val titles = situation.projection().titles();
+        return (character == titles.president() ? 1 : 0) + (character == titles.admiral() ? 1 : 0)
+                + (character == titles.cag() ? 1 : 0);
+    }
+
+    /**
+     * How much a player counts as the target of an effect: more with each title and with a big hand.
+     */
+    double importance(int player) {
+        return 1 + TITLE * titles(player) + HAND_CARD * situation.player(player).skillCards().count();
+    }
+
+    /**
+     * The chance the others give the player of being a Cylon, as far as the seat can tell: its exposure for itself, and
+     * for a hidden Cylon it knows of, what it gives the players it knows nothing of.
+     */
+    double tableCylon(int player) {
+        if (player == situation.seat()) {
+            return suspicion().exposure();
+        }
+        val known = suspicion().of(player);
+        if (known < KNOWN || situation.player(player).revealedCylon()) {
+            return known;
+        }
+        return situation.projection().players().stream()
+                .filter(other -> other.number() != situation.seat() && suspicion().of(other.number()) < KNOWN)
+                .mapToDouble(other -> suspicion().of(other.number()))
+                .average()
+                .orElse(known);
+    }
+
+    /**
+     * Whether the seat knows the player to be a Cylon, whom a Cylon never sends to the "Brig" or accuses.
+     */
+    boolean knownCylon(int player) {
+        return player != situation.seat() && suspicion().of(player) >= KNOWN;
+    }
+
+    /**
+     * The rounds the game is likely to last: the distance still to go at the fleet's pace, half as many when a resource
+     * is low.
+     */
+    double roundsLeft() {
+        val left = Math.max(0, position.objective().finalJumpDistance() - position.level(Measure.DISTANCE));
+        var low = false;
+        for (val resource : new Measure[]{Measure.FUEL, Measure.FOOD, Measure.MORALE, Measure.POPULATION}) {
+            low |= position.level(resource) <= LOW_RESOURCE;
+        }
+        return left * ROUNDS_PER_DISTANCE * (low ? LOW_FACTOR : 1);
+    }
+
     private Optional<Integer> chooser(CrisisChooser chooser) {
         val game = situation.projection();
         val title = switch (chooser) {
@@ -171,7 +279,7 @@ final class Outcomes {
      * The side's score of a value for the humans: a Cylon plays for the humans' loss.
      */
     double forSide(double humans) {
-        return situation.side().cylon() ? -humans : humans;
+        return situation.playing().cylon() ? -humans : humans;
     }
 
     /**
@@ -187,7 +295,7 @@ final class Outcomes {
             cost += CARD_WORTH * (1 + sorted.get(i).value() / STRENGTH_UNIT);
         }
         val thrift = situation.tuning().thrift() * (1 - LATE_THRIFT * progress());
-        return cost * thrift * (situation.side().cylon() ? CYLON_CARDS : 1);
+        return cost * thrift * (situation.playing().cylon() ? CYLON_CARDS : 1);
     }
 
     // how far the fleet is towards its final jump, 0 to 1

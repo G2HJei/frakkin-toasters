@@ -217,13 +217,18 @@ odds of a skill check, and each player's suspicion with the bot's own exposure; 
 checks and how suspect the true Cylons look against the humans. The bots play the skill checks and the crises: a
 human weighs each set of his cards by the odds and what each result leaves the humans, a hidden Cylon sabotages
 where the stakes pay for the exposure, and the section, card and "Declare Emergency" choices go by the same values;
-the arena reports the checks the hidden Cylons flipped. Left:
+the arena reports the checks the hidden Cylons flipped. The Cylons play their side: a hidden Cylon reveals when his
+power and the rounds in the open do more than he does hidden, or at once where it wins, he is exposed or an
+accusation sent him to the "Brig"; a revealed Cylon goes where his action hurts most; a Cylon Leader plays the team
+his Motive Cards favour and reveals them as soon as he may. Humans accuse and send to the "Brig" the players they
+suspect, every target of an effect (the "Brig", an execution, a title, a look at a Loyalty Card) goes by the same
+suspicion, and the arena reports why and when the Cylons reveal and how many the humans brig first. Left:
 
 - **A seat a bot holds**: a bot for a seat whose player went silent in a game by email (I); practice games meet G's
   one-player variant.
-- **Playing well**: heuristics for the rest of the decisions (when a Cylon reveals, accusations, where to move,
-  actions, combat, destinations, draws), measured in the arena, bot against bot; then search with determinization
-  over the hidden cards.
+- **Playing well**: heuristics for the rest of the decisions (where to move, actions, combat, destinations, draws),
+  measured in the arena, bot against bot, and the presets tuned there; then search with determinization over the
+  hidden cards.
 - Bots in ranked games and tournaments are an open question.
 
 ### K. Ranked games, history and tournaments

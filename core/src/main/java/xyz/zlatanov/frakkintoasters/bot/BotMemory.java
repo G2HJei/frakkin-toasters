@@ -215,6 +215,13 @@ public final class BotMemory {
     }
 
     /**
+     * @return the turn of the Sleeper Agent phase, {@code null} before it
+     */
+    public Integer sleeperAgentTurn() {
+        return sleeperAgentTurn;
+    }
+
+    /**
      * The seat's own looks at other players' Loyalty Cards, with the turn of each.
      */
     public List<Look> looks() {

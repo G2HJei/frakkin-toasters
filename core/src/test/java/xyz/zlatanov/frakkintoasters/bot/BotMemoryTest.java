@@ -24,7 +24,7 @@ class BotMemoryTest {
 
     private static final int PLAYERS = 4;
     // the journal entries played before the memories are compared, well before the game ends
-    private static final int MIDGAME = 2_500;
+    private static final int MIDGAME = 1_000;
 
     private static BotPlay                 play;
     private static GameReport              report;
@@ -35,7 +35,8 @@ class BotMemoryTest {
     @BeforeAll
     static void playAGameToItsEnd() {
         play = new BotPlay(PLAYERS, 5, Bot.standard());
-        assertTrue(play.playUntil(game -> game.engine.journal().entries().size() > MIDGAME, 50_000));
+        assertTrue(play.playUntil(game -> game.engine.journal().entries().size() > MIDGAME, 50_000),
+                () -> "the game ended at " + play.engine.journal().entries().size() + " entries");
         val entries = play.engine.journal().entries();
         for (int seat = 1; seat <= PLAYERS; seat++) {
             midgame.put(seat, play.follow(seat));

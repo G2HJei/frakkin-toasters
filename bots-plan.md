@@ -1,7 +1,8 @@
  Bots plan (roadmap J)
 
- Status (2026-12-10): phases 1 to 5 done; the user asked for every phase, each committed when it's done. The open
- questions are answered (decisions 8, 9, 12, 14 and 15).
+ Status (2026-12-10): phases 1 to 6 done; the user asked for every phase, each committed when it's done. The open
+ questions are answered (decisions 8, 9, 12, 14 and 15). Phase 6 is MotivePolicy, TargetPolicy, AccusePolicy (the
+ "Brig" and accusations at the Movement and Action steps), RevealPolicy and RevealedCylonPolicy (agents/bots.md).
 
  Bots hold seats in lobbies and running games, answer in the backend when the game asks their seat, pick only from
  the answers the engine lists, and play reasonably on either side, with cheap heuristics instead of search.
@@ -188,7 +189,7 @@
  │ D ActionEvent with RevealCylonEvent among its answers; C the CylonPower*Events,           │ RevealPolicy             │ 6     │
  │ RevealCylonOnExecutionEvent, PassMutineerCardEvent, ChooseExtraLoyaltyCardEvent           │                          │       │
  ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ D ChooseCrisisTargetEvent, the "Admiral's Quarters" and "Airlock" targets,                │ AccusationPolicy         │ 6     │
+ │ D ChooseCrisisTargetEvent, the "Admiral's Quarters" and "Airlock" targets,                │ TargetPolicy             │ 6     │
  │ ChooseCharacterForBrigEvent, Quorum Card targets                                          │                          │       │
  ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
  │ C Movement and Action steps (MoveEvent, MovementAbilityEvent, ActionEvent,                │ TurnPolicy               │ 7     │
@@ -204,7 +205,7 @@
  ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
  │ D SelectCharacterEvent, C PlaceInSetupLocationEvent                                       │ SetupPolicy              │ 7     │
  ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
- │ RevealMotiveCardEvent (the only AnytimeEvent)                                             │ RevealPolicy (at once)   │ 6     │
+ │ RevealMotiveCardEvent (the only AnytimeEvent)                                             │ MotivePolicy (at once)   │ 6     │
  ├───────────────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┼───────┤
  │ everything else                                                                           │ DefaultPolicy            │ 1     │
  └───────────────────────────────────────────────────────────────────────────────────────────┴──────────────────────────┴───────┘

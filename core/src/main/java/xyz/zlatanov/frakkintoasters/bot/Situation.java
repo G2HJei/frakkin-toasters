@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.OptionAnswers;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
+import xyz.zlatanov.frakkintoasters.state.Team;
 
 import java.util.Optional;
 import java.util.Random;
@@ -40,6 +41,17 @@ public record Situation(BotInput input, int seat, Side side, Decide decide, Choo
         return new LegalAnswers(
                 answers.events().stream().filter(RevealMotiveCardEvent.class::isInstance).toList(),
                 answers.shapes().stream().filter(shape -> shape.example() instanceof RevealMotiveCardEvent).toList());
+    }
+
+    /**
+     * The side the seat plays for: a Cylon Leader plays his Motive Cards' team ({@link Side#leaderTeam}) as a human or
+     * as a revealed Cylon, since everyone knows what he is.
+     */
+    public Side playing() {
+        if (side != Side.CYLON_LEADER) {
+            return side;
+        }
+        return Side.leaderTeam(me()) == Team.HUMANS ? Side.HUMAN : Side.REVEALED_CYLON;
     }
 
     public boolean asked() {

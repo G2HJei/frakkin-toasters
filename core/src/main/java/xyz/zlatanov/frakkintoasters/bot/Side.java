@@ -2,7 +2,10 @@ package xyz.zlatanov.frakkintoasters.bot;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
+import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 
 import java.util.List;
@@ -35,5 +38,21 @@ public enum Side {
         }
         val cards = player.loyaltyCards().cards() == null ? List.<LoyaltyCard>of() : player.loyaltyCards().cards();
         return cards.stream().anyMatch(LoyaltyCard::isCylon) ? HIDDEN_CYLON : HUMAN;
+    }
+
+    /**
+     * The team a Cylon Leader plays for: the allegiance of most of his Motive Cards, a revealed one counting twice, since
+     * he wins with the team that two of his revealed cards favour (rule 16.3.2); the Cylons on a tie.
+     */
+    public static Team leaderTeam(PlayerProjection leader) {
+        int humans = 0;
+        for (val card : leader.motiveCards().revealed()) {
+            humans += card.allegiance() == Team.HUMANS ? 2 : -2;
+        }
+        val held = leader.motiveCards().cards() == null ? List.<MotiveCard>of() : leader.motiveCards().cards();
+        for (val card : held) {
+            humans += card.allegiance() == Team.HUMANS ? 1 : -1;
+        }
+        return humans > 0 ? Team.HUMANS : Team.CYLONS;
     }
 }

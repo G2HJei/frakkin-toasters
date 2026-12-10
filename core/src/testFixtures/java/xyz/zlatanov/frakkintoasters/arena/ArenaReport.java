@@ -117,6 +117,31 @@ final class ArenaReport {
                     .append(" |\n");
         }
 
+        out.append("\n## Cylons\n\n");
+        out.append("The players who held a \"You Are a Cylon\" card (a Cylon Leader not counted): how many revealed, ")
+                .append("how many of them at their execution, and how many were sent to the \"Brig\" while hidden.\n\n");
+        out.append("| Hidden Cylons | Revealed | At their execution | Never revealed | Sent to the \"Brig\" while hidden ")
+                .append("| Of those, revealed later |\n|---|---|---|---|---|---|\n");
+        val cylons = totals.cylons();
+        out.append("| ").append(cylons.hidden())
+                .append(" | ").append(share(cylons.revealed(), cylons.hidden()))
+                .append(" | ").append(share(cylons.executed(), cylons.hidden()))
+                .append(" | ").append(share(cylons.hidden() - cylons.revealed(), cylons.hidden()))
+                .append(" | ").append(share(cylons.brigged(), cylons.hidden()))
+                .append(" | ").append(share(cylons.briggedRevealed(), cylons.brigged()))
+                .append(" |\n\n");
+        out.append("The reveals by the reason of the bot's answer (its numbers left out; `").append(ArenaGame.EXECUTED)
+                .append("` for the reveal an execution brings, `").append(ArenaGame.UNRECORDED)
+                .append("` where no bot answered), with the round and the distance they came at, and how often the ")
+                .append("Cylons won in the turn of the reveal:\n\n");
+        out.append("| Reason | Reveals | Round (mean) | Distance (mean) | Cylons won that turn |\n|---|---|---|---|---|\n");
+        totals.revealsByReason().entrySet().stream()
+                .sorted(Comparator.comparingInt((Map.Entry<String, ArenaTotals.Reveals> entry) -> -entry.getValue().reveals())
+                        .thenComparing(Map.Entry::getKey))
+                .forEach(entry -> out.append(revealRow(entry.getKey(), entry.getValue())));
+        out.append("\n| Power | Reveals | Round (mean) | Distance (mean) | Cylons won that turn |\n|---|---|---|---|---|\n");
+        totals.revealsByPower().forEach((card, reveals) -> out.append(revealRow(card.name(), reveals)));
+
         out.append("\n## Findings\n\n");
         val findings = totals.results().findings();
         val stops = totals.stops();
@@ -183,6 +208,11 @@ final class ArenaReport {
         out.append(timeRow("Folding its log", totals.foldTime()));
         out.append("\n");
         return out.toString();
+    }
+
+    private static String revealRow(String label, ArenaTotals.Reveals reveals) {
+        return "| " + cell(label) + " | " + reveals.reveals() + " | " + mean(reveals.rounds(), reveals.reveals()) + " | "
+                + mean(reveals.distance(), reveals.reveals()) + " | " + share(reveals.won(), reveals.reveals()) + " |\n";
     }
 
     private static String timeRow(String label, Histogram histogram) {

@@ -77,7 +77,7 @@ class BotLiveTest {
         while (answered < 3 || botsAnswered < 3) {
             if (asksMe(client.game().get("input"))) {
                 if (answered == 0) {
-                    client.assertNothingCame(); // the bots, who aren't asked, wait
+                    client.assertNothingCameButTheLog(); // the bots, who aren't asked, wait
                 }
                 answer(game, random);
                 answered++;

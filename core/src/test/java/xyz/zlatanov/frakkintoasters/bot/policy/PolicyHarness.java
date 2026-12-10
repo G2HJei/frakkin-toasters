@@ -8,10 +8,13 @@ import xyz.zlatanov.frakkintoasters.bot.BotMemory;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput;
+import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LookAtAllLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
@@ -26,12 +29,15 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 
 /**
  * A four-player game the policies are asked about from a seat's projection: Gaeta (current player), Roslin
- * (President), Adama (Admiral) and Apollo, each with a "You Are Not a Cylon" card and an empty log.
+ * (President), Adama (Admiral) and Apollo, each with a "You Are Not a Cylon" card. A seat remembers what the journal
+ * shows it: the looks of {@link #looksAt}.
  */
 abstract class PolicyHarness extends TestHarness {
 
     // without noise, so a test sees the best answer
     static final BotTuning CALM = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, 2, 0.65);
+
+    BotTuning tuning = CALM;
 
     @BeforeEach
     void setUpTable() {
@@ -56,6 +62,13 @@ abstract class PolicyHarness extends TestHarness {
         player(player).loyaltyCards().addOnTop(CYLON_REDUCE_MORALE);
     }
 
+    // The seat looks at all of the player's Loyalty Cards, as "Cylon Detector" does.
+    void looksAt(int seat, int player) {
+        journal.openScope(new LookAtAllLoyaltyCardsEvent(seat, player), seat, Journal.ROOT_SCOPE);
+        ops.player(seat).lookAtAllLoyaltyCards(player);
+        journal.closeScope(Followup.NONE);
+    }
+
     void hand(int player, SkillCard... cards) {
         for (val card : cards) {
             player(player).skillCards().addOnTop(card);
@@ -67,7 +80,12 @@ abstract class PolicyHarness extends TestHarness {
     }
 
     Situation decide(int seat, Class<? extends Event> action) {
-        return situation(seat, new PendingInput.AwaitingDecision(new PlayerDecisionEvent<>(seat, action)));
+        return Situation.of(decideInput(seat, action));
+    }
+
+    // What the whole bot is given when the seat is asked a decision.
+    BotInput decideInput(int seat, Class<? extends Event> action) {
+        return input(seat, new PendingInput.AwaitingDecision(new PlayerDecisionEvent<>(seat, action)));
     }
 
     Situation choose(int seat, Event... options) {
@@ -75,11 +93,13 @@ abstract class PolicyHarness extends TestHarness {
         for (val option : options) {
             followups.add(new Followup.Single(option));
         }
-        return situation(seat, new PendingInput.AwaitingChoice(seat, followups));
+        return Situation.of(input(seat, new PendingInput.AwaitingChoice(seat, followups)));
     }
 
-    private Situation situation(int seat, PendingInput pending) {
+    private BotInput input(int seat, PendingInput pending) {
         val projection = GameProjection.of(game, Optional.of(pending), Viewer.player(seat));
-        return Situation.of(new BotInput(projection, new BotMemory(seat), CALM, new Random(1)));
+        val memory = new BotMemory(seat);
+        memory.fold(LiveUpdateProjection.of(journal.entries(), 0, Viewer.player(seat)), journal.entries().size());
+        return new BotInput(projection, memory, tuning, new Random(1));
     }
 }

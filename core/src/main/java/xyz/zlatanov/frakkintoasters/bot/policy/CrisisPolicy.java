@@ -42,7 +42,7 @@ public final class CrisisPolicy implements Policy {
     @Override
     public Optional<Proposal> propose(Situation situation) {
         val choose = situation.choose();
-        if (choose == null || situation.side() == Side.CYLON_LEADER || choose.options().isEmpty()) {
+        if (choose == null || choose.options().isEmpty()) {
             return Optional.empty();
         }
         val events = new ArrayList<Event>();
@@ -88,7 +88,7 @@ public final class CrisisPolicy implements Policy {
             return Optional.empty();
         }
         val gap = values[best] - values[worst];
-        return switch (situation.side()) {
+        return switch (situation.playing()) {
             case HUMAN -> choose(best, "the better section by %.1f", gap);
             case HIDDEN_CYLON -> {
                 if (gap >= DECISIVE) {
@@ -113,7 +113,7 @@ public final class CrisisPolicy implements Policy {
         for (int option = 0; option < values.length; option++) {
             values[option] += outcomes.noise();
         }
-        val human = situation.side() == Side.HUMAN;
+        val human = situation.playing() == Side.HUMAN;
         val pick = extreme(situation, values, human);
         if (pick == null) {
             return Optional.empty();

@@ -3,10 +3,12 @@ package xyz.zlatanov.frakkintoasters.arena;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.fuzz.RunResults;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -61,6 +63,34 @@ final class ArenaTotals {
     private final Checks[]   checks    = new Checks[STAKES.length];
     private final double[][] suspicion = new double[ArenaGame.BUCKETS][4];
 
+    /**
+     * The reveals of a reason or a power.
+     */
+    record Reveals(int reveals, long rounds, long distance, int won) {
+
+        static final Reveals NONE = new Reveals(0, 0, 0, 0);
+
+        Reveals plus(ArenaGame.Reveal reveal) {
+            return new Reveals(reveals + 1, rounds + reveal.round(), distance + reveal.distance(),
+                    won + (reveal.won() ? 1 : 0));
+        }
+    }
+
+    /**
+     * The hidden Cylons: how many revealed, at their execution, and went to the "Brig" while hidden, then revealed.
+     */
+    record Cylons(int hidden, int revealed, int executed, int brigged, int briggedRevealed) {
+
+        Cylons plus(ArenaGame.HiddenCylon cylon) {
+            return new Cylons(hidden + 1, revealed + (cylon.revealed() ? 1 : 0), executed + (cylon.executed() ? 1 : 0),
+                    brigged + (cylon.brigged() ? 1 : 0), briggedRevealed + (cylon.brigged() && cylon.revealed() ? 1 : 0));
+        }
+    }
+
+    private final Map<String, Reveals>      revealsByReason = new TreeMap<>();
+    private final Map<LoyaltyCard, Reveals> revealsByPower  = new EnumMap<>(LoyaltyCard.class);
+    private       Cylons                    cylons          = new Cylons(0, 0, 0, 0, 0);
+
     {
         Arrays.fill(checks, new Checks(0, 0, 0, 0, 0));
     }
@@ -94,6 +124,13 @@ final class ArenaTotals {
             for (int i = 0; i < 4; i++) {
                 suspicion[bucket][i] += game.suspicion[bucket][i];
             }
+        }
+        for (val reveal : game.reveals) {
+            revealsByReason.merge(reveal.reason(), Reveals.NONE.plus(reveal), (kept, ignored) -> kept.plus(reveal));
+            revealsByPower.merge(reveal.card(), Reveals.NONE.plus(reveal), (kept, ignored) -> kept.plus(reveal));
+        }
+        for (val cylon : game.hiddenCylons) {
+            cylons = cylons.plus(cylon);
         }
         val stop = result.playout().stoppedBy();
         if (stop != null && !game.brigStall) {
@@ -141,6 +178,18 @@ final class ArenaTotals {
     // by the round bucket: the hidden Cylons' suspicion added up and how many readings, then the humans'
     synchronized double[][] suspicion() {
         return Arrays.stream(suspicion).map(double[]::clone).toArray(double[][]::new);
+    }
+
+    synchronized Map<String, Reveals> revealsByReason() {
+        return Map.copyOf(revealsByReason);
+    }
+
+    synchronized Map<LoyaltyCard, Reveals> revealsByPower() {
+        return new EnumMap<>(revealsByPower);
+    }
+
+    synchronized Cylons cylons() {
+        return cylons;
     }
 
     synchronized List<String> stops() {
