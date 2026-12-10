@@ -90,7 +90,7 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
                 {running && !vacant && holder.userId === myId && (
                   <button
                     type="button"
-                    onClick={() => window.confirm('Leave your seat? You watch on, and anyone may take it.') && act({ type: 'leave' })}
+                    onClick={() => window.confirm('Leave your seat? You watch on, and anyone may take it.') && act({ type: 'leave', toBot: false, preset: null })}
                   >
                     Leave my seat
                   </button>
@@ -139,7 +139,7 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
           {mySeat === null && !isHost && abandon && <span className="muted">Abandon: {tally(abandon)}</span>}
           {/* the server closes his connections, and the page says he left */}
           {observing && !isHost && (
-            <button type="button" onClick={() => act({ type: 'leave' })}>
+            <button type="button" onClick={() => act({ type: 'leave', toBot: false, preset: null })}>
               Leave the table
             </button>
           )}

@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.backend.lobby;
 
 import lombok.RequiredArgsConstructor;
+import lombok.val;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -31,9 +32,15 @@ public class GameLimit {
         }
     }
 
-    // requireRoom's check, for a caller that leaves the user out instead
+    // requireRoom's check, for a caller that leaves the user out instead. A bot plays any number of games.
     boolean hasRoom(UUID userId) {
-        jdbc.sql("SELECT id FROM app_user WHERE id = :user FOR UPDATE").param("user", userId).query().listOfRows();
+        val bot = jdbc.sql("SELECT bot IS NOT NULL FROM app_user WHERE id = :user FOR UPDATE")
+                .param("user", userId)
+                .query(Boolean.class)
+                .optional();
+        if (bot.orElse(false)) {
+            return true;
+        }
         return jdbc.sql("""
                         SELECT count(*) FROM participant p JOIN game_bundle g ON g.id = p.game_bundle_id
                         WHERE p.user_id = :user AND g.status <> 'FINISHED'

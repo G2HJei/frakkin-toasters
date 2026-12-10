@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.wire;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
+import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
@@ -117,7 +118,8 @@ public final class WireMessages {
     public record JoinMessage(Lobby.Role as) implements ClientMessage {
     }
 
-    public record LeaveMessage() implements ClientMessage {
+    // toBot: a bot of the preset (the default one when null) takes the seat he leaves
+    public record LeaveMessage(boolean toBot, BotPreset preset) implements ClientMessage {
     }
 
     public record StartMessage() implements ClientMessage {
@@ -130,6 +132,13 @@ public final class WireMessages {
     }
 
     public record TakeSeatMessage(int playerNumber) implements ClientMessage {
+    }
+
+    // the host seats a bot of the preset (the default one when null): in the seat given, or the next free or vacant one
+    public record AddBotMessage(BotPreset preset, Integer playerNumber) implements ClientMessage {
+    }
+
+    public record RemoveBotMessage(int playerNumber) implements ClientMessage {
     }
 
     // playerNumber 0 for an abandon
@@ -180,6 +189,8 @@ public final class WireMessages {
             java.util.Map.entry(KickMessage.class, "kick"),
             java.util.Map.entry(CancelMessage.class, "cancel"),
             java.util.Map.entry(TakeSeatMessage.class, "takeSeat"),
+            java.util.Map.entry(AddBotMessage.class, "addBot"),
+            java.util.Map.entry(RemoveBotMessage.class, "removeBot"),
             java.util.Map.entry(VoteMessage.class, "vote"),
             java.util.Map.entry(WithdrawVoteMessage.class, "withdrawVote"),
             java.util.Map.entry(RematchMessage.class, "rematch"),

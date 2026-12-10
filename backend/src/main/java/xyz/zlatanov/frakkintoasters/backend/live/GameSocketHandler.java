@@ -32,6 +32,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.backend.wire.FrontendBuild;
+import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
 import java.io.IOException;
@@ -157,11 +158,13 @@ public class GameSocketHandler extends TextWebSocketHandler {
             case "ping" -> connection.send(messages.pong());
             // the room's commands: everyone with the game open gets the room they change (RoomBroadcast)
             case "join" -> command(connection, () -> lobby.join(game, user, role(message)));
-            case "leave" -> command(connection, () -> lobby.leave(game, user));
+            case "leave" -> command(connection, () -> lobby.leave(game, user, message.path("toBot").asBoolean(false), preset(message)));
             case "start" -> command(connection, () -> lobby.start(game, user));
             case "kick" -> command(connection, () -> lobby.kick(game, user, kicked(message), message.path("ban").asBoolean(false)));
             case "cancel" -> command(connection, () -> lobby.cancel(game, user));
             case "takeSeat" -> command(connection, () -> lobby.takeSeat(game, user, message.path("playerNumber").asInt(0)));
+            case "addBot" -> command(connection, () -> lobby.addBot(game, user, preset(message), seat(message)));
+            case "removeBot" -> command(connection, () -> lobby.removeBot(game, user, message.path("playerNumber").asInt(0)));
             case "vote" -> command(connection, () -> lobby.vote(game, user, voteKind(message), message.path("playerNumber").asInt(0)));
             case "withdrawVote" ->
                     command(connection, () -> lobby.withdraw(game, user, voteKind(message), message.path("playerNumber").asInt(0)));
@@ -265,6 +268,17 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private static ObjectiveCard objective(JsonNode message) {
         return constant(ObjectiveCard.class, message.path("objective").asString(""), "Which objective?");
+    }
+
+    // the default preset when none is given
+    private static BotPreset preset(JsonNode message) {
+        val preset = message.path("preset");
+        return preset.isString() ? constant(BotPreset.class, preset.stringValue(), "No such bot") : null;
+    }
+
+    private static Integer seat(JsonNode message) {
+        val seat = message.path("playerNumber");
+        return seat.isInt() ? seat.intValue() : null;
     }
 
     private static VoteKind voteKind(JsonNode message) {

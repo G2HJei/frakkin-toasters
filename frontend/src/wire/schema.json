@@ -238,6 +238,26 @@
         }
       } ]
     },
+    "AddBotMessage" : {
+      "kind" : "record",
+      "type" : "addBot",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "preset",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "BotPreset"
+        }
+      }, {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      } ]
+    },
     "AdministrationEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -1214,6 +1234,10 @@
     "BoardingParty" : {
       "kind" : "enum",
       "values" : [ "START", "POSITION_1", "POSITION_2", "POSITION_3", "HUMANS_LOSE" ]
+    },
+    "BotPreset" : {
+      "kind" : "enum",
+      "values" : [ "STEADY", "BOLD", "WARY", "ROOKIE" ]
     },
     "BridgeEvent" : {
       "kind" : "record",
@@ -2654,7 +2678,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AutoPassMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AddBotMessage", "AutoPassMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -7407,11 +7431,24 @@
       "kind" : "record",
       "type" : "leave",
       "interfaces" : [ "ClientMessage" ],
-      "components" : [ ]
+      "components" : [ {
+        "name" : "toBot",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "preset",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "BotPreset"
+        }
+      } ]
     },
     "LeaveReason" : {
       "kind" : "enum",
-      "values" : [ "LEFT", "VOTED_OUT", "KICKED", "BANNED" ]
+      "values" : [ "LEFT", "VOTED_OUT", "KICKED", "BANNED", "REMOVED" ]
     },
     "LegalAnswers" : {
       "kind" : "record",
@@ -8817,6 +8854,13 @@
           "t" : "int",
           "nullable" : true,
           "role" : "player"
+        }
+      }, {
+        "name" : "bot",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "BotPreset"
         }
       } ]
     },
@@ -10993,6 +11037,19 @@
       "type" : "rematch",
       "interfaces" : [ "ClientMessage" ],
       "components" : [ ]
+    },
+    "RemoveBotMessage" : {
+      "kind" : "record",
+      "type" : "removeBot",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      } ]
     },
     "RemoveMissionCardEvent" : {
       "kind" : "record",
@@ -14978,6 +15035,7 @@
     }
   },
   "messages" : {
+    "addBot" : "AddBotMessage",
     "autoPass" : "AutoPassMessage",
     "cancel" : "CancelMessage",
     "cardsAhead" : "CardsAheadMessage",
@@ -15000,6 +15058,7 @@
     "refused" : "RefusedMessage",
     "rejected" : "RejectedMessage",
     "rematch" : "RematchMessage",
+    "removeBot" : "RemoveBotMessage",
     "report" : "ReportMessage",
     "reportProblem" : "ReportProblemMessage",
     "room" : "RoomMessage",

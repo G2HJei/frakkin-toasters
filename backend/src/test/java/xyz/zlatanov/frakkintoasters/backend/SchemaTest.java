@@ -23,8 +23,9 @@ class SchemaTest {
 
     @Test
     void theTablesHaveTheColumnsOfThePlan() {
+        // a bot's preset, none for a person
         assertEquals(List.of("id uuid NO", "name text NO", "settings jsonb NO", "email text YES", "auto_pass jsonb NO",
-                "created_at timestamp with time zone NO"), columns("app_user"));
+                "created_at timestamp with time zone NO", "bot text YES"), columns("app_user"));
         assertEquals(List.of("user_id uuid NO", "code_hash text NO", "created_at timestamp with time zone NO",
                 "expires_at timestamp with time zone NO", "attempts integer NO"), columns("login_code"));
         assertEquals(List.of("provider text NO", "subject text NO", "user_id uuid NO"), columns("user_identity"));

@@ -204,21 +204,14 @@ Done already: the bot's frame in `core` (`bot/`, [bots.md](agents/bots.md)): a b
 and its memory of the seat's log, only what the engine lists, and never throws; `ArchitectureTest` holds it to what
 its player sees, and the projection's skill check no longer gives away a "Jury Rigged" played before it. The arena
 (`./gradlew :core:arena`) plays bots against bots through the fuzzer's playout and writes `bot-report.md`; bots of the
-default policy play every game to an ending. Left:
+default policy play every game to an ending. In the backend the bots are users who hold seats like anyone (`V23`):
+the host seats them in his lobby or a vacant seat and removes them, a player may leave his seat to one, and a game
+needs a person (at its start, and it is abandoned once none holds a seat). `BotDriver` plays them after each update
+that asks them, off the game's lock and after a pace, with the seat's token, so a stale answer is dropped; their
+choices are inputs like any other, and their randomness is their own. Left:
 
-- **A seat a bot holds**: `seat_holder` with a bot instead of a user. A bot fills a seat at the start, or takes one its
-  player left, by the vote or the host as D's hand-over does, or one whose player went silent in a game by email (I).
-  Practice games are all bots but one seat, and this interacts with G's one-player variant.
-- **Fair by construction**: a bot reads its seat's projection (`GameProjection` for its viewer), never the `GameView`.
-  It picks from the `LegalAnswers` of its `input` and submits through the same path as a player, with the state token,
-  so a stale answer is refused. The fuzzer's random player (`fuzz/` test fixtures) is this loop at level zero.
-- **Determinism**: a bot's choices are inputs, recorded like any other, so a replay never runs the bot. Its own
-  randomness must never come from `Game.randomness()`, which would shift the game's dice and decks for every later
-  draw.
-- **Running it**: in the backend, after an update that asks a bot. Its thinking stays off the per-game lock. Interrupt
-  windows and simultaneous decisions are answered at once, and a short pause before a bot acts lets the humans follow
-  it. The auto-pass toggles, which the engine already passes for (`engine/pass/`), are a cheap first policy for the
-  windows.
+- **A seat a bot holds**: the table's and the lobby's tools for it, practice games (all bots but one seat, which
+  interacts with G's one-player variant), and a bot for a seat whose player went silent in a game by email (I).
 - **Playing well**: heuristics per decision kind (what to play into a skill check, crisis choices, where to move,
   combat), then search with determinization over the hidden cards. The Cylon side needs its own policy: when to
   reveal, and what to sabotage. Measure the policies with the fuzzer's harness, bot against bot.

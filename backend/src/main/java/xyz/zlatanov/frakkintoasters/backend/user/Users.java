@@ -86,7 +86,7 @@ public class Users {
     }
 
     public List<Listed> list() {
-        return jdbc.sql("SELECT id, name FROM app_user ORDER BY lower(name), id")
+        return jdbc.sql("SELECT id, name FROM app_user WHERE bot IS NULL ORDER BY lower(name), id")
                 .query((row, ignored) -> new Listed(row.getObject("id", UUID.class), row.getString("name")))
                 .list();
     }

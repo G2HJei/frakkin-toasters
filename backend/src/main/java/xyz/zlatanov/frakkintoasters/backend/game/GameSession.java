@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * It asks the engine for the journal and the view on every use, because a rollback replaces both.
@@ -50,6 +51,12 @@ public final class GameSession {
     // who chose each seat's cards ahead for a skill check (GameEngine.chooseCardsAhead): not the seat's next holder
     private final Map<Integer, UUID> cardsAheadBy = new HashMap<>();
 
+    private static final AtomicLong EPOCHS = new AtomicLong();
+
+    // A new one at the restore and whenever an undo replaces stored entries: a bot's memory of another epoch may hold
+    // entries the journal no longer has.
+    private long epoch = EPOCHS.incrementAndGet();
+
     GameSession(UUID gameBundleId, GameEngine engine, List<Instant> times) {
         this.gameBundleId = gameBundleId;
         this.engine = engine;
@@ -72,6 +79,10 @@ public final class GameSession {
         return engine.view();
     }
 
+    public long epoch() {
+        return epoch;
+    }
+
     public int sequence() {
         return engine.journal().size();
     }
@@ -84,6 +95,9 @@ public final class GameSession {
      * The journal's entries from the index {@code from} on were stored at {@code at}: those an undo took away are gone.
      */
     void stored(int from, Instant at) {
+        if (from < times.size()) {
+            epoch = EPOCHS.incrementAndGet();
+        }
         times.subList(Math.min(from, times.size()), times.size()).clear();
         while (times.size() < from) {
             times.add(null);

@@ -73,3 +73,22 @@ The round cap is 300: bots that send each other to the "Brig" play long games.
 findings (a `NO_END` with every human in the "Brig" is the valid stall, and every other stop is listed), the
 fallbacks, the decisions by kind and by policy, and the time per answer and per fold. `-Pseed` plays one game and
 prints how it ended, with the inputs before a finding.
+
+## Backend
+
+The bots are users (`app_user.bot`, six of each preset, `V23`) who hold seats like anyone: the host seats one in his
+lobby or a vacant seat (`addBot`), removes it (`removeBot`), and a player may leave his seat to one (`leave {toBot}`).
+A game needs a person: its start, and it is abandoned once no person holds a seat. The bots never vote and don't
+count among the voters, and no vote vacates a bot's seat.
+
+`BotDriver` plays them (see [Backend](backend.md)): each `GameAdvanced` queues a task for the bot seats it names (the
+asked ones, and a Cylon Leader holding Motive Cards, who may reveal one at any time). The task waits the pace,
+the same whatever the bot thinks, so its time tells nothing of its hand, then takes the seat's view
+(`GameSessions.botView`: the projection, its token, and the log since the memory's sequence) and folds it into the
+seat's memory. The memory is kept per game and seat, whoever holds it, and folded anew from 0 on a miss, an undo or
+a restore: the view's `epoch` changes whenever stored entries were replaced. The bot thinks off the game's lock and
+answers with the token it was given. The seat's tuning is its preset's, jittered by the game's seed and the seat;
+its randomness is `Bot.random(seed, seat, playedSize)`, so a bot answers a position the same way after a restart.
+A stale token drops the answer (the game moved on, and the task runs again if it was asked meanwhile); any other
+refusal is a bug, logged, and the first listed answer plays instead. The sweep wakes the bot seats a running game
+waits for without a task, as after a restart.

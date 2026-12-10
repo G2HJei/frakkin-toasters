@@ -19,7 +19,9 @@ public class Seats {
         LEFT,
         VOTED_OUT,
         KICKED,
-        BANNED
+        BANNED,
+        // the host took a bot out of its seat
+        REMOVED
     }
 
     public enum VoteKind {

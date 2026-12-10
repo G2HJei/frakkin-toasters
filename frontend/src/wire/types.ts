@@ -88,6 +88,12 @@ export interface AdaptableEvent {
   playerNumber: number;
 }
 
+export interface AddBotMessage {
+  type: 'addBot';
+  preset: BotPreset | null;
+  playerNumber: number | null;
+}
+
 export interface AdministrationEvent {
   kind: 'AdministrationEvent';
   playerNumber: number;
@@ -439,6 +445,9 @@ export interface BoardFact_ResourceIncreased {
 export type BoardingParty = 'START' | 'POSITION_1' | 'POSITION_2' | 'POSITION_3' | 'HUMANS_LOSE';
 export const BoardingParty_VALUES: readonly BoardingParty[] = ['START', 'POSITION_1', 'POSITION_2', 'POSITION_3', 'HUMANS_LOSE'];
 
+export type BotPreset = 'STEADY' | 'BOLD' | 'WARY' | 'ROOKIE';
+export const BotPreset_VALUES: readonly BotPreset[] = ['STEADY', 'BOLD', 'WARY', 'ROOKIE'];
+
 export interface BridgeEvent {
   kind: 'BridgeEvent';
   playerNumber: number;
@@ -669,7 +678,7 @@ export interface CivilianShip {
   populationCost: number;
 }
 
-export type ClientMessage = AutoPassMessage | CancelMessage | CardsAheadMessage | ChooseMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
+export type ClientMessage = AddBotMessage | AutoPassMessage | CancelMessage | CardsAheadMessage | ChooseMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
 
 export interface ClippedWingsEvent {
   kind: 'ClippedWingsEvent';
@@ -2104,10 +2113,12 @@ export interface LeaveBrigEvent {
 
 export interface LeaveMessage {
   type: 'leave';
+  toBot: boolean;
+  preset: BotPreset | null;
 }
 
-export type LeaveReason = 'LEFT' | 'VOTED_OUT' | 'KICKED' | 'BANNED';
-export const LeaveReason_VALUES: readonly LeaveReason[] = ['LEFT', 'VOTED_OUT', 'KICKED', 'BANNED'];
+export type LeaveReason = 'LEFT' | 'VOTED_OUT' | 'KICKED' | 'BANNED' | 'REMOVED';
+export const LeaveReason_VALUES: readonly LeaveReason[] = ['LEFT', 'VOTED_OUT', 'KICKED', 'BANNED', 'REMOVED'];
 
 export interface LegalAnswers {
   events: Array<Event> | null;
@@ -2531,6 +2542,7 @@ export interface Participant {
   userId: string | null;
   name: string | null;
   playerNumber: number | null;
+  bot: BotPreset | null;
 }
 
 export interface PassCagTitleEvent {
@@ -3147,6 +3159,11 @@ export interface ReligiousVisionsEvent {
 
 export interface RematchMessage {
   type: 'rematch';
+}
+
+export interface RemoveBotMessage {
+  type: 'removeBot';
+  playerNumber: number;
 }
 
 export interface RemoveMissionCardEvent {

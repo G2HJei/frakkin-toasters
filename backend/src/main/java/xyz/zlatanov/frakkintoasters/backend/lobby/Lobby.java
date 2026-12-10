@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import xyz.zlatanov.frakkintoasters.backend.bot.BotUsers;
 import xyz.zlatanov.frakkintoasters.backend.game.Disconnect;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
@@ -23,6 +24,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.Ballot;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.SeatHolder;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -50,6 +52,7 @@ public class Lobby {
     static final int        MAX_NAME    = 60;
 
     private final GameBundles               bundles;
+    private final BotUsers                  botUsers;
     private final Participants              participants;
     private final Seats                     seats;
     private final GameLimit                 limit;
@@ -104,24 +107,33 @@ public class Lobby {
     }
 
     // What a change of the seats leaves to do once its transaction is committed: the connections of the user it moved
-    // close (everyone's, after a cancel), and an abandon ends the game under its lock, which mustn't wait for the row this
-    // transaction locks.
-    private record Change(Map<UUID, Disconnect> disconnect, Disconnect everyone, boolean abandon) {
+    // close (everyone's, after a cancel), an abandon ends the game under its lock, which mustn't wait for the row this
+    // transaction locks, and a seat of the running game that changed hands takes its new holder's toggles.
+    private record Change(Map<UUID, Disconnect> disconnect, Disconnect everyone, boolean abandon, boolean seats) {
 
         static Change none() {
-            return new Change(Map.of(), null, false);
+            return new Change(Map.of(), null, false, false);
         }
 
         static Change disconnect(UUID userId, Disconnect why) {
-            return new Change(Map.of(userId, why), null, false);
+            return new Change(Map.of(userId, why), null, false, why == Disconnect.SEAT_CHANGED);
         }
 
         static Change abandon(boolean abandon) {
-            return new Change(Map.of(), null, abandon);
+            return new Change(Map.of(), null, abandon, false);
         }
 
         static Change everyone(Disconnect why) {
-            return new Change(Map.of(), why, false);
+            return new Change(Map.of(), why, false, false);
+        }
+
+        static Change seatChanged() {
+            return new Change(Map.of(), null, false, true);
+        }
+
+        // the bots don't play on alone: a change that leaves no person in a seat abandons the game
+        Change abandonedIf(boolean nobodyLeft) {
+            return new Change(disconnect, everyone, abandon || nobodyLeft, seats);
         }
     }
 
@@ -207,12 +219,23 @@ public class Lobby {
     }
 
     public Room leave(UUID gameBundleId, UUID userId) {
+        return leave(gameBundleId, userId, false, null);
+    }
+
+    /**
+     * @param toBot a bot of the preset takes the seat he leaves at once, asking nobody: to play it again he needs the
+     *              host to remove the bot
+     */
+    public Room leave(UUID gameBundleId, UUID userId, boolean toBot, BotPreset preset) {
         return change(gameBundleId, () -> {
             val bundle = lock(gameBundleId);
             val me = find(participants.of(gameBundleId), userId)
                     .orElseThrow(() -> refused(HttpStatus.CONFLICT, "You aren't in this game"));
             requireNotOver(bundle);
             val host = bundle.hostUserId().equals(userId);
+            if (toBot && (bundle.status() != GameStatus.RUNNING || !me.isPlayer())) {
+                throw refused(HttpStatus.CONFLICT, "Only a seat of a running game goes to a bot");
+            }
             if (bundle.status() == GameStatus.LOBBY) {
                 if (host) {
                     throw refused(HttpStatus.CONFLICT, "The host can't leave his game");
@@ -227,7 +250,10 @@ public class Lobby {
             }
             if (me.isPlayer()) {
                 vacate(gameBundleId, me, LeaveReason.LEFT);
-                return Change.disconnect(userId, Disconnect.SEAT_CHANGED);
+                if (toBot) {
+                    seatBot(gameBundleId, me.playerNumber(), preset, true);
+                }
+                return Change.disconnect(userId, Disconnect.SEAT_CHANGED).abandonedIf(nobodySeated(gameBundleId));
             }
             if (host) {
                 throw refused(HttpStatus.CONFLICT, "The host can't leave his game");
@@ -249,7 +275,11 @@ public class Lobby {
             }
             val target = find(participants.of(gameBundleId), userId)
                     .orElseThrow(() -> refused(HttpStatus.NOT_FOUND, "The user isn't in this game"));
-            if (bundle.status() == GameStatus.RUNNING && target.isPlayer()) {
+            if (!target.isPerson()) {
+                throw refused(HttpStatus.CONFLICT, "Remove the bot from its seat instead");
+            }
+            val seated = bundle.status() == GameStatus.RUNNING && target.isPlayer();
+            if (seated) {
                 seats.leave(gameBundleId, target.playerNumber(), ban ? LeaveReason.BANNED : LeaveReason.KICKED);
             }
             seats.withdrawAll(gameBundleId, userId);
@@ -257,7 +287,8 @@ public class Lobby {
             if (ban) {
                 seats.ban(gameBundleId, userId);
             }
-            return Change.disconnect(userId, ban ? Disconnect.BANNED : Disconnect.REMOVED);
+            return Change.disconnect(userId, ban ? Disconnect.BANNED : Disconnect.REMOVED)
+                    .abandonedIf(seated && nobodySeated(gameBundleId));
         });
     }
 
@@ -270,6 +301,67 @@ public class Lobby {
             }
             bundles.end(gameBundleId, EndReason.CANCELLED);
             return Change.everyone(Disconnect.CANCELLED);
+        });
+    }
+
+    /**
+     * The host seats a bot of the preset: in a lobby's free seat, the one given or the next, or in a vacant seat of a
+     * running game, where it takes over at once.
+     */
+    public Room addBot(UUID gameBundleId, UUID hostId, BotPreset preset, Integer playerNumber) {
+        return change(gameBundleId, () -> {
+            val bundle = lock(gameBundleId);
+            requireHost(bundle, hostId, "Only the host seats a bot");
+            requireNotOver(bundle);
+            if (bundle.mode() != GameMode.STANDARD) {
+                throw refused(HttpStatus.FORBIDDEN, "A sandbox has one user, who holds every seat");
+            }
+            val players = participants.of(gameBundleId).stream().filter(Participant::isPlayer).toList();
+            if (bundle.status() == GameStatus.RUNNING) {
+                val vacant = vacantSeats(bundle, players);
+                val seat = playerNumber == null ? vacant.stream().findFirst() : Optional.of(playerNumber).filter(vacant::contains);
+                seatBot(gameBundleId, seat.orElseThrow(() -> refused(HttpStatus.CONFLICT, playerNumber == null
+                        ? "No seat is vacant"
+                        : "Seat " + playerNumber + " isn't vacant")), preset, true);
+                return Change.seatChanged();
+            }
+            // a game needs a person
+            if (players.stream().filter(player -> !player.isPerson()).count() >= MAX_PLAYERS - 1) {
+                throw refused(HttpStatus.CONFLICT, "A game takes at most " + (MAX_PLAYERS - 1) + " bots");
+            }
+            val taken = players.stream().map(Participant::playerNumber).toList();
+            if (playerNumber != null && (playerNumber < 1 || playerNumber > MAX_PLAYERS || taken.contains(playerNumber))) {
+                throw refused(HttpStatus.CONFLICT, "Seat " + playerNumber + " isn't free");
+            }
+            val seat = playerNumber != null
+                    ? playerNumber
+                    : IntStream.rangeClosed(1, MAX_PLAYERS).filter(n -> !taken.contains(n)).findFirst()
+                    .orElseThrow(() -> refused(HttpStatus.CONFLICT, "The game is full"));
+            seatBot(gameBundleId, seat, preset, false);
+            return Change.none();
+        });
+    }
+
+    /**
+     * The host takes a bot out of its seat: in a running game the seat is vacant then, and the game waits there until
+     * someone takes it or the host seats another bot. A bot that leaves a seat leaves the game.
+     */
+    public Room removeBot(UUID gameBundleId, UUID hostId, int playerNumber) {
+        return change(gameBundleId, () -> {
+            val bundle = lock(gameBundleId);
+            requireHost(bundle, hostId, "Only the host removes a bot");
+            requireNotOver(bundle);
+            val bot = participants.of(gameBundleId).stream()
+                    .filter(participant -> Integer.valueOf(playerNumber).equals(participant.playerNumber()))
+                    .filter(participant -> !participant.isPerson())
+                    .findFirst()
+                    .orElseThrow(() -> refused(HttpStatus.CONFLICT, "No bot holds seat " + playerNumber));
+            participants.remove(gameBundleId, bot.userId());
+            if (bundle.status() == GameStatus.RUNNING) {
+                seats.leave(gameBundleId, playerNumber, LeaveReason.REMOVED);
+                return Change.seatChanged();
+            }
+            return Change.none();
         });
     }
 
@@ -332,12 +424,16 @@ public class Lobby {
             if (holder.userId().equals(userId)) {
                 throw refused(HttpStatus.CONFLICT, "Leave your seat instead");
             }
+            if (!holder.isPerson()) {
+                throw refused(HttpStatus.CONFLICT, "The host removes a bot");
+            }
             if (!host) {
                 seats.vote(gameBundleId, kind, playerNumber, userId);
             }
             if (host || passes(gameBundleId, kind, playerNumber, players)) {
                 vacate(gameBundleId, holder, LeaveReason.VOTED_OUT);
-                return Change.disconnect(holder.userId(), Disconnect.SEAT_CHANGED);
+                return Change.disconnect(holder.userId(), Disconnect.SEAT_CHANGED)
+                        .abandonedIf(nobodySeated(gameBundleId));
             }
             return Change.none();
         });
@@ -365,12 +461,12 @@ public class Lobby {
             val name = bundle.name().startsWith("Rematch: ") ? bundle.name() : "Rematch: " + bundle.name();
             val created = bundles.create(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, hostId);
             bundles.objective(created, bundle.objective());
-            // A holder who plays as many games as there may be is left out, and can join once he has room. The users' rows
-            // are locked in one order, so two rematches at once don't wait for each other.
+            // A holder who plays as many games as there may be is left out, and can join once he has room; a bot plays
+            // any number. The users' rows are locked in one order, so two rematches at once don't wait for each other.
             val seated = participants.of(gameBundleId).stream()
                     .filter(Participant::isPlayer)
                     .sorted(Comparator.comparing(Participant::userId))
-                    .filter(player -> limit.hasRoom(player.userId()))
+                    .filter(player -> !player.isPerson() || limit.hasRoom(player.userId()))
                     .toList();
             seated.forEach(player -> participants.add(created, player.userId(), player.playerNumber()));
             if (find(seated, hostId).isEmpty()) {
@@ -412,6 +508,9 @@ public class Lobby {
             val players = participants.of(gameBundleId).stream().filter(Participant::isPlayer).toList();
             if (players.size() < MIN_PLAYERS || players.size() > MAX_PLAYERS) {
                 throw refused(HttpStatus.CONFLICT, "A game needs " + MIN_PLAYERS + " to " + MAX_PLAYERS + " players");
+            }
+            if (players.stream().noneMatch(Participant::isPerson)) {
+                throw refused(HttpStatus.CONFLICT, "A game needs a person among its players");
             }
             // ascending, so a seat moves down to one that is free already
             for (int i = 0; i < players.size(); i++) {
@@ -489,8 +588,7 @@ public class Lobby {
         if (done.everyone() != null) {
             sessions.disconnectEveryone(gameBundleId, done.everyone());
         }
-        // a seat of the running game changed hands: it plays by its new holder's auto-pass toggles
-        if (done.disconnect().containsValue(Disconnect.SEAT_CHANGED)) {
+        if (done.seats()) {
             sessions.seatsChanged(gameBundleId);
         }
         return changed(gameBundleId);
@@ -500,6 +598,21 @@ public class Lobby {
     private Room changed(UUID gameBundleId) {
         events.publishEvent(new RoomChanged(gameBundleId));
         return room(gameBundleId);
+    }
+
+    // A free bot user of the preset takes the seat: in a running game as its holder, as a person's takeSeat does.
+    private void seatBot(UUID gameBundleId, int seat, BotPreset preset, boolean running) {
+        val kind = preset == null ? BotPreset.DEFAULT : preset;
+        val bot = botUsers.free(gameBundleId, kind)
+                .orElseThrow(() -> refused(HttpStatus.CONFLICT, "Every bot of that kind plays here already"));
+        participants.add(gameBundleId, bot, seat);
+        if (running) {
+            seats.take(gameBundleId, seat, bot);
+        }
+    }
+
+    private boolean nobodySeated(UUID gameBundleId) {
+        return participants.of(gameBundleId).stream().noneMatch(player -> player.isPlayer() && player.isPerson());
     }
 
     private void vacate(UUID gameBundleId, Participant holder, LeaveReason reason) {
@@ -515,9 +628,10 @@ public class Lobby {
         return vote.isPresent() && vote.get().voters().size() >= vote.get().needed();
     }
 
+    // Bots never vote and don't count among the voters.
     private List<Vote> votes(UUID gameBundleId, List<Participant> players) {
         val seated = new HashSet<UUID>();
-        players.forEach(player -> seated.add(player.userId()));
+        players.stream().filter(Participant::isPerson).forEach(player -> seated.add(player.userId()));
         val byVote = new LinkedHashMap<String, List<Ballot>>();
         for (val ballot : seats.ballots(gameBundleId)) {
             if (seated.contains(ballot.userId())) {
@@ -526,7 +640,7 @@ public class Lobby {
         }
         return byVote.values().stream().map(ballots -> {
             val first = ballots.getFirst();
-            val voters = first.kind() == VoteKind.ABANDON ? players.size() : players.size() - 1;
+            val voters = first.kind() == VoteKind.ABANDON ? seated.size() : seated.size() - 1;
             return new Vote(first.kind(), first.playerNumber(), ballots.stream().map(Ballot::userId).toList(), voters / 2 + 1);
         }).toList();
     }

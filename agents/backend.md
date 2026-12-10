@@ -57,6 +57,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   written in the transaction of the command that ends it (from the `GameReport`: the character at the end, whether the
   seat won, whether it was a Cylon: an unrevealed one and a Cylon Leader too), so a history never replays a game. Nothing records them afterwards: a game from
   before `V11` has no character, and `V12` gave the seats of the games then running a row with nothing in it.
+  Every publish of a game that goes on also publishes the application event `GameAdvanced {sequence, asked, unasked}`
+  (the asked players, and those holding Motive Cards, who may reveal one unasked), under the lock: its listener only
+  queues. `botView(id, viewer, from, epoch)` is a bot's seat as its connection would see it (the token, which counts
+  as published to it, the game, and the log from `from`, or from 0 when `epoch` isn't the session's: `GameSession.epoch`
+  changes at the restore and at an undo that replaced stored entries); none once the game ended.
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
   is the account (`app_user.email`, lowercased, unique; none for the dev users): a provider's first login joins the user
   with its email, which the providers hand over only once verified (`verifiedEmail`; otherwise the login goes back to
@@ -66,6 +71,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`Users.freeName`). `V21__unique_names.sql` deleted, once, every user whose name another one had too, in any case,
   with every game he hosted, joined or held a seat of, his rows in the games that stayed, his logins and his sessions.
   `app_user.created_at` is when the user was created (`V22`: the users from before have its deploy's time).
+  `V23__bots.sql` made the bots users: six of each preset (`app_user.bot`, `STEADY`, `BOLD`, `WARY` or `ROOKIE`), named
+  "Steady Bot 1" to "Rookie Bot 6", which nobody else may take (a person who had one is renamed to a free `<name> n`).
+  They never log in, `/api/users` leaves them out, and a bot plays any number of games.
   - The email login (`EmailLogin`, on with a `LoginMail`: `SmtpLoginMail` once `spring.mail.host` is set, from
     `frakkin.mail-from`, or the `dev` profile's `DevLoginMail`, which logs the code and keeps it for the tests):
     `POST /api/login/email {email}` creates the user of a new address at once and mails a 6-digit code, the one live
@@ -92,9 +100,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host. Everything
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
   seat, 7 at most) or an observer, `leave` (a player leaves his seat and observes, an observer leaves the game; the
-  host can't), and `start` by the host with 3 to 7 players (the seats close up to 1..n). The
-  host's tools: `kick` (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban`
-  keeps him out), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `objective` (`{objective}`: the Objective
+  host can't), and `start` by the host with 3 to 7 players, a person among them (the seats close up to 1..n). The
+  host's tools: `addBot {preset, playerNumber}` (a free bot of the preset, the default one when none, `BotUsers.free`:
+  in the lobby, in the seat given or the next free one, at most 6; in a running game, in a vacant seat) and `removeBot
+  {playerNumber}` (in a running game the seat turns vacant, `REMOVED`), both only in a standard game; `kick`
+  (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban` keeps him out; never
+  a bot, whom the host removes), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `objective` (`{objective}`: the Objective
   Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `rematch` a
   finished game (a new lobby named "Rematch: …" with the final holders in the same seats and the same objective,
   `rematch_id` on the old one), and `undo` at the table
@@ -102,17 +113,20 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   game keeps who was in it (`requireNotOver`): `join`, `leave`, `kick`, `takeSeat`, `vote` and `withdrawVote` are
   refused (anyone watches it without joining), and only its chat, a problem report and the host's `rematch` go on.
   - `GameLimit`: a user plays at most 8 games at once (`MAX_GAMES`): a seat in a lobby or a running game, and a
-    sandbox that isn't finished; watching doesn't count. Hosting, joining as a player, `takeSeat` and a new or
+    sandbox that isn't finished; watching doesn't count, and a bot has no limit. Hosting, joining as a player, `takeSeat` and a new or
     imported sandbox are refused beyond it (409), in the transaction that gives the game, which locks the user's
     `app_user` row first. A rematch leaves out a holder at the limit (the host then joins it as an observer).
   - Seats of a running game (`Seats`, `V4__seats.sql`): a seat is the `participant` row with its `player_number`, and
     `game_bundle.player_count` the seats; a seat nobody holds is vacant and the game waits there. `seat_holder` keeps
-    who held each seat, since and until when, and why he left (`LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`). A player who
-    `leave`s keeps watching as an observer. Anyone not banned takes a vacant seat (`takeSeat {playerNumber}`), but a
-    user who held a seat of the game may only take that one back.
+    who held each seat, since and until when, and why he left (`LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`: the
+    host took a bot out, `V23`). A player who `leave`s keeps watching as an observer, and with `{toBot, preset}` a bot
+    takes his seat at once. Anyone not banned takes a vacant seat (`takeSeat {playerNumber}`), but a user who held a
+    seat of the game may only take that one back. Once no person holds a seat (he left, handed it to a bot, was voted
+    out, kicked or banned), the game is abandoned; one who is only disconnected still holds his.
   - Votes (`vote {kind, playerNumber}`, `withdrawVote`): `VACATE` a seat needs more than half of the
-    other seated players, `ABANDON` more than half of all of them; only seated players vote, and the host's vote passes
-    at once (his "host action"). The room lists the open votes with the seated voters and what they need.
+    other seated players, `ABANDON` more than half of all of them; only seated people vote and count (never a bot, and
+    no vote vacates a bot's seat), and the host's vote passes at once (his "host action"). The room lists the open
+    votes with the seated voters and what they need.
   - A change commits first, then `GameSessions` acts: an abandon (under the game's lock, which mustn't wait for the
     row the transaction locked), then `disconnect` closes the moved user's connections with why (`game/Disconnect`,
     mapped by `ConnectionPool`; `disconnectEveryone` all of the game's), then the room goes out, which his closing
@@ -235,6 +249,15 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `restore`: a set of decisions partly answered in an interrupt window (`set-interrupt-window.json`) and before a skill
   check (`set-cards-before-check.json`), and "Political Prowess"' choice after its window
   (`window-political-prowess.json`).
+- `bot/` - `BotDriver` plays the bot seats of the running games (see [Bots](bots.md#backend)): `GameAdvanced` queues a
+  task for each bot seat it names, which waits the pace (`frakkin.bots.pace`, 1.5 s; the same whatever the bot thinks),
+  looks through `GameSessions.botView`, folds the log into the seat's `BotMemory` (Caffeine, by game and seat), thinks
+  off the lock and answers with its token through `submit` or `choose`. One task per seat, run again when the game
+  advanced meanwhile. A stale token drops the answer; any other refusal is logged and answered with the first listed
+  answer. The sweep (`frakkin.bots.sweep`, 30 s, and at `ApplicationReadyEvent`; `frakkin.bots.sweeping`, off in the
+  tests, whose contexts share one database) wakes the bot seats a running game waits for that have no task.
+  `BotUsers.free` picks a bot of a preset that isn't in the game, one that never held a seat of it first, so the names
+  don't wander between seats.
 - `housekeeping/` - `Cleanup` (`frakkin.cleanup-cron`, every 5 minutes) deletes a lobby that didn't start within
   `frakkin.lobby-age` (48 h, from its creation; a cancelled one too; an open one's chat gets an `admin` line when it has
   less than 24 h left, "This lobby will be deleted in less than 23 hours if its game hasn't started by then.", and only
@@ -249,10 +272,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   so it outlives a deploy that raises it. Only older ones: a deploy that fails starts the previous version again
   (`deploy/deploy.sh`), which leaves the newer games alone.
   A failure there is logged and never stops the app. `ActivityLog` logs at INFO every 5 minutes (`frakkin.activity-log`)
-  the games cached in `GameSessions` and the connections (`ConnectionPool.summary`).
+  the games cached in `GameSessions`, the connections (`ConnectionPool.summary`) and the bots at work
+  (`BotDriver.activity`: their seats and tasks, the answers dropped as stale and those the game refused).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
   cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is

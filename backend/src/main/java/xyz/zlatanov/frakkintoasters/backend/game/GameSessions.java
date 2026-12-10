@@ -139,6 +139,35 @@ public class GameSessions {
         });
     }
 
+    /**
+     * A bot's seat, as its connection would see it: the game it gets counts as published to it, so another player's
+     * secret answer leaves its token good, as a person's.
+     *
+     * @param epoch the {@link GameSession#epoch()} of the log up to {@code fromSequence}: in another, the log starts at 0
+     * @return none once the game has ended, or before it started
+     */
+    public Optional<BotView> botView(UUID gameBundleId, Viewer.PlayerViewer viewer, int fromSequence, long epoch) {
+        return withLock(gameBundleId, () -> {
+            final GameSession session;
+            try {
+                session = session(gameBundleId);
+            } catch (GameNotAvailableException e) {
+                return Optional.empty();
+            }
+            if (over(session).isPresent()) {
+                return Optional.empty();
+            }
+            val entries = session.journal().entries();
+            val from = epoch == session.epoch() && fromSequence <= entries.size() ? fromSequence : 0;
+            val message = handOut(session, viewer);
+            val seed = session.engine().seed()
+                    .orElse(gameBundleId.getMostSignificantBits() ^ gameBundleId.getLeastSignificantBits());
+            return Optional.of(new BotView(message.token(), message.game(),
+                    LiveUpdateProjection.of(entries, session.times(), from, viewer), from, entries.size(),
+                    session.journal().playedSize(), seed, session.epoch()));
+        });
+    }
+
     public Frames history(UUID gameBundleId, Viewer viewer) {
         return withLock(gameBundleId, () -> {
             val session = session(gameBundleId);
@@ -781,6 +810,15 @@ public class GameSessions {
                 return replacesLog;
             }
         });
+        if (!session.closed() && !ended(session)) {
+            val view = session.view();
+            val unasked = view.players().stream()
+                    .filter(player -> !player.motiveCards().cards().isEmpty())
+                    .map(player -> player.number())
+                    .toList();
+            events.publishEvent(new GameAdvanced(session.gameBundleId(), session.sequence(),
+                    session.engine().pendingInput().map(PendingInput::players).orElse(List.of()), unasked));
+        }
     }
 
     private Optional<Frames> frames(GameSession session, List<JournalEntry> entries,
