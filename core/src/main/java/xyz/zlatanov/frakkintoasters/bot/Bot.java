@@ -2,9 +2,12 @@ package xyz.zlatanov.frakkintoasters.bot;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotAnswer.Fallback;
+import xyz.zlatanov.frakkintoasters.bot.policy.CrisisPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.DefaultPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.InterruptPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy.Proposal;
+import xyz.zlatanov.frakkintoasters.bot.policy.SkillCheckPolicy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +38,7 @@ public final class Bot {
      * The bot with every policy, which the presets tune.
      */
     public static Bot standard() {
-        return new Bot(List.of());
+        return new Bot(List.of(new SkillCheckPolicy(), new CrisisPolicy(), new InterruptPolicy()));
     }
 
     /**

@@ -77,7 +77,7 @@ as it went gave.
   (with its distance; "Misjump" has none) and per reveal power. `EffectTableGenerator` (a core test) measures each
   through the real processors on a mid-game `TestHarness` game: 4 players, fewer resources, ships in space, three
   cards each without an interrupt, so no window opens; a decision takes its first legal answer, a choice its first
-  option with one, a mission check plays in an Earth game with the mission active, and an outcome that rolls is
+  option with one, a mission check plays in an Earth game with the mission active, the "Brig" check's target sits in the "Brig", and an outcome that rolls is
   averaged over the eight faces (the deck order and the later rolls seeded). `EffectTableTest` fails while the file is
   out of step with the cards: `./gradlew :core:test --tests '*EffectTableTest' -DupdateEffects=true` writes it anew.
 - `Position.of(projection)`: the level of each measure as the seat sees it (the Treachery in the Destiny deck isn't
@@ -109,6 +109,43 @@ as it went gave.
 The unit tests (`PositionValueTest`, `CheckOddsTest`, `SuspicionTest`) set up a `TestHarness` game, project it for a
 seat, and fold a hand-built log where they need one.
 
+## Policies
+
+`Bot.standard()` asks `SkillCheckPolicy`, `CrisisPolicy` and `InterruptPolicy`, then `DefaultPolicy`. A Cylon
+Leader's side is in his Motive Cards, so the policies leave him to the default for now. `Outcomes` (`bot/policy/`) is
+what they share, read once per answer: the humans' value after a row of the table, with a player the effect sends
+to the "Brig" (as good for the humans when he is a Cylon as bad when he is human), to "Sickbay" or to his execution
+weighed by the seat's suspicion of him (the check's target, otherwise the current player); a prospective check
+(`CheckOdds.prospective`, everyone putting in his share); the cost of cards (`CARD_WORTH` plus their strength, by
+`thrift`, less late in the game, nothing for the cards over the hand limit, half for a Cylon); a hidden Cylon's
+exposure cost (the exposure an act adds by `stealth`, less where the stakes are high, more as the end nears); and the
+noise by `temperature`. The side plays for the humans' value or against it.
+
+- `SkillCheckPolicy`, the cards into a check (`PlayCardsIntoSkillCheckEvent`): every set of the seat's usable cards
+  (its 10 strongest by what they add) within the pick's sizes, each scored by the expected value of the results with
+  `CheckOdds.odds(cards)` less their cost. A human uses only the cards the check counts; a hidden Cylon any card but
+  Treachery (unless the stakes are 10 or more), scored by the humans' loss times `sabotageBoldness`, less the exposure
+  cost of the evidence the others will read (`Suspicion.expectedEvidence`: the strength against the check that the
+  Destiny cards don't explain, shared by everyone's cards and raised by the stakes, or seen directly under
+  "Investigative Committee"; keeping out of a check of a colour he just drew); a revealed Cylon by the humans' loss.
+  So a human lets a hopeless check go and adds nothing once a pass is likely, and a Cylon sabotages where it pays.
+  The best set the decision covers is filled; a filling a rule refuses gives way to the next.
+- The cards before a check (`PlayCardsBeforeSkillCheckEvent`): a human plays "Investigative Committee" when the
+  stakes are 3 or more and another player is a suspect (0.35), "Jury Rigged" when the 4 it takes off are worth twice
+  the card; the others pass. A Cylon passes. A tiebreak of conflicting cards keeps the cards of the players the seat
+  trusts (a Cylon those of the players he takes for Cylons).
+- `CrisisPolicy`: a Crisis Card's section (its check by its prospective odds, the other by the table), a Super Crisis
+  Card's section, the card "Religious Visions" resolves, the card "Caprica" resolves (a card by its check, or by the
+  section its chooser picks, the better one weighed by the chooser's trust). A human takes the better one; a hidden
+  Cylon the worse section when it decides the game (a gap of 10) or when the others would read little into it (the
+  choice evidence within `ALLOWANCE` times `sabotageBoldness` over `stealth`, less as his exposure rises and the end
+  nears), and the worse card where nobody sees the other one; a revealed Cylon the worse.
+- `InterruptPolicy`: "Declare Emergency" when the result it brings (2 off the difficulty, or a fail "Iron Will" then
+  prevents) is worth twice the card to the seat's side. Every other window is the default's pass.
+
+The tests (`bot/policy/`, `PolicyHarness`) ask a policy about a set-up four-player game projected for the seat, with
+a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lists.
+
 ## Arena
 
 `./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default [-Pobjective=EARTH|all]
@@ -119,12 +156,20 @@ processor refuses, or a wait while asked, is a fallback (`REFUSED`, `WAITED`) an
 The round cap is 300: bots that send each other to the "Brig" play long games.
 
 `ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count, the skill
-checks by their stakes when their cards were first asked for (how many passed, partly passed, and the cards in), how
+checks by their stakes when their cards were first asked for (how many passed, partly passed, the cards in, and how
+many the hidden Cylons flipped: the journal played again at the end, each card by the hand it left, a check whose
+result would have been another without their cards), how
 suspect the human bots found the true hidden Cylons and the humans by the round (`ArenaGame.observe`, once a turn per
 seat, outside the answer's time), the fuzzer's
 findings (a `NO_END` with every human in the "Brig" is the valid stall, and every other stop is listed), the
 fallbacks, the decisions by kind and by policy, and the time per answer and per fold. `-Pseed` plays one game and
 prints how it ended, with the inputs before a finding.
+
+The targets of the skill check and crisis policies, measured at 200 games per player count (3 to 7, Kobol): "Steady"
+humans pass the checks with stakes about half the time (45% to 50% from 1 up, against 5% to 7% for `default`) with
+fewer cards in (4 to 5.5 a check against 3.7 to 5.2); "Steady" hidden Cylons flip 9% of the checks at stakes 3 to 10
+against 4% below 3 (3% at 10 and more, where the humans put in the most); "Steady" humans win 9 games in 1,000 against `default` Cylons, `default` humans none. The
+humans still lose almost every game: everything but the checks and the crises is random until the turn's policies.
 
 ## Backend
 

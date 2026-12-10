@@ -46,11 +46,12 @@ final class ArenaTotals {
     /**
      * The skill checks of a range of stakes.
      */
-    record Checks(int checks, int passed, int partial, long cards) {
+    record Checks(int checks, int passed, int partial, long cards, int flipped) {
 
         Checks plus(ArenaGame.Check check) {
             return new Checks(checks + 1, passed + (check.result() == SkillCheckResult.PASS ? 1 : 0),
-                    partial + (check.result() == SkillCheckResult.PARTIAL_PASS ? 1 : 0), cards + check.cards());
+                    partial + (check.result() == SkillCheckResult.PARTIAL_PASS ? 1 : 0), cards + check.cards(),
+                    flipped + (check.flipped() ? 1 : 0));
         }
     }
 
@@ -61,7 +62,7 @@ final class ArenaTotals {
     private final double[][] suspicion = new double[ArenaGame.BUCKETS][4];
 
     {
-        Arrays.fill(checks, new Checks(0, 0, 0, 0));
+        Arrays.fill(checks, new Checks(0, 0, 0, 0, 0));
     }
 
     synchronized void add(ArenaRun.Result result) {

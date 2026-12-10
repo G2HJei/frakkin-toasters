@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -144,6 +145,27 @@ public final class CheckOdds {
                 active.zeroStrengthColor(), own, others, known)));
     }
 
+    /**
+     * A check not started yet, as the seat expects it: everyone but a revealed Cylon puts in his share, the seat too.
+     *
+     * @param suspicion the chance that each player, the seat included, plays against the check
+     */
+    public static CheckOdds prospective(SkillCheckType type, GameProjection game, BotTuning tuning,
+                                        IntToDoubleFunction suspicion) {
+        val everyone = game.players().stream()
+                .map(player -> new Cards(expectedCards(player, tuning), suspicion.applyAsDouble(player.number()), true))
+                .toList();
+        return new CheckOdds(new Check(type.difficulty(), type.partialPass(), type.skillCheckColors(), null, List.of(),
+                everyone, null));
+    }
+
+    /**
+     * The cards the others put in or are expected to, without the Destiny cards.
+     */
+    public double otherCards() {
+        return check.others().stream().mapToDouble(Cards::cards).sum();
+    }
+
     public double mean() {
         return mean;
     }
@@ -160,10 +182,17 @@ public final class CheckOdds {
      * The odds if the bot puts these cards in too.
      */
     public Odds odds(List<SkillCard> added) {
+        return odds(added, 0);
+    }
+
+    /**
+     * The odds if the bot puts these cards in and the check gains this strength besides (a lower difficulty).
+     */
+    public Odds odds(List<SkillCard> added, double extra) {
         if (check.known() != null) {
-            return exactly(check.known());
+            return exactly((int) Math.round(check.known() + extra));
         }
-        val total = mean + added.stream().mapToDouble(this::strength).sum();
+        val total = mean + extra + added.stream().mapToDouble(this::strength).sum();
         val sd = sd();
         if (sd < 1e-9) {
             return exactly((int) Math.round(total));

@@ -66,6 +66,10 @@ public final class Suspicion {
     private static final double STAKES_MOST  = 3;
     // what a check with a crisis's top section costs on average, its odds unknown
     private static final double EVEN         = 0.5;
+    // the stakes from which keeping out of a failed check says something
+    private static final double WITHHELD_STAKES = 1.5;
+    private static final List<SkillCardColor> FIVE = List.of(SkillCardColor.POLITICS, SkillCardColor.LEADERSHIP,
+            SkillCardColor.TACTICS, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
 
     private final Map<Integer, Double> chances;
     private final double               exposure;
@@ -92,6 +96,73 @@ public final class Suspicion {
 
     public double exposure() {
         return exposure;
+    }
+
+    /**
+     * Cards the seat would put into the active check, as the others see them afterwards.
+     *
+     * @param against      the strength of its cards of colours the check doesn't count
+     * @param helping      the strength of its cards the check counts
+     * @param cards        how many it puts in
+     * @param otherCards   the cards the others put in or are expected to, the Destiny cards not counted
+     * @param pass         the chance that the check passes with them
+     * @param stakes       how much better a pass leaves the humans than a fail
+     * @param shown        whether everyone sees the cards as they go in ("Investigative Committee")
+     * @param drewTheColor whether the seat drew two cards or more of the check's colours in the round before
+     */
+    public record Contribution(List<SkillCardColor> colors, double against, double helping, int cards,
+                               double otherCards, double pass, double stakes, boolean shown, boolean drewTheColor) {
+    }
+
+    /**
+     * The evidence the others will find in a contribution once the check ends ({@code Reader.checkEvidence}, in
+     * log-odds), averaged over the Destiny cards and the result.
+     */
+    public static double expectedEvidence(Weights weights, Contribution contribution) {
+        val direct = contribution.shown()
+                ? weights.shownAgainst() * contribution.against() - weights.shownFor() * contribution.helping()
+                : 0;
+        val stakesScale = Math.clamp(1 + Math.abs(contribution.stakes()) / STAKES_UNIT, 1, STAKES_MOST);
+        if (contribution.cards() == 0) {
+            // kept out of a check of a colour drawn just before, which may fail
+            val withheld = contribution.drewTheColor() && stakesScale >= WITHHELD_STAKES ? weights.withheld() : 0;
+            return direct + (1 - contribution.pass()) * withheld;
+        }
+        // the others take the Destiny cards' average off: what is left is the seat's, and their spread
+        val sd = Math.sqrt(CheckOdds.DESTINY_CARDS * destinyVariance(contribution.colors()));
+        val against = contribution.against();
+        val unexplained = sd < 1e-9 ? Math.max(0, against)
+                : against * CheckOdds.phi(against / sd) + sd * Math.exp(-against * against / (2 * sd * sd)) / Math.sqrt(2 * Math.PI);
+        val clean = sd < 1e-9 ? (against <= 1 ? 1 : 0) : CheckOdds.phi((1 - against) / sd);
+        val share = contribution.cards() / Math.max(contribution.cards(), contribution.cards() + contribution.otherCards());
+        val blamed = weights.sabotage() * unexplained * share * stakesScale;
+        val cleared = -weights.clear() * Math.min(contribution.cards(), 3);
+        val passed = clean * cleared + (1 - clean) * blamed;
+        return direct + contribution.pass() * passed + (1 - contribution.pass()) * blamed;
+    }
+
+    /**
+     * The evidence a section choice gives, in log-odds.
+     *
+     * @param cost       what the section chosen cost the humans beyond the other one
+     * @param checkOnTop whether the other section is a skill check, whose odds nobody knows afterwards
+     */
+    public static double choiceEvidence(Weights weights, double cost, boolean checkOnTop) {
+        val certainty = checkOnTop ? EVEN : 1;
+        return cost <= TOLERANCE ? 0 : Math.min(MOST_EVIDENCE, weights.choice() * certainty * (cost - TOLERANCE));
+    }
+
+    // the spread of what one Destiny card puts against a check of these colours
+    private static double destinyVariance(List<SkillCardColor> colors) {
+        double mean = 0;
+        double square = 0;
+        for (val color : FIVE) {
+            if (!colors.contains(color)) {
+                mean += DeckStats.mean(color) / FIVE.size();
+                square += (DeckStats.variance(color) + DeckStats.mean(color) * DeckStats.mean(color)) / FIVE.size();
+            }
+        }
+        return square - mean * mean;
     }
 
     private static final class Reader {
@@ -274,9 +345,7 @@ public final class Suspicion {
 
         // what a Destiny card puts against a check of these colours, on average
         private static double destinyAgainst(List<SkillCardColor> colors) {
-            val five = List.of(SkillCardColor.POLITICS, SkillCardColor.LEADERSHIP, SkillCardColor.TACTICS,
-                    SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
-            return five.stream().filter(color -> !colors.contains(color)).mapToDouble(DeckStats::mean).sum() / five.size();
+            return FIVE.stream().filter(color -> !colors.contains(color)).mapToDouble(DeckStats::mean).sum() / FIVE.size();
         }
 
         // A section that cost the humans well beyond the other one, by the table in the current position.
@@ -284,8 +353,7 @@ public final class Suspicion {
             val chosen = sectionEffect(choice, choice.section());
             val other = sectionEffect(choice, choice.section() == Section.TOP ? Section.BOTTOM : Section.TOP);
             val cost = PositionValue.stakes(position, other, chosen, values);
-            val certainty = choice.crisis() != null && choice.crisis().skillCheck() != null ? EVEN : 1;
-            return cost <= TOLERANCE ? 0 : Math.min(MOST_EVIDENCE, weights.choice() * certainty * (cost - TOLERANCE));
+            return Suspicion.choiceEvidence(weights, cost, choice.crisis() != null && choice.crisis().skillCheck() != null);
         }
 
         private Effect sectionEffect(SectionChoice choice, Section section) {
@@ -341,7 +409,7 @@ public final class Suspicion {
             double sum = 0;
             val round = game.players().size();
             for (val check : memory.checks()) {
-                if (check.result() != SkillCheckResult.FAIL || check.cardsIn(player) > 0 || stakesScale(check) < 1.5) {
+                if (check.result() != SkillCheckResult.FAIL || check.cardsIn(player) > 0 || stakesScale(check) < WITHHELD_STAKES) {
                     continue;
                 }
                 val colors = check.type().skillCheckColors();

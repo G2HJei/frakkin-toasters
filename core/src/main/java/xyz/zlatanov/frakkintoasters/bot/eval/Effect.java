@@ -48,6 +48,15 @@ public final class Effect {
         return new Effect(values);
     }
 
+    /**
+     * The same effect with one measure's change scaled.
+     */
+    public Effect scaled(Measure measure, double factor) {
+        val values = deltas.clone();
+        values[measure.ordinal()] *= factor;
+        return new Effect(values);
+    }
+
     public boolean isNone() {
         return Arrays.stream(deltas).allMatch(delta -> Math.abs(delta) < EPSILON);
     }

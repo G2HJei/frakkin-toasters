@@ -8,6 +8,8 @@ import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
+import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
+import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
@@ -52,7 +54,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class BotDriverTest extends BackendTest {
 
     private static final long        SEED      = 23L;
-    private static final Viewer      PERSON    = Viewer.player(1);
+    private static final int         PERSON_SEAT = 1;
+    private static final Viewer      PERSON    = Viewer.player(PERSON_SEAT);
     private static final Duration    GAME_TIME = Duration.ofMinutes(2);
     private static final List<Integer> BOTS    = List.of(2, 3, 4);
 
@@ -104,7 +107,11 @@ class BotDriverTest extends BackendTest {
                 restarted = restart(game, asked.get(), random, deadline);
                 continue;
             }
-            assertInstanceOf(Accepted.class, answer(game, asked.get(), random));
+            val result = answer(game, asked.get(), random);
+            if (result instanceof Rejected rejected && rejected.reason() == Reason.STALE) {
+                continue; // a bot answered the same simultaneous decision first (answerNext)
+            }
+            assertInstanceOf(Accepted.class, result, result::toString);
         }
 
         val bundle = bundles.find(game).orElseThrow();
@@ -126,8 +133,7 @@ class BotDriverTest extends BackendTest {
         val sequence = sessions.journal(game).entries().size();
 
         for (int answer = 0; answer < 10; answer++) {
-            val asked = turn(game, deadline).orElseThrow();
-            assertInstanceOf(Accepted.class, answer(game, asked, random));
+            answerNext(game, List.of(PERSON_SEAT), random, deadline);
         }
 
         assertTrue(threw.get());
@@ -142,7 +148,7 @@ class BotDriverTest extends BackendTest {
         val deadline = Instant.now().plus(GAME_TIME);
         val random = new Random(SEED);
         for (int answer = 0; answer < 5; answer++) {
-            assertInstanceOf(Accepted.class, answer(game, turn(game, deadline).orElseThrow(), random));
+            answerNext(game, List.of(PERSON_SEAT), random, deadline);
         }
         val asked = turn(game, deadline).orElseThrow();
         val thinking = new CountDownLatch(1);
@@ -159,7 +165,7 @@ class BotDriverTest extends BackendTest {
 
         await(() -> driver.activity().stale() > stale, deadline, "the answer on the stale token");
         for (int answer = 0; answer < 5; answer++) {
-            assertInstanceOf(Accepted.class, answer(game, turn(game, deadline).orElseThrow(), random));
+            answerNext(game, List.of(PERSON_SEAT), random, deadline);
         }
     }
 
@@ -183,7 +189,7 @@ class BotDriverTest extends BackendTest {
         val deadline = Instant.now().plus(GAME_TIME);
         val random = new Random(SEED);
         for (int answer = 0; answer < 10; answer++) {
-            assertInstanceOf(Accepted.class, answer(game, turn(game, List.of(1, 3), deadline).orElseThrow(), random));
+            answerNext(game, List.of(1, 3), random, deadline);
         }
         await(driver::idle, deadline, "the bot to finish");
         assertTrue(driver.memory(game, 2).isPresent(), "the bot played seat 2");
@@ -203,7 +209,7 @@ class BotDriverTest extends BackendTest {
         assertEquals(List.of(BotPreset.ROOKIE, BotPreset.ROOKIE, BotPreset.ROOKIE, BotPreset.ROOKIE),
                 started.players().stream().skip(1).map(player -> player.bot()).toList());
         val deadline = Instant.now().plus(GAME_TIME);
-        assertInstanceOf(Accepted.class, answer(started.id(), turn(started.id(), deadline).orElseThrow(), new Random(SEED)));
+        answerNext(started.id(), List.of(PERSON_SEAT), new Random(SEED), deadline);
         assertThrows(ResponseStatusException.class, () -> lobby.practice(user, 8, null, null));
     }
 
@@ -291,6 +297,18 @@ class BotDriverTest extends BackendTest {
             pause();
         }
         return Optional.empty();
+    }
+
+    // The next ask of one of the people, answered: asked again where a bot answered the same simultaneous decision
+    // first, which leaves the person's token stale as it would leave a client's.
+    private void answerNext(UUID game, List<Integer> people, Random random, Instant deadline) {
+        while (true) {
+            val result = answer(game, turn(game, people, deadline).orElseThrow(), random);
+            if (!(result instanceof Rejected rejected && rejected.reason() == Reason.STALE)) {
+                assertInstanceOf(Accepted.class, result, result::toString);
+                return;
+            }
+        }
     }
 
     private CommandResult answer(UUID game, GameMessage asked, Random random) {

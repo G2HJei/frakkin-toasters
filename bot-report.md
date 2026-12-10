@@ -6,28 +6,28 @@ the default policy alone, `random` the fuzzer's answers. Notes go outside the ma
 <!-- arena:begin -->
 ## Run
 
-2026-12-10 04:11 at `82a0bda4`, 200 games per player count (3-7, seeds 1 to 200), KOBOL, humans `steady`, Cylons `default`, a cap of 300 rounds, in 1 min 10 s.
+2026-12-10 04:42 at `ef4e43c8`, 200 games per player count (3-7, seeds 1 to 200), KOBOL, humans `steady`, Cylons `steady`, a cap of 300 rounds, in 1 min 25 s.
 
 ## Results
 
 | Players | Games | Humans won | Cylons won | No ending | "Brig" stalls | Rounds (mean) | Distance (mean) |
 |---|---|---|---|---|---|---|---|
-| 3 | 200 | 0 (0%) | 200 (100%) | 0 | 0 | 15.5 | 3.8 |
-| 4 | 200 | 0 (0%) | 200 (100%) | 0 | 0 | 10.6 | 3.7 |
-| 5 | 200 | 0 (0%) | 200 (100%) | 0 | 0 | 7.5 | 3.6 |
-| 6 | 200 | 0 (0%) | 200 (100%) | 0 | 0 | 4.7 | 3.8 |
-| 7 | 200 | 0 (0%) | 200 (100%) | 0 | 0 | 4.0 | 3.7 |
+| 3 | 200 | 2 (1%) | 198 (99%) | 0 | 0 | 17.5 | 5.3 |
+| 4 | 200 | 0 (0%) | 200 (100%) | 0 | 0 | 11.8 | 4.9 |
+| 5 | 200 | 1 (1%) | 199 (100%) | 0 | 0 | 7.8 | 5.1 |
+| 6 | 200 | 1 (1%) | 199 (100%) | 0 | 0 | 6.4 | 5.1 |
+| 7 | 200 | 0 (0%) | 200 (100%) | 0 | 0 | 4.8 | 5.0 |
 
 ## Skill checks
 
-By their stakes when their cards were first asked for: how much better a pass left the humans than a fail, in resources at 8 (`PositionValue`).
+By their stakes when their cards were first asked for: how much better a pass left the humans than a fail, in resources at 8 (`PositionValue`). A check is flipped where its result would have been another without the hidden Cylons' cards.
 
-| Stakes | Checks | Passed | Partly passed | Cards in (mean) |
-|---|---|---|---|---|
-| 0 to 1 | 3504 | 187 (5%) | 20 (1%) | 3.7 |
-| 1 to 3 | 4909 | 364 (7%) | 110 (2%) | 5.2 |
-| 3 to 10 | 3014 | 213 (7%) | 46 (2%) | 5.1 |
-| 10 and more | 425 | 29 (7%) | 7 (2%) | 4.7 |
+| Stakes | Checks | Passed | Partly passed | Cards in (mean) | Flipped by hidden Cylons |
+|---|---|---|---|---|---|
+| 0 to 1 | 1899 | 292 (15%) | 18 (1%) | 1.4 | 70 (4%) |
+| 1 to 3 | 8565 | 3840 (45%) | 213 (2%) | 3.7 | 355 (4%) |
+| 3 to 10 | 3664 | 1628 (44%) | 97 (3%) | 5.0 | 343 (9%) |
+| 10 and more | 339 | 118 (35%) | 9 (3%) | 5.3 | 11 (3%) |
 
 ## Suspicion
 
@@ -35,10 +35,10 @@ How suspect the human bots found the players who were hidden Cylons and those wh
 
 | Rounds | Hidden Cylons (mean) | Humans (mean) | Readings |
 |---|---|---|---|
-| 1 to 3 | 0.50 | 0.43 | 143403 |
-| 4 to 6 | 0.84 | 0.73 | 47077 |
-| 7 to 9 | 0.87 | 0.64 | 15106 |
-| 10 on | 0.92 | 0.51 | 26352 |
+| 1 to 3 | 0.34 | 0.24 | 152270 |
+| 4 to 6 | 0.63 | 0.48 | 65626 |
+| 7 to 9 | 0.68 | 0.47 | 23409 |
+| 10 on | 0.75 | 0.35 | 26249 |
 
 ## Findings
 
@@ -50,56 +50,56 @@ None.
 
 ## Decisions
 
-613135 bot answers, 574132 (94%) of them by the default policy. The 40 most frequent kinds (D a decision on that action, C a choice among those events):
+704993 bot answers, 526417 (75%) of them by the default policy. The 40 most frequent kinds (D a decision on that action, C a choice among those events):
 
 | Kind | Answers | By policy |
 |---|---|---|
-| anytime | 167836 | cylon_leader default 167836<br> |
-| D PlayCardsIntoSkillCheckEvent | 63333 | cylon_leader default 13144<br>hidden_cylon default 5754<br>human default 41329<br>revealed_cylon default 3106<br> |
-| D PlayCardsBeforeSkillCheckEvent | 52207 | cylon_leader default 5124<br>hidden_cylon default 5754<br>human default 41329<br> |
-| D DrawSkillCardsEvent | 48721 | cylon_leader default 9353<br>hidden_cylon default 3963<br>human default 31770<br>human intent 1<br>revealed_cylon default 3634<br> |
-| C ActionEvent/NoOpEvent | 47269 | cylon_leader default 8316<br>hidden_cylon default 3743<br>human default 31944<br>revealed_cylon default 3266<br> |
-| D PlayInterruptCardEvent | 32646 | cylon_leader default 1105<br>hidden_cylon default 3512<br>human default 28029<br> |
-| D DiscardSkillCardsEvent | 24379 | cylon_leader default 2436<br>hidden_cylon default 1779<br>human default 18012<br>revealed_cylon default 2152<br> |
-| D ActionEvent | 24006 | cylon_leader default 1672<br>cylon_leader intent 2622<br>hidden_cylon intent 1908<br>human intent 16158<br>revealed_cylon intent 1646<br> |
-| C MoveEvent/NoOpEvent | 20733 | cylon_leader default 4826<br>hidden_cylon default 1584<br>human default 11056<br>revealed_cylon default 3267<br> |
-| D MoveEvent | 12907 | cylon_leader default 1378<br>cylon_leader intent 2062<br>hidden_cylon intent 991<br>human intent 6805<br>revealed_cylon intent 1671<br> |
-| C ResolveSkillCheckAbilityEvent | 11931 | cylon_leader default 1106<br>hidden_cylon default 1241<br>human default 9429<br>revealed_cylon default 155<br> |
-| C ChooseCrisisSectionEvent | 10197 | cylon_leader default 470<br>hidden_cylon default 1168<br>human default 8508<br>revealed_cylon default 51<br> |
-| C MoveEvent/MovementAbilityEvent/NoOpEvent | 6917 | cylon_leader default 2927<br>hidden_cylon default 541<br>human default 3449<br> |
-| C ActivateRaiderAreaEvent | 5845 | cylon_leader default 474<br>hidden_cylon default 566<br>human default 4667<br>revealed_cylon default 138<br> |
-| D SelectCharacterEvent | 5408 | human default 5408<br> |
-| D MovementAbilityEvent | 4827 | cylon_leader default 470<br>cylon_leader intent 594<br>hidden_cylon intent 389<br>human intent 3374<br> |
-| C MovementAbilityEvent/NoOpEvent | 4785 | cylon_leader default 89<br>hidden_cylon default 352<br>human default 4344<br> |
-| C DamageGalacticaEvent/DamagePegasusEvent | 4373 | cylon_leader default 442<br>hidden_cylon default 402<br>human default 3431<br>revealed_cylon default 98<br> |
-| D Discard1MutinyCardEvent | 3936 | cylon_leader default 218<br>hidden_cylon default 419<br>hidden_cylon intent 3<br>human default 3282<br>human intent 14<br> |
-| D PlaceCivilianShipEvent | 2967 | hidden_cylon default 342<br>human default 2625<br> |
-| C DestroyCivilianShipEvent | 2515 | cylon_leader default 226<br>hidden_cylon default 301<br>human default 1919<br>revealed_cylon default 69<br> |
-| C ResolveCrisisCardEvent/SecretDestinyEvent | 2449 | hidden_cylon default 290<br>human default 2159<br> |
-| C BlindDevotionEvent/NoOpEvent | 2268 | hidden_cylon default 263<br>human default 2005<br> |
-| C ModificationsEvent/NoOpEvent | 2210 | cylon_leader default 2210<br> |
-| C HumanDelusionEvent/NoOpEvent | 2194 | cylon_leader default 2194<br> |
-| C FastLearnerEvent/NoOpEvent | 2185 | hidden_cylon default 233<br>human default 1952<br> |
-| C ChooseDestinationEvent | 1766 | hidden_cylon default 169<br>human default 1597<br> |
-| C ActivateRaidersEvent/ModificationsEvent | 1726 | cylon_leader default 1726<br> |
-| C CommandAuthorityEvent/NoOpEvent | 1685 | hidden_cylon default 155<br>human default 1530<br> |
-| C NecessaryStepsEvent | 1454 | hidden_cylon default 80<br>human default 1374<br> |
-| D UseRollAbilityEvent | 1445 | hidden_cylon default 137<br>human default 1308<br> |
-| C MysteriousIntuitionEvent/NoOpEvent | 1319 | hidden_cylon default 203<br>human default 1116<br> |
-| C PlaceCrisisCardsEvent | 1296 | cylon_leader default 257<br>hidden_cylon default 79<br>human default 772<br>revealed_cylon default 188<br> |
-| C LookAtTopCardEvent | 1229 | cylon_leader default 17<br>hidden_cylon default 112<br>human default 1100<br> |
-| D ExploitAWeaknessEvent | 1192 | cylon_leader default 105<br>hidden_cylon default 129<br>human default 942<br>revealed_cylon default 16<br> |
-| C NoOpEvent/PoliticallyAdroitEvent | 1164 | hidden_cylon default 70<br>human default 1094<br> |
-| C PlaceDestinationCardsEvent | 1123 | cylon_leader default 229<br>hidden_cylon default 59<br>human default 655<br>revealed_cylon default 180<br> |
-| C ResolveCapricaCrisisCardEvent | 1099 | cylon_leader default 841<br>revealed_cylon default 258<br> |
-| D QuickThinkingEvent | 1078 | cylon_leader default 77<br>hidden_cylon default 104<br>human default 886<br>revealed_cylon default 11<br> |
-| C NoOpEvent/ReconEvent | 1054 | hidden_cylon default 123<br>human default 931<br> |
+| anytime | 190055 | cylon_leader default 190055<br> |
+| D PlayCardsIntoSkillCheckEvent | 77521 | cylon_leader default 15735<br>hidden_cylon skill check 7808<br>human skill check 49868<br>revealed_cylon skill check 4110<br> |
+| D PlayCardsBeforeSkillCheckEvent | 63791 | cylon_leader default 6115<br>hidden_cylon skill check 7808<br>human skill check 49868<br> |
+| D DrawSkillCardsEvent | 55815 | cylon_leader default 10561<br>cylon_leader intent 1<br>hidden_cylon default 5375<br>hidden_cylon intent 6<br>human default 35490<br>human intent 38<br>revealed_cylon default 4344<br> |
+| C ActionEvent/NoOpEvent | 54147 | cylon_leader default 9487<br>hidden_cylon default 5269<br>human default 35472<br>revealed_cylon default 3919<br> |
+| D PlayInterruptCardEvent | 39146 | cylon_leader default 1558<br>hidden_cylon default 5819<br>hidden_cylon interrupt 21<br>human default 30926<br>human interrupt 822<br> |
+| D DiscardSkillCardsEvent | 28197 | cylon_leader default 2773<br>hidden_cylon default 2986<br>human default 20201<br>revealed_cylon default 2237<br> |
+| D ActionEvent | 27539 | cylon_leader default 1911<br>cylon_leader intent 2961<br>hidden_cylon intent 2705<br>human intent 17935<br>revealed_cylon intent 2027<br> |
+| C MoveEvent/NoOpEvent | 25203 | cylon_leader default 5480<br>hidden_cylon default 2106<br>human default 13698<br>revealed_cylon default 3919<br> |
+| D MoveEvent | 15506 | cylon_leader default 1530<br>cylon_leader intent 2271<br>hidden_cylon intent 1367<br>human intent 8349<br>revealed_cylon intent 1989<br> |
+| C ChooseCrisisSectionEvent | 12560 | cylon_leader default 560<br>hidden_cylon crisis 1527<br>human crisis 10382<br>revealed_cylon crisis 91<br> |
+| C MoveEvent/MovementAbilityEvent/NoOpEvent | 7850 | cylon_leader default 3226<br>hidden_cylon default 744<br>human default 3880<br> |
+| C ActivateRaiderAreaEvent | 7444 | cylon_leader default 593<br>hidden_cylon default 812<br>human default 5890<br>revealed_cylon default 149<br> |
+| D SelectCharacterEvent | 5276 | human default 5276<br> |
+| D MovementAbilityEvent | 5188 | cylon_leader default 523<br>cylon_leader intent 672<br>hidden_cylon intent 553<br>human intent 3440<br> |
+| C MovementAbilityEvent/NoOpEvent | 4944 | cylon_leader default 151<br>hidden_cylon default 582<br>human default 4211<br> |
+| C DamageGalacticaEvent/DamagePegasusEvent | 4740 | cylon_leader default 449<br>hidden_cylon default 519<br>human default 3627<br>revealed_cylon default 145<br> |
+| D Discard1MutinyCardEvent | 4644 | cylon_leader default 229<br>cylon_leader intent 1<br>hidden_cylon default 598<br>hidden_cylon intent 3<br>human default 3776<br>human intent 37<br> |
+| D PlaceCivilianShipEvent | 4139 | hidden_cylon default 533<br>human default 3606<br> |
+| C ResolveSkillCheckAbilityEvent | 3592 | cylon_leader default 469<br>hidden_cylon default 372<br>human default 2671<br>revealed_cylon default 80<br> |
+| C ResolveCrisisCardEvent/SecretDestinyEvent | 3100 | hidden_cylon default 350<br>human default 2750<br> |
+| C BlindDevotionEvent/NoOpEvent | 2909 | hidden_cylon default 422<br>human default 2487<br> |
+| C ModificationsEvent/NoOpEvent | 2890 | cylon_leader default 2890<br> |
+| C FastLearnerEvent/NoOpEvent | 2880 | hidden_cylon default 345<br>human default 2535<br> |
+| C HumanDelusionEvent/NoOpEvent | 2764 | cylon_leader default 2764<br> |
+| C DestroyCivilianShipEvent | 2569 | cylon_leader default 221<br>hidden_cylon default 309<br>human default 1989<br>revealed_cylon default 50<br> |
+| C ChooseDestinationEvent | 2412 | hidden_cylon default 282<br>human default 2130<br> |
+| C ActivateRaidersEvent/ModificationsEvent | 2107 | cylon_leader default 2107<br> |
+| C CommandAuthorityEvent/NoOpEvent | 2025 | hidden_cylon default 228<br>human default 1797<br> |
+| D UseRollAbilityEvent | 1849 | hidden_cylon default 202<br>human default 1647<br> |
+| C NecessaryStepsEvent | 1784 | hidden_cylon default 145<br>human default 1639<br> |
+| C MysteriousIntuitionEvent/NoOpEvent | 1736 | hidden_cylon default 294<br>human default 1442<br> |
+| C LookAtTopCardEvent | 1597 | cylon_leader default 29<br>hidden_cylon default 149<br>human default 1419<br> |
+| C PlaceCrisisCardsEvent | 1560 | cylon_leader default 295<br>hidden_cylon default 96<br>human default 952<br>revealed_cylon default 217<br> |
+| C PlaceDestinationCardsEvent | 1406 | cylon_leader default 251<br>hidden_cylon default 91<br>human default 857<br>revealed_cylon default 207<br> |
+| C NoOpEvent/ReconEvent | 1394 | hidden_cylon default 199<br>human default 1195<br> |
+| C BasestarBridgeAbilityEvent | 1272 | cylon_leader default 788<br>revealed_cylon default 484<br> |
+| C GrantEvent | 1239 | cylon_leader default 66<br>hidden_cylon default 157<br>human default 1016<br> |
+| C MementoEvent/NoOpEvent | 1169 | hidden_cylon default 140<br>human default 1029<br> |
+| C ResolveCapricaCrisisCardEvent | 1159 | cylon_leader default 885<br>revealed_cylon crisis 274<br> |
 
 ## Time
 
 | | Median | 99th percentile | Most |
 |---|---|---|---|
-| A bot's answer | 0.01 ms | 0.09 ms | 24.43 ms |
-| Folding its log | 0.05 ms | 0.24 ms | 32.95 ms |
+| A bot's answer | 0.02 ms | 0.21 ms | 45.33 ms |
+| Folding its log | 0.05 ms | 0.23 ms | 51.02 ms |
 
 <!-- arena:end -->

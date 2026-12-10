@@ -1,0 +1,91 @@
+package xyz.zlatanov.frakkintoasters.bot.policy;
+
+import lombok.val;
+import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.bot.Bot;
+import xyz.zlatanov.frakkintoasters.bot.BotMove;
+import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.character.ReligiousVisionsEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
+import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
+import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
+
+class CrisisPolicyTest extends PolicyHarness {
+
+    private static final int ROSLIN = 2;
+    private static final int ADAMA  = 3;
+
+    private final CrisisPolicy policy = new CrisisPolicy();
+
+    private Situation sections(int chooser, CrisisCard card) {
+        return choose(chooser, new ChooseCrisisSectionEvent(chooser, card, TOP),
+                new ChooseCrisisSectionEvent(chooser, card, BOTTOM));
+    }
+
+    private Followup chosen(Situation situation) {
+        val proposal = policy.propose(situation).orElseThrow();
+        assertTrue(Bot.listed(situation, proposal.move()), proposal.toString());
+        return situation.choose().options().get(((BotMove.Choose) proposal.move()).option());
+    }
+
+    private Section section(Situation situation) {
+        return ((ChooseCrisisSectionEvent) ((Followup.Single) chosen(situation)).event()).section();
+    }
+
+    // "Food Shortage": lose 2 food, or lose 1 food and the President discards 5 Skill Cards (the table's rows).
+    @Test
+    void aHumanTakesTheSectionThatCostsTheHumansLeast() {
+        assertEquals(TOP, section(sections(ROSLIN, FOOD_SHORTAGE)));
+
+        food(2); // 2 less food empties it
+        assertEquals(BOTTOM, section(sections(ROSLIN, FOOD_SHORTAGE)));
+    }
+
+    // At 8 food the two sections of "Food Shortage" are close: a judgment call nobody holds against him.
+    @Test
+    void aHiddenCylonTakesTheWorseSectionWhileTheGapLooksLikeAJudgmentCall() {
+        hiddenCylon(ROSLIN);
+
+        assertEquals(BOTTOM, section(sections(ROSLIN, FOOD_SHORTAGE)));
+    }
+
+    // "A Verdict of Guilty": the current player is executed and the fleet loses morale, or the fleet loses 2 fuel.
+    @Test
+    void aHiddenCylonTakesTheBetterSectionWhereTheWorseWouldGiveHimAway() {
+        hiddenCylon(ADAMA);
+
+        assertEquals(BOTTOM, section(sections(ADAMA, A_VERDICT_OF_GUILTY)));
+    }
+
+    @Test
+    void aHiddenCylonTakesTheWorseSectionWhenItDecidesTheGame() {
+        hiddenCylon(ROSLIN);
+        food(2);
+
+        assertEquals(TOP, section(sections(ROSLIN, FOOD_SHORTAGE)));
+    }
+
+    // "Religious Visions": she resolves one of two Crisis Cards and puts the other at the bottom, unseen.
+    @Test
+    void religiousVisionsResolvesTheCardBetterForTheHumansOrWorseForACylon() {
+        food(2);
+        val situation = choose(ROSLIN, new ReligiousVisionsEvent(ROSLIN, FOOD_SHORTAGE, AMBUSHED_BY_THE_PRESS),
+                new ReligiousVisionsEvent(ROSLIN, AMBUSHED_BY_THE_PRESS, FOOD_SHORTAGE));
+        assertEquals(AMBUSHED_BY_THE_PRESS, played(situation));
+
+        hiddenCylon(ROSLIN);
+        assertEquals(FOOD_SHORTAGE, played(choose(ROSLIN,
+                new ReligiousVisionsEvent(ROSLIN, FOOD_SHORTAGE, AMBUSHED_BY_THE_PRESS),
+                new ReligiousVisionsEvent(ROSLIN, AMBUSHED_BY_THE_PRESS, FOOD_SHORTAGE))));
+    }
+
+    private CrisisCard played(Situation situation) {
+        return ((ReligiousVisionsEvent) ((Followup.Single) chosen(situation)).event()).crisisCardToPlay();
+    }
+}

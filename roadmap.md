@@ -214,13 +214,16 @@ game of the user and bots, and the sandbox's "Let the bot answer" shows why a bo
 their estimates: a table of what each outcome of a card does, measured through the processors and held in step with
 the cards by a test, a value of the humans' position that makes the same loss weigh more when a resource is low, the
 odds of a skill check, and each player's suspicion with the bot's own exposure; the arena reports the stakes of the
-checks and how suspect the true Cylons look against the humans. Left:
+checks and how suspect the true Cylons look against the humans. The bots play the skill checks and the crises: a
+human weighs each set of his cards by the odds and what each result leaves the humans, a hidden Cylon sabotages
+where the stakes pay for the exposure, and the section, card and "Declare Emergency" choices go by the same values;
+the arena reports the checks the hidden Cylons flipped. Left:
 
 - **A seat a bot holds**: a bot for a seat whose player went silent in a game by email (I); practice games meet G's
   one-player variant.
-- **Playing well**: heuristics per decision kind (what to play into a skill check, crisis choices, where to move,
-  combat), then search with determinization over the hidden cards. The Cylon side needs its own policy: when to
-  reveal, and what to sabotage. Measure the policies with the fuzzer's harness, bot against bot.
+- **Playing well**: heuristics for the rest of the decisions (when a Cylon reveals, accusations, where to move,
+  actions, combat, destinations, draws), measured in the arena, bot against bot; then search with determinization
+  over the hidden cards.
 - Bots in ranked games and tournaments are an open question.
 
 ### K. Ranked games, history and tournaments

@@ -88,8 +88,8 @@ public final class EffectTableGenerator extends TestHarness {
         val failures = new ArrayList<String>();
         for (val type : SkillCheckType.values()) {
             for (val result : results(type)) {
-                measure(rows, failures, EffectKey.check(type, result), type.isMission(), () -> {
-                }, () -> check(type, result));
+                measure(rows, failures, EffectKey.check(type, result), type.isMission(), () -> prepare(type),
+                        () -> check(type, result));
             }
         }
         for (val card : CrisisCard.values()) {
@@ -166,6 +166,13 @@ public final class EffectTableGenerator extends TestHarness {
             rows.put(key, sum.times(1.0 / faces));
         } catch (RuntimeException | AssertionError e) {
             failures.add(key + ": " + e);
+        }
+    }
+
+    // The "Brig" check is a prisoner's: its target sits there before it.
+    private void prepare(SkillCheckType type) {
+        if (type == SkillCheckType.BRIG) {
+            moveTo(Location.BRIG, LEE_APOLLO_ADAMA);
         }
     }
 

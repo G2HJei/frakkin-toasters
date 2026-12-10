@@ -80,8 +80,10 @@ final class ArenaReport {
 
         out.append("\n## Skill checks\n\n");
         out.append("By their stakes when their cards were first asked for: how much better a pass left the humans than ")
-                .append("a fail, in resources at 8 (`PositionValue`).\n\n");
-        out.append("| Stakes | Checks | Passed | Partly passed | Cards in (mean) |\n|---|---|---|---|---|\n");
+                .append("a fail, in resources at 8 (`PositionValue`). A check is flipped where its result would have been another ")
+                .append("without the hidden Cylons' cards.\n\n");
+        out.append("| Stakes | Checks | Passed | Partly passed | Cards in (mean) | Flipped by hidden Cylons |\n")
+                .append("|---|---|---|---|---|---|\n");
         val ranges = totals.checks();
         for (int range = 0; range < ranges.size(); range++) {
             val checks = ranges.get(range);
@@ -94,6 +96,7 @@ final class ArenaReport {
                     .append(" | ").append(share(checks.passed(), checks.checks()))
                     .append(" | ").append(share(checks.partial(), checks.checks()))
                     .append(" | ").append(mean(checks.cards(), checks.checks()))
+                    .append(" | ").append(share(checks.flipped(), checks.checks()))
                     .append(" |\n");
         }
 
