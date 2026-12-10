@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 
@@ -47,6 +48,23 @@ final class Board {
     private static final double LATER           = 0.3;
     private static final double VIPER_HITS_RAIDER       = 6 / 8.0;
     private static final double VIPER_HITS_HEAVY_RAIDER = 2 / 8.0;
+    // vipers launch into the areas of Galactica's launch tubes
+    static final List<Location> LAUNCH_AREAS = List.of(Location.GALACTICA_SPACE_2, Location.GALACTICA_SPACE_4);
+    // a civilian ship's chance of being lost to the raiders before the humans act again: raiders of its area that a
+    // fighter holds off reach it once the fighter falls, raiders next to it move in on one activation (towards the
+    // nearest civilian ship) and destroy it on the next, and with a Cylon ship anywhere in space, a later launch may
+    // come for it
+    private static final double HELD_DANGER     = 0.2;
+    private static final double ADJACENT_DANGER = 0.3;
+    private static final double DISTANT_DANGER  = 0.08;
+    private static final double MOST_DANGER     = 0.8;
+    // the battle goes badly with this many raiders in space and a civilian ship in their reach, or with Galactica this
+    // damaged: the weapons that clear many raiders at once count more, and more again with the population low
+    private static final int    MANY_RAIDERS    = 4;
+    private static final int    BADLY_DAMAGED   = 3;
+    private static final double PRESSED         = 0.5;
+    private static final int    LOW_POPULATION  = 5;
+    private static final double LOW_PRESSED     = 1.5;
 
     private final List<ShipProjection>  ships;
     // the counts of each area, by the order of ShipType
@@ -54,8 +72,9 @@ final class Board {
     private final PositionValue.Weights weights;
     private final double                civilianLoss;
     private final double                civilianThreat;
+    private final double                pressure;
 
-    private Board(List<ShipProjection> ships, PositionValue.Weights weights, double civilianLoss) {
+    private Board(List<ShipProjection> ships, PositionValue.Weights weights, double civilianLoss, Position position) {
         this.ships = ships;
         this.weights = weights;
         this.civilianLoss = civilianLoss;
@@ -65,11 +84,110 @@ final class Board {
                 areas.computeIfAbsent(ship.location(), ignored -> new int[ShipType.values().length])[ship.type().ordinal()]++;
             }
         }
+        this.pressure = pressure(position);
     }
 
     static Board of(GameProjection game, PositionValue.Weights weights) {
-        val lost = PositionValue.stakes(Position.of(game), Effect.NONE, CIVILIAN_LOST, weights);
-        return new Board(game.galactica().ships(), weights, Math.max(0, lost));
+        val position = Position.of(game);
+        val lost = PositionValue.stakes(position, Effect.NONE, CIVILIAN_LOST, weights);
+        return new Board(game.galactica().ships(), weights, Math.max(0, lost), position);
+    }
+
+    private double pressure(Position position) {
+        val raiders = areas.keySet().stream().mapToInt(area -> count(area, ShipType.RAIDER)).sum();
+        double pressed = 0;
+        if (raiders >= MANY_RAIDERS && civiliansInReach() > 0) {
+            pressed += PRESSED;
+        }
+        if (position.level(Measure.GALACTICA_DAMAGE) >= BADLY_DAMAGED) {
+            pressed += PRESSED;
+        }
+        if (position.level(Measure.POPULATION) <= LOW_POPULATION) {
+            pressed *= LOW_PRESSED;
+        }
+        return 1 + pressed;
+    }
+
+    /**
+     * How badly the battle goes, 1 when it doesn't: many raiders with civilian ships in their reach, or Galactica
+     * damaged three times or more, each counting more with the population low. What clears many raiders at once (the
+     * nuke, "Main Batteries", "Best of the Best") is worth this many times what it destroys.
+     */
+    double pressure() {
+        return pressure;
+    }
+
+    // the civilian ships in an area with raiders or next to one
+    private int civiliansInReach() {
+        int reach = 0;
+        for (val area : areas.keySet()) {
+            if (count(area, ShipType.RAIDER) + raidersNextTo(area) > 0) {
+                reach += count(area, ShipType.CIVILIAN);
+            }
+        }
+        return reach;
+    }
+
+    private int raidersNextTo(Location area) {
+        return nextTo(area).stream().mapToInt(next -> count(next, ShipType.RAIDER)).sum();
+    }
+
+    // the areas next to one around Galactica; the Cylon Fleet board's have none here
+    static List<Location> nextTo(Location area) {
+        return LocationsArea.GALACTICA_SPACE.locations().contains(area) ? area.adjacentLocations() : List.of();
+    }
+
+    /**
+     * The chance that a civilian ship of the area, with that many more there, is lost to the raiders before the humans
+     * act again.
+     */
+    double civilianDanger(Location area, int moreCivilians) {
+        if (area == null) {
+            return 0;
+        }
+        val civilians = (double) Math.max(1, count(area, ShipType.CIVILIAN) + moreCivilians);
+        val loose = Math.max(0, count(area, ShipType.RAIDER) - HELD_OFF * fighters(area));
+        val held = count(area, ShipType.RAIDER) - loose;
+        val danger = ACTIVATES * Math.min(1, loose / civilians) + HELD_DANGER * Math.min(1, held / civilians)
+                + ADJACENT_DANGER * Math.min(1, raidersNextTo(area) / civilians);
+        val distant = areas.keySet().stream().anyMatch(at -> cylonShips(at) > 0) ? DISTANT_DANGER : 0;
+        return Math.min(MOST_DANGER, Math.max(distant, danger));
+    }
+
+    /**
+     * What sending the civilian ship back to the deck is worth: the loss its danger threatens.
+     */
+    double escort(ShipProjection civilian) {
+        return civilian == null ? 0 : civilianLoss * civilianDanger(civilian.location(), 0);
+    }
+
+    /**
+     * What moving the civilian ship to the area is worth: the danger it leaves less the one it meets.
+     */
+    double moveCivilian(ShipProjection civilian, Location to) {
+        if (civilian == null || to == null || to == civilian.location()) {
+            return 0;
+        }
+        return civilianLoss * (civilianDanger(civilian.location(), 0) - civilianDanger(to, 1));
+    }
+
+    /**
+     * The best move of the civilian ship to an area next to it, 0 when staying is safest.
+     */
+    double bestCivilianMove(ShipProjection civilian) {
+        if (civilian == null || civilian.location() == null) {
+            return 0;
+        }
+        return Math.max(0, nextTo(civilian.location()).stream()
+                .mapToDouble(to -> moveCivilian(civilian, to)).max().orElse(0));
+    }
+
+    /**
+     * The civilian ships in space.
+     */
+    List<ShipProjection> civilians() {
+        return ships.stream().filter(ship -> ship.type() == ShipType.CIVILIAN && ship.location() != null
+                && ship.location().isSpaceLocation()).toList();
     }
 
     /**
@@ -147,7 +265,7 @@ final class Board {
 
     /**
      * What one more fighter in the area is worth to the humans: the civilian ships it shields from the raiders there,
-     * less the attacks it draws, and its later attack on the best target there.
+     * less the attacks it draws, and its later attack on the best target there or escort of a civilian ship there.
      */
     double arrival(Location area) {
         return area == null ? 0 : danger(area) - danger(area, 1, 0) + LATER * bestTarget(area);
@@ -164,12 +282,12 @@ final class Board {
         double best = 0;
         for (val ship : ships) {
             if (ship.location() == area) {
-                val hit = switch (ship.type()) {
-                    case RAIDER -> VIPER_HITS_RAIDER;
-                    case HEAVY_RAIDER -> VIPER_HITS_HEAVY_RAIDER;
+                best = Math.max(best, switch (ship.type()) {
+                    case RAIDER -> VIPER_HITS_RAIDER * kill(ship);
+                    case HEAVY_RAIDER -> VIPER_HITS_HEAVY_RAIDER * kill(ship);
+                    case CIVILIAN -> escort(ship);
                     default -> 0;
-                };
-                best = Math.max(best, hit * kill(ship));
+                });
             }
         }
         return best;

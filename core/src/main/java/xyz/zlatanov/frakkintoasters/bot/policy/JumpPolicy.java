@@ -13,13 +13,19 @@ import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.GasGiantEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ReturnAssaultRaptorEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
 
 /**
  * The jump and the looks at a deck (agents/bots.md, "Policies"): the Admiral's destination by its effect
@@ -36,14 +42,20 @@ public final class JumpPolicy implements Policy {
             RiskShipsEvent.class, ReturnAssaultRaptorEvent.class, LookAtTopCardEvent.class, PlaceCrisisCardsEvent.class,
             PlaceDestinationCardsEvent.class);
 
-    // what a look at the top card is worth, by the deck: a crisis to prepare for, a destination for the Admiral
+    // what a look at the top card is worth, by the deck: a crisis to prepare for or to put under, a destination for the
+    // Admiral once the next jump draws none
     private static final double LOOK_CRISIS      = 0.3;
     private static final double LOOK_DESTINATION = 0.2;
     private static final double LOOK_OTHER       = 0.1;
     // the cards on top are drawn first: each later one counts less
     private static final double LATER            = 0.6;
+    // a card the side keeps on top, or puts under, is worth at least this much either way
+    private static final double MARGIN           = 0.1;
     // an assault raptor flown home lands safe; one that stays in its area is ready, and in reach of the raiders
     private static final double RAPTOR_HOME      = 0.05;
+    // the distance a human keeps on top: 2 or more, and with 3 left to the final jump only 3, which reaches it
+    private static final int    FAR              = 2;
+    private static final int    LAST_STRETCH     = 3;
 
     @Override
     public String name() {
@@ -74,14 +86,18 @@ public final class JumpPolicy implements Policy {
         }
         val outcomes = new Outcomes(situation);
         val scored = new ArrayList<Scored>();
+        val looks = new Looks(situation, outcomes);
         for (val entry : events.entrySet()) {
-            scored.add(Scored.option(entry.getKey(), value(situation, outcomes, entry.getValue())));
+            scored.add(Scored.option(entry.getKey(), value(situation, outcomes, looks, entry.getValue())));
         }
-        return Scored.best(situation, outcomes, scored).map(best -> best.proposal(
-                events.get(best.option()).getClass().getSimpleName().replace("Event", "")));
+        // nobody sees the cards a look puts back, nor the one it looked at
+        val unseen = events.values().stream().anyMatch(event -> event instanceof LookAtTopCardEvent
+                || event instanceof PlaceCrisisCardsEvent || event instanceof PlaceDestinationCardsEvent);
+        return (unseen ? Scored.unseen(situation, outcomes, scored) : Scored.best(situation, outcomes, scored))
+                .map(best -> best.proposal(events.get(best.option()).getClass().getSimpleName().replace("Event", "")));
     }
 
-    private static double value(Situation situation, Outcomes outcomes, Event event) {
+    private static double value(Situation situation, Outcomes outcomes, Looks looks, Event event) {
         val weights = situation.tuning().value();
         return switch (event) {
             case NoOpEvent ignored -> 0;
@@ -90,15 +106,130 @@ public final class JumpPolicy implements Policy {
             case GasGiantEvent ignored -> outcomes.gain(Measure.FUEL, 1) - weights.viper();
             case RiskShipsEvent risk -> risk(situation, outcomes, risk.risk());
             case ReturnAssaultRaptorEvent ignored -> RAPTOR_HOME;
-            case LookAtTopCardEvent look -> switch (look.deck()) {
-                case CRISIS -> LOOK_CRISIS;
-                case DESTINATION -> LOOK_DESTINATION;
-                default -> LOOK_OTHER;
-            };
-            case PlaceCrisisCardsEvent place -> ordered(place.top(), outcomes::crisis);
-            case PlaceDestinationCardsEvent place -> ordered(place.top(), outcomes::destination);
+            case LookAtTopCardEvent look -> looks.look(look.deck());
+            case PlaceCrisisCardsEvent place -> ordered(place.top(), looks::crisis);
+            case PlaceDestinationCardsEvent place -> ordered(place.top(), looks::destination);
             default -> Double.NaN;
         };
+    }
+
+    /**
+     * What a look at the top of a deck is worth to the humans, as a human takes it: the Destination deck while the next
+     * jump draws from it, its card put under by the distance rule ({@link Looks#keeps}), else the Crisis deck. "Launch
+     * Scout" is worth it on the roll that lets it look.
+     */
+    static double scouting(Situation situation, Outcomes outcomes) {
+        val looks = new Looks(situation, outcomes);
+        return Math.max(looks.forHumans(DeckId.CRISIS), looks.forHumans(DeckId.DESTINATION));
+    }
+
+    /**
+     * The looks at the Crisis and Destination decks, read once per answer. A card's value is against what an unseen one
+     * would bring: the average Crisis Card, or the average destination of the deck's cards still in it.
+     */
+    private static final class Looks {
+
+        private final Situation                     situation;
+        private final Outcomes                      outcomes;
+        private final Map<DestinationCard, Double>  destinations = new EnumMap<>(DestinationCard.class);
+        private       Double                        averageCrisis;
+
+        Looks(Situation situation, Outcomes outcomes) {
+            this.situation = situation;
+            this.outcomes = outcomes;
+        }
+
+        // the seat's look: a human's helps the humans, a Cylon's harms them as much
+        double look(DeckId deck) {
+            val value = forHumans(deck);
+            return situation.playing().cylon() ? -value : value;
+        }
+
+        // A human looks at the Destination deck while the next jump draws from it: the distance comes first.
+        double forHumans(DeckId deck) {
+            return switch (deck) {
+                case CRISIS -> LOOK_CRISIS;
+                case DESTINATION -> jumpDraws() ? LOOK_CRISIS + destinationLook() : LOOK_DESTINATION;
+                default -> LOOK_OTHER;
+            };
+        }
+
+        // after the final jump's distance the next jump draws no Destination Card (rules 12.4.2, 12.4.5)
+        private boolean jumpDraws() {
+            return left() > 0;
+        }
+
+        private int left() {
+            return situation.projection().objective().finalJumpDistance() - situation.projection().distanceTraveled();
+        }
+
+        /**
+         * Whether a human keeps the destination on top: one that goes 2 or more, and with 3 left to the final jump,
+         * only one that goes 3. A Cylon does the opposite.
+         */
+        boolean keeps(DestinationCard card) {
+            val left = left();
+            val least = left == LAST_STRETCH ? LAST_STRETCH : Math.min(FAR, Math.max(0, left));
+            return card.distance() >= least;
+        }
+
+        // The cards the deck still holds: those the fleet jumped to are out.
+        private List<DestinationCard> deck() {
+            val out = situation.projection().destinations();
+            return Stream.of(DestinationCard.values()).filter(card -> !out.contains(card)).toList();
+        }
+
+        private double value(DestinationCard card) {
+            return destinations.computeIfAbsent(card, outcomes::destination);
+        }
+
+        // The Admiral draws 2 and jumps to the better one: what the humans gain on average by putting a card under,
+        // where the distance rule says so, instead of leaving it to be drawn.
+        private double destinationLook() {
+            val deck = deck();
+            if (deck.size() < 3) {
+                return 0;
+            }
+            double gain = 0;
+            for (val card : deck) {
+                if (keeps(card)) {
+                    continue;
+                }
+                double kept = 0;
+                double buried = 0;
+                int pairs = 0;
+                for (val first : deck) {
+                    if (first == card) {
+                        continue;
+                    }
+                    kept += Math.max(value(card), value(first));
+                    for (val second : deck) {
+                        if (second != card && second != first) {
+                            buried += Math.max(value(first), value(second));
+                            pairs++;
+                        }
+                    }
+                }
+                gain += buried / pairs - kept / (deck.size() - 1);
+            }
+            return Math.max(0, gain / deck.size());
+        }
+
+        // a destination on top against an unseen one: kept or put under by the distance rule
+        double destination(DestinationCard card) {
+            val deck = deck();
+            val average = deck.stream().mapToDouble(this::value).average().orElse(value(card));
+            val against = value(card) - average;
+            return keeps(card) ? Math.max(against, MARGIN) : Math.min(against, -MARGIN);
+        }
+
+        // a Crisis Card on top against the average one
+        double crisis(CrisisCard card) {
+            if (averageCrisis == null) {
+                averageCrisis = Stream.of(CrisisCard.values()).mapToDouble(outcomes::crisis).average().orElse(0);
+            }
+            return outcomes.crisis(card) - averageCrisis;
+        }
     }
 
     // the die's roll of the target or more gains the reward, else the ships are lost (damaged vipers, a raptor destroyed)

@@ -6,7 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_1;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 
 class BoardTest extends PolicyHarness {
 
@@ -33,6 +33,42 @@ class BoardTest extends PolicyHarness {
         galacticaBoard.decreasePopulation(galacticaBoard.population() - 3);
 
         assertTrue(board().civilianThreat() > 2 * full, full + " against " + board().civilianThreat());
+    }
+
+    // A raider next to a civilian ship moves in on one activation and destroys it on the next: an escort is worth less
+    // than with the raider beside it, more than with no Cylon ship in space.
+    @Test
+    void anEscortIsWorthTheDangerTheCivilianShipIsIn() {
+        val ship = civilianShipAt(GALACTICA_SPACE_1);
+        val alone = escort(ship.id());
+        raiderAt(GALACTICA_SPACE_2);
+        val near = escort(ship.id());
+        raiderAt(GALACTICA_SPACE_1);
+        val beside = escort(ship.id());
+
+        assertEquals(0, alone);
+        assertTrue(near > 0 && beside > near, alone + ", " + near + ", " + beside);
+    }
+
+    @Test
+    void theBattleGoesBadlyWithManyRaidersNearTheCivilianShipsOrGalacticaDamaged() {
+        assertEquals(1, board().pressure());
+        civilianShipAt(GALACTICA_SPACE_1);
+        for (int raider = 0; raider < 4; raider++) {
+            raiderAt(GALACTICA_SPACE_2);
+        }
+        val raiders = board().pressure();
+        galacticaBoard.damage(WEAPONS_CONTROL).damage(COMMAND).damage(COMMUNICATIONS);
+        val damaged = board().pressure();
+        galacticaBoard.decreasePopulation(galacticaBoard.population() - 4);
+        val low = board().pressure();
+
+        assertTrue(1 < raiders && raiders < damaged && damaged < low, raiders + ", " + damaged + ", " + low);
+    }
+
+    private double escort(int shipId) {
+        val board = board();
+        return board.escort(board.ship(shipId).orElseThrow());
     }
 
     private Board board() {

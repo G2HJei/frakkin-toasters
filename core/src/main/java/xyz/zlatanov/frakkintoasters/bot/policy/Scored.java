@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
+import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy.Proposal;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -43,6 +44,18 @@ record Scored(int option, Event then, double value) {
      * hidden Cylon a plausible one, about half the best, and never one that visibly harms the humans unless they all do.
      */
     static Optional<Scored> best(Situation situation, Outcomes outcomes, List<Scored> scored) {
+        return best(situation, outcomes, scored, situation.playing());
+    }
+
+    /**
+     * The pick where nobody sees what it does (the cards a look puts back): a hidden Cylon plays as a revealed one.
+     */
+    static Optional<Scored> unseen(Situation situation, Outcomes outcomes, List<Scored> scored) {
+        val playing = situation.playing() == Side.HIDDEN_CYLON ? Side.REVEALED_CYLON : situation.playing();
+        return best(situation, outcomes, scored, playing);
+    }
+
+    private static Optional<Scored> best(Situation situation, Outcomes outcomes, List<Scored> scored, Side playing) {
         val bestForHumans = scored.stream().mapToDouble(Scored::value).filter(value -> !Double.isNaN(value)).max();
         if (bestForHumans.isEmpty()) {
             return Optional.empty();
@@ -54,7 +67,7 @@ record Scored(int option, Event then, double value) {
             if (Double.isNaN(value)) {
                 continue;
             }
-            double forMe = switch (situation.playing()) {
+            double forMe = switch (playing) {
                 case HUMAN, CYLON_LEADER -> value;
                 case REVEALED_CYLON -> -value;
                 case HIDDEN_CYLON -> value < 0 ? VISIBLE_HARM * value

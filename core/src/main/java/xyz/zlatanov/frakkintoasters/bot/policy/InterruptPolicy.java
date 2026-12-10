@@ -28,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -74,6 +75,8 @@ public final class InterruptPolicy implements Policy {
     private static final double FIGHTER_STEP                = 0.5;
     private static final double GALACTICA_STEP              = 1;
     private static final double OTHER_STEP                  = 1;
+    // a viper's attack on a raider hits on 3 or more
+    private static final double VIPER_HITS_RAIDER           = 6 / 8.0;
 
     @Override
     public String name() {
@@ -240,16 +243,27 @@ public final class InterruptPolicy implements Policy {
         return raiders * RAIDER_ATTACK * (civilians ? CIVILIANS : 1);
     }
 
-    // The raiders the attack destroys instead of one.
+    // The die's roll in raiders of the area destroyed instead of the attack's one, the most dangerous first; more as the
+    // battle goes badly.
     private static double bestOfTheBest(Situation situation) {
         val area = viperArea(situation);
         if (area == null) {
             return 0;
         }
-        val raiders = situation.projection().galactica().ships().stream()
+        val board = Board.of(situation.projection(), situation.tuning().value());
+        val kills = situation.projection().galactica().ships().stream()
                 .filter(ship -> ship.location() == area && ship.type() == ShipType.RAIDER)
-                .count();
-        return Math.max(0, raiders - 1) * RAIDER_STEP * 0.75;
+                .map(board::kill)
+                .sorted(Comparator.reverseOrder())
+                .toList();
+        if (kills.isEmpty()) {
+            return 0;
+        }
+        double rolled = 0;
+        for (int face = 1; face <= Dice.FACES; face++) {
+            rolled += kills.stream().limit(face).mapToDouble(Double::doubleValue).sum() / Dice.FACES;
+        }
+        return Math.max(0, board.pressure() * (rolled - VIPER_HITS_RAIDER * kills.getFirst()));
     }
 
     private static Location viperArea(Situation situation) {

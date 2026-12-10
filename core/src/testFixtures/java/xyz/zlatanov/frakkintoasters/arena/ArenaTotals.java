@@ -42,6 +42,8 @@ final class ArenaTotals {
     private       int                                games;
     // the losses that emptied a resource (ArenaGame.emptied), by how often
     private final Map<String, Integer>               emptied    = new TreeMap<>();
+    // what the bots did with their actions (ArenaGame.actions), over all the games
+    private final Map<String, Long>                  actions    = new TreeMap<>();
     // how often each event ran, over all the games
     private final Map<String, Long>                  events     = new TreeMap<>();
     // by the ending, the games of each player count
@@ -113,6 +115,7 @@ final class ArenaTotals {
         game.losses.forEach((cause, amount) -> losses.merge(cause, (long) amount, Long::sum));
         game.emptied.forEach(cause -> emptied.merge(cause, 1, Integer::sum));
         game.events.forEach((event, count) -> events.merge(event, (long) count, Long::sum));
+        game.actions.forEach((action, count) -> actions.merge(action, (long) count, Long::sum));
         games++;
         result.playout().ending().ifPresent(ending -> endings.computeIfAbsent(ending, ignored -> new TreeMap<>())
                 .merge(game.players, 1, Integer::sum));
@@ -169,6 +172,10 @@ final class ArenaTotals {
 
     synchronized Map<String, Long> losses() {
         return Map.copyOf(losses);
+    }
+
+    synchronized Map<String, Long> actions() {
+        return Map.copyOf(actions);
     }
 
     synchronized Map<String, Long> events() {

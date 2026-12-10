@@ -111,8 +111,8 @@ public final class CombatPolicy implements Policy {
                     - (board.ship(escort.viperId()).isPresent() ? IN_SPACE : 0) - MIRACLE;
             case DamageChosenViperEvent damage -> -viperWorth(situation, board, damage.humanFighterId());
             case AttackViperEvent attack -> -attacked(situation, board, attack.humanFighterId());
-            case MoveCivilianShipEvent move -> civilianThreat(board, move.location())
-                    - board.ship(move.civilianShipId()).map(ship -> civilianThreat(board, ship.location())).orElse(0.0);
+            case MoveCivilianShipEvent move -> board.ship(move.civilianShipId())
+                    .map(ship -> board.moveCivilian(ship, move.location())).orElse(0.0);
             case NukeBasestarEvent nuke -> board.ship(nuke.basestarId()).map(board::kill).orElse(0.0);
             default -> Double.NaN;
         };

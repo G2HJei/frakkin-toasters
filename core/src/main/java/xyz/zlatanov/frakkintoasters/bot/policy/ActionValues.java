@@ -67,6 +67,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -103,8 +104,14 @@ final class ActionValues {
     private static final double LOOK             = 0.2;
     private static final double LAUNCH           = 0.15;
     private static final double MOVE             = 0.2;
-    private static final double ESCORT           = 0.3;
     private static final double EXTRA_ACTION     = 0.4;
+    // a human at "Communications" or "Command" stands where an "Executive Order" sends him back to the civilian ships:
+    // this share of what the action there does, counted on the move there
+    private static final double STANDBY          = 0.3;
+    // an "Executive Order" for a human at "Communications" or "Command" counts this much more per civilian ship in space
+    private static final double ORDER_CIVILIANS  = 0.1;
+    // "Launch Scout" looks on a roll of 3 or more, and loses its raptor otherwise
+    private static final double SCOUTS           = 6 / 8.0;
     private static final double MIRACLE          = 0.6;
     private static final double INFILTRATE       = 0.8;
     private static final double MISSION          = 1;
@@ -174,15 +181,17 @@ final class ActionValues {
             case WeaponsControlEvent weapons -> board.ship(weapons.cylonShipId())
                     .map(ship -> hit((ShipType) null, ship) * board.kill(ship)).orElse(0.0);
             case CommandEvent ignored -> command();
-            case CommunicationsEvent ignored -> communications();
+            case CommunicationsEvent comms -> communications(comms);
             case ResearchLabEvent lab -> draw(lab.skillCardColor());
             case ArmoryEvent armory -> CENTURION_HIT * centurion(armory.centurionId());
             // an accusation is the accuse policy's, past the seat's threshold
             case AdmiralsQuartersEvent ignored -> Double.NaN;
             case AirlockEvent ignored -> Double.NaN;
-            case BrigEvent ignored -> check(SkillCheckType.BRIG, situation.seat());
+            // the check out costs nothing when it fails, so a human tries it rather than let the action go
+            case BrigEvent ignored -> Math.max(situation.playing().cylon() ? Double.NEGATIVE_INFINITY : UNKNOWN,
+                    check(SkillCheckType.BRIG, situation.seat()));
             case FTLControlEvent ignored -> ftl();
-            case HangarDeckEvent ignored -> LAUNCH + EXTRA_ACTION + bestAttack();
+            case HangarDeckEvent ignored -> hangarDeck();
             case PressRoomEvent press -> pressRoom(press.targetPlayer());
             case PresidentsOfficeEvent ignored -> 2 * DRAW;
             case QuorumChamberEvent ignored -> DRAW + LOOK;
@@ -209,7 +218,17 @@ final class ActionValues {
      * What the best action at the location is worth to the seat, were it there: what a move there is for.
      */
     double location(Location location) {
-        return location(location, situation.me());
+        return location(location, situation.me()) + standby(location, situation.me());
+    }
+
+    // A human at "Communications" or "Command" with civilian ships in space is where another's "Executive Order" sends
+    // him back to them.
+    private double standby(Location location, PlayerProjection me) {
+        if ((location != Location.COMMUNICATIONS && location != Location.COMMAND) || me.revealedCylon()
+                || board.civilians().isEmpty() || damaged(location)) {
+            return 0;
+        }
+        return STANDBY * Math.max(0, location(location, me));
     }
 
     // as the player would act there: a pilot launches, the President draws Quorum Cards
@@ -233,7 +252,7 @@ final class ActionValues {
                     .mapToDouble(centurion -> CENTURION_HIT * centurion(centurion.id())).max().orElse(0);
             case COMMAND -> command();
             case ADMIRALS_QUARTERS, AIRLOCK -> 0;
-            case HANGAR_DECK -> me.character() != null && me.character().canPilot() ? LAUNCH + EXTRA_ACTION + bestAttack() : 0;
+            case HANGAR_DECK -> me.character() != null && me.character().canPilot() ? hangarDeck() : 0;
             case SICKBAY -> SICKBAY;
             case BRIG -> BRIG;
             case PRESS_ROOM -> others().mapToDouble(this::pressRoom).max().orElse(0);
@@ -281,10 +300,41 @@ final class ActionValues {
             return board.arrival(activation.moveLocation()) - board.departure(from);
         }
         if (activation.escortCivilianShipId() != null) {
-            val area = board.ship(activation.escortCivilianShipId()).map(ShipProjection::location).orElse(null);
-            return area != null && board.count(area, ShipType.RAIDER) > 0 ? ESCORT : UNKNOWN;
+            return board.ship(activation.escortCivilianShipId()).map(board::escort).orElse(0.0);
         }
         return 0;
+    }
+
+    // The best activation of a fighter in space: an attack in its area, an escort of a civilian ship there, or a move
+    // to an area next to it.
+    private double bestActivation(ShipProjection fighter) {
+        val area = fighter.location();
+        val attack = cylonShips().filter(cylon -> cylon.location() == area)
+                .mapToDouble(cylon -> hit(fighter, cylon) * board.kill(cylon)).max().orElse(0);
+        val escort = board.civilians().stream().filter(civilian -> civilian.location() == area)
+                .mapToDouble(board::escort).max().orElse(0);
+        val move = Board.nextTo(area).stream()
+                .mapToDouble(to -> board.arrival(to) - board.departure(area)).max().orElse(0);
+        return Math.max(Math.max(attack, escort), move);
+    }
+
+    // "Hangar Deck": the pilot launches and takes 1 more action, and from then on his viper's activation is an action
+    // too: his best attack on a raider or escort of a civilian ship, wherever it is, or what his viper does now in an
+    // area of the launch tubes.
+    private double hangarDeck() {
+        val now = Board.LAUNCH_AREAS.stream().mapToDouble(area -> board.arrival(area) + Math.max(
+                cylonShips().filter(ship -> ship.location() == area)
+                        .mapToDouble(ship -> hit(ShipType.VIPER, ship) * board.kill(ship)).max().orElse(0),
+                board.civilians().stream().filter(civilian -> civilian.location() == area)
+                        .mapToDouble(board::escort).max().orElse(0))).max().orElse(0);
+        val later = Math.max(bestAttack(), board.civilians().stream().mapToDouble(board::escort).max().orElse(0));
+        return LAUNCH + EXTRA_ACTION + Math.max(now, later);
+    }
+
+    // The best attack a launched viper could make: on the most dangerous raider.
+    private double bestAttack() {
+        return cylonShips().filter(ship -> ship.type() == ShipType.RAIDER)
+                .mapToDouble(ship -> RAIDER_HIT * board.kill(ship)).max().orElse(0);
     }
 
     private static double hit(ShipProjection fighter, ShipProjection target) {
@@ -312,7 +362,7 @@ final class ActionValues {
     }
 
     // "Main Batteries" (Pegasus) hits only raiders: a roll of 4 to 6 destroys 2 of the area's, 7 or 8 four, while 2 or 3
-    // damages a fighter there and 1 destroys a civilian ship there.
+    // damages a fighter there and 1 destroys a civilian ship there. The raiders count more as the battle goes badly.
     private double mainBatteries(Location area) {
         val raiders = cylonShips().filter(ship -> ship.location() == area && ship.type() == ShipType.RAIDER)
                 .map(board::kill).sorted(Comparator.reverseOrder()).toList();
@@ -320,13 +370,7 @@ final class ActionValues {
         val four = raiders.stream().limit(4).mapToDouble(Double::doubleValue).sum();
         val fighter = board.fighters(area) > 0 ? situation.tuning().value().viper() : 0;
         val civilian = board.count(area, ShipType.CIVILIAN) > 0 ? board.civilianLoss() : 0;
-        return 3 / 8.0 * two + 2 / 8.0 * four - 2 / 8.0 * fighter - 1 / 8.0 * civilian;
-    }
-
-    // The best attack a launched viper could make: on the most dangerous raider.
-    private double bestAttack() {
-        return cylonShips().filter(ship -> ship.type() == ShipType.RAIDER)
-                .mapToDouble(ship -> RAIDER_HIT * board.kill(ship)).max().orElse(0);
+        return board.pressure() * (3 / 8.0 * two + 2 / 8.0 * four) - 2 / 8.0 * fighter - 1 / 8.0 * civilian;
     }
 
     // "Command": up to 2 unmanned vipers, each its best activation.
@@ -335,8 +379,7 @@ final class ActionValues {
         for (val ship : situation.projection().galactica().ships()) {
             if (Board.FIGHTERS.contains(ship.type()) && ship.pilot() == null && ship.location() != null
                     && ship.location().isSpaceLocation()) {
-                values.add(cylonShips().filter(cylon -> cylon.location() == ship.location())
-                        .mapToDouble(cylon -> hit(ship, cylon) * board.kill(cylon)).max().orElse(0));
+                values.add(bestActivation(ship));
             }
         }
         val reserves = situation.projection().galactica().reserves().stream()
@@ -348,9 +391,19 @@ final class ActionValues {
         return values.stream().sorted(Comparator.reverseOrder()).limit(2).mapToDouble(Double::doubleValue).sum();
     }
 
-    // "Communications": the civilian ships the raiders threaten, moved away.
+    // "Communications": the two civilian ships the raiders threaten most, each moved where they threaten it least.
     private double communications() {
-        return Math.min(2, board.endangeredCivilians()) * board.civilianThreat();
+        return board.civilians().stream().map(board::bestCivilianMove).sorted(Comparator.reverseOrder()).limit(2)
+                .mapToDouble(Double::doubleValue).sum();
+    }
+
+    // the two it looks at; "Efficient" looks at all of them
+    private double communications(CommunicationsEvent event) {
+        if (event.civilianShipId1() == null && event.civilianShipId2() == null) {
+            return communications();
+        }
+        return Stream.of(event.civilianShipId1(), event.civilianShipId2()).filter(Objects::nonNull)
+                .map(board::ship).flatMap(Optional::stream).mapToDouble(board::bestCivilianMove).sum();
     }
 
     private double draw(SkillCardColor color) {
@@ -429,7 +482,8 @@ final class ActionValues {
     private double skillCard(SkillCardEvent event) {
         return switch (event) {
             case ExecutiveOrderEvent order -> order.targetPlayerNumber() == null ? 0 : executiveOrder(order.targetPlayerNumber());
-            case LaunchScoutEvent ignored -> LOOK - 0.25 * situation.tuning().value().raptor();
+            case LaunchScoutEvent ignored -> SCOUTS * JumpPolicy.scouting(situation, outcomes)
+                    - (1 - SCOUTS) * situation.tuning().value().raptor();
             case ScoutForFuelEvent ignored -> 5 / 8.0 * outcomes.gain(Measure.FUEL, 1) - 3 / 8.0 * situation.tuning().value().raptor();
             case RepairEvent repair -> repair.viperIds() == null || repair.viperIds().isEmpty()
                     ? outcomes.gain(Measure.GALACTICA_DAMAGE, -1)
@@ -453,11 +507,16 @@ final class ActionValues {
         };
     }
 
-    // "Executive Order": two actions for a trusted player where he stands, as he would take them, a gift to a Cylon.
+    // "Executive Order": two actions for a trusted player where he stands, as he would take them, a gift to a Cylon. At
+    // "Communications" or "Command" they move or escort the civilian ships, more of them the more there are in space.
     private double executiveOrder(int target) {
         val cylon = outcomes.cylon(target);
         val player = situation.player(target);
-        val there = Math.max(location(player.location(), player), DRAW);
+        var there = Math.max(location(player.location(), player), DRAW);
+        if ((player.location() == Location.COMMUNICATIONS || player.location() == Location.COMMAND)
+                && !damaged(player.location())) {
+            there *= 1 + ORDER_CIVILIANS * board.civilians().size();
+        }
         return (1 - cylon) * EXECUTIVE_ORDER * there - cylon * EXECUTIVE_ORDER * there;
     }
 
@@ -506,10 +565,10 @@ final class ActionValues {
         return Optional.empty();
     }
 
-    // The nuke in the area: the Cylon ships it is expected to destroy, for the nuke.
+    // The nuke in the area: the Cylon ships it is expected to destroy, more as the battle goes badly, for the nuke.
     private double nuke(Location area) {
         val destroyed = cylonShips().filter(ship -> ship.location() == area).mapToDouble(board::kill).sum();
-        return NUKE_DESTROYS * destroyed - situation.tuning().value().nuke();
+        return board.pressure() * NUKE_DESTROYS * destroyed - situation.tuning().value().nuke();
     }
 
     // A Personal Goal kept to the end costs its resource (rule 16.1).

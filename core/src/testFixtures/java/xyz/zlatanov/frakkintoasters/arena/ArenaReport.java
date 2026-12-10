@@ -92,6 +92,7 @@ final class ArenaReport {
         });
 
         losses(out, totals);
+        actions(out, totals);
         events(out, totals);
 
         out.append("\n## Skill checks\n\n");
@@ -292,6 +293,29 @@ final class ArenaReport {
                         .append(String.format(Locale.ROOT, "%.2f", (double) entry.getValue() / games)).append(" |\n"));
     }
 
+    // What the bots did with their actions, per game: each action, a viper's activation by its kind, or none taken.
+    private static void actions(StringBuilder out, ArenaTotals totals) {
+        val games = Math.max(1, totals.games());
+        val bySide = new TreeMap<String, long[]>();
+        totals.actions().forEach((key, count) -> {
+            val at = key.indexOf(ArenaGame.IN);
+            val counts = bySide.computeIfAbsent(key.substring(at + 1), ignored -> new long[2]);
+            counts[key.startsWith("humans") ? 0 : 1] += count;
+        });
+        out.append("\n## Actions\n\nPer game, what the humans and the Cylons did with their actions (an action's ")
+                .append("decision, its option, a viper's activation by its kind), the ").append(ACTIONS)
+                .append(" most frequent; `").append(ArenaGame.NO_ACTION).append("` where the bot let one go:\n\n");
+        out.append("| Action | Humans | Cylons |\n|---|---|---|\n");
+        bySide.entrySet().stream()
+                .sorted(Comparator.comparingLong((Map.Entry<String, long[]> entry) -> -entry.getValue()[0] - entry.getValue()[1])
+                        .thenComparing(Map.Entry::getKey))
+                .limit(ACTIONS)
+                .forEach(entry -> out.append("| ").append(entry.getKey()).append(" | ")
+                        .append(String.format(Locale.ROOT, "%.2f", (double) entry.getValue()[0] / games)).append(" | ")
+                        .append(String.format(Locale.ROOT, "%.2f", (double) entry.getValue()[1] / games)).append(" |\n"));
+    }
+
+    private static final int ACTIONS     = 40;
     private static final int EVENTS      = 60;
     private static final int LOSS_CAUSES = 8;
     private static final int EMPTIED     = 12;

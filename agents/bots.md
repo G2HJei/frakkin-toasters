@@ -169,7 +169,8 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   what each changes: a raider, a basestar, Galactica, a nuke's roll, and "FTL Control"'s by the population the jump
   would lose, its window told by the acting player at the location), "Evasive Maneuvers" after a
   hit on his viper, "Run Interference" by the raiders next to his viper (more beside civilian ships), "Best of the
-  Best", "Major Victory" below the top of morale. A hidden Cylon leaves the helpful ones to the others unless his side
+  Best" by the raiders its roll destroys in his viper's area beyond the one his attack would, times `Board.pressure`,
+  "Major Victory" below the top of morale. A hidden Cylon leaves the helpful ones to the others unless his side
   gains twice `HIGH_STAKES`. The roll abilities (`UseRollAbilityEvent`: a reroll, "Longshot", "Hotshot") go by the
   expected roll against the result, the tiebreak of interrupt cards keeps those of the side's players, and "Political
   Prowess" takes the better result for the side.
@@ -217,21 +218,35 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   ties; a setup location with a choice by its action's value.
 - `Scored` is what the rest share: an answer with its value for the humans, picked for the side (`best`): a human the
   best, a revealed Cylon the worst, a hidden Cylon a plausible one, about half the best, and never one that visibly
-  harms the humans unless they all do. `Asked` finds the decision of an action, asked outright or as an option's.
+  harms the humans unless they all do; `unseen` picks for a hidden Cylon as for a revealed one, where nobody sees
+  what he picks (the order a look leaves the cards in). `Asked` finds the decision of an action, asked outright or as
+  an option's.
 - `CombatPolicy`: a civilian ship placed where the raiders threaten it least, the civilian ship lost by its cargo
   (seen, else the deck's average), the ship that takes a hit (Galactica's or Pegasus' damage by the position value),
   the viper a raider attacks (a Mark VII's lower odds, a pilot sent to "Sickbay") or is damaged, the raider area that
   activates first (the least dangerous: a raider moving into an area still to come doesn't act again), a civilian
-  ship moved from the raiders, "Escort" (the viper and its use against the ship), the nuke's basestar. `Board` reads
-  the space areas: the ships of each, what killing a Cylon ship there is worth, each area's danger. A raider attacks a
-  fighter of its area first, so each fighter holds off about two raiders and shields the civilian ships beside it; a
-  raider no fighter holds off costs what a civilian ship is worth in the position (`civilianThreat`: the position
-  value of an average one lost, by the chance the raiders activate first), so it weighs more as the population
-  falls. A fighter's `arrival` in an area and its `departure` are the shield and the later attack it brings or takes;
-  a heavy raider is its boarding party.
+  ship moved by the danger it leaves less the one it meets, "Escort" (the viper and its use against the ship), the
+  nuke's basestar. `Board` reads the space areas: the ships of each, what killing a Cylon ship there is worth, each
+  area's danger. A raider attacks a fighter of its area first, so each fighter holds off about two raiders and shields
+  the civilian ships beside it; a raider no fighter holds off costs what a civilian ship is worth in the position
+  (`civilianThreat`: the position value of an average one lost, by the chance the raiders activate first), so it
+  weighs more as the population falls. A fighter's `arrival` in an area and its `departure` are the shield and the
+  later attack or escort it brings or takes; a heavy raider is its boarding party. A civilian ship's danger
+  (`civilianDanger`) is the chance it is lost before the humans act again: the raiders loose in its area, those a
+  fighter holds off there and those next to it (they move in towards it), each shared among the civilian ships there,
+  at least a little with any Cylon ship in space; an escort is worth its loss by that danger (`escort`). `pressure`
+  says how badly the battle goes: 1, half more with 4 raiders or more and a civilian ship in their reach, half more
+  with Galactica damaged 3 times or more, the added part half again with the population at 5 or less. The nuke, "Main
+  Batteries" and "Best of the Best" count the raiders they destroy by it.
 - `JumpPolicy`: the Admiral's destination by its effect table row and distance, "Gas Giant"'s viper for fuel, the
   risks of "Cylon Refinery", "Icy Moon" and "Tylium Planet" by their odds, an assault raptor flown home, the deck a
-  look goes to, and the order a look leaves the Crisis or Destination Cards in (the best for the humans first).
+  look goes to, and the order a look leaves the Crisis or Destination Cards in (`Looks`; a hidden Cylon plays it as a
+  revealed one, by `Scored.unseen`). A Crisis Card stays on top when it is milder than the deck's average. A
+  Destination Card is for the distance: the humans keep one of at least 2 distance on top (or what is left) and put
+  a shorter one under, at least 3 with 3 left to the final jump's distance; the Cylons the other way round; past the
+  final jump's distance the next jump draws none, and the Crisis deck is the one to look at. `scouting` is what a
+  look at the better deck is worth, for "Launch Scout": a Destination Card drawn by an Admiral who picks the better of
+  two, the short ones buried.
 - `AbilityPolicy`: the abilities with a choice, an option's own event or the answers of the decision it asks, beside
   their baseline (staying, the card or section that would resolve, the card's Cylon activation): "Politically Adroit"
   gives a trusted player his cheapest card for the two it draws, "Human Delusion" and "Fast Learner"'s cards go into a
@@ -246,21 +261,29 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
 - `TurnPolicy`, the Movement and Action steps, granted actions and viper activations (decisions of an action, options
   of them, staying, grants): each listed answer scored by `ActionValues` and picked by `Scored.best`. A move is worth
   the best action at its destination less the card a move between ships costs, so it carries its action; staying is
-  worth the best action where he stands; a movement ability adds to it. A card paid for something (a move, the Engine
+  worth the best action where he stands; a movement ability adds to it, and where the choice offers the action
+  itself (a granted "movement or action") staying lets the action go. A card paid for something (a move, the Engine
   Room, a Personal Goal) is a chosen discard (`Outcomes.discardCost`), a Mutiny Card besides for a "Bait".
   `ActionValues` holds one small function per action from the threats on the board: "Weapons Control" by its hit odds
-  on the most dangerous Cylon ship, "Command" by the two best activations, a viper's launch or move by its arrival less
-  its departure, "Communications" by the civilian ships the raiders reach, "Main Batteries" by its roll (raiders only:
-  two on 4 to 6, four on 7 or 8, a fighter there hit on 2 or 3, a civilian ship on 1), "FTL Control" by the crises
-  the track would still take and the Cylon ships a jump puts off (they go to the Cylon Fleet board, and the pursuit
-  track brings them back) against the population the roll risks, less with the seat's own "Strategic Planning" or
-  "Calculations" in hand, divided by `riskAppetite` (the final jump always,
-  unless its roll may take the last population), the Research Lab by the colour's need, the Armory by the centurion's
-  step, "Executive Order" by its target's trust and the action where he stands, as he would take it, the nuke by what it destroys, a Skill Card's
-  action, a Quorum Card (`CardValues.quorum`), a Mutiny Card (its harm less the "Brig" risk it frees its holder of), a
-  Personal Goal by its resource, the Cylon locations through `RevealedCylonPolicy.harm`; an action it doesn't know is
-  worth a little. The accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are
-  `AccusePolicy`'s, past the seat's threshold; "Execute Prisoner" only on a known Cylon.
+  on the most dangerous Cylon ship, "Command" by the two best activations (an attack, an escort or a move), a viper's
+  launch or move by its arrival less its departure, its escort by `Board.escort`, the "Hangar Deck" for a pilot by
+  the launch, the action it adds and the best his viper does then (in a launch area now, or an attack or escort
+  anywhere later), "Communications" by the two civilian ships it moves furthest from danger, a move to
+  "Communications" or "Command" a third more while civilian ships are in space (an "Executive Order" may send him back
+  to them, and one counts a tenth more per civilian ship for a target there), the "Brig"'s check for a human at least
+  the little an unknown action is worth (a fail costs nothing, so he tries it rather than let the action go), "Main
+  Batteries" by its roll (raiders only, by `Board.pressure`: two on 4 to 6, four on 7 or 8; a fighter there hit on 2
+  or 3, a civilian ship on 1), "Launch Scout" by `JumpPolicy.scouting` on a roll of 3 or more against the raptor
+  lost below it, "FTL Control" by the crises the track would still take and the Cylon ships a jump puts off (they go
+  to the Cylon Fleet board, and the pursuit track brings them back) against the population the roll risks, less with
+  the seat's own "Strategic Planning" or "Calculations" in hand, divided by `riskAppetite` (the final jump always,
+  unless its roll may take the last population), the Research Lab by the colour's need, the Armory by the
+  centurion's step, "Executive Order" by its target's trust and the action where he stands, as he would take it, the
+  nuke by what it destroys times `Board.pressure`, a Skill Card's action, a Quorum Card (`CardValues.quorum`), a
+  Mutiny Card (its harm less the "Brig" risk it frees its holder of), a Personal Goal by its resource, the Cylon
+  locations through `RevealedCylonPolicy.harm`; an action it doesn't know is worth a little. The accusations
+  ("Admiral's Quarters", the "Airlock", "Arrest Order") are `AccusePolicy`'s, past the seat's threshold; "Execute
+  Prisoner" only on a known Cylon.
 
 The tests (`bot/policy/`, `PolicyHarness`) ask a policy about a set-up four-player game projected for the seat, with
 a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lists.
@@ -282,7 +305,9 @@ elsewhere.
 `ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count, the endings
 per player count (the fuzzer's `Endings`), the losses per game (each resource, the Skill Cards that left and reached
 the hands, the Mutiny Cards drawn and the players sent to the "Brig", each by the events it happened in, and the loss
-that emptied the resource a game ended on), how often each event ran, the skill checks by their stakes when their
+that emptied the resource a game ended on), what each side did with its actions (`ArenaGame.acted`: an action's
+decision, its option, a viper's activation by its kind, and `no action` where a bot let one go), how often each event
+ran, the skill checks by their stakes when their
 cards were first asked for (how many passed, partly passed, the cards in, and how many the hidden Cylons flipped: the
 journal played again at the end, each card by the hand it left, a check whose result would have been another without
 their cards), how suspect the human bots found the true hidden Cylons and the humans by the round
@@ -297,42 +322,50 @@ answer and per fold. `-Pseed` plays one game, prints how it ended with the input
 `core/build/arena/<players>p-<seed>.txt`: each answer with its policy, reason and move, each check's difficulty with
 the seat's matching cards, and a line per turn with the resources, the jump track and the ships in space.
 
-Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding but the valid "Brig" stall
-(one in the Earth run and one in the "Wary" run):
+Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding (2026-12-10, after the
+second tuning below):
 
-- "Steady" humans win 43 games in 1,000 against "Steady" Cylons (Earth 8), 145 against `default` Cylons, and
-  `default` humans none. The coordinate search (`helpRate` 0.2 to 0.5, `thrift` 0 to 1, `temperature` up to 3,
-  `value.jump`, `value.resourceScale` 4 to 8, `value.cliff`, `value.civilianShip`) left every run within the noise of
-  2.5% to 4.5% at 500 games: the weights change how a bot plays, not how often the humans win. So the defaults stand,
-  and the human side falls short with heuristics (decision 4).
-- Where the humans lose: the population (11.3 a game of 12; raiders reaching civilian ships 5.7, "FTL Control"'s roll
-  2.1) ends half the games, a raider's attack on a civilian ship being the last loss in 499 of 1,000; morale 7.1 (3.6
-  from failed checks). The checks pass 24% to 43% by stakes with 2.9 to 4.7 cards. The hands aren't what fails them:
-  before the tuning below, in 47 traced crisis checks the humans held the matching strength to pass 38 and put in
-  about half of it, the first to decide holding back most. A game draws 7.6 Mutiny Cards, and 2.9 players go to the
-  "Brig" (from 4.3 in a four-player game before a "Bait" discard paid the Mutiny Card it draws).
-- The tuning of 2026-12-10, at 5,000 games a run on the seeds from 5001 and from 10001: the humans won 337 of 10,000
-  games before it (3.4%) and 426 after (4.3%, about three standard errors). A lead into a check no longer counts the
-  cards its followers spend against itself: 4.3 cards a check instead of 3.9, 40% of the checks passed instead of 38%.
-  "FTL Control"'s roll has its step (7), so "Strategic Planning" and "Calculations" are worth the population it saves:
-  2.0 lost to the roll a game instead of 2.3. Measured and left out, none past the noise: more "Executive Order" (4.4
-  a game; weighing it at 3 or 4 actions, or a move and an action on his ship, took it to 7.3 and won no more),
-  counting on trusted players for more cards (fewer went in: the first players left the check to them), trusted
-  players following a lead further, holding "FTL Control" until the Cylon ships in space press, `helpRate` 0.25 and
-  0.5, `thrift` 0.3. `thrift` 0.6 on both sides won 4.7% (1.5 standard errors), not taken: it would put "Steady"
-  below "Bold".
+- "Steady" humans win 58 games in 1,000 against "Steady" Cylons (Earth 11), 213 against `default` Cylons, and
+  `default` humans none. The coordinate search before the tunings below (`helpRate` 0.2 to 0.5, `thrift` 0 to 1,
+  `temperature` up to 3, `value.jump`, `value.resourceScale` 4 to 8, `value.cliff`, `value.civilianShip`) left every
+  run within the noise of 2.5% to 4.5% at 500 games: the weights change how a bot plays, not how often the humans
+  win. So the defaults stand, and the human side falls short with heuristics (decision 4).
+- Where the humans lose: the population (10.5 a game of 12; raiders reaching civilian ships 5.0, "FTL Control"'s roll
+  1.9) ends a third of the games, a raider's attack on a civilian ship being the last loss in 339 of 1,000; morale 7.5
+  (3.9 from failed checks). The checks pass 28% to 42% by stakes with 2.9 to 4.9 cards. The hands aren't what fails
+  them: before the first tuning below, in 47 traced crisis checks the humans held the matching strength to pass 38
+  and put in about half of it, the first to decide holding back most. A game draws 8.3 Mutiny Cards, and 3.1 players
+  go to the "Brig" (from 4.3 in a four-player game before a "Bait" discard paid the Mutiny Card it draws).
+- The first tuning of 2026-12-10, at 5,000 games a run on the seeds from 5001 and from 10001: the humans won 337 of
+  10,000 games before it (3.4%) and 426 after (4.3%, about three standard errors). A lead into a check no longer
+  counts the cards its followers spend against itself: 4.3 cards a check instead of 3.9, 40% of the checks passed
+  instead of 38%. "FTL Control"'s roll has its step (7), so "Strategic Planning" and "Calculations" are worth the
+  population it saves: 2.0 lost to the roll a game instead of 2.3. Measured and left out, none past the noise: more
+  "Executive Order" (4.4 a game; weighing it at 3 or 4 actions, or a move and an action on his ship, took it to 7.3
+  and won no more), counting on trusted players for more cards (fewer went in: the first players left the check to
+  them), trusted players following a lead further, holding "FTL Control" until the Cylon ships in space press,
+  `helpRate` 0.25 and 0.5, `thrift` 0.3. `thrift` 0.6 on both sides won 4.7% (1.5 standard errors), not taken: it
+  would put "Steady" below "Bold".
+- The second tuning of 2026-12-10, on the same seeds: the humans won 559 of 10,000 games (5.6%, from 426, about four
+  standard errors). They use their actions: a human bot lets 0.4 go a game instead of 1.8, most of them having been
+  in the "Brig" (he now tries its check) or a granted "movement or action" he stayed for. The pilots launch from the
+  "Hangar Deck" and escort the civilian ships in danger (2.3 escorts a game instead of 0.1), "Command" escorts and
+  moves its vipers too, and on the seeds from 5001 the raiders took 5.3 population a game instead of 6.0, the last
+  loss of 1,834 games in 5,000 instead of 2,507. "Launch Scout" looks for the distance, and "Main Batteries" fires 0.33
+  times a game instead of 0.10, the nuke 1.6 instead of 1.4, as the battle goes badly. A forced "Brig" check (the
+  accuse policy's) crowded out "Consolidate Power" and won less, so the check is only the floor of the human's action.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
   Contact" discard pays for its Mutiny Card.
-- The presets: "Bold" and "Wary" win as "Steady" does (3.0% and 3.6% between themselves at 500 games). "Rookie"
-  (`slips` 0.4) loses to "Steady" on either side: its humans win 3 games in 1,000 against "Steady" Cylons, passing 26%
-  of the checks, and "Steady" humans win 69 against its Cylons.
-- The Cylons ("Steady" on both sides): 93% of the hidden Cylons reveal, two thirds of them by the weighing (in round 3,
-  at distance 3.5), a fifth from the "Brig" (after a round there, accused, or with no way out), an eighth exposed, and
+- The presets: "Bold" and "Wary" win as "Steady" does (6.5% and 6.0% between themselves). "Rookie" (`slips` 0.4)
+  loses to "Steady" on either side: its humans win 3 games in 1,000 against "Steady" Cylons, passing 27% of the
+  checks, and "Steady" humans win 105 against its Cylons.
+- The Cylons ("Steady" on both sides): 94% of the hidden Cylons reveal, two thirds of them by the weighing (in round 3,
+  at distance 3.4), a fifth from the "Brig" (after a round there, accused, or with no way out), an eighth exposed, and
   1% at their execution; 17% go to the "Brig" while hidden. They flip 1% to 5% of the checks.
-- The decisions: the default policy answers 0.4% of them (1,847 of 435,620); a bot answers in 0.04 ms at the median,
-  0.64 ms at the 99th percentile.
+- The decisions: the default policy answers 0.4% of them (1,924 of 480,520); a bot answers in 0.04 ms at the median,
+  0.72 ms at the 99th percentile.
 
 ## Backend
 

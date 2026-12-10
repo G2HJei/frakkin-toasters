@@ -6,18 +6,28 @@ import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.deck.LookAtTopCardEvent;
+import xyz.zlatanov.frakkintoasters.event.deck.PlaceCrisisCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.deck.PlaceDestinationCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.BARREN_PLANET;
-import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.BINARY_STAR;
+import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.*;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.CRISIS;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.DESTINATION;
 
 class JumpPolicyTest extends PolicyHarness {
 
+    private static final int GAETA = 1;
     private static final int ADAMA = 3;
+    private static final BotMove ON_TOP = new BotMove.Choose(0, null);
+    private static final BotMove UNDER  = new BotMove.Choose(1, null);
 
     private final JumpPolicy policy = new JumpPolicy();
 
@@ -40,5 +50,68 @@ class JumpPolicyTest extends PolicyHarness {
     void theAdmiralRisksARaptorForTwoFuel() {
         assertEquals(new BotMove.Choose(0, null), move(choose(ADAMA,
                 new RiskShipsEvent(ADAMA, RiskShipsEvent.Risk.TYLIUM_PLANET), new NoOpEvent(ADAMA))));
+    }
+
+    @Test
+    void aHumanScoutsTheDestinationDeck() {
+        assertEquals(new BotMove.Choose(1, null), move(choose(GAETA, new LookAtTopCardEvent(GAETA, CRISIS),
+                new LookAtTopCardEvent(GAETA, DESTINATION))));
+    }
+
+    // Once the fleet has the final jump's distance, the next jump draws no Destination Card.
+    @Test
+    void afterTheFinalJumpsDistanceAHumanScoutsTheCrisisDeck() {
+        Stream.of(ASTEROID_FIELD, CYLON_AMBUSH, BARREN_PLANET).forEach(game::reachDestination);
+
+        assertEquals(new BotMove.Choose(0, null), move(choose(GAETA, new LookAtTopCardEvent(GAETA, CRISIS),
+                new LookAtTopCardEvent(GAETA, DESTINATION))));
+    }
+
+    @Test
+    void aHumanPutsADestinationOfOneDistanceUnder() {
+        assertEquals(UNDER, move(place(GAETA, ICY_MOON)));
+        assertEquals(UNDER, move(place(GAETA, RAGNAR_ANCHORAGE)));
+        assertEquals(ON_TOP, move(place(GAETA, BINARY_STAR)));
+        assertEquals(ON_TOP, move(place(GAETA, DESOLATE_MOON)));
+    }
+
+    // With 3 left to the final jump only a destination of 3 reaches it.
+    @Test
+    void withThreeLeftAHumanPutsADestinationOfTwoUnder() {
+        Stream.of(ASTEROID_FIELD, BARREN_PLANET).forEach(game::reachDestination);
+
+        assertEquals(UNDER, move(place(GAETA, BINARY_STAR)));
+        assertEquals(ON_TOP, move(place(GAETA, DESOLATE_MOON)));
+    }
+
+    // Nobody sees the card, so a hidden Cylon puts it back as a revealed one does.
+    @Test
+    void aCylonKeepsTheShortJumpsAndPutsTheLongOnesUnder() {
+        hiddenCylon(GAETA);
+
+        assertEquals(ON_TOP, move(place(GAETA, ICY_MOON)));
+        assertEquals(UNDER, move(place(GAETA, DESOLATE_MOON)));
+    }
+
+    // Each Crisis Card against the average one: the milder ones stay, the harsher go under.
+    @Test
+    void aHumanPutsTheHarsherCrisesUnder() {
+        val moves = Stream.of(CrisisCard.values()).limit(30)
+                .map(card -> move(choose(GAETA, new PlaceCrisisCardsEvent(GAETA, List.of(card), List.of()),
+                        new PlaceCrisisCardsEvent(GAETA, List.of(), List.of(card)))))
+                .toList();
+
+        assertTrue(moves.contains(ON_TOP) && moves.contains(UNDER), moves.toString());
+    }
+
+    @Test
+    void aHumanPlaysLaunchScoutForTheDistance() {
+        val situation = choose(GAETA, new NoOpEvent(GAETA));
+        assertTrue(JumpPolicy.scouting(situation, new Outcomes(situation)) > 0.3);
+    }
+
+    private Situation place(int seat, DestinationCard card) {
+        return choose(seat, new PlaceDestinationCardsEvent(seat, List.of(card), List.of()),
+                new PlaceDestinationCardsEvent(seat, List.of(), List.of(card)));
     }
 }

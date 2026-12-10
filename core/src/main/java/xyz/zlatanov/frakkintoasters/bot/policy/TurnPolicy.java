@@ -69,8 +69,12 @@ public final class TurnPolicy implements Policy {
 
     private static Optional<Proposal> choose(Situation situation) {
         val options = situation.choose().options();
+        // staying keeps the action where he stands for the Action step; where the choice offers the action itself (a
+        // granted "movement or action"), staying lets it go
         val movement = options.stream().anyMatch(option -> option instanceof Followup.Single(PlayerDecisionEvent<?> d)
-                && (d.action() == MoveEvent.class || d.action() == MovementAbilityEvent.class));
+                && (d.action() == MoveEvent.class || d.action() == MovementAbilityEvent.class))
+                && options.stream().noneMatch(option -> option instanceof Followup.Single(PlayerDecisionEvent<?> d)
+                && d.action() == ActionEvent.class);
         for (val option : options) {
             if (!turnOption(option)) {
                 return Optional.empty();

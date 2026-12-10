@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.bot.eval.Position;
 import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
+import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactApplier;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
@@ -20,8 +21,13 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
+import xyz.zlatanov.frakkintoasters.event.ActionEvent;
+import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
+import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.ViperActivation;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
@@ -52,6 +58,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
@@ -132,6 +139,62 @@ final class ArenaGame {
         for (val fallback : answer.fallbacks()) {
             fallbacks.add(new Fallback(players, seed, seat, kind, fallback.policy(), fallback.kind(), fallback.why()));
         }
+    }
+
+    // what the bots did with their actions, keyed "side|what": the action, a viper's activation by its kind, or none
+    final Map<String, Integer> actions = new TreeMap<>();
+    static final String        NO_ACTION = "no action";
+    private static final Set<Class<?>> ACTIONS = Set.of(ActionEvent.class, ActivateViperEvent.class,
+            ActivateUnmannedViperEvent.class);
+
+    /**
+     * What the answer did with an action: an action's decision, the option of one with its answer or staying, or a
+     * viper's activation. An option whose decision comes next counts there; the intent's answer was counted with it.
+     */
+    void acted(Side side, GameProjection projection, BotAnswer answer) {
+        if (Bot.INTENT.equals(answer.policy())) {
+            return;
+        }
+        final String what = switch (projection.input()) {
+            case GameProjection.Decide decide when ACTIONS.contains(decide.action())
+                    && answer.move() instanceof BotMove.Submit(var event) -> action(event);
+            case GameProjection.Choose choose when choose.options().stream().anyMatch(option ->
+                    LegalAnswers.decisionOf(option) != null && ACTIONS.contains(LegalAnswers.decisionOf(option).action()))
+                    && answer.move() instanceof BotMove.Choose(int option, var then) -> {
+                val chosen = choose.options().get(option);
+                if (then != null) {
+                    yield action(then);
+                }
+                // staying lets an action go; "Command" activating fewer vipers than it may doesn't
+                val action = choose.options().stream().anyMatch(each -> LegalAnswers.decisionOf(each) != null
+                        && LegalAnswers.decisionOf(each).action() == ActionEvent.class);
+                if (chosen instanceof Followup.Single(NoOpEvent ignored)) {
+                    yield action ? NO_ACTION : null;
+                }
+                yield chosen instanceof Followup.Single(Event event) && LegalAnswers.decisionOf(chosen) == null
+                        ? action(event) : null;
+            }
+            case null, default -> null;
+        };
+        if (what != null) {
+            actions.merge((side == Side.HUMAN ? "humans" : "cylons") + IN + what, 1, Integer::sum);
+        }
+    }
+
+    private static String action(Event event) {
+        final ViperActivation activation = switch (event) {
+            case ActivateViperEvent viper -> viper.activation();
+            case ActivateUnmannedViperEvent viper -> viper.activation();
+            default -> null;
+        };
+        val name = event.getClass().getSimpleName().replace("Event", "");
+        if (activation == null) {
+            return name;
+        }
+        return name + ": " + (activation.launchLocation() != null ? "launch"
+                : activation.moveLocation() != null ? "move"
+                : activation.attackCylonShipId() != null ? "attack"
+                : activation.escortCivilianShipId() != null ? "escort" : "none");
     }
 
     void fallback(int seat, String kind, String what, String why) {
