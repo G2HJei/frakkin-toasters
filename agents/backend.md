@@ -98,8 +98,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   last started first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
   his sandboxes, not one he only observes; each with when it was created and started; no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host;
-  `POST /api/practice {playerCount, objective, preset}` (`PracticeController`, `Lobby.practice`) hosts a game named
-  "Practice", seats bots of the preset in the other seats and starts it, a game like any other. Everything
+  `POST /api/practice {name, preset}` (`PracticeController`, `Lobby.practice`) hosts a lobby of the name ("Practice"
+  when none) with bots of the preset in seats 2 and 3, which the host fills further and starts, a game like any other. Everything
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
   seat, 7 at most) or an observer, `leave` (a player leaves his seat and observes, an observer leaves the game; the
   host can't), and `start` by the host with 3 to 7 players, a person among them (the seats close up to 1..n). The

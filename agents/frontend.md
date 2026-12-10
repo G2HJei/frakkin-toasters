@@ -286,8 +286,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   warning in red that a game may be deleted unfinished, the invitation to the Discord in blue to find games or help
   test, and last the site's last game played to its end in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
-  (the ones I hold a seat of, not one I only observe) with "Practice against bots" (`PracticeForm`: players and
-  objective, `POST /api/practice`, and the table opens on the game, started), my sandboxes with a new one, and all games, mine too: the
+  (the ones I hold a seat of, not one I only observe) with "Practice vs bots" (`PracticeForm`: `POST /api/practice`
+  opens a lobby of the user and two bots named "Boyan's practice with Caprica Six", `labels/practiceName.ts`), my sandboxes with a new one, and all games, mine too: the
   open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
   form asks, the server takes any), under a rule the running games, the last started first, and under another the
   active sandboxes, everyone's. A game is a row: its
@@ -338,7 +338,7 @@ input and the log are hidden behind the panel switch.
   alone, and Demetrius on every table), and the fifth opens it running from the play page, which makes him its
   observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
   seats a bot, removes it, and starts with two.
-- `bots.spec.ts`: a practice game, where the user picks her character and the bots theirs by themselves (the waiting
+- `bots.spec.ts`: a practice game, opened as a lobby with two bots and started, where the user picks her character and the bots theirs by themselves (the waiting
   line names the bot), and her leave, as its last person, abandons it; a player leaves his seat to a bot, the host
   removes the bot, and the player takes the seat back.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on

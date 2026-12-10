@@ -95,18 +95,19 @@ describe('the play page', () => {
     expect(field.validity.valid).toBe(true);
   });
 
-  it('starts a practice game of the players and the objective picked, against bots', async () => {
+  it("opens a practice lobby named for the user and a character of the series", async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
     renderPage();
     const myGames = within(screen.getByRole('region', { name: 'My games' }));
+    await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([path]) => path === '/api/me')).toBe(true));
+    // the user's name has come in
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
 
-    fireEvent.change(myGames.getByLabelText('practice players'), { target: { value: '5' } });
-    fireEvent.change(myGames.getByLabelText('practice objective'), { target: { value: 'EARTH' } });
-    fireEvent.click(myGames.getByRole('button', { name: 'Practice against bots' }));
+    fireEvent.click(myGames.getByRole('button', { name: 'Practice vs bots' }));
 
     await vi.waitFor(() => {
       const post = vi.mocked(fetch).mock.calls.find(([path]) => path === '/api/practice');
-      expect(JSON.parse(String((post?.[1] as RequestInit).body))).toEqual({ playerCount: 5, objective: 'EARTH' });
+      expect(JSON.parse(String((post?.[1] as RequestInit).body)).name).toMatch(/^Starbuck's practice with \S/);
     });
   });
 

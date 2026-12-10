@@ -5580,10 +5580,16 @@ button.playable.picked .art {
     }
 }
 
-/* the bot presets as one menu among a seat's buttons */
-.bot-menu {
+/* the bot presets as one menu among a seat's buttons, in the settings and the lobby alike: the lobby's beats the site's
+   inputs */
+.bot-menu,
+.site select.bot-menu {
     font-size: 12px;
     padding: 2px 4px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
 }
 
 .table-page .presence-note {

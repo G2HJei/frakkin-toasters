@@ -152,21 +152,17 @@ public class Lobby {
     }
 
     /**
-     * A practice game: the user hosts it, bots of the preset (the default one when none) take the other seats, and it
-     * starts at once. A game like any other: it counts toward his games, and the table's tools work on it.
+     * A practice game: the user hosts a lobby of the name given ("Practice" when none) with bots of the preset (the
+     * default one when none) in the next seats, enough for the 3 players a game needs. He adds more bots and picks the
+     * objective there, and starts it. A game like any other: it counts toward his games, and the table's tools work on
+     * it.
      */
-    public Room practice(UUID userId, int playerCount, ObjectiveCard objective, BotPreset preset) {
-        if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
-            throw refused(HttpStatus.BAD_REQUEST, "A game needs " + MIN_PLAYERS + " to " + MAX_PLAYERS + " players");
-        }
-        val id = host(userId, "Practice").id();
-        if (objective != null) {
-            objective(id, userId, objective);
-        }
-        for (int seat = 2; seat <= playerCount; seat++) {
+    public Room practice(UUID userId, String name, BotPreset preset) {
+        val id = host(userId, name == null || name.isBlank() ? "Practice" : name).id();
+        for (int seat = 2; seat <= MIN_PLAYERS; seat++) {
             addBot(id, userId, preset, seat);
         }
-        return start(id, userId);
+        return room(id);
     }
 
     public Room room(UUID gameBundleId) {

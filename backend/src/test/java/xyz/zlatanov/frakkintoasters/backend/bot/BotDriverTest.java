@@ -4,7 +4,6 @@ import lombok.val;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
@@ -203,21 +202,26 @@ class BotDriverTest extends BackendTest {
         assertTrue(driver.memory(game, 1).isEmpty() && driver.memory(game, 3).isEmpty(), "and no person's seat");
     }
 
-    // A practice game starts at once, the user in the first seat and the bots in the others, and they play.
+    // A practice game is a lobby of the user in the first seat and two bots, which the user starts, and the bots play.
     @Test
-    void aPracticeGameStartsWithBotsInEveryOtherSeat() {
+    void aPracticeGameIsALobbyWithTwoBots() {
         val user = createUser("Kara");
 
-        val started = lobby.practice(user, 5, ObjectiveCard.EARTH, BotPreset.ROOKIE);
+        val practice = lobby.practice(user, "Kara's practice with Starbuck", BotPreset.ROOKIE);
+
+        assertEquals(GameStatus.LOBBY, practice.status());
+        assertEquals("Kara's practice with Starbuck", practice.name());
+        assertEquals(user, practice.players().getFirst().userId());
+        assertEquals(List.of(BotPreset.ROOKIE, BotPreset.ROOKIE),
+                practice.players().stream().skip(1).map(player -> player.bot()).toList());
+        assertEquals("Practice", lobby.practice(createUser("Lee"), null, null).name());
+
+        lobby.objective(practice.id(), user, ObjectiveCard.EARTH);
+        val started = lobby.start(practice.id(), user);
 
         assertEquals(GameStatus.RUNNING, started.status());
         assertEquals(ObjectiveCard.EARTH, started.objective());
-        assertEquals(user, started.players().getFirst().userId());
-        assertEquals(List.of(BotPreset.ROOKIE, BotPreset.ROOKIE, BotPreset.ROOKIE, BotPreset.ROOKIE),
-                started.players().stream().skip(1).map(player -> player.bot()).toList());
-        val deadline = Instant.now().plus(GAME_TIME);
-        answerNext(started.id(), List.of(PERSON_SEAT), new Random(SEED), deadline);
-        assertThrows(ResponseStatusException.class, () -> lobby.practice(user, 8, null, null));
+        answerNext(started.id(), List.of(PERSON_SEAT), new Random(SEED), Instant.now().plus(GAME_TIME));
     }
 
     // The sandbox's user lets the bot answer the asked seat once: it answers as the user would, with his token.

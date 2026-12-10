@@ -37,8 +37,10 @@ test('a practice game: the bots answer by themselves, and its last person who le
   const suffix = `${Date.now()}`;
   const kara = await user(browser, `Kara ${suffix}`);
   const myGames = kara.page.getByRole('region', { name: 'My games' });
-  await myGames.getByLabel('practice players').selectOption('3');
-  kara.page = await openGame(kara.page, () => myGames.getByRole('button', { name: 'Practice against bots' }).click());
+  kara.page = await openGame(kara.page, () => myGames.getByRole('button', { name: 'Practice vs bots' }).click());
+  // a lobby of hers and two bots, which she starts
+  await expect(kara.page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^Kara ${suffix}'s practice with `));
+  await kara.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
   await expect(kara.page.getByRole('region', { name: 'players' }).getByRole('img', { name: 'bot' })).toHaveCount(2);
 
   // she picks her character when the game asks her, and the bots theirs: the waiting line names the bot it waits for

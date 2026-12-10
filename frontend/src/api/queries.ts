@@ -323,11 +323,11 @@ export function useHostGame() {
   });
 }
 
-// A game against bots, started at once: the table opens on it.
+// A lobby of the user and two bots: the lobby's page opens on it.
 export function usePractice() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (practice: { playerCount: number; objective: ObjectiveCard }) => api<Room>('POST', '/api/practice', practice),
+    mutationFn: (practice: { name?: string }) => api<Room>('POST', '/api/practice', practice),
     onSuccess: () => client.invalidateQueries({ queryKey: ['games'] }),
   });
 }
