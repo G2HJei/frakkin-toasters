@@ -2310,6 +2310,13 @@
             }
           }
         }
+      }, {
+        "name" : "passOption",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
       } ]
     },
     "ChooseADifferentPathEvent" : {
@@ -3532,6 +3539,13 @@
               "nullable" : false
             }
           }
+        }
+      }, {
+        "name" : "pass",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "Event"
         }
       } ]
     },

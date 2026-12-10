@@ -354,9 +354,9 @@ final class GameProjector {
                 check.type(),
                 check.type().skillCheckColors(),
                 check.targetPlayerNumber(),
-                DetermineSkillCheckResultEventProcessor.difficulty(game),
-                DetermineSkillCheckResultEventProcessor.partialPass(game),
-                DetermineSkillCheckResultEventProcessor.failPreventedFrom(game),
+                DetermineSkillCheckResultEventProcessor.difficulty(game, beforeKnown),
+                DetermineSkillCheckResultEventProcessor.partialPass(game, beforeKnown),
+                DetermineSkillCheckResultEventProcessor.failPreventedFrom(game, beforeKnown),
                 DetermineSkillCheckResultEventProcessor.moraleLostAtOrBelow(game),
                 beforeKnown ? DetermineSkillCheckResultEventProcessor.miracleFrom(game) : null,
                 playedBefore,
@@ -372,7 +372,7 @@ final class GameProjector {
                 check.zeroStrengthColor(),
                 effects(check, beforeKnown),
                 strength,
-                standing(check, strength),
+                standing(check, strength, beforeKnown),
                 check.totalStrength(),
                 check.result(),
                 check.passResultReplaced(),
@@ -426,11 +426,11 @@ final class GameProjector {
         return effects;
     }
 
-    private SkillCheckResult standing(SkillCheckView check, Integer strength) {
+    private SkillCheckResult standing(SkillCheckView check, Integer strength, boolean beforeKnown) {
         if (check.result() != null) {
             return check.result();
         }
-        return strength == null ? null : DetermineSkillCheckResultEventProcessor.result(game, strength);
+        return strength == null ? null : DetermineSkillCheckResultEventProcessor.result(game, strength, beforeKnown);
     }
 
     private InputProjection input() {
@@ -455,7 +455,10 @@ final class GameProjector {
                     val offer = searched.complete()
                             .flatMap(answers -> AutoPass.offer(game, decision, answers, askingEvent()));
                     yield new Decide(decision.playerNumber(), eventClass(decision.action()), decision.eventConstraints(),
-                            searched.answers(), topic(), passToggles(offer));
+                            searched.answers(), topic(), passToggles(offer),
+                            offer.filter(PassOffer.AnswerPass.class::isInstance)
+                                    .map(pass -> ((PassOffer.AnswerPass) pass).answer())
+                                    .orElse(null));
                 }
                 case AwaitingChoice(int player, var options) -> choose(player, List.copyOf(options));
                 case AwaitingDecisions set -> throw new IllegalStateException("A player answers one decision of " + set);
@@ -490,7 +493,11 @@ final class GameProjector {
         val offer = AutoPass.offer(game, player, options,
                 decision -> searched.computeIfAbsent(decision, asked -> LegalAnswers.search(game, asked)).complete(),
                 askingEvent());
-        return new Choose(player, options, answers, topic(), passToggles(offer));
+        val passOption = offer.filter(PassOffer.OptionPass.class::isInstance)
+                .map(pass -> options.indexOf(((PassOffer.OptionPass) pass).option()))
+                .filter(index -> index >= 0)
+                .orElse(null);
+        return new Choose(player, options, answers, topic(), passToggles(offer), passOption);
     }
 
     // the event the input is for, as the engine's auto-pass reads it

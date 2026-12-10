@@ -1,7 +1,7 @@
  Bots plan (roadmap J)
 
- Status (2026-12-09): planned, nothing executed. The open questions are answered (decisions 8, 9, 12, 14 and 15),
- and only the phases the user names are executed.
+ Status (2026-12-10): phase 1 done; the user asked for every phase, each committed when it's done. The open
+ questions are answered (decisions 8, 9, 12, 14 and 15).
 
  Bots hold seats in lobbies and running games, answer in the backend when the game asks their seat, pick only from
  the answers the engine lists, and play reasonably on either side, with cheap heuristics instead of search.

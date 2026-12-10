@@ -200,6 +200,12 @@ mails as their only prompt.
 
 Out of scope until 2026-12-03 (the old open question 7). They are now on the public roadmap.
 
+Done already: the bot's frame in `core` (`bot/`, [bots.md](agents/bots.md)): a bot answers from its seat's projection
+and its memory of the seat's log, only what the engine lists, and never throws; `ArchitectureTest` holds it to what
+its player sees, and the projection's skill check no longer gives away a "Jury Rigged" played before it. The arena
+(`./gradlew :core:arena`) plays bots against bots through the fuzzer's playout and writes `bot-report.md`; bots of the
+default policy play every game to an ending. Left:
+
 - **A seat a bot holds**: `seat_holder` with a bot instead of a user. A bot fills a seat at the start, or takes one its
   player left, by the vote or the host as D's hand-over does, or one whose player went silent in a game by email (I).
   Practice games are all bots but one seat, and this interacts with G's one-player variant.

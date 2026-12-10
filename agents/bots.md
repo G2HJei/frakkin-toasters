@@ -1,0 +1,75 @@
+# Bots
+
+A bot plays a seat from what that seat's player sees, and answers only what the engine lists. It lives in `core`'s
+`bot/` package. The arena (test fixtures, `arena/`) plays whole games of bots.
+
+## The bot
+
+`Bot.answer(BotInput)` maps what the seat knows to one of its listed answers:
+
+- `BotInput(projection, memory, tuning, random)`: the seat's `GameProjection` (`PlayerViewer`), its `BotMemory`, its
+  `BotTuning` and a `Random` of its own (`Bot.random(game, seat, playedSize)`: the same position gives the same answer,
+  and the game's dice never move).
+- `BotAnswer(move, reason, policy, fallbacks)`: the `BotMove` (`Submit(event)`, `Choose(option, then)`,
+  `Anytime(event)`, `Wait`), a reason for the log and the reports, the policy that gave it, and the fallbacks on the
+  way.
+- `Situation.of(input)`: what the policies read: the seat, its `Side` (human, hidden Cylon, revealed Cylon, Cylon
+  Leader, from the projection), the `Decide` or `Choose` asked of the seat, and the anytime answers. Only a Motive Card
+  counts as anytime: a test's own anytime events are left out.
+- The policies (`bot/policy/`, `Policy.propose(situation)`) are asked in order, then `DefaultPolicy`. A policy that
+  throws, proposes nothing listed or a dead option, or waits while asked is a `Fallback` (`THREW`, `NOT_LISTED`) and
+  the next one answers; `DefaultPolicy.firstListed` is the last resort. `Bot.answer` never throws.
+- `Bot.listed(situation, move)` is the check: an event `covers` accepts, an option in range that isn't dead (its
+  decision has answers), its `then` among the answers of that decision, an anytime event among the anytime answers,
+  `Wait` only when not asked.
+- The intent: the answer picked with an option (`Choose.then`) is kept in the memory and given when that decision is
+  asked, as the table's intent does; it's dropped when it no longer covers.
+- `Bot.standard()` is the bot the backend and the presets play; `Bot.plain()` only `DefaultPolicy`.
+
+`DefaultPolicy` passes what the auto-pass toggles would pass (`Decide.pass`, `Choose.passOption`: an interrupt card,
+the cards before a check, an ability offered on a trigger), but never the cards into a check, and otherwise takes a
+random answer of a random class (`Answers.random`): a shape is filled with its cheapest elements, the weakest Skill
+Cards first or, for a `minStrength`, the strongest until it's reached. A `ShipPick` takes its example: a place's ships
+of several kinds are one pick, where a rule may take only one kind ("Authorization of Brutal Force").
+
+`BotTuning` holds a bot's numbers; `BotPreset` names them ("Steady", the default, "Bold", "Wary", "Rookie"), and a
+seat's copy is jittered by its seed (`jittered`).
+
+## Fair by construction
+
+`ArchitectureTest` holds the bots to what a player sees: `..bot..` doesn't depend on `Game`, `..state.view..`,
+`..operation..`, any `EventProcessor` or the engine (only `engine.answer` and the fact records), and nothing in `core`
+but `..bot..` reads `projection/`. A rule the bot needs and a processor holds moves to `state`
+(`LoyaltyDeckComposition`). The projection's skill check counts a "Jury Rigged" played before it only once the cards
+before it are revealed (`beforeKnown`), or its difficulty would give the card away.
+
+## Memory
+
+`BotMemory` is derived, never stored: `fold(log, sequence)` reads the seat's `LiveUpdateProjection` from where it left
+off, so it is rebuilt from the journal after a restart or an undo (`fold` returns `false` for an incremental log with
+an undo: fold anew from 0). It holds:
+
+- each skill check (`CheckMemory`): who put how many cards in (a `CardsLost` from a hand, shown or hidden, then the
+  cards placed; a card from a hand straight into a divided pile, "Force Their Hand", counts too), the Destiny cards,
+  the seat's own cards (hidden in its log too: its hand showed them leaving), the cards played before it, the divided
+  piles, cards shown or looked at, the strength and the result;
+- who went to the "Brig" or "Sickbay" (`Confinement`), with the events that led there and their actors;
+- the Loyalty Cards the seat saw, the ones revealed, the Final Five cards shown, the Motive Cards revealed, the
+  revealed Cylons, the Sleeper Agent phase, and the intent.
+
+`BotMemoryTest` checks a seat's counts against the game's report, and that a log folded at once gives what folding it
+as it went gave.
+
+## Arena
+
+`./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default [-Pobjective=EARTH|all]
+[-Pseed=S] [-Prounds=300]` plays seeded games with a player per side: a preset's name, `default` for `Bot.plain()`,
+`random` for the fuzzer's answers. Each seat (`ArenaSeat`, an `Answerer` for `Playout`) builds its projection and
+folds its log at each pause, as the backend does, and plays for its side as its projection says. A filling the
+processor refuses, or a wait while asked, is a fallback (`REFUSED`, `WAITED`) and the first listed answer plays.
+The round cap is 300: bots that send each other to the "Brig" play long games.
+
+`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count, the fuzzer's
+findings (a `NO_END` with every human in the "Brig" is the valid stall, and every other stop is listed), the
+fallbacks, the decisions by kind and by policy, and the time per answer and per fold. `-Pseed` plays one game and
+prints how it ended, with the inputs before a finding.

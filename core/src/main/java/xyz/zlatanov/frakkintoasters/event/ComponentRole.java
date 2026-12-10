@@ -20,7 +20,7 @@ public enum ComponentRole {
     private static final Set<String> COUNT_NAMES = Set.of("count", "amount", "value", "modifier", "distanceBefore",
             "number", "turn", "turns", "size", "discardSize", "basestars", "raiders", "heavyRaiders", "centurions",
             "civilianShips", "strength", "totalStrength", "difficulty", "partialPass", "failPreventedFrom", "moraleLostAtOrBelow", "miracleFrom", "fuel", "food", "morale", "population", "nukes",
-            "distanceTraveled", "playerCount", "calculationsModifier", "handLimit", "option", "fuelCost", "moraleCost",
+            "distanceTraveled", "playerCount", "calculationsModifier", "handLimit", "option", "passOption", "fuelCost", "moraleCost",
             "populationCost", "result", "formatVersion", "activationsLeft", "delta", "adjustment", "raidersPerBasestar",
             "miracleTokens", "min", "max", "minStrength",
             // a die roll's label (RollFor) and where its result stands among the steps

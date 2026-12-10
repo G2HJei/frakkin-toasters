@@ -14,7 +14,7 @@ import java.util.TreeSet;
  * The games of a run as they come in from the threads. Each game is kept slim; only the example game of each finding
  * keeps its inputs and pauses, so a run of 10,000 games fits in memory.
  */
-final class RunResults {
+public final class RunResults {
 
     static final Comparator<PlayoutResult> BY_GAME = Comparator.comparingInt(PlayoutResult::players)
             .thenComparingLong(PlayoutResult::seed);
@@ -23,7 +23,7 @@ final class RunResults {
     private final Set<String>                eventTypes = new TreeSet<>();
     private final Map<String, PlayoutResult> examples   = new HashMap<>();
 
-    synchronized void add(PlayoutResult result) {
+    public synchronized void add(PlayoutResult result) {
         eventTypes.addAll(result.eventTypes());
         for (val finding : result.findings()) {
             examples.merge(finding.id(), result, (kept, other) -> BY_GAME.compare(kept, other) <= 0 ? kept : other);
@@ -31,7 +31,7 @@ final class RunResults {
         games.add(result.slim());
     }
 
-    synchronized List<PlayoutResult> games() {
+    public synchronized List<PlayoutResult> games() {
         return games.stream().sorted(BY_GAME).toList();
     }
 
@@ -42,7 +42,7 @@ final class RunResults {
     /**
      * @return the game with the lowest player count and seed that showed the finding, with its pause
      */
-    synchronized PlayoutResult example(String findingId) {
+    public synchronized PlayoutResult example(String findingId) {
         return examples.get(findingId);
     }
 
@@ -53,11 +53,11 @@ final class RunResults {
                 .orElseThrow();
     }
 
-    synchronized List<Finding> findings() {
+    public synchronized List<Finding> findings() {
         return examples.keySet().stream().sorted().map(this::exampleFinding).toList();
     }
 
-    synchronized int failed() {
+    public synchronized int failed() {
         return (int) games.stream().filter(PlayoutResult::failed).count();
     }
 }

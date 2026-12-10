@@ -45,3 +45,24 @@ tasks.register('fuzz', JavaExec) {
         }
     }
 }
+
+// Bots against bots: ./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default writes
+// bot-report.md. A side takes a preset (steady, bold, wary, rookie), default for the default policy alone, or random
+// for the fuzzer's answers. -Pobjective=EARTH or all as for the fuzzer; -Pseed=S plays one game per player count.
+tasks.register('arena', JavaExec) {
+    group = 'verification'
+    description = 'Plays bots against bots and writes bot-report.md'
+    classpath = sourceSets.testFixtures.runtimeClasspath
+    mainClass = 'xyz.zlatanov.frakkintoasters.arena.ArenaRun'
+    enableAssertions = true
+    jvmArgs '-XX:-OmitStackTraceInFastThrow'
+    workingDir = rootProject.projectDir
+    args '--report', rootProject.file('bot-report.md').absolutePath
+    [games: '--games', players: '--players', firstSeed: '--first-seed', seed: '--seed', threads: '--threads',
+     rounds: '--rounds', humans: '--humans', cylons: '--cylons', objective: '--objective'].each { property, option ->
+        def value = providers.gradleProperty(property)
+        if (value.present) {
+            args option, value.get()
+        }
+    }
+}

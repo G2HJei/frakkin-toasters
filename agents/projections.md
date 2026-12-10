@@ -21,7 +21,8 @@ the frontend owns the wording.
   sandbox the first one left, and everyone else, a player of it who has answered too, a `Waiting`; a sandbox's
   observer answers nothing, so he gets a `WaitingFor` that names the seat its user answers, a secret input's too) and with its legal
   answers (`Decide.answers`, and `Choose.answers`: an `OptionAnswers` per option that asks the chooser a decision at
-  once, e.g. the action of the Action step), what a player may do at any pause (`anytime`: an `AnytimeAnswers` per
+  once, e.g. the action of the Action step) and the pass the auto-pass toggles would give (`Decide.pass`, the answer;
+  `Choose.passOption`, the option's index; `null` where nothing is to pass), what a player may do at any pause (`anytime`: an `AnytimeAnswers` per
   player the viewer acts for who can do something, his own, a sandbox's every player's, none to its observer; empty
   once the game has ended), the cards a seat's player may choose ahead for the skill check under way (`cardsAhead`,
   `CardsAheadAnswers`: the legal answers of his queued decision and the cards he chose, from `GameEngine.cardsAhead`

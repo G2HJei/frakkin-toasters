@@ -121,6 +121,9 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   finding becomes a regression journal ([Backend](backend.md), "Regression journals").
 - `AnswerFinderTest`, `CandidatesTest`, `EndingsTest`, `PlayoutTest`, `ProbeTest` and `FuzzReportTest` cover it without
   failing on what the engine does wrong.
+- `Playout` takes an `Answerer` per seat (`play(players, seed, options, answerers, atEnd)`): a seat whose answerer
+  answers plays its answer, the others the fuzzer's; without answerers it plays as before, draw for draw. The arena
+  ([bots.md](bots.md#arena)) plays its bots through it.
 - `AnswerFinder` plays whole games outside the fuzzer too: `GameReportTest` (seeded games to their end, for the report)
   and the backend's `SessionExitTest`, milestone D's exit: a seeded four-player game through `GameSessions`, restored
   from the rows every 40 inputs, its second seat voted over to an observer mid-game, to the ending with the right

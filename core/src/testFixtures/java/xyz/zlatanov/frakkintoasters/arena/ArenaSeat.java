@@ -1,0 +1,186 @@
+package xyz.zlatanov.frakkintoasters.arena;
+
+import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.Answers;
+import xyz.zlatanov.frakkintoasters.bot.Bot;
+import xyz.zlatanov.frakkintoasters.bot.BotAnswer;
+import xyz.zlatanov.frakkintoasters.bot.BotInput;
+import xyz.zlatanov.frakkintoasters.bot.BotMemory;
+import xyz.zlatanov.frakkintoasters.bot.BotMove;
+import xyz.zlatanov.frakkintoasters.bot.BotTuning;
+import xyz.zlatanov.frakkintoasters.bot.Side;
+import xyz.zlatanov.frakkintoasters.engine.GameEngine;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput;
+import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns.Input;
+import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
+import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
+import xyz.zlatanov.frakkintoasters.fuzz.Answerer;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.projection.Viewer;
+
+import java.util.Optional;
+import java.util.Random;
+import java.util.TreeSet;
+
+/**
+ * A seat of an arena game, played as the backend plays a bot's seat: from its projection and its log, built at each
+ * pause it is asked at. Its side's player answers: the humans' while the seat is human, the Cylons' once it is one.
+ */
+final class ArenaSeat implements Answerer {
+
+    // 1 in how many pauses a random Cylon Leader reveals a Motive Card he can
+    private static final int RANDOM_ANYTIME_CHANCE = 20;
+
+    private final int         seat;
+    private final long        seed;
+    private final ArenaGame   game;
+    private final ArenaPlayer humans;
+    private final ArenaPlayer cylons;
+    private final BotTuning   humanTuning;
+    private final BotTuning   cylonTuning;
+    private final Viewer      viewer;
+    private final Random      random;
+    private       BotMemory   memory;
+
+    ArenaSeat(int seat, long seed, ArenaGame game, ArenaPlayer humans, ArenaPlayer cylons) {
+        this.seat = seat;
+        this.seed = seed;
+        this.game = game;
+        this.humans = humans;
+        this.cylons = cylons;
+        this.viewer = Viewer.player(seat);
+        val jitter = new Random(seed * 31 + seat);
+        this.humanTuning = humans.preset().tuning().jittered(jitter);
+        this.cylonTuning = cylons.preset().tuning().jittered(jitter);
+        this.random = new Random(seed * 0x2545F4914F6CDD1DL + seat);
+        this.memory = new BotMemory(seat);
+    }
+
+    @Override
+    public Optional<Input> answer(GameEngine engine, int asked) {
+        val projection = project(engine);
+        val side = Side.of(projection, seat);
+        val player = side.cylon() ? cylons : humans;
+        if (player.bot() == null) {
+            return Optional.empty();
+        }
+        val answer = ask(engine, projection, side, player.bot());
+        return Optional.of(input(engine, projection, answer));
+    }
+
+    @Override
+    public Optional<Input> anytime(GameEngine engine, int asked) {
+        val view = engine.view();
+        if (view.player(seat).motiveCards().cards().isEmpty() || LegalAnswers.anytime(view, seat).isEmpty()) {
+            return Optional.empty();
+        }
+        val projection = project(engine);
+        val side = Side.of(projection, seat);
+        val player = side.cylon() ? cylons : humans;
+        if (player.bot() == null) {
+            if (random.nextInt(RANDOM_ANYTIME_CHANCE) != 0) {
+                return Optional.empty();
+            }
+            return Optional.of(new Input(seat, Answers.first(LegalAnswers.anytime(view, seat)), null));
+        }
+        val answer = ask(engine, projection, side, player.bot());
+        return answer.move() instanceof BotMove.Anytime(var event)
+                ? Optional.of(new Input(seat, event, null))
+                : Optional.empty();
+    }
+
+    private GameProjection project(GameEngine engine) {
+        return GameProjection.of(engine.view(), engine.pendingInput(), engine.pendingScope(), viewer, engine::cardsAhead);
+    }
+
+    private BotAnswer ask(GameEngine engine, GameProjection projection, Side side, Bot bot) {
+        val folding = System.nanoTime();
+        follow(engine);
+        game.foldTime.add(System.nanoTime() - folding);
+        val input = new BotInput(projection, memory, side.cylon() ? cylonTuning : humanTuning,
+                Bot.random(seed, seat, engine.journal().playedSize()));
+        val start = System.nanoTime();
+        val answer = bot.answer(input);
+        game.answered(seat, kind(projection), side, answer, System.nanoTime() - start);
+        return answer;
+    }
+
+    // The log since the last time, folded; from its start again after an undo.
+    private void follow(GameEngine engine) {
+        val entries = engine.journal().entries();
+        if (memory.sequence() > entries.size()
+                || !memory.fold(LiveUpdateProjection.of(entries, memory.sequence(), viewer), entries.size())) {
+            val intent = memory.intent();
+            memory = new BotMemory(seat);
+            memory.intent(intent);
+            memory.fold(LiveUpdateProjection.of(entries, 0, viewer), entries.size());
+        }
+    }
+
+    // What the bot answered, judged by the processor as the engine will judge it: a bot whose answer is refused gets
+    // its first listed answer, as the backend's driver does.
+    private Input input(GameEngine engine, GameProjection projection, BotAnswer answer) {
+        val kind = kind(projection);
+        switch (answer.move()) {
+            case BotMove.Submit(var event) -> {
+                val decision = engine.pendingInput().flatMap(pending -> pending.asks(seat))
+                        .filter(PendingInput.AwaitingDecision.class::isInstance)
+                        .map(pending -> ((PendingInput.AwaitingDecision) pending).decision())
+                        .orElse(null);
+                if (decision != null && AnswerFinder.legal(engine.view(), decision, event, finding -> {
+                }).isPresent()) {
+                    return new Input(seat, event, null);
+                }
+                game.fallback(seat, kind, "REFUSED", String.valueOf(event));
+            }
+            case BotMove.Choose(int option, var ignored) when projection.input() instanceof Choose choose -> {
+                return new Input(seat, null, choose.options().get(option));
+            }
+            case BotMove.Anytime(var event) -> {
+                return new Input(seat, event, null);
+            }
+            default -> game.fallback(seat, kind, "WAITED", String.valueOf(answer.move()));
+        }
+        return first(projection);
+    }
+
+    private Input first(GameProjection projection) {
+        return switch (projection.input()) {
+            case Decide decide -> new Input(seat, Answers.first(decide.answers()), null);
+            case Choose choose -> new Input(seat, null, choose.options().get(Answers.stableOrder(choose.options()).stream()
+                    .filter(option -> choose.answers().stream()
+                            .noneMatch(answers -> answers.option() == option && answers.answers().isEmpty()))
+                    .findFirst()
+                    .orElse(0)));
+            default -> throw new IllegalStateException("Seat " + seat + " isn't asked: " + projection.input());
+        };
+    }
+
+    static String kind(GameProjection projection) {
+        return switch (projection.input()) {
+            case Decide decide -> "D " + decide.action().getSimpleName();
+            case Choose choose -> {
+                val names = new TreeSet<String>();
+                choose.options().forEach(option -> names.add(name(option)));
+                yield "C " + String.join("/", names.stream().limit(4).toList()) + (names.size() > 4 ? "/..." : "");
+            }
+            case null, default -> "anytime";
+        };
+    }
+
+    private static String name(Followup option) {
+        val decision = LegalAnswers.decisionOf(option);
+        if (decision != null) {
+            return decision.action().getSimpleName();
+        }
+        return switch (option) {
+            case Followup.Single single -> single.event().getClass().getSimpleName();
+            case Followup.AllOf allOf when !allOf.followups().isEmpty() -> name(allOf.followups().getFirst());
+            default -> option.getClass().getSimpleName();
+        };
+    }
+}

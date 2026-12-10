@@ -297,17 +297,20 @@ public record GameProjection(
      * @param passToggles the auto-pass toggles that would pass this for the player (AutoPass in the engine): of each card
      *                    or ability it offers, the toggles that skip it, the most specific first; none when it is no
      *                    offer the toggles can pass
+     * @param pass        the answer the toggles would send, {@code null} where they pass nothing
      */
     public record Decide(int player, Class<? extends Event> action, List<EventConstraint> constraints,
-                         LegalAnswers answers, Topic topic, List<List<String>> passToggles) implements InputProjection {
+                         LegalAnswers answers, Topic topic, List<List<String>> passToggles, Event pass)
+            implements InputProjection {
     }
 
     /**
      * @param answers     so the table can show what the option leads to before it is picked
      * @param passToggles as a decision's
+     * @param passOption  the option the toggles would choose, {@code null} where they pass nothing
      */
     public record Choose(int player, List<Followup> options, List<OptionAnswers> answers, Topic topic,
-                         List<List<String>> passToggles) implements InputProjection {
+                         List<List<String>> passToggles, Integer passOption) implements InputProjection {
     }
 
     public record OptionAnswers(int option, LegalAnswers answers) {

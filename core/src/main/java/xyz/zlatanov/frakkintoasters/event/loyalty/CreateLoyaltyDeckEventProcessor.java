@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyDeckComposition;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.view.DeckView;
@@ -37,11 +38,10 @@ public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyalt
     }
 
     private void creteLoyaltyDecks(boolean withCylonLeader) {
-        val notCylonDraws = notCylonDraws(game.players().size(), withCylonLeader) + extraCards();
-        val cylonDraws = cylonDraws(game.players().size(), withCylonLeader);
+        val deck = LoyaltyDeckComposition.of(game.players().size(), withCylonLeader, extraCards());
         ops.loyaltyDeck()
                 .createNotACylon()
-                .create(notCylonDraws, cylonDraws, withMutineer());
+                .create(deck.notCylonCards(), deck.cylonCards(), deck.mutineer());
     }
 
     private void dealLoyaltyCards() {
@@ -79,41 +79,10 @@ public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyalt
                 .anyMatch(CYLON_LEADER::equals);
     }
 
-    private boolean withMutineer() {
-        val playerCount = game.players().size();
-        val hasCylonLeader = withCylonLeader();
-        return playerCount == 4 && !hasCylonLeader ||
-                playerCount == 5 && hasCylonLeader ||
-                playerCount == 6 && !hasCylonLeader ||
-                playerCount == 7;
-    }
-
     private int extraCards() {
         return (int) game.players().stream()
                 .map(PlayerView::character)
                 .filter(CHARACTERS_WITH_EXTRA_CARDS::contains)
                 .count();
-    }
-
-    private static int notCylonDraws(int playerCount, boolean hasCylonLeader) {
-        if (playerCount == 3
-                || playerCount == 4 && hasCylonLeader) {
-            return 6;
-        } else if (playerCount == 4
-                || playerCount == 5 && hasCylonLeader) {
-            return 8;
-        } else if (playerCount == 5
-                || playerCount == 6 && hasCylonLeader) {
-            return 9;
-        } else {
-            return 11;
-        }
-    }
-
-    private static int cylonDraws(int playerCount, boolean hasCylonLeader) {
-        return playerCount < 5 ||
-                playerCount == 5 && hasCylonLeader
-                ? 1
-                : 2;
     }
 }

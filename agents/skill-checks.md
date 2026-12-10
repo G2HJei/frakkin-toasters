@@ -69,11 +69,13 @@ the state at that moment what follows.
   table never sums the piles itself. Before the shuffle the `strength` is `shownStrength(game)`, what the cards put in
   face up add up to on the piles they will go on, `null` while there are none.
 - The projection also carries what the table draws the strength against: the card's `colors`, the `difficulty` and
-  `DetermineSkillCheckResultEventProcessor.partialPass(game)` (the printed partial pass, `null` once the difficulty
-  came down to it), and the `standing`: `result(game, strength)`, the result the strength gets as things stand, then
-  the result. The table colors the strength by it and never compares the numbers itself.
+  `DetermineSkillCheckResultEventProcessor.partialPass(game, beforeKnown)` (the printed partial pass, `null` once the
+  difficulty came down to it), and the `standing`: `result(game, strength, beforeKnown)`, the result the strength gets
+  as things stand, then the result. The table colors the strength by it and never compares the numbers itself. A
+  "Jury Rigged" played before the check lowers the difficulty a viewer sees only once the cards before it are revealed
+  (`beforeKnown`): until then it would tell what a face down card is.
 - The engine's other marks and effects come from the same statics the check runs on: Iron Will's
-  `failPreventedFrom(game)` (4 under the difficulty) and `moraleLostAtOrBelow(game)` (0), A Second Chance's
+  `failPreventedFrom(game, beforeKnown)` (4 under the difficulty) and `moraleLostAtOrBelow(game)` (0), A Second Chance's
   `miracleFrom(game)` (4 over the printed difficulty), and the `effects` (`SkillCheckEffect`):
   `SkillCheckView.countsPositive(color)` for Scientific Research and At Any Cost,
   `ShuffleAndDivideCardsEventProcessor.reckless(game)` and `abilitiesNotResolved(game)` (Restore Order),

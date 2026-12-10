@@ -39,6 +39,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.TreeSet;
+import java.util.function.Consumer;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -117,6 +119,11 @@ public final class Playout {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
                     firstEvent, objective, on);
         }
+
+        public Options withAnytimeChance(int chance) {
+            return new Options(roundCap, turnInputCap, twins, chance, probeChance, mutationChance, fullTrace, repro,
+                    firstEvent, objective, autoPass);
+        }
     }
 
     // The game as it waited for an input: enough to say where a finding came from after the input broke the engine.
@@ -126,6 +133,7 @@ public final class Playout {
     private final int                  players;
     private final long                 seed;
     private final Options              options;
+    private final IntFunction<Answerer> answerers;
     private final Random               random;
     // The toggles draw from their own, so a game without them plays as it did.
     private final Random               passes;
@@ -144,10 +152,11 @@ public final class Playout {
     // The option whose decision is being looked at, so a candidate that crashes there can be given again.
     private Followup               lookingAt;
 
-    private Playout(int players, long seed, Options options) {
+    private Playout(int players, long seed, Options options, IntFunction<Answerer> answerers) {
         this.players = players;
         this.seed = seed;
         this.options = options;
+        this.answerers = answerers;
         this.random = new Random(seed * 0x9E3779B97F4A7C15L + 0x5DEECE66DL);
         this.passes = new Random(seed * 0x2545F4914F6CDD1DL + 0xB5L);
         // Spread over a game's length: early, mid and late, so a long game gets each.
@@ -164,7 +173,21 @@ public final class Playout {
     }
 
     public static PlayoutResult play(int players, long seed, Options options) {
-        return new Playout(players, seed, options).run();
+        return new Playout(players, seed, options, null).run();
+    }
+
+    /**
+     * @param answerers who answers for each seat, {@code null} where the fuzzer does
+     * @param atEnd     gets the game as the playout left it, ended or stopped
+     */
+    public static PlayoutResult play(int players, long seed, Options options, IntFunction<Answerer> answerers,
+                                     Consumer<GameEngine> atEnd) {
+        val playout = new Playout(players, seed, options, answerers);
+        val result = playout.run();
+        if (playout.engine != null) {
+            atEnd.accept(playout.engine);
+        }
+        return result;
     }
 
     private PlayoutResult run() {
@@ -189,6 +212,9 @@ public final class Playout {
             }
             if (overACap()) {
                 break;
+            }
+            if (answerers != null && anytimeOfSeats()) {
+                continue;
             }
             if (options.anytimeChance() > 0 && random.nextInt(options.anytimeChance()) == 0 && revealMotiveCard()) {
                 continue;
@@ -228,12 +254,33 @@ public final class Playout {
 
     private Input next(PendingInput pending) {
         return switch (pending) {
-            case PendingInput.AwaitingChoice choice -> choose(choice);
-            case PendingInput.AwaitingDecision decision -> answer(decision.decision());
+            case PendingInput.AwaitingChoice choice -> byAnswerer(choice.player(), () -> choose(choice));
+            case PendingInput.AwaitingDecision decision ->
+                    byAnswerer(decision.decision().playerNumber(), () -> answer(decision.decision()));
             // a random one of its players, so the fuzzer plays the orders of a set's answers
-            case PendingInput.AwaitingDecisions set -> answer(set.decisionOf(
-                    set.players().get(random.nextInt(set.players().size()))).orElseThrow());
+            case PendingInput.AwaitingDecisions set -> {
+                val player = set.players().get(random.nextInt(set.players().size()));
+                yield byAnswerer(player, () -> answer(set.decisionOf(player).orElseThrow()));
+            }
         };
+    }
+
+    private Input byAnswerer(int seat, Supplier<Input> fuzzer) {
+        val answerer = answerers == null ? null : answerers.apply(seat);
+        return answerer == null ? fuzzer.get() : answerer.answer(engine, seat).orElseGet(fuzzer);
+    }
+
+    // A seat whose answerer does something at this pause without being asked, e.g. reveals a Motive Card.
+    private boolean anytimeOfSeats() {
+        for (int seat = 1; seat <= players; seat++) {
+            val answerer = answerers.apply(seat);
+            val input = answerer == null ? Optional.<Input>empty() : answerer.anytime(engine, seat);
+            if (input.isPresent()) {
+                give(input.get());
+                return true;
+            }
+        }
+        return false;
     }
 
     // A random option, but not one whose decision can't be answered: that is a finding of its own.

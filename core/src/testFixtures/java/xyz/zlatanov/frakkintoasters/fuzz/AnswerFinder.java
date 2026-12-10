@@ -14,11 +14,9 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
@@ -125,25 +123,22 @@ public final class AnswerFinder {
     static Event fill(ShapedAnswer shape, Random random) {
         val pick = shape.pick();
         val type = shape.example().getClass();
-        val index = Records.indexOf(type, pick.component());
-        val component = type.getRecordComponents()[index];
+        val component = type.getRecordComponents()[Records.indexOf(type, pick.component())];
         val elements = pick.elements();
         if (elements.isEmpty()) {
             return null;
         }
         if (!Collection.class.isAssignableFrom(component.getType())) {
-            return Records.with(shape.example(), index, elements.get(random.nextInt(elements.size())));
+            return shape.fill(List.of(random.nextInt(elements.size())));
         }
         val max = Math.min(pick.max(), elements.size());
         val size = pick.min() + random.nextInt(Math.max(1, max - pick.min() + 1));
         val positions = new ArrayList<>(IntStream.range(0, elements.size()).boxed().toList());
         Collections.shuffle(positions, random);
-        val chosen = positions.subList(0, Math.min(size, positions.size()));
+        val chosen = new ArrayList<>(positions.subList(0, Math.min(size, positions.size())));
         if (!pick.ordered()) {
             Collections.sort(chosen);
         }
-        List<Object> picked = chosen.stream().map(position -> (Object) elements.get(position)).toList();
-        Object value = component.getType() == Set.class ? new LinkedHashSet<>(picked) : picked;
-        return Records.with(shape.example(), index, value);
+        return shape.fill(chosen);
     }
 }

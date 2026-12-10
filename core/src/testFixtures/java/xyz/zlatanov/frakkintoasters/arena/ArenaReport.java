@@ -1,0 +1,178 @@
+package xyz.zlatanov.frakkintoasters.arena;
+
+import lombok.SneakyThrows;
+import lombok.val;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Rewrites the block of {@code bot-report.md} between its markers; anything written around it stays.
+ */
+final class ArenaReport {
+
+    static final String BEGIN = "<!-- arena:begin -->";
+    static final String END   = "<!-- arena:end -->";
+
+    private static final String HEADER = """
+            # Bot report
+
+            Written by `./gradlew :core:arena` (bots plan, "The arena"): seeded games with a player per side, `default`
+            the default policy alone, `random` the fuzzer's answers. Notes go outside the markers.
+
+            """;
+
+    private static final DateTimeFormatter MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    // the kinds of decision listed, the most frequent first
+    private static final int               KINDS  = 40;
+
+    record Run(LocalDateTime started, Duration duration, String commit, long firstSeed, int games, String players,
+               int rounds, String humans, String cylons, String objective) {
+    }
+
+    private ArenaReport() {
+    }
+
+    @SneakyThrows
+    static void write(Path report, Run run, ArenaTotals totals) {
+        val existing = Files.exists(report) ? Files.readString(report, StandardCharsets.UTF_8) : HEADER;
+        val block = BEGIN + "\n" + block(run, totals) + END;
+        val begin = existing.indexOf(BEGIN);
+        val end = existing.indexOf(END);
+        val text = begin >= 0 && end > begin
+                ? existing.substring(0, begin) + block + existing.substring(end + END.length())
+                : existing + block + "\n";
+        Files.writeString(report, text, StandardCharsets.UTF_8);
+    }
+
+    static String block(Run run, ArenaTotals totals) {
+        val out = new StringBuilder();
+        out.append("## Run\n\n");
+        out.append(MINUTE.format(run.started())).append(" at `").append(run.commit()).append("`, ")
+                .append(run.games()).append(" games per player count (").append(run.players()).append(", seeds ")
+                .append(run.firstSeed()).append(" to ").append(run.firstSeed() + run.games() - 1).append("), ")
+                .append(run.objective().toUpperCase(Locale.ROOT)).append(", humans `").append(run.humans())
+                .append("`, Cylons `").append(run.cylons()).append("`, a cap of ").append(run.rounds())
+                .append(" rounds, in ").append(duration(run.duration())).append(".\n\n");
+
+        out.append("## Results\n\n");
+        out.append("| Players | Games | Humans won | Cylons won | No ending | \"Brig\" stalls | Rounds (mean) | Distance (mean) |\n");
+        out.append("|---|---|---|---|---|---|---|---|\n");
+        totals.byPlayers().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            val count = entry.getValue();
+            out.append("| ").append(entry.getKey())
+                    .append(" | ").append(count.games())
+                    .append(" | ").append(share(count.humans(), count.games()))
+                    .append(" | ").append(share(count.cylons(), count.games()))
+                    .append(" | ").append(count.unfinished())
+                    .append(" | ").append(count.brigStalls())
+                    .append(" | ").append(mean(count.turns(), count.games()))
+                    .append(" | ").append(mean(count.distance(), count.games()))
+                    .append(" |\n");
+        });
+
+        out.append("\n## Findings\n\n");
+        val findings = totals.results().findings();
+        val stops = totals.stops();
+        if (findings.isEmpty()) {
+            out.append("None.\n");
+        } else {
+            out.append("The fuzzer's findings in these games; a NO_END where every human sits in the \"Brig\" is the valid stall ")
+                    .append("(").append(stops.size()).append(" other stops).\n\n");
+            out.append("| ID | Kind | Summary | Example |\n|---|---|---|---|\n");
+            for (val finding : findings) {
+                val game = totals.results().example(finding.id());
+                out.append("| ").append(finding.id()).append(" | ").append(finding.kind()).append(" | ")
+                        .append(cell(finding.summary())).append(" | `./gradlew :core:arena -Pplayers=")
+                        .append(game.players()).append(" -Pseed=").append(game.seed()).append("` |\n");
+            }
+            if (!stops.isEmpty()) {
+                out.append("\nThe games that stopped otherwise:\n\n");
+                stops.forEach(stop -> out.append("- ").append(cell(stop)).append("\n"));
+            }
+        }
+
+        out.append("\n## Fallbacks\n\n");
+        if (totals.fallbackCount() == 0) {
+            out.append("None.\n");
+        } else {
+            out.append(totals.fallbackCount()).append(" in all: a policy threw or answered something unlisted, or the ")
+                    .append("engine refused a bot's answer.\n\n");
+            out.append("| What | Count | Examples |\n|---|---|---|\n");
+            totals.fallbackCounts().forEach((key, count) -> {
+                out.append("| ").append(cell(key)).append(" | ").append(count).append(" | ");
+                totals.fallbacks().get(key).forEach(example -> out.append(example.players()).append("p seed ")
+                        .append(example.seed()).append(" seat ").append(example.seat()).append(", ")
+                        .append(cell(example.kind())).append(": ").append(cell(truncate(example.why()))).append("<br>"));
+                out.append(" |\n");
+            });
+        }
+
+        out.append("\n## Decisions\n\n");
+        val decisions = totals.decisions();
+        val total = decisions.values().stream().flatMap(policies -> policies.values().stream())
+                .mapToLong(Integer::longValue).sum();
+        val byDefault = decisions.values().stream().flatMap(policies -> policies.entrySet().stream())
+                .filter(entry -> entry.getKey().endsWith(" default"))
+                .mapToLong(Map.Entry::getValue).sum();
+        out.append(total).append(" bot answers, ").append(share(byDefault, total))
+                .append(" of them by the default policy. The ").append(KINDS)
+                .append(" most frequent kinds (D a decision on that action, C a choice among those events):\n\n");
+        out.append("| Kind | Answers | By policy |\n|---|---|---|\n");
+        decisions.entrySet().stream()
+                .sorted(Comparator.comparingLong((Map.Entry<String, Map<String, Integer>> entry) ->
+                        -entry.getValue().values().stream().mapToLong(Integer::longValue).sum()))
+                .limit(KINDS)
+                .forEach(entry -> {
+                    val count = entry.getValue().values().stream().mapToLong(Integer::longValue).sum();
+                    out.append("| ").append(cell(entry.getKey())).append(" | ").append(count).append(" | ");
+                    entry.getValue().forEach((policy, answers) -> out.append(policy).append(" ").append(answers)
+                            .append("<br>"));
+                    out.append(" |\n");
+                });
+
+        out.append("\n## Time\n\n");
+        out.append("| | Median | 99th percentile | Most |\n|---|---|---|---|\n");
+        out.append(timeRow("A bot's answer", totals.answerTime()));
+        out.append(timeRow("Folding its log", totals.foldTime()));
+        out.append("\n");
+        return out.toString();
+    }
+
+    private static String timeRow(String label, Histogram histogram) {
+        return "| " + label + " | " + millis(histogram.percentile(0.5)) + " | " + millis(histogram.percentile(0.99))
+                + " | " + millis(histogram.maxNanos()) + " |\n";
+    }
+
+    private static String millis(long nanos) {
+        return String.format(Locale.ROOT, "%.2f ms", nanos / 1_000_000.0);
+    }
+
+    private static String share(long part, long whole) {
+        return whole == 0 ? "-" : String.format(Locale.ROOT, "%d (%.0f%%)", part, 100.0 * part / whole);
+    }
+
+    private static String mean(long sum, int count) {
+        return count == 0 ? "-" : String.format(Locale.ROOT, "%.1f", (double) sum / count);
+    }
+
+    private static String truncate(String text) {
+        return text.length() > 160 ? text.substring(0, 157) + "..." : text;
+    }
+
+    private static String cell(String text) {
+        return text.replace("|", "\\|").replace("\n", " ");
+    }
+
+    static String duration(Duration duration) {
+        val seconds = duration.toSeconds();
+        return seconds < 60 ? seconds + " s" : seconds / 60 + " min " + seconds % 60 + " s";
+    }
+}

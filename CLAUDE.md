@@ -51,6 +51,7 @@ and rules are silent.
 ./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7  # Random games played to an ending, writes fuzzer-report.md
 ./gradlew :core:fuzz -Pplayers=4 -Pseed=117     # One game, with a full trace in core/build/fuzz
 ./gradlew :core:fuzz -Pobjective=EARTH          # Earth games (all: Earth on the even seeds, Kobol on the odd)
+./gradlew :core:arena -Pgames=200 -Phumans=steady -Pcylons=default  # bots against bots, writes bot-report.md
 docker compose up -d     # Postgres for local runs, on port 5433
 ./gradlew :backend:bootRun --args='--spring.profiles.active=dev'  # builds the frontend and serves the whole app on 8080
 ```
@@ -101,7 +102,8 @@ applies the facts again. The projections cut the game per viewer, the backend se
 - **Layers** (`ArchitectureTest`): `@Mutates` component methods are called only from `..journal..` and `..state..`;
   `..state..` depends on none of `..operation..`, `..event..` and `..engine..`; `..event..` doesn't depend on
   `..engine..`; `projection/` reads through the views, never depends on `..operation..`, and nothing else in `core`
-  depends on it. State getters return copies.
+  but the bots depends on it. `..bot..` reads only what its seat sees: the projections, the answer and fact records,
+  never `Game`, the views, the ops, a processor or the engine. State getters return copies.
 - **Exhaustive switches**: over `Location`, `SkillCardType`, `QuorumCard`, `MutinyCard`, `CharacterAbility`,
   `SkillCheckType`, the facts (`FactApplier`, `LiveUpdateProjector`), so a new constant doesn't compile until it's
   mapped.
@@ -150,3 +152,4 @@ applies the facts again. The projections cut the game per viewer, the backend se
 | [frontend.md](agents/frontend.md) | frontend build, wire schema, labels, answers, pages, e2e |
 | [frontend-table.md](agents/frontend-table.md) | the table: layout, log, animations, board, board answers, hover, reference, art |
 | [testing.md](agents/testing.md) | harnesses, fixtures, which engine test covers what, the fuzzer |
+| [bots.md](agents/bots.md) | the bots: what they read, their answers and fallbacks, their memory, the policies, the arena |

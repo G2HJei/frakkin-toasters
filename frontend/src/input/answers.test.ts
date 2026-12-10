@@ -50,7 +50,7 @@ const draw = (selection: Record<string, number>) => ({ kind: 'DrawSkillCardsEven
 
 describe('the moves of an input', () => {
   it('are the concrete answers and the shapes of a decision', () => {
-    const all = moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [] });
+    const all = moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [], pass: null });
 
     expect(all.map((move) => [move.option, move.event?.destination, move.submits, move.pick?.component ?? null])).toEqual([
       [null, 'FTL_CONTROL', true, null],
@@ -74,7 +74,7 @@ describe('the moves of an input', () => {
   });
 
   it('build exactly the JSON the codec writes for the same answer', () => {
-    for (const move of [...moves(actionStep), ...moves({ kind: 'Decide', player: 4, action: 'ActivateViperEvent', constraints: [], answers: viperAnswers, topic: null, passToggles: [] })]) {
+    for (const move of [...moves(actionStep), ...moves({ kind: 'Decide', player: 4, action: 'ActivateViperEvent', constraints: [], answers: viperAnswers, topic: null, passToggles: [], pass: null })]) {
       const event = move.event as EventValue;
 
       expect(toWire(event)).toEqual(event);
@@ -95,14 +95,14 @@ describe('what a move names', () => {
   });
 
   it('reaches into a viper activation', () => {
-    const [toArea, attack] = moves({ kind: 'Decide', player: 4, action: 'ActivateViperEvent', constraints: [], answers: viperAnswers, topic: null, passToggles: [] });
+    const [toArea, attack] = moves({ kind: 'Decide', player: 4, action: 'ActivateViperEvent', constraints: [], answers: viperAnswers, topic: null, passToggles: [], pass: null });
 
     expect(targetsOf(toArea).map(targetKey)).toEqual(['kind:ActivateViperEvent', 'ship:1', 'location:GALACTICA_SPACE_1']);
     expect(targetsOf(attack).map(targetKey)).toEqual(['kind:ActivateViperEvent', 'ship:1', 'ship:30']);
   });
 
   it("leaves a shape's part to pick out", () => {
-    const shape = moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [] })[2];
+    const shape = moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [], pass: null })[2];
 
     expect(targetsOf(shape).map(targetKey)).toEqual(['kind:MoveEvent', 'location:PRESS_ROOM']);
   });
@@ -116,7 +116,7 @@ describe('what a move names', () => {
 });
 
 describe('narrowing', () => {
-  const vipers = moves({ kind: 'Decide', player: 4, action: 'ActivateViperEvent', constraints: [], answers: viperAnswers, topic: null, passToggles: [] });
+  const vipers = moves({ kind: 'Decide', player: 4, action: 'ActivateViperEvent', constraints: [], answers: viperAnswers, topic: null, passToggles: [], pass: null });
 
   it('keeps the moves that name every pick', () => {
     expect(narrow(vipers, [{ type: 'ship', id: 2 }])).toHaveLength(2);
@@ -140,14 +140,14 @@ describe('the groups of the panel', () => {
   });
 
   it("don't count a shape's example as a difference", () => {
-    const group = groupMoves(moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [] }))[0];
+    const group = groupMoves(moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [], pass: null }))[0];
 
     expect(varyingComponents(group)).toEqual(['destination', 'discardCard']);
   });
 });
 
 describe('sending', () => {
-  const [ftl, , press] = moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [] });
+  const [ftl, , press] = moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [], pass: null });
 
   it('fills a single component with one element, a list with all of them', () => {
     expect(fillPick(press, [card('EXECUTIVE_ORDER', 1)])?.discardCard).toEqual(card('EXECUTIVE_ORDER', 1));
@@ -172,7 +172,7 @@ describe('sending', () => {
 
   it('answers the intent only on a later decision of the same player that takes it', () => {
     const intent = { player: 3, event: ftl.event, afterVersion: 4 };
-    const decide = { kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [] } as InputProjection;
+    const decide = { kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [], pass: null } as InputProjection;
 
     expect(intentDue(intent, 5, decide)).toEqual(ftl.event);
     expect(intentDue(intent, 4, decide)).toBeNull();
@@ -191,7 +191,7 @@ describe('covers', () => {
   });
 
   it("takes a shape's part picked from its elements, within its bounds", () => {
-    const shape = moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [] })[2];
+    const shape = moves({ kind: 'Decide', player: 3, action: 'MoveEvent', constraints: [], answers: moveAnswers, topic: null, passToggles: [], pass: null })[2];
 
     expect(covers(moveAnswers, fillPick(shape, [card('EXECUTIVE_ORDER', 1)])!)).toBe(true);
     expect(covers(moveAnswers, fillPick(shape, [card('EXECUTIVE_ORDER', 2)])!)).toBe(false);

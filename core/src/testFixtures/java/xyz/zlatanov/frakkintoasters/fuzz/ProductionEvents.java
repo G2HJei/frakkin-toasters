@@ -11,14 +11,14 @@ import java.util.List;
 /**
  * The events of the rules, for the report's list of the events no game ran.
  */
-final class ProductionEvents {
+public final class ProductionEvents {
 
     private static final String MAIN = codeSource(GameEngine.class);
 
     private ProductionEvents() {
     }
 
-    static List<String> types() {
+    public static List<String> types() {
         return EventCatalog.types().stream()
                 .filter(Class::isRecord)
                 .filter(ProcessorRegistry::hasProcessor)

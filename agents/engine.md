@@ -132,7 +132,9 @@ judges a client's input.
 - `LegalAnswers(events, shapes)`: an event is an answer `submit` takes as it is, with the decision's constraints on it.
   A `ShapedAnswer(example, pick)` has a part to pick: the example is legal, and the `Pick` (`SkillCardPick`,
   `QuorumCardPick`, `CrisisCardPick`, `ShipPick`) names the component, the elements to pick from by position, `min` and
-  `max`, and whether the order counts. A move's discard is a pick of one card. `covers(event)` says whether an event is
+  `max`, and whether the order counts. A move's discard is a pick of one card. `fill(positions)` puts the elements at
+  those positions into the example (`null` where they don't fit the pick), unjudged: the processor judges a filling.
+  `covers(event)` says whether an event is
   one of them (a list compares as a multiset), `forOption(game, option)` gives the answers of the decision an option of
   a choice asks first (`decisionOf`), `answerTypes(action)` the classes that may answer, and `anytime(game, n)` the
   `AnytimeEvent`s a player may submit now, as the answers of a decision on `AnytimeEvent` itself.

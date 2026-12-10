@@ -6,10 +6,15 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import xyz.zlatanov.frakkintoasters.event.interrupt.RollDieEventProcessor;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
+import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Mutates;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.type;
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
@@ -68,10 +73,28 @@ class ArchitectureTest {
                     .because("a projection reads the game through the views and the journal, it never changes it");
 
     @ArchTest
-    static final ArchRule nothingInCoreDependsOnTheProjections =
-            noClasses().that().resideOutsideOfPackage("..projection..")
+    static final ArchRule nothingInCoreButTheBotsDependsOnTheProjections =
+            noClasses().that().resideOutsideOfPackages("..projection..", "..bot..")
                     .should().dependOnClassesThat().resideInAPackage("..projection..")
                     .because("the projections are what the game shows to its viewers, the game doesn't need them");
+
+    @ArchTest
+    static final ArchRule theGameDoesNotDependOnItsBots =
+            noClasses().that().resideOutsideOfPackage("..bot..")
+                    .should().dependOnClassesThat().resideInAPackage("..bot..")
+                    .because("a bot is a client of the game, like a player at the table");
+
+    // Bots plan, decision 2: a bot reads its seat's projection and log, the answers, the events it returns and the
+    // values in them, so it never sees a hidden card.
+    @ArchTest
+    static final ArchRule botsReadOnlyWhatTheirSeatSees =
+            noClasses().that().resideInAPackage("..bot..")
+                    .should().dependOnClassesThat(resideInAnyPackage("..state.view..", "..operation..")
+                            .or(assignableTo(EventProcessor.class))
+                            .or(type(Game.class))
+                            .or(resideInAPackage("..engine..")
+                                    .and(not(resideInAnyPackage("..engine.answer..", "..engine.journal.fact..")))))
+                    .because("a bot is fair by construction: it knows what its seat's projection shows, nothing more");
 
     @ArchTest
     static final ArchRule eventsDoNotDependOnTheEngine =

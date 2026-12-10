@@ -581,6 +581,7 @@ export interface Choose {
   answers: Array<OptionAnswers> | null;
   topic: Topic | null;
   passToggles: Array<Array<string>> | null;
+  passOption: number | null;
 }
 
 export interface ChooseADifferentPathEvent {
@@ -938,6 +939,7 @@ export interface Decide {
   answers: LegalAnswers | null;
   topic: Topic | null;
   passToggles: Array<Array<string>> | null;
+  pass: Event | null;
 }
 
 export type DeckFact = DeckFact_CardsAddedOnTop | DeckFact_CardsAddedToBottom | DeckFact_CardsDiscarded | DeckFact_CardsDrawn | DeckFact_CardsPulled | DeckFact_CardsRemovedFromGame | DeckFact_DeckShuffled | DeckFact_DiscardsPulled;

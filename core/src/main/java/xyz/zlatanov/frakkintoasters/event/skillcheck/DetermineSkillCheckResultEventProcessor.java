@@ -34,11 +34,19 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
     private static final int A_SECOND_CHANCE_MARGIN      = 4;
 
     public static int difficulty(GameView game) {
+        return difficulty(game, true);
+    }
+
+    /**
+     * @param beforeKnown whether the cards played before the check count: a viewer who can't see them face down learns
+     *                    what they do at their reveal
+     */
+    public static int difficulty(GameView game, boolean beforeKnown) {
         val skillCheck = game.activeSkillCheck();
         // "Declare Emergency" and "Jury Rigged" reduce the difficulty, but never the partial pass number.
         return skillCheck.type().difficulty()
                 - (skillCheck.emergencyDeclared() ? DECLARE_EMERGENCY_REDUCTION : 0)
-                - (playedBefore(skillCheck, JURY_RIGGED) ? JURY_RIGGED_REDUCTION : 0)
+                - (beforeKnown && playedBefore(skillCheck, JURY_RIGGED) ? JURY_RIGGED_REDUCTION : 0)
                 - (airlockOnPrisoner(game) ? AIRLOCK_BRIG_REDUCTION : 0)
                 + skillCheck.difficultyAdjustment();
     }
@@ -47,24 +55,26 @@ public class DetermineSkillCheckResultEventProcessor extends EventProcessor<Dete
      * The partial pass number of the active skill check, {@code null} when its card prints none or when the difficulty
      * came down to it, where a strength that reaches it passes.
      */
-    public static Integer partialPass(GameView game) {
+    public static Integer partialPass(GameView game, boolean beforeKnown) {
         val partialPass = game.activeSkillCheck().type().partialPass();
-        return partialPass != null && partialPass < difficulty(game) ? partialPass : null;
+        return partialPass != null && partialPass < difficulty(game, beforeKnown) ? partialPass : null;
     }
 
     /**
      * The result a strength gets against the active skill check's difficulty as it stands, which the table shows while
      * the strength is still changing.
      */
-    public static SkillCheckResult result(GameView game, int strength) {
-        return result(game, strength, difficulty(game));
+    public static SkillCheckResult result(GameView game, int strength, boolean beforeKnown) {
+        return result(game, strength, difficulty(game, beforeKnown));
     }
 
     /**
      * Iron Will, once resolved: the strength from which the check's fail effect isn't triggered, {@code null} without it.
      */
-    public static Integer failPreventedFrom(GameView game) {
-        return game.activeSkillCheck().resolvedAbilities().contains(IRON_WILL) ? difficulty(game) - IRON_WILL_MARGIN : null;
+    public static Integer failPreventedFrom(GameView game, boolean beforeKnown) {
+        return game.activeSkillCheck().resolvedAbilities().contains(IRON_WILL)
+                ? difficulty(game, beforeKnown) - IRON_WILL_MARGIN
+                : null;
     }
 
     /**
