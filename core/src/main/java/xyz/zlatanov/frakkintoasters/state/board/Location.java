@@ -85,6 +85,8 @@ public enum Location {
                 .stream()
                 .filter(es -> es.getValue() == 1)
                 .map(Map.Entry::getKey)
+                // Map.of iterates in an order that changes with each JVM start: sorted, a seed plays the same game
+                .sorted()
                 .toList();
     }
 }
