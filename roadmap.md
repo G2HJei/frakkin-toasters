@@ -210,7 +210,11 @@ needs a person (at its start, and it is abandoned once none holds a seat). `BotD
 that asks them, off the game's lock and after a pace, with the seat's token, so a stale answer is dropped; their
 choices are inputs like any other, and their randomness is their own. The lobby and the table have the tools for
 them (a "bot" chip, the waiting line naming the bot, the last person's warning), "Practice against bots" starts a
-game of the user and bots, and the sandbox's "Let the bot answer" shows why a bot answers as it does. Left:
+game of the user and bots, and the sandbox's "Let the bot answer" shows why a bot answers as it does. The bots have
+their estimates: a table of what each outcome of a card does, measured through the processors and held in step with
+the cards by a test, a value of the humans' position that makes the same loss weigh more when a resource is low, the
+odds of a skill check, and each player's suspicion with the bot's own exposure; the arena reports the stakes of the
+checks and how suspect the true Cylons look against the humans. Left:
 
 - **A seat a bot holds**: a bot for a seat whose player went silent in a game by email (I); practice games meet G's
   one-player variant.

@@ -34,8 +34,9 @@
   with the `Fact` records ([journal.md](journal.md)).
 - `projection/`: what a `Viewer` may see, as plain records the backend turns into JSON
   ([projections.md](projections.md)). In `core` only `bot/` reads it.
-- `bot/`: the bots, which play a seat from what its player sees: `Bot`, `BotMemory`, `Situation`, `BotPreset`, and the
-  policies in `bot/policy/` ([bots.md](bots.md)).
+- `bot/`: the bots, which play a seat from what its player sees: `Bot`, `BotMemory`, `Situation`, `BotPreset`, the
+  policies in `bot/policy/`, and the estimates they score with in `bot/eval/` (`EffectTable`, `PositionValue`,
+  `CheckOdds`, `Suspicion`; [bots.md](bots.md)).
 - `state/`: the game state model. `Game` (top level), `Turn` (see [turn-loop.md](turn-loop.md)), `Player` (`turns()` counts his own turns),
   `Team` (the winner in `GameView.outcome()`), `Die` (d8), `DieRoll`, `Randomness`, `RemovedComponents`, `PlayerPile`,
   the `@Mutates` marker.
@@ -56,7 +57,7 @@
   - `state/deck/`: generic `Deck<T>` (draw/discard/shuffle); `DecksHolder` holds all decks and routes discards.
   - `state/skill/`: `SkillCard`, `SkillCardType`, `SkillCardColor` (6 colors), `SkillCheck` (the active check and its
     piles), `SkillCheckType`, `PlayedCard`.
-  - `state/card/`: `LoyaltyCard`, `LoyaltyDeckComposition` (the Loyalty deck's cards for a player count), `QuorumCard`, `MutinyCard`, `ObjectiveCard` (with its distances), `MissionCard`
+  - `state/card/`: `LoyaltyCard`, `LoyaltyDeckComposition` (the Loyalty deck's cards for a player count, and the characters with an extra card), `QuorumCard`, `MutinyCard`, `ObjectiveCard` (with its distances), `MissionCard`
     (its check and distance), `MissionOutcome`, `DestinationCard`, `MotiveCard`, `QuorumCardInPlay`. `state/Missions`
     holds the Mission Cards out of their deck (`MissionsView`).
   - `state/crisis/`: `CrisisCard` (with its printed `CrisisChooser` and `CylonActivation`), `SuperCrisisCard`.

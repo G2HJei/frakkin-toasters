@@ -96,6 +96,21 @@ class BotMemoryTest {
         }
     }
 
+    // Everyone sees which deck a player draws from, and every crisis with a choice names its chooser.
+    @Test
+    void eachSeatRemembersTheDrawsAndTheSectionsChosen() {
+        for (int seat = 1; seat <= PLAYERS; seat++) {
+            val memory = play.memories[seat];
+            for (int player = 1; player <= PLAYERS; player++) {
+                val drawn = player;
+                assertTrue(memory.draws().stream().anyMatch(draw -> draw.player() == drawn && draw.count() > 0),
+                        "seat " + seat + " saw player " + player + " draw");
+            }
+            assertFalse(memory.sectionChoices().isEmpty(), "seat " + seat);
+            assertEquals(play.memories[1].sectionChoices(), memory.sectionChoices());
+        }
+    }
+
     @Test
     void foldingTheWholeLogAtOnceRemembersWhatFoldingItAsItWentDid() {
         for (int seat = 1; seat <= PLAYERS; seat++) {
@@ -114,6 +129,10 @@ class BotMemoryTest {
         summary.put("seen", memory.seenLoyaltyCards().toString());
         summary.put("revealed", memory.revealedLoyaltyCards().toString());
         summary.put("cylons", memory.revealedCylons().toString());
+        summary.put("looks", List.copyOf(memory.looks()));
+        summary.put("looksAtMe", List.copyOf(memory.looksAtMe()));
+        summary.put("sections", List.copyOf(memory.sectionChoices()));
+        summary.put("draws", List.copyOf(memory.draws()));
         return summary;
     }
 }

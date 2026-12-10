@@ -106,6 +106,7 @@ final class ArenaSeat implements Answerer {
         val start = System.nanoTime();
         val answer = bot.answer(input);
         game.answered(seat, kind(projection), side, answer, System.nanoTime() - start);
+        game.observe(seat, engine, projection, memory, side, input.tuning());
         return answer;
     }
 

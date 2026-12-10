@@ -9,6 +9,10 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.FactProjection;
@@ -21,8 +25,11 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
@@ -33,6 +40,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -66,6 +74,12 @@ public final class BotMemory {
     private final Map<Integer, List<LoyaltyCard>> finalFiveShown = new TreeMap<>();
     private final Map<Integer, List<MotiveCard>>  revealedMotives = new TreeMap<>();
     private final TreeSet<Integer>              revealedCylons = new TreeSet<>();
+    private final List<Look>                    looks          = new ArrayList<>();
+    private final List<Look>                    looksAtMe      = new ArrayList<>();
+    private final List<SectionChoice>           sectionChoices = new ArrayList<>();
+    private final List<Draw>                    draws          = new ArrayList<>();
+    // the Skill Card deck the scope drew from, until a player gains the cards
+    private       DeckId                        drawnFrom;
     /**
      * The turn the Sleeper Agent phase began, {@code null} before it.
      */
@@ -82,6 +96,29 @@ public final class BotMemory {
     }
 
     private record ScopeSummary(int parentId, int actor, Class<? extends Event> event) {
+    }
+
+    /**
+     * A look at a player's Loyalty Card: one the seat took, or another player's at the seat's own.
+     *
+     * @param card {@code null} where the seat doesn't see which card it was
+     */
+    public record Look(int looker, int player, LoyaltyCard card, int turn) {
+    }
+
+    /**
+     * A section of a Crisis or Super Crisis Card that its chooser picked.
+     *
+     * @param crisis      {@code null} for a Super Crisis Card
+     * @param superCrisis {@code null} for a Crisis Card
+     */
+    public record SectionChoice(int chooser, CrisisCard crisis, SuperCrisisCard superCrisis, Section section, int turn) {
+    }
+
+    /**
+     * The Skill Cards a player drew from the deck of a colour.
+     */
+    public record Draw(int player, SkillCardColor color, int count, int turn) {
     }
 
     /**
@@ -177,6 +214,28 @@ public final class BotMemory {
         return sleeperAgentTurn != null;
     }
 
+    /**
+     * The seat's own looks at other players' Loyalty Cards, with the turn of each.
+     */
+    public List<Look> looks() {
+        return Collections.unmodifiableList(looks);
+    }
+
+    /**
+     * The other players' looks at the seat's Loyalty Cards: what they know of it.
+     */
+    public List<Look> looksAtMe() {
+        return Collections.unmodifiableList(looksAtMe);
+    }
+
+    public List<SectionChoice> sectionChoices() {
+        return Collections.unmodifiableList(sectionChoices);
+    }
+
+    public List<Draw> draws() {
+        return Collections.unmodifiableList(draws);
+    }
+
     public void intent(Event intent) {
         this.intent = intent;
     }
@@ -198,15 +257,27 @@ public final class BotMemory {
                         return false;
                     }
                 }
-                case LiveUpdateProjection.ChoiceLog ignored -> {
-                }
+                case LiveUpdateProjection.ChoiceLog choice -> choice(choice);
             }
         }
         this.sequence = sequence;
         return true;
     }
 
+    private void choice(LiveUpdateProjection.ChoiceLog choice) {
+        switch (choice.option()) {
+            case Followup.Single(ChooseCrisisSectionEvent event) ->
+                    sectionChoices.add(new SectionChoice(choice.chooser(), event.card(), null, event.section(), turn));
+            case Followup.Single(ChooseSuperCrisisSectionEvent event) ->
+                    sectionChoices.add(new SectionChoice(choice.chooser(), null, event.card(), event.section(), turn));
+            // a choice the seat doesn't see
+            case null, default -> {
+            }
+        }
+    }
+
     private void fold(ScopeLog scope) {
+        drawnFrom = null;
         scopes.put(scope.scopeId(), new ScopeSummary(scope.parentId(), scope.actor(), scope.event()));
         if (scope.event() == SleeperAgentPhaseEvent.class && sleeperAgentTurn == null) {
             sleeperAgentTurn = turn;
@@ -227,8 +298,17 @@ public final class BotMemory {
             case PlayerFact.CharacterSelected f -> playerOf.put(f.character(), f.playerNumber());
             case PlayerFact.CharacterRemoved f -> playerOf.remove(f.character());
             case PlayerFact.CharacterMoved f when f.to() == Location.BRIG || f.to() == Location.SICKBAY -> confine(scope, f);
-            case PlayerFact.LoyaltyCardSeen f when f.playerNumber() == seat ->
-                    seenLoyalty.computeIfAbsent(f.targetPlayerNumber(), ignored -> new ArrayList<>()).add(f.card());
+            case PlayerFact.LoyaltyCardSeen f when f.playerNumber() == seat -> {
+                seenLoyalty.computeIfAbsent(f.targetPlayerNumber(), ignored -> new ArrayList<>()).add(f.card());
+                looks.add(new Look(seat, f.targetPlayerNumber(), f.card(), turn));
+            }
+            case PlayerFact.LoyaltyCardSeen f when f.targetPlayerNumber() == seat ->
+                    looksAtMe.add(new Look(f.playerNumber(), seat, f.card(), turn));
+            case DeckFact.CardsDrawn f when color(f.deck()) != null -> drawnFrom = f.deck();
+            case PlayerFact.CardsGained f when f.pile() == PlayerPile.SKILL && drawnFrom != null -> {
+                draws.add(new Draw(f.playerNumber(), color(drawnFrom), f.cards().size(), turn));
+                drawnFrom = null;
+            }
             case PlayerFact.LoyaltyCardRevealed f -> {
                 revealedLoyalty.computeIfAbsent(f.playerNumber(), ignored -> new ArrayList<>()).add(f.card());
                 if (f.card().isCylon()) {
@@ -257,6 +337,21 @@ public final class BotMemory {
     private From hidden(Hidden hidden, From source) {
         if (hidden.fact() == PlayerFact.CardsLost.class && hidden.pile() == PlayerPile.SKILL) {
             return new From(hidden.playerNumber(), List.of());
+        }
+        if (hidden.fact() == PlayerFact.LoyaltyCardSeen.class && hidden.playerNumber() != null
+                && Objects.equals(hidden.otherPlayerNumber(), seat)) {
+            looksAtMe.add(new Look(hidden.playerNumber(), seat, null, turn));
+            return source;
+        }
+        if (hidden.fact() == DeckFact.CardsDrawn.class && color(hidden.deck()) != null) {
+            drawnFrom = hidden.deck();
+            return source;
+        }
+        if (hidden.fact() == PlayerFact.CardsGained.class && hidden.pile() == PlayerPile.SKILL && drawnFrom != null
+                && hidden.playerNumber() != null) {
+            draws.add(new Draw(hidden.playerNumber(), color(drawnFrom), hidden.count(), turn));
+            drawnFrom = null;
+            return source;
         }
         if (hidden.fact() == DeckFact.CardsDrawn.class && hidden.deck() == DeckId.DESTINY) {
             return From.DESTINY;
@@ -332,6 +427,19 @@ public final class BotMemory {
             check.ownCards.addAll(cards.isEmpty() ? source.cards() : cards);
         }
         return null;
+    }
+
+    // the colour of a Skill Card deck, null for any other deck
+    private static SkillCardColor color(DeckId deck) {
+        return switch (deck) {
+            case POLITICS -> SkillCardColor.POLITICS;
+            case LEADERSHIP -> SkillCardColor.LEADERSHIP;
+            case TACTICS -> SkillCardColor.TACTICS;
+            case PILOTING -> SkillCardColor.PILOTING;
+            case ENGINEERING -> SkillCardColor.ENGINEERING;
+            case TREACHERY -> SkillCardColor.TREACHERY;
+            case null, default -> null;
+        };
     }
 
     /**

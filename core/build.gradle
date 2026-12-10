@@ -19,7 +19,13 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    systemProperty 'projectDir', projectDir.absolutePath
+    // EffectTableTest: -DupdateEffects=true writes src/main/resources/bot/effects.txt anew.
+    if (System.getProperty('updateEffects') != null) {
+        systemProperty 'updateEffects', System.getProperty('updateEffects')
+    }
 }
+
 
 // Random games played to an ending: ./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7 writes
 // fuzzer-report.md, and -Pplayers=4 -Pseed=117 plays one game with a full trace in build/fuzz. -Pdigests also writes

@@ -3,8 +3,10 @@ package xyz.zlatanov.frakkintoasters.arena;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.fuzz.RunResults;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -41,6 +43,27 @@ final class ArenaTotals {
     // stops that aren't the valid "Brig" stall
     private final List<String>                       stops      = new ArrayList<>();
 
+    /**
+     * The skill checks of a range of stakes.
+     */
+    record Checks(int checks, int passed, int partial, long cards) {
+
+        Checks plus(ArenaGame.Check check) {
+            return new Checks(checks + 1, passed + (check.result() == SkillCheckResult.PASS ? 1 : 0),
+                    partial + (check.result() == SkillCheckResult.PARTIAL_PASS ? 1 : 0), cards + check.cards());
+        }
+    }
+
+    // the lower end of each range of stakes, in resources
+    static final double[] STAKES = {0, 1, 3, 10};
+
+    private final Checks[]   checks    = new Checks[STAKES.length];
+    private final double[][] suspicion = new double[ArenaGame.BUCKETS][4];
+
+    {
+        Arrays.fill(checks, new Checks(0, 0, 0, 0));
+    }
+
     synchronized void add(ArenaRun.Result result) {
         results.add(result.playout());
         val game = result.game();
@@ -59,6 +82,18 @@ final class ArenaTotals {
         }
         answerTime.addAll(game.answerTime);
         foldTime.addAll(game.foldTime);
+        for (val check : game.checks) {
+            int range = 0;
+            while (range + 1 < STAKES.length && check.stakes() >= STAKES[range + 1]) {
+                range++;
+            }
+            checks[range] = checks[range].plus(check);
+        }
+        for (int bucket = 0; bucket < ArenaGame.BUCKETS; bucket++) {
+            for (int i = 0; i < 4; i++) {
+                suspicion[bucket][i] += game.suspicion[bucket][i];
+            }
+        }
         val stop = result.playout().stoppedBy();
         if (stop != null && !game.brigStall) {
             stops.add(game.players + "p seed " + game.seed + ": " + stop.kind() + " " + stop.summary()
@@ -96,6 +131,15 @@ final class ArenaTotals {
 
     synchronized Histogram foldTime() {
         return foldTime;
+    }
+
+    synchronized List<Checks> checks() {
+        return List.of(checks);
+    }
+
+    // by the round bucket: the hidden Cylons' suspicion added up and how many readings, then the humans'
+    synchronized double[][] suspicion() {
+        return Arrays.stream(suspicion).map(double[]::clone).toArray(double[][]::new);
     }
 
     synchronized List<String> stops() {

@@ -1,5 +1,8 @@
 package xyz.zlatanov.frakkintoasters.bot;
 
+import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
+import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
+
 import java.util.Random;
 
 /**
@@ -15,6 +18,8 @@ import java.util.Random;
  * @param revealPatience   the exposure from which a hidden Cylon reveals while his power still counts
  * @param quietTurns       the turns after the Sleeper Agent phase without a revealed Cylon before an untitled one reveals
  * @param accuse           the suspicion from which a human accuses a player
+ * @param value            how much each part of the humans' position counts ({@link PositionValue})
+ * @param suspicion        how much each piece of evidence counts ({@link Suspicion})
  */
 public record BotTuning(double temperature,
                         double helpRate,
@@ -24,17 +29,26 @@ public record BotTuning(double temperature,
                         double stealth,
                         double revealPatience,
                         int quietTurns,
-                        double accuse) {
+                        double accuse,
+                        PositionValue.Weights value,
+                        Suspicion.Weights suspicion) {
 
     private static final double JITTER = 0.1;
 
+    public BotTuning(double temperature, double helpRate, double thrift, double riskAppetite, double sabotageBoldness,
+                     double stealth, double revealPatience, int quietTurns, double accuse) {
+        this(temperature, helpRate, thrift, riskAppetite, sabotageBoldness, stealth, revealPatience, quietTurns, accuse,
+                PositionValue.Weights.DEFAULT, Suspicion.Weights.DEFAULT);
+    }
+
     /**
-     * The same tuning with each weight moved by up to 10% either way.
+     * The same tuning with each of the first weights moved by up to 10% either way; the weights of the position and
+     * the evidence stay.
      */
     public BotTuning jittered(Random random) {
         return new BotTuning(jitter(temperature, random), jitter(helpRate, random), jitter(thrift, random),
                 jitter(riskAppetite, random), jitter(sabotageBoldness, random), jitter(stealth, random),
-                jitter(revealPatience, random), quietTurns, jitter(accuse, random));
+                jitter(revealPatience, random), quietTurns, jitter(accuse, random), value, suspicion);
     }
 
     private static double jitter(double value, Random random) {

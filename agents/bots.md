@@ -55,10 +55,59 @@ an undo: fold anew from 0). It holds:
   piles, cards shown or looked at, the strength and the result;
 - who went to the "Brig" or "Sickbay" (`Confinement`), with the events that led there and their actors;
 - the Loyalty Cards the seat saw, the ones revealed, the Final Five cards shown, the Motive Cards revealed, the
-  revealed Cylons, the Sleeper Agent phase, and the intent.
+  revealed Cylons, the Sleeper Agent phase, and the intent;
+- the looks at Loyalty Cards with their turn (`Look`): the seat's own, and the others' at the seat's cards
+  (`looksAtMe`, the card unseen where the log hides it); the Crisis and Super Crisis sections each chooser picked
+  (`SectionChoice`, from the `ChoiceLog`; a choice the seat doesn't see has no option); and the Skill Cards each
+  player drew from each colour's deck (`Draw`: the deck drawn from, then the cards he gained).
 
 `BotMemoryTest` checks a seat's counts against the game's report, and that a log folded at once gives what folding it
 as it went gave.
+
+## Evaluation
+
+`bot/eval/` estimates; the policies score their answers with it.
+
+- `EffectTable` (`bot/effects.txt`, `EffectTable.standard()`): what each outcome does, an `Effect` of a change per
+  `Measure` (the four resources, Galactica's and Pegasus' damaged locations, vipers and raptors that can fly, civilian
+  ships left, raiders, heavy raiders and basestars in space, the boarding party's steps, the jump track, distance, the
+  humans' Skill Cards, Treachery in the Destiny deck, characters in the "Brig" and "Sickbay", executions). A row
+  (`EffectKey`) per skill check result, per section of a Crisis Card without a check (the alternative of a check
+  crisis, both of an event crisis), per section of the three Super Crisis Cards without a check, per Destination Card
+  (with its distance; "Misjump" has none) and per reveal power. `EffectTableGenerator` (a core test) measures each
+  through the real processors on a mid-game `TestHarness` game: 4 players, fewer resources, ships in space, three
+  cards each without an interrupt, so no window opens; a decision takes its first legal answer, a choice its first
+  option with one, a mission check plays in an Earth game with the mission active, and an outcome that rolls is
+  averaged over the eight faces (the deck order and the later rolls seeded). `EffectTableTest` fails while the file is
+  out of step with the cards: `./gradlew :core:test --tests '*EffectTableTest' -DupdateEffects=true` writes it anew.
+- `Position.of(projection)`: the level of each measure as the seat sees it (the Treachery in the Destiny deck isn't
+  shown: 0), so `position.plus(effect)` is the position after an outcome. `PositionValue.value` is V for the humans,
+  in resources at 8: each resource through a concave curve with a cliff at 0, distance growing towards the final jump,
+  the jump track, Galactica's damage with a cliff at the sixth location, the boarding party, the Cylon ships in space
+  (more with civilian ships there), the vipers, raptors, civilian ships, nukes and Skill Cards. `stakes(position, a, b)`
+  is V after `a` less V after `b`: "Water Sabotaged"'s fail costs about two resources at 8 food and the game at 2.
+  The weights are `PositionValue.Weights` in `BotTuning.value`.
+- `CheckOdds`: the chance of each result of the active check, a sum of normal contributions: the seat's own cards
+  (exact), each player's cards put in (from the memory; a card's strength from the decks, `DeckStats`, for the check
+  from a human and against it from a Cylon, mixed by his suspicion), the cards whose source the log didn't show, the
+  players still to play (after the one asked, the current player last: `helpRate` times his hand, one at most in the
+  "Brig", none from a revealed Cylon, their count spread as well) and the two Destiny cards (two of each of five
+  colours). `odds(added)` is the same with cards the bot would add; once the cards are divided their strength decides.
+- `Suspicion.of(projection, memory, seat, tuning)`: the chance that each other player is a hidden Cylon. The prior is
+  the Loyalty deck's composition (`LoyaltyDeckComposition`, the extra cards of Boomer and Baltar included) less the
+  cards the seat knows, over the cards he holds that nobody showed the seat; a Cylon Leader starts even. A revealed
+  Cylon or a Cylon card the seat saw is certain, a human card it saw since his last deal clears him. Evidence in
+  log-odds (`Suspicion.Weights` in `BotTuning.suspicion`): strength against a divided check that the seat's own
+  cards, the Destiny cards' average and the cards shown don't explain, shared by the cards each put in and raised by
+  the check's stakes; a clean pass clears its helpers a little; cards shown or looked at; a section that cost the
+  humans beyond the other by the table (half for a check's top, its odds unknown); sending to the "Brig" a player the
+  seat knows to be human; ◆ helping before the Sleeper Agent phase and holding back after it; ◆ keeping out of a
+  failed check of a colour drawn in the round before. What came before the Sleeper Agent phase counts half after it.
+  `exposure()` is the same model on the seat from what everyone sees (its own cards not taken out), certain once
+  another player looked at a Cylon card of it.
+
+The unit tests (`PositionValueTest`, `CheckOddsTest`, `SuspicionTest`) set up a `TestHarness` game, project it for a
+seat, and fold a hand-built log where they need one.
 
 ## Arena
 
@@ -69,7 +118,10 @@ folds its log at each pause, as the backend does, and plays for its side as its 
 processor refuses, or a wait while asked, is a fallback (`REFUSED`, `WAITED`) and the first listed answer plays.
 The round cap is 300: bots that send each other to the "Brig" play long games.
 
-`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count, the fuzzer's
+`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count, the skill
+checks by their stakes when their cards were first asked for (how many passed, partly passed, and the cards in), how
+suspect the human bots found the true hidden Cylons and the humans by the round (`ArenaGame.observe`, once a turn per
+seat, outside the answer's time), the fuzzer's
 findings (a `NO_END` with every human in the "Brig" is the valid stall, and every other stop is listed), the
 fallbacks, the decisions by kind and by policy, and the time per answer and per fold. `-Pseed` plays one game and
 prints how it ended, with the inputs before a finding.

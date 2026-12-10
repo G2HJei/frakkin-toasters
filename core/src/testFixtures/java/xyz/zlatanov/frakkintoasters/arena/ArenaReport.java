@@ -78,6 +78,42 @@ final class ArenaReport {
                     .append(" |\n");
         });
 
+        out.append("\n## Skill checks\n\n");
+        out.append("By their stakes when their cards were first asked for: how much better a pass left the humans than ")
+                .append("a fail, in resources at 8 (`PositionValue`).\n\n");
+        out.append("| Stakes | Checks | Passed | Partly passed | Cards in (mean) |\n|---|---|---|---|---|\n");
+        val ranges = totals.checks();
+        for (int range = 0; range < ranges.size(); range++) {
+            val checks = ranges.get(range);
+            val from = ArenaTotals.STAKES[range];
+            val label = range + 1 < ranges.size()
+                    ? String.format(Locale.ROOT, "%.0f to %.0f", from, ArenaTotals.STAKES[range + 1])
+                    : String.format(Locale.ROOT, "%.0f and more", from);
+            out.append("| ").append(label)
+                    .append(" | ").append(checks.checks())
+                    .append(" | ").append(share(checks.passed(), checks.checks()))
+                    .append(" | ").append(share(checks.partial(), checks.checks()))
+                    .append(" | ").append(mean(checks.cards(), checks.checks()))
+                    .append(" |\n");
+        }
+
+        out.append("\n## Suspicion\n\n");
+        out.append("How suspect the human bots found the players who were hidden Cylons and those who were humans, ")
+                .append("once a turn each (`Suspicion`), by the round.\n\n");
+        out.append("| Rounds | Hidden Cylons (mean) | Humans (mean) | Readings |\n|---|---|---|---|\n");
+        val suspicion = totals.suspicion();
+        for (int bucket = 0; bucket < suspicion.length; bucket++) {
+            val first = bucket * ArenaGame.ROUNDS_PER_BUCKET + 1;
+            val label = bucket + 1 < suspicion.length ? first + " to " + (first + ArenaGame.ROUNDS_PER_BUCKET - 1)
+                    : first + " on";
+            val row = suspicion[bucket];
+            out.append("| ").append(label)
+                    .append(" | ").append(fraction(row[0], row[1]))
+                    .append(" | ").append(fraction(row[2], row[3]))
+                    .append(" | ").append((long) (row[1] + row[3]))
+                    .append(" |\n");
+        }
+
         out.append("\n## Findings\n\n");
         val findings = totals.results().findings();
         val stops = totals.stops();
@@ -161,6 +197,10 @@ final class ArenaReport {
 
     private static String mean(long sum, int count) {
         return count == 0 ? "-" : String.format(Locale.ROOT, "%.1f", (double) sum / count);
+    }
+
+    private static String fraction(double sum, double count) {
+        return count == 0 ? "-" : String.format(Locale.ROOT, "%.2f", sum / count);
     }
 
     private static String truncate(String text) {

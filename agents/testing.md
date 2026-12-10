@@ -7,14 +7,16 @@ real game ops in processor tests, not mocks, since processors may read their own
 
 - `TestHarness`: base class that builds a `Game` with fake components and exposes the boards, decks, ships, the
   `journal` and `recorder`, and an `ops` instance bound to them. Game op tests (`operation/`, e.g.
-  `PlayerOpsDrawSkillCardTest`) extend it directly, and also assert the logged facts (`journal.facts()`).
+  `PlayerOpsDrawSkillCardTest`) extend it directly, and also assert the logged facts (`journal.facts()`). The game's
+  randomness is the template's (`Game.builder().randomness(...)`), unseeded unless a test seeds it.
   `FactApplierTest` covers each fact.
 - `EventTestHarness<E>`: base class for processor tests. Name the test `XxxEventProcessorTest` in the processor's
   package and the harness creates the processor by reflection. Use `execute(event)`, `assertFollowup(...)`,
   `assertInvalid(event)`, `assertSkillCheckTriggered(type)`. A test that asserts no followup is checked for
   `Followup.NONE`. Players start without a character: a location action test gives one and `moveTo`s the location
   first. A character can be set only once.
-- `FakeDie`: `nextRoll(int)` controls the die. A result event test calls `rolled(int)` first, which starts and rolls a
+- `FakeDie`: `nextRoll(int)` controls the die. `holdsRoll()` says whether the roll set is still to come, and `seed(long)`
+  makes the rolls after it repeat. A result event test calls `rolled(int)` first, which starts and rolls a
   `DieRoll` the way the window and `RollDieEvent` do.
 - `FakeDeck<T>`: `nextCard(T...)` controls draws (the stacked cards count in `size()` as if on top already), `clear()`
   empties the draw pile.
@@ -59,6 +61,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CrisisAbilitiesTest`, `SkillCheckAbilitiesTest` | the abilities that act on Crisis Cards, and in a skill check (from the location action to the end of the check) |
 | `CharacterTriggersTest`, `CharacterPenaltiesTest` | triggers that answer something ("Memento", "For Love", "Necessary Steps", "Adaptable", "Manipulative"); penalties, bans and costs |
 | `CrisisCardResolutionTest`, `SuperCrisisCardResolutionTest` | every section (and result) of every card through the real processors with a minimal engine, so none ends in an event without a processor |
+| `EffectTableTest` (`EffectTableGenerator`) | every outcome of every card through the real processors on a mid-game game, diffed into `bot/effects.txt`, which it holds in step with the cards ([bots.md](bots.md#evaluation)) |
 | `InterruptWindowTest` | the secret status, a pass, two holders asked at once and a tiebreak, the same game for either order of their answers, an "Evasive Maneuvers" reroll, one answer with "Evasive Maneuvers" and "Calculations" |
 | `RollAbilitiesTest` | a reroll, a card and an ability from one player in a secret window, the two while another holder is asked, "Longshot", "FTL Operator" on a scripted "FTL Control" roll, "Hotshot" in a real Action step |
 | `SkillCardActionsTest` | Skill Cards for their "Action:" and "Movement:", a script starting at the step that offers them |

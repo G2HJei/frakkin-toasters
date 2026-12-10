@@ -11,20 +11,13 @@ import xyz.zlatanov.frakkintoasters.state.view.DeckView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.Collection;
-import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
-import static xyz.zlatanov.frakkintoasters.state.character.Character.GAIUS_BALTAR;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.COWARD;
-import static xyz.zlatanov.frakkintoasters.state.character.Character.SHARON_BOOMER_VALERII;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_LEADER;
 
 public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyaltyDeckEvent> {
-
-    // Each adds a "You Are Not a Cylon" card to the deck (rule A3.8.3), for Baltar's second card at the start of the game
-    // and Boomer's in the Sleeper Agent phase.
-    public static final List<Character> CHARACTERS_WITH_EXTRA_CARDS = List.of(SHARON_BOOMER_VALERII, GAIUS_BALTAR);
 
     @Override
     public Followup process() {
@@ -82,7 +75,7 @@ public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyalt
     private int extraCards() {
         return (int) game.players().stream()
                 .map(PlayerView::character)
-                .filter(CHARACTERS_WITH_EXTRA_CARDS::contains)
+                .filter(LoyaltyDeckComposition.CHARACTERS_WITH_EXTRA_CARDS::contains)
                 .count();
     }
 }

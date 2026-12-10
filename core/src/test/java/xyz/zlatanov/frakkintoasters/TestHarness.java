@@ -110,6 +110,7 @@ public abstract class TestHarness {
         this.mutinyDeck = new FakeDeck<>(template.decks().mutiny());
 
         this.game = Game.builder(template.players().size())
+                .randomness(template.randomness())
                 .turn(template.turn())
                 .objective(template.objective())
                 .boards(template.boards())
