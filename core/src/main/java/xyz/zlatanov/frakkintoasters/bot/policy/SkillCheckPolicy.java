@@ -110,12 +110,12 @@ public final class SkillCheckPolicy implements Policy {
             final String reason;
             switch (situation.playing()) {
                 case HUMAN -> {
-                    // The humans still to play follow his lead: they put in about as much of their hands as he did,
-                    // and their cards cost the humans too.
+                    // The humans still to play follow his lead: they put in about as much of their hands as he did.
+                    // Each weighs his own cards' cost as he puts them in, so the lead doesn't count it again: counted
+                    // here too, the first players held back and the table passed fewer checks.
                     val lead = Math.clamp(candidate.cards().size() / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
                     val followed = odds.following(lead).odds(candidate.cards());
-                    val followers = (lead - 1) * odds.expectedCards() * outcomes.cardCost();
-                    score = Outcomes.expected(followed, results) - cost - followers;
+                    score = Outcomes.expected(followed, results) - cost;
                     reason = String.format(Locale.ROOT, "%d in, pass %.0f%%", candidate.cards().size(),
                             100 * followed.pass());
                 }

@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
+import xyz.zlatanov.frakkintoasters.bot.eval.Dice;
 import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
 import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
@@ -47,6 +48,7 @@ import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.ProtectTheFleetEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.LocationProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
@@ -57,6 +59,7 @@ import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
@@ -85,8 +88,10 @@ final class ActionValues {
     private static final double CENTURION_HIT    = 2 / 8.0;
     // a hit on a basestar: it is destroyed at 3 damage, a critical hit counting 2
     private static final double BASESTAR_DAMAGE  = 0.4;
-    // FTL Control's roll: 7 or more is safe
-    private static final double FTL_LOSS_CHANCE  = 6 / 8.0;
+    // FTL Control's roll: 7 or more is safe, "Strategic Planning" adds 2 before it and "Calculations" 1 after
+    private static final int    FTL_SAFE_ROLL    = 7;
+    private static final int    FTL_PLANNING     = 2;
+    private static final int    FTL_CALCULATIONS = 1;
     // the turns a jump track space takes, about one Crisis Card in two has the icon, and what a turn of crises costs
     private static final double TURNS_PER_SPACE  = 2;
     private static final double TURN_WORTH       = 0.35;
@@ -204,6 +209,11 @@ final class ActionValues {
      * What the best action at the location is worth to the seat, were it there: what a move there is for.
      */
     double location(Location location) {
+        return location(location, situation.me());
+    }
+
+    // as the player would act there: a pilot launches, the President draws Quorum Cards
+    private double location(Location location, PlayerProjection me) {
         if (location == null) {
             return 0;
         }
@@ -213,7 +223,6 @@ final class ActionValues {
         if (damaged(location)) {
             return 0;
         }
-        val me = situation.me();
         val president = me.character() != null && me.character() == situation.projection().titles().president();
         return switch (location) {
             case FTL_CONTROL -> ftl();
@@ -373,12 +382,20 @@ final class ActionValues {
         val lost = track.lostPopulation();
         if (position.level(Measure.DISTANCE) >= position.objective().finalJumpDistance()) {
             val win = situation.tuning().value().cliff();
-            return position.level(Measure.POPULATION) > lost ? win : (1 - 2 * FTL_LOSS_CHANCE) * win;
+            return position.level(Measure.POPULATION) > lost ? win : (1 - 2 * ftlLossChance()) * win;
         }
         val spacesLeft = JumpPreparation.values().length - track.ordinal();
         val saved = spacesLeft * TURNS_PER_SPACE * TURN_WORTH;
-        val loss = FTL_LOSS_CHANCE * -outcomes.gain(Measure.POPULATION, -lost);
+        val loss = ftlLossChance() * -outcomes.gain(Measure.POPULATION, -lost);
         return saved + DEFERRED * board.cleared() - loss / situation.tuning().riskAppetite();
+    }
+
+    // the seat's own "Strategic Planning" and "Calculations" lift the roll
+    private double ftlLossChance() {
+        val hand = situation.me().skillCards().cards();
+        val modifier = (hand.stream().anyMatch(card -> card.type() == SkillCardType.STRATEGIC_PLANNING) ? FTL_PLANNING : 0)
+                + (hand.stream().anyMatch(card -> card.type() == SkillCardType.CALCULATIONS) ? FTL_CALCULATIONS : 0);
+        return Math.clamp(FTL_SAFE_ROLL - 1 - modifier, 0, Dice.FACES) / (double) Dice.FACES;
     }
 
     private double pressRoom(int target) {
@@ -436,10 +453,11 @@ final class ActionValues {
         };
     }
 
-    // "Executive Order": two actions for a trusted player where he stands, a gift to a Cylon.
+    // "Executive Order": two actions for a trusted player where he stands, as he would take them, a gift to a Cylon.
     private double executiveOrder(int target) {
         val cylon = outcomes.cylon(target);
-        val there = Math.max(location(situation.player(target).location()), DRAW);
+        val player = situation.player(target);
+        val there = Math.max(location(player.location(), player), DRAW);
         return (1 - cylon) * EXECUTIVE_ORDER * there - cylon * EXECUTIVE_ORDER * there;
     }
 

@@ -4,6 +4,8 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.JumpingTheFleetEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 
@@ -11,12 +13,18 @@ public class FTLControlResultEventProcessor extends EventProcessor<FTLControlRes
 
     private static final int LOWEST_SAFE_ROLL = 7;
 
+    public static final RollFor ROLL_FOR = RollFor.of(RollKind.OTHER, FTLControlResultEventProcessor::safe);
+
     @Override
     public Followup process() {
-        if (game.turn().dieRoll().result() < LOWEST_SAFE_ROLL) {
+        if (!safe(game.turn().dieRoll().result())) {
             val lostPopulation = galacticaBoard.jumpPreparation().lostPopulation();
             ops.galactica().decreasePopulation(lostPopulation);
         }
         return single(new JumpingTheFleetEvent());
+    }
+
+    private static boolean safe(int result) {
+        return result >= LOWEST_SAFE_ROLL;
     }
 }

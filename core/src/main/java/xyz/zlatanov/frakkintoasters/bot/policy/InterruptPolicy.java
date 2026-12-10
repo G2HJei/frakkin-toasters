@@ -26,6 +26,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
+import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
 import java.util.List;
 import java.util.Locale;
@@ -66,7 +67,7 @@ public final class InterruptPolicy implements Policy {
     private static final double RAIDER_ATTACK               = 0.25;
     private static final double CIVILIANS                   = 1.5;
     // what an outcome step of each roll is worth to the humans: a raider, a heavy raider, a basestar's damage, a
-    // fighter, Galactica's damage, and the others (a jump's population, a centurion, a nuke)
+    // fighter, Galactica's damage, and the others (a centurion, a nuke); "FTL Control"'s by the population it saves
     private static final double RAIDER_STEP                 = 0.4;
     private static final double HEAVY_RAIDER_STEP           = 0.8;
     private static final double BASESTAR_STEP               = 0.9;
@@ -155,8 +156,8 @@ public final class InterruptPolicy implements Policy {
         val turn = situation.projection().turn();
         val roll = turn.dieRoll();
         return switch (card.type()) {
-            case STRATEGIC_PLANNING -> roll == null ? 0 : shift(roll, STRATEGIC_PLANNING);
-            case CALCULATIONS -> roll == null || modifier == null ? 0 : shift(roll, modifier);
+            case STRATEGIC_PLANNING -> roll == null ? 0 : shift(roll, STRATEGIC_PLANNING) * step(situation, outcomes, roll);
+            case CALCULATIONS -> roll == null || modifier == null ? 0 : shift(roll, modifier) * step(situation, outcomes, roll);
             case EVASIVE_MANOEUVRES -> evasive(situation, roll);
             case RUN_INTERFERENCE -> interference(situation);
             case BEST_OF_THE_BEST -> bestOfTheBest(situation);
@@ -167,7 +168,8 @@ public final class InterruptPolicy implements Policy {
         };
     }
 
-    // What adding the modifier to the roll changes, before it (on the average of the faces) or after it.
+    // The outcome steps adding the modifier to the roll gains the humans, before it (on the average of the faces) or
+    // after it.
     private static double shift(DieRollProjection roll, int modifier) {
         val steps = roll.steps();
         final double gained;
@@ -177,7 +179,29 @@ public final class InterruptPolicy implements Policy {
             gained = Dice.outcome(steps, roll.value() + roll.modifier() + modifier)
                     - Dice.outcome(steps, roll.value() + roll.modifier());
         }
-        return gained * Dice.forHumans(roll.kind()) * step(roll.kind());
+        return gained * Dice.forHumans(roll.kind());
+    }
+
+    // What a step of the roll is worth to the humans: "FTL Control"'s safe jump saves the population it would lose.
+    private static double step(Situation situation, Outcomes outcomes, DieRollProjection roll) {
+        if (!ftlControlRoll(situation)) {
+            return step(roll.kind());
+        }
+        val lost = situation.projection().galactica().jumpPreparation().lostPopulation();
+        return -outcomes.gain(Measure.POPULATION, -lost);
+    }
+
+    // The window before or after "FTL Control"'s roll; the one before is any roll's, so it is told by the acting player
+    // at the location with the jump track in its range.
+    private static boolean ftlControlRoll(Situation situation) {
+        val turn = situation.projection().turn();
+        if (turn.interruptWindow() instanceof InterruptWindow.AfterFtlControlRoll) {
+            return true;
+        }
+        val track = situation.projection().galactica().jumpPreparation();
+        return turn.interruptWindow() instanceof InterruptWindow.BeforeDieRoll
+                && situation.player(turn.actingPlayer()).location() == Location.FTL_CONTROL
+                && (track == JumpPreparation.MINUS_3 || track == JumpPreparation.MINUS_1);
     }
 
     private static double step(RollKind kind) {
@@ -289,7 +313,7 @@ public final class InterruptPolicy implements Policy {
             if (!(event instanceof UseRollAbilityEvent use) || use.ability() == null || roll == null) {
                 continue;
             }
-            val gain = outcomes.forSide(rollAbility(roll, use)) - abilityCost(outcomes, use);
+            val gain = outcomes.forSide(rollAbility(roll, use) * step(situation, outcomes, roll)) - abilityCost(outcomes, use);
             if (gain > most) {
                 most = gain;
                 best = event;
@@ -316,7 +340,7 @@ public final class InterruptPolicy implements Policy {
         } else {
             gained = 0;
         }
-        return gained * Dice.forHumans(roll.kind()) * step(roll.kind());
+        return gained * Dice.forHumans(roll.kind());
     }
 
     private static double abilityCost(Outcomes outcomes, UseRollAbilityEvent use) {

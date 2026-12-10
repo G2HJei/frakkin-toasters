@@ -203,10 +203,12 @@ practice game, and answer from their seat's projection only what the engine list
 The arena (`./gradlew :core:arena`) plays them against each other and writes `bot-report.md`. Left:
 
 - **Playing well**: the bots look one move ahead, with heuristics and no search, and the human side falls short.
-  Between "Steady" bots the humans win about 3% of the games, and no weight of the arena's coordinate search moves
-  that past the noise: the losses come from everywhere at once (raiders reaching the civilian ships, skill checks the
-  hands can't meet, Mutiny Cards sending humans to the "Brig"). Next: search with determinization over the hidden
-  cards (rollouts of a turn and its checks), measured in the arena until both sides win often.
+  Between "Steady" bots the humans win about 4% of the games. No weight of the arena's coordinate search moves that
+  past the noise, and the fixes that did (a lead into a skill check no longer counts the followers' cards against
+  itself, "Strategic Planning" and "Calculations" on "FTL Control"'s roll) gained less than a point: the losses come
+  from everywhere at once (raiders reaching the civilian ships, skill checks the humans hold the cards for and hold
+  back from, Mutiny Cards sending humans to the "Brig"). Next: search with determinization over the hidden cards
+  (rollouts of a turn and its checks), measured in the arena until both sides win often.
 - Bots in ranked games and tournaments are an open question.
 
 ### K. Ranked games, history and tournaments

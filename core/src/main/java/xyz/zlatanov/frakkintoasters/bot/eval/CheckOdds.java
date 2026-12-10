@@ -167,13 +167,6 @@ public final class CheckOdds {
     }
 
     /**
-     * The cards the players still to play are expected to put in.
-     */
-    public double expectedCards() {
-        return check.others().stream().filter(Cards::expected).mapToDouble(Cards::cards).sum();
-    }
-
-    /**
      * The same estimate with the humans still to play following the seat's lead: each puts in that many times the
      * cards expected of him, as far as he is human (a Cylon's sabotage doesn't follow).
      */

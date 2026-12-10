@@ -39,8 +39,6 @@ final class Outcomes {
     // what a Skill Card is worth, in resources at 8, before its strength
     private static final double CARD_WORTH    = 0.15;
     private static final double STRENGTH_UNIT = 6;
-    // the decks' mean strength (DeckStats)
-    private static final double AVERAGE_STRENGTH = 2.2;
     // a Mutiny Card held: a human draws about one every three rounds, and the next sends him to the "Brig"
     private static final double MUTINY_CARD_HELD = 0.6;
     // the "Brig": his actions spent getting out, one card at most into each check
@@ -361,15 +359,6 @@ final class Outcomes {
         return situation.me().revealedCylon() ? 0 : MUTINY_CARD_HELD;
     }
 
-    /**
-     * What a card of average strength costs a player who has to pay for it, as {@link #cost} counts it.
-     */
-    double cardCost() {
-        return CARD_WORTH * (1 + AVERAGE_STRENGTH / STRENGTH_UNIT) * situation.tuning().thrift()
-                * (1 - LATE_THRIFT * progress());
-    }
-
-    // how far the fleet is towards its final jump, 0 to 1
     // the Skill Cards the player draws at his next Receive Skills step: 1 in "Sickbay" and on the "Resurrection Ship"
     // (rules 9.3, 9.5), 2 for a revealed Cylon
     private static int nextDraw(PlayerProjection player) {
@@ -383,6 +372,7 @@ final class Outcomes {
                 : player.character().skillSet().stream().mapToInt(SkillSetOption::count).sum();
     }
 
+    // how far the fleet is towards its final jump, 0 to 1
     double progress() {
         return Math.clamp(position.level(Measure.DISTANCE) / position.objective().finalJumpDistance(), 0, 1);
     }

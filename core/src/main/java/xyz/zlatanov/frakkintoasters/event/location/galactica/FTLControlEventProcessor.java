@@ -23,6 +23,7 @@ public class FTLControlEventProcessor extends LocationActionProcessor<FTLControl
 
     @Override
     protected Followup act() {
-        return rollDie(new BeforeDieRoll(), new AfterFtlControlRoll(), new FTLControlResultEvent()); // "FTL Operator" may reroll it
+        return rollDie(new BeforeDieRoll(FTLControlResultEventProcessor.ROLL_FOR), new AfterFtlControlRoll(),
+                new FTLControlResultEvent()); // "FTL Operator" may reroll it
     }
 }
