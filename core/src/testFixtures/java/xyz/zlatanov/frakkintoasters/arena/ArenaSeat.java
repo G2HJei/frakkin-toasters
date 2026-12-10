@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns.Input;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.fuzz.Answerer;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
@@ -76,7 +77,11 @@ final class ArenaSeat implements Answerer {
     @Override
     public Optional<Input> anytime(GameEngine engine, int asked) {
         val view = engine.view();
-        if (view.player(seat).motiveCards().cards().isEmpty() || LegalAnswers.anytime(view, seat).isEmpty()) {
+        // a test's own anytime event isn't on the table: only a Motive Card asks a seat between its decisions
+        val motiveCards = LegalAnswers.anytime(view, seat).events().stream()
+                .filter(RevealMotiveCardEvent.class::isInstance)
+                .toList();
+        if (view.player(seat).motiveCards().cards().isEmpty() || motiveCards.isEmpty()) {
             return Optional.empty();
         }
         val projection = project(engine);
@@ -86,7 +91,7 @@ final class ArenaSeat implements Answerer {
             if (random.nextInt(RANDOM_ANYTIME_CHANCE) != 0) {
                 return Optional.empty();
             }
-            return Optional.of(new Input(seat, Answers.first(LegalAnswers.anytime(view, seat)), null));
+            return Optional.of(new Input(seat, motiveCards.getFirst(), null));
         }
         val answer = ask(engine, projection, side, player.bot());
         return answer.move() instanceof BotMove.Anytime(var event)

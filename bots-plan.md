@@ -1,8 +1,9 @@
  Bots plan (roadmap J)
 
- Status (2026-12-10): phases 1 to 6 done; the user asked for every phase, each committed when it's done. The open
- questions are answered (decisions 8, 9, 12, 14 and 15). Phase 6 is MotivePolicy, TargetPolicy, AccusePolicy (the
- "Brig" and accusations at the Movement and Action steps), RevealPolicy and RevealedCylonPolicy (agents/bots.md).
+ Status (2026-12-10): phases 1 to 7 done; the user asked for every phase, each committed when it's done. The open
+ questions are answered (decisions 8, 9, 12, 14 and 15). Phase 7 is CardsPolicy, SetupPolicy, CombatPolicy,
+ JumpPolicy, AbilityPolicy and TurnPolicy (with ActionValues and Board), every interrupt window in InterruptPolicy,
+ and the arena's table of the kinds the default policy still answers (agents/bots.md).
 
  Bots hold seats in lobbies and running games, answer in the backend when the game asks their seat, pick only from
  the answers the engine lists, and play reasonably on either side, with cheap heuristics instead of search.

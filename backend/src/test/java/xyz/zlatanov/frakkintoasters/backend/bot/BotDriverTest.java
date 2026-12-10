@@ -157,7 +157,14 @@ class BotDriverTest extends BackendTest {
         val stale = driver.activity().stale();
 
         assertInstanceOf(Accepted.class, answer(game, asked, random));
-        assertTrue(thinking.await(1, TimeUnit.MINUTES), "a bot is asked");
+        // his answer may ask him again before a bot comes: the movement, then the action of his own turn
+        while (!thinking.await(1, TimeUnit.SECONDS)) {
+            assertTrue(Instant.now().isBefore(deadline), "a bot is asked");
+            val again = sessions.status(game, PERSON);
+            if (asksThePerson(again)) {
+                answer(game, again, random);
+            }
+        }
         val now = sessions.status(game, PERSON);
         assertInstanceOf(Accepted.class, sessions.undo(game, PERSON, host, now.token()));
         driver.bots(preset -> Bot.standard());
@@ -309,6 +316,14 @@ class BotDriverTest extends BackendTest {
                 return;
             }
         }
+    }
+
+    private static boolean asksThePerson(GameMessage status) {
+        return switch (status.game().input()) {
+            case Decide decide -> decide.player() == PERSON_SEAT;
+            case Choose choose -> choose.player() == PERSON_SEAT;
+            case null, default -> false;
+        };
     }
 
     private CommandResult answer(UUID game, GameMessage asked, Random random) {

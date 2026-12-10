@@ -1,0 +1,258 @@
+package xyz.zlatanov.frakkintoasters.bot.policy;
+
+import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.Answers;
+import xyz.zlatanov.frakkintoasters.bot.BotMove;
+import xyz.zlatanov.frakkintoasters.bot.Side;
+import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
+import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
+import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
+import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.deck.DiscardDownTo1MutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardQuorumCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.ToDoubleFunction;
+import java.util.stream.IntStream;
+
+/**
+ * Draws and discards (bots plan, "Cards and windows"). A draw takes the colours the Crisis deck's checks count most,
+ * fewer of a colour the hand already holds; a revealed Cylon draws Treachery, or else the colour the checks count least.
+ * A discard lets go of what the side's hand misses least ({@link CardWorth}): a human his Treachery first, a hidden
+ * Cylon his weak matching cards before the strong ones of other colours. The President discards his weakest Quorum
+ * Cards; of two Mutiny Cards a human keeps the one that harms the humans least, a Cylon the one that harms them most.
+ */
+public final class CardsPolicy implements Policy {
+
+    public static final String NAME = "cards";
+
+    // how much each card of a colour in hand lowers the worth of drawing another of it
+    private static final double BALANCE     = 0.25;
+    // what a revealed Cylon's Treachery draw is worth, against a colour no check counts
+    private static final double TREACHERY   = 1;
+    // a human's chosen discard of these draws a Mutiny Card (rule A2.3.8.1)
+    private static final double MUTINY_DRAW = 0.3;
+
+    @Override
+    public String name() {
+        return NAME;
+    }
+
+    @Override
+    public Optional<Proposal> propose(Situation situation) {
+        val decide = situation.decide();
+        if (decide != null) {
+            val action = decide.action();
+            if (action == DrawSkillCardsEvent.class) {
+                return draw(situation, decide.answers());
+            }
+            if (action == DiscardSkillCardsEvent.class) {
+                return discard(situation, decide.answers());
+            }
+            if (action == DiscardQuorumCardsEvent.class) {
+                return discardQuorum(decide.answers());
+            }
+            if (action == Discard1MutinyCardEvent.class || action == DiscardDownTo1MutinyCardEvent.class) {
+                return discardMutiny(situation, decide.answers());
+            }
+            return Optional.empty();
+        }
+        if (situation.choose() != null) {
+            return chooseDiscard(situation);
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<Proposal> draw(Situation situation, LegalAnswers answers) {
+        val outcomes = new Outcomes(situation);
+        DrawSkillCardsEvent best = null;
+        double most = Double.NEGATIVE_INFINITY;
+        for (val event : answers.events()) {
+            if (!(event instanceof DrawSkillCardsEvent draw)) {
+                continue;
+            }
+            double score = outcomes.noise() * 0.1;
+            for (val entry : draw.selection().entrySet()) {
+                for (int drawn = 0; drawn < entry.getValue(); drawn++) {
+                    score += drawWorth(situation, entry.getKey(), drawn);
+                }
+            }
+            if (score > most) {
+                most = score;
+                best = draw;
+            }
+        }
+        if (best == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new Proposal(new BotMove.Submit(best), "draws " + best.selection()));
+    }
+
+    /**
+     * What drawing a card of the colour is worth to the seat's side.
+     *
+     * @param drawn the cards of the colour the same draw takes before it
+     */
+    static double drawWorth(Situation situation, SkillCardColor color, int drawn) {
+        if (situation.playing() == Side.REVEALED_CYLON) {
+            return color == SkillCardColor.TREACHERY ? TREACHERY : 1 - CardWorth.need(color);
+        }
+        val held = hand(situation).stream().filter(card -> card.type().color() == color).count();
+        return CardWorth.need(color) / (1 + BALANCE * (held + drawn));
+    }
+
+    private static Optional<Proposal> discard(Situation situation, LegalAnswers answers) {
+        val worth = discardWorth(situation);
+        Event best = null;
+        double least = Double.POSITIVE_INFINITY;
+        for (val shape : answers.shapes()) {
+            if (!(shape.pick() instanceof Pick.SkillCardPick pick)) {
+                continue;
+            }
+            val positions = pick.minStrength() > 0 ? Answers.cheapest(pick, pick.min()) : cheapest(pick, worth);
+            val filled = positions == null ? null : shape.fill(positions);
+            if (filled instanceof DiscardSkillCardsEvent event && answers.covers(filled)) {
+                val cost = total(event.cards(), worth);
+                if (cost < least) {
+                    least = cost;
+                    best = filled;
+                }
+            }
+        }
+        for (val event : answers.events()) {
+            if (event instanceof DiscardSkillCardsEvent discard && total(discard.cards(), worth) < least) {
+                least = total(discard.cards(), worth);
+                best = event;
+            }
+        }
+        if (best == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new Proposal(new BotMove.Submit(best), String.format(Locale.ROOT, "discards %s, %.2f",
+                ((DiscardSkillCardsEvent) best).cards(), least)));
+    }
+
+    // Among options that are each a discard, the one the hand misses least.
+    private static Optional<Proposal> chooseDiscard(Situation situation) {
+        val options = situation.choose().options();
+        if (options.isEmpty() || !options.stream().allMatch(option ->
+                option instanceof Followup.Single(DiscardSkillCardsEvent ignored))) {
+            return Optional.empty();
+        }
+        val worth = discardWorth(situation);
+        int best = -1;
+        double least = Double.POSITIVE_INFINITY;
+        for (val option : Answers.stableOrder(options)) {
+            val discard = (DiscardSkillCardsEvent) ((Followup.Single) options.get(option)).event();
+            val cost = total(discard.cards(), worth);
+            if (cost < least) {
+                least = cost;
+                best = option;
+            }
+        }
+        return Optional.of(new Proposal(new BotMove.Choose(best, null), "discards the least"));
+    }
+
+    // What a card is worth to the seat's side in its hand; a human's chosen discard of "Bait" or "Dradis Contact"
+    // costs a Mutiny Card besides.
+    private static ToDoubleFunction<SkillCard> discardWorth(Situation situation) {
+        return switch (situation.playing()) {
+            case HUMAN, CYLON_LEADER -> card -> CardWorth.human(card)
+                    + (card.type() == SkillCardType.BAIT || card.type() == SkillCardType.DRADIS_CONTACT ? MUTINY_DRAW : 0);
+            case HIDDEN_CYLON -> CardWorth::hidden;
+            case REVEALED_CYLON -> CardWorth::cylon;
+        };
+    }
+
+    // The positions of the pick's fewest elements it allows, those the hand misses least.
+    private static List<Integer> cheapest(Pick.SkillCardPick pick, ToDoubleFunction<SkillCard> worth) {
+        val cards = pick.cards();
+        val positions = new ArrayList<>(IntStream.range(0, cards.size()).boxed()
+                .sorted(Comparator.comparingDouble((Integer at) -> worth.applyAsDouble(cards.get(at))))
+                .limit(pick.min())
+                .toList());
+        positions.sort(Comparator.naturalOrder());
+        return positions;
+    }
+
+    private static double total(List<SkillCard> cards, ToDoubleFunction<SkillCard> worth) {
+        return cards.stream().mapToDouble(worth).sum();
+    }
+
+    private static Optional<Proposal> discardQuorum(LegalAnswers answers) {
+        Event best = null;
+        double least = Double.POSITIVE_INFINITY;
+        for (val shape : answers.shapes()) {
+            if (!(shape.pick() instanceof Pick.QuorumCardPick pick)) {
+                continue;
+            }
+            val positions = new ArrayList<>(IntStream.range(0, pick.cards().size()).boxed()
+                    .sorted(Comparator.comparingDouble((Integer at) -> CardValues.quorum(pick.cards().get(at))))
+                    .limit(pick.min())
+                    .toList());
+            positions.sort(Comparator.naturalOrder());
+            val filled = shape.fill(positions);
+            if (filled instanceof DiscardQuorumCardsEvent event && answers.covers(filled)) {
+                val cost = quorumTotal(event.cards());
+                if (cost < least) {
+                    least = cost;
+                    best = filled;
+                }
+            }
+        }
+        for (val event : answers.events()) {
+            if (event instanceof DiscardQuorumCardsEvent discard && quorumTotal(discard.cards()) < least) {
+                least = quorumTotal(discard.cards());
+                best = event;
+            }
+        }
+        return best == null ? Optional.empty()
+                : Optional.of(new Proposal(new BotMove.Submit(best), "discards the weakest Quorum Cards"));
+    }
+
+    private static double quorumTotal(List<QuorumCard> cards) {
+        return cards.stream().mapToDouble(CardValues::quorum).sum();
+    }
+
+    // A human keeps the Mutiny Card that harms the humans least, a Cylon the one that harms them most.
+    private static Optional<Proposal> discardMutiny(Situation situation, LegalAnswers answers) {
+        val cylon = situation.playing().cylon();
+        Event best = null;
+        double most = Double.NEGATIVE_INFINITY;
+        for (val event : answers.events()) {
+            final double kept;
+            switch (event) {
+                case Discard1MutinyCardEvent discard -> kept = -CardValues.mutinyHarm(discard.cardToDiscard());
+                case DiscardDownTo1MutinyCardEvent keep -> kept = CardValues.mutinyHarm(keep.cardToKeep());
+                default -> {
+                    continue;
+                }
+            }
+            val score = cylon ? kept : -kept;
+            if (score > most) {
+                most = score;
+                best = event;
+            }
+        }
+        return best == null ? Optional.empty() : Optional.of(new Proposal(new BotMove.Submit(best),
+                cylon ? "keeps the Mutiny Card that harms most" : "keeps the Mutiny Card that harms least"));
+    }
+
+    private static List<SkillCard> hand(Situation situation) {
+        val cards = situation.me().skillCards().cards();
+        return cards == null ? List.of() : cards;
+    }
+}

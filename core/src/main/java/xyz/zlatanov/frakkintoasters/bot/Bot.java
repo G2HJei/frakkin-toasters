@@ -2,17 +2,23 @@ package xyz.zlatanov.frakkintoasters.bot;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotAnswer.Fallback;
+import xyz.zlatanov.frakkintoasters.bot.policy.AbilityPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.AccusePolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.CardsPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.CombatPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CrisisPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.DefaultPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.InterruptPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.JumpPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.MotivePolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy.Proposal;
 import xyz.zlatanov.frakkintoasters.bot.policy.RevealPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.RevealedCylonPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.SetupPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.SkillCheckPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.TargetPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.TurnPolicy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +51,8 @@ public final class Bot {
      */
     public static Bot standard() {
         return new Bot(List.of(new MotivePolicy(), new SkillCheckPolicy(), new CrisisPolicy(), new InterruptPolicy(),
-                new TargetPolicy(), new AccusePolicy(), new RevealPolicy(), new RevealedCylonPolicy()));
+                new TargetPolicy(), new AccusePolicy(), new RevealPolicy(), new RevealedCylonPolicy(), new CardsPolicy(),
+                new SetupPolicy(), new CombatPolicy(), new JumpPolicy(), new AbilityPolicy(), new TurnPolicy()));
     }
 
     /**

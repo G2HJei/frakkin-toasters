@@ -36,7 +36,7 @@
   ([projections.md](projections.md)). In `core` only `bot/` reads it.
 - `bot/`: the bots, which play a seat from what its player sees: `Bot`, `BotMemory`, `Situation`, `BotPreset`, the
   policies in `bot/policy/`, and the estimates they score with in `bot/eval/` (`EffectTable`, `PositionValue`,
-  `CheckOdds`, `Suspicion`; [bots.md](bots.md)).
+  `CheckOdds`, `Suspicion`, `CardWorth`, `Dice`; [bots.md](bots.md)).
 - `state/`: the game state model. `Game` (top level), `Turn` (see [turn-loop.md](turn-loop.md)), `Player` (`turns()` counts his own turns),
   `Team` (the winner in `GameView.outcome()`), `Die` (d8), `DieRoll`, `Randomness`, `RemovedComponents`, `PlayerPile`,
   the `@Mutates` marker.

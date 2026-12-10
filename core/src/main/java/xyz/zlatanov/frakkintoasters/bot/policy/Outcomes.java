@@ -1,7 +1,6 @@
 package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
@@ -13,6 +12,9 @@ import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.character.SkillSetOption;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisChooser;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
@@ -22,6 +24,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -37,6 +40,7 @@ final class Outcomes {
     private static final double STRENGTH_UNIT = 6;
     // how much less a card counts at the end of the game than at its start
     private static final double LATE_THRIFT   = 0.7;
+    private static final int    REVEALED_DRAW = 2;
     // what a Cylon's cards are worth to him against a human's
     private static final double CYLON_CARDS   = 0.5;
     // what staying hidden is worth to a hidden Cylon, in resources at 8
@@ -102,6 +106,17 @@ final class Outcomes {
 
     double value() {
         return PositionValue.value(position, situation.tuning().value());
+    }
+
+    /**
+     * How much better the humans stand after the change than now.
+     */
+    double gain(Measure measure, double delta) {
+        return gain(Effect.of(Map.of(measure, delta)));
+    }
+
+    double gain(Effect effect) {
+        return value(effect, null) - value();
     }
 
     double check(SkillCheckType type, SkillCheckResult result, Integer hit) {
@@ -176,6 +191,14 @@ final class Outcomes {
     /**
      * What a Super Crisis Card drawn blind costs the humans, on the average of the cards.
      */
+    /**
+     * What jumping to the destination does for the humans: its effect and its distance.
+     */
+    double destination(DestinationCard card) {
+        val key = EffectKey.destination(card);
+        return table.has(key) ? value(table.effect(key), null) - value() : 0;
+    }
+
     double superCrisisWorth() {
         val now = value();
         double loss = 0;
@@ -284,11 +307,12 @@ final class Outcomes {
 
     /**
      * What spending these cards costs: their strength and worth by the thrift, more early in the game than late, and
-     * nothing for the cards the hand limit takes anyway.
+     * nothing for the cards the hand limit takes anyway, his next draw's included: a full hand spends its weakest cards
+     * for free.
      */
     double cost(List<SkillCard> cards) {
         val me = situation.me();
-        val free = Math.max(0, me.skillCards().count() - me.handLimit());
+        val free = Math.max(0, me.skillCards().count() + nextDraw(me) - me.handLimit());
         val sorted = cards.stream().sorted(Comparator.comparingInt(SkillCard::value)).toList();
         double cost = 0;
         for (int i = free; i < sorted.size(); i++) {
@@ -299,6 +323,19 @@ final class Outcomes {
     }
 
     // how far the fleet is towards its final jump, 0 to 1
+    // the Skill Cards the player draws at his next Receive Skills step: 1 in "Sickbay" and on the "Resurrection Ship"
+    // (rules 9.3, 9.5), 2 for a revealed Cylon
+    private static int nextDraw(PlayerProjection player) {
+        if (player.character() == null) {
+            return 0;
+        }
+        if (player.location() == Location.SICKBAY || player.location() == Location.RESURRECTION_SHIP) {
+            return 1;
+        }
+        return player.revealedCylon() ? REVEALED_DRAW
+                : player.character().skillSet().stream().mapToInt(SkillSetOption::count).sum();
+    }
+
     double progress() {
         return Math.clamp(position.level(Measure.DISTANCE) / position.objective().finalJumpDistance(), 0, 1);
     }

@@ -201,6 +201,7 @@ final class ArenaReport {
                             .append("<br>"));
                     out.append(" |\n");
                 });
+        defaults(out, decisions);
 
         out.append("\n## Time\n\n");
         out.append("| | Median | 99th percentile | Most |\n|---|---|---|---|\n");
@@ -208,6 +209,23 @@ final class ArenaReport {
         out.append(timeRow("Folding its log", totals.foldTime()));
         out.append("\n");
         return out.toString();
+    }
+
+    // Every kind the default policy answered, the most frequent first: what the policies leave to it (bots plan, phase 7).
+    private static void defaults(StringBuilder out, Map<String, Map<String, Integer>> decisions) {
+        out.append("\nThe kinds the default policy answered, with the share of the kind's answers it gave:\n\n");
+        out.append("| Kind | By the default policy | Of the kind |\n|---|---|---|\n");
+        decisions.entrySet().stream()
+                .map(entry -> Map.entry(entry.getKey(), new long[]{
+                        entry.getValue().entrySet().stream().filter(policy -> policy.getKey().endsWith(" default"))
+                                .mapToLong(Map.Entry::getValue).sum(),
+                        entry.getValue().values().stream().mapToLong(Integer::longValue).sum()}))
+                .filter(entry -> entry.getValue()[0] > 0)
+                .sorted(Comparator.comparingLong((Map.Entry<String, long[]> entry) -> -entry.getValue()[0])
+                        .thenComparing(Map.Entry::getKey))
+                .forEach(entry -> out.append("| ").append(cell(entry.getKey())).append(" | ")
+                        .append(entry.getValue()[0]).append(" | ").append(share(entry.getValue()[0], entry.getValue()[1]))
+                        .append(" |\n"));
     }
 
     private static String revealRow(String label, ArenaTotals.Reveals reveals) {

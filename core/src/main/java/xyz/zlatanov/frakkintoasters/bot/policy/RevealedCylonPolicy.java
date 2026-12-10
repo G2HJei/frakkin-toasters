@@ -5,11 +5,8 @@ import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
-import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
-import xyz.zlatanov.frakkintoasters.event.Followup;
-import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CapricaDrawAndResolveCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CapricaPlaySuperCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CylonFleetEvent;
@@ -17,7 +14,6 @@ import xyz.zlatanov.frakkintoasters.event.location.cylon.HubDestroyedEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetLookAtTopCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetLookAtTopDestinationCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.ResurrectionShipEvent;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
@@ -67,38 +63,15 @@ public final class RevealedCylonPolicy implements Policy {
             return Optional.empty();
         }
         val outcomes = new Outcomes(situation);
-        val action = asked(situation, ActionEvent.class);
+        val action = Asked.of(situation, ActionEvent.class);
         if (action != null) {
             return act(situation, outcomes, action);
         }
-        val move = asked(situation, MoveEvent.class);
+        val move = Asked.of(situation, MoveEvent.class);
         if (move != null) {
             return move(situation, outcomes, move);
         }
         return Optional.empty();
-    }
-
-    private record Asked(Integer option, LegalAnswers answers) {
-    }
-
-    // The decision the seat is asked, or the option of its choice that asks it.
-    private static Asked asked(Situation situation, Class<? extends Event> action) {
-        if (situation.decide() != null) {
-            return situation.decide().action() == action ? new Asked(null, situation.decide().answers()) : null;
-        }
-        if (situation.choose() == null) {
-            return null;
-        }
-        for (int option = 0; option < situation.choose().options().size(); option++) {
-            if (situation.choose().options().get(option) instanceof Followup.Single(PlayerDecisionEvent<?> decision)
-                    && decision.action() == action && !situation.dead(option)) {
-                val answers = situation.optionAnswers(option);
-                if (answers.isPresent()) {
-                    return new Asked(option, answers.get());
-                }
-            }
-        }
-        return null;
     }
 
     private static Optional<Proposal> act(Situation situation, Outcomes outcomes, Asked asked) {
@@ -114,9 +87,7 @@ public final class RevealedCylonPolicy implements Policy {
         if (best == null) {
             return Optional.empty();
         }
-        val reason = String.format(Locale.ROOT, "%s, %.1f", best.getClass().getSimpleName(), most);
-        val move = asked.option() == null ? new BotMove.Submit(best) : new BotMove.Choose(asked.option(), best);
-        return Optional.of(new Proposal(move, reason));
+        return asked.propose(best, String.format(Locale.ROOT, "%s, %.1f", best.getClass().getSimpleName(), most));
     }
 
     // To the Cylon location that does the most harm, or stay where he is.
@@ -137,23 +108,17 @@ public final class RevealedCylonPolicy implements Policy {
         }
         val reason = String.format(Locale.ROOT, "%s, %.1f", best, most);
         if (best != here) {
-            val event = new MoveEvent(situation.seat(), best, null);
-            val move = asked.option() == null ? new BotMove.Submit(event) : new BotMove.Choose(asked.option(), event);
-            return Optional.of(new Proposal(move, reason));
+            return asked.propose(new MoveEvent(situation.seat(), best, null), reason);
         }
-        if (situation.choose() == null) {
-            return Optional.empty();
-        }
-        for (int option = 0; option < situation.choose().options().size(); option++) {
-            if (situation.choose().options().get(option) instanceof Followup.Single(NoOpEvent ignored)) {
-                return Optional.of(new Proposal(new BotMove.Choose(option, null), "stays: " + reason));
-            }
+        val stay = Asked.noOp(situation);
+        if (stay != null) {
+            return Optional.of(new Proposal(new BotMove.Choose(stay, null), "stays: " + reason));
         }
         return Optional.empty();
     }
 
     // What the best action at the location does to the humans.
-    private static double location(Situation situation, Outcomes outcomes, Location location) {
+    static double location(Situation situation, Outcomes outcomes, Location location) {
         return switch (location) {
             case CAPRICA -> Math.max(CRISES, heldSuperCrisis(situation, outcomes));
             case CYLON_FLEET -> fleet(outcomes);
@@ -165,7 +130,7 @@ public final class RevealedCylonPolicy implements Policy {
     }
 
     // What an action does to the humans; NaN for one the policy doesn't weigh.
-    private static double harm(Situation situation, Outcomes outcomes, Event event) {
+    static double harm(Situation situation, Outcomes outcomes, Event event) {
         return switch (event) {
             case CapricaPlaySuperCrisisCardEvent e -> outcomes.value() - outcomes.superCrisis(e.superCrisisCard());
             case CapricaDrawAndResolveCrisisCardsEvent ignored -> CRISES;
@@ -201,7 +166,7 @@ public final class RevealedCylonPolicy implements Policy {
     /**
      * What activating the ships of a type does, or with {@code null} the basestars' launch.
      */
-    private static double fleet(Outcomes outcomes, ShipType type) {
+    static double fleet(Outcomes outcomes, ShipType type) {
         val position = outcomes.position();
         val basestars = position.level(Measure.BASESTARS);
         if (type == null) {

@@ -1,0 +1,533 @@
+package xyz.zlatanov.frakkintoasters.bot.policy;
+
+import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
+import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
+import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
+import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
+import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
+import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.ViperActivation;
+import xyz.zlatanov.frakkintoasters.event.action.CharacterActionEvent;
+import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
+import xyz.zlatanov.frakkintoasters.event.action.GrantedViperActivationEvent;
+import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.ArrestOrderEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.ExecutePrisonerEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.*;
+import xyz.zlatanov.frakkintoasters.event.action.title.CagPilotActionEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.LaunchNukeEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.PassCagTitleEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.PresidentTitleActionEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.AdministrationEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.PresidentsOfficeEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.PressRoomEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.QuorumChamberEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetInfiltrateEvent;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.BridgeEvent;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.TacticalPlotEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.*;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.AirlockEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.MainBatteriesEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.PegasusCicEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.DatastreamEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.RaiderBayEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LeaveBrigEvent;
+import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.ProtectTheFleetEvent;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.LocationProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
+import xyz.zlatanov.frakkintoasters.state.board.Resource;
+import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
+import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+/**
+ * What the actions of the turn are worth to the humans, in resources at 8 (bots plan, "The turn"): one small function
+ * per action, read from the threats on the board ({@link Board}), the position value and the seat's suspicion. A
+ * movement is worth the best action at its destination, less the Skill Card a move between ships costs. An action the
+ * table doesn't know is worth {@link #UNKNOWN}, so the bot still acts.
+ */
+final class ActionValues {
+
+    static final double         UNKNOWN          = 0.05;
+    // the hit chances of the Attack Table (rule 11.6)
+    private static final double RAIDER_HIT       = 6 / 8.0;
+    private static final double HEAVY_RAIDER_HIT = 2 / 8.0;
+    private static final double GALACTICA_BASESTAR_HIT = 4 / 8.0;
+    private static final double VIPER_BASESTAR_HIT     = 1 / 8.0;
+    private static final double RAPTOR_BASESTAR_HIT    = 2 / 8.0;
+    private static final double CENTURION_HIT    = 2 / 8.0;
+    // a hit on a basestar: it is destroyed at 3 damage, a critical hit counting 2
+    private static final double BASESTAR_DAMAGE  = 0.4;
+    // FTL Control's roll: 7 or more is safe
+    private static final double FTL_LOSS_CHANCE  = 6 / 8.0;
+    // the turns a jump track space takes, about one Crisis Card in two has the icon, and what a turn of crises costs
+    private static final double TURNS_PER_SPACE  = 2;
+    private static final double TURN_WORTH       = 0.35;
+    // a draw of a card, a look, a launch
+    private static final double DRAW             = 0.3;
+    private static final double LOOK             = 0.2;
+    private static final double LAUNCH           = 0.15;
+    private static final double MOVE             = 0.2;
+    private static final double ESCORT           = 0.3;
+    private static final double EXTRA_ACTION     = 0.4;
+    private static final double MIRACLE          = 0.6;
+    private static final double INFILTRATE       = 0.8;
+    private static final double MISSION          = 1;
+    private static final double CHARACTER_ACTION = 0.3;
+    private static final double PERSONAL_GOAL    = 1;
+    private static final double NUKE_DESTROYS    = 6 / 8.0;
+    // a quorum card is worth a little in the hand too
+    private static final double KEEP_QUORUM      = 0.15;
+    // a skill check costs everyone's cards: what its help is worth
+    private static final double CHECK_CARDS      = 0.3;
+    // a Mutiny Card for a Cylon costs him a card, for a human it may send him to the "Brig"
+    private static final double MUTINY_ON_CYLON  = 0.5;
+    private static final double MUTINY_ON_HUMAN  = 0.4;
+    private static final double EXECUTIVE_ORDER  = 2;
+    private static final double TITLE_PASSED     = 0.2;
+    // "Sickbay" and the "Brig" take a player's actions away
+    private static final double SICKBAY          = -0.2;
+    private static final double BRIG             = -1;
+
+    private final Situation situation;
+    private final Outcomes  outcomes;
+    private final Board     board;
+
+    ActionValues(Situation situation, Outcomes outcomes) {
+        this.situation = situation;
+        this.outcomes = outcomes;
+        this.board = Board.of(situation.projection(), situation.tuning().value());
+    }
+
+    Board board() {
+        return board;
+    }
+
+    /**
+     * What the answer is worth to the humans, {@code NaN} for one this table doesn't weigh (the reveal is the reveal
+     * policy's).
+     */
+    double of(Event event) {
+        return switch (event) {
+            case NoOpEvent ignored -> 0;
+            case MoveEvent move -> location(move.destination()) - cost(move.discardCard());
+            case LeaveBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
+            case MoveFromBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
+            case ActivateViperEvent viper -> activation(viper.activation());
+            case ActivateUnmannedViperEvent viper -> activation(viper.activation());
+            case ProtectTheFleetEvent viper -> activation(viper.activation());
+            case GrantedViperActivationEvent viper -> activation(viper.activation());
+            case LaunchViperEvent launch -> launch.location() == null ? LAUNCH : LAUNCH + 0.3 * board.danger(launch.location());
+            case GrantEvent grant -> grant(grant.grant());
+            case SkillCardEvent card -> skillCard(card) - cost(card.card());
+            case QuorumCardEvent card -> quorum(card);
+            case MutinyCardEvent card -> mutiny(card).map(c -> -CardValues.mutinyHarm(c)).orElse(UNKNOWN);
+            case LaunchNukeEvent nuke -> nuke(nuke.area());
+            case CagPilotActionEvent cag -> activation(cag.activation()) + EXTRA_ACTION;
+            case PassCagTitleEvent cag -> activation(cag.activation()) - TITLE_PASSED;
+            case PresidentTitleActionEvent ignored -> DRAW;
+            case RevealPersonalGoalEvent goal -> personalGoal(goal);
+            case HumanFleetInfiltrateEvent ignored -> INFILTRATE;
+            case CharacterActionEvent ignored -> CHARACTER_ACTION;
+            default -> locationAction(event);
+        };
+    }
+
+    private double locationAction(Event event) {
+        return switch (event) {
+            case WeaponsControlEvent weapons -> board.ship(weapons.cylonShipId())
+                    .map(ship -> hit((ShipType) null, ship) * board.kill(ship)).orElse(0.0);
+            case CommandEvent ignored -> command();
+            case CommunicationsEvent ignored -> communications();
+            case ResearchLabEvent lab -> draw(lab.skillCardColor());
+            case ArmoryEvent armory -> CENTURION_HIT * centurion(armory.centurionId());
+            // an accusation is the accuse policy's, past the seat's threshold
+            case AdmiralsQuartersEvent ignored -> Double.NaN;
+            case AirlockEvent ignored -> Double.NaN;
+            case BrigEvent ignored -> check(SkillCheckType.BRIG, situation.seat());
+            case FTLControlEvent ignored -> ftl();
+            case HangarDeckEvent ignored -> LAUNCH + EXTRA_ACTION + bestAttack();
+            case PressRoomEvent press -> pressRoom(press.targetPlayer());
+            case PresidentsOfficeEvent ignored -> 2 * DRAW;
+            case QuorumChamberEvent ignored -> DRAW + LOOK;
+            case AdministrationEvent ignored -> UNKNOWN;
+            case EngineRoomEvent room -> outcomes.gain(Measure.JUMP, 1) - cost(room.discardCard1()) - cost(room.discardCard2());
+            case MainBatteriesEvent batteries -> 0.6 * bestKill(batteries.spaceLocation());
+            case PegasusCicEvent cic -> board.ship(cic.basestarId())
+                    .map(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).orElse(0.0);
+            case BridgeEvent ignored -> MISSION;
+            case TacticalPlotEvent ignored -> LOOK;
+            case CaptainsCabinEvent cabin -> captainsCabin(cabin.color());
+            case HybridTankEvent tank -> LOOK - rebelCost(tank.superCrisisCard() == null);
+            case DatastreamEvent stream -> 3 * DRAW - rebelCost(stream.superCrisisCard() == null);
+            case RaiderBayEvent bay -> 2 * LAUNCH + 4 * RAIDER_HIT * 0.3 - rebelCost(bay.superCrisisCard() == null);
+            default -> {
+                val harm = RevealedCylonPolicy.harm(situation, outcomes, event);
+                yield Double.isNaN(harm) ? (event instanceof RevealCylonEvent ? Double.NaN : UNKNOWN) : -harm;
+            }
+        };
+    }
+
+    /**
+     * What the best action at the location is worth to the seat, were it there: what a move there is for.
+     */
+    double location(Location location) {
+        if (location == null) {
+            return 0;
+        }
+        if (location.isSpaceLocation()) {
+            return spaceArea(location);
+        }
+        if (damaged(location)) {
+            return 0;
+        }
+        val me = situation.me();
+        val president = me.character() != null && me.character() == situation.projection().titles().president();
+        return switch (location) {
+            case FTL_CONTROL -> ftl();
+            case WEAPONS_CONTROL -> cylonShips().mapToDouble(ship -> hit((ShipType) null, ship) * board.kill(ship)).max().orElse(0);
+            case COMMUNICATIONS -> communications();
+            case RESEARCH_LAB -> Math.max(draw(SkillCardColor.ENGINEERING), draw(SkillCardColor.TACTICS));
+            case ARMORY -> situation.projection().galactica().boardingParty().stream()
+                    .mapToDouble(centurion -> CENTURION_HIT * centurion(centurion.id())).max().orElse(0);
+            case COMMAND -> command();
+            case ADMIRALS_QUARTERS, AIRLOCK -> 0;
+            case HANGAR_DECK -> me.character() != null && me.character().canPilot() ? LAUNCH + EXTRA_ACTION + bestAttack() : 0;
+            case SICKBAY -> SICKBAY;
+            case BRIG -> BRIG;
+            case PRESS_ROOM -> others().mapToDouble(this::pressRoom).max().orElse(0);
+            case PRESIDENTS_OFFICE -> president ? 2 * DRAW : 0;
+            case QUORUM_CHAMBER -> president ? DRAW + LOOK : 0;
+            case ADMINISTRATION -> UNKNOWN;
+            case ENGINE_ROOM -> outcomes.gain(Measure.JUMP, 1) - 2 * cheapestCard();
+            case MAIN_BATTERIES -> board.areas().stream().mapToDouble(area -> 0.6 * bestKill(area)).max().orElse(0);
+            case PEGASUS_CIC -> cylonShips().filter(ship -> ship.type() == ShipType.BASESTAR)
+                    .mapToDouble(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).max().orElse(0);
+            case BRIDGE -> MISSION;
+            case TACTICAL_PLOT -> LOOK;
+            case CAPTAINS_CABIN -> Stream.of(SkillCardColor.values()).mapToDouble(this::captainsCabin).max().orElse(0);
+            case HYBRID_TANK, DATASTREAM, RAIDER_BAY -> 0;
+            case HUMAN_FLEET -> me.character() != null && me.character().type() == CharacterType.CYLON_LEADER
+                    ? INFILTRATE : -RevealedCylonPolicy.location(situation, outcomes, location);
+            default -> -RevealedCylonPolicy.location(situation, outcomes, location);
+        };
+    }
+
+    // A pilot's viper in the area: its best attack there.
+    private double spaceArea(Location area) {
+        return cylonShips().filter(ship -> ship.location() == area)
+                .mapToDouble(ship -> hit(ShipType.VIPER, ship) * board.kill(ship)).max().orElse(0);
+    }
+
+    /**
+     * What one activation of a viper does: an attack by its hit chance, a launch or a move towards the danger, an
+     * escort of a civilian ship the raiders threaten.
+     */
+    double activation(ViperActivation activation) {
+        if (activation == null) {
+            return 0;
+        }
+        if (activation.attackCylonShipId() != null) {
+            val fighter = activation.humanFighterId() == null ? null : board.ship(activation.humanFighterId()).orElse(null);
+            return board.ship(activation.attackCylonShipId()).map(ship -> hit(fighter, ship) * board.kill(ship)).orElse(0.0);
+        }
+        if (activation.launchLocation() != null) {
+            return LAUNCH + 0.3 * board.danger(activation.launchLocation())
+                    / (1 + board.fighters(activation.launchLocation()));
+        }
+        if (activation.moveLocation() != null) {
+            val from = activation.humanFighterId() == null ? null
+                    : board.ship(activation.humanFighterId()).map(ShipProjection::location).orElse(null);
+            return MOVE * (board.danger(activation.moveLocation()) - (from == null ? 0 : board.danger(from)));
+        }
+        if (activation.escortCivilianShipId() != null) {
+            val area = board.ship(activation.escortCivilianShipId()).map(ShipProjection::location).orElse(null);
+            return area != null && board.count(area, ShipType.RAIDER) > 0 ? ESCORT : UNKNOWN;
+        }
+        return 0;
+    }
+
+    private static double hit(ShipProjection fighter, ShipProjection target) {
+        return hit(fighter == null ? null : fighter.type(), target);
+    }
+
+    // by a fighter of the type, or by Galactica without one
+    private static double hit(ShipType fighter, ShipProjection target) {
+        return switch (target.type()) {
+            case RAIDER -> RAIDER_HIT;
+            case HEAVY_RAIDER -> HEAVY_RAIDER_HIT;
+            case BASESTAR -> BASESTAR_DAMAGE * (fighter == null ? GALACTICA_BASESTAR_HIT
+                    : fighter == ShipType.ASSAULT_RAPTOR ? RAPTOR_BASESTAR_HIT : VIPER_BASESTAR_HIT);
+            default -> 0;
+        };
+    }
+
+    private static boolean isCylon(ShipType type) {
+        return type == ShipType.RAIDER || type == ShipType.HEAVY_RAIDER || type == ShipType.BASESTAR;
+    }
+
+    private Stream<ShipProjection> cylonShips() {
+        return situation.projection().galactica().ships().stream()
+                .filter(ship -> ship.location() != null && ship.location().isSpaceLocation() && isCylon(ship.type()));
+    }
+
+    private double bestKill(Location area) {
+        return cylonShips().filter(ship -> ship.location() == area)
+                .mapToDouble(ship -> RAIDER_HIT * board.kill(ship)).max().orElse(0);
+    }
+
+    // The best attack a launched viper could make: on the most dangerous raider.
+    private double bestAttack() {
+        return cylonShips().filter(ship -> ship.type() == ShipType.RAIDER)
+                .mapToDouble(ship -> RAIDER_HIT * board.kill(ship)).max().orElse(0);
+    }
+
+    // "Command": up to 2 unmanned vipers, each its best activation.
+    private double command() {
+        val values = new ArrayList<Double>();
+        for (val ship : situation.projection().galactica().ships()) {
+            if (Board.FIGHTERS.contains(ship.type()) && ship.pilot() == null && ship.location() != null
+                    && ship.location().isSpaceLocation()) {
+                values.add(cylonShips().filter(cylon -> cylon.location() == ship.location())
+                        .mapToDouble(cylon -> hit(ship, cylon) * board.kill(cylon)).max().orElse(0));
+            }
+        }
+        val reserves = situation.projection().galactica().reserves().stream()
+                .filter(ship -> ship.type() == ShipType.VIPER || ship.type() == ShipType.VIPER_MARK_VII).count();
+        val launch = board.areas().stream().mapToDouble(area -> LAUNCH + 0.3 * board.danger(area)).max().orElse(LAUNCH);
+        for (int i = 0; i < Math.min(2, reserves); i++) {
+            values.add(launch);
+        }
+        return values.stream().sorted(Comparator.reverseOrder()).limit(2).mapToDouble(Double::doubleValue).sum();
+    }
+
+    // "Communications": the civilian ships the raiders threaten, moved away.
+    private double communications() {
+        return Math.min(2, board.endangeredCivilians()) * Board.CIVILIAN_THREAT;
+    }
+
+    private double draw(SkillCardColor color) {
+        return DRAW * (0.5 + CardWorth.need(color));
+    }
+
+    private double centurion(int id) {
+        return situation.projection().galactica().boardingParty().stream()
+                .filter(centurion -> centurion.id() == id)
+                .mapToDouble(centurion -> -outcomes.gain(Measure.CENTURIONS, -(centurion.position().ordinal() + 1)))
+                .findFirst()
+                .orElse(0);
+    }
+
+    // A location's check on a player: what the humans expect of it, less the cards it costs.
+    private double check(SkillCheckType type, int target) {
+        return outcomes.prospective(type, target) - outcomes.value() - CHECK_CARDS;
+    }
+
+    // "FTL Control": the jump now saves the turns the track would take and clears the Cylon ships, for the population
+    // the roll may cost; the final jump wins.
+    private double ftl() {
+        val track = situation.projection().galactica().jumpPreparation();
+        if (track != JumpPreparation.MINUS_3 && track != JumpPreparation.MINUS_1) {
+            return 0;
+        }
+        val position = outcomes.position();
+        if (position.level(Measure.DISTANCE) >= position.objective().finalJumpDistance()) {
+            return situation.tuning().value().cliff();
+        }
+        val spacesLeft = JumpPreparation.values().length - track.ordinal();
+        val saved = spacesLeft * TURNS_PER_SPACE * TURN_WORTH;
+        val loss = FTL_LOSS_CHANCE * -outcomes.gain(Measure.POPULATION, -track.lostPopulation());
+        return saved + board.cleared() - loss;
+    }
+
+    private double pressRoom(int target) {
+        val cylon = outcomes.cylon(target);
+        return cylon * MUTINY_ON_CYLON - (1 - cylon) * MUTINY_ON_HUMAN;
+    }
+
+    // "Captain's Cabin": a card of the colour to everyone, the revealed Cylons' against the humans.
+    private double captainsCabin(SkillCardColor color) {
+        double value = 0;
+        for (val player : situation.projection().players()) {
+            val cylon = player.revealedCylon() ? 1 : outcomes.cylon(player.number());
+            value += (1 - cylon) * draw(color) - cylon * DRAW * (1 - CardWorth.need(color));
+        }
+        return value;
+    }
+
+    private double rebelCost(boolean miracle) {
+        return miracle ? MIRACLE : 0;
+    }
+
+    private double grant(GrantEvent.Grant grant) {
+        val here = location(situation.me().location());
+        return switch (grant) {
+            case ACTION -> Math.max(here, UNKNOWN);
+            case MOVE -> MOVE;
+            case MOVE_OR_ACTION -> Math.max(here, MOVE);
+        };
+    }
+
+    private double skillCard(SkillCardEvent event) {
+        return switch (event) {
+            case ExecutiveOrderEvent order -> order.targetPlayerNumber() == null ? 0 : executiveOrder(order.targetPlayerNumber());
+            case LaunchScoutEvent ignored -> LOOK - 0.25 * situation.tuning().value().raptor();
+            case ScoutForFuelEvent ignored -> 5 / 8.0 * outcomes.gain(Measure.FUEL, 1) - 3 / 8.0 * situation.tuning().value().raptor();
+            case RepairEvent repair -> repair.viperIds() == null || repair.viperIds().isEmpty()
+                    ? outcomes.gain(Measure.GALACTICA_DAMAGE, -1)
+                    : repair.viperIds().size() * situation.tuning().value().viper();
+            case BuildNukeEvent ignored -> situation.tuning().value().nuke() * 0.7;
+            case MaximumFirepowerEvent ignored -> 4 * bestAttackOfMine();
+            case FullThrottleEvent full -> MOVE + MOVE * board.danger(full.destination());
+            case CombatVeteranEvent veteran -> 2 * activation(veteran.first());
+            case LaunchReservesEvent launch -> launch.shipTypes().size() * (LAUNCH + 0.3 * board.danger(launch.area()));
+            case ConsolidatePowerEvent ignored -> 2 * DRAW;
+            case PopularInfluenceEvent ignored -> 2 * DRAW;
+            case NegotiationEvent ignored -> DRAW - situation.tuning().value().basestar() * 0.3;
+            case StateOfEmergencyEvent ignored -> EXTRA_ACTION * situation.projection().players().size() * 0.5
+                    + outcomes.gain(Measure.FOOD, -1);
+            case TestTheLimitsEvent ignored -> outcomes.gain(Measure.JUMP, 1) + 0.5 * outcomes.gain(Measure.GALACTICA_DAMAGE, 1);
+            case UnorthodoxPlanEvent plan -> location(plan.location());
+            case RaptorSpecialistEvent ignored -> situation.tuning().value().raptor();
+            case CriticalSituationEvent ignored -> location(situation.me().location());
+            case PreventivePolicyEvent policy -> policy.resource() == null ? 0 : 0.5 * outcomes.gain(measure(policy.resource()), 1);
+            default -> UNKNOWN;
+        };
+    }
+
+    // "Executive Order": two actions for a trusted player where he stands, a gift to a Cylon.
+    private double executiveOrder(int target) {
+        val cylon = outcomes.cylon(target);
+        val there = Math.max(location(situation.player(target).location()), DRAW);
+        return (1 - cylon) * EXECUTIVE_ORDER * there - cylon * EXECUTIVE_ORDER * there;
+    }
+
+    // The attacks of the seat's own viper on the raiders of its area.
+    private double bestAttackOfMine() {
+        return board.piloted(situation.me().character())
+                .map(viper -> cylonShips().filter(ship -> ship.location() == viper.location())
+                        .mapToDouble(ship -> hit(viper, ship) * board.kill(ship)).max().orElse(0))
+                .orElse(0.0);
+    }
+
+    private double quorum(QuorumCardEvent event) {
+        return switch (event) {
+            case ArrestOrderEvent ignored -> Double.NaN;
+            // only a known Cylon: a human executed is a character lost
+            case ExecutePrisonerEvent execute -> outcomes.knownCylon(execute.targetPlayerNumber())
+                    ? outcomes.value(Effect.of(Map.of(Measure.EXECUTED, 1)), execute.targetPlayerNumber()) - outcomes.value()
+                    : -1;
+            default -> quorumCard(event).map(card -> CardValues.quorum(card) - KEEP_QUORUM).orElse(UNKNOWN);
+        };
+    }
+
+    /**
+     * The Quorum Card an event plays: its record is named after the card.
+     */
+    static Optional<QuorumCard> quorumCard(Event event) {
+        return byName(QuorumCard.class, event);
+    }
+
+    static Optional<MutinyCard> mutiny(Event event) {
+        return byName(MutinyCard.class, event);
+    }
+
+    static <E extends Enum<E>> Optional<E> byName(Class<E> type, Event event) {
+        return byName(type, event.getClass());
+    }
+
+    static <E extends Enum<E>> Optional<E> byName(Class<E> type, Class<?> eventType) {
+        val name = eventType.getSimpleName().replaceAll("Event$", "")
+                .replaceAll("([a-z])([A-Z])", "$1_$2").toUpperCase(Locale.ROOT);
+        for (val constant : type.getEnumConstants()) {
+            if (constant.name().equals(name)) {
+                return Optional.of(constant);
+            }
+        }
+        return Optional.empty();
+    }
+
+    // The nuke in the area: the Cylon ships it is expected to destroy, for the nuke.
+    private double nuke(Location area) {
+        val destroyed = cylonShips().filter(ship -> ship.location() == area).mapToDouble(board::kill).sum();
+        return NUKE_DESTROYS * destroyed - situation.tuning().value().nuke();
+    }
+
+    // A Personal Goal kept to the end costs its resource (rule 16.1).
+    private double personalGoal(RevealPersonalGoalEvent goal) {
+        val resource = goal.card().personalGoalResource();
+        val worth = resource == null ? PERSONAL_GOAL : outcomes.gain(measure(resource), 1);
+        double discards = 0;
+        for (val card : goal.discards() == null ? List.<SkillCard>of() : goal.discards()) {
+            discards += cost(card);
+        }
+        return worth - discards;
+    }
+
+    static Measure measure(Resource resource) {
+        return switch (resource) {
+            case FUEL -> Measure.FUEL;
+            case FOOD -> Measure.FOOD;
+            case MORALE -> Measure.MORALE;
+            case POPULATION -> Measure.POPULATION;
+        };
+    }
+
+    private double cost(SkillCard card) {
+        return card == null ? 0 : outcomes.cost(List.of(card));
+    }
+
+    private double cheapestCard() {
+        val hand = situation.me().skillCards().cards();
+        if (hand == null || hand.isEmpty()) {
+            return 0;
+        }
+        return hand.stream().mapToDouble(this::cost).min().orElse(0);
+    }
+
+    private Stream<Integer> others() {
+        return situation.projection().players().stream()
+                .filter(player -> player.number() != situation.seat() && player.character() != null
+                        && !player.revealedCylon())
+                .map(player -> player.number());
+    }
+
+    private boolean damaged(Location location) {
+        val game = situation.projection();
+        val lists = new ArrayList<List<LocationProjection>>();
+        lists.add(game.galactica().locations());
+        if (game.pegasus() != null) {
+            lists.add(game.pegasus().locations());
+        }
+        return lists.stream().flatMap(List::stream)
+                .anyMatch(projection -> projection.location() == location && projection.damaged());
+    }
+
+}

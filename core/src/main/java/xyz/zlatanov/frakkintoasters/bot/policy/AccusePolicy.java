@@ -1,20 +1,17 @@
 package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
-import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ArrestOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.AirlockEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -56,8 +53,8 @@ public final class AccusePolicy implements Policy {
         if (playing != Side.HUMAN && playing != Side.HIDDEN_CYLON) {
             return Optional.empty();
         }
-        val actions = asked(situation, ActionEvent.class);
-        val moves = asked(situation, MoveEvent.class);
+        val actions = Asked.of(situation, ActionEvent.class);
+        val moves = Asked.of(situation, MoveEvent.class);
         if (actions == null && moves == null) {
             return Optional.empty();
         }
@@ -72,7 +69,7 @@ public final class AccusePolicy implements Policy {
                         outcomes::cylon).odds();
                 val chance = odds.pass() * (1 - outcomes.suspicion().exposure());
                 if (chance >= LIKELY) {
-                    return propose(actions, brig, String.format(Locale.ROOT, "leaves the Brig, %.0f%%", 100 * chance));
+                    return actions.propose(brig, String.format(Locale.ROOT, "leaves the Brig, %.0f%%", 100 * chance));
                 }
             }
         }
@@ -95,49 +92,17 @@ public final class AccusePolicy implements Policy {
             }
             for (val accusation : accusations) {
                 if (actions.answers().covers(accusation)) {
-                    return propose(actions, accusation, reason);
+                    return actions.propose(accusation, reason);
                 }
             }
         }
         if (moves != null && !inBrig && situation.me().location() != Location.ADMIRALS_QUARTERS) {
             val move = new MoveEvent(situation.seat(), Location.ADMIRALS_QUARTERS, null);
             if (moves.answers().covers(move)) {
-                return propose(moves, move, "to the Admiral's Quarters: " + reason);
+                return moves.propose(move, "to the Admiral's Quarters: " + reason);
             }
         }
         return Optional.empty();
-    }
-
-    /**
-     * The answers of a decision the seat is asked now, or that an option of its choice asks.
-     *
-     * @param option {@code null} for the decision itself
-     */
-    private record Asked(Integer option, LegalAnswers answers) {
-    }
-
-    private static Asked asked(Situation situation, Class<? extends Event> action) {
-        if (situation.decide() != null) {
-            return situation.decide().action() == action ? new Asked(null, situation.decide().answers()) : null;
-        }
-        if (situation.choose() == null) {
-            return null;
-        }
-        for (int option = 0; option < situation.choose().options().size(); option++) {
-            if (situation.choose().options().get(option) instanceof Followup.Single(PlayerDecisionEvent<?> decision)
-                    && decision.action() == action && !situation.dead(option)) {
-                val answers = situation.optionAnswers(option);
-                if (answers.isPresent()) {
-                    return new Asked(option, answers.get());
-                }
-            }
-        }
-        return null;
-    }
-
-    private static Optional<Proposal> propose(Asked asked, Event event, String reason) {
-        val move = asked.option() == null ? new BotMove.Submit(event) : new BotMove.Choose(asked.option(), event);
-        return Optional.of(new Proposal(move, reason));
     }
 
     private static boolean reveals(Situation situation, Outcomes outcomes, LegalAnswers answers) {

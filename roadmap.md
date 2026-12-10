@@ -222,13 +222,17 @@ power and the rounds in the open do more than he does hidden, or at once where i
 accusation sent him to the "Brig"; a revealed Cylon goes where his action hurts most; a Cylon Leader plays the team
 his Motive Cards favour and reveals them as soon as he may. Humans accuse and send to the "Brig" the players they
 suspect, every target of an effect (the "Brig", an execution, a title, a look at a Loyalty Card) goes by the same
-suspicion, and the arena reports why and when the Cylons reveal and how many the humans brig first. Left:
+suspicion, and the arena reports why and when the Cylons reveal and how many the humans brig first. The bots play the
+rest of the game: the move by the action it is for, each action by the threats on the board ("FTL Control" by the
+crises a jump skips), combat, the nuke and the vipers, the destinations and the looks at a deck, draws and discards,
+every interrupt window and roll ability, character selection, and the abilities with a choice, a once-per-game one
+kept before the Sleeper Agent phase; the default policy answers under 1% of the arena's decisions, the rare kinds the
+report lists. Left:
 
 - **A seat a bot holds**: a bot for a seat whose player went silent in a game by email (I); practice games meet G's
   one-player variant.
-- **Playing well**: heuristics for the rest of the decisions (where to move, actions, combat, destinations, draws),
-  measured in the arena, bot against bot, and the presets tuned there; then search with determinization over the
-  hidden cards.
+- **Playing well**: the presets tuned in the arena, bot against bot, until both sides win often with "Steady" in every
+  seat (the humans win 3% now); then search with determinization over the hidden cards.
 - Bots in ranked games and tournaments are an open question.
 
 ### K. Ranked games, history and tournaments

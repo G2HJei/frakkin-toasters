@@ -11,11 +11,13 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtAllLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.LinkedHashSet;
@@ -81,6 +83,15 @@ abstract class PolicyHarness extends TestHarness {
 
     Situation decide(int seat, Class<? extends Event> action) {
         return Situation.of(decideInput(seat, action));
+    }
+
+    Situation decide(int seat, Class<? extends Event> action, EventConstraint... constraints) {
+        return Situation.of(input(seat, new PendingInput.AwaitingDecision(
+                new PlayerDecisionEvent<>(seat, action, constraints))));
+    }
+
+    void revealed(int player, LoyaltyCard card) {
+        player(player).loyaltyCards().addOnTop(card).reveal(card);
     }
 
     // What the whole bot is given when the seat is asked a decision.
