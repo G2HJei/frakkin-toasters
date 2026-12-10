@@ -39,7 +39,7 @@ test('a practice game: the bots answer by themselves, and its last person who le
   const myGames = kara.page.getByRole('region', { name: 'My games' });
   await myGames.getByLabel('practice players').selectOption('3');
   kara.page = await openGame(kara.page, () => myGames.getByRole('button', { name: 'Practice against bots' }).click());
-  await expect(kara.page.getByRole('region', { name: 'players' }).locator('.presence-chip')).toHaveText(['bot', 'bot']);
+  await expect(kara.page.getByRole('region', { name: 'players' }).getByRole('img', { name: 'bot' })).toHaveCount(2);
 
   // she picks her character when the game asks her, and the bots theirs: the waiting line names the bot it waits for
   const input = kara.page.getByRole('region', { name: 'input' });
@@ -75,7 +75,7 @@ test('a player leaves his seat to a bot, the host removes the bot, and the playe
   expect(roslin.asked.at(-1)).toContain('only the host can take the bot out again');
   await openSettings(host.page);
   await expect(seat(host.page, 2)).toContainText('Bold Bot');
-  await expect(seat(host.page, 2).locator('.presence-chip')).toHaveText('bot');
+  await expect(seat(host.page, 2).getByRole('img', { name: 'bot' })).toBeVisible();
   await expect(seat(host.page, 2).getByRole('button', { name: 'Hand over' })).toHaveCount(0);
 
   await seat(host.page, 2).getByRole('button', { name: 'Remove bot' }).click();

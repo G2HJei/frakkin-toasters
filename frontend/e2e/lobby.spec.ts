@@ -122,7 +122,7 @@ test('the host seats bots in the free seats, removes one, and starts with two', 
 
   await host.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
   await expect(host.page.getByRole('region', { name: 'turn' })).toBeVisible();
-  await expect(host.page.getByRole('region', { name: 'players' }).locator('.presence-chip')).toHaveText(['bot', 'bot']);
+  await expect(host.page.getByRole('region', { name: 'players' }).getByRole('img', { name: 'bot' })).toHaveCount(2);
   await host.context.close();
 });
 

@@ -118,7 +118,7 @@ describe('a bot at the table', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderPanel('adama', withBot);
 
-    expect(seat(2).getByText('bot')).toBeVisible();
+    expect(seat(2).getByRole('img', { name: 'bot' })).toBeVisible();
     expect(seat(2).queryByRole('button', { name: 'Hand over' })).toBeNull();
     expect(seat(2).queryByRole('button', { name: 'Ban' })).toBeNull();
     fireEvent.change(seat(3).getByLabelText('Give seat 3 to a bot'), { target: { value: 'WARY' } });

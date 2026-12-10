@@ -70,7 +70,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   look, whether he still holds the card or not, never which of his face down cards it was. A sandbox keeps each
   player's looks out of sight until hovered (`Learned`; a civilian ship by its number and area, with its cargo).
 - A player is named by his character everywhere (`playerName`), "Player n" before he has one; the user in the seat shows
-  only on his mat (`userName`, from the room's seats), with whether he is connected, away, a bot (a "bot" chip, never
+  only on his mat (`userName`, from the room's seats), with whether he is connected, away, a bot (a red light sweeping a dark slot, `.bot-visor`, never
   away) or the seat vacant (`seatState`, `SeatPresence`). The input panel says so under the pause when the game waits
   for such a seat, and names the bot it waits for ("Steady Bot 1 decides for …").
 

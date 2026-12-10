@@ -40,9 +40,9 @@ export function SeatPresence({ state }: { state: SeatState | null }) {
   if (state === 'vacant') {
     return <span className="presence-chip vacant">vacant seat</span>;
   }
-  // a bot is always there: never away
+  // a bot is always there: never away. A Centurion's visor, its red light sweeping the slot
   if (state === 'bot') {
-    return <span className="presence-chip bot">bot</span>;
+    return <span className="bot-visor" role="img" aria-label="bot" title="Bot" />;
   }
   return (
     <>
