@@ -70,6 +70,10 @@ public final class WireMessages {
     public record ProblemRefusedMessage(String message) implements ServerMessage {
     }
 
+    // what the bot answered for a sandbox's asked seat, and why
+    public record BotAnsweredMessage(String policy, String reason) implements ServerMessage {
+    }
+
     public sealed interface ClientMessage {
     }
 
@@ -110,6 +114,10 @@ public final class WireMessages {
     }
 
     public record UndoMessage(String token) implements ClientMessage {
+    }
+
+    // a sandbox's user lets the bot answer the asked seat once
+    public record BotAnswerMessage(String token) implements ClientMessage {
     }
 
     public record InjectMessage(String token, Event event) implements ClientMessage {
@@ -173,6 +181,7 @@ public final class WireMessages {
             java.util.Map.entry(RefusedMessage.class, "refused"),
             java.util.Map.entry(ProblemReportedMessage.class, "problemReported"),
             java.util.Map.entry(ProblemRefusedMessage.class, "problemRefused"),
+            java.util.Map.entry(BotAnsweredMessage.class, "botAnswered"),
             java.util.Map.entry(AutoPassMessage.class, "autoPass"),
             java.util.Map.entry(CardsAheadMessage.class, "cardsAhead"),
             java.util.Map.entry(PingMessage.class, "ping"),
@@ -182,6 +191,7 @@ public final class WireMessages {
             java.util.Map.entry(SubmitMessage.class, "submit"),
             java.util.Map.entry(ChooseMessage.class, "choose"),
             java.util.Map.entry(UndoMessage.class, "undo"),
+            java.util.Map.entry(BotAnswerMessage.class, "botAnswer"),
             java.util.Map.entry(InjectMessage.class, "inject"),
             java.util.Map.entry(JoinMessage.class, "join"),
             java.util.Map.entry(LeaveMessage.class, "leave"),

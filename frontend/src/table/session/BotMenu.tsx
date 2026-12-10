@@ -1,0 +1,44 @@
+import type { Participant, Room } from '../../api/queries';
+import { constantLabel } from '../../labels/describe';
+import { BotPreset_VALUES, type BotPreset } from '../../wire/types';
+
+/**
+ * The bot presets as one menu that acts on a pick: its first line says what it does, and "Steady", the default, comes
+ * first.
+ */
+export function BotMenu({ label, prompt, onPick }: { label: string; prompt: string; onPick: (preset: BotPreset) => void }) {
+  return (
+    <select
+      className="bot-menu"
+      aria-label={label}
+      value=""
+      onChange={(event) => {
+        if (event.target.value) {
+          onPick(event.target.value as BotPreset);
+        }
+      }}
+    >
+      <option value="">{prompt}</option>
+      {BotPreset_VALUES.map((preset) => (
+        <option key={preset} value={preset}>
+          {constantLabel('BotPreset', preset)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function isBot(participant: Participant | undefined): boolean {
+  return !!participant?.bot;
+}
+
+/**
+ * Whether the user is the only person holding a seat of the running game: once his seat goes, the game is abandoned for
+ * everyone, as the bots don't play on alone.
+ */
+export function lastPerson(room: Room, userId: string | undefined): boolean {
+  const people = room.players.filter((player) => !player.bot);
+  return room.status === 'RUNNING' && people.length === 1 && people[0].userId === userId;
+}
+
+export const LAST_PERSON_WARNING = 'No other person holds a seat: the game is abandoned for everyone, the bots don\'t play on alone.';

@@ -5529,6 +5529,18 @@ button.playable.picked .art {
     color: var(--amber, var(--accent));
 }
 
+/* a bot is always there: the chip says what holds the seat, not whether it is away */
+.presence-chip.bot {
+    --edge: var(--accent);
+    color: var(--accent);
+}
+
+/* the bot presets as one menu among a seat's buttons */
+.bot-menu {
+    font-size: 12px;
+    padding: 2px 4px;
+}
+
 .table-page .presence-note {
     margin: 6px 0 0;
     padding: 4px 8px;

@@ -3,7 +3,7 @@ import type { Room } from '../api/queries';
 import type { ClientMessage, ServerMessage } from '../wire/types';
 
 // what the users of a game do around it: the seats, the votes, the host's tools
-export type RoomCommand = Extract<ClientMessage, { type: 'join' | 'leave' | 'start' | 'kick' | 'cancel' | 'takeSeat' | 'vote' | 'withdrawVote' | 'rematch' | 'objective' }>;
+export type RoomCommand = Extract<ClientMessage, { type: 'join' | 'leave' | 'start' | 'kick' | 'cancel' | 'takeSeat' | 'addBot' | 'removeBot' | 'vote' | 'withdrawVote' | 'rematch' | 'objective' }>;
 
 export interface RoomState {
   // as the socket brought it last: none before the first

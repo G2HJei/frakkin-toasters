@@ -1,6 +1,7 @@
 import type { Room, Vote, VoteKind } from '../../api/queries';
 import { useRoomStore } from '../../live/roomStore';
 import { SeatPresence } from '../players/PlayersPanel';
+import { BotMenu, isBot, LAST_PERSON_WARNING, lastPerson } from './BotMenu';
 import { useResults } from '../results/ResultsDialog';
 import { useTable } from '../tableContext';
 
@@ -73,6 +74,9 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
         {seats.map((seat) => {
           const holder = room.players.find((player) => player.playerNumber === seat);
           const vacant = !holder;
+          const bot = isBot(holder);
+          // the host's kick, ban or hand-over of the last person's seat abandons the game too
+          const last = !vacant && lastPerson(room, holder.userId) ? ` ${LAST_PERSON_WARNING}` : '';
           return (
             <li key={seat} className={vacant ? 'vacant' : holder.userId === myId ? 'mine' : undefined} data-seat={seat}>
               <span className="seat-name">
@@ -87,29 +91,67 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
                     Take this seat
                   </button>
                 )}
-                {running && !vacant && holder.userId === myId && (
+                {running && vacant && isHost && (
+                  <BotMenu
+                    label={`Give seat ${seat} to a bot`}
+                    prompt="Give to a bot…"
+                    onPick={(preset) => act({ type: 'addBot', preset, playerNumber: seat })}
+                  />
+                )}
+                {running && bot && isHost && (
                   <button
                     type="button"
-                    onClick={() => window.confirm('Leave your seat? You watch on, and anyone may take it.') && act({ type: 'leave', toBot: false, preset: null })}
+                    onClick={() =>
+                      window.confirm(`Remove ${holder?.name}? The seat becomes vacant, and the game waits there.`) &&
+                      act({ type: 'removeBot', playerNumber: seat })
+                    }
                   >
-                    Leave my seat
+                    Remove bot
                   </button>
+                )}
+                {running && !vacant && holder.userId === myId && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        window.confirm(
+                          lastPerson(room, myId)
+                            ? `Leave your seat? ${LAST_PERSON_WARNING}`
+                            : 'Leave your seat? You watch on, and anyone may take it.',
+                        ) && act({ type: 'leave', toBot: false, preset: null })
+                      }
+                    >
+                      Leave my seat
+                    </button>
+                    <BotMenu
+                      label="Leave and let a bot play"
+                      prompt="Leave to a bot…"
+                      onPick={(preset) =>
+                        window.confirm(
+                          lastPerson(room, myId)
+                            ? `Leave your seat to a bot? ${LAST_PERSON_WARNING}`
+                            : 'Leave your seat to a bot? You watch on, and only the host can take the bot out again.',
+                        ) && act({ type: 'leave', toBot: true, preset })
+                      }
+                    />
+                  </>
                 )}
                 {running &&
                   !vacant &&
+                  !bot &&
                   holder.userId !== myId &&
                   voteButton(
                     'VACATE',
                     seat,
                     'Vote to hand over',
                     'Hand over',
-                    `Hand ${holder.name}'s seat over? It becomes vacant, and anyone may take it.`,
+                    `Hand ${holder.name}'s seat over? It becomes vacant, and anyone may take it.${last}`,
                   )}
-                {running && isHost && !vacant && holder.userId !== myId && (
+                {running && isHost && !vacant && !bot && holder.userId !== myId && (
                   <button
                     type="button"
                     onClick={() =>
-                      window.confirm(`Ban ${holder.name}? The seat becomes vacant, and they can't come back.`) &&
+                      window.confirm(`Ban ${holder.name}? The seat becomes vacant, and they can't come back.${last}`) &&
                       act({ type: 'kick', userId: holder.userId, ban: true })
                     }
                   >

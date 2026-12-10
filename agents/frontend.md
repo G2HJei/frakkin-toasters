@@ -285,7 +285,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   warning in red that a game may be deleted unfinished, the invitation to the Discord in blue to find games or help
   test, and last the site's last game played to its end in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
-  (the ones I hold a seat of, not one I only observe), my sandboxes with a new one, and all games, mine too: the
+  (the ones I hold a seat of, not one I only observe) with "Practice against bots" (`PracticeForm`: players and
+  objective, `POST /api/practice`, and the table opens on the game, started), my sandboxes with a new one, and all games, mine too: the
   open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
   form asks, the server takes any), under a rule the running games, the last started first, and under another the
   active sandboxes, everyone's. A game is a row: its
@@ -310,8 +311,10 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
-  dot for who has the game open, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
-  opening it made the visitor an observer); the host removes or bans a user and cancels the game; beside the seats, half and half, the game's chat, the
+  dot for who has the game open, a bot with a "bot" chip instead, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
+  opening it made the visitor an observer; "Start with n players (k bots)", never with bots alone); the host removes or
+  bans a user, seats a bot of a preset in a free seat ("Add a bot…", `table/session/BotMenu`) and removes one, and
+  cancels the game; beside the seats, half and half, the game's chat, the
   table's `ChatPanel`, where a line names only its writer: anyone with the lobby open reads it, its players and observers
   write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`).
 
@@ -332,7 +335,11 @@ input and the log are hidden behind the panel switch.
   hover, Starbuck's "Secret Destiny" letting it resolve; the seed seats the first player), undoes, exports and imports.
 - `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see
   alone, and Demetrius on every table), and the fifth opens it running from the play page, which makes him its
-  observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat.
+  observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
+  seats a bot, removes it, and starts with two.
+- `bots.spec.ts`: a practice game, where the user picks her character and the bots theirs by themselves (the waiting
+  line names the bot), and her leave, as its last person, abandons it; a player leaves his seat to a bot, the host
+  removes the bot, and the player takes the seat back.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on
   with a player's and an observer's message, a player who goes away, a vote and the host's hand-over of the seat to the
   observer, who sees it as hers, and the host's abandon, which shows everyone the results.

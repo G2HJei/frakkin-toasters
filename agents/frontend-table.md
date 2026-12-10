@@ -44,12 +44,17 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   close it; a card's or character's preview and a pile's popover lie over it) with what
   is about the game rather than its play: the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the
   browser's now, ticking only while the settings are open; worded by `labels/clock.ts`, days in front of a game played
-  over days), the sandbox's tools for its user (`sandboxUser`, not for its observers), the host's in a standard game
+  over days), the sandbox's tools for its user (`sandboxUser`, not for its observers; among them "Let the bot answer"
+  while a seat is asked: the `botAnswer` command, and the bot's policy and reason under the tools, `sandbox/botAnswer`),
+  the host's in a standard game
   (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, `expectSnapshot` first; not once
   the game is over, by the room's status or the game's `outcome`, whichever comes first), the seats of a standard game
   (`table/session/SessionPanel`: each seat's character and user, "Take this seat" for whoever holds none, votes to
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
-  once, "Leave my seat", "Leave the table", all only while the game runs; sent over the game's socket as room
+  once, "Leave my seat" and "Leave to a bot…" (a preset, `BotMenu`), "Leave the table", the host's "Give to a bot…" on a
+  vacant seat and "Remove bot" on a bot's, which no vote, ban or "Take this seat" reaches, all only while the game runs;
+  the confirmation of the last person's leave, and of the host's hand-over or ban of him, says the game is abandoned
+  for everyone, the bots not playing on alone (`lastPerson`); sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
   Auto, Wide, Sides, Mobile, Stacked, Zoom board), the "Chat" (`ChatPlaceSwitch`,
   not in a sandbox, by the room's `mode`, for its watchers neither: Apart or In the log, see [The chat](#the-chat)) and under it how to
@@ -65,8 +70,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   look, whether he still holds the card or not, never which of his face down cards it was. A sandbox keeps each
   player's looks out of sight until hovered (`Learned`; a civilian ship by its number and area, with its cargo).
 - A player is named by his character everywhere (`playerName`), "Player n" before he has one; the user in the seat shows
-  only on his mat (`userName`, from the room's seats), with whether he is connected, away or the seat vacant
-  (`seatState`, `SeatPresence`). The input panel says so under the pause when the game waits for such a seat.
+  only on his mat (`userName`, from the room's seats), with whether he is connected, away, a bot (a "bot" chip, never
+  away) or the seat vacant (`seatState`, `SeatPresence`). The input panel says so under the pause when the game waits
+  for such a seat, and names the bot it waits for ("Steady Bot 1 decides for …").
 
 ## The log
 

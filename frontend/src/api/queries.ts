@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './http';
 import type { PassModes } from '../input/autoPass';
-import type { Character, ObjectiveCard, Team } from '../wire/types';
+import type { BotPreset, Character, ObjectiveCard, Team } from '../wire/types';
 
 export interface Me {
   id: string;
@@ -132,6 +132,8 @@ export interface Participant {
   userId: string;
   name: string;
   playerNumber: number | null;
+  // a bot's preset, none for a person
+  bot?: BotPreset | null;
 }
 
 // a game's room, as its socket sends it from the lobby on
@@ -317,6 +319,15 @@ export function useHostGame() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (game: { name: string }) => api<Room>('POST', '/api/games', game),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['games'] }),
+  });
+}
+
+// A game against bots, started at once: the table opens on it.
+export function usePractice() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (practice: { playerCount: number; objective: ObjectiveCard }) => api<Room>('POST', '/api/practice', practice),
     onSuccess: () => client.invalidateQueries({ queryKey: ['games'] }),
   });
 }

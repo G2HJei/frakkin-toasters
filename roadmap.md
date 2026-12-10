@@ -208,10 +208,12 @@ default policy play every game to an ending. In the backend the bots are users w
 the host seats them in his lobby or a vacant seat and removes them, a player may leave his seat to one, and a game
 needs a person (at its start, and it is abandoned once none holds a seat). `BotDriver` plays them after each update
 that asks them, off the game's lock and after a pace, with the seat's token, so a stale answer is dropped; their
-choices are inputs like any other, and their randomness is their own. Left:
+choices are inputs like any other, and their randomness is their own. The lobby and the table have the tools for
+them (a "bot" chip, the waiting line naming the bot, the last person's warning), "Practice against bots" starts a
+game of the user and bots, and the sandbox's "Let the bot answer" shows why a bot answers as it does. Left:
 
-- **A seat a bot holds**: the table's and the lobby's tools for it, practice games (all bots but one seat, which
-  interacts with G's one-player variant), and a bot for a seat whose player went silent in a game by email (I).
+- **A seat a bot holds**: a bot for a seat whose player went silent in a game by email (I); practice games meet G's
+  one-player variant.
 - **Playing well**: heuristics per decision kind (what to play into a skill check, crisis choices, where to move,
   combat), then search with determinization over the hidden cards. The Cylon side needs its own policy: when to
   reveal, and what to sabotage. Measure the policies with the fuzzer's harness, bot against bot.

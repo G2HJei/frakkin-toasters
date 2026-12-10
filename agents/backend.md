@@ -97,7 +97,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
   last started first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
   his sandboxes, not one he only observes; each with when it was created and started; no finished game,
-  but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host. Everything
+  but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host;
+  `POST /api/practice {playerCount, objective, preset}` (`PracticeController`, `Lobby.practice`) hosts a game named
+  "Practice", seats bots of the preset in the other seats and starts it, a game like any other. Everything
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
   seat, 7 at most) or an observer, `leave` (a player leaves his seat and observes, an observer leaves the game; the
   host can't), and `start` by the host with 3 to 7 players, a person among them (the seats close up to 1..n). The
@@ -227,6 +229,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `game_bundle.host_user_id`; not once the game is over): the engine goes back as [Engine](engine.md#engine) says and leaves
   its `Undone` trace with the host's seat (none in a sandbox), the rows after the kept entries are deleted and the
   trace appended, and every connection gets `game` and `log` again. `inject` (a `SandboxEvent`) only in a sandbox.
+  So is `botAnswer {token}`, from its user alone: the default bot answers the asked seat once from that seat's own
+  view, with the user's token (`BotDriver.answerOnce`), and the connection gets `botAnswered {policy, reason}`.
   `GET /api/games/{id}/journal` exports a sandbox (`formatVersion`, `seed`,
   `playerCount`, `entries`) and `POST /api/sandbox/import` stores one as a new sandbox once the engine restores it.
 - Regression journals: `src/test/resources/journals/*.json` are sandbox exports, and `RegressionJournalsTest` checks

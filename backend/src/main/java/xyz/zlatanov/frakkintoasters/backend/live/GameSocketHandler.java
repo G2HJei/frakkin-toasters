@@ -12,6 +12,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import tools.jackson.databind.JsonNode;
+import xyz.zlatanov.frakkintoasters.backend.bot.BotDriver;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
@@ -66,6 +67,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private final ProblemReports                       problems;
     private final Messages                             messages;
     private final FrontendBuild                        frontend;
+    private final BotDriver                            bots;
     private final Map<String, LiveConnection>          connections = new ConcurrentHashMap<>();
 
     @Override
@@ -192,6 +194,18 @@ public class GameSocketHandler extends TextWebSocketHandler {
             case "reportProblem" -> atTable(connection, viewer -> reportProblem(connection, message));
             case "undo" -> atTable(connection, viewer -> reply(connection, sessions.undo(game, viewer, user, token(message))));
             case "inject" -> atTable(connection, viewer -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event"))));
+            // the sandbox's user lets the bot answer the asked seat once, and hears why it answered so
+            case "botAnswer" -> atTable(connection, viewer -> {
+                if (!(viewer instanceof Viewer.Sandbox)) {
+                    connection.send(messages.rejected("INVALID", "Only a sandbox's user lets the bot answer"));
+                    return;
+                }
+                val answered = bots.answerOnce(game, token(message));
+                reply(connection, answered.result());
+                if (answered.answer() != null) {
+                    connection.send(messages.botAnswered(answered.answer().policy(), answered.answer().reason()));
+                }
+            });
             case "autoPass" -> atTable(connection, viewer ->
                     reply(connection, sessions.changePassModes(game, viewer, PassSettings.validated(message.get("modes")))));
             case "cardsAhead" -> atTable(connection, viewer ->

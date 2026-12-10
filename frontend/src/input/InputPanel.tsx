@@ -80,6 +80,11 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
             {table.playerName(waitingFor)} is disconnected: the game waits for them.
           </p>
         )}
+        {waitingFor !== null && seat === 'bot' && (
+          <p className="presence-note" role="status">
+            {table.userName(waitingFor) ?? 'A bot'} decides for {table.playerName(waitingFor)}.
+          </p>
+        )}
         {waitingFor !== null && seat === 'vacant' && (
           <p className="presence-note" role="status">
             Nobody holds {table.playerName(waitingFor)}'s seat: the game waits for someone to take it under "Seats".

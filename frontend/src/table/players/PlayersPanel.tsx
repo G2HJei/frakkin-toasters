@@ -40,6 +40,10 @@ export function SeatPresence({ state }: { state: SeatState | null }) {
   if (state === 'vacant') {
     return <span className="presence-chip vacant">vacant seat</span>;
   }
+  // a bot is always there: never away
+  if (state === 'bot') {
+    return <span className="presence-chip bot">bot</span>;
+  }
   return (
     <>
       <span className={`presence ${state}`} role="img" aria-label={state === 'online' ? 'connected' : 'disconnected'} title={state === 'online' ? 'Connected' : 'Disconnected'} />

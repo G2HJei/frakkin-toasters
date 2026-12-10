@@ -7,6 +7,7 @@ import { useChatStore } from '../live/chatStore';
 import { isDown, type ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
 import { ChatPanel } from '../table/chat/ChatPanel';
+import { BotMenu } from '../table/session/BotMenu';
 import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
@@ -34,8 +35,12 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
   const seated = room.players.some((player) => player.userId === myId);
   const observing = room.observers.some((observer) => observer.userId === myId);
   const isHost = room.hostUserId === myId;
-  // whoever has the game open is there
+  const bots = room.players.filter((player) => player.bot).length;
+  // whoever has the game open is there; a bot always is
   const presence = (participant: Participant) => {
+    if (participant.bot) {
+      return <span className="presence-chip bot">bot</span>;
+    }
     const online = room.online.includes(participant.userId);
     return <span className={`presence ${online ? 'online' : 'away'}`} role="img" aria-label={online ? 'here' : 'away'} title={online ? 'Here' : 'Away'} />;
   };
@@ -48,7 +53,14 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
 
   const hostTools = (participant: Participant) =>
     isHost &&
-    participant.userId !== myId && (
+    participant.userId !== myId &&
+    (participant.bot ? (
+      <span className="host-tools">
+        <button type="button" className="link" onClick={() => act({ type: 'removeBot', playerNumber: participant.playerNumber ?? 0 })}>
+          Remove
+        </button>
+      </span>
+    ) : (
       <span className="host-tools">
         <button type="button" className="link" onClick={() => act({ type: 'kick', userId: participant.userId, ban: false })}>
           Remove
@@ -61,7 +73,7 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
           Ban
         </button>
       </span>
-    );
+    ));
 
   return (
     <main className="page room">
@@ -70,7 +82,10 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
       </Link>
       <header className="page-head">
         <h1 className="label">{room.name}</h1>
-        <p className="muted">The lobby: you observe it until you take a seat. The host starts the game with 3 to 7 players.</p>
+        <p className="muted">
+          The lobby: you observe it until you take a seat. The host may seat bots in the free seats, and starts the game with 3
+          to 7 players, a person among them.
+        </p>
       </header>
       <ObjectivePicker
         isHost={isHost}
@@ -95,6 +110,9 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
                   {player && presence(player)} {player ? name(player) : <span className="muted">free</span>}
                   {player?.userId === room.hostUserId ? <span className="badge">host</span> : null}
                   {player && hostTools(player)}
+                  {!player && isHost && (
+                    <BotMenu label={`Add a bot to seat ${seat}`} prompt="Add a bot…" onPick={(preset) => act({ type: 'addBot', preset, playerNumber: seat })} />
+                  )}
                 </li>
               );
             })}
@@ -118,8 +136,8 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
       <div className="page-actions">
         {(seated || observing) && !isHost && <button type="button" onClick={() => act({ type: 'leave', toBot: false, preset: null })}>Leave</button>}
         {isHost && (
-          <button type="button" className="primary" disabled={room.players.length < 3} onClick={() => act({ type: 'start' })}>
-            Start with {room.players.length} players
+          <button type="button" className="primary" disabled={room.players.length < 3 || bots === room.players.length} onClick={() => act({ type: 'start' })}>
+            Start with {room.players.length} players{bots > 0 ? ` (${bots === 1 ? '1 bot' : `${bots} bots`})` : ''}
           </button>
         )}
         {isHost && (

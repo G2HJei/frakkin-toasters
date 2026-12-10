@@ -1,6 +1,6 @@
  Bots plan (roadmap J)
 
- Status (2026-12-10): phases 1 and 2 done; the user asked for every phase, each committed when it's done. The open
+ Status (2026-12-10): phases 1 to 3 done; the user asked for every phase, each committed when it's done. The open
  questions are answered (decisions 8, 9, 12, 14 and 15).
 
  Bots hold seats in lobbies and running games, answer in the backend when the game asks their seat, pick only from

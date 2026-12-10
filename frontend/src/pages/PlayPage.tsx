@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useGames, useHostGame, type GameSummary } from '../api/queries';
+import { useGames, useHostGame, usePractice, type GameSummary } from '../api/queries';
 import { timeAgo } from '../labels/clock';
+import { constantLabel } from '../labels/describe';
+import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { LastGameAnnouncement } from './FinishedGames';
 import { InfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
@@ -61,7 +63,16 @@ export function PlayPage() {
       <div className="play-grid">
         <div className="play-column">
           <LobbyChat />
-          <GamePanel title="My games">
+          <GamePanel
+            title="My games"
+            info={
+              <InfoTip label="What is a practice game?">
+                A game against bots, which starts at once: you hold the first seat and bots hold the others. It is a game like
+                any other, so leaving your seat abandons it.
+              </InfoTip>
+            }
+            tools={<PracticeForm />}
+          >
             <GameRows games={mine.filter((game) => game.mode === 'STANDARD')} now={now} empty="You are in no game. Host one, or join an open lobby." />
           </GamePanel>
           <GamePanel
@@ -183,6 +194,42 @@ function useNow(): number {
     return () => window.clearInterval(timer);
   }, []);
   return now;
+}
+
+// the players and the objective of a game against bots: the table opens on it, started
+function PracticeForm() {
+  const navigate = useNavigate();
+  const practice = usePractice();
+  const [players, setPlayers] = useState(4);
+  const [objective, setObjective] = useState<ObjectiveCard>('KOBOL');
+  return (
+    <form
+      className="host-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        practice.mutate({ playerCount: players, objective }, { onSuccess: (room) => navigate(`/games/${room.id}`) });
+      }}
+    >
+      <select value={players} onChange={(event) => setPlayers(Number(event.target.value))} aria-label="practice players">
+        {[3, 4, 5, 6, 7].map((count) => (
+          <option key={count} value={count}>
+            {count} players
+          </option>
+        ))}
+      </select>
+      <select value={objective} onChange={(event) => setObjective(event.target.value as ObjectiveCard)} aria-label="practice objective">
+        {ObjectiveCard_VALUES.map((each) => (
+          <option key={each} value={each}>
+            {constantLabel('ObjectiveCard', each)}
+          </option>
+        ))}
+      </select>
+      <button type="submit" className="primary" disabled={practice.isPending}>
+        Practice against bots
+      </button>
+      {practice.error && <p className="error">{practice.error.message}</p>}
+    </form>
+  );
 }
 
 function HostForm({ host }: { host: ReturnType<typeof useHostGame> }) {

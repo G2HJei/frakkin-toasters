@@ -95,6 +95,21 @@ describe('the play page', () => {
     expect(field.validity.valid).toBe(true);
   });
 
+  it('starts a practice game of the players and the objective picked, against bots', async () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
+    renderPage();
+    const myGames = within(screen.getByRole('region', { name: 'My games' }));
+
+    fireEvent.change(myGames.getByLabelText('practice players'), { target: { value: '5' } });
+    fireEvent.change(myGames.getByLabelText('practice objective'), { target: { value: 'EARTH' } });
+    fireEvent.click(myGames.getByRole('button', { name: 'Practice against bots' }));
+
+    await vi.waitFor(() => {
+      const post = vi.mocked(fetch).mock.calls.find(([path]) => path === '/api/practice');
+      expect(JSON.parse(String((post?.[1] as RequestInit).body))).toEqual({ playerCount: 5, objective: 'EARTH' });
+    });
+  });
+
   it("links each game by its name, in this tab: a lobby makes the visitor an observer there, someone else's running game is watched", async () => {
     const galactica = game('g1', 'Galactica', 'STANDARD', true);
     const scenario = game('s1', 'Scenario', 'SANDBOX', true);
@@ -142,7 +157,7 @@ describe('the play page', () => {
 
     const lobbies = screen.getByRole('region', { name: 'All games' });
     expect(within(lobbies).getByRole('button', { name: 'Host a game' })).toBeVisible();
-    expect(within(screen.getByRole('region', { name: 'My games' })).queryByRole('button')).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'My games' })).queryByRole('button', { name: 'Host a game' })).toBeNull();
     const running = within(lobbies).getByRole('region', { name: 'Running games' });
     const sandboxes = within(lobbies).getByRole('region', { name: 'Active sandboxes' });
     expect(within(lobbies).getByText('No lobby is open right now.').compareDocumentPosition(running) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

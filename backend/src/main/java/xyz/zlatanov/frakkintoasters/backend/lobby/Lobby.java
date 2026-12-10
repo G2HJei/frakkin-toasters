@@ -151,6 +151,24 @@ public class Lobby {
         return room(id);
     }
 
+    /**
+     * A practice game: the user hosts it, bots of the preset (the default one when none) take the other seats, and it
+     * starts at once. A game like any other: it counts toward his games, and the table's tools work on it.
+     */
+    public Room practice(UUID userId, int playerCount, ObjectiveCard objective, BotPreset preset) {
+        if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
+            throw refused(HttpStatus.BAD_REQUEST, "A game needs " + MIN_PLAYERS + " to " + MAX_PLAYERS + " players");
+        }
+        val id = host(userId, "Practice").id();
+        if (objective != null) {
+            objective(id, userId, objective);
+        }
+        for (int seat = 2; seat <= playerCount; seat++) {
+            addBot(id, userId, preset, seat);
+        }
+        return start(id, userId);
+    }
+
     public Room room(UUID gameBundleId) {
         val bundle = bundles.find(gameBundleId).orElseThrow(() -> refused(HttpStatus.NOT_FOUND, "No such game"));
         val everyone = participants.of(gameBundleId);

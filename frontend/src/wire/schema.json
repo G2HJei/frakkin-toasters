@@ -1235,6 +1235,36 @@
       "kind" : "enum",
       "values" : [ "START", "POSITION_1", "POSITION_2", "POSITION_3", "HUMANS_LOSE" ]
     },
+    "BotAnswerMessage" : {
+      "kind" : "record",
+      "type" : "botAnswer",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "token",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
+    "BotAnsweredMessage" : {
+      "kind" : "record",
+      "type" : "botAnswered",
+      "interfaces" : [ "ServerMessage" ],
+      "components" : [ {
+        "name" : "policy",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      }, {
+        "name" : "reason",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
     "BotPreset" : {
       "kind" : "enum",
       "values" : [ "STEADY", "BOLD", "WARY", "ROOKIE" ]
@@ -2678,7 +2708,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AddBotMessage", "AutoPassMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -12448,7 +12478,7 @@
     "ServerMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AutoPassMessage", "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
+      "members" : [ "AutoPassMessage", "BotAnsweredMessage", "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
     },
     "SetATrapPassEvent" : {
       "kind" : "record",
@@ -15037,6 +15067,8 @@
   "messages" : {
     "addBot" : "AddBotMessage",
     "autoPass" : "AutoPassMessage",
+    "botAnswer" : "BotAnswerMessage",
+    "botAnswered" : "BotAnsweredMessage",
     "cancel" : "CancelMessage",
     "cardsAhead" : "CardsAheadMessage",
     "chat" : "ChatMessage",

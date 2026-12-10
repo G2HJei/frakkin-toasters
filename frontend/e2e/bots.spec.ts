@@ -1,0 +1,89 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { openGame } from './games';
+
+// Logs a new browser in through the dev login and opens the games. Every confirmation is accepted, and kept to be read.
+async function user(browser: Browser, name: string): Promise<{ context: BrowserContext; page: Page; asked: string[] }> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/login');
+  await page.getByLabel('name').fill(name);
+  await page.getByRole('button', { name: 'Log in (dev)' }).click();
+  await expect(page.getByRole('link', { name: 'New sandbox' })).toBeVisible();
+  const asked: string[] = [];
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.message());
+    void dialog.accept();
+  });
+  return { context, page, asked };
+}
+
+function seat(page: Page, number: number) {
+  return page.getByRole('region', { name: 'seats' }).locator(`[data-seat="${number}"]`);
+}
+
+// the seats are in the settings, behind the gear on the board
+async function openSettings(page: Page) {
+  const settings = page.getByRole('dialog', { name: 'settings' });
+  if (!(await settings.isVisible())) {
+    await page.getByRole('button', { name: /^Settings/ }).click();
+  }
+  await expect(settings).toBeVisible();
+}
+
+// The bots answer after the server's pace, 1.5 s each.
+const BOTS_TIME = 30_000;
+
+test('a practice game: the bots answer by themselves, and its last person who leaves abandons it', async ({ browser }) => {
+  const suffix = `${Date.now()}`;
+  const kara = await user(browser, `Kara ${suffix}`);
+  const myGames = kara.page.getByRole('region', { name: 'My games' });
+  await myGames.getByLabel('practice players').selectOption('3');
+  kara.page = await openGame(kara.page, () => myGames.getByRole('button', { name: 'Practice against bots' }).click());
+  await expect(kara.page.getByRole('region', { name: 'players' }).locator('.presence-chip')).toHaveText(['bot', 'bot']);
+
+  // she picks her character when the game asks her, and the bots theirs: the waiting line names the bot it waits for
+  const input = kara.page.getByRole('region', { name: 'input' });
+  const answers = input.getByRole('group', { name: 'answers' });
+  await expect(answers).toBeVisible({ timeout: BOTS_TIME });
+  await answers.getByRole('button').first().click();
+  await expect(input).toContainText(/Bot \d decides for/, { timeout: BOTS_TIME });
+  await expect(answers).toBeVisible({ timeout: BOTS_TIME });
+
+  // the last person's leave abandons the game, which she was told
+  await openSettings(kara.page);
+  await seat(kara.page, 1).getByRole('button', { name: 'Leave my seat' }).click();
+  await expect(kara.page.getByRole('dialog', { name: 'results' }).getByRole('heading', { name: 'The game was abandoned' })).toBeVisible();
+  expect(kara.asked.at(-1)).toContain('the game is abandoned for everyone');
+  await kara.context.close();
+});
+
+test('a player leaves his seat to a bot, the host removes the bot, and the player takes the seat back', async ({ browser }) => {
+  const suffix = `${Date.now()}`;
+  const game = `Hand-over ${suffix}`;
+  const host = await user(browser, `Adama ${suffix}`);
+  const roslin = await user(browser, `Roslin ${suffix}`);
+  await host.page.getByLabel('game name').fill(game);
+  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  await roslin.page.goto(host.page.url());
+  await roslin.page.getByRole('button', { name: 'Take a seat' }).click();
+  await host.page.getByRole('region', { name: 'seats' }).getByLabel('Add a bot to seat 3').selectOption('STEADY');
+  await host.page.getByRole('button', { name: 'Start with 3 players (1 bot)' }).click();
+  await expect(roslin.page.getByRole('region', { name: 'turn' })).toBeVisible();
+
+  await openSettings(roslin.page);
+  await seat(roslin.page, 2).getByLabel('Leave and let a bot play').selectOption('BOLD');
+  expect(roslin.asked.at(-1)).toContain('only the host can take the bot out again');
+  await openSettings(host.page);
+  await expect(seat(host.page, 2)).toContainText('Bold Bot');
+  await expect(seat(host.page, 2).locator('.presence-chip')).toHaveText('bot');
+  await expect(seat(host.page, 2).getByRole('button', { name: 'Hand over' })).toHaveCount(0);
+
+  await seat(host.page, 2).getByRole('button', { name: 'Remove bot' }).click();
+  await expect(seat(host.page, 2)).toContainText('vacant');
+  await openSettings(roslin.page);
+  await seat(roslin.page, 2).getByRole('button', { name: 'Take this seat' }).click();
+  await expect(roslin.page.locator('.player[data-player="2"] .you')).toBeVisible();
+  for (const someone of [host, roslin]) {
+    await someone.context.close();
+  }
+});

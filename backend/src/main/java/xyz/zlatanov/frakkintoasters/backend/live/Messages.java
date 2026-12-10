@@ -119,6 +119,14 @@ public class Messages {
         return JournalCodec.stringify(message);
     }
 
+    public String botAnswered(String policy, String reason) {
+        val message = NODES.objectNode();
+        message.put("type", "botAnswered");
+        message.put("policy", policy);
+        message.put("reason", reason);
+        return JournalCodec.stringify(message);
+    }
+
     public String problemRefused(String text) {
         val message = NODES.objectNode();
         message.put("type", "problemRefused");

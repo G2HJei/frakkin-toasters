@@ -103,6 +103,29 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   }
 });
 
+test('the host seats bots in the free seats, removes one, and starts with two', async ({ browser }) => {
+  const suffix = `${Date.now()}`;
+  const game = `Bots ${suffix}`;
+  const host = await user(browser, `Cain ${suffix}`);
+  await host.page.getByLabel('game name').fill(game);
+  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  const seats = host.page.getByRole('region', { name: 'seats' });
+
+  await seats.getByLabel('Add a bot to seat 2').selectOption('BOLD');
+  const bold = seats.locator('li.taken').filter({ hasText: 'Bold Bot' });
+  await expect(bold.locator('.presence-chip')).toHaveText('bot');
+  await bold.getByRole('button', { name: 'Remove' }).click();
+  await expect(seats.locator('li.taken')).toHaveCount(1);
+  await seats.getByLabel('Add a bot to seat 2').selectOption('STEADY');
+  await expect(seats.locator('li.taken')).toHaveCount(2);
+  await seats.getByLabel('Add a bot to seat 3').selectOption('WARY');
+
+  await host.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
+  await expect(host.page.getByRole('region', { name: 'turn' })).toBeVisible();
+  await expect(host.page.getByRole('region', { name: 'players' }).locator('.presence-chip')).toHaveText(['bot', 'bot']);
+  await host.context.close();
+});
+
 test('two users race for the last seat, and one of them gets it', async ({ browser }) => {
   const suffix = `${Date.now()}`;
   const game = `Race ${suffix}`;

@@ -125,4 +125,39 @@ describe('the room', () => {
     await screen.findByRole('button', { name: 'Take a seat' });
     expect(within(screen.getByRole('region', { name: 'chat' })).queryByLabelText('message')).toBeNull();
   });
+
+  it('lets the host seat a bot of a preset in a free seat and remove it, and shows a bot as a bot, never away', async () => {
+    const sender = vi.fn(() => true);
+    useRoomStore.getState().setSender(sender);
+    const bold: Participant = { userId: 'b1', name: 'Bold Bot 1', playerNumber: 3, bot: 'BOLD' };
+    renderRoom('host', room({ players: [host, bold] }));
+
+    const seats = screen.getByRole('region', { name: 'seats' });
+    const third = within(seats).getByText('Bold Bot 1').closest('li')!;
+    expect(within(third).getByText('bot')).toBeVisible();
+    expect(within(third).queryByRole('img', { name: 'away' })).toBeNull();
+    expect(within(third).queryByRole('button', { name: 'Ban' })).toBeNull();
+    expect(within(seats).queryByLabelText('Add a bot to seat 3')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Start with 2 players (1 bot)' })).toBeDisabled();
+
+    fireEvent.change(within(seats).getByLabelText('Add a bot to seat 2'), { target: { value: 'STEADY' } });
+    fireEvent.click(within(third).getByRole('button', { name: 'Remove' }));
+
+    expect(sender).toHaveBeenCalledWith({ type: 'addBot', preset: 'STEADY', playerNumber: 2 });
+    expect(sender).toHaveBeenCalledWith({ type: 'removeBot', playerNumber: 3 });
+  });
+
+  it('offers the bot tools to the host alone, and starts no game of bots alone', async () => {
+    const bots: Participant[] = [1, 2, 3].map((seat) => ({ userId: `b${seat}`, name: `Wary Bot ${seat}`, playerNumber: seat, bot: 'WARY' }));
+    renderRoom('host', room({ players: bots, observers: [{ ...host, playerNumber: null }] }));
+
+    expect(await screen.findByRole('button', { name: 'Start with 3 players (3 bots)' })).toBeDisabled();
+  });
+
+  it('gives a player no bot tools', async () => {
+    renderRoom('tigh', room({ players: [host, { userId: 'tigh', name: 'Tigh', playerNumber: 2 }] }));
+
+    await screen.findByRole('button', { name: 'Leave' });
+    expect(screen.queryByLabelText('Add a bot to seat 3')).toBeNull();
+  });
 });

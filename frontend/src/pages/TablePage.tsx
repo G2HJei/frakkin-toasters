@@ -33,6 +33,7 @@ import { RevealLayer } from '../table/reveal';
 import { DecksDialog } from '../table/board/DecksDialog';
 import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
 import { isProblemMessage, ProblemDrawer, useProblem } from '../table/problem/ProblemDrawer';
+import { isBotAnswerMessage, useBotAnswer } from '../sandbox/botAnswer';
 import { ResultsDialog } from '../table/results/ResultsDialog';
 import { SettingsButton } from '../table/settings/SettingsButton';
 import { SettingsDialog } from '../table/settings/SettingsDialog';
@@ -63,7 +64,7 @@ export function TablePage() {
     const states: Partial<Record<number, SeatState>> = {};
     for (let seat = 1; seat <= playerCount; seat++) {
       const holder = (seats ?? []).find((candidate) => candidate.playerNumber === seat);
-      states[seat] = !holder ? 'vacant' : (online ?? []).includes(holder.userId) ? 'online' : 'away';
+      states[seat] = !holder ? 'vacant' : holder.bot ? 'bot' : (online ?? []).includes(holder.userId) ? 'online' : 'away';
     }
     return states;
   }, [seats, online, playerCount]);
@@ -116,6 +117,7 @@ function useGameSocket(gameId: string): Socket {
     useChatStore.getState().reset();
     useRoomStore.getState().reset();
     useAutoPass.getState().reset();
+    useBotAnswer.getState().reset();
     const live = new GameSocket(
       gameId,
       (message) => {
@@ -128,6 +130,8 @@ function useGameSocket(gameId: string): Socket {
           useChatStore.getState().receive(message);
         } else if (isProblemMessage(message)) {
           useProblem.getState().receive(message);
+        } else if (isBotAnswerMessage(message)) {
+          useBotAnswer.getState().receive(message);
         } else if (isChatMessage(message)) {
           useChatStore.getState().receive(message);
         } else {
@@ -457,6 +461,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               hosting={hosting}
               onUndo={undo}
               onInject={(event: EventValue) => send(injectMessage(token, event))}
+              onBotAnswer={() => send({ type: 'botAnswer', token })}
             />
           )}
           <RevealLayer />

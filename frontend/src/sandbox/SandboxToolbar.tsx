@@ -6,6 +6,7 @@ import { sandboxName } from '../labels/sandboxName';
 import { useGameStore } from '../live/gameStore';
 import type { EventValue } from '../input/eventModel';
 import { schema } from '../wire/schema';
+import { useBotAnswer } from './botAnswer';
 import { SetupForm } from './SetupForm';
 
 export interface SandboxToolbarProps {
@@ -13,17 +14,21 @@ export interface SandboxToolbarProps {
   seed: number | null;
   onUndo(): void;
   onInject(event: EventValue): void;
+  // the default bot answers the asked seat once, from that seat's own view
+  onBotAnswer(): void;
 }
 
 // A sandbox that ended takes no command, as any finished game: it keeps the export, the restart and the inspector.
-export function SandboxToolbar({ gameId, seed, onUndo, onInject }: SandboxToolbarProps) {
+export function SandboxToolbar({ gameId, seed, onUndo, onInject, onBotAnswer }: SandboxToolbarProps) {
   const game = useGameStore((state) => state.game);
   const version = useGameStore((state) => state.version);
+  const said = useBotAnswer((state) => state.said);
   const navigate = useNavigate();
   const restart = useCreateSandbox();
   const me = useMe().data;
   const [setup, setSetup] = useState<string>(schema.lists.sandboxEvents[0] ?? '');
   const over = !!game?.outcome;
+  const asked = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose';
 
   return (
     <section className="sandbox" aria-label="sandbox">
@@ -32,6 +37,11 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject }: SandboxToolba
         {!over && (
           <button type="button" onClick={onUndo}>
             Undo
+          </button>
+        )}
+        {!over && asked && (
+          <button type="button" onClick={onBotAnswer}>
+            Let the bot answer
           </button>
         )}
         <a className="button" href={`/api/games/${gameId}/journal`} download={`sandbox-${gameId}.json`}>
@@ -56,6 +66,11 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject }: SandboxToolba
           Restart with this seed
         </button>
       </div>
+      {said && (
+        <p className="muted bot-said" role="status">
+          The bot ({said.policy}): {said.reason}
+        </p>
+      )}
       {!over && (
         <details>
           <summary>Setup</summary>

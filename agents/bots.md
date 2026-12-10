@@ -92,3 +92,13 @@ its randomness is `Bot.random(seed, seat, playedSize)`, so a bot answers a posit
 A stale token drops the answer (the game moved on, and the task runs again if it was asked meanwhile); any other
 refusal is a bug, logged, and the first listed answer plays instead. The sweep wakes the bot seats a running game
 waits for without a task, as after a restart.
+
+## Frontend
+
+A bot's seat shows a "bot" chip where a person's shows whether he is there (`SeatState` `bot`), and the waiting line
+names the bot. The lobby's host seats bots in the free seats and removes them; at the table he gives a vacant seat to
+a bot and removes one, and a player leaves his seat to a bot (`table/session/BotMenu`: the presets as one menu,
+"Steady" first). The last person's leave, and the host's hand-over or ban of him, warn that the game is abandoned.
+"Practice against bots" on the play page starts a game of the user and bots (`POST /api/practice`), and the sandbox's
+"Let the bot answer" answers its asked seat once through the default bot and shows its policy and reason: the tool to
+look at a policy in a set-up position.

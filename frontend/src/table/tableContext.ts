@@ -2,8 +2,8 @@ import { createContext, useContext } from 'react';
 import { constantLabel, NO_CONTEXT, playerLabel, shortName, type LabelContext } from '../labels/describe';
 import type { GameProjection, PlayerProjection, ShipProjection, SkillCard } from '../wire/types';
 
-// whether the user who holds a seat is there, or nobody holds it; unknown in a sandbox
-export type SeatState = 'online' | 'away' | 'vacant';
+// whether the user who holds a seat is there, a bot holds it, or nobody; unknown in a sandbox
+export type SeatState = 'online' | 'away' | 'vacant' | 'bot';
 
 /**
  * What the widgets of the table need to know of the game: its names, the players and ships, and the Skill Cards the

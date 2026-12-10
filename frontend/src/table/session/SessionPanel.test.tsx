@@ -47,13 +47,13 @@ const room: Room = {
 // the game's socket
 const sent = vi.fn(() => true);
 
-function renderPanel(myId: string) {
+function renderPanel(myId: string, shown: Room = room) {
   useRoomStore.getState().setSender(sent);
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <Table.Provider value={tableContext(game, false, null)}>
-          <SessionPanel room={room} myId={myId} />
+        <Table.Provider value={tableContext(game, false, null, {}, { 2: shown.players.some((player) => player.bot) ? 'bot' : 'away' })}>
+          <SessionPanel room={shown} myId={myId} />
         </Table.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -100,6 +100,75 @@ describe('SessionPanel', () => {
     expect(seat(2).getByRole('button', { name: 'Hand over' })).toBeVisible();
     expect(seat(2).getByRole('button', { name: 'Ban' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Abandon the game' })).toBeVisible();
+  });
+});
+
+describe('a bot at the table', () => {
+  // Laura handed seat 2 to a bot, which a vote never takes
+  const withBot: Room = {
+    ...room,
+    players: [room.players[0], { userId: 'bot', name: 'Steady Bot 1', playerNumber: 2, bot: 'STEADY' }],
+    observers: [...room.observers, { userId: 'roslin', name: 'Laura', playerNumber: null }],
+    votes: [],
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is the host's to seat in a vacant seat and to remove, and nobody's to vote out, ban or take", () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPanel('adama', withBot);
+
+    expect(seat(2).getByText('bot')).toBeVisible();
+    expect(seat(2).queryByRole('button', { name: 'Hand over' })).toBeNull();
+    expect(seat(2).queryByRole('button', { name: 'Ban' })).toBeNull();
+    fireEvent.change(seat(3).getByLabelText('Give seat 3 to a bot'), { target: { value: 'WARY' } });
+    expect(sent).toHaveBeenLastCalledWith({ type: 'addBot', preset: 'WARY', playerNumber: 3 });
+    fireEvent.click(seat(2).getByRole('button', { name: 'Remove bot' }));
+    expect(sent).toHaveBeenLastCalledWith({ type: 'removeBot', playerNumber: 2 });
+  });
+
+  it('gives an observer no bot tools, and no seat a bot holds', () => {
+    renderPanel('dualla', withBot);
+
+    expect(seat(3).getByRole('button', { name: 'Take this seat' })).toBeVisible();
+    expect(seat(3).queryByLabelText('Give seat 3 to a bot')).toBeNull();
+    expect(seat(2).queryByRole('button', { name: 'Take this seat' })).toBeNull();
+    expect(seat(2).queryByRole('button', { name: 'Remove bot' })).toBeNull();
+  });
+
+  it('takes the seat of a player who leaves it to a bot', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPanel('roslin');
+
+    fireEvent.change(seat(2).getByLabelText('Leave and let a bot play'), { target: { value: 'BOLD' } });
+
+    expect(window.confirm).toHaveBeenLastCalledWith(expect.not.stringContaining('abandoned'));
+    expect(sent).toHaveBeenLastCalledWith({ type: 'leave', toBot: true, preset: 'BOLD' });
+  });
+
+  it('warns the last person that leaving abandons the game, and the host who hands his seat over or bans him', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderPanel('adama', withBot);
+
+    fireEvent.click(seat(1).getByRole('button', { name: 'Leave my seat' }));
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned for everyone'));
+    fireEvent.change(seat(1).getByLabelText('Leave and let a bot play'), { target: { value: 'STEADY' } });
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned for everyone'));
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("warns the host who watches before he hands the last person's seat over", () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderPanel('adama', {
+      ...withBot,
+      players: [{ userId: 'tigh', name: 'Saul', playerNumber: 1 }, withBot.players[1]],
+      observers: [{ userId: 'adama', name: 'Bill', playerNumber: null }],
+    });
+
+    fireEvent.click(seat(1).getByRole('button', { name: 'Hand over' }));
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned for everyone'));
+    fireEvent.click(seat(1).getByRole('button', { name: 'Ban' }));
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('the game is abandoned for everyone'));
   });
 });
 

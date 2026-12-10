@@ -445,6 +445,17 @@ export interface BoardFact_ResourceIncreased {
 export type BoardingParty = 'START' | 'POSITION_1' | 'POSITION_2' | 'POSITION_3' | 'HUMANS_LOSE';
 export const BoardingParty_VALUES: readonly BoardingParty[] = ['START', 'POSITION_1', 'POSITION_2', 'POSITION_3', 'HUMANS_LOSE'];
 
+export interface BotAnswerMessage {
+  type: 'botAnswer';
+  token: string | null;
+}
+
+export interface BotAnsweredMessage {
+  type: 'botAnswered';
+  policy: string | null;
+  reason: string | null;
+}
+
 export type BotPreset = 'STEADY' | 'BOLD' | 'WARY' | 'ROOKIE';
 export const BotPreset_VALUES: readonly BotPreset[] = ['STEADY', 'BOLD', 'WARY', 'ROOKIE'];
 
@@ -678,7 +689,7 @@ export interface CivilianShip {
   populationCost: number;
 }
 
-export type ClientMessage = AddBotMessage | AutoPassMessage | CancelMessage | CardsAheadMessage | ChooseMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
+export type ClientMessage = AddBotMessage | AutoPassMessage | BotAnswerMessage | CancelMessage | CardsAheadMessage | ChooseMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
 
 export interface ClippedWingsEvent {
   kind: 'ClippedWingsEvent';
@@ -3576,7 +3587,7 @@ export interface SendToSickbayEvent {
   targetPlayerNumber: number;
 }
 
-export type ServerMessage = AutoPassMessage | ChatLogMessage | ChatMessage | ChatRejectedMessage | GameMessage | LogMessage | PongMessage | ProblemRefusedMessage | ProblemReportedMessage | RefusedMessage | RejectedMessage | ReportMessage | RoomMessage | UpdateMessage;
+export type ServerMessage = AutoPassMessage | BotAnsweredMessage | ChatLogMessage | ChatMessage | ChatRejectedMessage | GameMessage | LogMessage | PongMessage | ProblemRefusedMessage | ProblemReportedMessage | RefusedMessage | RejectedMessage | ReportMessage | RoomMessage | UpdateMessage;
 
 export interface SetATrapPassEvent {
   kind: 'SetATrapPassEvent';

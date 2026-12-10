@@ -4,6 +4,7 @@ import lombok.val;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
@@ -14,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
+import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.GameMessage;
 import xyz.zlatanov.frakkintoasters.bot.Answers;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
@@ -26,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -65,6 +68,8 @@ class BotDriverTest extends BackendTest {
     JournalCodec codec;
     @Autowired
     BotDriver    driver;
+    @Autowired
+    Sandboxes    sandboxes;
 
     @AfterEach
     void standardBots() {
@@ -183,6 +188,39 @@ class BotDriverTest extends BackendTest {
         await(driver::idle, deadline, "the bot to finish");
         assertTrue(driver.memory(game, 2).isPresent(), "the bot played seat 2");
         assertTrue(driver.memory(game, 1).isEmpty() && driver.memory(game, 3).isEmpty(), "and no person's seat");
+    }
+
+    // A practice game starts at once, the user in the first seat and the bots in the others, and they play.
+    @Test
+    void aPracticeGameStartsWithBotsInEveryOtherSeat() {
+        val user = createUser("Kara");
+
+        val started = lobby.practice(user, 5, ObjectiveCard.EARTH, BotPreset.ROOKIE);
+
+        assertEquals(GameStatus.RUNNING, started.status());
+        assertEquals(ObjectiveCard.EARTH, started.objective());
+        assertEquals(user, started.players().getFirst().userId());
+        assertEquals(List.of(BotPreset.ROOKIE, BotPreset.ROOKIE, BotPreset.ROOKIE, BotPreset.ROOKIE),
+                started.players().stream().skip(1).map(player -> player.bot()).toList());
+        val deadline = Instant.now().plus(GAME_TIME);
+        assertInstanceOf(Accepted.class, answer(started.id(), turn(started.id(), deadline).orElseThrow(), new Random(SEED)));
+        assertThrows(ResponseStatusException.class, () -> lobby.practice(user, 8, null, null));
+    }
+
+    // The sandbox's user lets the bot answer the asked seat once: it answers as the user would, with his token.
+    @Test
+    void theBotAnswersASandboxsAskedSeatOnce() {
+        val user = createUser("Baltar");
+        val sandbox = sandboxes.start(user, 4, SEED, null);
+        val before = sessions.journal(sandbox).entries().size();
+        val token = sessions.status(sandbox, Viewer.sandbox()).token();
+
+        val answered = driver.answerOnce(sandbox, token);
+
+        assertInstanceOf(Accepted.class, answered.result());
+        assertFalse(answered.answer().reason().isBlank());
+        assertTrue(sessions.journal(sandbox).entries().size() > before);
+        assertInstanceOf(CommandResult.Rejected.class, driver.answerOnce(sandbox, token).result(), "the token is stale");
     }
 
     // What the lobby's start does, with a seeded engine.

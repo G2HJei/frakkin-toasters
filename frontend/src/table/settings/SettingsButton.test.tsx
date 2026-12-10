@@ -56,7 +56,7 @@ function renderButton({ sandbox = false, watching = false, hosting = false, onUn
       <MemoryRouter>
         <Table.Provider value={tableContext(viewed, sandbox || watching, null)}>
           <SettingsButton room={shown} />
-          <SettingsDialog gameId="g1" room={shown} myId="adama" seed={7} hosting={hosting} onUndo={onUndo} onInject={() => {}} />
+          <SettingsDialog gameId="g1" room={shown} myId="adama" seed={7} hosting={hosting} onUndo={onUndo} onInject={() => {}} onBotAnswer={() => {}} />
         </Table.Provider>
       </MemoryRouter>
     </QueryClientProvider>,

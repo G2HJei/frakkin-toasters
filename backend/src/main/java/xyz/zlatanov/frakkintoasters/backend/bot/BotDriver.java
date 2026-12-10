@@ -23,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
+import xyz.zlatanov.frakkintoasters.bot.BotAnswer;
 import xyz.zlatanov.frakkintoasters.bot.BotInput;
 import xyz.zlatanov.frakkintoasters.bot.BotMemory;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
@@ -30,6 +31,9 @@ import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.policy.DefaultPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy.Proposal;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
+import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.projection.Viewer.PlayerViewer;
 
 import java.time.Duration;
@@ -304,7 +308,7 @@ public class BotDriver {
         val answer = bots.apply(preset).answer(input);
         answer.fallbacks().forEach(fallback -> log.warn("Bot fallback in game {}, seat {}, sequence {}: {} {} ({})",
                 key.game(), key.seat(), view.sequence(), fallback.policy(), fallback.kind(), fallback.why()));
-        val result = act(key, viewer, view, answer.move());
+        val result = act(key.game(), viewer, view.token(), answer.move());
         if (result instanceof Rejected rejected && rejected.reason() == Reason.STALE) {
             stale.incrementAndGet();
         } else if (result instanceof Rejected rejected) {
@@ -312,7 +316,7 @@ public class BotDriver {
             log.warn("Game {} refused the bot of seat {} at sequence {}: {} ({}: {})", key.game(), key.seat(),
                     view.sequence(), rejected.message(), answer.policy(), answer.reason());
             val first = DefaultPolicy.firstListed(Situation.of(input)).map(Proposal::move).orElse(new BotMove.Wait());
-            if (act(key, viewer, view, first) instanceof Rejected again) {
+            if (act(key.game(), viewer, view.token(), first) instanceof Rejected again) {
                 log.error("Game {} refused the first listed answer of seat {} at sequence {}: {}", key.game(),
                         key.seat(), view.sequence(), again.message());
             }
@@ -346,11 +350,44 @@ public class BotDriver {
         return Optional.of(new Seen(view.get(), memory));
     }
 
-    private CommandResult act(SeatKey key, PlayerViewer viewer, BotView view, BotMove move) {
+    /**
+     * What the bot answered for a sandbox, and the game's verdict on it.
+     *
+     * @param answer none when nobody was asked
+     */
+    public record SandboxAnswer(CommandResult result, BotAnswer answer) {
+    }
+
+    /**
+     * The default bot answers the seat a sandbox asks, once, from that seat's own view, as the sandbox's user: with the
+     * token he sent, so it goes in as his answer would.
+     */
+    public SandboxAnswer answerOnce(UUID game, String token) {
+        val seat = switch (sessions.status(game, Viewer.sandbox()).game().input()) {
+            case Decide decide -> decide.player();
+            case Choose choose -> choose.player();
+            case null, default -> null;
+        };
+        if (seat == null) {
+            return new SandboxAnswer(CommandResult.rejected(Reason.INVALID, "Nobody is asked"), null);
+        }
+        val view = sessions.botView(game, new PlayerViewer(seat), 0, 0).orElse(null);
+        if (view == null) {
+            return new SandboxAnswer(CommandResult.rejected(Reason.INVALID, "The game is over"), null);
+        }
+        val memory = new BotMemory(seat);
+        memory.fold(view.log(), view.sequence());
+        val tuning = BotPreset.DEFAULT.tuning().jittered(new Random(view.seed() * 31 + seat));
+        val answer = bots.apply(BotPreset.DEFAULT)
+                .answer(new BotInput(view.game(), memory, tuning, Bot.random(view.seed(), seat, view.played())));
+        return new SandboxAnswer(act(game, Viewer.sandbox(), token, answer.move()), answer);
+    }
+
+    private CommandResult act(UUID game, Viewer viewer, String token, BotMove move) {
         return switch (move) {
-            case BotMove.Submit(var event) -> sessions.submit(key.game(), viewer, view.token(), codec.writeEvent(event));
-            case BotMove.Anytime(var event) -> sessions.submit(key.game(), viewer, view.token(), codec.writeEvent(event));
-            case BotMove.Choose(int option, var ignored) -> sessions.choose(key.game(), viewer, view.token(), option);
+            case BotMove.Submit(var event) -> sessions.submit(game, viewer, token, codec.writeEvent(event));
+            case BotMove.Anytime(var event) -> sessions.submit(game, viewer, token, codec.writeEvent(event));
+            case BotMove.Choose(int option, var ignored) -> sessions.choose(game, viewer, token, option);
             case BotMove.Wait() -> CommandResult.accepted();
         };
     }
