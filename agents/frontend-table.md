@@ -92,7 +92,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   sends back), the matching and not-matching piles, by who put a card in face up as the turn panel's are, all as they
   lay at `ResultDetermined` (the end takes every card out to discard it), the interrupt cards played before
   `ResolveSkillCheckResultEvent`, the strength and the result. The action that starts a location's check stays above
-  the group, and the line that only says a check begins is the title (`checkPart: 'start'`). The group is open while the
+  the group, as does the choice of a Crisis Card's top (or "Moral Compass" changing it), which records nothing but the
+  start; the line its facts tell that only says a check begins is the title (`checkPart: 'start'`, `onlyStarts`). The group is open while the
   check runs and can't be closed. Once it is over and its last line has played, it folds on its own after a moment
   (`FOLD_AFTER`) into its overview and, under a rule, every line of what the check did to the game, before its result
   too (`checkPart: 'effect'`). `runsCheck` leaves out what only runs the check: its steps (`CHECK_STEPS`: the reveal

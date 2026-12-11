@@ -268,6 +268,21 @@ describe('logStory', () => {
       expect(lines[1].check!.target).toEqual({ player: 3, character: null });
     });
 
+    it('tells the choice of the top of a Crisis Card, which starts its check, above its group', () => {
+      const chosen = {
+        ...scope(25, 'ChooseCrisisSectionEvent', null, started('EARTH_IN_RUINS')),
+        details: { kind: 'ChooseCrisisSectionEvent', playerNumber: 1, card: 'EARTH_IN_RUINS', section: 'TOP' },
+      } as LogEntry;
+      const lines = linesOf([chosen, scope(26, 'ShuffleAndDivideCardsEvent', null, placed('MATCHING', LAUNCH_SCOUT_2))]);
+
+      expect(lineText(lines[0])).toBe('chooses the top option of Earth in Ruins');
+      expect(lines.map((line) => [line.entry, line.check?.key ?? null, line.checkPart ?? null])).toEqual([
+        [chosen, null, null],
+        [expect.objectContaining({ scopeId: 26 }), 'check-25-0', null],
+      ]);
+      expect(partsText(lines[1].check!.title)).toBe('Skill check: Earth in Ruins');
+    });
+
     it('shows a Change of Plans played after its pass among its interrupt cards, not among what it did', () => {
       const lines = linesOf([
         scope(30, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),

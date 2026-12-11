@@ -402,8 +402,10 @@ function openCheck(key: string, entry: ScopeLog, context: FactContext): CheckSta
   };
 }
 
+// A line that tells its event says what started the check, though it records nothing else: the top of a Crisis Card
+// chosen, or "Moral Compass" changing that choice.
 function onlyStarts(line: StoryLine): boolean {
-  return line.told.length > 0 && line.told.every((fact) => factKind(fact) === CHECK_STARTED);
+  return line.toldByFacts === true && line.told.length > 0 && line.told.every((fact) => factKind(fact) === CHECK_STARTED);
 }
 
 // A line in the check under way: one of what the check did to the game, unless it only runs the check.
@@ -689,8 +691,8 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       costOf = costs ?? null;
     }
     if (starts) {
-      // the action or the card that starts a check is told above its group, and the line that only says it begins is
-      // the group's title
+      // the action, the choice or the card that starts a check is told above its group, and the line that only says it
+      // begins is the group's title
       const opened = openCheck(`check-${entry.scopeId}-${index}`, entry, context);
       lines.filter((line) => !onlyStarts(line)).forEach(add);
       check = opened;
