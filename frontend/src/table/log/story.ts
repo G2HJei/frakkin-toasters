@@ -743,17 +743,14 @@ function withoutShownArt(line: LogLine): LogLine {
 
 // The fields that name a ship of one type, and the events whose ships are all of one type.
 const SHIP_FIELDS: [RegExp, string][] = [
-  [/^raider/, 'RAIDER'],
-  [/basestar/i, 'BASESTAR'],
   [/^centurion/, 'CENTURION'],
   [/civilian/i, 'CIVILIAN'],
 ];
-const SHIP_EVENTS: Record<string, string> = { DestroyRaidersEvent: 'RAIDER', DestroyHeavyRaiderEvent: 'HEAVY_RAIDER', DestroyCivilianShipEvent: 'CIVILIAN' };
+const SHIP_EVENTS: Record<string, string> = { DestroyCivilianShipEvent: 'CIVILIAN' };
 
 /**
- * The type of every ship the log's events name by a typed field (a raider that activates, a basestar that attacks) or
- * that moves where only one type goes: the table doesn't show a raider back in the supply, but its line still says
- * "Raider #1012".
+ * The type of every ship the log's events name by a typed field or that moves where only one type goes: the table shows
+ * every other ship, the Cylon supply's too, but not a centurion back in its supply or a civilian ship back in the deck.
  */
 function learnedShips(entries: LogEntry[]): Map<number, string> {
   const types = new Map<number, string>();

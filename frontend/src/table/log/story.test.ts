@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { partsText } from '../../labels/describe';
 import { factSentences } from '../../labels/facts';
-import type { FactProjection, LogEntry, SkillCard } from '../../wire/types';
+import type { FactProjection, GameProjection, LogEntry, SkillCard } from '../../wire/types';
+import { tableContext } from '../tableContext';
 import { lineText, logStory } from './story';
 
 const CONTEXT = { playerName: (playerNumber: number) => `Player ${playerNumber}` };
@@ -393,13 +394,64 @@ describe('logStory', () => {
     const selected = (scopeId: number, playerNumber: number, character: string) => scope(scopeId, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
     const after = (lines: ReturnType<typeof linesOf>, scopeId: number) => lines.filter((line) => line.entry.kind !== 'ScopeLog' || line.entry.scopeId >= scopeId);
 
+    // the table as it stands once they were destroyed: back in the Cylon supply
+    const inSupply = (id: number, type: string) => ({ id, type, location: null, pilot: null, damage: [], cargo: null });
+    const supplied = (...ships: ReturnType<typeof inSupply>[]) => ({
+      ...tableContext({ cylonSupply: { ships, centurions: 0 } } as unknown as GameProjection, false, null),
+      ...CONTEXT,
+    });
+
     it('tells a basestar the nuke destroys on a line of its own', () => {
-      const nuke = (result: number, ...facts: FactProjection[]) => linesOf(event(1, { kind: 'NukeBasestarEvent', playerNumber: 1, basestarId: 1001, result }, ...facts)).map(lineText);
+      const nuke = (result: number, ...facts: FactProjection[]) =>
+        logStory([event(1, { kind: 'NukeBasestarEvent', playerNumber: 1, basestarId: 1001, result }, ...facts)], supplied(inSupply(1001, 'BASESTAR')))
+          .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+          .map(lineText);
       const destroyed = shown({ kind: 'ShipFact.ShipMoved', shipId: 1001, from: 'GALACTICA_SPACE', to: 'CYLON_SUPPLY', location: null });
 
       expect(nuke(5, destroyed)).toEqual(['The nuke hits Basestar', 'Basestar is destroyed']);
       // its damage tokens are lines of their own scopes
       expect(nuke(2)).toEqual(['The nuke hits Basestar']);
+    });
+
+    it('names a raider a viper destroyed by its type once it is back in the supply', () => {
+      const activation = { launchShipType: null, launchLocation: null, humanFighterId: 3, moveLocation: null, attackCylonShipId: 1012, escortCivilianShipId: null };
+      const attack = event(1, { kind: 'ActivateViperEvent', playerNumber: 1, activation });
+      const destroyed = event(2, { kind: 'AttackCylonShipResultEvent', humanFighterId: 3, cylonShipId: 1012 }, shown({ kind: 'ShipFact.ShipMoved', shipId: 1012, from: 'GALACTICA_SPACE', to: 'CYLON_SUPPLY', location: null }));
+      const viper = { id: 3, type: 'VIPER', location: 'GALACTICA_SPACE_2', pilot: null, damage: [], cargo: null };
+      const table = {
+        ...tableContext({ galactica: { ships: [viper] }, cylonSupply: { ships: [inSupply(1012, 'RAIDER')], centurions: 0 } } as unknown as GameProjection, false, null),
+        ...CONTEXT,
+      };
+      const lines = logStory([attack, destroyed], table).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(lines.map(lineText)).toEqual(['attacks Raider with Viper', 'Raider is destroyed']);
+    });
+
+    it('names a human or civilian ship by its type once it is destroyed, damaged or back in the deck', () => {
+      const moved = (scopeId: number, event: string, shipId: number, from: string, to: string) =>
+        scope(scopeId, event, null, shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location: null }));
+      // the table as it stands after: the raptor and the first civilian ship out of the game, the viper damaged, the
+      // second civilian ship in the deck, which the table doesn't show
+      const removed = (id: number, type: string) => ({ id, type, location: null, pilot: null, damage: [], cargo: null });
+      const table = {
+        ...tableContext(
+          { galactica: { damagedVipers: [removed(3, 'VIPER')] }, destroyedShips: [removed(11, 'RAPTOR'), removed(2005, 'CIVILIAN')] } as unknown as GameProjection,
+          false,
+          null,
+        ),
+        ...CONTEXT,
+      };
+      const lines = logStory(
+        [
+          moved(1, 'DamageHumanFighterEvent', 11, 'GALACTICA_SPACE', 'REMOVED'),
+          moved(2, 'DamageHumanFighterEvent', 3, 'GALACTICA_SPACE', 'DAMAGED'),
+          moved(3, 'DestroyCivilianShipEvent', 2005, 'GALACTICA_SPACE', 'REMOVED'),
+          moved(4, 'ShuffleCivilianShipIntoDeckEvent', 2007, 'GALACTICA_SPACE', 'CIVILIAN_DECK'),
+        ],
+        table,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(lines.map(lineText)).toEqual(['Raptor is destroyed', 'Viper is damaged', 'Civilian ship is destroyed', 'Civilian ship goes back into the deck']);
     });
 
     it('tells a pilot who launches himself, followed by his piloting token', () => {

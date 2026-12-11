@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.state.view.CylonShipsView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @Getter
 @Accessors(fluent = true)
@@ -91,6 +92,15 @@ public class CylonShips implements CylonShipsView {
             case HEAVY_RAIDER -> heavyRaiders.size();
             default -> throw new FrakCallTheAdmiralException();
         };
+    }
+
+    @Override
+    public List<CylonShip> ships() {
+        return Stream.of(basestars, raiders, heavyRaiders)
+                .flatMap(List::stream)
+                .map(CylonShip.class::cast)
+                .sorted(Ship.BY_ID)
+                .toList();
     }
 
     public <T extends CylonShip> Optional<T> next(Class<T> type) {

@@ -111,8 +111,8 @@ final class GameProjector {
                 rebelBasestar(),
                 game.objective() == ObjectiveCard.EARTH ? locations(game.boards().demetrius(), null) : null,
                 missions(),
-                new CylonSupply(game.cylonShips().available(ShipType.BASESTAR), game.cylonShips().available(ShipType.RAIDER),
-                        game.cylonShips().available(ShipType.HEAVY_RAIDER), game.cylonShips().availableCenturions()),
+                new CylonSupply(game.cylonShips().ships().stream().map(ship -> ship(ship, null, false)).toList(),
+                        game.cylonShips().availableCenturions()),
                 decks(),
                 presidentHand(),
                 game.quorumCardsInPlay(), // face up in front of their holders

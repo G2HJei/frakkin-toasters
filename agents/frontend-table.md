@@ -134,8 +134,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - An only answer the server took is marked "automatic"; a tag names the card or ability a line comes from when its
   words don't. A look at the top card joins the line of what queued it where that line says it already (Recon's
   "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and pictures its card. A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
-  are counted ("2 raiders move to Space 4", `countedShipParts`). A ship the table no longer shows (a raider back
-  in the supply) is named by the type a typed field of the log gave it (`raiderShipId`, ...), and "a ship" without one.
+  are counted ("2 raiders move to Space 4", `countedShipParts`). The table knows the type of a ship that left the
+  board too: the projection lists the Cylon supply's ships (`CylonSupply.ships`) and the destroyed ones. A centurion
+  back in its supply or a civilian ship back in the deck, which it doesn't list, is named by the type a typed field
+  of the log or its move gave it (`learnedShips`: `centurionId`, a `civilian` field), and "a ship" without one.
   A pilot who launches is the object of his line ("launches herself in an Assault Raptor to Space 2"), and a pilot is
   pictured by his piloting token, not his portrait (`LOG_VALUE_ART`).
 - The facts never show under a line, in a sandbox neither: a line told by its facts alone (`toldByFacts`) says those

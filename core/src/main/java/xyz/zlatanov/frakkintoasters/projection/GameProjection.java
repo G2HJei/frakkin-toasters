@@ -212,7 +212,11 @@ public record GameProjection(
     public record CenturionProjection(int id, BoardingParty position) {
     }
 
-    public record CylonSupply(int basestars, int raiders, int heavyRaiders, int centurions) {
+    /**
+     * @param ships the basestars, raiders and heavy raiders in the supply: a ship that went back to it is still named
+     *              by its type
+     */
+    public record CylonSupply(List<ShipProjection> ships, int centurions) {
     }
 
     /**

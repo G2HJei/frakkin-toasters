@@ -56,7 +56,10 @@ const game = {
         locations: [location('CYLON_FLEET_SPACE_2')],
         ships: [{id: 1019, type: 'RAIDER', location: 'CYLON_FLEET_SPACE_2', pilot: null, damage: [], cargo: null}],
     },
-    cylonSupply: {basestars: 2, raiders: 12, heavyRaiders: 4, centurions: 3},
+    cylonSupply: {
+        ships: [{id: 1000, type: 'BASESTAR', location: null, pilot: null, damage: [], cargo: null}, {id: 1002, type: 'RAIDER', location: null, pilot: null, damage: [], cargo: null}],
+        centurions: 3,
+    },
     decks: [
         {deck: 'CRISIS', size: 70, discardSize: 2, discardTop: 'WATER_SABOTAGED', drawPile: null},
         {deck: 'POLITICS', size: 12, discardSize: 1, discardTop: {type: 'RED_TAPE', value: 0}, drawPile: null},

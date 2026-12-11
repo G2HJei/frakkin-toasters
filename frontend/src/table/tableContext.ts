@@ -45,6 +45,7 @@ export function tableContext(
     ...(game?.galactica?.reserves ?? []),
     ...(game?.galactica?.damagedVipers ?? []),
     ...(game?.cylonFleet?.ships ?? []),
+    ...(game?.cylonSupply?.ships ?? []),
     ...(game?.destroyedShips ?? []),
   ];
   const centurions = game?.galactica?.boardingParty ?? [];

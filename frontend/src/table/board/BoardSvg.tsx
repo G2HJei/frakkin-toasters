@@ -729,12 +729,10 @@ function ReservesFrame({ frame }: { frame: Box }) {
 
 function Reserves({ game, cylon }: { game: GameProjection; cylon: Box }) {
   const supply = game.cylonSupply;
-  const counts: Record<string, number> = {
-    BASESTAR: supply?.basestars ?? 0,
-    RAIDER: supply?.raiders ?? 0,
-    HEAVY_RAIDER: supply?.heavyRaiders ?? 0,
-    CENTURION: supply?.centurions ?? 0,
-  };
+  const counts: Record<string, number> = { CENTURION: supply?.centurions ?? 0 };
+  for (const ship of supply?.ships ?? []) {
+    counts[ship.type ?? ''] = (counts[ship.type ?? ''] ?? 0) + 1;
+  }
   const reserves = inset(SLOTS.shipReserves, 14, 24);
   // the civilian ships lie face down at the right end of the ship reserves
   const civilians = { ...reserves, x: reserves.x + reserves.width - CIVILIAN_PILE, width: CIVILIAN_PILE };

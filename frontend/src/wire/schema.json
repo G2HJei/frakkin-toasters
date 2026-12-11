@@ -3285,25 +3285,15 @@
       "tagged" : false,
       "interfaces" : [ ],
       "components" : [ {
-        "name" : "basestars",
+        "name" : "ships",
         "type" : {
-          "t" : "int",
-          "nullable" : false,
-          "role" : "count"
-        }
-      }, {
-        "name" : "raiders",
-        "type" : {
-          "t" : "int",
-          "nullable" : false,
-          "role" : "count"
-        }
-      }, {
-        "name" : "heavyRaiders",
-        "type" : {
-          "t" : "int",
-          "nullable" : false,
-          "role" : "count"
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "ShipProjection"
+          }
         }
       }, {
         "name" : "centurions",

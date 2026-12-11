@@ -874,9 +874,7 @@ export interface CylonPowerSendToSickbayEvent {
 }
 
 export interface CylonSupply {
-  basestars: number;
-  raiders: number;
-  heavyRaiders: number;
+  ships: Array<ShipProjection> | null;
   centurions: number;
 }
 
