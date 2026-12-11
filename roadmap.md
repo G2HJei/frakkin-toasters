@@ -208,9 +208,10 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
   "Strategic Planning" and "Calculations" on "FTL Control"'s roll; every action used, the vipers escorting the civilian
   ships in danger, "Launch Scout" for the distance, the weapons that clear many raiders when the battle goes badly; the
   cards played before a skill check) gained half a point to a point each, and the Personal Goals revealed, the pilots
-  kept in their fighters, a hidden Cylon's help for cover, the civilian ships placed furthest from the raiders and the
-  interrupt cards on a die roll weighed by what each of its outcomes does (the effect table's `ROLL` rows) none
-  past the noise: the losses come from everywhere at once (raiders reaching the civilian ships, skill checks the humans
+  kept in their fighters, a hidden Cylon's help for cover, the civilian ships placed furthest from the raiders, the
+  interrupt cards on a die roll weighed by what each of its outcomes does (the effect table's `ROLL` rows) and the
+  pilots' launches (next to a heavy raider, nearer the civilian ships, one pilot in space at a time) none past the
+  noise: the losses come from everywhere at once (raiders reaching the civilian ships, skill checks the humans
   hold the cards for and hold back from, Mutiny Cards sending humans to the "Brig", Personal Goals that never become
   revealable).
   Next: search with determinization over the hidden cards (rollouts of a turn and its checks), measured in the arena

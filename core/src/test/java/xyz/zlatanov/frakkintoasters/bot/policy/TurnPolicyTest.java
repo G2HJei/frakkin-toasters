@@ -20,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -31,6 +32,7 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_SELF_DESTRUCTION;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_USE_CAUTION;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
 
 class TurnPolicyTest extends PolicyHarness {
 
@@ -203,6 +205,46 @@ class TurnPolicyTest extends PolicyHarness {
                 && launch.shipType() == ShipType.ASSAULT_RAPTOR, move.toString());
     }
 
+    // A heavy raider in a launch area boards Galactica when it next activates: Apollo launches beside it, though the
+    // civilian ship is nearer the other launch area.
+    @Test
+    void aPilotLaunchesNextToAHeavyRaiderInALaunchArea() {
+        civilianShipAt(GALACTICA_SPACE_1);
+        heavyRaiderAt(GALACTICA_SPACE_4);
+
+        assertEquals(GALACTICA_SPACE_4, launchArea(move(decide(APOLLO, LaunchViperEvent.class, MUST_LAUNCH_IN_VIPER))));
+    }
+
+    // Nothing to shoot yet: Apollo launches closer to the civilian ships, which the raiders come for.
+    @Test
+    void aPilotLaunchesCloserToTheCivilianShips() {
+        civilianShipAt(GALACTICA_SPACE_5_6);
+        assertEquals(GALACTICA_SPACE_4, launchArea(move(decide(APOLLO, LaunchViperEvent.class, MUST_LAUNCH_IN_VIPER))));
+
+        civilianShipAt(GALACTICA_SPACE_1);
+        civilianShipAt(GALACTICA_SPACE_1);
+        assertEquals(GALACTICA_SPACE_2, launchArea(move(decide(APOLLO, LaunchViperEvent.class, MUST_LAUNCH_IN_VIPER))));
+    }
+
+    // One pilot in space is enough: while Starbuck flies, Apollo neither takes the "Hangar Deck"'s action nor a
+    // crisis's offer to launch, though the raiders are next to a civilian ship.
+    @Test
+    void aPilotStaysAboardWhileAnotherFlies() {
+        civilianShipAt(GALACTICA_SPACE_2);
+        raiderAt(GALACTICA_SPACE_1);
+        ops.player(GAETA).removeCharacter();
+        player(GAETA).character(KARA_STARBUCK_THRACE);
+        moveTo(HANGAR_DECK, KARA_STARBUCK_THRACE);
+        ops.player(GAETA).pilot(viperAt(GALACTICA_SPACE_5_6).id());
+
+        val action = move(choose(APOLLO, new PlayerDecisionEvent<>(APOLLO, ActionEvent.class), new NoOpEvent(APOLLO)));
+        assertFalse(action instanceof BotMove.Choose(int ignored, HangarDeckEvent hangarDeck), action.toString());
+        assertEquals(0, value(APOLLO, new MoveEvent(APOLLO, HANGAR_DECK, null)));
+        val offer = choose(APOLLO, new PlayerDecisionEvent<>(APOLLO, LaunchViperEvent.class, MUST_LAUNCH_IN_VIPER),
+                new NoOpEvent(APOLLO));
+        assertEquals(new BotMove.Choose(1, null), move(offer));
+    }
+
     // Nothing to shoot where he flies: he keeps his fighter in space rather than land for an action aboard.
     @Test
     void aPilotStaysInHisFighter() {
@@ -276,6 +318,10 @@ class TurnPolicyTest extends PolicyHarness {
         raiderAt(GALACTICA_SPACE_7_8);
 
         assertFalse(Double.isNaN(value(APOLLO, new MoveEvent(APOLLO, COMMAND, null))));
+    }
+
+    private static Location launchArea(BotMove move) {
+        return move instanceof BotMove.Submit(LaunchViperEvent launch) ? launch.location() : null;
     }
 
     private static boolean launches(BotMove move) {

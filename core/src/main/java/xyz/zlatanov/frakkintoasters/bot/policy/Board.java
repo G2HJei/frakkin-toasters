@@ -80,6 +80,9 @@ final class Board {
     private static final int    MANY_CIVILIANS    = 3;
     // the most civilian ships in Galactica's space it is clear with, for a pilot to land his assault raptor
     private static final int    CLEAR_CIVILIANS   = 2;
+    // a pilot launches closer to the civilian ships, which the raiders come for: each counts this much in his area,
+    // halved for each area between (FALLOFF)
+    private static final double NEAR_CIVILIAN     = 0.05;
 
     private final List<ShipProjection>  ships;
     // the counts of each area, by the order of ShipType
@@ -233,6 +236,24 @@ final class Board {
                         || areas.keySet().stream().allMatch(area -> cylonShips(area) == 0)
                         && civilians().size() <= CLEAR_CIVILIANS)
                 .orElse(true);
+    }
+
+    /**
+     * Whether a pilot other than the character flies a fighter in space.
+     */
+    boolean otherPilotInSpace(Character pilot) {
+        return ships.stream().anyMatch(ship -> ship.pilot() != null && ship.pilot() != pilot
+                && ship.location() != null && ship.location().isSpaceLocation());
+    }
+
+    /**
+     * How close the area is to the civilian ships in space, for a pilot's launch: each civilian ship by the areas
+     * between.
+     */
+    double nearCivilians(Location area) {
+        return civilians().stream()
+                .mapToDouble(civilian -> NEAR_CIVILIAN * Math.pow(FALLOFF, distance(area, civilian.location())))
+                .sum();
     }
 
     /**

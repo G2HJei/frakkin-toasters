@@ -121,6 +121,8 @@ class BotTest {
         play.playUntil(game -> false, 200);
         val seat = play.asked();
 
+        // both answered by the policies, not by an intent kept from the option picked before
+        play.memories[seat].intent(null);
         val first = play.answer(seat);
         play.memories[seat].intent(null);
         val second = play.answer(seat);

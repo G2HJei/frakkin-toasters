@@ -309,7 +309,11 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   or back to the "Reserves" when he lands aboard. From an assault raptor he lands only with Galactica's space clear
   (`Board.mayLand`: no Cylon ship in it and 2 civilian ships at most); otherwise a move aboard is no answer for him.
   He launches in an assault raptor first (0.3), which raiders destroy
-  only on a 7 or 8 and which hits a basestar twice as often, then in a Mark VII (0.15). `ActionValues` holds one small
+  only on a 7 or 8 and which hits a basestar twice as often, then in a Mark VII (0.15), next to a heavy raider in a
+  launch area (his attack on it before it boards Galactica at its next activation) and else nearer the civilian ships
+  (`Board.nearCivilians`: 0.05 for each in the area, halved for each area between). One pilot in space is enough: while
+  another flies, a pilot takes neither the "Hangar Deck"'s action nor a crisis's offer to launch himself (a forced
+  launch is the default policy's). `ActionValues` holds one small
   function per action from the threats on the board: "Weapons Control" by its hit odds on the most dangerous Cylon ship,
   "Command" by the two best activations (an attack, an escort or a move), a viper's launch or move by its arrival less
   its departure, an unmanned viper launched only where it has work (`Board.vipersNeeded`: a civilian ship with a
@@ -375,16 +379,16 @@ answer and per fold. `-Pseed` plays one game, prints how it ended with the input
 the seat's matching cards, and a line per turn with the resources, the jump track and the ships in space.
 
 Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding (2026-12-11, after the
-assault raptor's landing and the suspects kept in the "Brig" below):
+pilots' launches below):
 
-- "Steady" humans win 69 games in 1,000 against "Steady" Cylons (Earth 20), 248 against `default` Cylons, and
+- "Steady" humans win 68 games in 1,000 against "Steady" Cylons (Earth 18), 242 against `default` Cylons, and
   `default` humans none. The coordinate search before the tunings below (`helpRate` 0.2 to 0.5, `thrift` 0 to 1,
   `temperature` up to 3, `value.jump`, `value.resourceScale` 4 to 8, `value.cliff`, `value.civilianShip`) left every
   run within the noise of 2.5% to 4.5% at 500 games: the weights change how a bot plays, not how often the humans
   win. So the defaults stand, and the human side falls short with heuristics (decision 4).
-- Where the humans lose: the population (10.1 a game of 12; raiders reaching civilian ships 4.6, "FTL Control"'s roll
-  1.7) ends a third of the games, a raider's attack on a civilian ship being the last loss in 311 of 1,000; morale 7.6
-  (4.0 from failed checks). The checks pass 24% to 41% by stakes with 3.0 to 4.8 cards. The hands aren't what fails
+- Where the humans lose: the population (10.2 a game of 12; raiders reaching civilian ships 4.5, "FTL Control"'s roll
+  1.7) ends a third of the games, a raider's attack on a civilian ship being the last loss in 324 of 1,000; morale 7.6
+  (4.0 from failed checks). The checks pass 26% to 40% by stakes with 2.9 to 4.8 cards. The hands aren't what fails
   them: before the first tuning below, in 47 traced crisis checks the humans held the matching strength to pass 38
   and put in about half of it, the first to decide holding back most. A game draws 8.2 Mutiny Cards, and 3.1 players
   go to the "Brig" (from 4.3 in a four-player game before a "Bait" discard paid the Mutiny Card it draws).
@@ -444,6 +448,11 @@ assault raptor's landing and the suspects kept in the "Brig" below):
   a human with "Change of Plans" suspected 15 of 154 prisoners, about the 16 the weighing had kept in at a third or
   more: none of them was a Cylon, and the 2 Cylons among the 154 weren't suspected. What the bots read into a
   prisoner's checks points at humans.
+- The pilots' launches (2026-12-11, on the same seeds): a pilot launches next to a heavy raider in a launch area, else
+  nearer the civilian ships, and not while another pilot flies. The humans won 724 of 10,000 games (from 700 at the
+  commit before, within the noise). A pilot launches from the "Hangar Deck" 1.7 times a game instead of 2.0, the
+  raiders still take 4.6 population a game, and the centurions reaching the end of the Boarding Party track ended
+  1,486 games instead of 1,519.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
@@ -451,11 +460,11 @@ assault raptor's landing and the suspects kept in the "Brig" below):
 - The presets: "Bold" and "Wary" win as "Steady" does (6.8% and 6.9% between themselves). "Rookie" (`slips` 0.4)
   loses to "Steady" on either side: its humans win 4 games in 1,000 against "Steady" Cylons, passing 28% of the
   checks, and "Steady" humans win 107 against its Cylons.
-- The Cylons ("Steady" on both sides): 95% of the hidden Cylons reveal, more than half of them by the weighing (in round
+- The Cylons ("Steady" on both sides): 94% of the hidden Cylons reveal, more than half of them by the weighing (in round
   3, at distance 3.6), a fifth from the "Brig" (after a round there, accused, or with no way out), a sixth exposed, and
-  1% at their execution; 20% go to the "Brig" while hidden. They flip up to 9% of the checks, help included.
-- The decisions: the default policy answers 0.4% of them (1,795 of 495,227); a bot answers in 0.04 ms at the median,
-  0.75 ms at the 99th percentile.
+  1% at their execution; 19% go to the "Brig" while hidden. They flip up to 8% of the checks, help included.
+- The decisions: the default policy answers 0.4% of them (1,900 of 493,016); a bot answers in 0.05 ms at the median,
+  0.76 ms at the 99th percentile.
 
 ## Backend
 

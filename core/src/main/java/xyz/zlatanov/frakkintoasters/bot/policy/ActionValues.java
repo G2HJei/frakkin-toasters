@@ -169,7 +169,8 @@ final class ActionValues {
             case ActivateUnmannedViperEvent viper -> activation(viper.activation());
             case ProtectTheFleetEvent viper -> activation(viper.activation());
             case GrantedViperActivationEvent viper -> activation(viper.activation());
-            case LaunchViperEvent launch -> LAUNCH + board.arrival(launch.location()) + piloted(launch);
+            case LaunchViperEvent launch -> launch.pilot() == null ? LAUNCH + board.arrival(launch.location())
+                    : pilotLaunch(launch);
             case GrantEvent grant -> grant(grant.grant());
             case SkillCardEvent card -> skillCard(card) - cost(card.card());
             case QuorumCardEvent card -> quorum(card);
@@ -201,7 +202,8 @@ final class ActionValues {
             case BrigEvent ignored -> Math.max(situation.playing().cylon() ? Double.NEGATIVE_INFINITY : UNKNOWN,
                     check(SkillCheckType.BRIG, situation.seat()));
             case FTLControlEvent ignored -> ftl();
-            case HangarDeckEvent ignored -> hangarDeck();
+            case HangarDeckEvent ignored -> board.otherPilotInSpace(situation.me().character()) ? Double.NaN
+                    : hangarDeck();
             case PressRoomEvent press -> pressRoom(press.targetPlayer());
             case PresidentsOfficeEvent ignored -> 2 * DRAW;
             case QuorumChamberEvent ignored -> DRAW + LOOK;
@@ -255,9 +257,23 @@ final class ActionValues {
                 .orElse(0.0);
     }
 
+    // A pilot's own launch. One pilot in space is enough: with another one there the bot stays aboard, and declines
+    // the launch where he may (a forced one is the default policy's). Otherwise he launches where his fighter has
+    // work, next to a heavy raider in the launch area, which boards Galactica when it next activates, and else closer
+    // to the civilian ships, which the raiders come for.
+    private double pilotLaunch(LaunchViperEvent launch) {
+        if (board.otherPilotInSpace(launch.pilot())) {
+            return Double.NaN;
+        }
+        val area = launch.location();
+        val heavyRaider = cylonShips().filter(ship -> ship.location() == area && ship.type() == ShipType.HEAVY_RAIDER)
+                .mapToDouble(ship -> hit(launch.shipType(), ship) * board.kill(ship)).max().orElse(0);
+        return LAUNCH + board.arrival(area) + piloted(launch) + heavyRaider + board.nearCivilians(area);
+    }
+
     // the fighter a pilot launches in
     private static double piloted(LaunchViperEvent launch) {
-        if (launch.pilot() == null || launch.shipType() == null) {
+        if (launch.shipType() == null) {
             return 0;
         }
         return switch (launch.shipType()) {
@@ -306,7 +322,8 @@ final class ActionValues {
                     .mapToDouble(centurion -> CENTURION_HIT * centurion(centurion.id())).max().orElse(0);
             case COMMAND -> command();
             case ADMIRALS_QUARTERS, AIRLOCK -> 0;
-            case HANGAR_DECK -> me.character() != null && me.character().canPilot() ? hangarDeck() : 0;
+            case HANGAR_DECK -> me.character() != null && me.character().canPilot()
+                    && !board.otherPilotInSpace(me.character()) ? hangarDeck() : 0;
             case SICKBAY -> SICKBAY;
             case BRIG -> BRIG;
             case PRESS_ROOM -> others().mapToDouble(this::pressRoom).max().orElse(0);
