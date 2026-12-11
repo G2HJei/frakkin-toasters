@@ -230,7 +230,8 @@ public class GameSessions {
     }
 
     /**
-     * In a sandbox, and the host's in a standard game. The trace it leaves names the host's seat.
+     * In a sandbox, and the host's in a standard game. The trace it leaves names the host's seat. It goes back past the
+     * bots' answers to a person's, which a bot would only give again.
      */
     public CommandResult undo(UUID gameBundleId, Viewer viewer, UUID userId, String token) {
         if (!(viewer instanceof Viewer.Sandbox) && !isHost(gameBundleId, userId)) {
@@ -239,7 +240,7 @@ public class GameSessions {
         val undoer = viewer instanceof Viewer.PlayerViewer(int player) ? player : null;
         return toolCommand(gameBundleId, viewer, token, session -> {
             try {
-                session.engine().undo(undoer);
+                session.engine().undo(undoer, bundles.botSeats(gameBundleId));
             } catch (InvalidActionException e) {
                 return rejected(Reason.INVALID, e.getMessage());
             }

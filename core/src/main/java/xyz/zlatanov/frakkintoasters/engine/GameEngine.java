@@ -10,6 +10,8 @@ import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameReplayer;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ChoiceMade;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.EventInjected;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.pass.AutoPass;
 import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
@@ -54,6 +56,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.engine.journal.Journal.ROOT_SCOPE;
@@ -313,6 +316,10 @@ public class GameEngine {
         undo(null);
     }
 
+    public void undo(Integer playerNumber) {
+        undo(playerNumber, Set.of());
+    }
+
     /**
      * Goes back input by input to the last pause that asks a player something with at least two answers, which his
      * auto-pass toggles don't pass, and leaves a trace there for the log. A secret pause is always undone: standing at
@@ -321,11 +328,16 @@ public class GameEngine {
      * chosen for may not be under way there.
      *
      * @param playerNumber the seat of whoever undoes, {@code null} without one
+     * @param botSeats     the seats a bot holds now: their inputs are undone on the way to a person's, as a bot would
+     *                     only answer again
      */
-    public void undo(Integer playerNumber) {
+    public void undo(Integer playerNumber, Set<Integer> botSeats) {
         val entries = journal.entries();
         val starts = new ArrayList<>(inputStarts);
         for (int at = starts.size() - 1; at >= 0; at--) {
+            if (inputBy(entries.get(starts.get(at))).filter(botSeats::contains).isPresent()) {
+                continue;
+            }
             rebuild(new Journal(entries.subList(0, starts.get(at))));
             if (asksForAnAnswer()) {
                 journal.recordUndo(playerNumber);
@@ -335,6 +347,17 @@ public class GameEngine {
         }
         rebuild(new Journal(entries));
         throw new InvalidActionException("Nothing to undo");
+    }
+
+    // The seat whose input begins at this entry: an answer's actor, a chooser, an anytime event's player. A sandbox's
+    // setup has none.
+    private static Optional<Integer> inputBy(JournalEntry start) {
+        return switch (start) {
+            case ScopeOpened opened -> Optional.of(opened.actor());
+            case ChoiceMade choice -> Optional.of(choice.chooser());
+            case EventInjected(AnytimeEvent anytime) -> Optional.of(anytime.playerNumber());
+            default -> Optional.empty();
+        };
     }
 
     private boolean asksForAnAnswer() {

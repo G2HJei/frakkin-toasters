@@ -14,6 +14,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Repository
@@ -138,6 +139,15 @@ public class GameBundles {
                 .param("id", id)
                 .param("version", formatVersion)
                 .update();
+    }
+
+    public Set<Integer> botSeats(UUID id) {
+        return Set.copyOf(jdbc.sql("""
+                        SELECT p.player_number FROM participant p JOIN app_user u ON u.id = p.user_id
+                        WHERE p.game_bundle_id = :id AND p.player_number IS NOT NULL AND u.bot IS NOT NULL""")
+                .param("id", id)
+                .query(Integer.class)
+                .list());
     }
 
     /**

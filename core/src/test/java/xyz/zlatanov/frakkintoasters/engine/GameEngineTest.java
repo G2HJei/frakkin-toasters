@@ -367,6 +367,44 @@ class GameEngineTest {
         assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
     }
 
+    // Seat 2 is a bot's, which would only answer its pauses again: the undo goes on back to player 1's choice.
+    @Test
+    void undoGoesBackPastTheBotsInputsToAPersons() {
+        INPUTS.getFirst().accept(engine);
+        val beforeTheChoice = engine.journal().entries();
+        INPUTS.subList(1, 4).forEach(input -> input.accept(engine));
+        assertWaitingFor(new AwaitingChoice(1, options(FUEL_OR_FOOD)));
+
+        engine.undo(1, Set.of(2));
+
+        assertEquals(withTrace(beforeTheChoice, 1), engine.journal().entries());
+        assertWaitingFor(new AwaitingChoice(1, options(CAIN_SETUP)));
+        assertRestoresTheSameGame();
+    }
+
+    // The bot's anytime event stands at player 1's pause, but undoing it alone would let the bot do it again.
+    @Test
+    void undoTakesBackABotsAnytimeEventWithThePersonsInputBeforeIt() {
+        val atTheStart = engine.journal().entries();
+        engine.submit(1, new SelectCharacterEvent(1, HELENA_CAIN));
+        engine.submit(3, new AnytimeTestEvent(3));
+
+        engine.undo(null, Set.of(3));
+
+        assertEquals(withTrace(atTheStart, null), engine.journal().entries());
+        assertTrue(engine.view().player(3).hasMiracleToken());
+        assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
+        assertRestoresTheSameGame();
+    }
+
+    @Test
+    void anUndoWithOnlyTheBotsInputsBehindIsRejected() {
+        INPUTS.subList(0, 2).forEach(input -> input.accept(engine));
+
+        assertRejected(() -> engine.undo(null, Set.of(1)));
+        assertWaitingFor(new AwaitingDecision(PLAYER_2_SELECTS));
+    }
+
     @Test
     void anUndoWithNoEarlierPauseThatAsksIsRejected() {
         engine = start(all(single(PLAYER_1_PASSES), single(PLAYER_2_SELECTS), CYLONS_WIN));

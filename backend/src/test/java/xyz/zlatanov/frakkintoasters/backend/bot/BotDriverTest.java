@@ -25,6 +25,8 @@ import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
+import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
@@ -43,6 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -173,6 +176,33 @@ class BotDriverTest extends BackendTest {
         for (int answer = 0; answer < 5; answer++) {
             answerNext(game, List.of(PERSON_SEAT), random, deadline);
         }
+    }
+
+    // The bots answered after him, and would only answer again: the host's undo takes their answers back with his own.
+    @Test
+    void theHostsUndoGoesBackPastTheBotsAnswersToHisOwn() {
+        val host = createUser("Starbuck");
+        val game = gameWithBots(host);
+        val deadline = Instant.now().plus(GAME_TIME);
+        val random = new Random(SEED);
+        List<JournalEntry> beforeHisAnswer;
+        GameMessage asked;
+        boolean botsAnswered;
+        do {
+            val his = turn(game, deadline).orElseThrow();
+            beforeHisAnswer = sessions.journal(game).entries();
+            assertInstanceOf(Accepted.class, answer(game, his, random));
+            val waiting = bundles.find(game).orElseThrow().waitingForPlayerNumbers();
+            botsAnswered = offersAChoice(his) && !waiting.isEmpty() && BOTS.containsAll(waiting);
+            asked = turn(game, deadline).orElseThrow();
+        } while (!botsAnswered);
+
+        assertInstanceOf(Accepted.class, sessions.undo(game, PERSON, host, asked.token()));
+
+        val trace = new JournalEntry.Undone(PERSON_SEAT);
+        assertEquals(Stream.concat(beforeHisAnswer.stream(), Stream.of(trace)).toList(),
+                sessions.journal(game).entries());
+        assertTrue(asksThePerson(sessions.status(game, PERSON)), "he is asked again");
     }
 
     // The start closes the lobby's seats up: Tigh moves to seat 3, which the bot held in the lobby, and plays it.
@@ -326,6 +356,15 @@ class BotDriverTest extends BackendTest {
         return switch (status.game().input()) {
             case Decide decide -> decide.player() == PERSON_SEAT;
             case Choose choose -> choose.player() == PERSON_SEAT;
+            case null, default -> false;
+        };
+    }
+
+    // two answers or more, and not secret: an undo stops there
+    private static boolean offersAChoice(GameMessage asked) {
+        return switch (asked.game().input()) {
+            case Decide decide -> !SecretEvent.class.isAssignableFrom(decide.action()) && decide.answers().only().isEmpty();
+            case Choose choose -> choose.options().size() >= 2;
             case null, default -> false;
         };
     }

@@ -56,7 +56,9 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   isn't a `SecretEvent` and whose `LegalAnswers` aren't one `only()` answer (a search that couldn't judge every class
   counts, as the player was asked), and that the seat's auto-pass toggles don't pass (the engine would never stand
   there). A secret pause is always undone, a set's too: standing at it would show the table
-  that someone may play a card. The engine knows where each input began (live from `advance`, after a restore from
+  that someone may play a card. `undo(playerNumber, botSeats)` also goes back past every input of a seat a bot holds
+  now (the answer's actor, the chooser, an anytime event's player), as a bot would only give it again: it stops only
+  once it has taken back a person's input. The engine knows where each input began (live from `advance`, after a restore from
   `AgendaReplayer.replayWithInputs`: the scope that answered a decision, its actor's first one in a set, each
   `ChoiceMade`, each `EventInjected`),
   rebuilds from each prefix in turn until one stops there, and leaves `JournalEntry.Undone(playerNumber)` after it (the
