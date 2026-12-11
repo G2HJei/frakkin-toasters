@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.AlikeShips;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterBasestarOrCenturionDestroyed;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
@@ -36,7 +37,7 @@ public class NukeResultEventProcessor extends EventProcessor<NukeResultEvent> {
             return roll == ROLL_THAT_DESTROYS_RAIDERS ? destroyRaidersIn(game, event.area(), 3) : NONE;
         }
         // With more than one basestar, the player who launched the nuke chooses (rule 11.6.1).
-        return one(basestars.stream()
+        return one(AlikeShips.firstOfEachKind(game, basestars.stream().sorted(Ship.BY_ID).toList()).stream()
                 .map(basestar -> new NukeBasestarEvent(event.playerNumber(), basestar.id(), roll))
                 .toArray(Event[]::new));
     }

@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.ship.AlikeShips;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
@@ -11,8 +12,8 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
@@ -21,18 +22,14 @@ import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ESCO
 public class EscortEventProcessor extends EventProcessor<EscortEvent> {
 
     /**
-     * @return the vipers "Escort" may destroy: undamaged ones, in the "Reserves" (the first of each kind, they are alike)
-     * or in space. A Mark VII is a viper
+     * @return the vipers "Escort" may destroy: undamaged ones, in the "Reserves" or in space, the first of each kind
+     * (`AlikeShips`). A Mark VII is a viper
      */
     public static List<Integer> vipers(GameView game) {
         val galactica = game.boards().galactica();
-        val firstOfEachKind = new LinkedHashMap<Class<?>, Integer>();
-        galactica.reserves().stream()
-                .filter(Viper.class::isInstance)
-                .forEach(viper -> firstOfEachKind.putIfAbsent(viper.getClass(), viper.id()));
-        val vipers = new ArrayList<>(firstOfEachKind.values());
-        galactica.shipsInSpace(Viper.class).stream().map(Ship::id).forEach(vipers::add);
-        return vipers;
+        val vipers = Stream.concat(galactica.reserves().stream().filter(Viper.class::isInstance).map(Viper.class::cast),
+                galactica.shipsInSpace(Viper.class).stream()).toList();
+        return AlikeShips.firstOfEachKind(game, vipers).stream().map(Ship::id).toList();
     }
 
     public static Followup offer(GameView game, int civilianShipId) {

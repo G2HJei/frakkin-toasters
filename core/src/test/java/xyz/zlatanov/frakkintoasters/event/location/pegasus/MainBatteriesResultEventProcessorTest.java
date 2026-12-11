@@ -76,16 +76,27 @@ class MainBatteriesResultEventProcessorTest extends EventTestHarness<MainBatteri
 
     @Test
     void shouldChooseAViperInTheSpaceArea() {
-        val viper1 = viperAt(GALACTICA_SPACE_2);
-        val viper2 = viperAt(GALACTICA_SPACE_2);
+        val viper = viperAt(GALACTICA_SPACE_2);
+        val raptor = assaultRaptorAt(GALACTICA_SPACE_2);
         viperAt(GALACTICA_SPACE_4);
         rolled(3);
 
         execute(new MainBatteriesResultEvent(GALACTICA_SPACE_2));
 
-        val first = viper1.id() < viper2.id() ? viper1 : viper2;
-        val second = first == viper1 ? viper2 : viper1;
+        val first = viper.id() < raptor.id() ? viper : raptor;
+        val second = first == viper ? raptor : viper;
         assertFollowup(one(new DamageHumanFighterEvent(first.id()), new DamageHumanFighterEvent(second.id())));
+    }
+
+    @Test
+    void alikeVipersNeedNoChoice() {
+        val viper1 = viperAt(GALACTICA_SPACE_2);
+        val viper2 = viperAt(GALACTICA_SPACE_2);
+        rolled(3);
+
+        execute(new MainBatteriesResultEvent(GALACTICA_SPACE_2));
+
+        assertFollowup(new DamageHumanFighterEvent(Math.min(viper1.id(), viper2.id())));
     }
 
     @Test

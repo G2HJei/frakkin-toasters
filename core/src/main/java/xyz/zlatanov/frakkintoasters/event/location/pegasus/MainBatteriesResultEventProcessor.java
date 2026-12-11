@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.DamageHumanFighterEvent;
 import xyz.zlatanov.frakkintoasters.event.DestroyRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.ship.AlikeShips;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
@@ -51,9 +52,10 @@ public class MainBatteriesResultEventProcessor extends EventProcessor<MainBatter
     }
 
     private Followup damageViper() {
-        return one(galacticaBoard.humanFightersIn(event.spaceLocation())
-                .stream()
+        val fighters = galacticaBoard.humanFightersIn(event.spaceLocation()).stream()
                 .sorted(comparingInt(Ship::id))
+                .toList();
+        return one(AlikeShips.firstOfEachKind(game, fighters).stream()
                 .map(humanFighter -> new DamageHumanFighterEvent(humanFighter.id()))
                 .toArray(Event[]::new));
     }

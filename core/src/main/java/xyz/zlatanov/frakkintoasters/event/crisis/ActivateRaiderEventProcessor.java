@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.AttackGalacticaEvent;
 import xyz.zlatanov.frakkintoasters.event.AttackViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.ship.AlikeShips;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
@@ -57,9 +58,10 @@ public class ActivateRaiderEventProcessor extends EventProcessor<ActivateRaiderE
 
     private Followup attackViper(Raider raider, List<HumanFighterView> humanFighters) {
         val unmanned = humanFighters.stream().filter(s -> s.pilot() == null).toList();
-        val targets = !unmanned.isEmpty() ? unmanned : humanFighters;
-        return Followup.one(targets.stream()
+        val targets = (!unmanned.isEmpty() ? unmanned : humanFighters).stream()
                 .sorted(Comparator.comparingInt(HumanFighterView::id))
+                .toList();
+        return Followup.one(AlikeShips.firstOfEachKind(game, targets).stream()
                 .map(s -> new AttackViperEvent(raider.id(), s.id()))
                 .toArray(Event[]::new));
     }

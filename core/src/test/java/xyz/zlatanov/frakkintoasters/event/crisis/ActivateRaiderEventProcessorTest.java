@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.crisis;
 
+import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
@@ -103,6 +104,25 @@ class ActivateRaiderEventProcessorTest extends EventTestHarness<ActivateRaiderEv
         place(GALACTICA_SPACE_2, raider, unmannedViper, pilotedViper);
         execute(new ActivateRaiderEvent(raider.id()));
         assertFollowup(new AttackViperEvent(raider.id(), unmannedViper.id()));
+    }
+
+    @Test
+    void alikeUnmannedVipersNeedNoChoice() {
+        val secondUnmannedViper = viper();
+        place(GALACTICA_SPACE_2, raider, secondUnmannedViper, unmannedViper, pilotedViper);
+        execute(new ActivateRaiderEvent(raider.id()));
+        assertFollowup(new AttackViperEvent(raider.id(), Math.min(unmannedViper.id(), secondUnmannedViper.id())));
+    }
+
+    @Test
+    void shouldLetPlayerChooseBetweenUnmannedVipersOfTwoKinds() {
+        place(GALACTICA_SPACE_2, raider, unmannedViper);
+        val markSeven = viperMarkVIIAt(GALACTICA_SPACE_2);
+        execute(new ActivateRaiderEvent(raider.id()));
+        assertFollowup(
+                one(
+                        new AttackViperEvent(raider.id(), unmannedViper.id()),
+                        new AttackViperEvent(raider.id(), markSeven.id())));
     }
 
     @Test

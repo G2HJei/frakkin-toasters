@@ -4,8 +4,11 @@ The attacks follow the Attack Table (rule 11.6), each split into the attack, whi
 and its result. The result processor's `rollFor` labels the roll with its kind and where it hits, read from the same
 function it resolves the roll by (see [Interrupts](interrupts.md)).
 
-- `AttackViperEvent(raiderId, humanFighterId)`: a raider attacks a viper or an assault raptor. The window after the
-  roll takes "Evasive Maneuvers".
+- Ships nothing tells apart (`event/ship/AlikeShips`: one type in one place, the same pilot and damage; never a
+  civilian ship, whose cargo is hidden) are one option of a choice, the first of them, so a choice between alike ships
+  isn't asked: a raider's target, a damaged viper, the Main Batteries' viper, the nuke's basestar, "Escort"'s viper.
+- `AttackViperEvent(raiderId, humanFighterId)`: a raider attacks a viper or an assault raptor, an unmanned one first,
+  which the current player picks. The window after the roll takes "Evasive Maneuvers".
 - `AttackGalacticaEvent(cylonShipId)`: a raider or a basestar. A hit is a `DamageBattlestarEvent`.
   `ActivateCylonBasestarEvent` queues it unless the weapons are disabled.
 - Every effect that damages Galactica queues `DamageBattlestarEvent` (`FollowupUtils.damageGalactica()`), which
@@ -16,8 +19,7 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   then `GameView.isDestroyed`, as a destroyed Colonial One's are: no move, start (Helena Cain starts at "Command"),
   action or repair there, and the board veils them.
 - `DamageVipersEvent(count, area)` damages one fighter at a time: the player taking an action picks it, the current
-  player when nobody is (rule 11.3.2.2), from `DamageChosenViperEvent` options, one per kind of fighter in each place
-  (a single kind needs no choice). An assault raptor counts as a viper and is destroyed (rule 11.3.2.3).
+  player when nobody is (rule 11.3.2.2), from `DamageChosenViperEvent` options, one per kind of fighter in each place. An assault raptor counts as a viper and is destroyed (rule 11.3.2.3).
 - `AttackCylonShipEvent(humanFighterId, cylonShipId)`: a fighter, or Galactica with "Weapons Control" (`byGalactica`),
   attacks a raider, a heavy raider or a basestar. A piloted fighter's roll gets the "Best of the Best" window. A hit on
   a basestar is a `DamageBasestarEvent`, which destroys it at 3 damage (a critical hit counts 2) and opens the "Major

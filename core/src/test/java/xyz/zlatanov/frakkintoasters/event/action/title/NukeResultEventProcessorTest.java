@@ -19,6 +19,7 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADAMA;
+import static xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage.STRUCTURAL_DAMAGE;
 
 class NukeResultEventProcessorTest extends EventTestHarness<NukeResultEvent> {
 
@@ -58,11 +59,23 @@ class NukeResultEventProcessorTest extends EventTestHarness<NukeResultEvent> {
     void theLauncherChoosesTheBasestar() {
         val first = basestarAt(GALACTICA_SPACE_2);
         val second = basestarAt(GALACTICA_SPACE_2);
+        second.damage(STRUCTURAL_DAMAGE);
         rolled(2);
 
         execute(AT_SPACE_2);
 
         assertFollowup(one(new NukeBasestarEvent(1, first.id(), 2), new NukeBasestarEvent(1, second.id(), 2)));
+    }
+
+    @Test
+    void alikeBasestarsNeedNoChoice() {
+        val first = basestarAt(GALACTICA_SPACE_2);
+        val second = basestarAt(GALACTICA_SPACE_2);
+        rolled(2);
+
+        execute(AT_SPACE_2);
+
+        assertFollowup(new NukeBasestarEvent(1, Math.min(first.id(), second.id()), 2));
     }
 
     @Test
