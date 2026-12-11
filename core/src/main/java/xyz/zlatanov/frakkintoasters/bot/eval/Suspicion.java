@@ -66,6 +66,8 @@ public final class Suspicion {
     // a section's cost below this says nothing: the sections are close, or the table's estimate is
     private static final double TOLERANCE    = 1;
     private static final double MOST_EVIDENCE = 3;
+    // the seat suspects a player once what it saw of him doubled his odds of being a Cylon
+    private static final double SUSPECTED    = Math.log(2);
     // how far the stakes of a check raise what is done in it
     private static final double STAKES_UNIT  = 4;
     private static final double STAKES_MOST  = 3;
@@ -77,10 +79,12 @@ public final class Suspicion {
             SkillCardColor.TACTICS, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
 
     private final Map<Integer, Double> chances;
+    private final Map<Integer, Double> evidence;
     private final double               exposure;
 
-    private Suspicion(Map<Integer, Double> chances, double exposure) {
+    private Suspicion(Map<Integer, Double> chances, Map<Integer, Double> evidence, double exposure) {
         this.chances = Collections.unmodifiableMap(chances);
+        this.evidence = Collections.unmodifiableMap(evidence);
         this.exposure = exposure;
     }
 
@@ -97,6 +101,14 @@ public final class Suspicion {
 
     public Map<Integer, Double> all() {
         return chances;
+    }
+
+    /**
+     * Whether the seat suspects the other player: it knows him to be a Cylon, or what it saw of him at least doubled his
+     * odds of being one, beyond what his Loyalty Cards alone give him.
+     */
+    public boolean suspects(int player) {
+        return of(player) >= CERTAIN || evidence.getOrDefault(player, 0.0) >= SUSPECTED;
     }
 
     public double exposure() {
@@ -179,6 +191,8 @@ public final class Suspicion {
         private final Position       position;
         private final EffectTable    table = EffectTable.standard();
         private final PositionValue.Weights values;
+        // what the seat saw of each other player, in log-odds
+        private final Map<Integer, Double> evidence = new TreeMap<>();
 
         Reader(GameProjection game, BotMemory memory, int seat, BotTuning tuning) {
             this.game = game;
@@ -198,7 +212,7 @@ public final class Suspicion {
             }
             val exposure = exposure();
             chances.put(seat, exposure);
-            return new Suspicion(chances, exposure);
+            return new Suspicion(chances, evidence, exposure);
         }
 
         // As the others may read the seat: no card of its own known, unless one of them looked at a Cylon card of it.
@@ -222,7 +236,11 @@ public final class Suspicion {
             if (prior <= NEVER) {
                 return NEVER;
             }
-            val logOdds = Math.log(prior / (1 - prior)) + evidence(player.number(), exposure);
+            val seen = evidence(player.number(), exposure);
+            if (!exposure) {
+                evidence.put(player.number(), seen);
+            }
+            val logOdds = Math.log(prior / (1 - prior)) + seen;
             return Math.clamp(1 / (1 + Math.exp(-logOdds)), NEVER, CERTAIN);
         }
 

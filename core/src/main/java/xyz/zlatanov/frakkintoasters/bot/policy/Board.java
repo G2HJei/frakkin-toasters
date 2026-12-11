@@ -76,6 +76,10 @@ final class Board {
     // its next advance, or at the one after
     private static final double NEXT_AUTO_ATTACK  = 0.6;
     private static final double LATER_AUTO_ATTACK = 0.25;
+    // civilian ships enough for the vipers to escort while no raider threatens them yet
+    private static final int    MANY_CIVILIANS    = 3;
+    // the most civilian ships in Galactica's space it is clear with, for a pilot to land his assault raptor
+    private static final int    CLEAR_CIVILIANS   = 2;
 
     private final List<ShipProjection>  ships;
     // the counts of each area, by the order of ShipType
@@ -208,6 +212,27 @@ final class Board {
         }
         return Math.max(0, nextTo(civilian.location()).stream()
                 .mapToDouble(to -> moveCivilian(civilian, to)).max().orElse(0));
+    }
+
+    /**
+     * Whether an unmanned viper launched has work in space: a civilian ship under immediate threat (a raider in its area
+     * or the next, or a basestar, which launches them, in its area), or many civilian ships to escort.
+     */
+    boolean vipersNeeded() {
+        val civilians = civilians();
+        return civilians.size() >= MANY_CIVILIANS || civilians.stream().map(ShipProjection::location).anyMatch(area ->
+                count(area, ShipType.RAIDER) + raidersNextTo(area) + count(area, ShipType.BASESTAR) > 0);
+    }
+
+    /**
+     * Whether the pilot may leave his fighter for a location aboard: from an assault raptor only with Galactica's space
+     * clear, no Cylon ship in it and 2 civilian ships at most.
+     */
+    boolean mayLand(Character pilot) {
+        return piloted(pilot).map(fighter -> fighter.type() != ShipType.ASSAULT_RAPTOR
+                        || areas.keySet().stream().allMatch(area -> cylonShips(area) == 0)
+                        && civilians().size() <= CLEAR_CIVILIANS)
+                .orElse(true);
     }
 
     /**

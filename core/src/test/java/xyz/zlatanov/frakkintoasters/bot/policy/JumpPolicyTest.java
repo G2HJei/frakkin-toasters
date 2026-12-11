@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.event.deck.LookAtTopCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.PlaceCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.PlaceDestinationCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
+import xyz.zlatanov.frakkintoasters.event.jump.ReturnAssaultRaptorEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
@@ -18,14 +19,16 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.*;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.CRISIS;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.DESTINATION;
 
 class JumpPolicyTest extends PolicyHarness {
 
-    private static final int GAETA = 1;
-    private static final int ADAMA = 3;
+    private static final int GAETA  = 1;
+    private static final int ADAMA  = 3;
+    private static final int APOLLO = 4;
     private static final BotMove ON_TOP = new BotMove.Choose(0, null);
     private static final BotMove UNDER  = new BotMove.Choose(1, null);
 
@@ -43,6 +46,24 @@ class JumpPolicyTest extends PolicyHarness {
         assertEquals(new BotMove.Choose(1, null), move(choose(ADAMA,
                 new ChooseDestinationEvent(ADAMA, BARREN_PLANET, List.of(BINARY_STAR)),
                 new ChooseDestinationEvent(ADAMA, BINARY_STAR, List.of(BARREN_PLANET)))));
+    }
+
+    // At the jump Apollo stays in his assault raptor rather than land on the "Hangar Deck".
+    @Test
+    void aPilotStaysInHisAssaultRaptor() {
+        val raptor = assaultRaptorAt(GALACTICA_SPACE_2);
+        ops.player(APOLLO).pilot(raptor.id());
+
+        assertEquals(new BotMove.Choose(1, null), move(choose(APOLLO, new ReturnAssaultRaptorEvent(APOLLO, raptor.id()),
+                new NoOpEvent(APOLLO))));
+    }
+
+    @Test
+    void anUnmannedAssaultRaptorGoesToTheReserves() {
+        val raptor = assaultRaptorAt(GALACTICA_SPACE_2);
+
+        assertEquals(new BotMove.Choose(0, null), move(choose(GAETA, new ReturnAssaultRaptorEvent(GAETA, raptor.id()),
+                new NoOpEvent(GAETA))));
     }
 
     // "Tylium Planet": 2 fuel on 3 or more, a raptor lost otherwise.

@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.ViperActivation;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.HangarDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.WeaponsControlEvent;
@@ -212,6 +213,74 @@ class TurnPolicyTest extends PolicyHarness {
 
         assertFalse(move instanceof BotMove.Choose(int ignored, MoveEvent landing)
                 && !landing.destination().isSpaceLocation(), move.toString());
+    }
+
+    // The raider is three areas from the one civilian ship in space: an unmanned viper has nothing to guard yet.
+    @Test
+    void anUnmannedViperStaysInTheReservesWhileNothingNeedsIt() {
+        civilianShipAt(GALACTICA_SPACE_1);
+        raiderAt(GALACTICA_SPACE_7_8);
+
+        assertFalse(launches(move(choose(GAETA, new PlayerDecisionEvent<>(GAETA, ActivateViperEvent.class),
+                new NoOpEvent(GAETA)))));
+        assertEquals(0, value(GAETA, new CommandEvent(GAETA, false)));
+    }
+
+    @Test
+    void anUnmannedViperLaunchesForACivilianShipTheRaidersReach() {
+        civilianShipAt(GALACTICA_SPACE_1);
+        raiderAt(GALACTICA_SPACE_3);
+
+        assertTrue(launches(move(choose(GAETA, new PlayerDecisionEvent<>(GAETA, ActivateViperEvent.class),
+                new NoOpEvent(GAETA)))));
+    }
+
+    // Nothing threatens them yet, but the raiders come for civilian ships, and three are many to escort.
+    @Test
+    void anUnmannedViperLaunchesToEscortManyCivilianShips() {
+        for (int ship = 0; ship < 3; ship++) {
+            civilianShipAt(GALACTICA_SPACE_5_6);
+        }
+
+        assertTrue(launches(move(choose(GAETA, new PlayerDecisionEvent<>(GAETA, ActivateViperEvent.class),
+                new NoOpEvent(GAETA)))));
+    }
+
+    // Apollo flies an assault raptor: he lands aboard only with Galactica's space clear, no Cylon ship in it and 2
+    // civilian ships at most; a move to another area is always his.
+    @Test
+    void aRaptorPilotLandsOnlyWithTheSpaceClear() {
+        ops.player(APOLLO).pilot(assaultRaptorAt(GALACTICA_SPACE_2).id());
+        civilianShipAt(GALACTICA_SPACE_1);
+        civilianShipAt(GALACTICA_SPACE_1);
+        val landing = new MoveEvent(APOLLO, COMMAND, null);
+        assertFalse(Double.isNaN(value(APOLLO, landing)));
+
+        civilianShipAt(GALACTICA_SPACE_1);
+        assertTrue(Double.isNaN(value(APOLLO, landing)));
+    }
+
+    @Test
+    void aRaptorPilotStaysOutWhileACylonShipIsInSpace() {
+        ops.player(APOLLO).pilot(assaultRaptorAt(GALACTICA_SPACE_2).id());
+        raiderAt(GALACTICA_SPACE_7_8);
+
+        assertTrue(Double.isNaN(value(APOLLO, new MoveEvent(APOLLO, COMMAND, null))));
+        assertFalse(Double.isNaN(value(APOLLO, new MoveEvent(APOLLO, GALACTICA_SPACE_4, null))));
+    }
+
+    // A viper's pilot isn't held: he lands as the action aboard is worth it.
+    @Test
+    void aViperPilotMayLandWhileACylonShipIsInSpace() {
+        ops.player(APOLLO).pilot(viperAt(GALACTICA_SPACE_2).id());
+        raiderAt(GALACTICA_SPACE_7_8);
+
+        assertFalse(Double.isNaN(value(APOLLO, new MoveEvent(APOLLO, COMMAND, null))));
+    }
+
+    private static boolean launches(BotMove move) {
+        return move instanceof BotMove.Choose(int ignored, ActivateViperEvent viper)
+                && viper.activation().launchLocation() != null;
     }
 
     private double value(int seat, Event event) {

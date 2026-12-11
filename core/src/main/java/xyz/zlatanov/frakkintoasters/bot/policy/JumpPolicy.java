@@ -51,7 +51,10 @@ public final class JumpPolicy implements Policy {
     private static final double LATER            = 0.6;
     // a card the side keeps on top, or puts under, is worth at least this much either way
     private static final double MARGIN           = 0.1;
-    // an assault raptor flown home lands safe; one that stays in its area is ready, and in reach of the raiders
+    // A pilot stays in his assault raptor: ready where the raiders come next, which destroy it only on a 7 or 8, without
+    // an action to launch again; flown home he gives up the fighter kept in space. An unmanned one goes to the
+    // "Reserves", as the vipers do.
+    private static final double RAPTOR_KEPT      = 0.4;
     private static final double RAPTOR_HOME      = 0.05;
     // the distance a human keeps on top: 2 or more, and with 3 left to the final jump only 3, which reaches it
     private static final int    FAR              = 2;
@@ -105,12 +108,17 @@ public final class JumpPolicy implements Policy {
             // "Gas Giant": a viper of the "Reserves" for 1 fuel
             case GasGiantEvent ignored -> outcomes.gain(Measure.FUEL, 1) - weights.viper();
             case RiskShipsEvent risk -> risk(situation, outcomes, risk.risk());
-            case ReturnAssaultRaptorEvent ignored -> RAPTOR_HOME;
+            case ReturnAssaultRaptorEvent home -> piloted(situation, home.shipId()) ? -RAPTOR_KEPT : RAPTOR_HOME;
             case LookAtTopCardEvent look -> looks.look(look.deck());
             case PlaceCrisisCardsEvent place -> ordered(place.top(), looks::crisis);
             case PlaceDestinationCardsEvent place -> ordered(place.top(), looks::destination);
             default -> Double.NaN;
         };
+    }
+
+    private static boolean piloted(Situation situation, int shipId) {
+        return situation.projection().galactica().ships().stream()
+                .anyMatch(ship -> ship.id() == shipId && ship.pilot() != null);
     }
 
     /**

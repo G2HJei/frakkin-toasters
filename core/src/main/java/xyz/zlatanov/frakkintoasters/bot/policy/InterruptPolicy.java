@@ -6,8 +6,6 @@ import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.Dice;
-import xyz.zlatanov.frakkintoasters.bot.eval.EffectKey;
-import xyz.zlatanov.frakkintoasters.bot.eval.EffectTable;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -26,6 +24,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
 import java.util.Comparator;
@@ -39,10 +38,10 @@ import java.util.Optional;
  * seat's side, against what the card is worth kept. "Strategic Planning" and "Calculations" by the outcomes of the roll
  * they move (its steps, a human's rolls better high, a Cylon ship's attack worse), "Evasive Maneuvers" by the hit it may
  * undo, "Run Interference" and "Best of the Best" by the raiders in the area, "Major Victory" by its morale, "Declare
- * Emergency" by the result it brings, "Change of Plans" by the cards against the pass. A hidden Cylon leaves the
- * helpful cards to others and plays a harmful one only where it decides the game, since the card shows. The roll
- * abilities reroll a bad result, "Longshot" names the best face and "Hotshot" lays a card where its face is worth it.
- * Everything else passes, explicitly.
+ * Emergency" by the result it brings, "Change of Plans" by the cards against a pass that does little. A hidden Cylon
+ * leaves the helpful cards to others and plays a harmful one only where it decides the game, since the card shows. The
+ * roll abilities reroll a bad result, "Longshot" names the best face and "Hotshot" lays a card where its face is worth
+ * it. Everything else passes, explicitly.
  */
 public final class InterruptPolicy implements Policy {
 
@@ -115,7 +114,8 @@ public final class InterruptPolicy implements Policy {
         double most = 0;
         String why = "pass";
         for (val event : answers.events()) {
-            if (!(event instanceof PlayInterruptCardEvent play) || play.cards().isEmpty()) {
+            if (!(event instanceof PlayInterruptCardEvent play) || play.cards().isEmpty()
+                    || keepsThePass(situation, outcomes, play)) {
                 continue;
             }
             double humans = 0;
@@ -305,15 +305,33 @@ public final class InterruptPolicy implements Policy {
 
     // 2 Skill Cards for each human instead of what the pass does.
     private static double changeOfPlans(Situation situation, Outcomes outcomes) {
-        val active = situation.projection().skillCheck();
-        if (active == null) {
+        if (situation.projection().skillCheck() == null) {
             return 0;
         }
         val humans = situation.projection().players().stream().filter(player -> !player.revealedCylon()).count();
-        val key = EffectKey.check(active.type(), SkillCheckResult.PASS);
-        val pass = EffectTable.standard().has(key) ? outcomes.check(active.type(), SkillCheckResult.PASS,
-                target(situation, active)) : outcomes.value();
-        return outcomes.value() + outcomes.gain(Measure.SKILL_CARDS, 2.0 * humans) - pass;
+        return outcomes.gain(Measure.SKILL_CARDS, 2.0 * humans) - passGain(situation, outcomes);
+    }
+
+    // A human plays "Change of Plans" only where the pass does little, worth no more than one Skill Card: the cards of
+    // the whole table outweigh in the position value any pass, a step of the jump track too. On the "Brig"'s pass he
+    // plays it where he suspects the prisoner (Suspicion.suspects), and keeps anyone else's release.
+    private static boolean keepsThePass(Situation situation, Outcomes outcomes, PlayInterruptCardEvent play) {
+        if (situation.playing() != Side.HUMAN
+                || play.cards().stream().noneMatch(card -> card.type() == SkillCardType.CHANGE_OF_PLANS)) {
+            return false;
+        }
+        val active = situation.projection().skillCheck();
+        if (active != null && active.type() == SkillCheckType.BRIG) {
+            return !outcomes.suspicion().suspects(target(situation, active));
+        }
+        return passGain(situation, outcomes) > situation.tuning().value().skillCard();
+    }
+
+    // What the active check's pass does for the humans; nothing for a check the effect table holds no pass of.
+    private static double passGain(Situation situation, Outcomes outcomes) {
+        val active = situation.projection().skillCheck();
+        return active == null ? 0
+                : outcomes.check(active.type(), SkillCheckResult.PASS, target(situation, active)) - outcomes.value();
     }
 
     // A reroll where the result is worse than a roll is expected to be; "Longshot"'s best face; "Hotshot"'s card.

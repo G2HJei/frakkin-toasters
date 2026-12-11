@@ -96,7 +96,9 @@ public final class AccusePolicy implements Policy {
                 }
             }
         }
-        if (moves != null && !inBrig && situation.me().location() != Location.ADMIRALS_QUARTERS) {
+        // a pilot in an assault raptor lands for it only with Galactica's space clear
+        if (moves != null && !inBrig && situation.me().location() != Location.ADMIRALS_QUARTERS
+                && Board.of(situation.projection(), situation.tuning().value()).mayLand(situation.me().character())) {
             val move = new MoveEvent(situation.seat(), Location.ADMIRALS_QUARTERS, null);
             if (moves.answers().covers(move)) {
                 return moves.propose(move, "to the Admiral's Quarters: " + reason);

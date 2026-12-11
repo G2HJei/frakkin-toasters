@@ -161,8 +161,8 @@ final class ActionValues {
     double of(Event event) {
         return switch (event) {
             case NoOpEvent ignored -> 0;
-            case MoveEvent move -> location(move.destination()) - discard(move.discardCard())
-                    + fighterMove(move.destination());
+            case MoveEvent move -> lands(move.destination()) && !board.mayLand(situation.me().character()) ? Double.NaN
+                    : location(move.destination()) - discard(move.discardCard()) + fighterMove(move.destination());
             case LeaveBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case MoveFromBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case ActivateViperEvent viper -> activation(viper.activation());
@@ -176,7 +176,7 @@ final class ActionValues {
             case MutinyCardEvent card -> mutiny(card).map(c -> outcomes.mutinyCardPlayed() - CardValues.mutinyHarm(c))
                     .orElse(UNKNOWN);
             case LaunchNukeEvent nuke -> nuke(nuke.area());
-            case CagPilotActionEvent cag -> activation(cag.activation()) + EXTRA_ACTION;
+            case CagPilotActionEvent cag -> cagPilotAction(activation(cag.activation()));
             case PassCagTitleEvent cag -> activation(cag.activation()) - TITLE_PASSED;
             case PresidentTitleActionEvent ignored -> DRAW;
             case RevealPersonalGoalEvent goal -> personalGoal(goal);
@@ -236,6 +236,12 @@ final class ActionValues {
     private double inFighter(Location location) {
         return location != null && location.isSpaceLocation() && board.piloted(situation.me().character()).isPresent()
                 ? IN_FIGHTER : 0;
+    }
+
+    // A move aboard: for a pilot in space, a landing, which he makes from an assault raptor only with Galactica's space
+    // clear (Board.mayLand); otherwise the move is no answer for him.
+    private static boolean lands(Location destination) {
+        return destination != null && !destination.isSpaceLocation();
     }
 
     // A pilot's move takes his fighter out of its area: to another area, or to the "Reserves" when he lands aboard.
@@ -344,7 +350,7 @@ final class ActionValues {
             return board.ship(activation.attackCylonShipId()).map(ship -> hit(fighter, ship) * board.kill(ship)).orElse(0.0);
         }
         if (activation.launchLocation() != null) {
-            return LAUNCH + board.arrival(activation.launchLocation());
+            return unmannedLaunch(activation.launchLocation());
         }
         if (activation.moveLocation() != null) {
             val from = activation.humanFighterId() == null ? null
@@ -355,6 +361,17 @@ final class ActionValues {
             return board.ship(activation.escortCivilianShipId()).map(board::escort).orElse(0.0);
         }
         return 0;
+    }
+
+    // An unmanned viper launched where it has work in space (Board.vipersNeeded); with none it stays in the "Reserves".
+    private double unmannedLaunch(Location area) {
+        return board.vipersNeeded() ? LAUNCH + board.arrival(area) : -LAUNCH;
+    }
+
+    // The CAG's action while piloting, an unmanned viper's activation and then another action: the other action is
+    // the one he gives up, so it adds nothing to an activation that isn't worth doing.
+    private static double cagPilotAction(double activation) {
+        return activation > 0 ? activation + EXTRA_ACTION : activation;
     }
 
     // The best activation of a fighter in space: an attack in its area, an escort of a civilian ship there, or a move
@@ -434,7 +451,7 @@ final class ActionValues {
                 values.add(bestActivation(ship));
             }
         }
-        val reserves = situation.projection().galactica().reserves().stream()
+        val reserves = !board.vipersNeeded() ? 0 : situation.projection().galactica().reserves().stream()
                 .filter(ship -> ship.type() == ShipType.VIPER || ship.type() == ShipType.VIPER_MARK_VII).count();
         val launch = LAUNCH + Math.max(0, board.areas().stream().mapToDouble(board::arrival).max().orElse(0));
         for (int i = 0; i < Math.min(2, reserves); i++) {
@@ -544,7 +561,7 @@ final class ActionValues {
             case MaximumFirepowerEvent ignored -> 4 * bestAttackOfMine();
             case FullThrottleEvent full -> MOVE + board.arrival(full.destination());
             case CombatVeteranEvent veteran -> 2 * activation(veteran.first());
-            case LaunchReservesEvent launch -> launch.shipTypes().size() * (LAUNCH + board.arrival(launch.area()));
+            case LaunchReservesEvent launch -> launch.shipTypes().size() * unmannedLaunch(launch.area());
             case ConsolidatePowerEvent ignored -> 2 * DRAW;
             case PopularInfluenceEvent ignored -> 2 * DRAW;
             case NegotiationEvent ignored -> DRAW - situation.tuning().value().basestar() * 0.3;

@@ -10,17 +10,21 @@ import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlResultEve
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.FTL_CONTROL;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 
@@ -29,6 +33,7 @@ class InterruptPolicyTest extends PolicyHarness {
     private static final SkillCard DECLARE  = new SkillCard(1, DECLARE_EMERGENCY);
     private static final SkillCard PLANNING = new SkillCard(1, STRATEGIC_PLANNING);
     private static final SkillCard CALCULATE = new SkillCard(1, CALCULATIONS);
+    private static final SkillCard PLANS    = new SkillCard(5, CHANGE_OF_PLANS);
 
     private final InterruptPolicy policy = new InterruptPolicy();
 
@@ -103,6 +108,54 @@ class InterruptPolicyTest extends PolicyHarness {
 
         assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, PLANNING)),
                 move(decide(1, PlayInterruptCardEvent.class)));
+    }
+
+    // Gaeta passed the "Brig"'s check: he keeps his release rather than draw 2 Skill Cards for everyone.
+    @Test
+    void aHumanKeepsHisReleaseFromTheBrig() {
+        moveTo(BRIG, FELIX_GAETA);
+        passed(SkillCheckType.BRIG);
+        hand(1, PLANS);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.pass(1)), move(decide(1, PlayInterruptCardEvent.class)));
+    }
+
+    // Roslin has seen nothing against Gaeta: his release is a pass she keeps.
+    @Test
+    void aHumanKeepsTheReleaseOfAPrisonerHeDoesNotSuspect() {
+        moveTo(BRIG, FELIX_GAETA);
+        passed(SkillCheckType.BRIG);
+        hand(2, PLANS);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.pass(2)), move(decide(2, PlayInterruptCardEvent.class)));
+    }
+
+    // Roslin saw Gaeta's Cylon card: his release is a pass she replaces.
+    @Test
+    void aHumanKeepsAKnownCylonInTheBrig() {
+        hiddenCylon(1);
+        looksAt(2, 1);
+        moveTo(BRIG, FELIX_GAETA);
+        passed(SkillCheckType.BRIG);
+        hand(2, PLANS);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(2, PLANS)),
+                move(decide(2, PlayInterruptCardEvent.class)));
+    }
+
+    // "Analyze Enemy Fighter"'s pass does nothing.
+    @Test
+    void aHumanChangesPlansWhereThePassDoesNothing() {
+        passed(SkillCheckType.ANALYZE_ENEMY_FIGHTER);
+        hand(1, PLANS);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, PLANS)),
+                move(decide(1, PlayInterruptCardEvent.class)));
+    }
+
+    private void passed(SkillCheckType type) {
+        game.startSkillCheck(type).result(SkillCheckResult.PASS);
+        ops.interrupts().openWindow(new AfterSkillCheckPassed());
     }
 
     @Test

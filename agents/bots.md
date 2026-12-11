@@ -120,6 +120,8 @@ as it went gave.
   only to send a human to the "Brig" or the "Airlock"; "Investigative Committee", which would show his own cards,
   counts twice). What came before the Sleeper Agent phase counts half after it. `exposure()` is the same model on the
   seat from what everyone sees (its own cards not taken out), certain once another player looked at a Cylon card of it.
+  The seat `suspects` a player it knows to be a Cylon, or whose odds what it saw at least doubled (evidence of ln 2),
+  whatever his prior.
 
 The unit tests (`PositionValueTest`, `CheckOddsTest`, `SuspicionTest`) set up a `TestHarness` game, project it for a
 seat, and fold a hand-built log where they need one.
@@ -190,7 +192,11 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   would lose, its window told by the acting player at the location), "Evasive Maneuvers" after a
   hit on his viper, "Run Interference" by the raiders next to his viper (more beside civilian ships), "Best of the
   Best" by the raiders its roll destroys in his viper's area beyond the one his attack would, times `Board.pressure`,
-  "Major Victory" below the top of morale. A hidden Cylon leaves the helpful ones to the others unless his side
+  "Major Victory" below the top of morale, "Change of Plans" by the 2 Skill Cards of each human against the pass. The
+  cards of the whole table outweigh any pass in the position value, so a human plays it only where the pass is worth
+  no more than one Skill Card to the humans: he keeps a step of the jump track or a point of morale at its start. On
+  the "Brig"'s pass he plays it where he suspects the prisoner (`Suspicion.suspects`), and keeps anyone else's
+  release, his own too. A hidden Cylon leaves the helpful ones to the others unless his side
   gains twice `HIGH_STAKES`. The roll abilities (`UseRollAbilityEvent`: a reroll, "Longshot", "Hotshot") go by the
   expected roll against the result, the tiebreak of interrupt cards keeps those of the side's players, and "Political
   Prowess" takes the better result for the side.
@@ -207,7 +213,8 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   Cards go to a title holder, and a title to a player the seat knows to be human.
 - `AccusePolicy`, at the Movement and Action steps (a decision, or an option whose decision it is): a human in the
   "Brig" tries its check when it passes at 40% (his exposure against the others' help); a human accuses the most
-  suspect player past `BotTuning.accuse` with "Arrest Order" or the "Admiral's Quarters" (moving there to do it), and
+  suspect player past `BotTuning.accuse` with "Arrest Order" or the "Admiral's Quarters" (moving there to do it, from
+  an assault raptor only as `Board.mayLand` lets him), and
   the "Airlock" only for one in the "Brig" or a player 85% sure. A hidden Cylon who doesn't reveal accuses the human the
   table suspects most past the same threshold, or the Admiral or the President once his exposure nears his patience.
 - `RevealPolicy`: a hidden Cylon with a reveal listed (in the Action step's decision or an option's) reveals when his
@@ -264,9 +271,10 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   with Galactica damaged 3 times or more, the added part half again with the population at 5 or less. The nuke, "Main
   Batteries" and "Best of the Best" count the raiders they destroy by it.
 - `JumpPolicy`: the Admiral's destination by its effect table row and distance, "Gas Giant"'s viper for fuel, the
-  risks of "Cylon Refinery", "Icy Moon" and "Tylium Planet" by their odds, an assault raptor flown home, the deck a
-  look goes to, and the order a look leaves the Crisis or Destination Cards in (`Looks`; a hidden Cylon plays it as a
-  revealed one, by `Scored.unseen`). A Crisis Card stays on top when it is milder than the deck's average. A
+  risks of "Cylon Refinery", "Icy Moon" and "Tylium Planet" by their odds, a pilot staying in his assault raptor at
+  the jump (the fighter kept in space, an unmanned one sent to the "Reserves"), the deck a look goes to, and the order
+  a look leaves the Crisis or Destination Cards in (`Looks`; a hidden Cylon plays it as a revealed one, by
+  `Scored.unseen`). A Crisis Card stays on top when it is milder than the deck's average. A
   Destination Card is for the distance: the humans keep one of at least 2 distance on top (or what is left) and put
   a shorter one under, at least 3 with 3 left to the final jump's distance; the Cylons the other way round; past the
   final jump's distance the next jump draws none, and the Crisis deck is the one to look at. `scouting` is what a
@@ -291,12 +299,18 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   Personal Goal) is a chosen discard (`Outcomes.discardCost`), a Mutiny Card besides for a "Bait". A pilot in his
   fighter stays in space: his area is worth his fighter's best attack there (by its type) or escort, and 0.4 more for
   the fighter kept in space (`IN_FIGHTER`), and his move takes the fighter out of its area, to another by its arrival,
-  or back to the "Reserves" when he lands aboard. He launches in an assault raptor first (0.3), which raiders destroy
+  or back to the "Reserves" when he lands aboard. From an assault raptor he lands only with Galactica's space clear
+  (`Board.mayLand`: no Cylon ship in it and 2 civilian ships at most); otherwise a move aboard is no answer for him.
+  He launches in an assault raptor first (0.3), which raiders destroy
   only on a 7 or 8 and which hits a basestar twice as often, then in a Mark VII (0.15). `ActionValues` holds one small
   function per action from the threats on the board: "Weapons Control" by its hit odds on the most dangerous Cylon ship,
   "Command" by the two best activations (an attack, an escort or a move), a viper's launch or move by its arrival less
-  its departure, its escort by `Board.escort`, the "Hangar Deck" for a pilot by the launch, the action it adds and the
-  best his viper does then (in a launch area now, or an attack or escort anywhere later) and the fighter kept,
+  its departure, an unmanned viper launched only where it has work (`Board.vipersNeeded`: a civilian ship with a
+  raider in its area or the next, or a basestar in its area, or 3 civilian ships in space) and kept in the "Reserves"
+  otherwise (also by "Command", "Launch Reserves" and the CAG's action, whose other action adds nothing to an
+  activation not worth doing), its escort by `Board.escort`, the "Hangar Deck" for a pilot by the launch, the action
+  it adds and the best his viper does then (in a launch area now, or an attack or escort anywhere later) and the
+  fighter kept,
   "Communications" by the two civilian ships it moves furthest from danger, a move to "Communications" or "Command" a
   third more while civilian ships are in space (an "Executive Order" may send him back to them, and one counts a tenth
   more per civilian ship for a target there), the "Brig"'s check for a human at least the little an unknown action is
@@ -354,18 +368,18 @@ answer and per fold. `-Pseed` plays one game, prints how it ended with the input
 the seat's matching cards, and a line per turn with the resources, the jump track and the ships in space.
 
 Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding (2026-12-11, after the
-civilian ships' placement and the Cylons' tank below):
+assault raptor's landing and the suspects kept in the "Brig" below):
 
-- "Steady" humans win 68 games in 1,000 against "Steady" Cylons (Earth 27), 221 against `default` Cylons, and
+- "Steady" humans win 69 games in 1,000 against "Steady" Cylons (Earth 20), 248 against `default` Cylons, and
   `default` humans none. The coordinate search before the tunings below (`helpRate` 0.2 to 0.5, `thrift` 0 to 1,
   `temperature` up to 3, `value.jump`, `value.resourceScale` 4 to 8, `value.cliff`, `value.civilianShip`) left every
   run within the noise of 2.5% to 4.5% at 500 games: the weights change how a bot plays, not how often the humans
   win. So the defaults stand, and the human side falls short with heuristics (decision 4).
-- Where the humans lose: the population (10.5 a game of 12; raiders reaching civilian ships 5.0, "FTL Control"'s roll
-  1.8) ends a third of the games, a raider's attack on a civilian ship being the last loss in 344 of 1,000; morale 7.4
-  (3.8 from failed checks). The checks pass 26% to 42% by stakes with 3.1 to 4.9 cards. The hands aren't what fails
+- Where the humans lose: the population (10.1 a game of 12; raiders reaching civilian ships 4.6, "FTL Control"'s roll
+  1.7) ends a third of the games, a raider's attack on a civilian ship being the last loss in 311 of 1,000; morale 7.6
+  (4.0 from failed checks). The checks pass 24% to 41% by stakes with 3.0 to 4.8 cards. The hands aren't what fails
   them: before the first tuning below, in 47 traced crisis checks the humans held the matching strength to pass 38
-  and put in about half of it, the first to decide holding back most. A game draws 8.2 Mutiny Cards, and 3.2 players
+  and put in about half of it, the first to decide holding back most. A game draws 8.2 Mutiny Cards, and 3.1 players
   go to the "Brig" (from 4.3 in a four-player game before a "Bait" discard paid the Mutiny Card it draws).
 - The first tuning of 2026-12-10, at 5,000 games a run on the seeds from 5001 and from 10001: the humans won 337 of
   10,000 games before it (3.4%) and 426 after (4.3%, about three standard errors). A lead into a check no longer
@@ -408,6 +422,21 @@ civilian ships' placement and the Cylons' tank below):
   10,000 games (from 641, about 1.1 standard errors). With a hidden Cylon who plays next and would reveal then anyway
   tanking the check, the checks pass a point or two less at every stake, the reveals of an exposed Cylon rise from
   0.14 a game to 0.24 as those of the weighing fall as much, and the humans win 614.
+- "Change of Plans", the unmanned launches and the assault raptor (2026-12-11, on the same seeds): the humans won 670
+  of 10,000 games (from 614, about 1.6 standard errors). In 300 traced games a human played "Change of Plans" on 135
+  of the 136 passed checks he could, 48 of them the "Brig"'s check and 26 of those his own release; now on 75 of
+  150, never a release from the "Brig". A third of the unmanned launches (943 of 2,873) had nothing to guard: an
+  unmanned viper now launches 3.5 times a game instead of 3.8, "Command" goes 3.8 times instead of 4.0 and the CAG's
+  action 1.5 instead of 1.9. A pilot stays in his assault raptor at every jump (290 in the traced games, from none),
+  and launches from the "Hangar Deck" 2.6 times a game instead of 2.9.
+- The assault raptor's landing and the suspects kept in the "Brig" (2026-12-11, on the same seeds): the humans won 697
+  of 10,000 games (from 670, within the noise; from 614 before the entry above, about 2.4 standard errors). In 2,000
+  games the raptor pilots had landed 2,661 times with Cylon ships or more than 2 civilian ships in space; now never,
+  and 168 times with the space clear. They launch from the "Hangar Deck" 2.0 times a game instead of 2.6, the CAG's
+  action goes 2.1 times instead of 1.5, and the population falls by 10.2 a game instead of 10.5. On the "Brig"'s pass
+  a human with "Change of Plans" suspected 15 of 154 prisoners, about the 16 the weighing had kept in at a third or
+  more: none of them was a Cylon, and the 2 Cylons among the 154 weren't suspected. What the bots read into a
+  prisoner's checks points at humans.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
@@ -418,8 +447,8 @@ civilian ships' placement and the Cylons' tank below):
 - The Cylons ("Steady" on both sides): 95% of the hidden Cylons reveal, more than half of them by the weighing (in round
   3, at distance 3.6), a fifth from the "Brig" (after a round there, accused, or with no way out), a sixth exposed, and
   1% at their execution; 20% go to the "Brig" while hidden. They flip up to 9% of the checks, help included.
-- The decisions: the default policy answers 0.4% of them (1,768 of 491,070); a bot answers in 0.04 ms at the median,
-  0.76 ms at the 99th percentile.
+- The decisions: the default policy answers 0.4% of them (1,795 of 495,227); a bot answers in 0.04 ms at the median,
+  0.75 ms at the 99th percentile.
 
 ## Backend
 

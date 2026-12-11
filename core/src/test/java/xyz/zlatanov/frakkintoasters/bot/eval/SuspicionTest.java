@@ -86,6 +86,19 @@ class SuspicionTest extends TestHarness {
         assertEquals(PRIOR, suspicion.of(4), 1e-9);
     }
 
+    // Player 2 put the most into the sabotaged check, player 4 nothing; the seat saw player 3's Cylon card.
+    @Test
+    void theSeatSuspectsThoseTheEvidenceIsAgainst() {
+        sabotagedCheck();
+        scope(new Shown(new PlayerFact.LoyaltyCardSeen(SEAT, 3, CYLON_REDUCE_MORALE)));
+
+        val suspicion = suspicion();
+
+        assertTrue(suspicion.suspects(2), suspicion.all().toString());
+        assertTrue(suspicion.suspects(3), suspicion.all().toString());
+        assertFalse(suspicion.suspects(4), suspicion.all().toString());
+    }
+
     @Test
     void aCylonCardSeenOrRevealedIsCertain() {
         scope(new Shown(new PlayerFact.LoyaltyCardSeen(SEAT, 2, CYLON_REDUCE_MORALE)));
