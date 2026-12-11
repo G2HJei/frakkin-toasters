@@ -14,7 +14,9 @@ import xyz.zlatanov.frakkintoasters.state.card.LoyaltyDeckComposition;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.Collections;
 import java.util.List;
@@ -42,6 +44,8 @@ public final class Suspicion {
      * @param holdBack     helping the checks before the Sleeper Agent phase and holding back after it
      * @param withheld     keeping out of a failed check that counts a colour drawn just before
      * @param sleeperDecay how much what a player did before the Sleeper Agent phase still counts after it
+     * @param before       per card played before a check, which a Cylon only plays to send a human to the "Brig" or the
+     *                     "Airlock" ("Investigative Committee", which would show his own cards, counts twice)
      */
     public record Weights(double sabotage,
                           double clear,
@@ -51,9 +55,10 @@ public final class Suspicion {
                           double accusation,
                           double holdBack,
                           double withheld,
-                          double sleeperDecay) {
+                          double sleeperDecay,
+                          double before) {
 
-        public static final Weights DEFAULT = new Weights(0.25, 0.08, 0.6, 0.15, 0.3, 1.2, 0.7, 0.4, 0.5);
+        public static final Weights DEFAULT = new Weights(0.25, 0.08, 0.6, 0.15, 0.3, 1.2, 0.7, 0.4, 0.5, 0.3);
     }
 
     private static final double CERTAIN      = 0.999;
@@ -284,7 +289,7 @@ public final class Suspicion {
             if (!exposure) {
                 sum += accusations(player);
             }
-            sum += holdBack(player) + withheld(player);
+            sum += holdBack(player) + withheld(player) - before(player);
             return Math.clamp(sum, -MOST_EVIDENCE * 2, MOST_EVIDENCE * 2);
         }
 
@@ -402,6 +407,25 @@ public final class Suspicion {
             val helpedBefore = before.stream().mapToInt(check -> check.cardsIn(player)).average().orElse(0);
             val helpedAfter = after.stream().mapToInt(check -> check.cardsIn(player)).average().orElse(0);
             return helpedBefore >= 1 && helpedAfter < 0.4 * helpedBefore ? weights.holdBack() : 0;
+        }
+
+        // The cards he played before a check, which help the humans: a Cylon plays only "Jury Rigged" or "At Any Cost",
+        // and only to send a human to the "Brig" or the "Airlock".
+        private double before(int player) {
+            double sum = 0;
+            for (val check : memory.checks()) {
+                val accusation = check.type() == SkillCheckType.ADMIRALS_QUARTERS
+                        || check.type() == SkillCheckType.AIRLOCK;
+                for (val card : check.revealedBefore().getOrDefault(player, List.of())) {
+                    if (accusation
+                            && (card.type() == SkillCardType.JURY_RIGGED || card.type() == SkillCardType.AT_ANY_COST)) {
+                        continue;
+                    }
+                    val weight = card.type() == SkillCardType.INVESTIGATIVE_COMMITTEE ? 2 : 1;
+                    sum += decayed(check.turn(), weight * weights.before());
+                }
+            }
+            return sum;
         }
 
         // He drew a colour the check counts in the round before it, and kept out of it while it failed with much at stake.

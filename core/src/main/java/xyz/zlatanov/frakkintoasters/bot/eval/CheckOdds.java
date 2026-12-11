@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntToDoubleFunction;
+import java.util.stream.Stream;
 
 /**
  * The chance of each result of a skill check (agents/bots.md, "Evaluation"). Its total is a sum of contributions, each a
@@ -71,16 +72,22 @@ public final class CheckOdds {
     }
 
     private final Check  check;
+    private final int    destiny;
     private final double mean;
     private final double variance;
 
     private CheckOdds(Check check) {
+        this(check, DESTINY_CARDS);
+    }
+
+    private CheckOdds(Check check, int destiny) {
         this.check = check;
+        this.destiny = destiny;
         double mean = check.own().stream().mapToDouble(this::strength).sum();
         double variance = 0;
         val matching = meanOf(check.colors());
-        val against = meanOf(DESTINY_COLORS.stream().filter(color -> !check.colors().contains(color)).toList(),
-                SkillCardColor.TREACHERY);
+        val against = meanOf(Stream.concat(DESTINY_COLORS.stream(), Stream.of(SkillCardColor.TREACHERY))
+                .filter(color -> !check.colors().contains(color)).toList());
         val spread = DeckStats.variance(SkillCardColor.POLITICS);
         for (val cards : check.others()) {
             val s = cards.suspicion();
@@ -97,8 +104,8 @@ public final class CheckOdds {
             destinyMean += strength / DESTINY_COLORS.size();
             destinySquare += (strength * strength + DeckStats.variance(color)) / DESTINY_COLORS.size();
         }
-        this.mean = mean + DESTINY_CARDS * destinyMean;
-        this.variance = variance + DESTINY_CARDS * (destinySquare - destinyMean * destinyMean);
+        this.mean = mean + destiny * destinyMean;
+        this.variance = variance + destiny * (destinySquare - destinyMean * destinyMean);
     }
 
     public static CheckOdds of(Check check) {
@@ -177,7 +184,38 @@ public final class CheckOdds {
                         : cards)
                 .toList();
         return new CheckOdds(new Check(check.difficulty(), check.partialPass(), check.colors(), check.zeroColor(),
-                check.own(), others, check.known()));
+                check.own(), others, check.known()), destiny);
+    }
+
+    /**
+     * The same estimate with the cards going in face up ("Investigative Committee"): a Cylon still to play puts in
+     * nothing rather than show his sabotage.
+     */
+    public CheckOdds inSight() {
+        val others = check.others().stream()
+                .map(cards -> cards.expected() ? new Cards(cards.cards() * (1 - cards.suspicion()), 0, true) : cards)
+                .toList();
+        return new CheckOdds(new Check(check.difficulty(), check.partialPass(), check.colors(), check.zeroColor(),
+                check.own(), others, check.known()), destiny);
+    }
+
+    /**
+     * The same estimate with the colour counting for the check too ("Scientific Research", "At Any Cost").
+     */
+    public CheckOdds counting(SkillCardColor color) {
+        val colors = new ArrayList<>(check.colors());
+        if (!colors.contains(color)) {
+            colors.add(color);
+        }
+        return new CheckOdds(new Check(check.difficulty(), check.partialPass(), colors, check.zeroColor(), check.own(),
+                check.others(), check.known()), destiny);
+    }
+
+    /**
+     * The same estimate without the Destiny cards ("Guts and Initiative").
+     */
+    public CheckOdds withoutDestiny() {
+        return new CheckOdds(check, 0);
     }
 
     public double mean() {

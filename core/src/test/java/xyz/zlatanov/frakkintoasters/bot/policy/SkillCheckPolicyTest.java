@@ -8,6 +8,8 @@ import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
@@ -87,25 +89,78 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
     }
 
-    // "Jury Rigged" takes 4 off the difficulty, which carries a check close to passing.
+    // "Jury Rigged" takes 4 off the difficulty, which carries a check close to passing; with the others' hands full,
+    // "Support the People" would draw for the seat alone.
     @Test
     void aHumanPlaysJuryRiggedBeforeACheckItCarries() {
         waterSabotaged(2, 0);
         hand(1, new SkillCard(1, JURY_RIGGED), new SkillCard(1, SUPPORT_THE_PEOPLE));
+        for (int player = 2; player <= 4; player++) {
+            hand(player, new SkillCard(1, REPAIR), new SkillCard(1, REPAIR), new SkillCard(1, REPAIR),
+                    new SkillCard(1, REPAIR), new SkillCard(1, REPAIR));
+        }
 
-        val played = (PlayCardsBeforeSkillCheckEvent) answer(decide(1, PlayCardsBeforeSkillCheckEvent.class));
+        assertEquals(List.of(new SkillCard(1, JURY_RIGGED)), before(1));
+    }
 
-        assertEquals(List.of(new SkillCard(1, JURY_RIGGED)), played.skillCards());
+    // A player plays as many cards before a check as he likes, one Reckless card among them (rule 10.4.4).
+    @Test
+    void aHumanPlaysEveryCardThatHelpsBeforeACheck() {
+        waterSabotaged(2, 0);
+        hand(1, new SkillCard(1, INVESTIGATIVE_COMMITTEE), new SkillCard(1, JURY_RIGGED));
+        for (int player = 2; player <= 4; player++) {
+            hand(player, new SkillCard(1, REPAIR), new SkillCard(1, REPAIR), new SkillCard(1, REPAIR),
+                    new SkillCard(1, REPAIR), new SkillCard(1, REPAIR));
+        }
+
+        assertEquals(List.of(new SkillCard(1, INVESTIGATIVE_COMMITTEE), new SkillCard(1, JURY_RIGGED)), before(1));
+    }
+
+    // Each human with 4 cards or less draws 2.
+    @Test
+    void aHumanSupportsThePeopleWhenTheHumansHoldFewCards() {
+        waterSabotaged(8, 0);
+        hand(1, new SkillCard(1, SUPPORT_THE_PEOPLE));
+
+        assertEquals(List.of(new SkillCard(1, SUPPORT_THE_PEOPLE)), before(1));
     }
 
     @Test
     void aHiddenCylonNeverHelpsBeforeACheck() {
         hiddenCylon(1);
         waterSabotaged(2, 0);
-        hand(1, new SkillCard(1, JURY_RIGGED));
+        hand(1, new SkillCard(1, JURY_RIGGED), new SkillCard(1, SUPPORT_THE_PEOPLE));
 
-        val played = (PlayCardsBeforeSkillCheckEvent) answer(decide(1, PlayCardsBeforeSkillCheckEvent.class));
+        assertEquals(List.of(), before(1));
+    }
 
-        assertEquals(List.of(), played.skillCards());
+    // The "Admiral's Quarters" sends a human to the "Brig" when it passes: "Jury Rigged" helps it, and "Investigative
+    // Committee" would show his own cards.
+    @Test
+    void aHiddenCylonJuryRigsTheAdmiralsQuartersOnAHuman() {
+        hiddenCylon(1);
+        game.startSkillCheck(SkillCheckType.ADMIRALS_QUARTERS).targetPlayerNumber(2);
+        hand(1, new SkillCard(1, INVESTIGATIVE_COMMITTEE), new SkillCard(1, JURY_RIGGED));
+
+        assertEquals(List.of(new SkillCard(1, JURY_RIGGED)), before(1));
+    }
+
+    // Two "Jury Rigged" conflict (rule 13.3): the current player keeps the one of the player he trusts.
+    @Test
+    void theTiebreakKeepsTheTrustedPlayersCard() {
+        hiddenCylon(3);
+        looksAt(1, 3);
+        waterSabotaged(8, 0);
+        game.activeSkillCheck().playedBefore(2, List.of(new SkillCard(1, JURY_RIGGED)))
+                .playedBefore(3, List.of(new SkillCard(2, JURY_RIGGED))).revealPlayedBefore();
+
+        val tiebreak = (TiebreakCardsBeforeSkillCheckEvent) answer(decide(1, TiebreakCardsBeforeSkillCheckEvent.class));
+
+        assertEquals(List.of(new PlayedCard(2, new SkillCard(1, JURY_RIGGED))), tiebreak.keptCards());
+    }
+
+    private List<SkillCard> before(int seat) {
+        val event = answer(decide(seat, PlayCardsBeforeSkillCheckEvent.class));
+        return ((PlayCardsBeforeSkillCheckEvent) event).skillCards();
     }
 }

@@ -10,8 +10,10 @@ import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.DiscardDownTo1MutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardQuorumCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
@@ -28,8 +30,9 @@ import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 
 /**
- * Draws and discards (agents/bots.md, "Policies"). A draw takes the colours the Crisis deck's checks count most,
- * fewer of a colour the hand already holds; a revealed Cylon draws Treachery, or else the colour the checks count least.
+ * Draws and discards (agents/bots.md, "Policies"). A draw offered is taken, and takes the colours the Crisis deck's
+ * checks count most, fewer of a colour the hand already holds; a revealed Cylon draws Treachery, or else the colour the
+ * checks count least.
  * A discard lets go of what the side's hand misses least ({@link CardWorth}): a human his Treachery first, a hidden
  * Cylon his weak matching cards before the strong ones of other colours. The President discards his weakest Quorum
  * Cards; of two Mutiny Cards a human keeps the one that harms the humans least, a Cylon the one that harms them most.
@@ -68,9 +71,28 @@ public final class CardsPolicy implements Policy {
             return Optional.empty();
         }
         if (situation.choose() != null) {
-            return chooseDiscard(situation);
+            return chooseDraw(situation).or(() -> chooseDiscard(situation));
         }
         return Optional.empty();
+    }
+
+    // A draw offered or passed ("Support the People", "Temple of the Five"): either side takes the cards.
+    private static Optional<Proposal> chooseDraw(Situation situation) {
+        val options = situation.choose().options();
+        Integer draw = null;
+        for (int at = 0; at < options.size(); at++) {
+            val alive = !situation.dead(at);
+            switch (options.get(at)) {
+                case Followup.Single(PlayerDecisionEvent<?> decision)
+                        when decision.action() == DrawSkillCardsEvent.class && alive -> draw = at;
+                case Followup.Single(NoOpEvent ignored) -> {
+                }
+                default -> {
+                    return Optional.empty();
+                }
+            }
+        }
+        return Optional.ofNullable(draw).map(at -> new Proposal(new BotMove.Choose(at, null), "draws"));
     }
 
     private static Optional<Proposal> draw(Situation situation, LegalAnswers answers) {
@@ -163,12 +185,14 @@ public final class CardsPolicy implements Policy {
         return Optional.of(new Proposal(new BotMove.Choose(best, null), "discards the least"));
     }
 
-    // What a card is worth to the seat's side in its hand; a chosen discard of "Bait" or "Dradis Contact" costs a Mutiny
-    // Card besides, the "Brig" for a player who holds one already.
+    // What a card is worth to the seat's side in its hand, a Piloting card more to a human pilot; a chosen discard of
+    // "Bait" or "Dradis Contact" costs a Mutiny Card besides, the "Brig" for a player who holds one already.
     private static ToDoubleFunction<SkillCard> discardWorth(Situation situation) {
         val mutinyCard = new Outcomes(situation).mutinyCardDrawn();
+        val character = situation.me().character();
         final ToDoubleFunction<SkillCard> worth = switch (situation.playing()) {
-            case HUMAN, CYLON_LEADER -> CardWorth::human;
+            case HUMAN -> character != null && character.canPilot() ? CardWorth::pilot : CardWorth::human;
+            case CYLON_LEADER -> CardWorth::human;
             case HIDDEN_CYLON -> CardWorth::hidden;
             case REVEALED_CYLON -> CardWorth::cylon;
         };

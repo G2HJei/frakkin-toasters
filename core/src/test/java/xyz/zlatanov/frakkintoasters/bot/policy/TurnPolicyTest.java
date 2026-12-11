@@ -15,14 +15,20 @@ import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.HangarDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.WeaponsControlEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MUST_LAUNCH_IN_VIPER;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_SELF_DESTRUCTION;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_USE_CAUTION;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
 
 class TurnPolicyTest extends PolicyHarness {
@@ -87,6 +93,43 @@ class TurnPolicyTest extends PolicyHarness {
         assertEquals(new BotMove.Submit(new MoveEvent(GAETA, WEAPONS_CONTROL, null)), move(decide(GAETA, MoveEvent.class)));
     }
 
+    // "Use Caution" holds once the fleet jumped 1 distance: kept to the end, it would cost the humans a food.
+    @Test
+    void aHumanRevealsHisPersonalGoalAsSoonAsHeCan() {
+        moveTo(WEAPONS_CONTROL, FELIX_GAETA);
+        raiderAt(GALACTICA_SPACE_1);
+        player(GAETA).loyaltyCards().addOnTop(NOT_CYLON_USE_CAUTION);
+        game.reachDestination(DestinationCard.ICY_MOON);
+
+        val move = move(decide(GAETA, ActionEvent.class));
+        assertTrue(move instanceof BotMove.Submit(RevealPersonalGoalEvent goal) && goal.card() == NOT_CYLON_USE_CAUTION,
+                move.toString());
+    }
+
+    @Test
+    void aHiddenCylonKeepsHisPersonalGoal() {
+        hiddenCylon(GAETA);
+        player(GAETA).loyaltyCards().addOnTop(NOT_CYLON_USE_CAUTION);
+        game.reachDestination(DestinationCard.ICY_MOON);
+
+        assertFalse(move(decide(GAETA, ActionEvent.class)) instanceof BotMove.Submit(RevealPersonalGoalEvent ignored));
+    }
+
+    // "Self Destruction" holds in "Sickbay": moving out first would lose it.
+    @Test
+    void aHumanStaysInSickbayToRevealSelfDestruction() {
+        moveTo(SICKBAY, FELIX_GAETA);
+        raiderAt(GALACTICA_SPACE_1);
+        civilianShipAt(GALACTICA_SPACE_1);
+        val movement = choose(GAETA, new PlayerDecisionEvent<>(GAETA, MoveEvent.class), new NoOpEvent(GAETA));
+        assertTrue(move(movement) instanceof BotMove.Choose(int option, var ignored) && option == 0);
+
+        player(GAETA).loyaltyCards().addOnTop(NOT_CYLON_SELF_DESTRUCTION);
+
+        assertEquals(new BotMove.Choose(1, null),
+                move(choose(GAETA, new PlayerDecisionEvent<>(GAETA, MoveEvent.class), new NoOpEvent(GAETA))));
+    }
+
     // Nobody holds a card for the "Brig"'s check, but a fail costs nothing: he tries it rather than let the action go.
     // His "Coup" would take him out first, so it is spent.
     @Test
@@ -146,6 +189,29 @@ class TurnPolicyTest extends PolicyHarness {
         raiderAt(GALACTICA_SPACE_1);
 
         assertEquals(new BotMove.Submit(new HangarDeckEvent(APOLLO)), move(decide(APOLLO, ActionEvent.class)));
+    }
+
+    // Raiders destroy an assault raptor only on a 7 or 8, and it hits a basestar twice as often as a viper.
+    @Test
+    void aPilotLaunchesInAnAssaultRaptor() {
+        raiderAt(GALACTICA_SPACE_1);
+
+        val move = move(decide(APOLLO, LaunchViperEvent.class, MUST_LAUNCH_IN_VIPER));
+
+        assertTrue(move instanceof BotMove.Submit(LaunchViperEvent launch)
+                && launch.shipType() == ShipType.ASSAULT_RAPTOR, move.toString());
+    }
+
+    // Nothing to shoot where he flies: he keeps his fighter in space rather than land for an action aboard.
+    @Test
+    void aPilotStaysInHisFighter() {
+        game.turn().currentPlayerNumber(APOLLO);
+        ops.player(APOLLO).pilot(viperAt(GALACTICA_SPACE_5_6).id());
+
+        val move = move(choose(APOLLO, new PlayerDecisionEvent<>(APOLLO, MoveEvent.class), new NoOpEvent(APOLLO)));
+
+        assertFalse(move instanceof BotMove.Choose(int ignored, MoveEvent landing)
+                && !landing.destination().isSpaceLocation(), move.toString());
     }
 
     private double value(int seat, Event event) {

@@ -207,8 +207,10 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
   past the noise, and the fixes that did (a lead into a skill check no longer counts the followers' cards against
   itself, "Strategic Planning" and "Calculations" on "FTL Control"'s roll; every action used, the vipers escorting
   the civilian ships in danger, "Launch Scout" for the distance, the weapons that clear many raiders when the battle
-  goes badly) gained about a point each: the losses come from everywhere at once (raiders reaching the civilian
-  ships, skill checks the humans hold the cards for and hold back from, Mutiny Cards sending humans to the "Brig").
+  goes badly; the cards played before a skill check) gained half a point to a point each, and the Personal Goals
+  revealed and the pilots kept in their fighters none: the losses come from everywhere at once (raiders reaching the
+  civilian ships, skill checks the humans hold the cards for and hold back from, Mutiny Cards sending humans to the
+  "Brig", Personal Goals that never become revealable).
   Next: search with determinization over the hidden cards (rollouts of a turn and its checks), measured in the arena
   until both sides win often.
 - Bots in ranked games and tournaments are an open question.

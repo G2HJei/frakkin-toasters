@@ -6,7 +6,9 @@ import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.Discard1MutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
@@ -59,6 +61,18 @@ class CardsPolicyTest extends PolicyHarness {
         }
         val next = drawn(decide(GAETA, DrawSkillCardsEvent.class, DRAW_EXACTLY_1));
         assertFalse(next.containsKey(most), next.toString());
+    }
+
+    // "Support the People": each human with 4 cards or less may draw 2, a hidden Cylon too.
+    @Test
+    void anOfferedDrawIsTaken() {
+        val offer = choose(GAETA, new PlayerDecisionEvent<>(GAETA, DrawSkillCardsEvent.class, DRAW_EXACTLY_2),
+                new NoOpEvent(GAETA));
+        assertEquals(new BotMove.Choose(0, null), move(offer));
+
+        hiddenCylon(GAETA);
+        assertEquals(new BotMove.Choose(0, null), move(choose(GAETA,
+                new PlayerDecisionEvent<>(GAETA, DrawSkillCardsEvent.class, DRAW_EXACTLY_2), new NoOpEvent(GAETA))));
     }
 
     @Test

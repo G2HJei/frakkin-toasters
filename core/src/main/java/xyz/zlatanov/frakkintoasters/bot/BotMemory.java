@@ -293,9 +293,23 @@ public final class BotMemory {
         From source = null;
         for (val fact : scope.facts()) {
             switch (fact) {
-                case Shown shown -> source = shown(scope, shown.fact(), source);
+                case Shown shown -> {
+                    source = shown(scope, shown.fact(), source);
+                    revealedBefore(shown);
+                }
                 case Hidden hidden -> source = hidden(hidden, source);
             }
+        }
+    }
+
+    // The cards each player played before the check, shown to everyone once all have chosen.
+    private void revealedBefore(Shown shown) {
+        if (check == null || !(shown.fact() instanceof SkillCheckFact.PlayedBeforeRevealed)
+                || shown.revealed() == null) {
+            return;
+        }
+        for (val played : shown.revealed()) {
+            check.revealedBefore.put(played.player(), new ArrayList<>(played.cards()));
         }
     }
 

@@ -118,6 +118,25 @@ class SuspicionTest extends TestHarness {
         assertTrue(suspicion().exposure() > 0.99);
     }
 
+    // A card played before a check helps the humans, but "Jury Rigged" into the "Admiral's Quarters" may send a human
+    // to the "Brig".
+    @Test
+    void aCardPlayedBeforeACheckSpeaksForItsPlayer() {
+        scope(new Shown(new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED)));
+        scope(new Shown(new SkillCheckFact.PlayedBeforeRevealed(),
+                List.of(new GameProjection.ShownCards(2, List.of(new SkillCard(1, SUPPORT_THE_PEOPLE))))));
+        scope(new Shown(new SkillCheckFact.SkillCheckEnded()));
+        scope(new Shown(new SkillCheckFact.SkillCheckStarted(SkillCheckType.ADMIRALS_QUARTERS)));
+        scope(new Shown(new SkillCheckFact.PlayedBeforeRevealed(),
+                List.of(new GameProjection.ShownCards(3, List.of(new SkillCard(1, JURY_RIGGED))))));
+        scope(new Shown(new SkillCheckFact.SkillCheckEnded()));
+
+        val suspicion = suspicion();
+
+        assertTrue(suspicion.of(2) < PRIOR, suspicion.all().toString());
+        assertEquals(PRIOR, suspicion.of(3), 1e-9);
+    }
+
     private void sabotagedCheck() {
         sabotagedCheck(0);
     }

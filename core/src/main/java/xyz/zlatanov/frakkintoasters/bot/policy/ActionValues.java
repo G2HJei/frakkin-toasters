@@ -53,6 +53,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
@@ -105,6 +106,12 @@ final class ActionValues {
     private static final double LAUNCH           = 0.15;
     private static final double MOVE             = 0.2;
     private static final double EXTRA_ACTION     = 0.4;
+    // a pilot in his fighter keeps it in space: his action every turn where the raiders come, and his Piloting cards'
+    private static final double IN_FIGHTER       = 0.4;
+    // A pilot launches in an assault raptor first, which raiders destroy only on a 7 or 8 and which hits a basestar
+    // on a 7 or 8 too, then in a Mark VII, which they damage only on a 6 or more and which moves 2 areas.
+    private static final double PILOTED_RAPTOR   = 0.3;
+    private static final double PILOTED_MARK_VII = 0.15;
     // a human at "Communications" or "Command" stands where an "Executive Order" sends him back to the civilian ships:
     // this share of what the action there does, counted on the move there
     private static final double STANDBY          = 0.3;
@@ -116,7 +123,9 @@ final class ActionValues {
     private static final double INFILTRATE       = 0.8;
     private static final double MISSION          = 1;
     private static final double CHARACTER_ACTION = 0.3;
-    private static final double PERSONAL_GOAL    = 1;
+    // A Personal Goal kept to the end costs its resource (rule 16.1), which ended more games at Kobol than the humans
+    // won there, and its condition may not hold again: a human reveals it before almost any other action
+    private static final double PERSONAL_GOAL    = 2.5;
     private static final double NUKE_DESTROYS    = 6 / 8.0;
     // a quorum card is worth a little in the hand too
     private static final double KEEP_QUORUM      = 0.15;
@@ -147,19 +156,20 @@ final class ActionValues {
 
     /**
      * What the answer is worth to the humans, {@code NaN} for one this table doesn't weigh (the reveal is the reveal
-     * policy's).
+     * policy's) or the seat never takes (a Cylon's Personal Goal).
      */
     double of(Event event) {
         return switch (event) {
             case NoOpEvent ignored -> 0;
-            case MoveEvent move -> location(move.destination()) - discard(move.discardCard());
+            case MoveEvent move -> location(move.destination()) - discard(move.discardCard())
+                    + fighterMove(move.destination());
             case LeaveBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case MoveFromBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case ActivateViperEvent viper -> activation(viper.activation());
             case ActivateUnmannedViperEvent viper -> activation(viper.activation());
             case ProtectTheFleetEvent viper -> activation(viper.activation());
             case GrantedViperActivationEvent viper -> activation(viper.activation());
-            case LaunchViperEvent launch -> LAUNCH + board.arrival(launch.location());
+            case LaunchViperEvent launch -> LAUNCH + board.arrival(launch.location()) + piloted(launch);
             case GrantEvent grant -> grant(grant.grant());
             case SkillCardEvent card -> skillCard(card) - cost(card.card());
             case QuorumCardEvent card -> quorum(card);
@@ -218,7 +228,45 @@ final class ActionValues {
      * What the best action at the location is worth to the seat, were it there: what a move there is for.
      */
     double location(Location location) {
-        return location(location, situation.me()) + standby(location, situation.me());
+        return Math.max(location(location, situation.me()), selfDestruction(location))
+                + standby(location, situation.me()) + inFighter(location);
+    }
+
+    // A pilot who stays in space keeps his fighter there.
+    private double inFighter(Location location) {
+        return location != null && location.isSpaceLocation() && board.piloted(situation.me().character()).isPresent()
+                ? IN_FIGHTER : 0;
+    }
+
+    // A pilot's move takes his fighter out of its area: to another area, or to the "Reserves" when he lands aboard.
+    private double fighterMove(Location destination) {
+        if (destination == null) {
+            return 0;
+        }
+        return board.piloted(situation.me().character())
+                .map(fighter -> (destination.isSpaceLocation() ? board.arrival(destination) : 0)
+                        - board.departure(fighter.location()))
+                .orElse(0.0);
+    }
+
+    // the fighter a pilot launches in
+    private static double piloted(LaunchViperEvent launch) {
+        if (launch.pilot() == null || launch.shipType() == null) {
+            return 0;
+        }
+        return switch (launch.shipType()) {
+            case ASSAULT_RAPTOR -> PILOTED_RAPTOR;
+            case VIPER_MARK_VII -> PILOTED_MARK_VII;
+            default -> 0;
+        };
+    }
+
+    // "Self Destruction" holds in "Sickbay" and the "Brig": its human reveals it there rather than move out first.
+    private double selfDestruction(Location location) {
+        val cards = situation.me().loyaltyCards().cards();
+        return (location == Location.SICKBAY || location == Location.BRIG) && !situation.playing().cylon()
+                && cards != null && cards.contains(LoyaltyCard.NOT_CYLON_SELF_DESTRUCTION)
+                ? PERSONAL_GOAL : Double.NEGATIVE_INFINITY;
     }
 
     // A human at "Communications" or "Command" with civilian ships in space is where another's "Executive Order" sends
@@ -237,7 +285,7 @@ final class ActionValues {
             return 0;
         }
         if (location.isSpaceLocation()) {
-            return spaceArea(location);
+            return spaceArea(location, me);
         }
         if (damaged(location)) {
             return 0;
@@ -273,10 +321,14 @@ final class ActionValues {
         };
     }
 
-    // A pilot's viper in the area: its best attack there.
-    private double spaceArea(Location area) {
-        return cylonShips().filter(ship -> ship.location() == area)
-                .mapToDouble(ship -> hit(ShipType.VIPER, ship) * board.kill(ship)).max().orElse(0);
+    // A pilot's fighter in the area: its best attack there, by its type, or its escort of a civilian ship there.
+    private double spaceArea(Location area, PlayerProjection me) {
+        val type = board.piloted(me.character()).map(ShipProjection::type).orElse(ShipType.VIPER);
+        val attack = cylonShips().filter(ship -> ship.location() == area)
+                .mapToDouble(ship -> hit(type, ship) * board.kill(ship)).max().orElse(0);
+        val escort = board.civilians().stream().filter(civilian -> civilian.location() == area)
+                .mapToDouble(board::escort).max().orElse(0);
+        return Math.max(attack, escort);
     }
 
     /**
@@ -320,7 +372,7 @@ final class ActionValues {
 
     // "Hangar Deck": the pilot launches and takes 1 more action, and from then on his viper's activation is an action
     // too: his best attack on a raider or escort of a civilian ship, wherever it is, or what his viper does now in an
-    // area of the launch tubes.
+    // area of the launch tubes, and he keeps his fighter in space.
     private double hangarDeck() {
         val now = Board.LAUNCH_AREAS.stream().mapToDouble(area -> board.arrival(area) + Math.max(
                 cylonShips().filter(ship -> ship.location() == area)
@@ -328,7 +380,7 @@ final class ActionValues {
                 board.civilians().stream().filter(civilian -> civilian.location() == area)
                         .mapToDouble(board::escort).max().orElse(0))).max().orElse(0);
         val later = Math.max(bestAttack(), board.civilians().stream().mapToDouble(board::escort).max().orElse(0));
-        return LAUNCH + EXTRA_ACTION + Math.max(now, later);
+        return LAUNCH + EXTRA_ACTION + Math.max(now, later) + IN_FIGHTER;
     }
 
     // The best attack a launched viper could make: on the most dangerous raider.
@@ -571,10 +623,13 @@ final class ActionValues {
         return board.pressure() * NUKE_DESTROYS * destroyed - situation.tuning().value().nuke();
     }
 
-    // A Personal Goal kept to the end costs its resource (rule 16.1).
+    // A hidden Cylon keeps his: at the end it costs the humans.
     private double personalGoal(RevealPersonalGoalEvent goal) {
+        if (situation.playing().cylon()) {
+            return Double.NaN;
+        }
         val resource = goal.card().personalGoalResource();
-        val worth = resource == null ? PERSONAL_GOAL : outcomes.gain(measure(resource), 1);
+        val worth = resource == null ? PERSONAL_GOAL : Math.max(PERSONAL_GOAL, outcomes.gain(measure(resource), 1));
         return worth - outcomes.discardCost(goal.discards() == null ? List.of() : goal.discards());
     }
 

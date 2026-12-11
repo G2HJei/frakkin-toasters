@@ -62,6 +62,13 @@ public final class CardWorth {
     }
 
     /**
+     * What the card is worth to a human who can pilot: a Piloting card's ability works on his own fighter too.
+     */
+    public static double pilot(SkillCard card) {
+        return human(card) + (card.type().color() == SkillCardColor.PILOTING ? ability(card.type()) : 0);
+    }
+
+    /**
      * What the card is worth to a Cylon: its strength against the checks that don't count its colour.
      */
     public static double cylon(SkillCard card) {

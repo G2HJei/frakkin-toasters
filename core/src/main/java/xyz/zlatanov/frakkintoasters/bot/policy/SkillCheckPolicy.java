@@ -10,22 +10,27 @@ import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
 import xyz.zlatanov.frakkintoasters.engine.answer.ShapedAnswer;
 import xyz.zlatanov.frakkintoasters.event.Event;
-import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
-import xyz.zlatanov.frakkintoasters.projection.GameProjection.Choose;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * The cards into a skill check and before it (agents/bots.md, "Policies"). A human weighs each set of his matching
@@ -41,12 +46,26 @@ public final class SkillCheckPolicy implements Policy {
     private static final int    MOST_CARDS   = 10;
     // the stakes from which a hidden Cylon gives himself away with a Treachery card
     private static final double DECISIVE     = 10;
-    // the suspicion of another player that makes "Investigative Committee" worth its card
-    private static final double SUSPECT      = 0.35;
     // "Jury Rigged": the difficulty drops by 4
     private static final int    JURY_RIGGED_REDUCTION = 4;
-    // what a card played for its ability is worth against its strength alone
-    private static final double ABILITY      = 2;
+    // "Support the People": 2 cards to each human with 4 or less in hand, each worth a Research Lab's draw
+    private static final int    SUPPORT_HAND = 4;
+    private static final int    SUPPORT_DRAW = 2;
+    private static final double CARD_DRAWN   = 0.3;
+    // "Restore Order": what a hidden Cylon's Treachery ability costs the check's players, a Mutiny Card or worse, by
+    // the chance he puts one in
+    private static final double TREACHERY_ABILITY = 0.4;
+    // "A Second Chance": a miracle token from 4 above the difficulty
+    private static final int    A_SECOND_CHANCE_MARGIN = 4;
+    private static final double MIRACLE      = 0.6;
+    // A Reckless card turns the top Treachery card after the abilities: 12 of the 26 have strength 0, which turn one
+    // more and resolve both abilities (rule 10.4.4): raiders or a civilian ship in space, Mutiny Cards, "Sickbay"
+    private static final double RECKLESS     = 0.5;
+    // the checks that send their target to the "Brig" or execute him: a hidden Cylon helps them pass on a human
+    private static final Set<SkillCheckType>  ACCUSATIONS = Set.of(SkillCheckType.ADMIRALS_QUARTERS,
+            SkillCheckType.AIRLOCK);
+    private static final Set<SkillCardType>   CYLON_BEFORE = Set.of(SkillCardType.JURY_RIGGED,
+            SkillCardType.AT_ANY_COST);
     // how far the humans still to play follow a human's lead into a check: some help even when he holds back, and
     // none puts in more than twice his share
     private static final double LEAST_LEAD   = 0.3;
@@ -66,8 +85,8 @@ public final class SkillCheckPolicy implements Policy {
         if (decide != null && decide.action() == PlayCardsBeforeSkillCheckEvent.class) {
             return beforeCheck(situation, decide);
         }
-        if (situation.choose() != null) {
-            return tiebreak(situation, situation.choose());
+        if (decide != null && decide.action() == TiebreakCardsBeforeSkillCheckEvent.class) {
+            return tiebreak(situation, decide.answers());
         }
         return Optional.empty();
     }
@@ -205,68 +224,148 @@ public final class SkillCheckPolicy implements Policy {
                 .sum() >= 2;
     }
 
-    // "Investigative Committee" on a check worth it while a suspect is still to play, "Jury Rigged" when it carries the
-    // check; the others are passed. A Cylon never helps.
+    // A human plays each card whose effect for the humans beats what it costs him, a Reckless card's Treachery draw
+    // counted, with at most one Reckless or "Restore Order" card, the best (rule 10.4.4). A hidden Cylon plays only
+    // "Jury Rigged" or "At Any Cost", and only into a check that sends a player he takes for human to the "Brig" or the
+    // "Airlock"; anything else he played would show.
     private Optional<Proposal> beforeCheck(Situation situation, Decide decide) {
         val pass = decide.pass() != null ? decide.pass()
                 : new PlayCardsBeforeSkillCheckEvent(situation.seat(), List.of());
+        val passing = Optional.of(new Proposal(new BotMove.Submit(pass), "pass"));
         val active = situation.projection().skillCheck();
-        if (situation.playing() != Side.HUMAN || active == null) {
-            return Optional.of(new Proposal(new BotMove.Submit(pass), "pass"));
+        val human = situation.playing() == Side.HUMAN;
+        if (active == null || situation.playing() == Side.REVEALED_CYLON
+                || !human && !ACCUSATIONS.contains(active.type())) {
+            return passing;
         }
         val outcomes = new Outcomes(situation);
         val odds = CheckOdds.of(situation.projection(), situation.memory(), situation.seat(), situation.tuning(),
                 outcomes::cylon).orElseThrow();
         val hit = active.targetPlayer() != null ? active.targetPlayer() : situation.projection().turn().currentPlayer();
-        val results = outcomes.results(active.type(), hit);
-        val stakes = results[0] - results[2];
-        val now = Outcomes.expected(odds.odds(), results);
-        val suspect = situation.projection().players().stream()
-                .filter(player -> player.number() != situation.seat() && !player.revealedCylon())
-                .mapToDouble(player -> outcomes.cylon(player.number()))
-                .max()
-                .orElse(0);
+        val before = new BeforeCheck(situation, outcomes, odds, outcomes.results(active.type(), hit));
         val scored = new ArrayList<Candidate>();
         for (val shape : decide.answers().shapes()) {
             if (!(shape.pick() instanceof Pick.SkillCardPick pick)
                     || !(shape.example() instanceof PlayCardsBeforeSkillCheckEvent)) {
                 continue;
             }
+            val worth = new ArrayList<Candidate>();
             for (int at = 0; at < pick.cards().size(); at++) {
                 val card = pick.cards().get(at);
-                val gain = switch (card.type()) {
-                    // the cards go in face up: a Cylon still to play can't sabotage unseen
-                    case INVESTIGATIVE_COMMITTEE -> stakes >= Outcomes.HIGH_STAKES && suspect >= SUSPECT
-                            ? suspect * stakes / 2 : 0;
-                    case JURY_RIGGED -> Outcomes.expected(odds.odds(List.of(), JURY_RIGGED_REDUCTION), results) - now;
-                    default -> 0;
-                };
-                val cost = ABILITY * outcomes.cost(List.of(card));
-                if (gain > cost) {
-                    scored.add(new Candidate(null, shape, List.of(at), List.of(card), gain - cost + outcomes.noise(),
+                if (!human && !CYLON_BEFORE.contains(card.type())) {
+                    continue;
+                }
+                val gain = outcomes.forSide(before.humans(card)) - (human && card.type().reckless() ? RECKLESS : 0);
+                val cost = outcomes.cost(List.of(card));
+                // played before, its strength doesn't go into the check
+                val instead = Math.max(0, outcomes.forSide(before.into(card)) - cost);
+                val net = gain - cost - instead;
+                if (net > 0) {
+                    worth.add(new Candidate(null, shape, List.of(at), List.of(card), net + outcomes.noise(),
                             String.format(Locale.ROOT, "%s, worth %.1f", card.type(), gain)));
                 }
             }
+            worth.sort(Comparator.comparingDouble((Candidate candidate) -> -candidate.score()));
+            together(worth).ifPresent(scored::add);
+            scored.addAll(worth);
         }
-        return best(decide.answers(), scored).or(() -> Optional.of(new Proposal(new BotMove.Submit(pass), "pass")));
+        return best(decide.answers(), scored).or(() -> passing);
+    }
+
+    // The cards worth playing together, the best first: one of each type, and one Reckless or "Restore Order" card.
+    private static Optional<Candidate> together(List<Candidate> worth) {
+        val types = new HashSet<SkillCardType>();
+        val chosen = new ArrayList<Candidate>();
+        for (val candidate : worth) {
+            val type = candidate.cards().getFirst().type();
+            if ((!type.recklessOrRestoreOrder() || chosen.stream()
+                    .noneMatch(other -> other.cards().getFirst().type().recklessOrRestoreOrder())) && types.add(type)) {
+                chosen.add(candidate);
+            }
+        }
+        if (chosen.size() < 2) {
+            return Optional.empty();
+        }
+        val score = chosen.stream().mapToDouble(Candidate::score).sum();
+        chosen.sort(Comparator.comparingInt(candidate -> candidate.positions().getFirst()));
+        return Optional.of(new Candidate(null, chosen.getFirst().shape(),
+                chosen.stream().map(candidate -> candidate.positions().getFirst()).toList(),
+                chosen.stream().map(candidate -> candidate.cards().getFirst()).toList(), score,
+                chosen.stream().map(Candidate::reason).collect(Collectors.joining("; "))));
+    }
+
+    /**
+     * What a card played before the active check does for the humans, as the seat expects the check to go.
+     */
+    private record BeforeCheck(Situation situation, Outcomes outcomes, CheckOdds odds, double[] results) {
+
+        double humans(SkillCard card) {
+            val now = Outcomes.expected(odds.odds(), results);
+            return switch (card.type()) {
+                // the cards go in face up: a Cylon still to play doesn't sabotage in sight of everyone
+                case INVESTIGATIVE_COMMITTEE -> Outcomes.expected(odds.inSight().odds(), results) - now;
+                case JURY_RIGGED -> Outcomes.expected(odds.odds(List.of(), JURY_RIGGED_REDUCTION), results) - now;
+                // the colour counts for the check: the Destiny cards and a Cylon's cards of it, and the seat's own
+                case SCIENTIFIC_RESEARCH -> counting(card, SkillCardColor.ENGINEERING) - now;
+                case AT_ANY_COST -> counting(card, SkillCardColor.TREACHERY) - now;
+                case GUTS_AND_INITIATIVE -> Outcomes.expected(odds.withoutDestiny().odds(), results) - now;
+                case SUPPORT_THE_PEOPLE -> supportThePeople();
+                case RESTORE_ORDER -> restoreOrder();
+                case A_SECOND_CHANCE -> aSecondChance();
+                default -> 0;
+            };
+        }
+
+        // the card put into the check instead
+        double into(SkillCard card) {
+            return Outcomes.expected(odds.odds(List.of(card)), results) - Outcomes.expected(odds.odds(), results);
+        }
+
+        private Stream<GameProjection.PlayerProjection> others() {
+            return situation.projection().players().stream()
+                    .filter(player -> player.number() != situation.seat() && !player.revealedCylon());
+        }
+
+        // the seat puts in its share of its own cards of the colour
+        private double counting(SkillCard played, SkillCardColor color) {
+            val own = situation.me().skillCards().cards().stream()
+                    .filter(card -> card.type().color() == color)
+                    .mapToInt(SkillCard::value).sum() - (played.type().color() == color ? played.value() : 0);
+            return Outcomes.expected(odds.counting(color).odds(List.of(), situation.tuning().helpRate() * own),
+                    results);
+        }
+
+        // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards": a hidden Cylon draws too.
+        private double supportThePeople() {
+            double drawn = situation.me().skillCards().count() - 1 <= SUPPORT_HAND ? 1 : 0;
+            drawn += others().filter(player -> player.skillCards().count() <= SUPPORT_HAND)
+                    .mapToDouble(player -> 1 - 2 * outcomes.cylon(player.number()))
+                    .sum();
+            return drawn * SUPPORT_DRAW * CARD_DRAWN;
+        }
+
+        // The abilities of the check's cards don't resolve: the Treachery a hidden Cylon puts in for its Mutiny Card.
+        private double restoreOrder() {
+            return TREACHERY_ABILITY * others().mapToDouble(player -> outcomes.cylon(player.number())).sum();
+        }
+
+        // the current player gains a miracle token from 4 above the difficulty
+        private double aSecondChance() {
+            val current = situation.projection().turn().currentPlayer();
+            return odds.odds(List.of(), -A_SECOND_CHANCE_MARGIN).pass() * MIRACLE * (1 - 2 * outcomes.cylon(current));
+        }
     }
 
     // Which of the conflicting cards before a check stay: a human keeps those of the players he trusts, a Cylon those
     // of the players he takes for Cylons.
-    private Optional<Proposal> tiebreak(Situation situation, Choose choose) {
-        val options = choose.options();
-        if (options.isEmpty() || !options.stream().allMatch(option ->
-                option instanceof Followup.Single(TiebreakCardsBeforeSkillCheckEvent ignored))) {
-            return Optional.empty();
-        }
+    private Optional<Proposal> tiebreak(Situation situation, LegalAnswers answers) {
         val outcomes = new Outcomes(situation);
-        Integer best = null;
+        Event best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
-        for (int option = 0; option < options.size(); option++) {
-            if (situation.dead(option)) {
+        for (val event : answers.events()) {
+            if (!(event instanceof TiebreakCardsBeforeSkillCheckEvent tiebreak)) {
                 continue;
             }
-            val tiebreak = (TiebreakCardsBeforeSkillCheckEvent) ((Followup.Single) options.get(option)).event();
             double score = outcomes.noise();
             for (val kept : tiebreak.keptCards()) {
                 val cylon = outcomes.cylon(kept.playerNumber());
@@ -274,10 +373,10 @@ public final class SkillCheckPolicy implements Policy {
             }
             if (score > bestScore) {
                 bestScore = score;
-                best = option;
+                best = event;
             }
         }
-        return best == null ? Optional.empty()
-                : Optional.of(new Proposal(new BotMove.Choose(best, null), "keep the trusted players' cards"));
+        return Optional.ofNullable(best)
+                .map(event -> new Proposal(new BotMove.Submit(event), "keep the trusted players' cards"));
     }
 }
