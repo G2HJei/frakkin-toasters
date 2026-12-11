@@ -44,17 +44,10 @@ interface Leg {
   landing: Landing | null;
 }
 
-interface Timing {
-  leave: number;
-  hold: number;
-  enter: number;
-  // between the cards of a move, as dealt
-  deal: number;
-}
-
 const LEAVE = 450;
 const HOLD = 900;
 const ENTER = 450;
+// between the cards of a move, as dealt
 const DEAL = 90;
 // a card's height to its width
 const ASPECT = 1.45;
@@ -125,12 +118,11 @@ export function prepare(cards: FlyingCard[], was: Places, landings: Landing[]): 
 }
 
 /**
- * Flies the groups of a line one after another, each once the one before has landed, in `pace` of their time; returns
- * how long until the last lands.
+ * Flies the groups of a line one after another, each once the one before has landed; returns how long until the last
+ * lands.
  */
-export function fly(root: HTMLElement, groups: Flight[][], pace: number): number {
+export function fly(root: HTMLElement, groups: Flight[][]): number {
   const now = performance.now();
-  const timing: Timing = { leave: LEAVE * pace, hold: HOLD * pace, enter: ENTER * pace, deal: DEAL * pace };
   let start = 0;
   for (const group of groups) {
     const legs = group.flatMap((flight): Leg[] => {
@@ -143,7 +135,7 @@ export function fly(root: HTMLElement, groups: Flight[][], pace: number): number
     const row = rowOf(legs);
     let end = start;
     legs.forEach((leg, index) => {
-      const lands = launch(root, leg, row, index, start + index * timing.deal, timing);
+      const lands = launch(root, leg, row, index, start + index * DEAL);
       end = Math.max(end, lands);
       if (leg.landing) {
         leg.landing.until = now + lands;
@@ -232,7 +224,7 @@ function rowOf(legs: Leg[]): Row {
 }
 
 // Flies a card; returns when it lands.
-function launch(root: HTMLElement, leg: Leg, row: Row, index: number, delay: number, timing: Timing): number {
+function launch(root: HTMLElement, leg: Leg, row: Row, index: number, delay: number): number {
   const ghost = document.createElement('div');
   ghost.className = 'flight-card';
   ghost.style.width = `${row.width}px`;
@@ -245,12 +237,12 @@ function launch(root: HTMLElement, leg: Leg, row: Row, index: number, delay: num
   root.append(ghost);
   const stop = { x: row.x - row.span / 2 + row.width / 2 + index * (row.width + row.gap), y: row.y };
   const at = (point: { x: number; y: number }, scale: number) => `translate(${point.x - row.width / 2}px, ${point.y - row.height / 2}px) scale(${scale})`;
-  const total = timing.leave + timing.hold + timing.enter;
+  const total = LEAVE + HOLD + ENTER;
   const animation = ghost.animate(
     [
       { transform: at(leg.from, leg.from.height / row.height), opacity: 1, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
-      { transform: at(stop, 1), opacity: 1, offset: timing.leave / total },
-      { transform: at(stop, 1), opacity: 1, offset: (timing.leave + timing.hold) / total, easing: 'cubic-bezier(0.6, 0, 0.8, 0.5)' },
+      { transform: at(stop, 1), opacity: 1, offset: LEAVE / total },
+      { transform: at(stop, 1), opacity: 1, offset: (LEAVE + HOLD) / total, easing: 'cubic-bezier(0.6, 0, 0.8, 0.5)' },
       { transform: at(leg.to, leg.to.height / row.height), opacity: 1 },
     ],
     { duration: total, delay },

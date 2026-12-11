@@ -6,12 +6,8 @@ import type { FactProjection, LogEntry } from '../wire/types';
 import type { FlyingCard } from './flights';
 import type { LogLine, TurnStory } from './log/story';
 
-// how long a line shows before the next, shorter in a long run so that the run takes about BATCH
-const GAP = 1000;
-const MIN_GAP = 100;
-const BATCH = 5000;
-// the cards of a long run fly faster, down to this share of their time
-const MIN_PACE = 0.4;
+// how long a line shows before the next, also in a long run, unless its cards take longer to land
+export const GAP = 1000;
 
 export interface Beat {
   // the line it shows, or none: the cards an entry moves that no line tells (a secret answer's)
@@ -28,16 +24,6 @@ interface PlaybackState {
 }
 
 export const usePlayback = create<PlaybackState>(() => ({ story: [], hidden: new Set<string>(), entering: null }));
-
-/** How long a line shows before the next, the flights of its cards aside, while `waiting` lines are still to come. */
-export function gapOf(waiting: number): number {
-  return Math.max(MIN_GAP, Math.min(GAP, BATCH / Math.max(waiting, 1)));
-}
-
-/** The share of their time the cards of a line fly in, while `waiting` lines are still to come. */
-export function paceOf(waiting: number): number {
-  return Math.max(MIN_PACE, gapOf(waiting) / GAP);
-}
 
 /**
  * The beats of the entries a game message brought: their new lines in order, each with the cards whose move it tells,

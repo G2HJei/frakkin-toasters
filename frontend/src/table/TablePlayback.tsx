@@ -9,7 +9,7 @@ import { reducedMotion } from './board/motion';
 import { dropLandings, fly, keepLandings, measure, prepare, type Flight, type Landing, type Places } from './cardFlights';
 import { flightGroups, flyingCards, type FlyingCard } from './flights';
 import { useLogStory } from './log/useLogStory';
-import { beatsOf, gapOf, paceOf, storyLines, usePlayback } from './playback';
+import { beatsOf, GAP, storyLines, usePlayback } from './playback';
 import { useTable } from './tableContext';
 
 interface Step {
@@ -116,9 +116,8 @@ function play(queue: Queue) {
   if (!step) {
     return;
   }
-  const waiting = queue.steps.length + 1;
-  const flights = queue.root && step.groups.length > 0 ? fly(queue.root, step.groups, paceOf(waiting)) : 0;
-  queue.free = performance.now() + Math.max(gapOf(waiting), flights);
+  const flights = queue.root && step.groups.length > 0 ? fly(queue.root, step.groups) : 0;
+  queue.free = performance.now() + Math.max(GAP, flights);
   usePlayback.setState({ hidden: hiddenOf(queue), entering: step.line });
   schedule(queue);
 }

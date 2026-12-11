@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FactProjection, LogEntry, SkillCard } from '../wire/types';
 import { flyingCards, spotKey, type FlightOptions } from './flights';
 import { logStory, type LogLine } from './log/story';
-import { beatsOf, gapOf, paceOf, storyLines, type Beat } from './playback';
+import { beatsOf, storyLines, type Beat } from './playback';
 
 const LIVE: FlightOptions = { sandbox: false, asked: [], president: null };
 
@@ -78,12 +78,5 @@ describe('beatsOf', () => {
     expect(beats.map((beat) => beat.line)).toEqual(lines.map((one) => one.key));
     const telling = lines.find((one) => one.told.some((fact) => fact.kind === 'Shown' && (fact.fact as unknown as { kind: string }).kind === 'PlayerFact.CardsGained'));
     expect(beats.find((beat) => beat.line === telling?.key)?.cards).toHaveLength(1);
-  });
-});
-
-describe('pacing', () => {
-  it('gives a line a second, and a long run about five seconds in all, its cards flying faster', () => {
-    expect([1, 5, 10, 20, 100].map(gapOf)).toEqual([1000, 1000, 500, 250, 100]);
-    expect([1, 10, 100].map(paceOf)).toEqual([1, 0.5, 0.4]);
   });
 });

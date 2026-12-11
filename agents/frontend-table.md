@@ -223,8 +223,8 @@ was, at the size it had there (between space areas, the reserves, the damaged vi
 
 The log and the cards play the messages one line at a time (`table/TablePlayback.tsx`, mounted with the table, since
 the log panel isn't while the chat takes its place): a new line shows with the cards it moves flying, and the next one
-waits until they have landed and the line has shown a second (closer in a long run, which takes about 5 seconds, its
-cards flying faster: `gapOf`, `paceOf`). The table itself shows each message at once. An update's lines hide as it
+waits until they have landed and the line has shown a second (`GAP`, also in a long run). The table itself shows each
+message at once. An update's lines hide as it
 comes and wait for its game, which the cards fly by; a snapshot or a log that came whole empties the queue.
 
 Which cards move: `flights.ts` pairs each fact that takes cards from a place (a draw, a loss from a hand or pile, the
