@@ -821,7 +821,7 @@ details[open] > summary::before {
     height: 28px;
 }
 
-.table-page .turn .tab span {
+.table-page .turn .tab .tab-name {
     font: 700 22px/1.2 var(--display);
     letter-spacing: 0.01em;
     color: var(--steel-100);
@@ -942,7 +942,7 @@ details[open] > summary::before {
 }
 
 /* zoom board (useLayout): the sides at their least widths (and their gaps), the board as wide as they leave it and
-   higher than the screen, scrolling down its own column under the gear and the glow, which stay at its visible edges.
+   higher than the screen, scrolling down its own column under the glow, which stays at its visible edges.
    At most twice as high as the screen, so half of it always shows: past that the sides grow, as they do beside it */
 .table-main.zoom-board > .board {
     align-self: stretch;
@@ -964,7 +964,7 @@ details[open] > summary::before {
 /* no room for the sides beside the board (useLayout): one panel at a time across the whole screen, scrolling inside it,
    and the switch over the bottom right that picks it (MobilePanels.tsx), which each panel leaves room for at its end.
    The board as in the zoom board's column: as wide as the screen, at most twice as high as it, scrolling down its own
-   column under the gear and the glow */
+   column under the glow */
 .table-main.mobile {
     --switch-room: 64px;
     grid-template-columns: minmax(0, 1fr);
@@ -2954,7 +2954,8 @@ details[open] > summary::before {
 .table-dialog,
 .panel-switch-pop,
 .panel-switch-hint,
-.target-hint {
+.target-hint,
+.tip-pop {
     --pop-cut: 12px;
     --pop-fill: rgba(9, 18, 34, 0.97);
     background: linear-gradient(135deg, transparent 50%, var(--pop-edge) 50% calc(50% + 1px), transparent calc(50% + 1.5px)) left top / var(--pop-cut) var(--pop-cut) no-repeat border-box,
@@ -3655,7 +3656,7 @@ details[open] > summary::before {
    dradis under the pointer or the keyboard. The edge is the background and the fill a layer inset by --bw, as in .cf.
    Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
-.table-page :is(.reference-head, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button) {
+.table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button) {
     --c: 6px;
     --edge: var(--steel-500);
     --fill: #1a2129;
@@ -3670,7 +3671,7 @@ details[open] > summary::before {
 }
 
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
-.table-page :is(.reference-head, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button)::before {
+.table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button)::before {
     content: '';
     position: absolute;
     inset: var(--bw);
@@ -3680,7 +3681,7 @@ details[open] > summary::before {
 }
 
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
-.table-page :is(.reference-head, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
+.table-page :is(.reference-tabs, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     --fill: #16263a;
     color: var(--dradis-glow);
@@ -4337,16 +4338,23 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* Ask, Pass once, Pass (and the settings' layout and notifications): one segmented control, the chosen one amber; the radios themselves out of sight */
+/* Ask, Pass once, Pass (and the settings' layout and notifications): one segmented control, the chosen one amber; the radios themselves out of sight.
+   Its lines are the steel between the options, 1px apart, so that it wraps where it has no room (the layouts on a
+   phone), each row's options sharing its width */
 :is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
+    gap: 1px;
     border: 1px solid var(--steel-500);
+    background: var(--steel-500);
 }
 
 :is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes label {
     position: relative;
+    flex: 1 1 auto;
     padding: 4px 8px;
+    text-align: center;
     font: 600 10px/1 var(--display);
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -4354,10 +4362,6 @@ button.playable.picked .art {
     background: #1a2129;
     cursor: pointer;
     white-space: nowrap;
-}
-
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes label + label {
-    border-left: 1px solid var(--steel-500);
 }
 
 :is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes input {
@@ -4383,9 +4387,14 @@ button.playable.picked .art {
     background: #3b2d10;
 }
 
-/* a layout the screen has no room for: dimmed and not lit by the pointer, its title saying why */
+/* a layout the screen has no room for: dimmed and not lit by the pointer, its title saying why. Its words, not the
+   label, which would let the steel between the options show through */
 .settings-dialog .pass-modes label:has(input:disabled) {
-    opacity: 0.45;
+    color: color-mix(in srgb, var(--steel-300) 45%, #1a2129);
+}
+
+.settings-dialog .pass-modes label.on:has(input:disabled) {
+    color: color-mix(in srgb, var(--amber) 45%, #3b2d10);
 }
 
 .settings-dialog .pass-modes label:has(input:disabled),
@@ -4394,23 +4403,20 @@ button.playable.picked .art {
 }
 
 .settings-dialog .pass-modes label:not(.on):has(input:disabled):hover {
-    color: var(--steel-300);
+    color: color-mix(in srgb, var(--steel-300) 45%, #1a2129);
     background: #1a2129;
 }
 
-/* the settings' gear over the top right corner of the board, past the pursuit track, where it prints nothing: steel like the auto-pass
-   button, amber with a count while a seat is vacant or a vote is open */
-.table-page .settings-open {
+/* the reference's book and the settings' gear on the turn panel's tab, each a cut-corner icon as high as the logo:
+   steel like the auto-pass button, lit while what it opens is open; the gear amber with a count while a seat is vacant
+   or a vote is open */
+.table-page .tab-button {
     --c: 6px;
     --edge: var(--steel-500);
     --fill: #1a2129;
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 2;
     display: flex;
     align-items: center;
-    padding: 7px;
+    padding: 5px;
     border: 0;
     border-radius: 0;
     font: 600 11px/1 var(--display);
@@ -4418,14 +4424,14 @@ button.playable.picked .art {
     cursor: pointer;
 }
 
-.table-page .settings-open svg {
+.table-page .tab-button svg {
     display: block;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
 }
 
-.table-page .settings-open:is(:hover, :focus-visible),
-.table-page .settings-open.open {
+.table-page .tab-button:is(:hover, :focus-visible),
+.table-page .tab-button.open {
     --edge: var(--dradis-glow);
     --fill: #16263a;
     color: var(--dradis-glow);
@@ -4625,8 +4631,9 @@ button.playable.picked .art {
     z-index: 45;
     display: grid;
     place-items: center;
-    /* as close to the window's edges as the popover it was, which a phone needs for the layouts' row */
-    padding: 8px;
+    /* as close to the window's sides as the popover it was, which a phone needs for the layouts' row; room above and
+       below, so that a phone's bars and rounded corners hide neither its head nor its end */
+    padding: max(20px, env(safe-area-inset-top)) 8px max(20px, env(safe-area-inset-bottom));
     background: #050a10c4;
 }
 
@@ -4634,21 +4641,35 @@ button.playable.picked .art {
     display: none;
 }
 
+/* as high as the window a phone leaves between its bars (dvh, not vh, which counts the space under them), less that
+   room: its head stays, its body scrolls. No wider than the window either, whatever its rows' widths: they scroll */
 .table-dialog {
     --pop-edge: rgba(143, 208, 255, 0.55);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     width: min(420px, 100%);
-    max-height: calc(100vh - 16px);
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
     padding: 10px 12px 12px;
-    overflow: auto;
-    overscroll-behavior: contain;
     color: var(--steel-100);
     font-size: 13px;
     line-height: 1.3;
     outline: none;
 }
 
+.table-dialog .table-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel-500) transparent;
+}
+
 /* the ✕ in the cut corner, as in the other modals, and the name beside it */
 .table-dialog .table-dialog-title {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 4px;
@@ -4662,8 +4683,13 @@ button.playable.picked .art {
     text-transform: uppercase;
 }
 
-/* a faint line between the settings' sections */
-.settings-dialog > * + * {
+/* room for the layouts on one row beside their name, where the screen has it; on a phone they wrap */
+.table-dialog.settings-dialog {
+    width: min(440px, 100%);
+}
+
+/* a faint line between the settings' head and sections */
+.settings-dialog .table-dialog-body > * {
     margin-top: 10px;
     padding-top: 10px;
     border-top: 1px solid rgba(143, 208, 255, 0.2);
@@ -5172,29 +5198,27 @@ button.playable.picked .art {
     box-shadow: -12px 0 30px rgba(0, 0, 0, 0.6);
 }
 
+/* the ✕ first, as in the modals, then the tabs, wrapping where the drawer is narrow */
 .reference-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
-    padding: 10px 14px;
+    padding: 10px 14px 10px 8px;
     border-bottom: 1px solid var(--line);
 }
 
 .reference-tabs {
     display: flex;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+    min-width: 0;
     gap: 4px;
-    margin-right: auto;
 }
 
 /* the open tab: amber, as the open section of a choice */
 .table-page .reference-tabs button.on {
     --edge: var(--amber);
     color: var(--amber);
-}
-
-/* a button like the tabs, not a link, so the cut corners have room */
-.table-page .reference-head .close {
-    padding: 0.35rem 0.75rem;
 }
 
 .reference-body {
@@ -5397,21 +5421,48 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-.reference-open {
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-/* the reference at the tab's right */
+/* the reference's book and the settings' gear at the tab's right */
 .table-page .turn .tab .tab-links {
+    flex: none;
     margin-left: auto;
     display: flex;
-    font: inherit;
-    overflow: visible;
+    gap: 6px;
 }
 
-/* its hotkey, a little key beside the label */
-.reference-open kbd {
+/* a tab button's tip (TipButton): its name, what needs the players in amber, and its hotkey in grey under them. In the
+   top layer, placed under the button; the popover's own box (centred, bordered) undone, edged as the popovers */
+.tip-pop {
+    --pop-edge: rgba(143, 208, 255, 0.55);
+    --pop-cut: 8px;
+    position: absolute;
+    inset: auto;
+    margin: 0;
+    padding: 6px 12px;
+    overflow: visible;
+    color: var(--steel-100);
+    font-size: 13px;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.tip-pop:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tip-pop .tip-note {
+    color: var(--amber);
+}
+
+.tip-pop .tip-key {
+    color: var(--steel-300);
+    font-size: 12px;
+}
+
+/* its hotkey, a little key */
+.tip-pop kbd {
     display: inline-block;
     min-width: 16px;
     margin-left: 3px;
@@ -5529,13 +5580,7 @@ button.playable.picked .art {
     color: var(--amber, var(--accent));
 }
 
-/* a bot is always there: the chip says what holds the seat, not whether it is away */
-.presence-chip.bot {
-    --edge: var(--accent);
-    color: var(--accent);
-}
-
-/* a bot's seat on the mats: a dark visor slot whose red light sweeps right to left and back without a pause,
+/* a bot's seat on the mats and in the lobby: a dark visor slot whose red light sweeps right to left and back without a pause,
    one cycle in about 3.2s; it smears into a trail while it moves fast and shrinks to a dot where it turns */
 .bot-visor {
     position: relative;
@@ -5580,16 +5625,63 @@ button.playable.picked .art {
     }
 }
 
-/* the bot presets as one menu among a seat's buttons, in the settings and the lobby alike: the lobby's beats the site's
-   inputs */
+/* the bot presets as one menu at the top right of the lobby's seats: it beats the site's inputs
+   (.site :is(input, select)), which come later */
+.bot-menu-frame {
+    display: inline-flex;
+}
+
 .bot-menu,
-.site select.bot-menu {
+.site .room select.bot-menu {
     font-size: 12px;
     padding: 2px 4px;
     background: var(--bg);
     color: var(--text);
-    border: 1px solid var(--line);
+    border: 1px solid var(--amber);
     border-radius: var(--radius);
+}
+
+/* among a seat's buttons in the settings, just as they are: steel at rest and lit under the pointer. The frame is the
+   edge and its ::before the fill, as in .cf, and the select a clear face over them */
+.table-page .session .bot-menu-frame {
+    --c: 6px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
+    --bw: 1.5px;
+    position: relative;
+    isolation: isolate;
+    align-self: stretch;
+    background: var(--edge);
+    clip-path: var(--chamfer);
+}
+
+.table-page .session .bot-menu-frame::before {
+    content: '';
+    position: absolute;
+    inset: var(--bw);
+    z-index: -1;
+    background: var(--fill);
+    clip-path: var(--chamfer);
+}
+
+.table-page .session .bot-menu-frame:is(:hover, :has(select:focus-visible)) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+}
+
+.table-page .session .bot-menu-frame select.bot-menu {
+    padding: 0 6px 0 10px;
+    font-size: 12px;
+    color: var(--steel-100);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    cursor: pointer;
+}
+
+.table-page .session .bot-menu-frame:is(:hover, :has(select:focus-visible)) select.bot-menu {
+    color: var(--dradis-glow);
 }
 
 .table-page .presence-note {
@@ -5764,6 +5856,21 @@ button.playable.picked .art {
     width: 22px;
     height: 22px;
     font-size: 11px;
+}
+
+/* a message that continues its writer's one before (ChatPanel's `continues`): its words under theirs, with no token or
+   head, close to them in the chat and on the same band in the log */
+:is(.table-page, .room) .chat-lines > li.chat-line.continued {
+    margin-top: -6px;
+}
+
+:is(.table-page, .room) .chat-line.continued .line-token {
+    height: 0;
+}
+
+.table-page .log .lines > li.chat-line.continued {
+    margin-top: -2px;
+    padding-top: 0;
 }
 
 /* the results of a finished game, over the table */
@@ -6622,6 +6729,13 @@ button.playable.picked .art {
     color: var(--steel-100);
 }
 
+/* every dropdown (a select, not a list box), on the site and at the table alike: an amber edge, as the bot menus. Before
+   the focus, which lights it blue */
+select:not([multiple]),
+.site select:not([multiple]) {
+    border-color: var(--amber);
+}
+
 .site :is(input, select):focus-visible {
     outline: none;
     border-color: var(--dradis-glow);
@@ -7119,16 +7233,21 @@ button.playable.picked .art {
     outline: none;
 }
 
-/* the running games under the open lobbies: a rule with their name in it */
+/* the open lobbies, the running games and the active sandboxes of all games: a rule with their name in it, in dradis
+   blue */
 .site .games-divider {
     display: flex;
     align-items: center;
     gap: 12px;
     margin: 18px 0 2px;
-    color: var(--steel-300);
+    color: var(--dradis-glow);
     font: 600 11px/1 var(--display);
     letter-spacing: 0.14em;
     text-transform: uppercase;
+}
+
+.site .panel-head + section > .games-divider {
+    margin-top: 4px;
 }
 
 .games-divider::before,
@@ -7136,7 +7255,7 @@ button.playable.picked .art {
     content: '';
     flex: 1;
     height: 1px;
-    background: #ffffff1f;
+    background: rgba(143, 208, 255, 0.25);
 }
 
 .game-name {
@@ -7605,18 +7724,18 @@ a.announcement-name:hover {
     margin: 0;
 }
 
-/* "Take a seat" at the right of the seats' heading, which keeps the button's height once a seat is taken */
+/* "Take a seat" and the host's "Add a bot…" at the right of the seats' heading, which keeps the button's height once a
+   seat is taken */
 .seats-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     min-height: 30px;
     margin-bottom: 10px;
 }
 
 .site .seats-head h2 {
-    margin: 0;
+    margin: 0 auto 0 0;
 }
 
 .room .chat {
@@ -8945,6 +9064,94 @@ a.announcement-name:hover {
 
 .bracket-name.dim {
     fill: var(--steel-500);
+}
+
+/* player statistics: wins by side, the humans' in dradis blue and the Cylons' in red, and a ring of the games won */
+.scene-stats {
+    width: min(100%, 400px);
+    height: auto;
+}
+
+.stats-axis {
+    fill: none;
+    stroke: var(--steel-500);
+    stroke-width: 2;
+}
+
+.stats-grid {
+    stroke: #ffffff14;
+    stroke-width: 1;
+}
+
+.stats-bar.human {
+    fill: var(--dradis-glow);
+    opacity: 0.85;
+}
+
+.stats-bar.cylon {
+    fill: var(--danger);
+    opacity: 0.85;
+}
+
+.stats-ring {
+    fill: none;
+    stroke: #1a2129;
+    stroke-width: 12;
+}
+
+.stats-ring.won {
+    stroke: var(--amber);
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 6px #f2b44166);
+}
+
+.stats-label {
+    fill: var(--steel-300);
+}
+
+.stats-label.dim {
+    fill: var(--steel-500);
+}
+
+/* player achievements: three decorations on their ribbons, the one just earned in amber */
+.scene-medals {
+    width: min(100%, 400px);
+    height: auto;
+}
+
+.medal-ribbon {
+    fill: #1a2129;
+    stroke: #5d6773;
+    stroke-width: 1.5;
+}
+
+.medal-face {
+    fill: #1a2129;
+    stroke: #5d6773;
+    stroke-width: 2;
+}
+
+.medal-glyph {
+    fill: none;
+    stroke: var(--steel-500);
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+.medal.earned .medal-ribbon {
+    fill: #2a2010;
+    stroke: var(--amber);
+}
+
+.medal.earned .medal-face {
+    fill: #2a2010;
+    stroke: var(--amber);
+    filter: drop-shadow(0 0 10px #f2b44188);
+}
+
+.medal.earned .medal-glyph {
+    fill: var(--amber);
+    stroke: var(--amber);
 }
 
 /* the lobby: characters to choose from, one banned, and a resource more of each */

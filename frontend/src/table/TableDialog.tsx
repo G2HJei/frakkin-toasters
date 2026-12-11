@@ -65,13 +65,14 @@ export function TableDialog({ open, label, title, className, onClose, children }
   return (
     <div className="table-dialog-backdrop" hidden={!open} onClick={(event) => event.target === event.currentTarget && onClose()}>
       <section ref={dialog} className={`table-dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+        {/* the head stays in place, its ✕ in reach, while what is under it scrolls */}
         <header className="table-dialog-title">
           <button type="button" className="modal-close" aria-label="Close" title="Close" onClick={onClose}>
             ✕
           </button>
           <h2>{title}</h2>
         </header>
-        {children}
+        <div className="table-dialog-body">{children}</div>
       </section>
     </div>
   );

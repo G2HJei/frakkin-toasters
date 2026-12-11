@@ -63,7 +63,7 @@ the log every 5 minutes (`ActivityLog`). Left:
   HTTPS and the reverse proxy in the repository (`deploy/` runs the app on a plain port). The proxy has to pass web
   sockets with idle timeouts above the heartbeat (the client pings every 20 s, the server sweeps every 15 s). One node is
   enough, because the `GameSessions` lock is per node. Scaling out needs sticky routing by game id or the lock in
-  Postgres (see N).
+  Postgres (see P).
 - **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports, the email
   login codes and the number of games a user plays at once are limited today).
 - **Data and backups**: Postgres backups with a restore test. A **journal-format migration story**: `JournalCodec`'s
@@ -188,7 +188,7 @@ for the email login (`SmtpLoginMail`).
 - **Deadlines and silent seats**: a reminder before a move's deadline. Once it passes, the room puts the vote to vacate
   the seat (`VACATE`, D's seats) to the other players, or a bot takes the seat (as the host's `addBot` seats one in a
   vacant seat today) instead of the game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
-  rule, like the clock (K).
+  rule, like the clock (L).
 - **Coming back to a game**: the log marks the first entry since the player's last visit, and the chat they missed.
   The lobby's "my games" lists the games that wait for the player first, with since when. The cap of 8 games per
   user (`GameLimit`) has to allow for players who keep several games by email going.
@@ -216,14 +216,29 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
   until both sides win often.
 - Bots in ranked games and tournaments are an open question.
 
-### K. Ranked games, history and tournaments
+### K. Player statistics
 
-These need E's replays and a launched site (F).
+What a player has done over his finished games, on his page (`PlayerPage`), before any of it counts for a rating (L).
+It needs neither replays nor a rule: the results already count each player's play (`GameReport`'s
+`PlayerStatistics`: Skill Cards into checks and their strength, cards played and gained, Crisis Cards, abilities used,
+times sent to the "Brig"), and `seat_result` keeps each seat's character, side and outcome.
+
+- **His record**: his finished games, won, lost and left before the end, and how often he won as a human and as a
+  Cylon, by objective and by the number of players. Today his page counts only his games and wins.
+- **His characters**: the characters he played, how often, and how often he won with each.
+- **His play**: the results' statistics over his games, in all and per game, and as a Cylon when he revealed himself.
+- **Kept when a game ends**: the statistics are counted from the game at its end (`GameReporter`), and a page must
+  never restore a game to read them, so they are written per seat as `seat_result`'s outcome is. A game that ended
+  before then has only what `seat_result` holds. Decide which games count: finished, never a sandbox, and whether a
+  game with bots counts apart (the practice games).
+
+### L. Ranked games, history and tournaments
+
+These need E's replays, a launched site (F) and the statistics (K).
 
 - **A player's record**: a user's page lists the games he plays and his finished games, each with his character, and
   for a finished one his side and outcome (`seat_result`, the characters written as they change, the rest when a game
-  ends). Left: links to the replays (E), and his record per side (how often he won
-  as a human and as a Cylon).
+  ends). Left: links to the replays (E); his record per side is K's.
 - **Ratings**: hidden teams make this harder than a duel. The rating is per side (human or Cylon), and a player's side
   is known only at the end (a Sleeper Agent changes it mid-game). Decide which games count: finished, not abandoned,
   never a sandbox. Decide too what a seat that changed hands counts for (an open question). A ranked game fixes its
@@ -234,7 +249,22 @@ These need E's replays and a launched site (F).
   Tournaments need a **clock**, which D left out on purpose. A seat whose time runs out needs a rule: a vote as today,
   or a bot.
 
-### L. Mobile app and push notifications
+### M. Player achievements
+
+Milestones a player reaches over his games, shown on his page and announced at the end of the game that reached one.
+They come after ranked play (L), so that they reward what a game shows rather than what the rating counts.
+
+- **What they reward**: the game's own moments, as the results tell them (`Moment`) and K counts them: a win per side
+  and objective, a win as each character, a Cylon who stayed hidden to the end, a skill check passed against the odds,
+  a jump with the fleet in the red, every Cylon found by the humans. Named in our own words, never a card's text.
+- **Earned from the facts**: an achievement is read from a finished game's journal and statistics when it ends, as K's
+  are, and kept per user with the game that earned it. Old games can be read again for the new ones while their
+  format still opens (F's format freeze).
+- **Which games count**: the same as for K's statistics. A sandbox never counts, since its user plays every seat and
+  undoes moves.
+- **Not a rating**: an achievement says what a player did, the rating (L) how well he plays. Neither changes the other.
+
+### N. Mobile app and push notifications
 
 - **Push notifications**: today the "your move" notification is the browser's own, and only while the tab is open,
   hidden and still connected (`table/notify.tsx`); play by email (I) adds the mail. Web Push (a service worker and
@@ -245,7 +275,7 @@ These need E's replays and a launched site (F).
   if the stores are wanted.
 - **Finished replays offline**: the service worker caches a replay's journal.
 
-### M. Learning and the table's comfort
+### O. Learning and the table's comfort
 
 - **A tutorial and challenge scenarios**: a guided first game (a fixed seed, a scripted setup, a tip at each step) is
   the biggest help for new players. It is built on the sandbox's setup events and the engine's answers, with bots in
@@ -256,7 +286,7 @@ These need E's replays and a launched site (F).
 - **Localization**: all wording is in `src/labels/` and never carries a card's printed text. That makes other
   languages cheap for the UI and hard for the cards, which need their printed text first.
 
-### N. Platform
+### P. Platform
 
 - **Public API for other clients**: the wire schema is already published at `GET /api/schema`.
 - **Horizontal scale**: Postgres advisory locks per game instead of the in-process lock, and the sockets' fan-out
@@ -269,10 +299,10 @@ These need E's replays and a launched site (F).
 
 ```text
 G options and variants ──► H objectives ──► BSG Campaign
-F launch ──► I play by email ──► L push (the same prompt on another channel)
-J bots that search ──► N balance numbers
-E replays + F launch ──► K ranked, history, tournaments
-                    └──► L mobile and push
+F launch ──► I play by email ──► N push (the same prompt on another channel)
+J bots that search ──► P balance numbers
+E replays + F launch ──► K statistics ──► L ranked, history, tournaments ──► M achievements
+                    └──► N mobile and push
 ```
 
 ---
@@ -284,7 +314,7 @@ E replays + F launch ──► K ranked, history, tournaments
 - **Format migration** (2026-11-22): freeze `FORMAT_VERSION` at launch, as late as possible. After that, only
   additions (new facts and events), and a game is never refused.
 - **Defaults** (2026-11-22): the engine answers for a player only when the answer is the only option, and visible to
-  all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A clock (K) would need a new rule.
+  all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A clock (L) would need a new rule.
 - **Chat** (2026-11-22): only public chat. One chat for players and observers (2026-11-25).
 - **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
 - **Bots** (2026-12-03): in, as seats and as practice opponents. This reverses "out of scope" from 2026-11-22. Built
@@ -293,12 +323,12 @@ E replays + F launch ──► K ranked, history, tournaments
 
 ## Open questions
 
-1. **Ratings and seats that change hands** (K): who a game counts for when a seat was handed over, and whether an
+1. **Ratings and seats that change hands** (L): who a game counts for when a seat was handed over, and whether an
    abandoned game counts at all.
-2. **The clock** (K): only in tournaments, or in ranked games too, and what happens when a seat's time runs out (a
+2. **The clock** (L): only in tournaments, or in ranked games too, and what happens when a seat's time runs out (a
    vote, a pass, or a bot).
-3. **Bots in ranked games and tournaments** (K): never, or only to finish a seat whose player left.
-4. **A store app** (L): a PWA only, or a wrapper in the app stores as well.
+3. **Bots in ranked games and tournaments** (L): never, or only to finish a seat whose player left.
+4. **A store app** (N): a PWA only, or a wrapper in the app stores as well.
 5. **Deadlines by email** (I): the deadline a lobby offers by default, and whether a passed deadline only opens the
    vote or hands the seat to a bot at once.
 

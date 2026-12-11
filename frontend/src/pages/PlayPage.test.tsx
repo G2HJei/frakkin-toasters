@@ -127,6 +127,7 @@ describe('the play page', () => {
       ['My games', 'Galactica', '/games/g1'],
       ['My sandboxes', 'Scenario', '/games/s1'],
       ['All games', 'Caprica', '/games/l1'],
+      ['Open lobbies', 'Caprica', '/games/l1'],
       ['Running games', 'Galactica', '/games/g1'],
       ['Running games', 'Pegasus', '/games/g2'],
       ['Active sandboxes', 'Scenario', '/games/s1'],
@@ -159,9 +160,11 @@ describe('the play page', () => {
     const lobbies = screen.getByRole('region', { name: 'All games' });
     expect(within(lobbies).getByRole('button', { name: 'Host a game' })).toBeVisible();
     expect(within(screen.getByRole('region', { name: 'My games' })).queryByRole('button', { name: 'Host a game' })).toBeNull();
+    const open = within(lobbies).getByRole('region', { name: 'Open lobbies' });
     const running = within(lobbies).getByRole('region', { name: 'Running games' });
     const sandboxes = within(lobbies).getByRole('region', { name: 'Active sandboxes' });
-    expect(within(lobbies).getByText('No lobby is open right now.').compareDocumentPosition(running) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(open).getByText('No lobby is open right now.')).toBeVisible();
+    expect(open.compareDocumentPosition(running) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(running.compareDocumentPosition(sandboxes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await within(running).findByText('No game is running right now.')).toBeVisible();
     expect(within(sandboxes).getByText('No sandbox is active right now.')).toBeVisible();

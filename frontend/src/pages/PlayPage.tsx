@@ -20,6 +20,7 @@ export function PlayPage() {
   const games = useGames();
   const host = useHostGame();
   const now = useNow();
+  const lobbiesId = useId();
   const runningId = useId();
   const sandboxesId = useId();
   const mine = games.data?.mine ?? [];
@@ -94,7 +95,12 @@ export function PlayPage() {
         </div>
         <div className="play-column">
           <GamePanel title="All games" tools={<HostForm host={host} />}>
-            <GameRows games={games.data?.open ?? []} now={now} empty="No lobby is open right now." />
+            <section aria-labelledby={lobbiesId}>
+              <h3 className="games-divider" id={lobbiesId}>
+                Open lobbies
+              </h3>
+              <GameRows games={games.data?.open ?? []} now={now} empty="No lobby is open right now." />
+            </section>
             <section aria-labelledby={runningId}>
               <h3 className="games-divider" id={runningId}>
                 Running games

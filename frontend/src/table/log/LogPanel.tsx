@@ -8,7 +8,7 @@ import { constantLabel, playerLabel, SKILL_CHECK_ROWS, skillCardLabel } from '..
 import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, SkillCard } from '../../wire/types';
-import { ChatCompose, ChatLineItem } from '../chat/ChatPanel';
+import { ChatCompose, ChatLineItem, continues } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { useTable } from '../tableContext';
@@ -321,8 +321,8 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
           )}
         </div>
       </li>
-      {/* what was said during the check, after it while it is folded */}
-      {!open && <Said messages={lines.flatMap((line) => view.said.get(line.key) ?? [])} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />}
+      {/* what was said during the check, after it while it is folded, grouped as between its lines */}
+      {!open && lines.map((line) => <Said key={line.key} messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />)}
     </>
   );
 }
@@ -449,14 +449,18 @@ function LastSeen({ onSeen }: { onSeen?(): void }) {
   );
 }
 
-// the messages of the chat in the log at one place among its lines
+// the messages of the chat in the log at one place among its lines, with no line between them: a writer's in a row go
+// under his name once, the red line breaking them
 function Said({ messages = [], firstUnseen, onSeen }: { messages?: ChatLine[]; firstUnseen: string | null; onSeen?(): void }) {
-  return messages.map((message) => (
-    <Fragment key={saidKey(message)}>
-      {saidKey(message) === firstUnseen && <LastSeen onSeen={onSeen} />}
-      <ChatLineItem line={message} />
-    </Fragment>
-  ));
+  return messages.map((message, at) => {
+    const unseenFromHere = saidKey(message) === firstUnseen;
+    return (
+      <Fragment key={saidKey(message)}>
+        {unseenFromHere && <LastSeen onSeen={onSeen} />}
+        <ChatLineItem line={message} continued={!unseenFromHere && continues(messages[at - 1], message)} />
+      </Fragment>
+    );
+  });
 }
 
 function saidKey(message: ChatLine): string {

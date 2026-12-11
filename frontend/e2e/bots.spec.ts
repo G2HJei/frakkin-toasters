@@ -68,7 +68,10 @@ test('a player leaves his seat to a bot, the host removes the bot, and the playe
   host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
   await roslin.page.goto(host.page.url());
   await roslin.page.getByRole('button', { name: 'Take a seat' }).click();
-  await host.page.getByRole('region', { name: 'seats' }).getByLabel('Add a bot to seat 3').selectOption('STEADY');
+  // the bot takes the first free seat the host sees: seat 3, once Roslin's is taken
+  const seats = host.page.getByRole('region', { name: 'seats' });
+  await expect(seats.locator('li.taken')).toHaveCount(2);
+  await seats.getByLabel('Add a bot').selectOption('STEADY');
   await host.page.getByRole('button', { name: 'Start with 3 players (1 bot)' }).click();
   await expect(roslin.page.getByRole('region', { name: 'turn' })).toBeVisible();
 

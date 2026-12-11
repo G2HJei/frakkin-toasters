@@ -36,14 +36,14 @@ export function ChatPanel({ head, writes, seenBefore, send, autoFocus = false }:
             <p className="muted chat-empty">Nothing said yet.</p>
           ) : (
             <ol className="chat-lines">
-              {messages.map((line) => (
+              {messages.map((line, at) => (
                 <Fragment key={line.id}>
                   {line.id === firstUnseen && (
                     <li className="last-seen" aria-label="new since you last looked">
                       <span>new</span>
                     </li>
                   )}
-                  <ChatLineItem line={line} />
+                  <ChatLineItem line={line} continued={line.id !== firstUnseen && continues(messages[at - 1], line)} />
                 </Fragment>
               ))}
             </ol>
@@ -134,18 +134,44 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
   );
 }
 
+// a writer's messages in a row, each said within this long of the one before, go under his name once
+const GROUPED_WITHIN = 5 * 60_000;
+
+/**
+ * Whether a message goes under the name of the one before it: the same writer in the same seat (or the site's own
+ * line), said less than 5 minutes after it. The caller knows what lies between them: a line of the log, the red line.
+ */
+export function continues(before: ChatLine | undefined, line: ChatLine): boolean {
+  if (!before || !before.at || !line.at || before.admin !== line.admin || before.userId !== line.userId || before.playerNumber !== line.playerNumber) {
+    return false;
+  }
+  const gap = Date.parse(line.at) - Date.parse(before.at);
+  return gap >= 0 && gap < GROUPED_WITHIN;
+}
+
 /**
  * A message: the character of the seat its writer held in amber, then his name (only the name in the lobby, where nobody
  * plays one yet) or his name and "observer", the time and the words. An admin line is the site's own, as on the play
- * page: its mark, its name and "admin".
+ * page: its mark, its name and "admin". One that continues the message before it (`continues`) is its words alone, its
+ * time on hover.
  */
-export function ChatLineItem({ line }: { line: ChatLine }) {
+export function ChatLineItem({ line, continued = false }: { line: ChatLine; continued?: boolean }) {
   const table = useTable();
   const writer = useChatStore((state) => (line.userId ? state.names[line.userId] : undefined));
   // the site's own lines carry its name on the play page too
   const name = line.admin ? 'Frakkin Toasters' : (writer ?? '');
   const character = line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
   const portrait = character ? characterArt(character) : null;
+  if (continued) {
+    return (
+      <li className={line.admin ? 'chat-line continued admin' : 'chat-line continued'} title={line.at ? dateAndTime(line.at) : undefined}>
+        <span className="line-token" aria-hidden="true" />
+        <div className="line-body">
+          <span className="chat-text">{line.text}</span>
+        </div>
+      </li>
+    );
+  }
   const token = line.admin ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1) || '?'}</span>;
   return (
     <li className={line.admin ? 'chat-line admin' : 'chat-line'}>

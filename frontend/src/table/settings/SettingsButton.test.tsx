@@ -7,6 +7,7 @@ import { useGameStore } from '../../live/gameStore';
 import type { GameProjection } from '../../wire/types';
 import { useChatPlace } from '../chat/chatPlace';
 import { useProblem } from '../problem/ProblemDrawer';
+import { useReference } from '../reference/ReferenceDrawer';
 import { Table, tableContext } from '../tableContext';
 import { SettingsButton } from './SettingsButton';
 import { SettingsDialog, useSettings } from './SettingsDialog';
@@ -76,6 +77,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   useProblem.getState().hide();
   useSettings.getState().hide();
+  useReference.getState().close();
   useGameStore.getState().reset();
   useChatPlace.getState().set('APART');
 });
@@ -88,6 +90,8 @@ describe('SettingsButton', () => {
 
     expect(gear()).toHaveAccessibleName('Settings: 1 vacant seat, 1 vote');
     expect(gear()).toHaveTextContent('2');
+    const tip = document.getElementById(gear().getAttribute('aria-describedby')!)!;
+    expect([...tip.children].map((row) => row.textContent)).toEqual(['Settings', '1 vacant seat, 1 vote', 'hotkey: S']);
     expect(settings().getByRole('region', { name: 'seats', hidden: true })).toHaveTextContent('1 vacant');
     fireEvent.click(within(settings().getByRole('region', { name: 'host', hidden: true })).getByRole('button', { name: 'Undo', hidden: true }));
     expect(onUndo).toHaveBeenCalled();
@@ -138,6 +142,30 @@ describe('SettingsButton', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Report a problem' }));
     expect(backdrop).not.toBeVisible();
     expect(useProblem.getState().open).toBe(true);
+  });
+
+  it('opens and closes on S, but not with Ctrl or typed into a field, and closes the reference as it opens', () => {
+    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
+    renderButton();
+    const backdrop = screen.getByRole('dialog', { name: 'settings', hidden: true }).parentElement!;
+
+    fireEvent.keyDown(window, { key: 's', code: 'KeyS' });
+    expect(backdrop).toBeVisible();
+    fireEvent.keyDown(window, { key: 'S', code: 'KeyS', shiftKey: true });
+    expect(backdrop).not.toBeVisible();
+    // Ctrl+S is the browser's
+    fireEvent.keyDown(window, { key: 's', code: 'KeyS', ctrlKey: true });
+    expect(backdrop).not.toBeVisible();
+    const field = document.body.appendChild(document.createElement('input'));
+    fireEvent.keyDown(field, { key: 's', code: 'KeyS' });
+    expect(backdrop).not.toBeVisible();
+    field.remove();
+
+    // the S key of a Cyrillic layout
+    act(() => useReference.getState().show());
+    fireEvent.keyDown(window, { key: 'ы', code: 'KeyS' });
+    expect(backdrop).toBeVisible();
+    expect(useReference.getState().open).toBe(false);
   });
 
   it('holds the sandbox\'s tools in a sandbox, without the seats and the notifications', () => {

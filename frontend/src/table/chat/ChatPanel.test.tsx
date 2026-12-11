@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '../../live/chatStore';
 import type { ChatLine, GameProjection, ServerMessage } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
-import { ChatPanel } from './ChatPanel';
+import { ChatPanel, continues } from './ChatPanel';
 
 const game = { players: [{ number: 1, character: 'WILLIAM_ADAMA' }, { number: 2, character: 'LAURA_ROSLIN' }] } as unknown as GameProjection;
 
@@ -63,7 +63,45 @@ describe('the chat store', () => {
   });
 });
 
+// whether each message shows its writer's token and name, top to bottom
+function heads(): boolean[] {
+  return [...document.querySelectorAll('.chat-line')].map((item) => item.querySelector('.chat-head') !== null && item.querySelector('.line-token')!.childElementCount > 0);
+}
+
+const said = (id: number, userId: string, at: string, playerNumber: number | null = 1): ChatLine => ({ id, userId, playerNumber, text: `message ${id}`, at, admin: false });
+
+describe('a message that continues the one before', () => {
+  it('has the same writer in the same seat, and comes less than 5 minutes after it', () => {
+    const first = said(1, 'u1', '2026-11-25T12:00:00Z');
+
+    expect(continues(first, said(2, 'u1', '2026-11-25T12:04:59Z'))).toBe(true);
+    expect(continues(first, said(2, 'u1', '2026-11-25T12:05:00Z'))).toBe(false);
+    expect(continues(first, said(2, 'u2', '2026-11-25T12:01:00Z'))).toBe(false);
+    // the lobby's observer took a seat
+    expect(continues(said(1, 'u1', '2026-11-25T12:00:00Z', null), said(2, 'u1', '2026-11-25T12:01:00Z'))).toBe(false);
+    expect(continues(undefined, first)).toBe(false);
+    expect(continues(first, { ...said(2, 'u1', '2026-11-25T12:01:00Z'), at: null } as unknown as ChatLine)).toBe(false);
+  });
+});
+
 describe('ChatPanel', () => {
+  it("shows a writer's messages in a row under his token and name once, until 5 minutes pass, someone else writes or the red line comes", () => {
+    useChatStore.setState({
+      messages: [
+        said(1, 'u1', '2026-11-25T12:00:00Z'),
+        said(2, 'u1', '2026-11-25T12:04:59Z'),
+        said(3, 'u1', '2026-11-25T12:09:59Z'),
+        said(4, 'u2', '2026-11-25T12:10:00Z', 2),
+        said(5, 'u2', '2026-11-25T12:10:30Z', 2),
+        said(6, 'u2', '2026-11-25T12:11:00Z', 2),
+      ],
+    });
+    renderPanel({ seenBefore: 5 });
+
+    expect(heads()).toEqual([true, false, true, true, false, true]);
+    expect(screen.getByText('message 2')).toBeVisible();
+  });
+
   it("shows everyone's messages, and sends on Enter", () => {
     useChatStore.setState({ messages: [line(1, 'So say we all'), line(2, 'He is bluffing', null)] });
     const send = renderPanel();

@@ -7,7 +7,7 @@ import { useChatStore } from '../live/chatStore';
 import { isDown, type ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
 import { ChatPanel } from '../table/chat/ChatPanel';
-import { BotMenu } from '../table/session/BotMenu';
+import { BotMenu, BotVisor } from '../table/session/BotMenu';
 import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
@@ -15,6 +15,8 @@ import { ConnectionLost } from './ConnectionLost';
 // The four Objective Cards. Only the ones core plays (its ObjectiveCard) can be picked: the others are out of scope
 // (CLAUDE.md "Scope"), shown so the host knows the game has them.
 const OBJECTIVES = ['KOBOL', 'EARTH', 'IONIAN_NEBULA', 'NEW_CAPRICA'];
+
+const SEATS = [1, 2, 3, 4, 5, 6, 7];
 
 export interface RoomPageProps {
   room: Room;
@@ -36,10 +38,11 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
   const observing = room.observers.some((observer) => observer.userId === myId);
   const isHost = room.hostUserId === myId;
   const bots = room.players.filter((player) => player.bot).length;
-  // whoever has the game open is there; a bot always is
+  const freeSeat = SEATS.find((seat) => !room.players.some((player) => player.playerNumber === seat));
+  // whoever has the game open is there; a bot always is, its visor sweeping as on the mats
   const presence = (participant: Participant) => {
     if (participant.bot) {
-      return <span className="presence-chip bot">bot</span>;
+      return <BotVisor />;
     }
     const online = room.online.includes(participant.userId);
     return <span className={`presence ${online ? 'online' : 'away'}`} role="img" aria-label={online ? 'here' : 'away'} title={online ? 'Here' : 'Away'} />;
@@ -101,18 +104,19 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
                 Take a seat
               </button>
             )}
+            {/* a bot takes the first free seat */}
+            {isHost && freeSeat !== undefined && (
+              <BotMenu label="Add a bot" prompt="Add a bot…" onPick={(preset) => act({ type: 'addBot', preset, playerNumber: freeSeat })} />
+            )}
           </div>
           <ol className="seats">
-            {[1, 2, 3, 4, 5, 6, 7].map((seat) => {
+            {SEATS.map((seat) => {
               const player = room.players.find((candidate) => candidate.playerNumber === seat);
               return (
                 <li key={seat} className={player ? 'taken' : 'free'}>
                   {player && presence(player)} {player ? name(player) : <span className="muted">free</span>}
                   {player?.userId === room.hostUserId ? <span className="badge">host</span> : null}
                   {player && hostTools(player)}
-                  {!player && isHost && (
-                    <BotMenu label={`Add a bot to seat ${seat}`} prompt="Add a bot…" onPick={(preset) => act({ type: 'addBot', preset, playerNumber: seat })} />
-                  )}
                 </li>
               );
             })}

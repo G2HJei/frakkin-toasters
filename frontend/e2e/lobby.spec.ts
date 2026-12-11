@@ -111,14 +111,15 @@ test('the host seats bots in the free seats, removes one, and starts with two', 
   host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
   const seats = host.page.getByRole('region', { name: 'seats' });
 
-  await seats.getByLabel('Add a bot to seat 2').selectOption('BOLD');
+  // the first free seat each time: 2, then 2 again once the bot left it, then 3
+  await seats.getByLabel('Add a bot').selectOption('BOLD');
   const bold = seats.locator('li.taken').filter({ hasText: 'Bold Bot' });
-  await expect(bold.locator('.presence-chip')).toHaveText('bot');
+  await expect(bold.getByRole('img', { name: 'bot' })).toBeVisible();
   await bold.getByRole('button', { name: 'Remove' }).click();
   await expect(seats.locator('li.taken')).toHaveCount(1);
-  await seats.getByLabel('Add a bot to seat 2').selectOption('STEADY');
+  await seats.getByLabel('Add a bot').selectOption('STEADY');
   await expect(seats.locator('li.taken')).toHaveCount(2);
-  await seats.getByLabel('Add a bot to seat 3').selectOption('WARY');
+  await seats.getByLabel('Add a bot').selectOption('WARY');
 
   await host.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
   await expect(host.page.getByRole('region', { name: 'turn' })).toBeVisible();

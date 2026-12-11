@@ -98,16 +98,39 @@ const WAYPOINTS: Waypoint[] = [
         scene: ReplayScene,
     },
     {
+        id: 'stats',
+        kicker: 'Service record',
+        title: 'Player statistics',
+        text: 'What you have done over your finished games, on your page: your wins, your characters and how you played them.',
+        details: [
+            {title: 'Your record', text: 'How often you won as a human and as a Cylon, for each objective and number of players.'},
+            {title: 'Your characters', text: 'Who you played, how often, and how often you won with each.'},
+            {title: 'Your play', text: 'Skill Cards put into checks, Crisis Cards drawn, abilities used and trips to the Brig, over all your games.'},
+        ],
+        scene: StatsScene,
+    },
+    {
         id: 'ranked',
         kicker: 'Rank and file',
         title: 'Ranked games and tournaments',
-        text: 'Games that count, for the players who want them to: a rating, a record and tournaments to play for.',
+        text: 'Games that count, for the players who want them to: a rating and tournaments to play for.',
         details: [
             {title: 'Ranked games', text: 'A rating from the games you play to the end, as a human and as a Cylon.'},
-            {title: 'Your record', text: 'How often you won as a human and as a Cylon, beside the finished games your page lists.'},
             {title: 'Tournaments', text: 'Rounds of tables played at once, a schedule and the standings.'},
         ],
         scene: BracketScene,
+    },
+    {
+        id: 'achievements',
+        kicker: 'Decorations',
+        title: 'Player achievements',
+        text: "Milestones you reach over your games, shown on your page and announced at the end of the game that earned them.",
+        details: [
+            {title: 'For the moments', text: 'A win on each side and for each objective, a Cylon who stayed hidden to the end, a jump made with the fleet in the red.'},
+            {title: 'For the characters', text: 'A win as each character of the game.'},
+            {title: 'Not a rating', text: 'An achievement says what you did; the rating says how well you play.'},
+        ],
+        scene: MedalsScene,
     },
     {
         id: 'lobby',
@@ -440,6 +463,63 @@ function BracketScene() {
                 <rect className="bracket-slot winner" width="52" height="60" rx="3"/>
                 {admiral && <image href={admiral} x="6" y="8" width="40" height="44"/>}
             </g>
+        </svg>
+    );
+}
+
+// the wins by side over a player's games, a ring of how many he won, and his most played character's share
+function StatsScene() {
+    const bars = [
+        {x: 40, human: 70, cylon: 26},
+        {x: 92, human: 96, cylon: 40},
+        {x: 144, human: 58, cylon: 62},
+        {x: 196, human: 112, cylon: 34},
+    ];
+    const won = 0.62;
+    const ring = 2 * Math.PI * 44;
+    return (
+        <svg className="scene-stats" viewBox="0 0 400 260">
+            <path className="stats-axis" d="M24 30 V214 H250"/>
+            {[70, 120, 170].map((y) => (
+                <path key={y} className="stats-grid" d={`M24 ${y} H250`}/>
+            ))}
+            {bars.map(({x, human, cylon}) => (
+                <g key={x}>
+                    <rect className="stats-bar human" x={x} y={214 - human} width="16" height={human}/>
+                    <rect className="stats-bar cylon" x={x + 18} y={214 - cylon} width="16" height={cylon}/>
+                </g>
+            ))}
+            <g transform="translate(326 92)">
+                <circle className="stats-ring" r="44"/>
+                <circle className="stats-ring won" r="44" strokeDasharray={`${ring * won} ${ring}`} transform="rotate(-90)"/>
+                <rect className="stats-label" x="-20" y="-6" width="40" height="7" rx="3"/>
+                <rect className="stats-label dim" x="-13" y="7" width="26" height="5" rx="2"/>
+            </g>
+            <g transform="translate(282 176)">
+                <rect className="stats-label dim" width="88" height="5" rx="2"/>
+                <rect className="stats-label" y="14" width="64" height="7" rx="3"/>
+                <rect className="stats-label dim" y="32" width="76" height="5" rx="2"/>
+            </g>
+        </svg>
+    );
+}
+
+// three decorations, the one just earned lit
+function MedalsScene() {
+    const hexagon = 'M0 -46 L40 -23 L40 23 L0 46 L-40 23 L-40 -23 Z';
+    return (
+        <svg className="scene-medals" viewBox="0 0 400 260">
+            {[
+                {x: 90, y: 150, glyph: 'M-14 -4 L0 -18 L14 -4 L0 10 Z M-14 10 L0 24 L14 10'},
+                {x: 200, y: 112, glyph: 'M0 -22 L6 -7 L22 -7 L9 3 L14 19 L0 9 L-14 19 L-9 3 L-22 -7 L-6 -7 Z', earned: true},
+                {x: 310, y: 150, glyph: 'M-18 -10 H18 M-18 0 H18 M-18 10 H18'},
+            ].map(({x, y, glyph, earned}) => (
+                <g key={x} className={earned ? 'medal earned' : 'medal'} transform={`translate(${x} ${y})`}>
+                    <path className="medal-ribbon" d="M-22 -40 L-30 -96 H30 L22 -40"/>
+                    <path className="medal-face" d={hexagon}/>
+                    <path className="medal-glyph" d={glyph}/>
+                </g>
+            ))}
         </svg>
     );
 }

@@ -20,6 +20,7 @@ import {rule, type Rule, ruleHref, RULES, ruleText} from '../../labels/rules';
 import {enumValues, lineOfSuccession, schema} from '../../wire/schema';
 import {CargoIcons} from '../board/resources';
 import {useTable} from '../tableContext';
+import {useHotkey} from '../hotkey';
 import {StepIcon, type TurnStep} from '../turn/StepIcon';
 
 type Tab = 'cards' | 'characters' | 'titles' | 'rules' | 'sheets' | 'out';
@@ -118,7 +119,7 @@ export function search(cards: ArtRef[], query: string): ArtRef[] {
 export function ReferenceDrawer() {
     const {open, tab, query, focus} = useReference();
     const game = useTable().game;
-    useReferenceKeys();
+    useHotkey('r', toggleReference);
     const all = useMemo(() => (open ? decks() : []), [open]);
     if (!open) {
         return null;
@@ -127,6 +128,10 @@ export function ReferenceDrawer() {
     return (
         <aside className="reference" role="dialog" aria-label="reference">
             <header className="reference-head">
+                <button type="button" className="modal-close" aria-label="Close the reference" title="Close"
+                        onClick={() => useReference.getState().close()}>
+                    ✕
+                </button>
                 <nav className="reference-tabs" role="tablist">
                     {(
                         [
@@ -146,10 +151,6 @@ export function ReferenceDrawer() {
                         </button>
                     ))}
                 </nav>
-                <button type="button" className="link close" aria-label="Close the reference"
-                        onClick={() => useReference.getState().close()}>
-                    ✕
-                </button>
             </header>
             <div className="reference-body">
                 {tab === 'cards' && <Cards decks={all} query={query}/>}
@@ -163,34 +164,14 @@ export function ReferenceDrawer() {
     );
 }
 
-// R opens the reference at the cheat sheets and closes it again. A key with Ctrl, Alt or Meta is the browser's, and an R
-// typed into a field is text.
-function useReferenceKeys() {
-    useEffect(() => {
-        const onKey = (event: KeyboardEvent) => {
-            if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey
-                || !isRKey(event) || isTextField(event.target)) {
-                return;
-            }
-            const reference = useReference.getState();
-            if (reference.open) {
-                reference.close();
-            } else {
-                reference.show();
-            }
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, []);
-}
-
-// the key R, also the R key of a layout without Latin letters, e.g. Cyrillic
-function isRKey(event: KeyboardEvent): boolean {
-    return event.key.toLowerCase() === 'r' || (event.code === 'KeyR' && !/^[a-z]$/i.test(event.key));
-}
-
-function isTextField(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+// R opens the reference at the cheat sheets and closes it again
+export function toggleReference() {
+    const reference = useReference.getState();
+    if (reference.open) {
+        reference.close();
+    } else {
+        reference.show();
+    }
 }
 
 function SearchBox({placeholder}: { placeholder: string }) {

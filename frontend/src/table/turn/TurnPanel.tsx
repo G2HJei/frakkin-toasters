@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
+import type { Room } from '../../api/queries';
 import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
 import { constantLabel, inSentence, skillCardLabel, windowLabel } from '../../labels/describe';
@@ -13,10 +14,12 @@ import { StepIcon, type TurnStep } from './StepIcon';
 import { useChanges } from '../changes';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { useReference } from '../reference/ReferenceDrawer';
+import { SettingsButton } from '../settings/SettingsButton';
+import { TipButton } from '../TipButton';
 
 const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
 
-export function TurnPanel({ name, connection }: { name: string; connection: ConnectionState }) {
+export function TurnPanel({ name, connection, room }: { name: string; connection: ConnectionState; room: Room | null }) {
   const table = useTable();
   const game = table.game;
   if (!game) {
@@ -49,7 +52,9 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
         <Link to="/play" className="back-home" aria-label="Back to Play" title="Back to Play">
           ←<img src="/logo.svg" alt="" className="logo" />
         </Link>
-        <span title={name}>{name || 'Game'}</span>
+        <span className="tab-name" title={name}>
+          {name || 'Game'}
+        </span>
         {/* a connection that is down says why in the dialog over the table (ConnectionLost) */}
         {isDown(connection) ? (
           <small className={`connection ${connection}`}>{DOWN_NOTICE[connection].short}</small>
@@ -57,9 +62,8 @@ export function TurnPanel({ name, connection }: { name: string; connection: Conn
           connection !== 'open' && <small className={`connection ${connection}`}>{connection}</small>
         )}
         <span className="tab-links">
-          <button type="button" className="link reference-open" aria-keyshortcuts="R" onClick={() => useReference.getState().show()}>
-            Reference <kbd aria-hidden="true">R</kbd>
-          </button>
+          <ReferenceButton />
+          <SettingsButton room={room} />
         </span>
       </div>
       {turn && (
@@ -609,4 +613,31 @@ function PileCards({ id, title, groups }: { id: string; title: string; groups: P
 
 function skillTiles(cards: (SkillCard | null)[]): RevealCard[] {
   return cards.map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) }));
+}
+
+// the reference's book, lit while the reference is open, like the gear beside it
+function ReferenceButton() {
+  const open = useReference((state) => state.open);
+  return (
+    <TipButton
+      name="Reference"
+      hotkey="R"
+      className={`tab-button reference-open cf${open ? ' open' : ''}`}
+      aria-label="Reference"
+      aria-expanded={open}
+      onClick={() => useReference.getState().show()}
+    >
+      <BookIcon />
+    </TipButton>
+  );
+}
+
+// an open book, its two pages in the button's color
+function BookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 6.5C10 4.8 6.6 4.2 2.5 4.5v14c4.1-.3 7.5.3 9.5 2 2-1.7 5.4-2.3 9.5-2v-14c-4.1-.3-7.5.3-9.5 2z" />
+      <path d="M12 6.5v14" />
+    </svg>
+  );
 }

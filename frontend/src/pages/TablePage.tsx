@@ -35,7 +35,6 @@ import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
 import { isProblemMessage, ProblemDrawer, useProblem } from '../table/problem/ProblemDrawer';
 import { isBotAnswerMessage, useBotAnswer } from '../sandbox/botAnswer';
 import { ResultsDialog } from '../table/results/ResultsDialog';
-import { SettingsButton } from '../table/settings/SettingsButton';
 import { SettingsDialog } from '../table/settings/SettingsDialog';
 import { Table, tableContext, type SeatState } from '../table/tableContext';
 import { TurnPanel } from '../table/turn/TurnPanel';
@@ -406,7 +405,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               <div className="table-side left" hidden={mobile && panel !== 'turn'}>
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
                 <div className={`turn-input ${yourMove ? 'your-move' : ''}`.trim()}>
-                  <TurnPanel name={name} connection={connection} />
+                  <TurnPanel name={name} connection={connection} room={room} />
                   <InputPanel onMove={sendMove} onCardsAhead={(event) => send(cardsAheadMessage(event))} />
                 </div>
                 <AnytimePanel
@@ -424,11 +423,10 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                   ))}
               </div>
               <div className={`board ${yourMove ? 'your-move' : ''}`.trim()} hidden={mobile && panel !== 'board'}>
-                {/* what scrolls in the zoomed board's column, under the gear and the glow */}
+                {/* what scrolls in the zoomed board's column, under the glow */}
                 <div className="board-view">
                   <BoardSvg />
                 </div>
-                <SettingsButton room={room} />
               </div>
               <div className="table-side right" hidden={mobile && panel !== 'players'}>
                 <PlayersPanel />

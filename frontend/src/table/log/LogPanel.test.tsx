@@ -60,6 +60,16 @@ describe('LogPanel with the chat in it', () => {
     expect(send).toHaveBeenCalledWith('So say we all');
   });
 
+  it("shows a writer's messages in a row under his name once, but again after a line of the log", () => {
+    useChatStore.setState({
+      messages: [message(1, '2026-12-07T13:46:00Z', 'Frak'), message(2, '2026-12-07T13:47:00Z', 'Frak again'), message(3, '2026-12-07T13:51:00Z', 'And again')],
+    });
+    renderLog();
+
+    const heads = [...document.querySelectorAll('.lines > li.chat-line')].map((item) => item.querySelector('.chat-head') !== null);
+    expect(heads).toEqual([true, false, true]);
+  });
+
   it('shows a message said after a line still to come at the end, until the line comes before it', () => {
     usePlayback.setState({ hidden: new Set(['moves']) });
     useChatStore.setState({ messages: [message(1, '2026-12-07T13:51:00Z', 'Nice move')] });

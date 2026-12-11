@@ -3,9 +3,11 @@ import type { Room } from '../../api/queries';
 import type { EventValue } from '../../input/eventModel';
 import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
 import { ChatPlaceSwitch } from '../chat/chatPlace';
+import { useHotkey } from '../hotkey';
 import { LayoutSwitch } from '../layout';
 import { NotifySwitch } from '../notify';
 import { useProblem } from '../problem/ProblemDrawer';
+import { useReference } from '../reference/ReferenceDrawer';
 import { HostToolbar } from '../session/HostToolbar';
 import { SessionPanel } from '../session/SessionPanel';
 import { SoundSwitch } from '../sound';
@@ -20,14 +22,30 @@ interface SettingsState {
   hide(): void;
 }
 
-/** Whether the settings lie over the table; the gear on the board opens them. */
+/**
+ * Whether the settings lie over the table; the gear on the turn panel and the S key open them. One over the table at a
+ * time: the reference, which the turn panel leaves in sight, closes.
+ */
 export const useSettings = create<SettingsState>((set) => ({
   open: false,
-  show: () => set({ open: true }),
+  show: () => {
+    useReference.getState().close();
+    set({ open: true });
+  },
   hide: () => set({ open: false }),
 }));
 
 const hide = () => useSettings.getState().hide();
+
+// S opens the settings and closes them again
+function toggleSettings() {
+  const settings = useSettings.getState();
+  if (settings.open) {
+    settings.hide();
+  } else {
+    settings.show();
+  }
+}
 
 export interface SettingsDialogProps {
   gameId: string;
@@ -49,6 +67,7 @@ export interface SettingsDialogProps {
 export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onInject, onBotAnswer }: SettingsDialogProps) {
   const table = useTable();
   const open = useSettings((state) => state.open);
+  useHotkey('s', toggleSettings);
   const seats = room && room.mode === 'STANDARD' && room.status !== 'LOBBY' ? room : null;
   // a sandbox has neither chat nor notifications (its user is always asked), for its watchers neither
   const sandboxGame = table.sandbox || room?.mode === 'SANDBOX';

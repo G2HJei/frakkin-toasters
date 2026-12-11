@@ -134,13 +134,15 @@ describe('the room', () => {
 
     const seats = screen.getByRole('region', { name: 'seats' });
     const third = within(seats).getByText('Bold Bot 1').closest('li')!;
-    expect(within(third).getByText('bot')).toBeVisible();
+    expect(within(third).getByRole('img', { name: 'bot' })).toBeVisible();
     expect(within(third).queryByRole('img', { name: 'away' })).toBeNull();
     expect(within(third).queryByRole('button', { name: 'Ban' })).toBeNull();
-    expect(within(seats).queryByLabelText('Add a bot to seat 3')).toBeNull();
     expect(await screen.findByRole('button', { name: 'Start with 2 players (1 bot)' })).toBeDisabled();
 
-    fireEvent.change(within(seats).getByLabelText('Add a bot to seat 2'), { target: { value: 'STEADY' } });
+    // one menu at the right of the seats' heading, for the first free seat
+    const menu = within(seats).getByLabelText('Add a bot');
+    expect(menu.closest('.seats-head')).not.toBeNull();
+    fireEvent.change(menu, { target: { value: 'STEADY' } });
     fireEvent.click(within(third).getByRole('button', { name: 'Remove' }));
 
     expect(sender).toHaveBeenCalledWith({ type: 'addBot', preset: 'STEADY', playerNumber: 2 });
@@ -158,6 +160,14 @@ describe('the room', () => {
     renderRoom('tigh', room({ players: [host, { userId: 'tigh', name: 'Tigh', playerNumber: 2 }] }));
 
     await screen.findByRole('button', { name: 'Leave' });
-    expect(screen.queryByLabelText('Add a bot to seat 3')).toBeNull();
+    expect(screen.queryByLabelText('Add a bot')).toBeNull();
+  });
+
+  it('offers no bot once every seat is taken', async () => {
+    const bots: Participant[] = [2, 3, 4, 5, 6, 7].map((seat) => ({ userId: `b${seat}`, name: `Wary Bot ${seat}`, playerNumber: seat, bot: 'WARY' }));
+    renderRoom('host', room({ players: [host, ...bots] }));
+
+    await screen.findByRole('button', { name: 'Start with 7 players (6 bots)' });
+    expect(screen.queryByLabelText('Add a bot')).toBeNull();
   });
 });

@@ -4,28 +4,35 @@ import { BotPreset_VALUES, type BotPreset } from '../../wire/types';
 
 /**
  * The bot presets as one menu that acts on a pick: its first line says what it does, and "Steady", the default, comes
- * first.
+ * first. In a frame, which cuts it as the buttons beside it in the settings: a select has no ::before to draw the edge.
  */
 export function BotMenu({ label, prompt, onPick }: { label: string; prompt: string; onPick: (preset: BotPreset) => void }) {
   return (
-    <select
-      className="bot-menu"
-      aria-label={label}
-      value=""
-      onChange={(event) => {
-        if (event.target.value) {
-          onPick(event.target.value as BotPreset);
-        }
-      }}
-    >
-      <option value="">{prompt}</option>
-      {BotPreset_VALUES.map((preset) => (
-        <option key={preset} value={preset}>
-          {constantLabel('BotPreset', preset)}
-        </option>
-      ))}
-    </select>
+    <span className="bot-menu-frame">
+      <select
+        className="bot-menu"
+        aria-label={label}
+        value=""
+        onChange={(event) => {
+          if (event.target.value) {
+            onPick(event.target.value as BotPreset);
+          }
+        }}
+      >
+        <option value="">{prompt}</option>
+        {BotPreset_VALUES.map((preset) => (
+          <option key={preset} value={preset}>
+            {constantLabel('BotPreset', preset)}
+          </option>
+        ))}
+      </select>
+    </span>
   );
+}
+
+/** A bot's seat, on the mats and in the lobby: a Centurion's visor, its red light sweeping the slot. */
+export function BotVisor() {
+  return <span className="bot-visor" role="img" aria-label="bot" title="Bot" />;
 }
 
 export function isBot(participant: Participant | undefined): boolean {

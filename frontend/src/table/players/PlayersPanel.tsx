@@ -12,6 +12,7 @@ import { signed, useChanges } from '../changes';
 import { anchorOf, hintOf, useAnswering } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
 import { characterSkillSet, characterType } from '../../wire/schema';
+import { BotVisor } from '../session/BotMenu';
 
 /**
  * A sandbox shows the backs too, like a live game, and what they hide on hover.
@@ -40,9 +41,9 @@ export function SeatPresence({ state }: { state: SeatState | null }) {
   if (state === 'vacant') {
     return <span className="presence-chip vacant">vacant seat</span>;
   }
-  // a bot is always there: never away. A Centurion's visor, its red light sweeping the slot
+  // a bot is always there: never away
   if (state === 'bot') {
-    return <span className="bot-visor" role="img" aria-label="bot" title="Bot" />;
+    return <BotVisor />;
   }
   return (
     <>

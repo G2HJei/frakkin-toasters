@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { useReference } from '../reference/ReferenceDrawer';
+import { useSettings } from '../settings/SettingsDialog';
 import { Table, tableContext } from '../tableContext';
 import type { GameProjection, SkillCard, SkillCheckProjection } from '../../wire/types';
 import { TurnPanel } from './TurnPanel';
@@ -52,7 +54,7 @@ function renderTurn(check: SkillCheckProjection) {
   return render(
     <MemoryRouter>
       <Table.Provider value={tableContext(game, false, 1)}>
-        <TurnPanel name="Game" connection="open" />
+        <TurnPanel name="Game" connection="open" room={null} />
       </Table.Provider>
     </MemoryRouter>,
   );
@@ -66,6 +68,35 @@ function groups(frame: string) {
     group.querySelectorAll('.reveal-tile, .card-tile, img').length > 0,
   ]);
 }
+
+// the rows of a button's tip: its name, a note, its hotkey
+function tipRows(button: HTMLElement): string[] {
+  const tip = document.getElementById(button.getAttribute('aria-describedby')!)!;
+  return [...tip.children].map((row) => row.textContent ?? '');
+}
+
+describe("the turn panel's tab", () => {
+  afterEach(() => {
+    useReference.getState().close();
+    useSettings.getState().hide();
+  });
+
+  it("holds the reference's book and the settings' gear, each naming itself and its hotkey in its tip, one open at a time", () => {
+    renderTurn(CHECK);
+    const book = screen.getByRole('button', { name: 'Reference' });
+    const gear = screen.getByRole('button', { name: 'Settings' });
+
+    expect(tipRows(book)).toEqual(['Reference', 'hotkey: R']);
+    expect(tipRows(gear)).toEqual(['Settings', 'hotkey: S']);
+    expect(book.closest('.tab-links')).toBe(gear.closest('.tab-links'));
+    fireEvent.click(book);
+    expect(useReference.getState().open).toBe(true);
+    expect(book).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(gear);
+    expect(useSettings.getState().open).toBe(true);
+    expect(useReference.getState().open).toBe(false);
+  });
+});
 
 describe('the turn panel during a skill check', () => {
   it('shows the cards put in face up in their own frame until the shuffle', () => {

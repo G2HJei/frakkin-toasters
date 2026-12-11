@@ -1,9 +1,11 @@
 import type { Room } from '../../api/queries';
+import { TipButton } from '../TipButton';
 import { useSettings } from './SettingsDialog';
 
 /**
- * A gear at the top right of the board, which opens the settings (`SettingsDialog`). It counts the vacant seats and the
- * open votes, which need the players while the seats are out of sight.
+ * A gear at the right of the turn panel's tab, beside the reference's book, which opens the settings
+ * (`SettingsDialog`). It counts the vacant seats and the open votes, which need the players while the seats are out of
+ * sight.
  */
 export function SettingsButton({ room }: { room: Room | null }) {
   const open = useSettings((state) => state.open);
@@ -15,13 +17,14 @@ export function SettingsButton({ room }: { room: Room | null }) {
     .join(', ');
 
   return (
-    <button
-      type="button"
-      className={['settings-open', 'cf', open && 'open', attention && 'attention'].filter(Boolean).join(' ')}
+    <TipButton
+      name="Settings"
+      hotkey="S"
+      note={attention}
+      className={['tab-button', 'settings-open', 'cf', open && 'open', attention && 'attention'].filter(Boolean).join(' ')}
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-label={attention ? `Settings: ${attention}` : 'Settings'}
-      title={attention ? `Settings: ${attention}` : 'Settings'}
       onClick={() => useSettings.getState().show()}
     >
       <GearIcon />
@@ -30,7 +33,7 @@ export function SettingsButton({ room }: { room: Room | null }) {
           {vacant + votes}
         </span>
       )}
-    </button>
+    </TipButton>
   );
 }
 
