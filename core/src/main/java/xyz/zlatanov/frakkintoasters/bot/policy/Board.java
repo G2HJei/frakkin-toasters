@@ -6,11 +6,14 @@ import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
 import xyz.zlatanov.frakkintoasters.bot.eval.Position;
 import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.CylonFleetProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
+import xyz.zlatanov.frakkintoasters.state.board.CylonFleetBoard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.track.Pursuit;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -65,16 +68,28 @@ final class Board {
     private static final double PRESSED         = 0.5;
     private static final int    LOW_POPULATION  = 5;
     private static final double LOW_PRESSED     = 1.5;
+    // a raider moves an area an activation, towards the nearest civilian ship: each area between them halves its
+    // reach; one that a fighter of its area holds off attacks the fighter first
+    private static final double FALLOFF         = 0.5;
+    private static final double HELD_REACH      = 1 / 3.0;
+    // the Cylon Fleet board's raiders, by how soon the pursuit track's auto attack brings them to the main board: at
+    // its next advance, or at the one after
+    private static final double NEXT_AUTO_ATTACK  = 0.6;
+    private static final double LATER_AUTO_ATTACK = 0.25;
 
     private final List<ShipProjection>  ships;
     // the counts of each area, by the order of ShipType
     private final Map<Location, int[]>  areas = new EnumMap<>(Location.class);
+    // the Cylon Fleet board's raiders, by the area of the main board the auto attack moves them to (rule 11.4)
+    private final Map<Location, Integer> coming = new EnumMap<>(Location.class);
+    private final double                comingSoon;
     private final PositionValue.Weights weights;
     private final double                civilianLoss;
     private final double                civilianThreat;
     private final double                pressure;
 
-    private Board(List<ShipProjection> ships, PositionValue.Weights weights, double civilianLoss, Position position) {
+    private Board(List<ShipProjection> ships, CylonFleetProjection fleet, PositionValue.Weights weights,
+                  double civilianLoss, Position position) {
         this.ships = ships;
         this.weights = weights;
         this.civilianLoss = civilianLoss;
@@ -84,13 +99,26 @@ final class Board {
                 areas.computeIfAbsent(ship.location(), ignored -> new int[ShipType.values().length])[ship.type().ordinal()]++;
             }
         }
+        this.comingSoon = fleet == null ? 0 : switch (Pursuit.AUTO_ATTACK.ordinal() - fleet.pursuit().ordinal()) {
+            case 1 -> NEXT_AUTO_ATTACK;
+            case 2 -> LATER_AUTO_ATTACK;
+            default -> 0;
+        };
+        if (fleet != null) {
+            for (val ship : fleet.ships()) {
+                val area = CylonFleetBoard.MOVE_TO_GALACTICA_MAP.get(ship.location());
+                if (ship.type() == ShipType.RAIDER && area != null) {
+                    coming.merge(area, 1, Integer::sum);
+                }
+            }
+        }
         this.pressure = pressure(position);
     }
 
     static Board of(GameProjection game, PositionValue.Weights weights) {
         val position = Position.of(game);
         val lost = PositionValue.stakes(position, Effect.NONE, CIVILIAN_LOST, weights);
-        return new Board(game.galactica().ships(), weights, Math.max(0, lost), position);
+        return new Board(game.galactica().ships(), game.cylonFleet(), weights, Math.max(0, lost), position);
     }
 
     private double pressure(Position position) {
@@ -291,6 +319,34 @@ final class Board {
             }
         }
         return best;
+    }
+
+    /**
+     * How far the raiders reach a civilian ship placed in the area, in raiders that would destroy it when they next
+     * activate: those of the main board by the areas between (FALLOFF), then the Cylon Fleet board's from the area the
+     * auto attack brings them to, as it nears.
+     */
+    double raiderReach(Location area) {
+        double reach = 0;
+        for (val at : areas.keySet()) {
+            val loose = looseRaiders(at);
+            val held = count(at, ShipType.RAIDER) - loose;
+            reach += (loose + HELD_REACH * held) * Math.pow(FALLOFF, distance(at, area));
+        }
+        for (val entry : coming.entrySet()) {
+            reach += comingSoon * entry.getValue() * Math.pow(FALLOFF, distance(entry.getKey(), area));
+        }
+        return reach;
+    }
+
+    // the areas from one to another around Galactica
+    private static int distance(Location from, Location to) {
+        if (from == to) {
+            return 0;
+        }
+        val distances = LocationsArea.DISTANCE_LOOKUP_TABLE.get(from);
+        val distance = distances == null ? null : distances.get(to);
+        return distance == null ? Integer.MAX_VALUE : distance;
     }
 
     /**

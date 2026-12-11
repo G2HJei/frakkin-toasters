@@ -316,8 +316,16 @@ final class Outcomes {
      * for free.
      */
     double cost(List<SkillCard> cards) {
+        return cost(cards, Integer.MAX_VALUE);
+    }
+
+    /**
+     * What spending these cards costs one who keeps only that many of his hand: a Cylon who reveals discards down to 3.
+     */
+    double cost(List<SkillCard> cards, int kept) {
         val me = situation.me();
-        val free = Math.max(0, me.skillCards().count() + nextDraw(me) - me.handLimit());
+        val free = Math.max(0, Math.max(me.skillCards().count() + nextDraw(me) - me.handLimit(),
+                me.skillCards().count() - kept));
         val sorted = cards.stream().sorted(Comparator.comparingInt(SkillCard::value)).toList();
         double cost = 0;
         for (int i = free; i < sorted.size(); i++) {
@@ -384,9 +392,18 @@ final class Outcomes {
      * @param evidence what the others read into it, in log-odds
      */
     double exposureCost(double evidence, double stakes) {
+        return exposureCost(evidence, stakes, Double.POSITIVE_INFINITY);
+    }
+
+    /**
+     * What evidence costs a hidden Cylon to whom staying hidden is worth no more than that: one who reveals before
+     * anyone acts on it loses only what staying hidden would still have brought him.
+     */
+    double exposureCost(double evidence, double stakes, double hidden) {
         val now = Math.clamp(suspicion().exposure(), 1e-3, 1 - 1e-3);
         val after = 1 / (1 + Math.exp(-(Math.log(now / (1 - now)) + evidence)));
-        val weight = situation.tuning().stealth() * HIDDEN_WORTH * (1 + 0.5 * progress())
+        val worth = Math.min(HIDDEN_WORTH * (1 + 0.5 * progress()), hidden);
+        val weight = situation.tuning().stealth() * worth
                 / (1 + Math.max(0, Math.abs(stakes) - HIGH_STAKES) / HIGH_STAKES);
         return weight * (after - now);
     }

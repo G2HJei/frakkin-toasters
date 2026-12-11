@@ -178,6 +178,43 @@ public final class RevealPolicy implements Policy {
      * @param cards the "You Are a Cylon" cards he may reveal
      */
     static Verdict verdict(Situation situation, Outcomes outcomes, List<LoyaltyCard> cards) {
+        val weighing = weigh(situation, outcomes, cards);
+        if (weighing.card() == null) {
+            return new Verdict(null, "nothing to reveal");
+        }
+        if (weighing.atOnce() != null) {
+            return new Verdict(weighing.card(), weighing.atOnce());
+        }
+        val card = weighing.card();
+        val revealed = weighing.revealed();
+        val hidden = weighing.hidden();
+        return revealed + outcomes.noise() > hidden
+                ? new Verdict(card, String.format(Locale.ROOT, "%.1f revealed against %.1f hidden", revealed, hidden))
+                : new Verdict(null, String.format(Locale.ROOT, "%.1f hidden against %.1f revealed", hidden, revealed));
+    }
+
+    /**
+     * What staying hidden is worth to the hidden Cylon beyond revealing at his next Action step: nothing where he would
+     * reveal then anyway, all of it where he has nothing to reveal.
+     *
+     * @param cards the "You Are a Cylon" cards he may reveal
+     */
+    static double stayingHidden(Situation situation, Outcomes outcomes, List<LoyaltyCard> cards) {
+        val weighing = weigh(situation, outcomes, cards);
+        if (weighing.card() == null) {
+            return Double.POSITIVE_INFINITY;
+        }
+        return weighing.atOnce() != null ? 0 : Math.max(0, weighing.hidden() - weighing.revealed());
+    }
+
+    /**
+     * The reveal weighed: the card he would reveal, and the reason he reveals at once, or what revealing does against
+     * staying hidden for the rest of the game.
+     */
+    private record Weighing(LoyaltyCard card, String atOnce, double revealed, double hidden) {
+    }
+
+    private static Weighing weigh(Situation situation, Outcomes outcomes, List<LoyaltyCard> cards) {
         val inBrig = situation.me().location() == Location.BRIG;
         LoyaltyCard best = null;
         double power = Double.NEGATIVE_INFINITY;
@@ -189,35 +226,33 @@ public final class RevealPolicy implements Policy {
             }
         }
         if (best == null) {
-            return new Verdict(null, "nothing to reveal");
+            return new Weighing(null, null, 0, 0);
         }
         if (!inBrig && wins(situation, outcomes, best)) {
-            return new Verdict(best, "it wins now");
+            return new Weighing(best, "it wins now", 0, 0);
         }
         if (inBrig) {
             val leave = leaveTheBrig(situation, outcomes);
             if (leave != null) {
-                return new Verdict(best, leave);
+                return new Weighing(best, leave, 0, 0);
             }
         }
         val exposure = outcomes.suspicion().exposure();
         if (exposure >= situation.tuning().revealPatience()) {
-            return new Verdict(best, String.format(Locale.ROOT, "exposed, %.0f%%", 100 * exposure));
+            return new Weighing(best, String.format(Locale.ROOT, "exposed, %.0f%%", 100 * exposure), 0, 0);
         }
         if (seen(situation, outcomes)) {
-            return new Verdict(best, "his card was seen");
+            return new Weighing(best, "his card was seen", 0, 0);
         }
         val titles = outcomes.titles(situation.seat());
         if (titles == 0 && quiet(situation)) {
-            return new Verdict(best, "nobody has revealed");
+            return new Weighing(best, "nobody has revealed", 0, 0);
         }
         val rounds = outcomes.roundsLeft();
         val superCrisis = superCrisisLeft(situation) ? outcomes.superCrisisWorth() : 0;
         val revealed = power + superCrisis + REVEALED_RATE * rounds + (partnerNext(situation, outcomes) ? PARTNER_NEXT : 0);
         val hidden = HIDDEN_RATE * rounds * (1 + TITLE_HOLD * titles) * (1 - exposure);
-        return revealed + outcomes.noise() > hidden
-                ? new Verdict(best, String.format(Locale.ROOT, "%.1f revealed against %.1f hidden", revealed, hidden))
-                : new Verdict(null, String.format(Locale.ROOT, "%.1f hidden against %.1f revealed", hidden, revealed));
+        return new Weighing(best, null, revealed, hidden);
     }
 
     /**

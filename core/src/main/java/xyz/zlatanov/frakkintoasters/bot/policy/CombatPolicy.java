@@ -55,6 +55,13 @@ public final class CombatPolicy implements Policy {
     private static final double  HIT_MARK_II    = 4 / 8.0;
     private static final double  HIT_MARK_VII   = 3 / 8.0;
     private static final double  PILOT_HIT      = 0.6;
+    // where the CAG places a civilian ship the raiders reach alike, the best first: 1 to 4, then 5-6 and 7-8, where the
+    // placement die puts twice the Cylon Fleet board's ships and whose ships an empty supply moves to the main board
+    // first (rules 11.4.1.1, 11.4.1.2)
+    private static final List<Location> PLACING_ORDER = List.of(Location.GALACTICA_SPACE_1,
+            Location.GALACTICA_SPACE_2, Location.GALACTICA_SPACE_3, Location.GALACTICA_SPACE_4,
+            Location.GALACTICA_SPACE_5_6, Location.GALACTICA_SPACE_7_8);
+    private static final double  PLACING_STEP   = 0.01;
 
     @Override
     public String name() {
@@ -129,11 +136,6 @@ public final class CombatPolicy implements Policy {
                 Measure.CIVILIAN_SHIPS, -1)));
     }
 
-    // what the raiders beside it that no fighter holds off do to the ship: the more of them, the likelier its loss
-    private static double civilianThreat(Board board, Location area) {
-        return area == null ? 0 : -board.civilianThreat() * board.looseRaiders(area);
-    }
-
     // the viper as a fighter, its pilot sent to "Sickbay" if it has one
     private static double viperWorth(Situation situation, Board board, int fighterId) {
         val viper = board.ship(fighterId).orElse(null);
@@ -150,14 +152,17 @@ public final class CombatPolicy implements Policy {
         return hit * viperWorth(situation, board, fighterId);
     }
 
-    // The civilian ship goes where the raiders threaten it least, far from them.
+    // The civilian ship goes where the raiders reach it least, furthest from them (Board.raiderReach), and between
+    // areas they reach alike, in the CAG's order.
     private static Optional<Proposal> place(Situation situation, List<Event> events) {
         val outcomes = new Outcomes(situation);
         val board = Board.of(situation.projection(), situation.tuning().value());
         val scored = new ArrayList<Scored>();
         for (val event : events) {
             if (event instanceof PlaceCivilianShipEvent place && place.location() != null) {
-                scored.add(Scored.submit(place, civilianThreat(board, place.location())
+                val order = PLACING_ORDER.indexOf(place.location());
+                scored.add(Scored.submit(place, -board.civilianThreat() * board.raiderReach(place.location())
+                        + (order < 0 ? 0 : PLACING_STEP * (PLACING_ORDER.size() - 1 - order))
                         - 0.3 * board.count(place.location(), ShipType.HEAVY_RAIDER)
                         - 0.2 * board.count(place.location(), ShipType.BASESTAR)
                         + 0.1 * board.fighters(place.location())

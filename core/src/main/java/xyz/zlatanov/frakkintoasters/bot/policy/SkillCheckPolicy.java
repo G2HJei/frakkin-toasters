@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEven
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -75,6 +76,8 @@ public final class SkillCheckPolicy implements Policy {
     private static final double COVER_CHANCE_IN_SIGHT = 0.8;
     private static final double COVER        = 0.5;
     private static final int    LEAST_COVER_IN_SIGHT = 2;
+    // a Cylon who reveals discards down to 3 Skill Cards (rule 6.1)
+    private static final int    KEPT_ON_REVEAL = 3;
     // how far the humans still to play follow a human's lead into a check: some help even when he holds back, and
     // none puts in more than twice his share
     private static final double LEAST_LEAD   = 0.3;
@@ -120,21 +123,30 @@ public final class SkillCheckPolicy implements Policy {
         val hit = active.targetPlayer() != null ? active.targetPlayer() : game.turn().currentPlayer();
         val results = outcomes.results(active.type(), hit);
         val stakes = results[0] - results[2];
+        // A hidden Cylon who plays right after the current player can reveal at his Action step before anyone acts on
+        // what he did here: the exposure costs him only what staying hidden would still bring. Where he would reveal
+        // then anyway, a Treachery card gives nothing more away and the cards the reveal discards cost nothing.
+        val hidden = situation.playing() == Side.HIDDEN_CYLON && playsNext(situation)
+                ? RevealPolicy.stayingHidden(situation, outcomes, situation.me().loyaltyCards().cards().stream()
+                        .filter(LoyaltyCard::isCylon).toList())
+                : Double.POSITIVE_INFINITY;
+        val revealing = hidden <= 0;
         final Predicate<SkillCard> usable = switch (situation.playing()) {
             case HUMAN -> card -> odds.strength(card) > 0;
             // a Treachery card says who played it, unless the check decides the game
             case HIDDEN_CYLON -> card -> odds.strength(card) != 0
-                    && (card.type().color() != SkillCardColor.TREACHERY || Math.abs(stakes) >= DECISIVE);
+                    && (card.type().color() != SkillCardColor.TREACHERY || Math.abs(stakes) >= DECISIVE || revealing);
             default -> card -> odds.strength(card) != 0;
         };
         val drewTheColor = drewTheColor(situation, active.colors());
-        val cover = situation.playing() == Side.HIDDEN_CYLON ? cover(situation, active.investigated(), stakes) : 0;
+        val cover = situation.playing() == Side.HIDDEN_CYLON && !revealing
+                ? cover(situation, active.investigated(), stakes) : 0;
         val scored = new ArrayList<Candidate>();
         val share = situation.tuning().helpRate() * situation.me().skillCards().count();
         for (val candidate : candidates(answers, odds, usable)) {
             val chances = odds.odds(candidate.cards());
             val expected = Outcomes.expected(chances, results);
-            val cost = outcomes.cost(candidate.cards());
+            val cost = revealing ? outcomes.cost(candidate.cards(), KEPT_ON_REVEAL) : outcomes.cost(candidate.cards());
             final double score;
             final String reason;
             switch (situation.playing()) {
@@ -160,10 +172,10 @@ public final class SkillCheckPolicy implements Policy {
                                     odds.otherCards(), chances.pass(), stakes, active.investigated(), drewTheColor));
                     val covered = candidate.cards().stream().allMatch(card -> odds.strength(card) > 0)
                             ? Math.min(cover, candidate.cards().size()) : 0;
-                    score = -expected * situation.tuning().sabotageBoldness() - outcomes.exposureCost(evidence, stakes)
-                            - cost + COVER * covered;
-                    reason = String.format(Locale.ROOT, "%d against, %d for, pass %.0f%%%s", against, helping,
-                            100 * chances.pass(), covered > 0 ? ", cover" : "");
+                    score = -expected * situation.tuning().sabotageBoldness()
+                            - outcomes.exposureCost(evidence, stakes, hidden) - cost + COVER * covered;
+                    reason = String.format(Locale.ROOT, "%d against, %d for, pass %.0f%%%s%s", against, helping,
+                            100 * chances.pass(), covered > 0 ? ", cover" : "", revealing ? ", reveals next" : "");
                 }
                 default -> {
                     score = -expected - cost;
@@ -223,6 +235,11 @@ public final class SkillCheckPolicy implements Policy {
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean playsNext(Situation situation) {
+        return situation.projection().turn().currentPlayer() % situation.projection().players().size() + 1
+                == situation.seat();
     }
 
     // The helping cards a hidden Cylon puts in for cover this time, if he does (COVER_CHANCE).

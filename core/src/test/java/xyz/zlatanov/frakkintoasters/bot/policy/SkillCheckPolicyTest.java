@@ -90,6 +90,31 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
     }
 
+    // Roslin plays after Gaeta, the current player: Gaeta saw her card, so she reveals at her Action step anyway.
+    @Test
+    void aHiddenCylonWhoRevealsNextTanksTheCheckWithTreachery() {
+        hiddenCylon(2);
+        looksAt(1, 2);
+        waterSabotaged(4, 6);
+        hand(2, new SkillCard(3, A_BETTER_MACHINE), new SkillCard(2, PERSONAL_VICES), new SkillCard(1, REPAIR));
+
+        val cards = cardsIn(decide(2, PlayCardsIntoSkillCheckEvent.class));
+
+        assertTrue(cards.stream().anyMatch(card -> card.type().color() == SkillCardColor.TREACHERY), cards.toString());
+    }
+
+    @Test
+    void aHiddenCylonWhoPlaysLaterKeepsHisTreachery() {
+        hiddenCylon(3);
+        looksAt(1, 3);
+        waterSabotaged(4, 6);
+        hand(3, new SkillCard(3, A_BETTER_MACHINE), new SkillCard(2, PERSONAL_VICES), new SkillCard(1, REPAIR));
+
+        val cards = cardsIn(decide(3, PlayCardsIntoSkillCheckEvent.class));
+
+        assertTrue(cards.stream().noneMatch(card -> card.type().color() == SkillCardColor.TREACHERY), cards.toString());
+    }
+
     // a stealth at which a hidden Cylon always covers
     private static final BotTuning COVERING = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 4.0, 0.6, 2, 0.65);
 
