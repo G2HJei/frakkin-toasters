@@ -1,8 +1,8 @@
 // The log as a story: the scopes and choices of the journal as lines, by turn and step, each under the player it is
 // about. A choice is told by the event it picked, bookkeeping is left out, and an event whose facts say everything is
 // told by them.
-import { recordArt, unique, factArt } from '../../art/refs';
-import { deckBackArt, type ArtRef } from '../../art/images';
+import { recordArt, unique, factArt, type ValueArt } from '../../art/refs';
+import { deckBackArt, pilotArt, type ArtRef } from '../../art/images';
 import {
   chosenParts,
   constantLabel,
@@ -298,6 +298,32 @@ function revealsLoyaltyCards(one: Sentence): boolean {
 function toldApart(one: Sentence): boolean {
   return returnsInterruptCard(one) || changesResource(one) || revealsLoyaltyCards(one);
 }
+
+// The place a location's hit or a character's injury happens at, which the line of a choice of the damage doesn't name
+// ("has Galactica take the damage"): told on a line of its own unless its words name it ("chooses to damage the
+// Armory", "goes to Sickbay to destroy …").
+function placeHitOrInjured(one: Sentence): string | null {
+  for (const fact of one.facts) {
+    const shown = fact.kind === 'Shown' ? (fact.fact as unknown as { kind: string; location?: string; to?: string | null }) : null;
+    if (shown?.kind === 'BoardFact.LocationDamaged') {
+      return shown.location ?? null;
+    }
+    if (shown?.kind === 'PlayerFact.CharacterMoved' && shown.to === 'SICKBAY') {
+      return shown.to;
+    }
+  }
+  return null;
+}
+
+// Events whose words say only which ship is hit: a ship their scope destroys gets a line of its own ("The nuke hits
+// Basestar", then "Basestar is destroyed").
+const SAY_ONLY_THE_HIT = new Set(['NukeBasestarEvent']);
+
+// A pilot by the token on his ship, not his portrait: "launches herself in a Viper", then her piloting token.
+const LOG_VALUE_ART: ValueArt = (value, component) => {
+  const pilot = component.name === 'pilot' && component.type.t === 'enum' && component.type.name === 'Character' ? pilotArt(value as string) : null;
+  return pilot ? [pilot] : undefined;
+};
 
 // A Final Five card that an execution reveals gets a line of its own: the card says why every other player discards 2
 // Skill Cards next (rule 5.4.1.2). The event of a card seen by another player names it already, and so does the line of
@@ -897,7 +923,12 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   // the setup's "The Destiny deck is built" is what its facts tell as a rebuild
   const said = (one: Sentence) => repeats(one, line, named, actor, context) || (kind === 'CreateDestinyDeckEvent' && one.rebuilt === true);
   const revealed = sentences.filter(revealsLoyaltyCards).flatMap((one) => one.given);
-  const ownLine = (one: Sentence) => toldApart(one) || revealsUnnamedFinalFive(one, [...named, ...revealed]);
+  const unnamedPlace = (one: Sentence) => {
+    const place = placeHitOrInjured(one);
+    return place !== null && !partsText(line).includes(constantLabel('Location', place));
+  };
+  const destroysHitShip = (one: Sentence) => SAY_ONLY_THE_HIT.has(kind) && one.ships !== undefined;
+  const ownLine = (one: Sentence) => toldApart(one) || revealsUnnamedFinalFive(one, [...named, ...revealed]) || unnamedPlace(one) || destroysHitShip(one);
   const ownLines = sentences.filter((one) => ownLine(one) && !said(one));
   const apart = new Set(ownLines.flatMap((one) => one.facts));
   // a card a line of its own shows isn't pictured on this one again: the Loyalty Cards an execution reveals, which it
@@ -914,7 +945,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       words: line,
       source,
       told: facts.filter((fact) => !apart.has(fact)),
-      art: unique([...recordArt(details), ...facts.filter((fact) => !apart.has(fact)).flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/'))),
+      art: unique([...recordArt(details, undefined, LOG_VALUE_ART), ...facts.filter((fact) => !apart.has(fact)).flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/'))),
     },
     ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, context)),
   ];
@@ -946,7 +977,7 @@ function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic
 // on a roll is pictured by its play, with its value.
 function lineArt(fact: FactProjection): ArtRef[] {
   const kind = factKind(fact);
-  return kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' ? [] : factArt(fact);
+  return kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' ? [] : factArt(fact, LOG_VALUE_ART);
 }
 
 function cardsAddedOnTop(facts: FactProjection[]): number {

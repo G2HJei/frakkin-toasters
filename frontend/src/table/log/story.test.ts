@@ -372,6 +372,74 @@ describe('logStory', () => {
     });
   });
 
+  describe('a hit and what comes of it', () => {
+    const linesOf = (...entries: LogEntry[]) => logStory(entries, CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const event = (scopeId: number, details: Record<string, unknown>, ...facts: FactProjection[]) => ({ ...scope(scopeId, String(details.kind), null, ...facts), details }) as unknown as LogEntry;
+    const selected = (scopeId: number, playerNumber: number, character: string) => scope(scopeId, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
+    const after = (lines: ReturnType<typeof linesOf>, scopeId: number) => lines.filter((line) => line.entry.kind !== 'ScopeLog' || line.entry.scopeId >= scopeId);
+
+    it('tells a basestar the nuke destroys on a line of its own', () => {
+      const nuke = (result: number, ...facts: FactProjection[]) => linesOf(event(1, { kind: 'NukeBasestarEvent', playerNumber: 1, basestarId: 1001, result }, ...facts)).map(lineText);
+      const destroyed = shown({ kind: 'ShipFact.ShipMoved', shipId: 1001, from: 'GALACTICA_SPACE', to: 'CYLON_SUPPLY', location: null });
+
+      expect(nuke(5, destroyed)).toEqual(['The nuke hits Basestar', 'Basestar is destroyed']);
+      // its damage tokens are lines of their own scopes
+      expect(nuke(2)).toEqual(['The nuke hits Basestar']);
+    });
+
+    it('tells a pilot who launches himself, followed by his piloting token', () => {
+      const launch = (shipType: string, pilot: string | null) =>
+        linesOf(
+          event(
+            1,
+            { kind: 'LaunchViperEvent', playerNumber: 1, shipType, location: 'GALACTICA_SPACE_2', pilot, unmannedViperId: null, mustLaunchInViper: pilot !== null },
+            shown({ kind: 'ShipFact.ShipMoved', shipId: 7, from: 'RESERVES', to: 'GALACTICA_SPACE', location: 'GALACTICA_SPACE_2' }),
+            ...(pilot ? [shown({ kind: 'ShipFact.PilotChanged', shipId: 7, pilot })] : []),
+          ),
+        )[0];
+      const boomer = launch('ASSAULT_RAPTOR', 'SHARON_BOOMER_VALERII');
+
+      expect(lineText(boomer)).toBe('launches herself in an Assault Raptor to Space 2');
+      expect(boomer.art.map((ref) => ref.key)).toContain('Character/piloting-token/SHARON_BOOMER_VALERII');
+      expect(boomer.art.map((ref) => ref.key)).not.toContain('Character/player-token/SHARON_BOOMER_VALERII');
+      expect(lineText(launch('VIPER_MARK_VII', 'LEE_APOLLO_ADAMA'))).toBe('launches himself in a Viper Mk VII to Space 2');
+      expect(lineText(launch('VIPER', null))).toBe('launches a Viper to Space 2');
+    });
+
+    describe('on a location', () => {
+      const drawn = shown({ kind: 'DeckFact.CardsDrawn', deck: 'GALACTICA_DAMAGE', cards: ['ENGINE_ROOM'] });
+      const hit = shown({ kind: 'BoardFact.LocationDamaged', location: 'ENGINE_ROOM' });
+      const injured = shown({ kind: 'PlayerFact.CharacterMoved', character: 'WILLIAM_ADAMA', to: 'SICKBAY' });
+
+      it('names the location hit and who goes to Sickbay after the choice of the battlestar that takes it', () => {
+        const lines = after(
+          linesOf(
+            selected(1, 3, 'WILLIAM_ADAMA'),
+            { kind: 'ChoiceLog', scopeId: 2, chooser: 2, option: { kind: 'Single', event: { kind: 'DamageGalacticaEvent' } }, at: null } as unknown as LogEntry,
+            { ...event(3, { kind: 'DamageGalacticaEvent' }, drawn, hit, injured), parentId: 2 } as LogEntry,
+          ),
+          3,
+        );
+
+        expect(lines.map(lineText)).toEqual(['has Galactica take the damage', 'The Engine Room is hit', 'is injured and goes to Sickbay']);
+        expect(lines.map((line) => line.actor)).toEqual([2, null, 3]);
+      });
+
+      it('says the same when nobody chose', () => {
+        const lines = linesOf(event(1, { kind: 'DamageGalacticaEvent' }, drawn, hit, injured));
+        expect(lines.map(lineText)).toEqual(['The Engine Room is hit', 'William Adama is injured and goes to Sickbay']);
+      });
+
+      it("doesn't tell again the place the words name", () => {
+        const chosen = linesOf(event(1, { kind: 'ChooseGalacticaDamageEvent', playerNumber: 1, resolved: 'ENGINE_ROOM' }, hit, injured));
+        const sacrifice = linesOf(event(1, { kind: 'SacrificeEvent', playerNumber: 1, shipIds: [1001] }, shown({ kind: 'PlayerFact.CharacterMoved', character: 'KARA_STARBUCK_THRACE', to: 'SICKBAY' })));
+
+        expect(chosen.map(lineText)).toEqual(['chooses to damage the Engine Room', 'William Adama is injured and goes to Sickbay']);
+        expect(sacrifice.map(lineText)).toEqual(['goes to Sickbay to destroy a ship']);
+      });
+    });
+  });
+
   it('tells the cards drawn on both sides of the reshuffle of the pile they emptied as one draw', () => {
     const hidden = (fact: string, playerNumber: number | null, deck: string | null, pile: string | null, count: number) =>
       ({ kind: 'Hidden', fact, playerNumber, otherPlayerNumber: null, deck, pile, skillCheckPile: null, count }) as unknown as FactProjection;

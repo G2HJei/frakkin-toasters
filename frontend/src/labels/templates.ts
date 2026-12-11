@@ -11,6 +11,8 @@
 //   {field|damage}   what Galactica's damage tokens do: "damage the Armory and Command", "lose 1 fuel"
 //   {field|count}    a list counted by kind, each kind with its icon: "2 vipers", "a viper and an assault raptor"; a
 //                    ship alone of its type keeps its name: "2 vipers and Viper Mk VII #71"
+//   {field|a}        the value with "a" or "an" in front: "an Assault Raptor"
+//   {field|self}     a character as the object of his own deed: "himself", "herself"
 //   {$card}          the Quorum or Mutiny Card the record plays
 //   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
 //                    {$toBottom} how many they put on top of a deck and at its bottom, none being no value
@@ -83,7 +85,8 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   UnmannedViperRoundEvent: '{playerNumber} may activate another unmanned {!ShipType:VIPER}viper',
   OfferUnmannedViperActivationEvent: '{playerNumber} may activate an unmanned {!ShipType:VIPER}viper',
   OfferPilotLaunchEvent: '{playerNumber} may launch in a {!ShipType:VIPER}viper',
-  LaunchViperEvent: '{playerNumber} launches a {shipType} to {location}[, piloted by {pilot}]',
+  // the pilot is always the player himself (rule 11.2)
+  LaunchViperEvent: '{playerNumber} launches [{pilot|self} in |]{shipType|a} to {location}',
   PresidentTitleActionEvent: '{playerNumber} draws a Quorum Card',
   LaunchNukeEvent: '{playerNumber} launches a {!Token:NUKE}nuke at {area}',
   NukeResultEvent: 'The {!Token:NUKE}nuke hits {area}',
@@ -596,7 +599,8 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
 
 export const FACT_TEMPLATES: Record<string, string> = {
   'PlayerFact.CharacterSelected': '{playerNumber} plays {character}',
-  'PlayerFact.CharacterMoved': '{character} moves to {to}',
+  // a hit on his location, his ship destroyed or a card's effect: always an injury
+  'PlayerFact.CharacterMoved': '{character} {to=SICKBAY:is injured and goes to|*:moves to} {to}',
   'PlayerFact.CharacterRemoved': '{character} leaves the game',
   'PlayerFact.CharacterRemovedFromBoards': '{character} leaves the board',
   'PlayerFact.CardsGained': '{playerNumber} gets {cards}',
@@ -616,7 +620,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'GameFact.RemoteActionEnded': 'The action from afar is over',
   'BoardFact.ResourceDecreased': 'The fleet loses <-{amount} {resource|lower}>',
   'BoardFact.ResourceIncreased': 'The fleet gains <+{amount} {resource|lower}>',
-  'BoardFact.LocationDamaged': '{location} {location=MAIN_BATTERIES:are|*:is} <-damaged>',
+  'BoardFact.LocationDamaged': '{location} {location=MAIN_BATTERIES:are|*:is} <-hit>',
   'BoardFact.LocationRepaired': '{location} {location=MAIN_BATTERIES:are|*:is} <+repaired>',
   'BoardFact.PegasusDestroyed': 'Pegasus <-leaves the game>',
   'BoardFact.JumpPreparationIncreased': 'The jump preparation track <+advances>',

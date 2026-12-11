@@ -133,10 +133,15 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and pictures its card. A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
   are counted ("2 raiders move to Space 4", `countedShipParts`). A ship the table no longer shows (a raider back
   in the supply) is named by the type a typed field of the log gave it (`raiderShipId`, ...), and "a ship" without one.
+  A pilot who launches is the object of his line ("launches herself in an Assault Raptor to Space 2"), and a pilot is
+  pictured by his piloting token, not his portrait (`LOG_VALUE_ART`).
 - The facts never show under a line, in a sandbox neither: a line told by its facts alone (`toldByFacts`) says those
   that change the table first (`isStoryFact`; a ship destroyed, damaged or launched counts). What the fleet gains or
   loses gets a line of its own after the line of its scope ("is executed", then "The fleet loses 1 morale"; a loss that "Preventive Policy" makes smaller first says "Preventive Policy saves 1 morale", which a
-  loss of 1 says alone), as an interrupt card a tiebreak sends back does, and the Loyalty Cards a player reveals where his
+  loss of 1 says alone), as does a location hit and a character sent to "Sickbay" where the line's words don't name the
+  place (`placeHitOrInjured`: "has Galactica take the damage", then "The Engine Room is hit" and "William Adama · is
+  injured and goes to Sickbay"), a ship destroyed by an event whose words say only the hit (`SAY_ONLY_THE_HIT`: "The
+  nuke hits Basestar", then "Basestar is destroyed"), an interrupt card a tiebreak sends back, and the Loyalty Cards a player reveals where his
   event doesn't name them ("is executed", then "reveals You Are Not a Cylon and ...", which then names a Final Five card
   among them; the scope's line pictures none of them again, nor the Loyalty Card back of their discard).
 - The log follows the newest entry until the user scrolls up (`useFollowBottom`: only a scroll up leaves the end, since

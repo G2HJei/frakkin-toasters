@@ -66,7 +66,7 @@ function pileCards(pile: string | undefined): string | null {
   return pile === 'SKILL' ? 'SkillCard' : deckCards(pileDeck(pile));
 }
 
-export function factArt(fact: FactProjection | null | undefined): ArtRef[] {
+export function factArt(fact: FactProjection | null | undefined, override?: ValueArt): ArtRef[] {
   if (!fact) {
     return [];
   }
@@ -74,7 +74,7 @@ export function factArt(fact: FactProjection | null | undefined): ArtRef[] {
     const back = deckBackArt(fact.deck ?? pileDeck(fact.pile));
     return back ? [back] : [];
   }
-  return recordArt(fact.fact as unknown as Fields | null);
+  return recordArt(fact.fact as unknown as Fields | null, undefined, override);
 }
 
 export function optionArt(option: Followup | null | undefined): ArtRef[] {

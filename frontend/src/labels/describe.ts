@@ -442,9 +442,10 @@ export function activationParts(activation: Record<string, unknown>, context: La
   const ship = (id: unknown, civilian = false) => shipPart(id as number, context, civilian);
   if (activation.launchShipType) {
     const type = activation.launchShipType as string;
+    const label = constantLabel('ShipType', type);
     return merged([
-      { text: `${verb('Launch', 'launches')} a ` },
-      withIcon({ text: constantLabel('ShipType', type) }, context.iconOf?.('ShipType', type)),
+      { text: `${verb('Launch', 'launches')} ${indefiniteArticle(label)} ` },
+      withIcon({ text: label }, context.iconOf?.('ShipType', type)),
       { text: ` to ${constantLabel('Location', activation.launchLocation as string)}` },
     ]);
   }
@@ -481,7 +482,33 @@ const WITH_ARTICLE = new Set([
   'BASESTAR_BRIDGE',
 ]);
 
-const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
+const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|self|a)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
+
+// The characters a sentence calls "she"; the others are "he".
+const FEMALE_CHARACTERS = new Set([
+  'ANASTASIA_DEE_DUALLA',
+  'CALLANDRA_CALLY_TYROL',
+  'CAPRICA_SIX',
+  'DANNA_BIERS',
+  'ELLEN_TIGH',
+  'HELENA_CAIN',
+  'KARA_STARBUCK_THRACE',
+  'LAURA_ROSLIN',
+  'LOUANNE_KAT_KATRAINE',
+  'SHARON_ATHENA_AGATHON',
+  'SHARON_BOOMER_VALERII',
+  'TORY_FOSTER',
+]);
+
+/** A character as the object of his own deed: "launches herself". */
+export function reflexivePronoun(character: string): string {
+  return FEMALE_CHARACTERS.has(character) ? 'herself' : 'himself';
+}
+
+// "a Viper", "an Assault Raptor"
+function indefiniteArticle(label: string): string {
+  return /^[aeiou]/i.test(label) ? 'an' : 'a';
+}
 
 // a constant a template names itself, worded like a field of its enum: {Resource:FUEL}
 const CONSTANT = /^([A-Z]\w*):(\w+)$/;
@@ -547,9 +574,15 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
   if (modifier === 'count') {
     return countedParts(Array.isArray(value) ? value : [value], type, fill.context);
   }
+  if (modifier === 'self') {
+    return [{ text: reflexivePronoun(value as string) }];
+  }
   const parts = civilianNamed(valueParts(value, type, fill.context, fill.value), /civilian/i.test(name), fill.context);
   if (modifier === 'lower') {
     return parts.map((part) => ({ ...part, text: inSentence(part.text) }));
+  }
+  if (modifier === 'a') {
+    return [{ text: `${indefiniteArticle(partsText(parts))} ` }, ...parts];
   }
   if (type?.t === 'enum' && (type.name === 'Location' || type.name === 'SkillCheckType') && WITH_ARTICLE.has(value as string)) {
     const text = partsText(before);
