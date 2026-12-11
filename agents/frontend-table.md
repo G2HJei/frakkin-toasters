@@ -5,9 +5,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 ## The table
 
 - Layout (`table/layout.tsx`, `useLayout`, a class on `.table-main`): the board never gives way to the panels. Beside
-  them it is as high as the screen: `sides` (a column on each side, 340px and 300px at least), `wide` (the log in a
-  column of its own, the chat open, or in the log), `zoom-board` (the sides at their least widths, the board as wide as they leave it,
-  scrolling down its column, `.board-view`, under the gear and the glow); `mobile` shows one panel at a time across the
+  them it is as high as the screen: `sides` (a column on each side, 340px and 300px at least, 520px and 440px at most),
+  `wide` (the log in a column of its own, 560px at most, the chat open, or in the log), `zoom-board` (the sides at their
+  least widths, the board as wide as they leave it, scrolling down its column, `.board-view`, under the gear and the
+  glow); past their widths at most the rest goes into margins outside the columns; `mobile` shows one panel at a time across the
   whole screen, scrolling inside it, never the page: the mats, the chat (when it is apart), the log (with the chat in
   it, when it is), the board (as in `zoom-board`'s column, as wide as the screen; the one open when the page loads) and
   the turn with the "At any time" panel. The others stay mounted, `hidden`, so they keep their scroll and draft, and a

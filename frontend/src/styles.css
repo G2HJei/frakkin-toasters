@@ -904,14 +904,16 @@ details[open] > summary::before {
 }
 
 /* the board as high as the screen, never narrower; the sides at least 340px and 300px, or useLayout (table/layout.tsx)
-   shows one panel at a time, or stacks them under the board */
+   shows one panel at a time, or stacks them under the board. The sides grow up to the widths their panels fill, the
+   turn's and the mats' as in .table-main.wide, and the rest goes into margins outside them */
 .table-main {
     flex: 1;
     min-height: 0;
     container-type: size;
     display: grid;
-    grid-template-columns: minmax(340px, 3fr) auto minmax(300px, 2fr);
+    grid-template-columns: minmax(340px, 520px) auto minmax(300px, 440px);
     grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
     gap: 12px;
     padding: 0 12px;
 }
@@ -934,11 +936,9 @@ details[open] > summary::before {
     width: calc(100cqh * 2003 / 2317);
 }
 
-/* a wide screen (useLayout): the log in a column of its own left of the turn, the chat under the turn. The columns grow
-   up to the widths their panels fill, and the rest goes into margins outside them */
+/* a wide screen (useLayout): the log in a column of its own left of the turn, the chat under the turn */
 .table-main.wide {
     grid-template-columns: minmax(340px, 560px) minmax(340px, 520px) auto minmax(300px, 440px);
-    justify-content: center;
 }
 
 /* zoom board (useLayout): the sides at their least widths (and their gaps), the board as wide as they leave it and

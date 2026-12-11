@@ -6,7 +6,8 @@ import { create } from 'zustand';
  * and as wide as its picture then: "wide" gives the log a column of its own (styles.css: .table-main.wide), "sides" a
  * column on each side (.table-main), and "zoom board" keeps those two at their least widths and the board as wide as
  * they leave it, scrolling down its own column, though never more than twice as high as the screen, the sides taking the
- * rest (.table-main.zoom-board). "mobile" shows one panel at a time across the whole screen, the board as in the zoom
+ * rest (.table-main.zoom-board). Their columns grow only up to the widths their panels fill, the rest going into margins
+ * outside them. "mobile" shows one panel at a time across the whole screen, the board as in the zoom
  * board's column, and a button picks which (.table-main.mobile, MobilePanels.tsx, as on a phone). "stacked" lays the
  * board across the screen and the panels under it, the page scrolling (.table-main.stacked): only when picked, Auto
  * never does.
