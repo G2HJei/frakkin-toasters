@@ -5,6 +5,7 @@ import {choiceArt, unique} from '../art/refs';
 import {actionArt, isNoOp, moveArt, partValueArt, staysOnEachAnswer} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
 import {cardChoiceWords, constantLabel, optionEventParts, skillCardLabel, typeLabel, valueLabel} from '../labels/describe';
+import {CHECK_STAGE_WORDS} from '../labels/overrides';
 import {partArt, Words} from '../art/Words';
 import {sandboxUser, Table, useTable} from '../table/tableContext';
 import {sortedPositions} from '../table/skillCards';
@@ -253,7 +254,7 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                             <button type="button" className="option answer-row section-head" aria-expanded={expanded}
                                     aria-label={typeLabel(action)} onClick={() => setOpen(expanded ? null : option)}>
                                 <ArtSlot refs={actionArt(own[0])}/>
-                                <span>{typeLabel(action)}</span>
+                                <span><TitleWords title={typeLabel(action)} kind={action}/></span>
                             </button>
                             {expanded && (
                                 <FuturePass.Provider value={null}>
@@ -448,7 +449,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
             >
                 <ArtSlot refs={arts[0] ?? []}/>
                 <span>
-                    {title}
+                    <TitleWords title={title} kind={group.kind}/>
                     {shown && <small className="detail">{shown}</small>}
                 </span>
             </button>
@@ -483,7 +484,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
             {!untitled && (
                 <div className="group-title">
                     <ArtStrip refs={common}/>
-                    <span>{title}</span>
+                    <span><TitleWords title={title} kind={group.kind}/></span>
                 </div>
             )}
             {counts ? (
@@ -521,7 +522,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
                         })}
                     </div>
                     <div className="actions">
-                        <FullHand title={title} sends sections={[{
+                        <FullHand title={title} heading={<TitleWords title={title} kind={group.kind}/>} sends sections={[{
                             cards: hand.map(({move, card}) => ({
                                 art: skillCardArt(card),
                                 label: skillCardLabel(card),
@@ -536,7 +537,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
                     <div className={chipsClass}>{group.moves.map(chip)}</div>
                     {fullAnswers && (
                         <div className="actions">
-                            <FullHand title={title} sends sections={[{cards: fullAnswers}]}/>
+                            <FullHand title={title} heading={<TitleWords title={title} kind={group.kind}/>} sends sections={[{cards: fullAnswers}]}/>
                         </div>
                     )}
                 </>
@@ -660,6 +661,25 @@ function handTiles(group: MoveGroup, varying: string[], table: ReturnType<typeof
     return sortedPositions(tiles.map(({card}) => card)).map((at) => tiles[at]);
 }
 
+/**
+ * A group's name, where a skill check's play of cards shows the word that tells the two apart in bold and in its color,
+ * "before" blue and "into" amber, so a player sees at once which cards he plays.
+ */
+function TitleWords({title, kind}: { title: string; kind: string | null | undefined }) {
+    const word = CHECK_STAGE_WORDS[kind ?? ''];
+    const at = word ? title.indexOf(` ${word} `) : -1;
+    if (at < 0) {
+        return <>{title}</>;
+    }
+    return (
+        <>
+            {title.slice(0, at + 1)}
+            <strong className={`check-stage check-stage-${word}`}>{word}</strong>
+            {title.slice(at + 1 + word.length)}
+        </>
+    );
+}
+
 function GroupRow({group, art, onOpen}: { group: MoveGroup; art: ArtRef[]; onOpen(): void }) {
     const table = useTable();
     const title = groupTitle(group, table);
@@ -667,7 +687,7 @@ function GroupRow({group, art, onOpen}: { group: MoveGroup; art: ArtRef[]; onOpe
         <button type="button" className="option answer-row group-row" data-kind={group.kind ?? undefined}
                 aria-label={title} title={`Open its ${group.moves.length} answers`} onClick={onOpen}>
             <ArtSlot refs={art}/>
-            <span>{title}</span>
+            <span><TitleWords title={title} kind={group.kind}/></span>
             <NextIcon/>
         </button>
     );
@@ -1071,7 +1091,7 @@ export function PickWidget({move, onSend, initial = [], sendLabel = 'Send', note
     return (
         <div className="pick-widget">
             <p className="group-title">
-                {title}
+                <TitleWords title={title} kind={group.kind}/>
                 {(() => {
                     const detail = moveDetail({
                         ...move,
@@ -1108,7 +1128,8 @@ export function PickWidget({move, onSend, initial = [], sendLabel = 'Send', note
             <div className="actions">
                 {buttons()}
                 {fullCards.some((card) => card.art) && (
-                    <FullHand title={title} detail={status} actions={buttons} sections={[{cards: fullCards}]}/>
+                    <FullHand title={title} heading={<TitleWords title={title} kind={group.kind}/>} detail={status} actions={buttons}
+                              sections={[{cards: fullCards}]}/>
                 )}
             </div>
         </div>

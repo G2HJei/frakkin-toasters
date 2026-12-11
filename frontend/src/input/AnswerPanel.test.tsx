@@ -825,3 +825,37 @@ describe('answers that each name a card', () => {
     expect(container.querySelectorAll('.chips > button.chip')).toHaveLength(2);
   });
 });
+
+describe("a skill check's plays of cards", () => {
+  const cards = [card('LAUNCH_SCOUT', 3), card('EXECUTIVE_ORDER', 2)];
+  const asked = (action: string) => {
+    const play = (skillCards: unknown[]) => ({ kind: action, playerNumber: 1, skillCards });
+    return game({
+      kind: 'Decide',
+      player: 1,
+      action,
+      constraints: [],
+      answers: { events: [play([])], shapes: [{ example: play([cards[0]]), pick: { kind: 'SkillCardPick', component: 'skillCards', cards, min: 1, max: 2, ordered: false, minStrength: 0 } }] },
+    });
+  };
+
+  it.each([
+    ['PlayCardsBeforeSkillCheckEvent', 'before'],
+    ['PlayCardsIntoSkillCheckEvent', 'into'],
+  ])('%s shows "%s" bold in its color, on its answer and its picker', (action, word) => {
+    const { container } = renderPanel(asked(action));
+
+    const marked = () => [...container.querySelectorAll(`strong.check-stage.check-stage-${word}`)].map((strong) => strong.textContent);
+    expect(marked().length).toBeGreaterThan(0);
+    expect(marked().every((text) => text === word)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Play cards ${word} the skill check`) }));
+    expect(container.querySelector('.pick-widget .group-title')).toHaveTextContent(`Play cards ${word} the skill check`);
+    expect(container.querySelector(`.pick-widget .group-title strong.check-stage-${word}`)).toHaveTextContent(word);
+  });
+
+  it('leaves every other answer plain', () => {
+    const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'DrawSkillCardsEvent', constraints: [], answers: { events: [{ kind: 'DrawSkillCardsEvent', playerNumber: 1, selection: { POLITICS: 1 }, drawLimit: 'DRAW_EXACTLY_1' }], shapes: [] } }));
+
+    expect(container.querySelector('.check-stage')).toBeNull();
+  });
+});

@@ -3179,6 +3179,20 @@ details[open] > summary::before {
     color: var(--steel-300, var(--muted));
 }
 
+/* the word that tells a skill check's two plays of cards apart in their answers (AnswerPanel's TitleWords): "before" in
+   the dradis blue, "into" in amber */
+.check-stage {
+    font-weight: 700;
+}
+
+.check-stage-before {
+    color: var(--dradis);
+}
+
+.check-stage-into {
+    color: var(--amber);
+}
+
 .answer-group .pool {
     display: flex;
     flex-direction: column;

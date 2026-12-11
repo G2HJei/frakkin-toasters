@@ -29,8 +29,10 @@ export interface FullHandSection {
  * where a click picks as one on its tile does, above the picker's own actions. A modal dialog, in the top layer: the
  * panel's chamfer (a clip-path) would cut off anything inside it. A click that sends closes it first.
  */
-export function FullHand({ title, detail, sections, sends = false, actions }: {
+export function FullHand({ title, heading, detail, sections, sends = false, actions }: {
   title: string;
+  // the title as the picker shows it, e.g. with a word in color; the title's text by default
+  heading?: ReactNode;
   // the picker's line under its name, e.g. how many are picked
   detail?: ReactNode;
   sections: FullHandSection[];
@@ -47,14 +49,15 @@ export function FullHand({ title, detail, sections, sends = false, actions }: {
         Full size
       </button>
       {open && (
-        <FullHandDialog title={title} detail={detail} sections={sections} sends={sends} actions={actions} onClosed={() => setOpen(false)} />
+        <FullHandDialog title={title} heading={heading} detail={detail} sections={sections} sends={sends} actions={actions} onClosed={() => setOpen(false)} />
       )}
     </>
   );
 }
 
-function FullHandDialog({ title, detail, sections, sends, actions, onClosed }: {
+function FullHandDialog({ title, heading, detail, sections, sends, actions, onClosed }: {
   title: string;
+  heading?: ReactNode;
   detail?: ReactNode;
   sections: FullHandSection[];
   sends: boolean;
@@ -92,7 +95,7 @@ function FullHandDialog({ title, detail, sections, sends, actions, onClosed }: {
             ✕
           </button>
           <div>
-            <h2>{title}</h2>
+            <h2>{heading ?? title}</h2>
             {detail && <p className="constraint">{detail}</p>}
           </div>
         </header>

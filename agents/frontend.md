@@ -178,6 +178,8 @@ option of a choice, and an option that asks a decision first into one per answer
   shown.
 - A shape is a picker: sorted cards, a counter, the strength against `minStrength`, the click order when ordered; the
   decision's constraints above it.
+- A skill check's two plays of cards name their answers, picker and full size view with the word that tells them apart
+  bold and in its color (`CHECK_STAGE_WORDS`, `TitleWords`): "before" in the dradis blue, "into" in amber.
 - Cards put back on a deck are placed on the cards (`input/placements.ts`, `PlaceWidget`): a choice of
   `Place{Crisis,Destination,Mission}CardsEvent`s, which the engine offers as every placement of the cards ("Gas Cloud",
   "Raptor Pilot", a look at the top card; its cards are the first option's, so equal cards count apart), and an

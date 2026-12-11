@@ -183,6 +183,12 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
   },
 };
 
+// the word of its label that tells a skill check's two plays of cards apart, which the answers show in its own color
+export const CHECK_STAGE_WORDS: Record<string, 'before' | 'into'> = {
+  PlayCardsBeforeSkillCheckEvent: 'before',
+  PlayCardsIntoSkillCheckEvent: 'into',
+};
+
 export const TYPE_LABELS: Record<string, string> = {
   NoOpEvent: 'Pass',
   ActionEvent: 'Take an action',
