@@ -14,7 +14,7 @@ import java.util.Random;
  * @param thrift           how much a card kept is worth early in the game, against spending it now
  * @param riskAppetite     how readily the bot takes a gamble: an early jump's population roll
  * @param sabotageBoldness how far a hidden Cylon goes to flip a skill check
- * @param stealth          how much a hidden Cylon's exposure costs him
+ * @param stealth          how much a hidden Cylon's exposure costs him, and how often he helps a check for cover
  * @param revealPatience   the exposure from which a hidden Cylon reveals while his power still counts
  * @param quietTurns       the turns after the Sleeper Agent phase without a revealed Cylon before an untitled one reveals
  * @param accuse           the suspicion from which a human accuses a player

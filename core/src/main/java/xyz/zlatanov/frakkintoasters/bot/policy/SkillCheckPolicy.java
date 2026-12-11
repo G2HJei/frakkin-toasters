@@ -66,6 +66,15 @@ public final class SkillCheckPolicy implements Policy {
             SkillCheckType.AIRLOCK);
     private static final Set<SkillCardType>   CYLON_BEFORE = Set.of(SkillCardType.JURY_RIGGED,
             SkillCardType.AT_ANY_COST);
+    // A hidden Cylon now and then helps a check as a human would, so that a helping card doesn't clear its player: the
+    // chance by his stealth, higher the less a fail costs the humans and where everyone sees the cards ("Investigative
+    // Committee"), and what each card of that cover is worth to him: one card face down, up to a human's share as a
+    // fail costs less, a human's share in sight of everyone
+    private static final double COVER_CHANCE = 0.2;
+    private static final double MILD_COVER_CHANCE = 0.5;
+    private static final double COVER_CHANCE_IN_SIGHT = 0.8;
+    private static final double COVER        = 0.5;
+    private static final int    LEAST_COVER_IN_SIGHT = 2;
     // how far the humans still to play follow a human's lead into a check: some help even when he holds back, and
     // none puts in more than twice his share
     private static final double LEAST_LEAD   = 0.3;
@@ -119,6 +128,7 @@ public final class SkillCheckPolicy implements Policy {
             default -> card -> odds.strength(card) != 0;
         };
         val drewTheColor = drewTheColor(situation, active.colors());
+        val cover = situation.playing() == Side.HIDDEN_CYLON ? cover(situation, active.investigated(), stakes) : 0;
         val scored = new ArrayList<Candidate>();
         val share = situation.tuning().helpRate() * situation.me().skillCards().count();
         for (val candidate : candidates(answers, odds, usable)) {
@@ -148,10 +158,12 @@ public final class SkillCheckPolicy implements Policy {
                     val evidence = Suspicion.expectedEvidence(situation.tuning().suspicion(),
                             new Suspicion.Contribution(active.colors(), against, helping, candidate.cards().size(),
                                     odds.otherCards(), chances.pass(), stakes, active.investigated(), drewTheColor));
+                    val covered = candidate.cards().stream().allMatch(card -> odds.strength(card) > 0)
+                            ? Math.min(cover, candidate.cards().size()) : 0;
                     score = -expected * situation.tuning().sabotageBoldness() - outcomes.exposureCost(evidence, stakes)
-                            - cost;
-                    reason = String.format(Locale.ROOT, "%d against, %d for, pass %.0f%%", against, helping,
-                            100 * chances.pass());
+                            - cost + COVER * covered;
+                    reason = String.format(Locale.ROOT, "%d against, %d for, pass %.0f%%%s", against, helping,
+                            100 * chances.pass(), covered > 0 ? ", cover" : "");
                 }
                 default -> {
                     score = -expected - cost;
@@ -211,6 +223,19 @@ public final class SkillCheckPolicy implements Policy {
             }
         }
         return Optional.empty();
+    }
+
+    // The helping cards a hidden Cylon puts in for cover this time, if he does (COVER_CHANCE).
+    private static int cover(Situation situation, boolean inSight, double stakes) {
+        val mild = Math.clamp(1 - Math.abs(stakes) / Outcomes.HIGH_STAKES, 0, 1);
+        val chance = (inSight ? COVER_CHANCE_IN_SIGHT : COVER_CHANCE + MILD_COVER_CHANCE * mild)
+                * situation.tuning().stealth();
+        if (situation.random().nextDouble() >= chance) {
+            return 0;
+        }
+        val share = situation.tuning().helpRate() * situation.me().skillCards().count();
+        return inSight ? Math.max(LEAST_COVER_IN_SIGHT, (int) Math.round(share))
+                : Math.max(1, (int) Math.ceil(mild * share));
     }
 
     // He drew two cards or more of the check's colours in the round before it: keeping them out says something.

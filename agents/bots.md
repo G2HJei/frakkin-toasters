@@ -158,6 +158,10 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   cost of the evidence the others will read (`Suspicion.expectedEvidence`: the strength against the check that the
   Destiny cards don't explain, shared by everyone's cards and raised by the stakes, or seen directly under
   "Investigative Committee"; keeping out of a check of a colour he just drew); a revealed Cylon by the humans' loss.
+  Now and then a hidden Cylon covers, so that a helping card doesn't clear its player: a set of helping cards alone
+  gains him 0.5 a card, in a check in 0.2 to 0.7 times his `stealth` face down (more the less a fail costs the humans,
+  from stakes of 3 down to none), for one card up to a human's share as the fail costs less, and in 0.8 times under
+  "Investigative Committee", for a human's share (2 at least). He covers where his help changes little.
   So a human lets a hopeless check go and adds nothing once a pass is likely, and a Cylon sabotages where it pays.
   The best set the decision covers is filled; a filling a rule refuses gives way to the next.
 - The cards before a check (`PlayCardsBeforeSkillCheckEvent`): a human plays every card whose effect beats its cost
@@ -343,16 +347,16 @@ answer and per fold. `-Pseed` plays one game, prints how it ended with the input
 the seat's matching cards, and a line per turn with the resources, the jump track and the ships in space.
 
 Measured at 200 games per player count (3 to 7, Kobol), with no fallback and no finding (2026-12-11, after the
-third tuning below):
+hidden Cylons' cover below):
 
-- "Steady" humans win 51 games in 1,000 against "Steady" Cylons (Earth 15), 212 against `default` Cylons, and
+- "Steady" humans win 50 games in 1,000 against "Steady" Cylons (Earth 18), 212 against `default` Cylons, and
   `default` humans none. The coordinate search before the tunings below (`helpRate` 0.2 to 0.5, `thrift` 0 to 1,
   `temperature` up to 3, `value.jump`, `value.resourceScale` 4 to 8, `value.cliff`, `value.civilianShip`) left every
   run within the noise of 2.5% to 4.5% at 500 games: the weights change how a bot plays, not how often the humans
   win. So the defaults stand, and the human side falls short with heuristics (decision 4).
-- Where the humans lose: the population (10.6 a game of 12; raiders reaching civilian ships 5.1, "FTL Control"'s roll
-  1.7) ends a third of the games, a raider's attack on a civilian ship being the last loss in 345 of 1,000; morale 7.5
-  (3.8 from failed checks). The checks pass 28% to 41% by stakes with 2.9 to 4.9 cards. The hands aren't what fails
+- Where the humans lose: the population (10.6 a game of 12; raiders reaching civilian ships 5.0, "FTL Control"'s roll
+  1.8) ends a third of the games, a raider's attack on a civilian ship being the last loss in 369 of 1,000; morale 7.4
+  (3.8 from failed checks). The checks pass 25% to 43% by stakes with 3.0 to 4.9 cards. The hands aren't what fails
   them: before the first tuning below, in 47 traced crisis checks the humans held the matching strength to pass 38
   and put in about half of it, the first to decide holding back most. A game draws 8.0 Mutiny Cards, and 3.1 players
   go to the "Brig" (from 4.3 in a four-player game before a "Bait" discard paid the Mutiny Card it draws).
@@ -386,18 +390,24 @@ third tuning below):
   ended 1,792 games in 5,000 on the seeds from 5001 instead of 1,886, and no more were won. Taking a draw offered with
   a pass, which the default policy had passed ("Support the People" draws 3.4 cards a game instead of 1.7), and
   answering the tiebreak of the cards before a check won 598, within the noise too.
+- The hidden Cylons' cover (2026-12-11, on the same seeds): face down, a hidden Cylon who holds a card the check
+  counts helps in 56% of the checks whose fail costs the humans less than 1.5 (sabotaging in 13%), in 36% from 1.5 to
+  3 and in 17% above, instead of 15% below 3 and 11% above; under "Investigative Committee" in 79% to 91%, with 1.6
+  to 2 cards, instead of 66% to 85%. The humans won 641 of 10,000 games (from 598, about 1.3 standard errors), the
+  checks below stakes of 3 passing 39% and 43% instead of 36% and 41%. The human bots suspect the hidden Cylons about
+  as much as before (0.24 in rounds 1 to 3 instead of 0.25): a card face down clears its player little.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
   Contact" discard pays for its Mutiny Card.
-- The presets: "Bold" and "Wary" win as "Steady" does (5.3% and 6.1% between themselves). "Rookie" (`slips` 0.4)
-  loses to "Steady" on either side: its humans win 4 games in 1,000 against "Steady" Cylons, passing 27% of the
-  checks, and "Steady" humans win 95 against its Cylons.
+- The presets: "Bold" and "Wary" win as "Steady" does (5.0% and 4.8% between themselves). "Rookie" (`slips` 0.4)
+  loses to "Steady" on either side: its humans win 3 games in 1,000 against "Steady" Cylons, passing 29% of the
+  checks, and "Steady" humans win 106 against its Cylons.
 - The Cylons ("Steady" on both sides): 94% of the hidden Cylons reveal, two thirds of them by the weighing (in round 3,
   at distance 3.7), a fifth from the "Brig" (after a round there, accused, or with no way out), an eighth exposed, and
-  1% at their execution; 20% go to the "Brig" while hidden. They flip 1% to 6% of the checks.
-- The decisions: the default policy answers 0.4% of them (1,768 of 496,002); a bot answers in 0.04 ms at the median,
-  0.74 ms at the 99th percentile.
+  1% at their execution; 20% go to the "Brig" while hidden. They flip 1% to 9% of the checks, help included.
+- The decisions: the default policy answers 0.4% of them (1,740 of 492,667); a bot answers in 0.04 ms at the median,
+  0.75 ms at the 99th percentile.
 
 ## Backend
 

@@ -4,6 +4,7 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
+import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
@@ -87,6 +88,56 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertTrue(decide(1, PlayCardsIntoSkillCheckEvent.class).projection().skillCheck().investigated());
 
         assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
+    }
+
+    // a stealth at which a hidden Cylon always covers
+    private static final BotTuning COVERING = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 4.0, 0.6, 2, 0.65);
+
+    // Face down, one card, his weakest: a stronger one would help the check more.
+    @Test
+    void aHiddenCylonHelpsACheckForCover() {
+        tuning = COVERING;
+        hiddenCylon(1);
+        waterSabotaged(8, 6);
+        hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(3, EXECUTIVE_ORDER), new SkillCard(5, REPAIR),
+                new SkillCard(5, MAXIMUM_FIREPOWER));
+
+        val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertEquals(List.of(new SkillCard(1, CONSOLIDATE_POWER)), cards);
+    }
+
+    // 2 food of 12 cost the humans little.
+    @Test
+    void aHiddenCylonHelpsACheckThatCostsLittleWithAHumansShare() {
+        tuning = COVERING;
+        hiddenCylon(1);
+        waterSabotaged(12, 6);
+        hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(1, EXECUTIVE_ORDER), new SkillCard(1, LAUNCH_SCOUT),
+                new SkillCard(5, REPAIR), new SkillCard(5, MAXIMUM_FIREPOWER));
+
+        val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertTrue(cards.size() >= 2, cards.toString());
+        assertTrue(cards.stream().allMatch(card -> WATER_SABOTAGED_COLORS.contains(card.type().color())),
+                cards.toString());
+    }
+
+    @Test
+    void aHiddenCylonHelpsWithAHumansShareInSightOfEveryone() {
+        tuning = COVERING;
+        hiddenCylon(1);
+        waterSabotaged(8, 6);
+        game.activeSkillCheck().playedBefore(2, List.of(new SkillCard(1, INVESTIGATIVE_COMMITTEE)))
+                .revealPlayedBefore();
+        hand(1, new SkillCard(2, CONSOLIDATE_POWER), new SkillCard(3, EXECUTIVE_ORDER), new SkillCard(1, LAUNCH_SCOUT),
+                new SkillCard(5, REPAIR), new SkillCard(5, MAXIMUM_FIREPOWER));
+
+        val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertTrue(cards.size() >= 2, cards.toString());
+        assertTrue(cards.stream().allMatch(card -> WATER_SABOTAGED_COLORS.contains(card.type().color())),
+                cards.toString());
     }
 
     // "Jury Rigged" takes 4 off the difficulty, which carries a check close to passing; with the others' hands full,
