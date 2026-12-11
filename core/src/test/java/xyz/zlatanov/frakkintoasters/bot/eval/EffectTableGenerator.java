@@ -8,14 +8,63 @@ import xyz.zlatanov.frakkintoasters.bot.Answers;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.ControversialSpeechResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.ControversialSpeechResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.PeacefulResistanceResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.PeacefulResistanceResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.RuinedReputationResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.RuinedReputationResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.SendAMessageResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.mutiny.SendAMessageResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.AuthorizationOfBrutalForceResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.AuthorizationOfBrutalForceResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.CivilianSelfDefenseResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.CivilianSelfDefenseResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.EncourageMutinyResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.EncourageMutinyResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.FoodRationingResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.FoodRationingResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.InspirationalSpeechResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.InspirationalSpeechResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.ReleaseCylonMugshotsResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.quorum.ReleaseCylonMugshotsResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.ScoutForFuelResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.ScoutForFuelResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.TestTheLimitsResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.TestTheLimitsResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
+import xyz.zlatanov.frakkintoasters.event.crisis.CrisisCardFollowups;
+import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisRollEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.SuperCrisisCardFollowups;
+import xyz.zlatanov.frakkintoasters.event.interrupt.MajorVictoryResultEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.MajorVictoryResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.jump.DestinationCardFollowups;
+import xyz.zlatanov.frakkintoasters.event.jump.RiskResultEvent;
+import xyz.zlatanov.frakkintoasters.event.jump.RiskResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbility;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbilityResultEvent;
+import xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbilityResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.ArmoryResultEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.ArmoryResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.MainBatteriesResultEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.MainBatteriesResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.PegasusCicResultEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.PegasusCicResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CylonRevealPowers;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.SkillCheckResultFollowups;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.DefendingAPrisonerFailResultEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.DefendingAPrisonerFailResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailResultEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
@@ -23,6 +72,8 @@ import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
@@ -120,7 +171,136 @@ public final class EffectTableGenerator extends TestHarness {
         // the jump adds a destination's distance, not its card
         Arrays.stream(DestinationCard.values()).forEach(card -> rows.computeIfPresent(EffectKey.destination(card),
                 (key, effect) -> effect.plus(Effect.of(Map.of(Measure.DISTANCE, card.distance())))));
+        for (val source : RollSource.values()) {
+            measure(rows, failures, source);
+        }
         return new Generated(new EffectTable(rows), failures);
+    }
+
+    /**
+     * A roll as what rolls the die makes it.
+     *
+     * @param result the event that reads the die
+     */
+    private record Rolled(RollFor rollFor, Event result) {
+    }
+
+    // Each outcome of what rolls the die, averaged over the faces that reach it.
+    private void measure(Map<EffectKey, Effect> rows, List<String> failures, RollSource source) {
+        try {
+            val sums = new TreeMap<Integer, Effect>();
+            val faces = new TreeMap<Integer, Integer>();
+            for (int face = 1; face <= FACES; face++) {
+                midGame(Game.builder(PLAYERS).randomness(Randomness.seeded(SEED)).build());
+                die.seed(SEED + face);
+                prepare(source);
+                val before = snapshot();
+                val rolled = rolled(source);
+                if (rolled == null) {
+                    return;
+                }
+                if (rolled.rollFor().source() != source) {
+                    throw new AssertionError("rolls for " + rolled.rollFor().source());
+                }
+                nextRoll(face);
+                run(FollowupUtils.rollDie(rolled.rollFor(), rolled.result()));
+                val outcome = Dice.outcome(rolled.rollFor().steps(), face);
+                sums.merge(outcome, snapshot().plus(before.times(-1)), Effect::plus);
+                faces.merge(outcome, 1, Integer::sum);
+            }
+            sums.forEach((outcome, sum) -> rows.put(EffectKey.roll(source, outcome), sum.times(1.0 / faces.get(outcome))));
+        } catch (RuntimeException | AssertionError e) {
+            failures.add(EffectKey.Kind.ROLL + " " + source + ": " + e);
+        }
+    }
+
+    // A centurion boarded for the rolls that destroy one, and the main batteries' targets of each kind in their area.
+    private void prepare(RollSource source) {
+        if (source == RollSource.ARMORY || source == RollSource.SEND_A_MESSAGE) {
+            galacticaBoard.boardGalactica(centurion());
+        }
+        if (source == RollSource.MAIN_BATTERIES) {
+            place(GALACTICA_SPACE_1, viper(), civilianShip(), raider(), raider());
+        }
+    }
+
+    // The roll in the mid-game state: the ships' rolls on the basestar's area, the centurion's on the one that boarded,
+    // a card's on the President's or the CAG. Null for "FTL Control", whose roll is worth the population the jump
+    // saves, which the bot reads off the jump track.
+    private Rolled rolled(RollSource source) {
+        return switch (source) {
+            case FTL_CONTROL -> null;
+            case ARMORY -> new Rolled(ArmoryResultEventProcessor.ROLL_FOR, new ArmoryResultEvent(boarded()));
+            case MAIN_BATTERIES -> new Rolled(MainBatteriesResultEventProcessor.ROLL_FOR,
+                    new MainBatteriesResultEvent(GALACTICA_SPACE_1));
+            case PEGASUS_CIC -> new Rolled(PegasusCicResultEventProcessor.ROLL_FOR,
+                    new PegasusCicResultEvent(shipIn(GALACTICA_SPACE_1, Basestar.class)));
+            case BASESTAR_BRIDGE_JUMP_OR_PURSUIT -> bridge(BasestarBridgeAbility.JUMP_OR_PURSUIT);
+            case BASESTAR_BRIDGE_GALACTICA_DAMAGE -> bridge(BasestarBridgeAbility.GALACTICA_DAMAGE);
+            case NUKE, UNAUTHORIZED_USAGE -> new Rolled(NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_1, source),
+                    new NukeResultEvent(ADMIRAL, GALACTICA_SPACE_1));
+            case AUTHORIZATION_OF_BRUTAL_FORCE -> new Rolled(AuthorizationOfBrutalForceResultEventProcessor.ROLL_FOR,
+                    new AuthorizationOfBrutalForceResultEvent());
+            case CIVILIAN_SELF_DEFENSE -> new Rolled(CivilianSelfDefenseResultEventProcessor.ROLL_FOR,
+                    new CivilianSelfDefenseResultEvent(shipIn(GALACTICA_SPACE_3, CivilianShip.class)));
+            case ENCOURAGE_MUTINY -> new Rolled(EncourageMutinyResultEventProcessor.ROLL_FOR,
+                    new EncourageMutinyResultEvent(CAG));
+            case FOOD_RATIONING -> new Rolled(FoodRationingResultEventProcessor.ROLL_FOR, new FoodRationingResultEvent());
+            case INSPIRATIONAL_SPEECH -> new Rolled(InspirationalSpeechResultEventProcessor.ROLL_FOR,
+                    new InspirationalSpeechResultEvent());
+            case RELEASE_CYLON_MUGSHOTS -> new Rolled(ReleaseCylonMugshotsResultEventProcessor.ROLL_FOR,
+                    new ReleaseCylonMugshotsResultEvent());
+            case CONTROVERSIAL_SPEECH -> new Rolled(ControversialSpeechResultEventProcessor.ROLL_FOR,
+                    new ControversialSpeechResultEvent());
+            case PEACEFUL_RESISTANCE -> new Rolled(PeacefulResistanceResultEventProcessor.ROLL_FOR,
+                    new PeacefulResistanceResultEvent());
+            case RUINED_REPUTATION -> new Rolled(RuinedReputationResultEventProcessor.ROLL_FOR,
+                    new RuinedReputationResultEvent(CAG));
+            case SEND_A_MESSAGE -> new Rolled(SendAMessageResultEventProcessor.ROLL_FOR, new SendAMessageResultEvent(boarded()));
+            case LAUNCH_SCOUT -> new Rolled(LaunchScoutResultEventProcessor.ROLL_FOR, new LaunchScoutResultEvent(CURRENT));
+            case SCOUT_FOR_FUEL -> new Rolled(ScoutForFuelResultEventProcessor.ROLL_FOR, new ScoutForFuelResultEvent());
+            case TEST_THE_LIMITS -> new Rolled(TestTheLimitsResultEventProcessor.ROLL_FOR, new TestTheLimitsResultEvent());
+            case MAJOR_VICTORY -> new Rolled(MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent());
+            case CYLON_REFINERY -> risk(RiskShipsEvent.Risk.CYLON_REFINERY);
+            case ICY_MOON -> risk(RiskShipsEvent.Risk.ICY_MOON);
+            case TYLIUM_PLANET -> risk(RiskShipsEvent.Risk.TYLIUM_PLANET);
+            case DEFENDING_A_PRISONER -> new Rolled(DefendingAPrisonerFailResultEventProcessor.ROLL_FOR,
+                    new DefendingAPrisonerFailResultEvent());
+            case KEEP_TABS_ON_VISITOR -> new Rolled(KeepTabsOnVisitorFailResultEventProcessor.ROLL_FOR,
+                    new KeepTabsOnVisitorFailResultEvent());
+            case AN_AMBITIOUS_OPERATION, ANALYZE_ENEMY_FIGHTER, BOMB_THREAT, CRIPPLED_RAIDER, CYLON_GENOCIDE,
+                 FOOD_HOARDING_IN_THE_FLEET, GALACTICA_FALLING_APART, INFORMING_THE_PUBLIC, ONE_LAST_COCKTAIL,
+                 RELIGIOUS_TURMOIL, REQUISITION_FOR_DEMETRIUS, SCOUTING_FOR_FUEL, SEND_SURVEY_TEAM, SET_A_TRAP,
+                 STARVATION_IN_DOGSVILLE, THE_PASSAGE -> crisisRoll((CrisisCard) source.source());
+        };
+    }
+
+    private Rolled bridge(BasestarBridgeAbility ability) {
+        return new Rolled(BasestarBridgeAbilityResultEventProcessor.rollFor(game, ability),
+                new BasestarBridgeAbilityResultEvent(CURRENT, ability));
+    }
+
+    private Rolled risk(RiskShipsEvent.Risk risk) {
+        return new Rolled(RiskResultEventProcessor.rollFor(risk), new RiskResultEvent(risk));
+    }
+
+    // A crisis rolls in its top section, but "Starvation in Dogsville"'s bottom one rolls too and loses food instead.
+    private Rolled crisisRoll(CrisisCard card) {
+        ops.playCrisisCard(card);
+        return new Rolled(new CrisisCardFollowups(game).rollFor(card, TOP), new ResolveCrisisRollEvent(card, TOP));
+    }
+
+    private int boarded() {
+        return galacticaBoard.boardingPartyTrack().keySet().iterator().next().id();
+    }
+
+    private int shipIn(Location location, Class<? extends Ship> type) {
+        return game.boards().galactica().shipsInSpace().entrySet().stream()
+                .filter(entry -> entry.getValue() == location && type.isInstance(entry.getKey()))
+                .findFirst()
+                .orElseThrow()
+                .getKey()
+                .id();
     }
 
     static List<SkillCheckResult> results(SkillCheckType type) {

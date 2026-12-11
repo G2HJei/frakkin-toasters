@@ -61,7 +61,8 @@ public class AuthorizationOfBrutalForceEventProcessor extends QuorumCardEventPro
         } else {
             destroy = new DestroyRaidersEvent(Set.copyOf(ids));
         }
-        return all(single(destroy), rollDie(new AuthorizationOfBrutalForceResultEvent()));
+        return all(single(destroy),
+                rollDie(AuthorizationOfBrutalForceResultEventProcessor.ROLL_FOR, new AuthorizationOfBrutalForceResultEvent()));
     }
 
     private static Set<Integer> raiders(GameView game) {

@@ -61,7 +61,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CrisisAbilitiesTest`, `SkillCheckAbilitiesTest` | the abilities that act on Crisis Cards, and in a skill check (from the location action to the end of the check) |
 | `CharacterTriggersTest`, `CharacterPenaltiesTest` | triggers that answer something ("Memento", "For Love", "Necessary Steps", "Adaptable", "Manipulative"); penalties, bans and costs |
 | `CrisisCardResolutionTest`, `SuperCrisisCardResolutionTest` | every section (and result) of every card through the real processors with a minimal engine, so none ends in an event without a processor |
-| `EffectTableTest` (`EffectTableGenerator`) | every outcome of every card through the real processors on a mid-game game, diffed into `bot/effects.txt`, which it holds in step with the cards ([bots.md](bots.md#evaluation)) |
+| `EffectTableTest` (`EffectTableGenerator`) | every outcome of every card and of every die roll by what rolls it through the real processors on a mid-game game, diffed into `bot/effects.txt`, which it holds in step with the cards ([bots.md](bots.md#evaluation)) |
 | `InterruptWindowTest` | the secret status, a pass, two holders asked at once and a tiebreak, the same game for either order of their answers, an "Evasive Maneuvers" reroll, one answer with "Evasive Maneuvers" and "Calculations" |
 | `RollAbilitiesTest` | a reroll, a card and an ability from one player in a secret window, the two while another holder is asked, "Longshot", "FTL Operator" on a scripted "FTL Control" roll, "Hotshot" in a real Action step |
 | `SkillCardActionsTest` | Skill Cards for their "Action:" and "Movement:", a script starting at the step that offers them |
@@ -109,7 +109,8 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   sets one component to each of its wide values: an input the game takes that the answers don't cover is a
   `HINT_MISSING`.
 - A `Finding` (`CRASH`, `INPUT_CRASH`, `NO_ANSWER`, `DEAD_OPTION`, `HINT_MISSING`, `RESTORE`, `NO_END`, `BAD_ENDING`,
-  `REJECTED_BUT_CHANGED`, `FUZZER`) has an ID from a signature without line numbers, and its `Pause` (where, the pending
+  `REJECTED_BUT_CHANGED`, `UNNAMED_ROLL`: a die roll whose `RollFor` names neither what rolls it nor an attack, by the
+  event that queued it, `FUZZER`) has an ID from a signature without line numbers, and its `Pause` (where, the pending
   input, the inputs before it, and with `Options.withRepro` the `Repro`: the journal there and the input that failed).
   `Endings.classify` reads the rule's ending from the final state.
 - `-Pdigests` writes each game's digest (the SHA-256 of its facts, which hold no unordered sets) to

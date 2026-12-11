@@ -156,7 +156,7 @@ final class GameProjector {
                 turn.returnsToCrisisStep(),
                 dieRoll == null ? null : new DieRollProjection(dieRoll.value(), dieRoll.cards(), dieRoll.modifier(),
                         dieRoll.value() == null ? null : dieRoll.result(), dieRoll.abilities(), dieRoll.fixed(),
-                        dieRoll.kind(), dieRoll.steps(), dieRoll.outcome(),
+                        dieRoll.kind(), dieRoll.source(), dieRoll.steps(), dieRoll.outcome(),
                         PlayInterruptCardEventProcessor.calculationsChangesOutcome(dieRoll)),
                 turn.interruptWindow().orElse(null),
                 turn.windowCards().stream().filter(card -> sees(card.playerNumber())).toList(),

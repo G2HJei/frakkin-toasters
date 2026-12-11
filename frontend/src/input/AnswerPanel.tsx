@@ -671,12 +671,13 @@ function TitleWords({title, kind}: { title: string; kind: string | null | undefi
     if (at < 0) {
         return <>{title}</>;
     }
+    // one span: in a flex parent (a row with a detail, a picker's title) the three pieces would be items spread apart
     return (
-        <>
+        <span>
             {title.slice(0, at + 1)}
             <strong className={`check-stage check-stage-${word}`}>{word}</strong>
             {title.slice(at + 1 + word.length)}
-        </>
+        </span>
     );
 }
 

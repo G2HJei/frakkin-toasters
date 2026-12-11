@@ -20,7 +20,7 @@ public class PeacefulResistanceEventProcessor extends MutinyCardEventProcessor<P
     @Override
     protected Followup resolve() {
         return all(single(new SendToSickbayEvent(event.playerNumber())),
-                rollDie(new PeacefulResistanceResultEvent()),
+                rollDie(PeacefulResistanceResultEventProcessor.ROLL_FOR, new PeacefulResistanceResultEvent()),
                 single(thenDiscard()));
     }
 }

@@ -19,7 +19,7 @@ class AttackGalacticaEventProcessorTest extends EventTestHarness<AttackGalactica
 
         execute(new AttackGalacticaEvent(basestarId));
 
-        assertFollowup(rollDie(new RollFor(BASESTAR_ATTACK, List.of(4)), new AttackGalacticaResultEvent(basestarId)));
+        assertFollowup(rollDie(new RollFor(BASESTAR_ATTACK, List.of(4), null), new AttackGalacticaResultEvent(basestarId)));
     }
 
     @Test
@@ -28,7 +28,7 @@ class AttackGalacticaEventProcessorTest extends EventTestHarness<AttackGalactica
 
         execute(new AttackGalacticaEvent(raiderId));
 
-        assertFollowup(rollDie(new RollFor(RAIDER_ATTACK, List.of(8)), new AttackGalacticaResultEvent(raiderId)));
+        assertFollowup(rollDie(new RollFor(RAIDER_ATTACK, List.of(8), null), new AttackGalacticaResultEvent(raiderId)));
     }
 
     @Test

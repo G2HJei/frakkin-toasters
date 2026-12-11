@@ -24,7 +24,7 @@ class LaunchScoutEventProcessorTest extends EventTestHarness<LaunchScoutEvent> {
     void aRaptorIsRiskedOnARoll() {
         execute(new LaunchScoutEvent(1, LAUNCH_SCOUT_1));
 
-        assertFollowup(rollDie(new LaunchScoutResultEvent(1)));
+        assertFollowup(rollDie(LaunchScoutResultEventProcessor.ROLL_FOR, new LaunchScoutResultEvent(1)));
     }
 
     // A raptor can be risked only when one is in the "Reserves" (rule 13.5).

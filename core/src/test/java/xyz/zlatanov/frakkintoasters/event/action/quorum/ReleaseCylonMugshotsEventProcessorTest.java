@@ -28,7 +28,7 @@ class ReleaseCylonMugshotsEventProcessorTest extends EventTestHarness<ReleaseCyl
     void thePresidentLooksThenRolls() {
         execute(new ReleaseCylonMugshotsEvent(1, 2));
 
-        assertFollowup(all(single(new LookAtLoyaltyCardEvent(1, 2)), rollDie(new ReleaseCylonMugshotsResultEvent())));
+        assertFollowup(all(single(new LookAtLoyaltyCardEvent(1, 2)), rollDie(ReleaseCylonMugshotsResultEventProcessor.ROLL_FOR, new ReleaseCylonMugshotsResultEvent())));
     }
 
     @Test

@@ -105,6 +105,10 @@ the player it names ("Choose the top option of Riots").
   - A ship is its type, never its id (`shipPart`, the context's `shipName`): "Raider", "a ship" when its type is unknown.
   - `{Holder:PRESIDENT}` names a title by the player who held it then (the title's card on hover: `holderPart`, the
     log's `titleHolder`); a line about a change of the title names the title itself, `{Title:PRESIDENT}`.
+  - `{$roll}` is what the die roll under way is for (`rollParts`, the context's `rollFor`: the turn's roll at the
+    table, in the log the last `DieRollStarted` before the line): what rolls it with its card on hover ("Food
+    Rationing", "the Armory", `RollSource`'s source in the wire schema, `CONSTANT_LABELS.RollSource` where the card
+    doesn't name it) or the attack it is; nothing for a roll from before the sources: "The die shows 5[ for {$roll}]".
 - `facts.ts`: a scope's facts as sentences (a card drawn into a hand "draws …", one lost to a discard pile "discards …", moves of a kind in a row and ships that moved alike are one sentence, bookkeeping left out).
 - They fill in as `Part`s, which `art/Words.tsx` shows: a named card, character or location on hover (`artOf`:
   `partArt`); the icon of a resource, a ship (by type, `shipType`), a title, a token, the die or a character's portrait
@@ -119,7 +123,10 @@ the player it names ("Choose the top option of Riots").
   sees a choice's options, which may tell what he holds, so whoever waits for it reads its topic, or what it asks where
   the topic doesn't say (`CHOICES`: "Move or pass" for the Movement step's). A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
   an interrupt card or an ability, the cards before a skill check; `SECRET_WINDOWS`: the windows of a skill check,
-  "Political Prowess", "Declare Emergency", "Change of Plans").
+  "Political Prowess", "Declare Emergency", "Change of Plans"). An interrupt window says which it is, and one before or
+  after a die roll what the roll is for (`windowParts`: "Interrupt cards may be played before the die roll for Food
+  Rationing", "Someone may play an interrupt card or use an ability after the die roll for the Armory"); the window
+  before carries its `RollFor`, the one after reads the turn's.
 - `results.ts`: the words of the results (the ending, each `Moment`, the statistics' names).
 - `rules.ts`: see [Reference](frontend-table.md#reference). `board.ts`: the board's section names.
 

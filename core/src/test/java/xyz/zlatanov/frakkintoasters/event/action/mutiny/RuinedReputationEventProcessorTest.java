@@ -36,7 +36,7 @@ class RuinedReputationEventProcessorTest extends EventTestHarness<RuinedReputati
         execute(new RuinedReputationEvent(1, 2));
 
         assertFollowup(all(single(new PlayerDecisionEvent<>(2, DrawSkillCardsEvent.class, DRAW_EXACTLY_2_OF_ANY_COLOR)),
-                rollDie(new RuinedReputationResultEvent(2)),
+                rollDie(RuinedReputationResultEventProcessor.ROLL_FOR, new RuinedReputationResultEvent(2)),
                 single(new DiscardPlayedMutinyCardEvent(RUINED_REPUTATION))));
     }
 

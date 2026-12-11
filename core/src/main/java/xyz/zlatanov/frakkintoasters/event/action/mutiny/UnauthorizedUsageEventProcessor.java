@@ -1,8 +1,11 @@
 package xyz.zlatanov.frakkintoasters.event.action.mutiny;
 
+import lombok.val;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
@@ -34,6 +37,7 @@ public class UnauthorizedUsageEventProcessor extends MutinyCardEventProcessor<Un
         for (int i = game.nukes(); i > 0; i--) {
             ops.discardNuke();
         }
-        return all(rollDie(new NukeResultEvent(event.playerNumber(), event.area())), single(thenRemove()));
+        val rollFor = NukeResultEventProcessor.rollFor(game, event.area(), RollSource.UNAUTHORIZED_USAGE);
+        return all(rollDie(rollFor, new NukeResultEvent(event.playerNumber(), event.area())), single(thenRemove()));
     }
 }

@@ -26,6 +26,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEventPro
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
@@ -44,6 +45,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -347,7 +349,9 @@ public final class WireSchema {
         val sources = NODES.objectNode();
         for (val constant : type.getEnumConstants()) {
             val named = (Enum<?>) constant;
-            EventSources.of(named).ifPresent(source -> sources.set(named.name(), sourceRef(source, names)));
+            // what rolls the die can't carry an event's @Source: the state names it itself
+            val source = named instanceof RollSource roll ? Optional.<Enum<?>>of(roll.source()) : EventSources.of(named);
+            source.ifPresent(found -> sources.set(named.name(), sourceRef(found, names)));
         }
         return sources;
     }

@@ -16,7 +16,7 @@ import static xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEventPro
 
 public class NukeBasestarEventProcessor extends EventProcessor<NukeBasestarEvent> {
 
-    private static final int HIGHEST_ROLL_TO_DAMAGE = 2;
+    static final int HIGHEST_ROLL_TO_DAMAGE = 2;
 
     @Override
     protected boolean isValid() {

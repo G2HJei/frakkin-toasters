@@ -32,6 +32,6 @@ public class RiskShipsEventProcessor extends EventProcessor<RiskShipsEvent> {
 
     @Override
     public Followup process() {
-        return rollDie(new RiskResultEvent(event.risk()));
+        return rollDie(RiskResultEventProcessor.rollFor(event.risk()), new RiskResultEvent(event.risk()));
     }
 }

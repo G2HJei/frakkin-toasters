@@ -44,6 +44,19 @@ public final class Dice {
     }
 
     /**
+     * What a roll still to come is worth on the average, with the modifier added to each face.
+     *
+     * @param values what each outcome is worth, from the first
+     */
+    public static double expected(List<Integer> steps, double[] values, int modifier) {
+        double total = 0;
+        for (int face = 1; face <= FACES; face++) {
+            total += values[outcome(steps, face + modifier)];
+        }
+        return total / FACES;
+    }
+
+    /**
      * Whether a higher outcome is better for the humans (1), worse (-1), or neither (0): a Cylon ship's attack hits
      * more on a high roll, a human's on a high roll too.
      */

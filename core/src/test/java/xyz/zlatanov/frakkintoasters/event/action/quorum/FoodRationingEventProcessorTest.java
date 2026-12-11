@@ -23,6 +23,6 @@ class FoodRationingEventProcessorTest extends EventTestHarness<FoodRationingEven
 
         assertEquals(List.of(), presidentHand.cards());
         assertEquals(List.of(), quorumDeck.discardedCards());
-        assertFollowup(rollDie(new FoodRationingResultEvent()));
+        assertFollowup(rollDie(FoodRationingResultEventProcessor.ROLL_FOR, new FoodRationingResultEvent()));
     }
 }

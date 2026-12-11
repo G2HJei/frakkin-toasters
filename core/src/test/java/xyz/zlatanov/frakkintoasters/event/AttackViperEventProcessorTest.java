@@ -28,7 +28,7 @@ class AttackViperEventProcessorTest extends EventTestHarness<AttackViperEvent> {
 
         execute(new AttackViperEvent(raider.id(), viper.id()));
 
-        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RAIDER_ATTACK, List.of(5, 8))), new AfterViperAttacked(viper.id()),
+        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RAIDER_ATTACK, List.of(5, 8), null)), new AfterViperAttacked(viper.id()),
                 new AttackViperResultEvent(viper.id())));
     }
 
@@ -42,7 +42,7 @@ class AttackViperEventProcessorTest extends EventTestHarness<AttackViperEvent> {
         execute(new AttackViperEvent(raider.id(), fighter.id()));
 
         val expected = Arrays.stream(steps.split(",")).map(String::trim).map(Integer::valueOf).toList();
-        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RAIDER_ATTACK, expected)), new AfterViperAttacked(fighter.id()),
+        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RAIDER_ATTACK, expected, null)), new AfterViperAttacked(fighter.id()),
                 new AttackViperResultEvent(fighter.id())));
     }
 
@@ -56,7 +56,7 @@ class AttackViperEventProcessorTest extends EventTestHarness<AttackViperEvent> {
 
         execute(new AttackViperEvent(raider.id(), viper.id()));
 
-        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RAIDER_ATTACK, List.of(5))), new AfterViperAttacked(viper.id()),
+        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RAIDER_ATTACK, List.of(5), null)), new AfterViperAttacked(viper.id()),
                 new AttackViperResultEvent(viper.id())));
     }
 

@@ -26,7 +26,7 @@ class TestTheLimitsEventProcessorTest extends EventTestHarness<TestTheLimitsEven
     void theTrackAdvancesAndADieIsRolled() {
         execute(new TestTheLimitsEvent(1, TEST_THE_LIMITS_5));
 
-        assertFollowup(all(single(new IncreaseJumpPreparationEvent()), rollDie(new TestTheLimitsResultEvent())));
+        assertFollowup(all(single(new IncreaseJumpPreparationEvent()), rollDie(TestTheLimitsResultEventProcessor.ROLL_FOR, new TestTheLimitsResultEvent())));
     }
 
     // The -3 population space is the first blue one.

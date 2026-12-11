@@ -15,6 +15,6 @@ public class MainBatteriesEventProcessor extends LocationActionProcessor<MainBat
 
     @Override
     protected Followup act() {
-        return rollDie(new MainBatteriesResultEvent(event.spaceLocation()));
+        return rollDie(MainBatteriesResultEventProcessor.ROLL_FOR, new MainBatteriesResultEvent(event.spaceLocation()));
     }
 }

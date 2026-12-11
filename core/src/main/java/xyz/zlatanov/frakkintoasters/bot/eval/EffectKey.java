@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.bot.eval;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
@@ -25,7 +26,9 @@ public record EffectKey(Kind kind, String card, String outcome) implements Compa
         SUPER_CRISIS,
         DESTINATION,
         // a "You Are a Cylon" card's power, used as he reveals
-        REVEAL
+        REVEAL,
+        // an outcome of what rolls the die, counted from 0 for the lowest results, as the roll's steps count them
+        ROLL
     }
 
     public static EffectKey check(SkillCheckType type, SkillCheckResult result) {
@@ -46,6 +49,10 @@ public record EffectKey(Kind kind, String card, String outcome) implements Compa
 
     public static EffectKey reveal(LoyaltyCard card) {
         return new EffectKey(Kind.REVEAL, card.name(), null);
+    }
+
+    public static EffectKey roll(RollSource source, int outcome) {
+        return new EffectKey(Kind.ROLL, source.name(), String.valueOf(outcome));
     }
 
     public static EffectKey parse(String text) {

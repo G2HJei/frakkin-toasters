@@ -31,6 +31,25 @@ describe('pauseOf', () => {
     expect(said(waitingFor('MoveEvent', null))).toEqual(['Waiting for Player 2', 'Move']);
   });
 
+  it('says what a die roll is for, before it and after it, to the player asked and to whoever waits', () => {
+    const window = (kind: string, rollFor: Record<string, unknown> | null = null): Topic =>
+      ({ event: 'OpenInterruptWindowEvent', details: { kind: 'OpenInterruptWindowEvent', window: { kind, rollFor } } }) as unknown as Topic;
+    const asked = (about: Topic, context: Parameters<typeof pauseOf>[1] = CONTEXT): string | null =>
+      pauseLineText(pauseOf({ kind: 'Decide', player: 2, action: 'PlayInterruptCardEvent', constraints: [], answers: null, topic: about, passToggles: [], pass: null }, context));
+    const waiting = (about: Topic, context: Parameters<typeof pauseOf>[1] = CONTEXT): string | null => pauseLineText(pauseOf({ kind: 'Waiting', topic: about } as InputProjection, context));
+    const foodRationing = window('BeforeDieRoll', { kind: 'OTHER', steps: [6], source: 'FOOD_RATIONING' });
+
+    expect(asked(foodRationing)).toBe('Play an interrupt card · Interrupt cards may be played before the die roll for Food Rationing');
+    expect(waiting(foodRationing)).toBe('Someone may play an interrupt card or use an ability before the die roll for Food Rationing');
+    expect(asked(window('BeforeDieRoll', { kind: 'OTHER', steps: [6], source: 'ARMORY' }))).toContain('before the die roll for the Armory');
+    expect(asked(window('BeforeDieRoll', { kind: 'RAIDER_ATTACK', steps: [8], source: null }))).toContain("before the die roll for a raider's attack");
+    // the window after the roll reads what it is for from the roll under way
+    const underWay = { ...CONTEXT, rollFor: () => ({ kind: 'OTHER', source: 'NUKE' }) };
+    expect(waiting(window('AfterDieRoll'), underWay)).toBe("Someone may play an interrupt card or use an ability after the die roll for the Admiral's nuke");
+    // a roll from a journal before the sources says only that it is one
+    expect(asked(window('BeforeDieRoll', { kind: 'OTHER', steps: [], source: null }))).toBe('Play an interrupt card · Interrupt cards may be played before the die roll');
+  });
+
   it('tells whoever waits for a choice that it is one, and what it asks where its topic is only the step', () => {
     expect(said(waitingFor(null, topic('MovementStepEvent')))).toEqual(['Waiting for Player 2 to choose', 'Move or pass']);
     expect(said(waitingFor(null, topic('ActionStepEvent')))).toEqual(['Waiting for Player 2 to choose', 'Take an action or pass']);

@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.event.action.title;
 
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -27,7 +28,8 @@ public class LaunchNukeEventProcessor extends EventProcessor<LaunchNukeEvent> {
     @Override
     public Followup process() {
         ops.discardNuke();
-        return rollDie(new NukeResultEvent(event.playerNumber(), event.area()));
+        return rollDie(NukeResultEventProcessor.rollFor(game, event.area(), RollSource.NUKE),
+                new NukeResultEvent(event.playerNumber(), event.area()));
     }
 
     public static boolean isSpaceArea(Location area) {

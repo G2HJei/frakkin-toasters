@@ -39,6 +39,11 @@ public class DieRoll implements DieRollView {
     }
 
     @Override
+    public RollSource source() {
+        return rollFor.source();
+    }
+
+    @Override
     public List<Integer> steps() {
         // "Best of the Best": the result is the number of raiders destroyed, so every result counts
         return cards.contains(BEST_OF_THE_BEST) ? null : rollFor.steps();

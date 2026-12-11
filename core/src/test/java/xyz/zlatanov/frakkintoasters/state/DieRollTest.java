@@ -17,7 +17,7 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_P
 class DieRollTest {
 
     // a raider's attack on a viper: 5-7 damage it, 8 destroys it
-    private final DieRoll roll = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(5, 8)));
+    private final DieRoll roll = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(5, 8), null));
 
     @Test
     void shouldCountTheStepsTheResultReached() {
@@ -66,6 +66,6 @@ class DieRollTest {
     // the Cylon Fleet board's areas 1, 2, 3, 4, 5-6 and 7-8
     @Test
     void shouldReadTheStepsFromWhatEachResultDoes() {
-        assertEquals(new RollFor(CYLON_FLEET_PLACEMENT, List.of(2, 3, 4, 5, 7)), PlaceShipOnCylonFleetBoardResultEventProcessor.ROLL_FOR);
+        assertEquals(new RollFor(CYLON_FLEET_PLACEMENT, List.of(2, 3, 4, 5, 7), null), PlaceShipOnCylonFleetBoardResultEventProcessor.ROLL_FOR);
     }
 }

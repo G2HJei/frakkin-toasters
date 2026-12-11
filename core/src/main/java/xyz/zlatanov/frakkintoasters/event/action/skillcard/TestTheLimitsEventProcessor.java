@@ -37,6 +37,7 @@ public class TestTheLimitsEventProcessor extends SkillCardEventProcessor<TestThe
 
     @Override
     protected Followup resolve() {
-        return all(single(new IncreaseJumpPreparationEvent()), rollDie(new TestTheLimitsResultEvent()));
+        return all(single(new IncreaseJumpPreparationEvent()),
+                rollDie(TestTheLimitsResultEventProcessor.ROLL_FOR, new TestTheLimitsResultEvent()));
     }
 }

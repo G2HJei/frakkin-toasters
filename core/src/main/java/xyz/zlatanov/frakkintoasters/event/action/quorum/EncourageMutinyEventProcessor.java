@@ -28,7 +28,7 @@ public class EncourageMutinyEventProcessor extends QuorumCardEventProcessor<Enco
 
     @Override
     protected Followup resolve() {
-        return rollDie(new EncourageMutinyResultEvent(event.targetPlayerNumber()));
+        return rollDie(EncourageMutinyResultEventProcessor.ROLL_FOR, new EncourageMutinyResultEvent(event.targetPlayerNumber()));
     }
 
     private static boolean isTarget(GameView game, PlayerView player, PlayerView other) {

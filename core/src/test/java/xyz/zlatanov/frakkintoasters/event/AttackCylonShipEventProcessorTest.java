@@ -25,7 +25,7 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
 
         execute(AttackCylonShipEvent.byGalactica(raider.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_RAIDER, List.of(3)), new AttackCylonShipResultEvent(null, raider.id())));
+        assertFollowup(rollDie(new RollFor(ATTACK_ON_RAIDER, List.of(3), null), new AttackCylonShipResultEvent(null, raider.id())));
     }
 
     @Test
@@ -35,7 +35,7 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
 
         execute(AttackCylonShipEvent.byFighter(viper.id(), basestar.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(8)), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
+        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(8), null), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
     }
 
     // "Best of the Best": "Play before a piloted viper makes an attack."
@@ -48,7 +48,7 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
 
         execute(AttackCylonShipEvent.byFighter(viper.id(), heavyRaider.id()));
 
-        assertFollowup(rollDie(new BeforePilotedViperAttack(new RollFor(ATTACK_ON_HEAVY_RAIDER, List.of(7))), new AfterDieRoll(),
+        assertFollowup(rollDie(new BeforePilotedViperAttack(new RollFor(ATTACK_ON_HEAVY_RAIDER, List.of(7), null)), new AfterDieRoll(),
                 new AttackCylonShipResultEvent(viper.id(), heavyRaider.id())));
     }
 
@@ -60,7 +60,7 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
 
         execute(AttackCylonShipEvent.byFighter(assaultRaptor.id(), basestar.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(7)), new AttackCylonShipResultEvent(assaultRaptor.id(), basestar.id())));
+        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(7), null), new AttackCylonShipResultEvent(assaultRaptor.id(), basestar.id())));
     }
 
     @Test
@@ -69,7 +69,7 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
 
         execute(AttackCylonShipEvent.byGalactica(basestar.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(5)), new AttackCylonShipResultEvent(null, basestar.id())));
+        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(5), null), new AttackCylonShipResultEvent(null, basestar.id())));
     }
 
     // "Structural Damage": "all attacks against the basestar gain +2 to their die rolls"
@@ -81,7 +81,7 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
 
         execute(AttackCylonShipEvent.byFighter(viper.id(), basestar.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(6)), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
+        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(6), null), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
     }
 
     @Test

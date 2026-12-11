@@ -39,7 +39,7 @@ class AuthorizationOfBrutalForceEventProcessorTest extends EventTestHarness<Auth
         execute(new AuthorizationOfBrutalForceEvent(1, List.of(a, b, c)));
 
         assertFollowup(all(single(new DestroyRaidersEvent(Set.of(a, b, c))),
-                rollDie(new AuthorizationOfBrutalForceResultEvent())));
+                rollDie(AuthorizationOfBrutalForceResultEventProcessor.ROLL_FOR, new AuthorizationOfBrutalForceResultEvent())));
     }
 
     @Test
@@ -49,7 +49,7 @@ class AuthorizationOfBrutalForceEventProcessorTest extends EventTestHarness<Auth
         execute(new AuthorizationOfBrutalForceEvent(1, List.of(a)));
 
         assertFollowup(all(single(new DestroyRaidersEvent(Set.of(a))),
-                rollDie(new AuthorizationOfBrutalForceResultEvent())));
+                rollDie(AuthorizationOfBrutalForceResultEventProcessor.ROLL_FOR, new AuthorizationOfBrutalForceResultEvent())));
     }
 
     @Test
@@ -68,7 +68,7 @@ class AuthorizationOfBrutalForceEventProcessorTest extends EventTestHarness<Auth
         execute(new AuthorizationOfBrutalForceEvent(1, List.of(heavyRaider)));
 
         assertFollowup(all(single(new DestroyHeavyRaiderEvent(heavyRaider)),
-                rollDie(new AuthorizationOfBrutalForceResultEvent())));
+                rollDie(AuthorizationOfBrutalForceResultEventProcessor.ROLL_FOR, new AuthorizationOfBrutalForceResultEvent())));
     }
 
     @Test
@@ -79,7 +79,7 @@ class AuthorizationOfBrutalForceEventProcessorTest extends EventTestHarness<Auth
         execute(new AuthorizationOfBrutalForceEvent(1, List.of(centurion.id())));
 
         assertFollowup(all(single(new DestroyCenturionEvent(centurion.id())),
-                rollDie(new AuthorizationOfBrutalForceResultEvent())));
+                rollDie(AuthorizationOfBrutalForceResultEventProcessor.ROLL_FOR, new AuthorizationOfBrutalForceResultEvent())));
     }
 
     @Test

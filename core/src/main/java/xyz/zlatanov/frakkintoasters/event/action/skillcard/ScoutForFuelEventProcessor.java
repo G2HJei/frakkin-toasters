@@ -22,6 +22,6 @@ public class ScoutForFuelEventProcessor extends SkillCardEventProcessor<ScoutFor
 
     @Override
     protected Followup resolve() {
-        return rollDie(new ScoutForFuelResultEvent());
+        return rollDie(ScoutForFuelResultEventProcessor.ROLL_FOR, new ScoutForFuelResultEvent());
     }
 }

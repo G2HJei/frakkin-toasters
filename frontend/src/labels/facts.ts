@@ -13,6 +13,7 @@ import {
   joinParts,
   partsText,
   playerPart,
+  rollParts,
   shipMove,
   shipMovesParts,
   countedShips,
@@ -643,6 +644,12 @@ function cardsParts(cards: Cards, context: LabelContext): Part[] {
   return parts;
 }
 
+// ", changing the roll for Food Rationing by +2": a card played before the roll comes before the die's own line
+function changingTheRoll(modifier: number, context: FactContext): Part[] {
+  const roll = rollParts(context.rollFor?.(), context);
+  return [{ text: ', changing the roll' }, ...(roll ? [{ text: ' for ' }, ...roll] : []), { text: ` by ${modifier > 0 ? '+' : ''}${modifier}` }];
+}
+
 function sentence(one: Draft, context: FactContext): Sentence {
   const name = (player: number | null): Part[] => [player !== null ? playerPart(player, context) : { text: 'Someone' }];
   const cards = one.cards ? cardsParts(one.cards, context) : [];
@@ -663,7 +670,7 @@ function sentence(one: Draft, context: FactContext): Sentence {
       return make(words(name(one.who), ` plays `, cards), one.who, true);
     // "Best of the Best" changes no roll, nor does "Evasive Manoeuvres" for an unpiloted viper
     case 'playsOnRoll':
-      return make(words(name(one.who), ` plays `, cards, one.modifier ? `, changing the roll by ${one.modifier > 0 ? '+' : ''}${one.modifier}` : ''), one.who, true);
+      return make(words(name(one.who), ` plays `, cards, one.modifier ? changingTheRoll(one.modifier, context) : ''), one.who, true);
     case 'playsBack':
       return make(words(name(one.who), ` plays `, cards, `, which ${many ? 'go' : 'goes'} back to the hand`), one.who);
     case 'putsIn':

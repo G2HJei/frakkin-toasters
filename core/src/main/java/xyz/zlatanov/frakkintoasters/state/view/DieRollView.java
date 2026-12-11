@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.state.view;
 
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
@@ -10,6 +11,11 @@ import java.util.List;
 public interface DieRollView {
 
     RollKind kind();
+
+    /**
+     * @return what rolls the die, null where the kind says it ({@link RollFor})
+     */
+    RollSource source();
 
     /**
      * @return the lowest result of each outcome after the first ({@link RollFor}), null where any result may count

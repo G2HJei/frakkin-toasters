@@ -1,6 +1,5 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
-import xyz.zlatanov.frakkintoasters.state.RollFor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PoliticalProwessEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.*;
@@ -186,7 +186,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(rollDie(new MajorVictoryResultEvent()));
+        assertFollowup(rollDie(MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent()));
         assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCardTypes());
     }
 

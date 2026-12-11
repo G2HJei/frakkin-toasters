@@ -30,7 +30,7 @@ public class RuinedReputationEventProcessor extends MutinyCardEventProcessor<Rui
     protected Followup resolve() {
         val target = event.targetPlayerNumber();
         return all(single(new PlayerDecisionEvent<>(target, DrawSkillCardsEvent.class, DRAW_EXACTLY_2_OF_ANY_COLOR)),
-                rollDie(new RuinedReputationResultEvent(target)),
+                rollDie(RuinedReputationResultEventProcessor.ROLL_FOR, new RuinedReputationResultEvent(target)),
                 single(thenDiscard()));
     }
 }

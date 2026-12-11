@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.bot.eval.Suspicion;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.character.SkillSetOption;
@@ -138,6 +139,28 @@ final class Outcomes {
     double[] results(SkillCheckType type, Integer hit) {
         return new double[]{check(type, SkillCheckResult.PASS, hit), check(type, SkillCheckResult.PARTIAL_PASS, hit),
                 check(type, SkillCheckResult.FAIL, hit)};
+    }
+
+    /**
+     * The humans' value of each outcome of what rolls the die, from the lowest results up, as the effect table measured
+     * it. Null where it measured no outcome of it or another number of them than the roll has, as a nuke on an area
+     * without a basestar has.
+     *
+     * @param hit the player the roll sends somewhere, {@code null} when it sends nobody
+     */
+    double[] roll(RollSource source, int count, Integer hit) {
+        if (source == null || table.has(EffectKey.roll(source, count))) {
+            return null;
+        }
+        val values = new double[count];
+        for (int outcome = 0; outcome < count; outcome++) {
+            val key = EffectKey.roll(source, outcome);
+            if (!table.has(key)) {
+                return null;
+            }
+            values[outcome] = value(table.effect(key), hit);
+        }
+        return values;
     }
 
     static double expected(CheckOdds.Odds odds, double[] results) {

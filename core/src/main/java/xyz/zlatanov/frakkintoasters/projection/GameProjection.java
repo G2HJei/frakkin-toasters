@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -119,12 +120,14 @@ public record GameProjection(
 
     /**
      * @param fixed        "Longshot" chose the result, which nothing modifies
+     * @param source       what rolls the die, null where the kind says it
      * @param steps        the lowest result of each outcome after the first, null where any result may count
      * @param outcome      the number of steps the result reached: 0 is the lowest outcome, e.g. a miss
      * @param changedByOne whether adding or subtracting 1 ("Calculations") changes the outcome, null where unknown
      */
     public record DieRollProjection(Integer value, List<SkillCardType> cards, int modifier, Integer result,
-                                    List<CharacterAbility> abilities, boolean fixed, RollKind kind, List<Integer> steps,
+                                    List<CharacterAbility> abilities, boolean fixed, RollKind kind, RollSource source,
+                                    List<Integer> steps,
                                     Integer outcome, Boolean changedByOne) {
     }
 

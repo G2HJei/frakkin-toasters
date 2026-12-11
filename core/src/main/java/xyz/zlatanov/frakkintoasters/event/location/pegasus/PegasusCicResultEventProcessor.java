@@ -5,6 +5,8 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBasestarEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DamagePegasusEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -17,16 +19,26 @@ public class PegasusCicResultEventProcessor extends EventProcessor<PegasusCicRes
         return isBasestarInSpace(game, event.basestarId());
     }
 
+    private static final int HIGHEST_ROLL_TO_DAMAGE_PEGASUS = 3;
+    private static final int HIGHEST_ROLL_TO_DAMAGE_ONCE    = 6;
+
+    public static final RollFor ROLL_FOR = RollFor.of(RollSource.PEGASUS_CIC, PegasusCicResultEventProcessor::basestarDamage);
+
     @Override
     public Followup process() {
-        val roll = game.turn().dieRoll().result();
         val damageBasestar = new DamageBasestarEvent(event.basestarId());
-        if (roll <= 3) {
-            return single(new DamagePegasusEvent());
-        } else if (roll <= 6) {
-            return single(damageBasestar);
-        } else {
-            return all(damageBasestar, damageBasestar);
+        return switch (basestarDamage(game.turn().dieRoll().result())) {
+            case 0 -> single(new DamagePegasusEvent());
+            case 1 -> single(damageBasestar);
+            default -> all(damageBasestar, damageBasestar);
+        };
+    }
+
+    // Pegasus takes the damage instead on a low roll
+    private static int basestarDamage(int roll) {
+        if (roll <= HIGHEST_ROLL_TO_DAMAGE_PEGASUS) {
+            return 0;
         }
+        return roll <= HIGHEST_ROLL_TO_DAMAGE_ONCE ? 1 : 2;
     }
 }

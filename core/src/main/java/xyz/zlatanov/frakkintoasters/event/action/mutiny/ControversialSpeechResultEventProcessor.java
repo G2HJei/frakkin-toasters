@@ -4,6 +4,8 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
@@ -18,6 +20,8 @@ import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.CONTROVERSIAL_S
 public class ControversialSpeechResultEventProcessor extends EventProcessor<ControversialSpeechResultEvent> {
 
     static final int LOWEST_ROLL_TO_GAIN = 6;
+
+    public static final RollFor ROLL_FOR = RollFor.of(RollSource.CONTROVERSIAL_SPEECH, result -> result >= LOWEST_ROLL_TO_GAIN);
 
     @Override
     protected boolean isValid() {

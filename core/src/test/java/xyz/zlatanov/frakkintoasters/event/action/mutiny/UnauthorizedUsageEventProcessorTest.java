@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
@@ -35,7 +37,8 @@ class UnauthorizedUsageEventProcessorTest extends EventTestHarness<UnauthorizedU
         execute(new UnauthorizedUsageEvent(1, GALACTICA_SPACE_7_8));
 
         assertEquals(0, game.nukes());
-        assertFollowup(all(rollDie(new NukeResultEvent(1, GALACTICA_SPACE_7_8)),
+        assertFollowup(all(rollDie(NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_7_8, RollSource.UNAUTHORIZED_USAGE),
+                        new NukeResultEvent(1, GALACTICA_SPACE_7_8)),
                 single(new RemoveMutinyCardFromGameEvent(UNAUTHORIZED_USAGE))));
     }
 

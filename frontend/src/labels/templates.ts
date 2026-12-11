@@ -14,6 +14,7 @@
 //   {field|a}        the value with "a" or "an" in front: "an Assault Raptor"
 //   {field|self}     a character as the object of his own deed: "himself", "herself"
 //   {$card}          the Quorum or Mutiny Card the record plays
+//   {$roll}          what the die roll under way is for (its source, or the attack): "Food Rationing", nothing where unknown
 //   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
 //                    {$toBottom} how many they put on top of a deck and at its bottom, none being no value
 //   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}
@@ -635,10 +636,10 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'ShipFact.ShipMoved': '{shipId} moves to {location}',
   'ShipFact.PilotChanged': '[{pilot} pilots {shipId}|Nobody pilots {shipId}]',
   'ShipFact.BasestarDamageAttached': '{shipId} <+suffers> {card}',
-  'GameFact.DieRolled': 'The die shows {value|die}',
+  'GameFact.DieRolled': 'The die shows {value|die}[ for {$roll}]',
   'GameFact.DieRollCardPlayed': '{card} changes the roll by {modifier}',
   'GameFact.DieRollAbilityUsed': '{ability} acts on the roll',
-  'GameFact.DieRollReplaced': 'The roll counts as {value|die}',
+  'GameFact.DieRollReplaced': 'The roll[ for {$roll}] counts as {value|die}',
   'GameFact.CrisisCardPlayed': 'The Crisis Card is {card}',
   'GameFact.CrisisCardKeptInPlay': '{type} stays in play',
   'GameFact.StepChanged': 'The {step} step begins',

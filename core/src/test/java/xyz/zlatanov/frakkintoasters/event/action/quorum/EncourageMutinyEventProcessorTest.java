@@ -24,7 +24,7 @@ class EncourageMutinyEventProcessorTest extends EventTestHarness<EncourageMutiny
     void anotherPlayerRollsForTheTitle() {
         execute(new EncourageMutinyEvent(1, 3));
 
-        assertFollowup(rollDie(new EncourageMutinyResultEvent(3)));
+        assertFollowup(rollDie(EncourageMutinyResultEventProcessor.ROLL_FOR, new EncourageMutinyResultEvent(3)));
     }
 
     @Test

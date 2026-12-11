@@ -2,6 +2,8 @@ package xyz.zlatanov.frakkintoasters.event.location.pegasus;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.event.DamageHumanFighterEvent;
 import xyz.zlatanov.frakkintoasters.event.DestroyRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -24,18 +26,30 @@ public class MainBatteriesResultEventProcessor extends EventProcessor<MainBatter
         return isSpaceArea(event.spaceLocation());
     }
 
+    public static final RollFor ROLL_FOR = RollFor.of(RollSource.MAIN_BATTERIES, MainBatteriesResultEventProcessor::outcome);
+
     @Override
     public Followup process() {
-        val roll = game.turn().dieRoll().result();
+        return switch (outcome(game.turn().dieRoll().result())) {
+            case CIVILIAN_SHIP -> destroyCivilianShip();
+            case VIPER -> damageViper();
+            case TWO_RAIDERS -> destroyRaidersIn(game, event.spaceLocation(), 2);
+            case FOUR_RAIDERS -> destroyRaidersIn(game, event.spaceLocation(), 4);
+        };
+    }
+
+    private enum Hit {
+        CIVILIAN_SHIP, VIPER, TWO_RAIDERS, FOUR_RAIDERS
+    }
+
+    private static Hit outcome(int roll) {
         if (roll == 1) {
-            return destroyCivilianShip();
-        } else if (roll <= 3) {
-            return damageViper();
-        } else if (roll <= 6) {
-            return destroyRaidersIn(game, event.spaceLocation(), 2);
-        } else {
-            return destroyRaidersIn(game, event.spaceLocation(), 4);
+            return Hit.CIVILIAN_SHIP;
         }
+        if (roll <= 3) {
+            return Hit.VIPER;
+        }
+        return roll <= 6 ? Hit.TWO_RAIDERS : Hit.FOUR_RAIDERS;
     }
 
     public static boolean isSpaceArea(Location location) {

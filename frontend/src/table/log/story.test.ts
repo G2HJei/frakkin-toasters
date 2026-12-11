@@ -452,4 +452,37 @@ describe('logStory', () => {
 
     expect(factSentences(facts, CONTEXT).map((one) => partsText(one.parts))).toEqual(['Player 1 draws 3 Politics cards', 'The Politics deck is shuffled']);
   });
+
+  it('says what each die roll is for, from the window that starts it to its result', () => {
+    const STRATEGIC_PLANNING_4 = { type: 'STRATEGIC_PLANNING', value: 4 } as unknown as SkillCard;
+    const rollStarted = (rollFor: Record<string, unknown> | null) => shown({ kind: 'GameFact.DieRollStarted', rollFor });
+    const rolled = (value: number) => shown({ kind: 'GameFact.DieRolled', value });
+    const lines = logStory(
+      [
+        scope(1, 'OpenInterruptWindowEvent', null, rollStarted({ kind: 'OTHER', steps: [6], source: 'FOOD_RATIONING' })),
+        scope(
+          2,
+          'CloseInterruptWindowEvent',
+          null,
+          shown({ kind: 'InterruptFact.InterruptCardResolved', card: { playerNumber: 2, card: STRATEGIC_PLANNING_4, calculationsModifier: null } }),
+          shown({ kind: 'DeckFact.CardsDiscarded', deck: 'TACTICS', cards: [STRATEGIC_PLANNING_4] }),
+          shown({ kind: 'GameFact.DieRollCardPlayed', card: 'STRATEGIC_PLANNING', modifier: 2 }),
+        ),
+        scope(3, 'RollDieEvent', null, rolled(5)),
+        scope(4, 'OpenInterruptWindowEvent', null, rollStarted({ kind: 'RAIDER_ATTACK', steps: [8], source: null })),
+        scope(5, 'RollDieEvent', null, rolled(8)),
+        // a journal from before the sources: the roll says nothing more
+        scope(6, 'OpenInterruptWindowEvent', null, rollStarted({ kind: 'OTHER', steps: [] })),
+        scope(7, 'RollDieEvent', null, rolled(2)),
+      ],
+      CONTEXT,
+    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(lines.map(lineText)).toEqual([
+      'plays Strategic Planning 4, changing the roll for Food Rationing by +2',
+      'The die shows 5 for Food Rationing',
+      "The die shows 8 for a raider's attack",
+      'The die shows 2',
+    ]);
+  });
 });

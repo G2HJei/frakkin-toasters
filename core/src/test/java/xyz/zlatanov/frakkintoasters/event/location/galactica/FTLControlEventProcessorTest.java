@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
@@ -32,7 +33,7 @@ class FTLControlEventProcessorTest extends EventTestHarness<FTLControlEvent> {
         execute(new FTLControlEvent(1));
 
         // a 7 or more jumps safely: a roll that shows its steps, which "Calculations" changes only on a 6 or a 7
-        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RollKind.OTHER, List.of(7))), new AfterFtlControlRoll(),
+        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RollKind.OTHER, List.of(7), RollSource.FTL_CONTROL)), new AfterFtlControlRoll(),
                 new FTLControlResultEvent()));
     }
 

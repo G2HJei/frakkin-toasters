@@ -133,7 +133,7 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
                     playOnDieRoll(card, 0); // the attack's result destroys raiders instead of attacking
             case EVASIVE_MANOEUVRES -> evasiveManoeuvres((AfterViperAttacked) window);
             case RUN_INTERFERENCE -> runInterference(card);
-            case MAJOR_VICTORY -> rollDie(new MajorVictoryResultEvent());
+            case MAJOR_VICTORY -> rollDie(MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent());
             // "it automatically passes or fails (your choice)"
             case POLITICAL_PROWESS -> one(new PoliticalProwessEvent(card.playerNumber(), true),
                     new PoliticalProwessEvent(card.playerNumber(), false));

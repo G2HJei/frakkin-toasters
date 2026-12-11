@@ -31,6 +31,7 @@ public record Finding(Kind kind, String signature, String summary, String detail
         NO_END(true), // the round cap, or the inputs cap within a turn
         BAD_ENDING(true), // a finished game that no ending explains
         REJECTED_BUT_CHANGED(true), // a rejected input changed the game
+        UNNAMED_ROLL(false), // a die roll that names neither what rolls it nor the attack it is
         FUZZER(false); // the fuzzer itself
 
         public final boolean fatal;

@@ -42,7 +42,7 @@ class CivilianSelfDefenseEventProcessorTest extends EventTestHarness<CivilianSel
         execute(new CivilianSelfDefenseEvent(1, civilianShip, RAIDER));
 
         assertFollowup(all(single(new DestroyRaidersEvent(Set.of(a, b))),
-                rollDie(new CivilianSelfDefenseResultEvent(civilianShip))));
+                rollDie(CivilianSelfDefenseResultEventProcessor.ROLL_FOR, new CivilianSelfDefenseResultEvent(civilianShip))));
     }
 
     @Test
@@ -52,7 +52,7 @@ class CivilianSelfDefenseEventProcessorTest extends EventTestHarness<CivilianSel
         execute(new CivilianSelfDefenseEvent(1, civilianShip, HEAVY_RAIDER));
 
         assertFollowup(all(single(new DestroyHeavyRaiderEvent(heavyRaider)),
-                rollDie(new CivilianSelfDefenseResultEvent(civilianShip))));
+                rollDie(CivilianSelfDefenseResultEventProcessor.ROLL_FOR, new CivilianSelfDefenseResultEvent(civilianShip))));
     }
 
     @Test

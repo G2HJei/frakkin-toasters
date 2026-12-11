@@ -25,7 +25,7 @@ class PegasusCicEventProcessorTest extends EventTestHarness<PegasusCicEvent> {
     void shouldRollForTheChosenBasestar() {
         execute(new PegasusCicEvent(1, basestar.id()));
 
-        assertFollowup(rollDie(new PegasusCicResultEvent(basestar.id())));
+        assertFollowup(rollDie(PegasusCicResultEventProcessor.ROLL_FOR, new PegasusCicResultEvent(basestar.id())));
     }
 
     @Test

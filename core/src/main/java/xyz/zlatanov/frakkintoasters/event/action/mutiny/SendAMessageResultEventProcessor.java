@@ -5,7 +5,7 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyCenturionEvent;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
-import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -15,7 +15,7 @@ public class SendAMessageResultEventProcessor extends EventProcessor<SendAMessag
     static final int BONUS                  = 2;
     static final int LOWEST_ROLL_TO_DESTROY = 7; // the attack table's row for a centurion, as at the "Armory"
 
-    public static final RollFor ROLL_FOR = RollFor.of(RollKind.OTHER, SendAMessageResultEventProcessor::destroys);
+    public static final RollFor ROLL_FOR = RollFor.of(RollSource.SEND_A_MESSAGE, SendAMessageResultEventProcessor::destroys);
 
     @Override
     protected boolean isValid() {

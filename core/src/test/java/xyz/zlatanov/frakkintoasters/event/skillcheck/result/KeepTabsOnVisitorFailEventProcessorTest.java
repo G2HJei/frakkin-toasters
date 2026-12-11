@@ -11,6 +11,6 @@ class KeepTabsOnVisitorFailEventProcessorTest extends EventTestHarness<KeepTabsO
     void shouldRollADie() {
         execute(new KeepTabsOnVisitorFailEvent());
 
-        assertFollowup(rollDie(new KeepTabsOnVisitorFailResultEvent()));
+        assertFollowup(rollDie(KeepTabsOnVisitorFailResultEventProcessor.ROLL_FOR, new KeepTabsOnVisitorFailResultEvent()));
     }
 }

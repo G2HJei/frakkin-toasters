@@ -848,6 +848,8 @@ describe("a skill check's plays of cards", () => {
     const marked = () => [...container.querySelectorAll(`strong.check-stage.check-stage-${word}`)].map((strong) => strong.textContent);
     expect(marked().length).toBeGreaterThan(0);
     expect(marked().every((text) => text === word)).toBe(true);
+    const titles = [...container.querySelectorAll(`strong.check-stage-${word}`)].map((strong) => strong.parentElement?.textContent);
+    expect(titles.every((text) => text === `Play cards ${word} the skill check`)).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Play cards ${word} the skill check`) }));
     expect(container.querySelector('.pick-widget .group-title')).toHaveTextContent(`Play cards ${word} the skill check`);
     expect(container.querySelector(`.pick-widget .group-title strong.check-stage-${word}`)).toHaveTextContent(word);

@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
@@ -23,6 +24,8 @@ import xyz.zlatanov.frakkintoasters.fuzz.Finding.Kind;
 import xyz.zlatanov.frakkintoasters.fuzz.Finding.Pause;
 import xyz.zlatanov.frakkintoasters.fuzz.Repro.Expectation;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 
 import java.nio.charset.StandardCharsets;
@@ -32,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -228,7 +232,26 @@ public final class Playout {
                 give(input);
             }
         }
+        rollsSayWhy();
         return result();
+    }
+
+    // Every die roll says what it is for, which the table shows and the bots weigh: what rolls it, or the attack it is.
+    // The finding names the event whose scope queued the roll.
+    private void rollsSayWhy() {
+        val opened = new HashMap<Integer, JournalEntry.ScopeOpened>();
+        for (val entry : engine.journal().entries()) {
+            if (entry instanceof JournalEntry.ScopeOpened scope) {
+                opened.put(scope.scopeId(), scope);
+            } else if (entry instanceof JournalEntry.FactRecorded(int scopeId, GameFact.DieRollStarted(RollFor rollFor))
+                    && rollFor.kind() == RollKind.OTHER && rollFor.source() == null) {
+                val window = opened.get(scopeId);
+                val queuedBy = window == null ? null : opened.get(window.parentId());
+                val by = queuedBy == null || queuedBy.event() == null ? "?" : queuedBy.event().getClass().getSimpleName();
+                note(Finding.of(Kind.UNNAMED_ROLL, "unnamed roll of " + by,
+                        "A die roll of `" + by + "` names neither what rolls it nor the attack it is"));
+            }
+        }
     }
 
     private boolean overACap() {

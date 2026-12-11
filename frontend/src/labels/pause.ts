@@ -1,6 +1,6 @@
 // What the game waits for, in words: who is asked, and what about. The topic is the event that queued the input, as the
 // log shows it (`Topic` in the projection); a secret input says only that someone may play a card, and what for.
-import { eventParts, partsText, typeLabel, unnamedSource, windowLabel, type LabelContext, type Part } from './describe';
+import { eventParts, partsText, typeLabel, unnamedSource, windowParts, type LabelContext, type Part, type WindowWords } from './describe';
 import type { InputProjection, Topic } from '../wire/types';
 
 // what a topic is about, where the event's own words would read oddly as a reason to wait
@@ -45,9 +45,14 @@ const SECRET_WINDOWS: Record<string, string> = {
   AfterSkillCheckPassed: 'Someone may play Change of Plans',
 };
 
-function secretTopic(topic: Topic | null | undefined): string {
-  const window = (topic?.details as unknown as { window?: { kind?: string } | null } | null)?.window;
-  return SECRET_WINDOWS[window?.kind ?? ''] ?? SECRET_TOPICS[topic?.event ?? ''] ?? 'Someone may play a card';
+// a window about a die roll also says the roll ("… before the die roll for Food Rationing"), which everyone sees
+function secretTopic(topic: Topic | null | undefined, context: LabelContext): Part[] {
+  const window = (topic?.details as unknown as { window?: WindowWords | null } | null)?.window;
+  const words = SECRET_WINDOWS[window?.kind ?? ''] ?? SECRET_TOPICS[topic?.event ?? ''] ?? 'Someone may play a card';
+  if (topic?.event !== 'OpenInterruptWindowEvent' || !window || SECRET_WINDOWS[window.kind ?? '']) {
+    return [{ text: words }];
+  }
+  return [{ text: `${words} ` }, ...windowParts(window, context)];
 }
 
 /**
@@ -71,8 +76,8 @@ export function topicLabel(topic: Topic | null | undefined, context: LabelContex
 
 function ownWords(event: string, details: Record<string, unknown> | null, context: LabelContext): Part[] {
   if (event === 'OpenInterruptWindowEvent' && details) {
-    const window = details.window as { kind?: string } | null;
-    return [{ text: `Interrupt cards may be played ${windowLabel(window?.kind)}` }];
+    const window = details.window as WindowWords | null;
+    return [{ text: 'Interrupt cards may be played ' }, ...windowParts(window, context)];
   }
   if (TOPICS[event]) {
     return [{ text: TOPICS[event] }];
@@ -103,7 +108,7 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
     }
     case 'Waiting':
       // who holds a card stays unknown: the topic is the same for everyone asked
-      return { heading: 'Waiting', player: null, line: [{ text: secretTopic(input.topic) }] };
+      return { heading: 'Waiting', player: null, line: secretTopic(input.topic, context) };
     default:
       return { heading: 'The game is over', player: null, line: null };
   }

@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.DieRollProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.SkillCheckProjection;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
@@ -25,7 +26,6 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
-import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
 import java.util.Comparator;
 import java.util.List;
@@ -38,7 +38,9 @@ import java.util.Optional;
  * seat's side, against what the card is worth kept. "Strategic Planning" and "Calculations" by the outcomes of the roll
  * they move (its steps, a human's rolls better high, a Cylon ship's attack worse), "Evasive Maneuvers" by the hit it may
  * undo, "Run Interference" and "Best of the Best" by the raiders in the area, "Major Victory" by its morale, "Declare
- * Emergency" by the result it brings, "Change of Plans" by the cards against a pass that does little. A hidden Cylon
+ * Emergency" by the result it brings, "Change of Plans" by the cards against a pass that does little. A roll's outcomes
+ * are worth what the effect table measured for what rolls it (its RollSource), and where it measured nothing, its
+ * steps at what a step of its kind is worth. A hidden Cylon
  * leaves the helpful cards to others and plays a harmful one only where it decides the game, since the card shows. The
  * roll abilities reroll a bad result, "Longshot" names the best face and "Hotshot" lays a card where its face is worth
  * it. Everything else passes, explicitly.
@@ -159,8 +161,9 @@ public final class InterruptPolicy implements Policy {
         val turn = situation.projection().turn();
         val roll = turn.dieRoll();
         return switch (card.type()) {
-            case STRATEGIC_PLANNING -> roll == null ? 0 : shift(roll, STRATEGIC_PLANNING) * step(situation, outcomes, roll);
-            case CALCULATIONS -> roll == null || modifier == null ? 0 : shift(roll, modifier) * step(situation, outcomes, roll);
+            case STRATEGIC_PLANNING -> roll == null ? 0 : shift(roll, values(situation, outcomes, roll), STRATEGIC_PLANNING);
+            case CALCULATIONS -> roll == null || modifier == null ? 0
+                    : shift(roll, values(situation, outcomes, roll), modifier);
             case EVASIVE_MANOEUVRES -> evasive(situation, roll);
             case RUN_INTERFERENCE -> interference(situation);
             case BEST_OF_THE_BEST -> bestOfTheBest(situation);
@@ -171,40 +174,46 @@ public final class InterruptPolicy implements Policy {
         };
     }
 
-    // The outcome steps adding the modifier to the roll gains the humans, before it (on the average of the faces) or
-    // after it.
-    private static double shift(DieRollProjection roll, int modifier) {
+    // What adding the modifier to the roll gains the humans, before it (on the average of the faces) or after it.
+    private static double shift(DieRollProjection roll, double[] values, int modifier) {
         val steps = roll.steps();
-        final double gained;
         if (roll.value() == null) {
-            gained = Dice.expected(steps, roll.modifier() + modifier) - Dice.expected(steps, roll.modifier());
-        } else {
-            gained = Dice.outcome(steps, roll.value() + roll.modifier() + modifier)
-                    - Dice.outcome(steps, roll.value() + roll.modifier());
+            return Dice.expected(steps, values, roll.modifier() + modifier) - Dice.expected(steps, values, roll.modifier());
         }
-        return gained * Dice.forHumans(roll.kind());
+        val result = roll.value() + roll.modifier();
+        return values[Dice.outcome(steps, result + modifier)] - values[Dice.outcome(steps, result)];
+    }
+
+    // What each outcome of the roll is worth to the humans, from the lowest results up: as the effect table measured
+    // what rolls it, its crisis hitting the current player; or else each step at what a step of its kind is worth (an
+    // attack's, a roll the table holds no outcome of, or one from before the sources).
+    private static double[] values(Situation situation, Outcomes outcomes, DieRollProjection roll) {
+        val count = roll.steps() == null ? 1 : roll.steps().size() + 1;
+        val measured = outcomes.roll(roll.source(), count, situation.projection().turn().currentPlayer());
+        if (measured != null) {
+            return measured;
+        }
+        val step = Dice.forHumans(roll.kind()) * step(situation, outcomes, roll);
+        val values = new double[count];
+        for (int outcome = 0; outcome < count; outcome++) {
+            values[outcome] = outcome * step;
+        }
+        return values;
     }
 
     // What a step of the roll is worth to the humans: "FTL Control"'s safe jump saves the population it would lose.
     private static double step(Situation situation, Outcomes outcomes, DieRollProjection roll) {
-        if (!ftlControlRoll(situation)) {
+        if (!ftlControlRoll(situation, roll)) {
             return step(roll.kind());
         }
         val lost = situation.projection().galactica().jumpPreparation().lostPopulation();
         return -outcomes.gain(Measure.POPULATION, -lost);
     }
 
-    // The window before or after "FTL Control"'s roll; the one before is any roll's, so it is told by the acting player
-    // at the location with the jump track in its range.
-    private static boolean ftlControlRoll(Situation situation) {
-        val turn = situation.projection().turn();
-        if (turn.interruptWindow() instanceof InterruptWindow.AfterFtlControlRoll) {
-            return true;
-        }
-        val track = situation.projection().galactica().jumpPreparation();
-        return turn.interruptWindow() instanceof InterruptWindow.BeforeDieRoll
-                && situation.player(turn.actingPlayer()).location() == Location.FTL_CONTROL
-                && (track == JumpPreparation.MINUS_3 || track == JumpPreparation.MINUS_1);
+    // "FTL Control"'s roll, which the window after it names too, as in a game from before the sources.
+    private static boolean ftlControlRoll(Situation situation, DieRollProjection roll) {
+        return roll.source() == RollSource.FTL_CONTROL
+                || situation.projection().turn().interruptWindow() instanceof InterruptWindow.AfterFtlControlRoll;
     }
 
     private static double step(RollKind kind) {
@@ -345,7 +354,8 @@ public final class InterruptPolicy implements Policy {
             if (!(event instanceof UseRollAbilityEvent use) || use.ability() == null || roll == null) {
                 continue;
             }
-            val gain = outcomes.forSide(rollAbility(roll, use) * step(situation, outcomes, roll)) - abilityCost(outcomes, use);
+            val gain = outcomes.forSide(rollAbility(roll, values(situation, outcomes, roll), use))
+                    - abilityCost(outcomes, use);
             if (gain > most) {
                 most = gain;
                 best = event;
@@ -359,20 +369,16 @@ public final class InterruptPolicy implements Policy {
         return Optional.of(new Proposal(new BotMove.Submit(best), reason));
     }
 
-    private static double rollAbility(DieRollProjection roll, UseRollAbilityEvent use) {
+    private static double rollAbility(DieRollProjection roll, double[] values, UseRollAbilityEvent use) {
         val steps = roll.steps();
-        val expected = Dice.expected(steps, roll.modifier());
-        final double gained;
+        val expected = Dice.expected(steps, values, roll.modifier());
         if (use.result() != null) {
-            gained = Dice.outcome(steps, use.result()) - expected;
-        } else if (use.card() != null) {
-            gained = Dice.outcome(steps, use.card().value() + HOTSHOT + roll.modifier()) - expected;
-        } else if (roll.value() != null) {
-            gained = expected - Dice.outcome(steps, roll.value() + roll.modifier());
-        } else {
-            gained = 0;
+            return values[Dice.outcome(steps, use.result())] - expected;
         }
-        return gained * Dice.forHumans(roll.kind());
+        if (use.card() != null) {
+            return values[Dice.outcome(steps, use.card().value() + HOTSHOT + roll.modifier())] - expected;
+        }
+        return roll.value() == null ? 0 : expected - values[Dice.outcome(steps, roll.value() + roll.modifier())];
     }
 
     private static double abilityCost(Outcomes outcomes, UseRollAbilityEvent use) {

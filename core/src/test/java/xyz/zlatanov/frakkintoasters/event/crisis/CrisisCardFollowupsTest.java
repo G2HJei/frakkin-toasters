@@ -31,6 +31,9 @@ import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ReturnVipersToReservesEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -59,6 +62,10 @@ import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TREACHERY;
 
 class CrisisCardFollowupsTest extends TestHarness {
+
+    // a 4 or less costs the fleet in either section; a 6 or less shuffles the Treachery in
+    private static final RollFor STARVATION  = new RollFor(RollKind.OTHER, java.util.List.of(5), RollSource.STARVATION_IN_DOGSVILLE);
+    private static final RollFor REQUISITION = new RollFor(RollKind.OTHER, java.util.List.of(7), RollSource.REQUISITION_FOR_DEMETRIUS);
 
     private static final int CURRENT   = 1;
     private static final int PRESIDENT = 2;
@@ -241,10 +248,10 @@ class CrisisCardFollowupsTest extends TestHarness {
 
     @Test
     void shouldRollForTheSectionThatSaysSo() {
-        assertEquals(rollDie(new ResolveCrisisRollEvent(STARVATION_IN_DOGSVILLE, TOP)), followup(STARVATION_IN_DOGSVILLE, TOP));
-        assertEquals(rollDie(new ResolveCrisisRollEvent(STARVATION_IN_DOGSVILLE, BOTTOM)),
+        assertEquals(rollDie(STARVATION, new ResolveCrisisRollEvent(STARVATION_IN_DOGSVILLE, TOP)), followup(STARVATION_IN_DOGSVILLE, TOP));
+        assertEquals(rollDie(STARVATION, new ResolveCrisisRollEvent(STARVATION_IN_DOGSVILLE, BOTTOM)),
                 followup(STARVATION_IN_DOGSVILLE, BOTTOM));
-        assertEquals(all(single(lose(FOOD, 1)), rollDie(new ResolveCrisisRollEvent(REQUISITION_FOR_DEMETRIUS, TOP))),
+        assertEquals(all(single(lose(FOOD, 1)), rollDie(REQUISITION, new ResolveCrisisRollEvent(REQUISITION_FOR_DEMETRIUS, TOP))),
                 followup(REQUISITION_FOR_DEMETRIUS, TOP));
     }
 

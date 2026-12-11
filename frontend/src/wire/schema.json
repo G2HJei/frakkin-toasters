@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 55,
+  "formatVersion" : 56,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -4125,6 +4125,13 @@
           "nullable" : true,
           "t" : "enum",
           "name" : "RollKind"
+        }
+      }, {
+        "name" : "source",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "RollSource"
         }
       }, {
         "name" : "steps",
@@ -11841,11 +11848,196 @@
             "role" : "count"
           }
         }
+      }, {
+        "name" : "source",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "RollSource"
+        }
       } ]
     },
     "RollKind" : {
       "kind" : "enum",
       "values" : [ "RAIDER_ATTACK", "BASESTAR_ATTACK", "ATTACK_ON_RAIDER", "ATTACK_ON_HEAVY_RAIDER", "ATTACK_ON_BASESTAR", "CYLON_FLEET_PLACEMENT", "OTHER" ]
+    },
+    "RollSource" : {
+      "kind" : "enum",
+      "values" : [ "ARMORY", "FTL_CONTROL", "MAIN_BATTERIES", "PEGASUS_CIC", "BASESTAR_BRIDGE_JUMP_OR_PURSUIT", "BASESTAR_BRIDGE_GALACTICA_DAMAGE", "NUKE", "AUTHORIZATION_OF_BRUTAL_FORCE", "CIVILIAN_SELF_DEFENSE", "ENCOURAGE_MUTINY", "FOOD_RATIONING", "INSPIRATIONAL_SPEECH", "RELEASE_CYLON_MUGSHOTS", "CONTROVERSIAL_SPEECH", "PEACEFUL_RESISTANCE", "RUINED_REPUTATION", "SEND_A_MESSAGE", "UNAUTHORIZED_USAGE", "LAUNCH_SCOUT", "SCOUT_FOR_FUEL", "TEST_THE_LIMITS", "MAJOR_VICTORY", "CYLON_REFINERY", "ICY_MOON", "TYLIUM_PLANET", "AN_AMBITIOUS_OPERATION", "ANALYZE_ENEMY_FIGHTER", "BOMB_THREAT", "CRIPPLED_RAIDER", "CYLON_GENOCIDE", "DEFENDING_A_PRISONER", "FOOD_HOARDING_IN_THE_FLEET", "GALACTICA_FALLING_APART", "INFORMING_THE_PUBLIC", "KEEP_TABS_ON_VISITOR", "ONE_LAST_COCKTAIL", "RELIGIOUS_TURMOIL", "REQUISITION_FOR_DEMETRIUS", "SCOUTING_FOR_FUEL", "SEND_SURVEY_TEAM", "SET_A_TRAP", "STARVATION_IN_DOGSVILLE", "THE_PASSAGE" ],
+      "sources" : {
+        "ARMORY" : {
+          "enum" : "Location",
+          "constant" : "ARMORY"
+        },
+        "FTL_CONTROL" : {
+          "enum" : "Location",
+          "constant" : "FTL_CONTROL"
+        },
+        "MAIN_BATTERIES" : {
+          "enum" : "Location",
+          "constant" : "MAIN_BATTERIES"
+        },
+        "PEGASUS_CIC" : {
+          "enum" : "Location",
+          "constant" : "PEGASUS_CIC"
+        },
+        "BASESTAR_BRIDGE_JUMP_OR_PURSUIT" : {
+          "enum" : "Location",
+          "constant" : "BASESTAR_BRIDGE"
+        },
+        "BASESTAR_BRIDGE_GALACTICA_DAMAGE" : {
+          "enum" : "Location",
+          "constant" : "BASESTAR_BRIDGE"
+        },
+        "NUKE" : {
+          "enum" : "Title",
+          "constant" : "ADMIRAL"
+        },
+        "AUTHORIZATION_OF_BRUTAL_FORCE" : {
+          "enum" : "QuorumCard",
+          "constant" : "AUTHORIZATION_OF_BRUTAL_FORCE"
+        },
+        "CIVILIAN_SELF_DEFENSE" : {
+          "enum" : "QuorumCard",
+          "constant" : "CIVILIAN_SELF_DEFENSE"
+        },
+        "ENCOURAGE_MUTINY" : {
+          "enum" : "QuorumCard",
+          "constant" : "ENCOURAGE_MUTINY"
+        },
+        "FOOD_RATIONING" : {
+          "enum" : "QuorumCard",
+          "constant" : "FOOD_RATIONING"
+        },
+        "INSPIRATIONAL_SPEECH" : {
+          "enum" : "QuorumCard",
+          "constant" : "INSPIRATIONAL_SPEECH"
+        },
+        "RELEASE_CYLON_MUGSHOTS" : {
+          "enum" : "QuorumCard",
+          "constant" : "RELEASE_CYLON_MUGSHOTS"
+        },
+        "CONTROVERSIAL_SPEECH" : {
+          "enum" : "MutinyCard",
+          "constant" : "CONTROVERSIAL_SPEECH"
+        },
+        "PEACEFUL_RESISTANCE" : {
+          "enum" : "MutinyCard",
+          "constant" : "PEACEFUL_RESISTANCE"
+        },
+        "RUINED_REPUTATION" : {
+          "enum" : "MutinyCard",
+          "constant" : "RUINED_REPUTATION"
+        },
+        "SEND_A_MESSAGE" : {
+          "enum" : "MutinyCard",
+          "constant" : "SEND_A_MESSAGE"
+        },
+        "UNAUTHORIZED_USAGE" : {
+          "enum" : "MutinyCard",
+          "constant" : "UNAUTHORIZED_USAGE"
+        },
+        "LAUNCH_SCOUT" : {
+          "enum" : "SkillCardType",
+          "constant" : "LAUNCH_SCOUT"
+        },
+        "SCOUT_FOR_FUEL" : {
+          "enum" : "SkillCardType",
+          "constant" : "SCOUTING_FOR_FUEL"
+        },
+        "TEST_THE_LIMITS" : {
+          "enum" : "SkillCardType",
+          "constant" : "TEST_THE_LIMITS"
+        },
+        "MAJOR_VICTORY" : {
+          "enum" : "SkillCardType",
+          "constant" : "MAJOR_VICTORY"
+        },
+        "CYLON_REFINERY" : {
+          "enum" : "DestinationCard",
+          "constant" : "CYLON_REFINERY"
+        },
+        "ICY_MOON" : {
+          "enum" : "DestinationCard",
+          "constant" : "ICY_MOON"
+        },
+        "TYLIUM_PLANET" : {
+          "enum" : "DestinationCard",
+          "constant" : "TYLIUM_PLANET"
+        },
+        "AN_AMBITIOUS_OPERATION" : {
+          "enum" : "CrisisCard",
+          "constant" : "AN_AMBITIOUS_OPERATION"
+        },
+        "ANALYZE_ENEMY_FIGHTER" : {
+          "enum" : "CrisisCard",
+          "constant" : "ANALYZE_ENEMY_FIGHTER"
+        },
+        "BOMB_THREAT" : {
+          "enum" : "CrisisCard",
+          "constant" : "BOMB_THREAT"
+        },
+        "CRIPPLED_RAIDER" : {
+          "enum" : "CrisisCard",
+          "constant" : "CRIPPLED_RAIDER"
+        },
+        "CYLON_GENOCIDE" : {
+          "enum" : "CrisisCard",
+          "constant" : "CYLON_GENOCIDE"
+        },
+        "DEFENDING_A_PRISONER" : {
+          "enum" : "CrisisCard",
+          "constant" : "DEFENDING_A_PRISONER"
+        },
+        "FOOD_HOARDING_IN_THE_FLEET" : {
+          "enum" : "CrisisCard",
+          "constant" : "FOOD_HOARDING_IN_THE_FLEET"
+        },
+        "GALACTICA_FALLING_APART" : {
+          "enum" : "CrisisCard",
+          "constant" : "GALACTICA_FALLING_APART"
+        },
+        "INFORMING_THE_PUBLIC" : {
+          "enum" : "CrisisCard",
+          "constant" : "INFORMING_THE_PUBLIC"
+        },
+        "KEEP_TABS_ON_VISITOR" : {
+          "enum" : "CrisisCard",
+          "constant" : "KEEP_TABS_ON_VISITOR"
+        },
+        "ONE_LAST_COCKTAIL" : {
+          "enum" : "CrisisCard",
+          "constant" : "ONE_LAST_COCKTAIL"
+        },
+        "RELIGIOUS_TURMOIL" : {
+          "enum" : "CrisisCard",
+          "constant" : "RELIGIOUS_TURMOIL"
+        },
+        "REQUISITION_FOR_DEMETRIUS" : {
+          "enum" : "CrisisCard",
+          "constant" : "REQUISITION_FOR_DEMETRIUS"
+        },
+        "SCOUTING_FOR_FUEL" : {
+          "enum" : "CrisisCard",
+          "constant" : "SCOUTING_FOR_FUEL"
+        },
+        "SEND_SURVEY_TEAM" : {
+          "enum" : "CrisisCard",
+          "constant" : "SEND_SURVEY_TEAM"
+        },
+        "SET_A_TRAP" : {
+          "enum" : "CrisisCard",
+          "constant" : "SET_A_TRAP"
+        },
+        "STARVATION_IN_DOGSVILLE" : {
+          "enum" : "CrisisCard",
+          "constant" : "STARVATION_IN_DOGSVILLE"
+        },
+        "THE_PASSAGE" : {
+          "enum" : "CrisisCard",
+          "constant" : "THE_PASSAGE"
+        }
+      }
     },
     "Room" : {
       "kind" : "record",

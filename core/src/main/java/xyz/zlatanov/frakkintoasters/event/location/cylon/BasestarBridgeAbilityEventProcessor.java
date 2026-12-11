@@ -22,7 +22,8 @@ public class BasestarBridgeAbilityEventProcessor extends EventProcessor<Basestar
         return switch (event.ability()) {
             case CAG_PLACES_CIVILIAN_SHIP -> cagPlacesCivilianShip();
             case JUMP_OR_PURSUIT, GALACTICA_DAMAGE ->
-                    rollDie(new BasestarBridgeAbilityResultEvent(player.number(), event.ability()));
+                    rollDie(BasestarBridgeAbilityResultEventProcessor.rollFor(game, event.ability()),
+                            new BasestarBridgeAbilityResultEvent(player.number(), event.ability()));
             case BASESTAR_OR_RAIDERS ->
                     single(new PlayerDecisionEvent<>(player.number(), BasestarBridgeShipsEvent.class));
         };

@@ -33,6 +33,8 @@ import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ReturnVipersToReservesEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CylonActivation;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
@@ -158,8 +160,8 @@ public class CrisisCardFollowups {
             case AN_AMBITIOUS_OPERATION -> allOf(single(lose(FUEL, 1)), chooseTarget(card));
             case DANGEROUS_PLOTS -> all(new DrawMutinyCardEvent(admiral()), new DrawMutinyCardEvent(president()));
             case DISHONEST_TACTICS -> allOf(single(lose(MORALE, 1)), then(card, TOP));
-            case REQUISITION_FOR_DEMETRIUS -> allOf(single(lose(FOOD, 1)), rollDie(new ResolveCrisisRollEvent(card, TOP)));
-            case STARVATION_IN_DOGSVILLE -> rollDie(new ResolveCrisisRollEvent(card, TOP));
+            case REQUISITION_FOR_DEMETRIUS -> allOf(single(lose(FOOD, 1)), roll(card, TOP));
+            case STARVATION_IN_DOGSVILLE -> roll(card, TOP);
             // Exodus
             case APPOINT_HEAD_OF_SECURITY ->
                     all(new ReturnVipersToReservesEvent(), discardRandom(admiral(), 2));
@@ -177,7 +179,7 @@ public class CrisisCardFollowups {
             case ASSASSINATION_PLOT -> assassinationPlot();
             case CIVILIAN_SHIP_NUKED -> allOf(single(new DrawAndDestroyCivilianShipsEvent(1)),
                     eachHuman(player -> all(discard(player, 1), treachery(player, 1))));
-            case FOOD_HOARDING_IN_THE_FLEET -> allOf(single(lose(MORALE, 1)), rollDie(new ResolveCrisisRollEvent(card, TOP)));
+            case FOOD_HOARDING_IN_THE_FLEET -> allOf(single(lose(MORALE, 1)), roll(card, TOP));
             case PRESSURE_THE_SUPPLY_SHIPS ->
                     all(gain(FOOD, 1), lose(MORALE, 1), discard(admiral(), 2), treachery(admiral(), 2));
             case SUSPICIOUS_ELECTION_RESULTS -> single(new DetermineNextPresidentEvent(president()));
@@ -245,7 +247,7 @@ public class CrisisCardFollowups {
             case AN_AMBITIOUS_OPERATION, STARVATION_IN_DOGSVILLE, GALACTICA_FALLING_APART, ONE_LAST_COCKTAIL,
                  RELIGIOUS_TURMOIL, CYLON_GENOCIDE, THE_PASSAGE, SET_A_TRAP, ANALYZE_ENEMY_FIGHTER, BOMB_THREAT,
                  CRIPPLED_RAIDER, INFORMING_THE_PUBLIC, SCOUTING_FOR_FUEL, SEND_SURVEY_TEAM ->
-                    rollDie(new ResolveCrisisRollEvent(card, BOTTOM));
+                    roll(card, BOTTOM);
             case RAPTOR_MALFUNCTION -> onCurrentPlayer(new SendToSickbayEvent(currentPlayer()));
             default -> throw new FrakCallTheAdmiralException();
         };
@@ -270,6 +272,37 @@ public class CrisisCardFollowups {
 
     private static Followup then(CrisisCard card, Section section) {
         return single(new ResolveCrisisSectionThenEvent(card, section));
+    }
+
+    private Followup roll(CrisisCard card, Section section) {
+        return rollDie(rollFor(card, section), new ResolveCrisisRollEvent(card, section));
+    }
+
+    // The steps are where rollResult changes, so they say what the result processor will do.
+    public RollFor rollFor(CrisisCard card, Section section) {
+        return RollFor.of(rollSource(card), roll -> rollResult(card, section, roll));
+    }
+
+    private static RollSource rollSource(CrisisCard card) {
+        return switch (card) {
+            case AN_AMBITIOUS_OPERATION -> RollSource.AN_AMBITIOUS_OPERATION;
+            case GALACTICA_FALLING_APART -> RollSource.GALACTICA_FALLING_APART;
+            case ONE_LAST_COCKTAIL -> RollSource.ONE_LAST_COCKTAIL;
+            case RELIGIOUS_TURMOIL -> RollSource.RELIGIOUS_TURMOIL;
+            case REQUISITION_FOR_DEMETRIUS -> RollSource.REQUISITION_FOR_DEMETRIUS;
+            case STARVATION_IN_DOGSVILLE -> RollSource.STARVATION_IN_DOGSVILLE;
+            case CYLON_GENOCIDE -> RollSource.CYLON_GENOCIDE;
+            case THE_PASSAGE -> RollSource.THE_PASSAGE;
+            case SET_A_TRAP -> RollSource.SET_A_TRAP;
+            case ANALYZE_ENEMY_FIGHTER -> RollSource.ANALYZE_ENEMY_FIGHTER;
+            case BOMB_THREAT -> RollSource.BOMB_THREAT;
+            case CRIPPLED_RAIDER -> RollSource.CRIPPLED_RAIDER;
+            case INFORMING_THE_PUBLIC -> RollSource.INFORMING_THE_PUBLIC;
+            case SCOUTING_FOR_FUEL -> RollSource.SCOUTING_FOR_FUEL;
+            case SEND_SURVEY_TEAM -> RollSource.SEND_SURVEY_TEAM;
+            case FOOD_HOARDING_IN_THE_FLEET -> RollSource.FOOD_HOARDING_IN_THE_FLEET;
+            default -> throw new FrakCallTheAdmiralException(card + " rolls no die");
+        };
     }
 
     public Followup rollResult(CrisisCard card, Section section, int roll) {

@@ -71,10 +71,9 @@ public class FollowupUtils {
                 .toList();
     }
 
-    public static Followup rollDie(Event result) {
-        return rollDie(RollFor.OTHER, result);
-    }
-
+    /**
+     * @param rollFor what the roll decides and why it is rolled, which the table says and the bots weigh
+     */
     public static Followup rollDie(RollFor rollFor, Event result) {
         return rollDie(new BeforeDieRoll(rollFor), new AfterDieRoll(), result);
     }

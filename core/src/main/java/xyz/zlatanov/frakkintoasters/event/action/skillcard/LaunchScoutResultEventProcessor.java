@@ -5,6 +5,8 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.deck.LookAtTopCardEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyRaptorEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.RAPTOR_PILOT;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
@@ -15,6 +17,8 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.DESTINATION;
 public class LaunchScoutResultEventProcessor extends EventProcessor<LaunchScoutResultEvent> {
 
     private static final int LOWEST_ROLL_TO_SCOUT = 3;
+
+    public static final RollFor ROLL_FOR = RollFor.of(RollSource.LAUNCH_SCOUT, result -> result >= LOWEST_ROLL_TO_SCOUT);
 
     @Override
     protected boolean isValid() {

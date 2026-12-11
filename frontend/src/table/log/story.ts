@@ -24,6 +24,7 @@ import {
   UNDO_WORDS,
   withoutSubject,
   type Part,
+  type RollLabel,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { negativeAbility, recordNamed } from '../../wire/schema';
@@ -590,12 +591,15 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const characterOf = (playerNumber: number) => characters.get(playerNumber) ?? null;
   // who held each title when each line happened, by the facts that gave it; before the first, the table's holder
   const holders = new Map<string, number | null>();
+  // the die roll under way, which the window before it starts: its lines say what it is for
+  let roll: RollLabel | null = null;
   const context: FactContext = {
     ...learned,
     playerName: (playerNumber) => playerLabel(playerNumber, characterOf(playerNumber)),
     characterOf,
     playerOf: (character) => [...characters].find(([, played]) => played === character)?.[0] ?? null,
     titleHolder: (title) => (holders.has(title) ? (holders.get(title) ?? null) : (learned.titleHolder?.(title) ?? null)),
+    rollFor: () => roll,
   };
   const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, at: null, lines: [] }] }];
   // the skill check under way, whose group the lines go into
@@ -672,6 +676,10 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     }
     if (check && entry.event === 'ResolveSkillCheckResultEvent') {
       check.resolving = true;
+    }
+    const rollStarted = shownFact(entry, 'GameFact.DieRollStarted');
+    if (rollStarted) {
+      roll = (rollStarted.rollFor as RollLabel | null) ?? null;
     }
     const told = scopeLines(entry, index, by, context);
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;

@@ -5,10 +5,13 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
+import xyz.zlatanov.frakkintoasters.event.crisis.CrisisCardFollowups;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
@@ -51,7 +54,7 @@ class InterruptPolicyTest extends PolicyHarness {
     }
 
     private void beforeRoll(RollKind kind, Integer... steps) {
-        val rollFor = new RollFor(kind, List.of(steps));
+        val rollFor = new RollFor(kind, List.of(steps), null);
         ops.startDieRoll(rollFor);
         ops.interrupts().openWindow(new BeforeDieRoll(rollFor));
     }
@@ -151,6 +154,33 @@ class InterruptPolicyTest extends PolicyHarness {
 
         assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, PLANS)),
                 move(decide(1, PlayInterruptCardEvent.class)));
+    }
+
+    // "Cylon Genocide": on 4 or less Gaeta, the current player, goes to the "Brig".
+    private void beforeCylonGenocide() {
+        val rollFor = new CrisisCardFollowups(game).rollFor(CrisisCard.CYLON_GENOCIDE, Section.TOP);
+        ops.startDieRoll(rollFor);
+        ops.interrupts().openWindow(new BeforeDieRoll(rollFor));
+    }
+
+    @Test
+    void strategicPlanningKeepsAHumanOutOfTheBrig() {
+        beforeCylonGenocide();
+        hand(2, PLANNING);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(2, PLANNING)),
+                move(decide(2, PlayInterruptCardEvent.class)));
+    }
+
+    // Roslin saw Gaeta's Cylon card: what the roll does is where she wants him.
+    @Test
+    void strategicPlanningLeavesAKnownCylonToTheBrig() {
+        hiddenCylon(1);
+        looksAt(2, 1);
+        beforeCylonGenocide();
+        hand(2, PLANNING);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.pass(2)), move(decide(2, PlayInterruptCardEvent.class)));
     }
 
     private void passed(SkillCheckType type) {

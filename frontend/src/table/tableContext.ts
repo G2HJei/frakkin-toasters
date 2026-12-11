@@ -89,6 +89,7 @@ export function tableContext(
     userName: (playerNumber) => userNames[playerNumber] ?? null,
     seatState: (playerNumber) => seatStates[playerNumber] ?? null,
     players: () => players.map((player) => ({ number: player.number, label: playerName(player.number) })),
+    rollFor: () => game?.turn?.dieRoll ?? null,
     deckSkillCards: () =>
       (game?.decks ?? [])
         .filter((deck) => ['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING', 'TREACHERY', 'DESTINY'].includes(deck.deck ?? ''))

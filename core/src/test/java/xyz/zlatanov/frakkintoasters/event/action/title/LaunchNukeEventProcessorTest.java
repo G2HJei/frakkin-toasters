@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.action.title;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
@@ -27,7 +28,8 @@ class LaunchNukeEventProcessorTest extends EventTestHarness<LaunchNukeEvent> {
         execute(new LaunchNukeEvent(1, GALACTICA_SPACE_2));
 
         assertEquals(1, game.nukes());
-        assertFollowup(rollDie(new NukeResultEvent(1, GALACTICA_SPACE_2)));
+        assertFollowup(rollDie(NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_2, RollSource.NUKE),
+                new NukeResultEvent(1, GALACTICA_SPACE_2)));
     }
 
     @Test
@@ -60,6 +62,7 @@ class LaunchNukeEventProcessorTest extends EventTestHarness<LaunchNukeEvent> {
 
         execute(new LaunchNukeEvent(1, GALACTICA_SPACE_2));
 
-        assertFollowup(rollDie(new NukeResultEvent(1, GALACTICA_SPACE_2)));
+        assertFollowup(rollDie(NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_2, RollSource.NUKE),
+                new NukeResultEvent(1, GALACTICA_SPACE_2)));
     }
 }

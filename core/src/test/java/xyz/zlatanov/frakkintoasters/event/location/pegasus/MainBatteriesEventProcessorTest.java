@@ -20,7 +20,7 @@ class MainBatteriesEventProcessorTest extends EventTestHarness<MainBatteriesEven
     void shouldRollForTheChosenSpaceArea() {
         execute(new MainBatteriesEvent(1, GALACTICA_SPACE_1));
 
-        assertFollowup(rollDie(new MainBatteriesResultEvent(GALACTICA_SPACE_1)));
+        assertFollowup(rollDie(MainBatteriesResultEventProcessor.ROLL_FOR, new MainBatteriesResultEvent(GALACTICA_SPACE_1)));
     }
 
     @Test

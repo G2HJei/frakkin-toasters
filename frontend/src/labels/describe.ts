@@ -18,6 +18,14 @@ export interface LabelContext {
   playerOf?(character: string): number | null;
   // the player who held a title (PRESIDENT, ADMIRAL, CAG) when the words happened, where the log knows him
   titleHolder?(title: string): number | null;
+  // the die roll under way when the words happened: the table's, or the log's at its line
+  rollFor?(): RollLabel | null;
+}
+
+// What a die roll is for, as a RollFor or a DieRollProjection carries it.
+export interface RollLabel {
+  kind?: string | null;
+  source?: string | null;
 }
 
 export interface PartArt {
@@ -194,6 +202,44 @@ const WINDOWS: Record<string, string> = {
 
 export function windowLabel(kind: string | null | undefined): string {
   return kind ? (WINDOWS[kind] ?? humanizeType(kind).toLowerCase()) : '—';
+}
+
+// the windows whose words name no roll of their own ("after the FTL Control roll" does), which then say what it is for
+const ROLL_WINDOWS = new Set(['BeforeDieRoll', 'AfterDieRoll']);
+
+// an interrupt window as the projection sends it: the one before a roll carries the roll
+export interface WindowWords {
+  kind?: string;
+  rollFor?: RollLabel | null;
+}
+
+/**
+ * A window as the words after "Interrupt cards may be played", with what its roll is for: "before the die roll for
+ * Food Rationing". The window before a roll carries it, the one after it reads the roll under way.
+ */
+export function windowParts(window: WindowWords | null | undefined, context: LabelContext): Part[] {
+  const words: Part[] = [{ text: windowLabel(window?.kind) }];
+  const roll = ROLL_WINDOWS.has(window?.kind ?? '') ? rollParts(window?.rollFor ?? context.rollFor?.(), context) : null;
+  return roll ? [...words, { text: ' for ' }, ...roll] : words;
+}
+
+/**
+ * What a die roll is for, inside a sentence: what rolls it, its card on hover ("Food Rationing", "the Armory"), or the
+ * attack it is ("a raider's attack"). Null for a roll that says neither, as one from a journal before the sources.
+ */
+export function rollParts(roll: RollLabel | null | undefined, context: LabelContext): Part[] | null {
+  if (roll?.source) {
+    const sources = typeNamed('RollSource');
+    const source = sources?.kind === 'enum' ? sources.sources?.[roll.source] : undefined;
+    const type: TypeRef | null = source ? { t: 'enum', nullable: false, name: source.enum } : null;
+    const named = CONSTANT_LABELS.RollSource?.[roll.source] ?? (source ? constantLabel(source.enum, source.constant) : humanizeConstant(roll.source));
+    const article = source?.enum === 'Location' && WITH_ARTICLE.has(source.constant) ? 'the ' : '';
+    return [{ text: article }, { text: named, art: type ? (context.artOf?.(source!.constant, type) ?? null) : null }].filter((part) => part.text);
+  }
+  if (roll?.kind && roll.kind !== 'OTHER') {
+    return [{ text: inSentence(constantLabel('RollKind', roll.kind)) }];
+  }
+  return null;
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -529,6 +575,10 @@ function componentOf(fill: Fill, name: string): { value: unknown; type: TypeRef 
     const enumName = record?.quorumCard ? 'QuorumCard' : 'MutinyCard';
     return { value: record?.quorumCard ?? record?.mutinyCard ?? null, type: { t: 'enum', nullable: false, name: enumName } };
   }
+  if (name === '$roll') {
+    const roll = fill.context.rollFor?.() ?? null;
+    return { value: rollParts(roll, fill.context) ? roll : null, type: undefined };
+  }
   return { value: fill.value[name], type: record?.components.find((candidate) => candidate.name === name)?.type };
 }
 
@@ -546,6 +596,9 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
   const holder = /^Holder:(\w+)$/.exec(name);
   if (holder) {
     return [holderPart(holder[1], fill.context)];
+  }
+  if (name === '$roll') {
+    return rollParts(fill.context.rollFor?.(), fill.context) ?? [];
   }
   if (name.startsWith('!')) {
     // only the icons of the value, in front of words of the template's own: "{!ShipType:RAIDER}raiders"

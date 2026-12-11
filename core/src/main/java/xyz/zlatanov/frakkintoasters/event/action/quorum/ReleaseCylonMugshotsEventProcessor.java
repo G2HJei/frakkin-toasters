@@ -32,7 +32,7 @@ public class ReleaseCylonMugshotsEventProcessor extends QuorumCardEventProcessor
     @Override
     protected Followup resolve() {
         return all(single(new LookAtLoyaltyCardEvent(player.number(), event.targetPlayerNumber())),
-                rollDie(new ReleaseCylonMugshotsResultEvent()));
+                rollDie(ReleaseCylonMugshotsResultEventProcessor.ROLL_FOR, new ReleaseCylonMugshotsResultEvent()));
     }
 
     private static boolean hasLoyaltyCardToLookAt(PlayerView player, PlayerView other) {

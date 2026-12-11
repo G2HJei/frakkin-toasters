@@ -4,7 +4,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent.Risk;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.ship.Raptor;
+
+import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADAMA;
@@ -21,7 +26,7 @@ class RiskShipsEventProcessorTest extends EventTestHarness<RiskShipsEvent> {
     void theAdmiralRollsADieForTheReward() {
         execute(new RiskShipsEvent(2, Risk.ICY_MOON));
 
-        assertFollowup(rollDie(new RiskResultEvent(Risk.ICY_MOON)));
+        assertFollowup(rollDie(new RollFor(RollKind.OTHER, List.of(3), RollSource.ICY_MOON), new RiskResultEvent(Risk.ICY_MOON)));
     }
 
     // "In order to risk a ship, there must be at least one of the required type of ship in the Reserves." (rule 13.5)

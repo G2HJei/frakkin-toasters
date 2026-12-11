@@ -11,6 +11,6 @@ class DefendingAPrisonerFailEventProcessorTest extends EventTestHarness<Defendin
     void shouldRollADie() {
         execute(new DefendingAPrisonerFailEvent());
 
-        assertFollowup(rollDie(new DefendingAPrisonerFailResultEvent()));
+        assertFollowup(rollDie(DefendingAPrisonerFailResultEventProcessor.ROLL_FOR, new DefendingAPrisonerFailResultEvent()));
     }
 }

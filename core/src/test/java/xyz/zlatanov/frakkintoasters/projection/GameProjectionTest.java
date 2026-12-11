@@ -409,7 +409,7 @@ class GameProjectionTest extends TestHarness {
     // what a roll is for, where its outcome changes and whether one more or less changes it show to everyone
     @Test
     void theRollShowsWhatItDecidesToEveryone() {
-        ops.startDieRoll(new RollFor(RAIDER_ATTACK, List.of(8)));
+        ops.startDieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null));
         nextRoll(7);
         ops.rollDie();
 

@@ -53,6 +53,8 @@ class RollAbilitiesTest {
     private static final Followup CYLONS_WIN = single(new CylonsWinEvent());
 
     private static final SkillCard CALCULATIONS_1 = new SkillCard(1, CALCULATIONS);
+    // its first roll is a 5, where "Calculations" changes what "Keep Tabs on Visitor" does, so it is offered
+    private static final long      ON_THE_EDGE    = 8;
 
     private GameEngine engine;
 
@@ -80,7 +82,7 @@ class RollAbilitiesTest {
         start(all(setUp(KARL_HELO_AGATHON, LAURA_ROSLIN, KARA_STARBUCK_THRACE),
                 single(new GiveSkillCardEvent(1, CALCULATIONS_1)),
                 single(new KeepTabsOnVisitorFailEvent()),
-                CYLONS_WIN));
+                CYLONS_WIN), ON_THE_EDGE);
 
         assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)));
         play(engine -> engine.submit(1, PlayInterruptCardEvent.play(1, 1, CALCULATIONS_1)));
@@ -105,7 +107,7 @@ class RollAbilitiesTest {
         start(all(setUp(KARL_HELO_AGATHON, LAURA_ROSLIN, KARA_STARBUCK_THRACE),
                 all(new GiveSkillCardEvent(1, CALCULATIONS_1), new GiveSkillCardEvent(3, karas)),
                 single(new KeepTabsOnVisitorFailEvent()),
-                CYLONS_WIN));
+                CYLONS_WIN), ON_THE_EDGE);
         val heloCard = new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class);
         val heloAbility = new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class);
         val karaCard = new PlayerDecisionEvent<>(3, PlayInterruptCardEvent.class);
@@ -206,7 +208,11 @@ class RollAbilitiesTest {
     }
 
     private void start(Followup script) {
-        engine = new GameEngine(3, Randomness.seeded(42), new ScriptEvent(script));
+        start(script, 42);
+    }
+
+    private void start(Followup script, long seed) {
+        engine = new GameEngine(3, Randomness.seeded(seed), new ScriptEvent(script));
         assertRestoresTheSameGame();
     }
 

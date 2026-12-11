@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import type { Room } from '../../api/queries';
 import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
-import { constantLabel, inSentence, skillCardLabel, windowLabel } from '../../labels/describe';
+import { constantLabel, rollParts, skillCardLabel, windowLabel } from '../../labels/describe';
+import { partArt, Words } from '../../art/Words';
 import { DOWN_NOTICE } from '../../labels/connection';
 import { isDown, type ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
@@ -165,10 +166,21 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
     return null;
   }
   const die = dieArt(roll.value);
-  // what the roll decides, unless it is one the table doesn't tell apart
-  const kind = roll.kind && roll.kind !== 'OTHER' ? constantLabel('RollKind', roll.kind) : null;
+  // what the roll is for, before it, while it tumbles and after it: what rolls it (its card on hover) or the attack
+  const why = rollParts(roll, { ...table, artOf: partArt });
   return (
-    <Frame label={kind ? `Die roll · ${inSentence(kind)}` : 'Die roll'} tone="rows">
+    <Frame
+      label={
+        why ? (
+          <>
+            Die roll · <Words parts={why} />
+          </>
+        ) : (
+          'Die roll'
+        )
+      }
+      tone="rows"
+    >
       <div className="pile-row die-roll">
         {roll.value === null ? (
           <span className="muted">not rolled yet</span>
@@ -573,7 +585,7 @@ function checkStage(input: InputProjection | null | undefined, check: SkillCheck
 
 // a fieldset's legend sits on its frame, above the cards, and names the group for screen readers; awaited, it is lit
 // while the game waits for cards to go into it
-function Frame({ label, tone = '', awaited = false, children }: { label: string; tone?: string; awaited?: boolean; children: ReactNode }) {
+function Frame({ label, tone = '', awaited = false, children }: { label: ReactNode; tone?: string; awaited?: boolean; children: ReactNode }) {
   return (
     <fieldset className={`check-pile ${tone} ${awaited ? 'awaited' : ''}`.trim()} aria-current={awaited || undefined}>
       <legend>{label}</legend>

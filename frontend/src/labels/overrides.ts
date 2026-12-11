@@ -82,6 +82,10 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     CYLON_FLEET_PLACEMENT: 'The Cylon Fleet placement',
     OTHER: 'Any other roll',
   },
+  // what rolls the die where the card it pictures doesn't name it (rollParts); the others are named by their source
+  RollSource: {
+    NUKE: "the Admiral's nuke",
+  },
   CharacterAbility: {
     DONT_TRUST_ANYONE: "Don't Trust Anyone",
     ECO_OFFICER: 'ECO Officer',

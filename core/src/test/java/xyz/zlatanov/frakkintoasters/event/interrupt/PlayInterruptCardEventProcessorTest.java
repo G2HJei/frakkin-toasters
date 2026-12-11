@@ -211,7 +211,7 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
 
     private void rollForRaiderAttack(int value) {
         ops.interrupts().closeWindow();
-        ops.startDieRoll(new RollFor(RAIDER_ATTACK, List.of(8)));
+        ops.startDieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null));
         nextRoll(value);
         ops.rollDie();
         ops.interrupts().openWindow(new AfterDieRoll());

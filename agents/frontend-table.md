@@ -36,7 +36,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   shuffle, unless cards went in face up: then their strength), then every group of its cards (played before, face up
   until the shuffle, face down until the shuffle, without the face-up ones, matching, not matching, abilities resolved).
   The piles name who put a card in face up (`pilesByPlayer` in `table/skillCards.ts`: his portrait before his cards),
-  after the cards nobody is known to have played, the Destiny cards, which have no portrait. Its bottom is the decision
+  after the cards nobody is known to have played, the Destiny cards, which have no portrait. A die roll has its frame
+  from the window before it to its result, named by what it is for ("Die roll · Food Rationing", the card on hover:
+  `rollParts`), with the die and the cards that changed it. Its bottom is the decision
   (`InputPanel`) and its prompts, with the auto-pass toggles ([Answers](frontend.md#answers)) and the pause line.
 - Settings: a gear over the board (`table/settings/SettingsButton`) opens a modal (`SettingsDialog`, `useSettings`; a
   `table/TableDialog`, as the auto-pass toggles' `AutoPassDialog` is, at the end of `TablePage`'s `main`, as `.table-main`'s size containment would hold a fixed backdrop in it; in the page

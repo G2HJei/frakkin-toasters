@@ -5,6 +5,11 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.RollSource;
+
+import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbility.*;
@@ -40,7 +45,8 @@ class BasestarBridgeAbilityEventProcessorTest extends EventTestHarness<BasestarB
     @Test
     void shouldRollForTheJumpOrThePursuit() {
         execute(new BasestarBridgeAbilityEvent(1, JUMP_OR_PURSUIT));
-        assertFollowup(rollDie(new BasestarBridgeAbilityResultEvent(1, JUMP_OR_PURSUIT)));
+        assertFollowup(rollDie(new RollFor(RollKind.OTHER, List.of(4), RollSource.BASESTAR_BRIDGE_JUMP_OR_PURSUIT),
+                new BasestarBridgeAbilityResultEvent(1, JUMP_OR_PURSUIT)));
     }
 
     @Test
@@ -52,6 +58,7 @@ class BasestarBridgeAbilityEventProcessorTest extends EventTestHarness<BasestarB
     @Test
     void shouldRollForGalacticaDamage() {
         execute(new BasestarBridgeAbilityEvent(1, GALACTICA_DAMAGE));
-        assertFollowup(rollDie(new BasestarBridgeAbilityResultEvent(1, GALACTICA_DAMAGE)));
+        assertFollowup(rollDie(BasestarBridgeAbilityResultEventProcessor.rollFor(game, GALACTICA_DAMAGE),
+                new BasestarBridgeAbilityResultEvent(1, GALACTICA_DAMAGE)));
     }
 }

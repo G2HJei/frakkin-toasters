@@ -33,7 +33,7 @@ class PeacefulResistanceEventProcessorTest extends EventTestHarness<PeacefulResi
     void thePlayerGoesToSickbayThenRolls() {
         execute(new PeacefulResistanceEvent(1));
 
-        assertFollowup(all(single(new SendToSickbayEvent(1)), rollDie(new PeacefulResistanceResultEvent()),
+        assertFollowup(all(single(new SendToSickbayEvent(1)), rollDie(PeacefulResistanceResultEventProcessor.ROLL_FOR, new PeacefulResistanceResultEvent()),
                 single(new DiscardPlayedMutinyCardEvent(PEACEFUL_RESISTANCE))));
     }
 }

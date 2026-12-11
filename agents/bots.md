@@ -77,7 +77,11 @@ as it went gave.
   humans' Skill Cards, Treachery in the Destiny deck, characters in the "Brig" and "Sickbay", executions). A row
   (`EffectKey`) per skill check result, per section of a Crisis Card without a check (the alternative of a check
   crisis, both of an event crisis), per section of the three Super Crisis Cards without a check, per Destination Card
-  (with its distance; "Misjump" has none) and per reveal power. `EffectTableGenerator` (a core test) measures each
+  (with its distance; "Misjump" has none), per reveal power, and per outcome of what rolls the die (`ROLL <RollSource>
+  <outcome>`, the outcomes counted from 0 for the lowest results as the roll's steps count them: the source's result
+  event on the faces that reach it, with a centurion boarded for the ones that destroy one and the main batteries'
+  targets of each kind in their area; "FTL Control" has none, its roll is worth the population the jump saves, and a
+  basestar's damage isn't a measure, so "Pegasus CIC" shows only its own damage). `EffectTableGenerator` (a core test) measures each
   through the real processors on a mid-game `TestHarness` game: 4 players, fewer resources, ships in space, three
   cards each without an interrupt, so no window opens; a decision takes its first legal answer, a choice its first
   option with one, a mission check plays in an Earth game with the mission active, the "Brig" check's target sits in the "Brig", and an outcome that rolls is
@@ -105,8 +109,8 @@ as it went gave.
   "Critical Situation" and "Build Nuke" most); for a human the need, for a revealed Cylon the colours the checks don't
   count and Treachery, for a hidden Cylon the mean of both, for a human who can pilot a Piloting card's ability twice
   (`pilot`: it works on his own fighter too). `Dice`: the eight faces, a roll's outcome by its steps
-  (`DieRollProjection.steps`), its expectation with a modifier, and whether a higher roll helps the humans (`forHumans`:
-  not on a raider's or a basestar's attack).
+  (`DieRollProjection.steps`), its expectation with a modifier, of the outcomes or of a value for each, and whether a
+  higher roll helps the humans (`forHumans`: not on a raider's or a basestar's attack).
 - `Suspicion.of(projection, memory, seat, tuning)`: the chance that each other player is a hidden Cylon. The prior is
   the Loyalty deck's composition (`LoyaltyDeckComposition`, the extra cards of Boomer and Baltar included) less the
   cards the seat knows, over the cards he holds that nobody showed the seat; a Cylon Leader starts even. A revealed
@@ -187,9 +191,12 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   nears), and the worse card where nobody sees the other one; a revealed Cylon the worse.
 - `InterruptPolicy`, every window (`PlayInterruptCardEvent`): the pass, or a play scored by what it does in the
   window less its cost: "Declare Emergency" (2 off the difficulty, or a fail "Iron Will" then prevents, against twice
-  the card), "Strategic Planning" and "Calculations" by the roll's outcomes they reach (`Dice`, the steps weighed by
-  what each changes: a raider, a basestar, Galactica, a nuke's roll, and "FTL Control"'s by the population the jump
-  would lose, its window told by the acting player at the location), "Evasive Maneuvers" after a
+  the card), "Strategic Planning" and "Calculations" by the outcome they bring the roll to (`Dice`): each outcome worth
+  the humans' value of its `ROLL` row for what rolls the die (`DieRollProjection.source`, `Outcomes.roll`), the current
+  player as the one it sends to the "Brig" or "Sickbay", so a known Cylon is left to "Cylon Genocide"'s roll; a roll the
+  table holds no rows of, or another number of outcomes than it (a nuke on an area without a basestar), by its steps
+  weighed by what each changes: a raider, a basestar, Galactica, and "FTL Control"'s by the population the jump would
+  lose (its source, or the window after it), "Evasive Maneuvers" after a
   hit on his viper, "Run Interference" by the raiders next to his viper (more beside civilian ships), "Best of the
   Best" by the raiders its roll destroys in his viper's area beyond the one his attack would, times `Board.pressure`,
   "Major Victory" below the top of morale, "Change of Plans" by the 2 Skill Cards of each human against the pass. The
@@ -198,7 +205,7 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   the "Brig"'s pass he plays it where he suspects the prisoner (`Suspicion.suspects`), and keeps anyone else's
   release, his own too. A hidden Cylon leaves the helpful ones to the others unless his side
   gains twice `HIGH_STAKES`. The roll abilities (`UseRollAbilityEvent`: a reroll, "Longshot", "Hotshot") go by the
-  expected roll against the result, the tiebreak of interrupt cards keeps those of the side's players, and "Political
+  expected roll against the result, each outcome at its value as for the cards, the tiebreak of interrupt cards keeps those of the side's players, and "Political
   Prowess" takes the better result for the side.
 - `TargetPolicy`: the player an effect lands on, where a decision's answers or a choice's options are each one event
   (`hits`): the "Brig" (`ChooseCharacterForBrigEvent`, "Arrest Order", the "Admiral's Quarters", the "Send to Brig"

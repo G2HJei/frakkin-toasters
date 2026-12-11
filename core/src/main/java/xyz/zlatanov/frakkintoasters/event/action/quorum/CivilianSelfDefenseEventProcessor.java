@@ -57,7 +57,8 @@ public class CivilianSelfDefenseEventProcessor extends QuorumCardEventProcessor<
                 .map(Ship::id)
                 .min(Comparator.naturalOrder())
                 .orElseThrow()));
-        return all(destroy, rollDie(new CivilianSelfDefenseResultEvent(event.civilianShipId())));
+        return all(destroy, rollDie(CivilianSelfDefenseResultEventProcessor.ROLL_FOR,
+                new CivilianSelfDefenseResultEvent(event.civilianShipId())));
     }
 
     static Optional<Location> civilianShipArea(GameView game, int shipId) {

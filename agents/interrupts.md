@@ -34,13 +34,19 @@ windows, in `event/interrupt/`.
   reroll ability after an "Evasive Maneuvers" or another reroll is withdrawn (`RollAbilityWithdrawn`) and can be used
   in the window that opens again on the new roll. Windows never nest: a window closes before what its cards queue
   runs.
-- Die rolls: `FollowupUtils.rollDie(result)` returns `all(window before, RollDieEvent, window after, result)`, and the
-  result event reads `TurnView.dieRoll()`. The window before a roll starts a new `DieRoll` (`DieRollStarted(rollFor)`):
-  the `RollFor` the window carries says what the roll decides, a `RollKind` (a raider's or a basestar's attack, an
-  attack on a raider, a heavy raider or a basestar, the Cylon Fleet placement, or `OTHER`) and its `steps`, the lowest
-  result of each outcome after the first. A result processor builds it with `RollFor.of(kind, outcomeAt)` from the
-  function it decides by (`AttackViperResultEventProcessor.rollFor`, `ArmoryResultEventProcessor.ROLL_FOR`, ...), so
-  the steps can't say other; a roll without one is `OTHER` without steps, as is one from a journal before the labels.
+- Die rolls: `FollowupUtils.rollDie(rollFor, result)` returns `all(window before, RollDieEvent, window after,
+  result)`, and the result event reads `TurnView.dieRoll()`. The window before a roll starts a new `DieRoll`
+  (`DieRollStarted(rollFor)`): the `RollFor` the window carries says what the roll is for and what it decides, a
+  `RollKind` (a raider's or a basestar's attack, an attack on a raider, a heavy raider or a basestar, the Cylon Fleet
+  placement, or `OTHER`), its `steps`, the lowest result of each outcome after the first, and for an `OTHER` its
+  `RollSource`: what rolls the die, a location, the Admiral's nuke, a Quorum, Mutiny or Skill Card, a destination's
+  risk, "Major Victory" or a Crisis Card (one constant per card, "Starvation in Dogsville"'s two sections share it).
+  Its `source()` is the card, location or title the table pictures for it (the wire schema's `sources`, as an event's
+  `@Source`, which `state/` can't use). A result processor builds it with `RollFor.of(kind, outcomeAt)` or
+  `RollFor.of(source, outcomeAt)` from the function it decides by (`AttackViperResultEventProcessor.rollFor`,
+  `ArmoryResultEventProcessor.ROLL_FOR`, `CrisisCardFollowups.rollFor`, ...), so the steps can't say other, and every
+  roll passes one. A roll from a journal before the labels is `OTHER` without steps, one from before the sources
+  (format 56) has none; the fuzzer notes a roll that names neither its source nor an attack (`UNNAMED_ROLL`).
   `DieRollView.outcome()` counts the steps the result reached, none once "Best of the Best" makes it a raider count,
   and `PlayInterruptCardEventProcessor.calculationsChangesOutcome` tells whether ±1 changes it: "Calculations" is
   offered only then, or on a roll without steps. A reroll in the same window keeps a card's ±1, and the window opens
