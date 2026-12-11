@@ -2,7 +2,7 @@
 import schemaJson from './schema.json';
 
 export interface TypeRef {
-  t: 'int' | 'long' | 'boolean' | 'string' | 'enum' | 'class' | 'list' | 'set' | 'map' | 'ref' | 'var' | 'cards';
+  t: 'int' | 'long' | 'boolean' | 'string' | 'enum' | 'class' | 'list' | 'set' | 'map' | 'ref' | 'var' | 'cards' | 'card';
   nullable: boolean;
   name?: string;
   role?: 'player' | 'ship' | 'scope' | 'count' | null;

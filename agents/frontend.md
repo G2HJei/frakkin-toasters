@@ -40,7 +40,9 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
 
 The server leaves out a component at the empty value of its type (`ValueCodec`), and `GameSocket` puts each back from
 the schema before anything reads a message (`wire/restore.ts`, `withEmptyValues`: null, false, 0 of a primitive, `[]`,
-`{}`; a null list comes as `null`), in the components' order, so the page sees what `types.ts` says.
+`{}`; a null list comes as `null`), in the components' order, so the page sees what `types.ts` says. That includes a
+deck's cards (`cards`, `card`): a Skill Card, the only record with a `type`, gets its 0 value back (the art of "Bait"
+needs it), any other record is a civilian ship.
 
 ## Source layout
 

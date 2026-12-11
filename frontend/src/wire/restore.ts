@@ -53,9 +53,29 @@ function restoreValue(value: unknown, type: TypeRef, bindings: Bindings) {
       }
       return;
     }
-    // the cards a deck holds (Skill Cards, civilian ships, constants) have no component that can be null
+    case 'cards':
+      if (Array.isArray(value)) {
+        value.forEach(restoreCard);
+      }
+      return;
+    case 'card':
+      restoreCard(value);
+      return;
     default:
       return;
+  }
+}
+
+// A deck's card, whose type the deck or pile beside it names: a constant, or a record that loses its zeros as any other
+// does, e.g. the value of "Bait". Of the records, only a Skill Card has a type, and never a null one.
+function restoreCard(card: unknown) {
+  if (typeof card !== 'object' || card === null || Array.isArray(card)) {
+    return;
+  }
+  const fields = card as Record<string, unknown>;
+  const record = recordNamed('type' in fields ? 'SkillCard' : 'CivilianShip');
+  if (record) {
+    restoreRecord(fields, record, {});
   }
 }
 
