@@ -10,6 +10,9 @@ import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
@@ -29,15 +32,18 @@ public class ConnectionPool implements ProjectionSink {
     public static final CloseStatus BANNED       = new CloseStatus(4005, "Banned by the host");
     public static final CloseStatus CANCELLED    = new CloseStatus(4006, "Cancelled by the host");
     public static final CloseStatus DELETED      = new CloseStatus(4007, "The game was deleted");
-    // the user opened a game in another tab or window: a user has one connection at a time
+    // the user opened games in two other tabs or windows since: a user has at most CONNECTIONS_PER_USER at a time
     public static final CloseStatus REPLACED     = new CloseStatus(4008, "Opened elsewhere");
     public static final CloseStatus IDLE         = new CloseStatus(4009, "Idle");
+
+    static final int CONNECTIONS_PER_USER = 2;
 
     private final Messages                                     messages;
     private final Duration                                     silence;
     private final Duration                                     idle;
     private final ConcurrentHashMap<UUID, Set<LiveConnection>> games = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<UUID, LiveConnection>      users = new ConcurrentHashMap<>();
+    // each user's connections, the oldest first, changed only within compute, which holds his key
+    private final ConcurrentHashMap<UUID, Deque<LiveConnection>> users = new ConcurrentHashMap<>();
 
     public record Summary(int connections, int users, int games, int atTable) {
     }
@@ -56,8 +62,8 @@ public class ConnectionPool implements ProjectionSink {
     }
 
     /**
-     * The connection becomes its user's only one: the one he had closes with {@link #REPLACED}, after this one is in, so
-     * a user who opens the same game again never shows as away.
+     * The connection joins its user's: past {@link #CONNECTIONS_PER_USER} his oldest closes with {@link #REPLACED},
+     * after this one is in, so a user who opens the same game again never shows as away.
      *
      * @return whether the user had no other connection to the game: he came, and shows as online now
      */
@@ -69,10 +75,18 @@ public class ConnectionPool implements ProjectionSink {
             all.add(connection);
             return all;
         });
-        val replaced = users.put(connection.userId(), connection);
-        if (replaced != null && replaced != connection) {
-            replaced.closeAfterSending(REPLACED);
-        }
+        val replaced = new ArrayList<LiveConnection>();
+        users.compute(connection.userId(), (ignored, connections) -> {
+            val all = connections == null ? new ArrayDeque<LiveConnection>() : connections;
+            if (!all.contains(connection)) {
+                all.addLast(connection);
+            }
+            while (all.size() > CONNECTIONS_PER_USER) {
+                replaced.add(all.removeFirst());
+            }
+            return all;
+        });
+        replaced.forEach(oldest -> oldest.closeAfterSending(REPLACED));
         return arrived.get();
     }
 
@@ -80,7 +94,10 @@ public class ConnectionPool implements ProjectionSink {
      * @return whether it was the user's last connection to the game: he left, and shows as away now
      */
     public boolean remove(LiveConnection connection) {
-        users.remove(connection.userId(), connection);
+        users.computeIfPresent(connection.userId(), (ignored, connections) -> {
+            connections.remove(connection);
+            return connections.isEmpty() ? null : connections;
+        });
         val left = new AtomicBoolean();
         games.computeIfPresent(connection.gameBundleId(), (ignored, connections) -> {
             left.set(connections.remove(connection) && !holds(connections, connection.userId()));

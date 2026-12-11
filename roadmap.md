@@ -52,7 +52,7 @@ is looking back on a game (E) and a place that runs it for real players (F).
 
 Done already: the CI (`.github/workflows/ci.yml`: build, e2e against the built jar, deploy of master to the VPS with a
 rollback, `deploy/deploy.sh`), the socket heartbeat, the email login, the Terms of Service and the Privacy Policy on
-`/about`, the host's remove and ban, one socket per user that closes after 30 minutes without him, at most 8 games per
+`/about`, the host's remove and ban, two sockets per user that close after 30 minutes without him, at most 8 games per
 user (sandboxes included, `GameLimit`), the deletion of lobbies that don't start within a day and of sandboxes that are
 finished or had no move for a day (`housekeeping/Cleanup`), and a summary of the cached games and the connections in
 the log every 5 minutes (`ActivityLog`). Left:

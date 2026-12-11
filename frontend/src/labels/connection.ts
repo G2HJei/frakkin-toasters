@@ -10,8 +10,8 @@ export const DOWN_NOTICE: Record<DownState, { short: string; heading: string; se
   },
   replaced: {
     short: 'Elsewhere',
-    heading: 'Open in another tab',
-    sentence: 'You opened a game in another tab or window: only one is connected at a time.',
+    heading: 'Open in other tabs',
+    sentence: 'You opened games in two other tabs or windows: only two are connected at a time.',
   },
   idle: { short: 'Idle', heading: 'Disconnected while away', sentence: 'Disconnected after 30 minutes without activity.' },
 };

@@ -4,7 +4,7 @@ import { withEmptyValues } from '../wire/restore';
 import type { ClientMessage, ServerMessage } from '../wire/types';
 
 // reconnecting: the connection dropped and it tries again by itself; disconnected: those tries failed too, replaced: the
-// user opened a game in another tab or window (a user has one connection), idle: he didn't use the page for long; each
+// user opened games in two other tabs or windows (a user has two connections), idle: he didn't use the page for long; each
 // stays down until the page connects again. left, removed and banned: the user is out of the game; cancelled: the host
 // cancelled the lobby; deleted: the server deleted the game
 export type ConnectionState =

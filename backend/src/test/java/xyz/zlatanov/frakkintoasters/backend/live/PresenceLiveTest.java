@@ -101,10 +101,10 @@ class PresenceLiveTest {
         there.next("pong");
     }
 
-    // A user has one connection: the game he opened last. Opening the same game again never shows him away; opening
-    // another one takes him away from the first.
+    // A user has two connections: the games he opened last. Opening the same game again never shows him away; a third
+    // tab closes his oldest, and once both are to another game he is away from the first.
     @Test
-    void aUserHasOneConnectionToTheGameHeOpenedLast() {
+    void aUserHasTwoConnectionsToTheGamesHeOpenedLast() {
         val game = lobby();
         val adama = clients.get(0);
         val roslin = clients.get(1);
@@ -114,13 +114,20 @@ class PresenceLiveTest {
         val otherTab = tab(1);
         otherTab.connect(game);
 
-        assertEquals(ConnectionPool.REPLACED.getCode(), roslin.awaitClose());
         otherTab.awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(1))));
+        roslin.send(ping(true));
+        roslin.next("pong");
         adama.assertNoRoom();
 
         val elsewhere = otherTab.host("Elsewhere");
-        val thirdTab = tab(1);
-        thirdTab.connect(elsewhere);
+        tab(1).connect(elsewhere);
+
+        assertEquals(ConnectionPool.REPLACED.getCode(), roslin.awaitClose());
+        otherTab.send(ping(true));
+        otherTab.next("pong");
+        adama.assertNoRoom();
+
+        tab(1).connect(elsewhere);
 
         assertEquals(ConnectionPool.REPLACED.getCode(), otherTab.awaitClose());
         adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));

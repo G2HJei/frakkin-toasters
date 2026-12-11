@@ -45,8 +45,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
- * One socket per user, to the game he opened last, from its lobby on: the room, its commands (seats, votes, the host's
- * tools), the game and the chat.
+ * Two sockets per user at most, to the games he opened last, each from its game's lobby on: the room, its commands
+ * (seats, votes, the host's tools), the game and the chat.
  */
 @Slf4j
 @Component

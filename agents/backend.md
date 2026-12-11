@@ -144,9 +144,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     (`ProjectionSink.connected`). The room's `online` lists the participants among them.
   - `GameSessions.abandon`: `FINISHED` as `ABANDONED`, the session `closed()` (also once restored from the rows), so it
     refuses every command and projects no input and no `anytime`. The engine stays as it was: nothing is revealed.
-- `live/` - `/ws/games/{id}`: one socket per user, from the game's lobby on: `ConnectionPool.add` closes the one he had
-  with `4008` (`REPLACED`) once the new one is in, so opening the same game again never shows him away, and only his
-  game tab opened last is connected. The handshake needs a logged-in user and
+- `live/` - `/ws/games/{id}`: two sockets per user at most (`ConnectionPool.CONNECTIONS_PER_USER`), from the game's
+  lobby on: past them `ConnectionPool.add` closes his oldest with `4008` (`REPLACED`) once the new one is in, so opening
+  the same game again never shows him away, and only his two game tabs opened last are connected. The handshake needs a logged-in user and
   an allowed `Origin`, and `GameHandshakeInterceptor` gives the connection its `Admission`, which says why the page
   can't open the game over the socket, as a failed handshake can't: `Refused` (no such game:
   `rejected` `UNAVAILABLE` with why, then 1008), `Shut` (a cancelled lobby, `4006`; a banned user, `4005`), `InLobby`
@@ -284,7 +284,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is
-  online, the silent and the idle close and the one connection per user, `SeatsLiveTest` the reconnect on a seat change, the
+  online, the silent and the idle close and the two connections per user, `SeatsLiveTest` the reconnect on a seat change, the
   room pushes, the closes of a user out of the game, an outsider of a running game and the read-only link,
   `LobbyLiveTest` the lobby over the socket (joining, a refusal, the start's reconnect, the cancel, a ban, the
   rematch), `NewBuildLiveTest` the close of a page of another build. `TestClient.lobby` and `start` set a game up

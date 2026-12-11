@@ -83,11 +83,10 @@ class SeatsLiveTest {
         val game = startedGame();
         val adama = clients.getFirst();
         val starbuck = clients.get(2);
-        // her tab opened last is her connection
+        // both her tabs are connected, and leaving closes both
         val duallasOtherTab = tab(3);
         duallasOtherTab.connect(game);
         duallasOtherTab.next("game");
-        assertEquals(ConnectionPool.REPLACED.getCode(), clients.get(3).awaitClose());
 
         adama.kick(users.get(2), true);
 
@@ -101,6 +100,7 @@ class SeatsLiveTest {
         duallasOtherTab.leave();
 
         assertEquals(ConnectionPool.LEFT.getCode(), duallasOtherTab.awaitClose());
+        assertEquals(ConnectionPool.LEFT.getCode(), clients.get(3).awaitClose());
     }
 
     // Each change builds the room and queues it in its own thread: changes at once still leave every table with the

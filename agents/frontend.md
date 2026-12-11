@@ -51,12 +51,12 @@ needs it), any other record is a civilian ship.
   user in this tab"), sent as `X-Dev-User` and the socket's `?devUser=`; its "Log out" forgets it, leaving the
   browser's session alone.
 - `src/live/`: one `GameSocket` per game tab, from its lobby on: `TablePage` opens it (`useGameSocket`) above the lobby
-  and the table, so the start keeps the tab's socket. The server keeps one connection per user, so only the game tab
-  opened last is connected. It reconnects at once after a `4001` (the seat changed, or the game started). Any other
+  and the table, so the start keeps the tab's socket. The server keeps two connections per user, so only the two game
+  tabs opened last are connected. It reconnects at once after a `4001` (the seat changed, or the game started). Any other
   drop, a connection that heard nothing for 50 s (it pings every 20 s) and a try that doesn't open within 10 s leave
   it `reconnecting`: it tries again 3 times, after 1, 3 and 6 s (`RETRY_AFTER`, counted anew once one opens), the turn
   panel and the room page say "reconnecting", and then it is `disconnected`. A `4008` leaves it `replaced` at once (the
-  user opened a game in another tab or window) and a `4009` `idle` (30 minutes without the user: each ping says
+  user opened games in two other tabs or windows) and a `4009` `idle` (30 minutes without the user: each ping says
   whether he used the page since the last, `active`, from `pointerdown`, `pointermove`, `keydown` and `wheel`). These
   are `isDown`: a modal dialog over the lobby or the table (`pages/ConnectionLost.tsx`, which Escape doesn't close)
   says why (`labels/connection.ts`), its backdrop greys out the page, which stands still meanwhile, and it offers
