@@ -522,6 +522,32 @@ describe('logStory', () => {
     });
   });
 
+  describe('a miracle ability left unused', () => {
+    const linesOf = (...entries: LogEntry[]) => logStory(entries, CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const picked = (details: Record<string, unknown>, ...facts: FactProjection[]) => ({ ...scope(2, String(details.kind), null, ...facts), parentId: 1, details }) as unknown as LogEntry;
+    const chose = (event: Record<string, unknown>) => ({ kind: 'ChoiceLog', scopeId: 1, chooser: 2, option: { kind: 'Single', event }, at: null }) as unknown as LogEntry;
+    const told = (lines: ReturnType<typeof linesOf>) => lines.map((line) => [line.actor, lineText(line)]);
+    const lost = shown({ kind: 'BoardFact.ResourceDecreased', resource: 'MORALE', amount: 1 });
+    const destroyed = shown({ kind: 'ShipFact.ShipMoved', shipId: 2005, from: 'GALACTICA_SPACE', to: 'REMOVED', location: null });
+
+    it.each([
+      ['Secret Destiny', { kind: 'ResolveCrisisCardEvent', card: 'WATER_SABOTAGED' }, lost],
+      ['Moral Compass', { kind: 'ResolveCrisisSectionEvent', card: 'WATER_SABOTAGED', section: 'BOTTOM' }, lost],
+      ['Modifications', { kind: 'LaunchRaidersEvent', raidersPerBasestar: 3, icon: true }, lost],
+      ['Escort', { kind: 'DestroyCivilianShipEvent', shipId: 2005, escortOffered: true }, destroyed],
+    ])("tells what happens anyway when %s isn't used as when nobody could use it", (_, event, fact) => {
+      const unused = told(linesOf(chose(event), picked(event, fact)));
+
+      expect(unused).toEqual(told(linesOf(picked(event, fact))));
+      expect(unused.map(([actor]) => actor)).not.toContain(2);
+    });
+
+    it('keeps the choice of the civilian ship to destroy, before Escort is offered', () => {
+      const event = { kind: 'DestroyCivilianShipEvent', shipId: 2005, escortOffered: false };
+      expect(told(linesOf(chose(event), picked(event, destroyed)))[0]).toEqual([2, 'destroys Civilian ship']);
+    });
+  });
+
   it('tells the cards drawn on both sides of the reshuffle of the pile they emptied as one draw', () => {
     const hidden = (fact: string, playerNumber: number | null, deck: string | null, pile: string | null, count: number) =>
       ({ kind: 'Hidden', fact, playerNumber, otherPlayerNumber: null, deck, pile, skillCheckPile: null, count }) as unknown as FactProjection;

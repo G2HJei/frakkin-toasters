@@ -554,8 +554,6 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   SendToSickbayEvent: 'sends {targetPlayerNumber} to {Location:SICKBAY}',
   SendToBrigEvent: 'sends {targetPlayerNumber} to {Location:BRIG}',
   MoveFromBrigEvent: 'frees {targetPlayerNumber}, who goes to {destination}',
-  ResolveCrisisSectionEvent: 'lets the {section|lower} option of {card} stand',
-  ResolveCrisisCardEvent: 'lets {card} resolve',
   ResolveCapricaCrisisCardEvent: 'resolves {crisisCardToPlay}',
   DiscardNukeTokenEvent: 'discards a {!Token:NUKE}nuke',
   LoseResourceEvent: 'has the fleet lose <-{amount} {resource|lower}>',

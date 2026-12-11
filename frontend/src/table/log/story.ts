@@ -186,6 +186,7 @@ const TOLD = new Set([
   'SendToBrigEvent',
   'SendToSickbayEvent',
   'ResolveCrisisCardEvent',
+  'ResolveCrisisSectionEvent',
   'ResolveCrisisSectionThenEvent',
   'ResolveCrisisRollEvent',
   'DiscardPlayedQuorumCardEvent',
@@ -200,6 +201,23 @@ const TOLD = new Set([
 
 // What a card's or a die's result did, a Crisis Card's pass or fail
 const TOLD_NAME = /(Result|Pass|Fail|FailResult)Event$/;
+
+// The option of a miracle ability's offer that doesn't use it, where it isn't a pass: what happens anyway, which a
+// choice picks only there. "Secret Destiny" lets the Crisis Card resolve, "Moral Compass" the option stand,
+// "Modifications" the card's activation icon (`CrisisCardFollowups.activation`).
+const MIRACLE_UNUSED = new Set([
+  'ResolveCrisisCardEvent',
+  'ResolveCrisisSectionEvent',
+  'ActivateRaidersEvent',
+  'LaunchRaidersEvent',
+  'ActivateHeavyRaidersAndCenturionsEvent',
+  'ActivateCylonBasestarsEvent',
+]);
+
+function leavesMiracleUnused(event: Record<string, unknown>): boolean {
+  // "Escort" lets the civilian ship be destroyed; a player's choice of the ship to destroy comes before the offer
+  return MIRACLE_UNUSED.has(String(event.kind)) || (event.kind === 'DestroyCivilianShipEvent' && event.escortOffered === true);
+}
 
 // Events about no player that say something even when they change nothing yet: an attack before its roll, a hit
 // before its damage, an ability of a skill check before what it does.
@@ -634,6 +652,10 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       const event = option?.kind === 'Single' ? (option.event as unknown as Record<string, unknown> | null) : null;
       if (event?.kind === 'PlayerDecisionEvent') {
         // the answer to the decision follows and tells it
+        return;
+      }
+      if (event && leavesMiracleUnused(event)) {
+        // a miracle ability left unused says nothing: what it picked is told as when nobody could use it
         return;
       }
       // a choice the viewer doesn't see is told by the scope it picked all the same, whose facts say what it did ("puts 1

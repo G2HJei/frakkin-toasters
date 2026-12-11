@@ -113,7 +113,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   (`TITLES_ASSIGNED`), and before the first it takes the table's titles.
 - A choice is told by the event it picked, under the player who picked it (a tiebreak nobody was asked about under the
   current player, `KEPT_BY_CURRENT_PLAYER`). Left out: a pass (`NoOpEvent`), so a step where nobody did anything has no
-  header, the scopes that only ask, an event about no player that changed nothing, a random discard from an empty hand
+  header, a miracle ability left unused (`leavesMiracleUnused`: what "Secret Destiny", "Moral Compass",
+  "Modifications" or "Escort" picks when it isn't used is told as when nobody could use it), the scopes that only ask,
+  an event about no player that changed nothing, a random discard from an empty hand
   (`DiscardRandomSkillCardsEvent` without a `PlayerFact.CardsLost`), the
   secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check), even the actor's own.
   An event whose facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them, each
