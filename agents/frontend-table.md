@@ -139,7 +139,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   back in its supply or a civilian ship back in the deck, which it doesn't list, is named by the type a typed field
   of the log or its move gave it (`learnedShips`: `centurionId`, a `civilian` field), and "a ship" without one.
   A pilot who launches is the object of his line ("launches herself in an Assault Raptor to Space 2"), and a pilot is
-  pictured by his piloting token, not his portrait (`LOG_VALUE_ART`).
+  pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A pilot taken off his ship has no line: the ship
+  leaves space with him, which its move tells ("Assault Raptor lands", then "is sent to the Brig"; `isQuiet`).
 - The facts never show under a line, in a sandbox neither: a line told by its facts alone (`toldByFacts`) says those
   that change the table first (`isStoryFact`; a ship destroyed, damaged or launched counts). What the fleet gains or
   loses gets a line of its own after the line of its scope ("is executed", then "The fleet loses 1 morale"; a loss that "Preventive Policy" makes smaller first says "Preventive Policy saves 1 morale", which a

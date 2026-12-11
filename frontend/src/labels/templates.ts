@@ -601,7 +601,7 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
 export const FACT_TEMPLATES: Record<string, string> = {
   'PlayerFact.CharacterSelected': '{playerNumber} plays {character}',
   // a hit on his location, his ship destroyed or a card's effect: always an injury
-  'PlayerFact.CharacterMoved': '{character} {to=SICKBAY:is injured and goes to|*:moves to} {to}',
+  'PlayerFact.CharacterMoved': '{character} {to=SICKBAY:is injured and goes to|BRIG:is sent to|*:moves to} {to}',
   'PlayerFact.CharacterRemoved': '{character} leaves the game',
   'PlayerFact.CharacterRemovedFromBoards': '{character} leaves the board',
   'PlayerFact.CardsGained': '{playerNumber} gets {cards}',

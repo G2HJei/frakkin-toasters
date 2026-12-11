@@ -454,6 +454,21 @@ describe('logStory', () => {
       expect(lines.map(lineText)).toEqual(['Raptor is destroyed', 'Viper is damaged', 'Civilian ship is destroyed', 'Civilian ship goes back into the deck']);
     });
 
+    it('tells the ship of a pilot sent away as it lands, not that nobody pilots it', () => {
+      const lines = linesOf(
+        scope(
+          1,
+          'SendToBrigEvent',
+          null,
+          shown({ kind: 'ShipFact.PilotChanged', shipId: 7, pilot: null }),
+          shown({ kind: 'ShipFact.ShipMoved', shipId: 7, from: 'GALACTICA_SPACE', to: 'RESERVES', location: null }),
+          shown({ kind: 'PlayerFact.CharacterMoved', character: 'KARA_STARBUCK_THRACE', to: 'BRIG' }),
+        ),
+      );
+
+      expect(lines.map(lineText)).toEqual(['A ship lands', 'Kara "Starbuck" Thrace is sent to the Brig']);
+    });
+
     it('tells a pilot who launches himself, followed by his piloting token', () => {
       const launch = (shipType: string, pilot: string | null) =>
         linesOf(
