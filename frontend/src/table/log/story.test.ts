@@ -413,6 +413,22 @@ describe('logStory', () => {
       expect(nuke(2)).toEqual(['The nuke hits Basestar']);
     });
 
+    it('tells a heavy raider that boards Galactica by its centurion alone', () => {
+      const move = (shipId: number, from: string, to: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location: null });
+      const table = supplied(inSupply(1020, 'HEAVY_RAIDER'), inSupply(1021, 'HEAVY_RAIDER'));
+      const lines = (...entries: LogEntry[]) =>
+        logStory(entries, table)
+          .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+          .map(lineText);
+      const boarding = (scopeId: number, ...heavyRaiders: number[]) =>
+        scope(scopeId, 'ActivateHeavyRaidersAndCenturionsEvent', null, ...heavyRaiders.flatMap((id) => [move(id, 'GALACTICA_SPACE', 'CYLON_SUPPLY'), move(id + 100, 'CENTURION_SUPPLY', 'BOARDING_PARTY')]));
+
+      expect(lines(boarding(1, 1020))).toEqual(['Centurion boards Galactica']);
+      expect(lines(boarding(1, 1020, 1021))).toEqual(['2 centurions board Galactica']);
+      // destroyed by a viper, it is a line of its own
+      expect(lines(event(1, { kind: 'AttackCylonShipResultEvent', humanFighterId: 3, cylonShipId: 1020 }, move(1020, 'GALACTICA_SPACE', 'CYLON_SUPPLY')))).toEqual(['Heavy Raider is destroyed']);
+    });
+
     it('names a raider a viper destroyed by its type once it is back in the supply', () => {
       const activation = { launchShipType: null, launchLocation: null, humanFighterId: 3, moveLocation: null, attackCylonShipId: 1012, escortCivilianShipId: null };
       const attack = event(1, { kind: 'ActivateViperEvent', playerNumber: 1, activation });

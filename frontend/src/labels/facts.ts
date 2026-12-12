@@ -502,6 +502,12 @@ function pair(moves: Move[], facts: FactProjection[], at: number, out: Draft[], 
       return 1;
     default: {
       const fact = facts[at];
+      if (boardsGalactica(fact, facts[at + 1])) {
+        // the heavy raider leaves space to put its centurion aboard: "Centurion boards Galactica" says it
+        const one = shipMove(facts[at + 1].fact as unknown as Record<string, unknown>, context);
+        out.push(draft('ship', facts.slice(at, at + 2), { ships: { names: [one.ship], move: one } }));
+        return 2;
+      }
       if (factKind(fact) === 'ShipFact.ShipMoved' && fact.kind === 'Shown') {
         const one = shipMove(fact.fact as unknown as Record<string, unknown>, context);
         out.push(draft('ship', [fact], { ships: { names: [one.ship], move: one } }));
@@ -511,6 +517,16 @@ function pair(moves: Move[], facts: FactProjection[], at: number, out: Draft[], 
       return 1;
     }
   }
+}
+
+// A Cylon ship back in the supply from space and a centurion on the boarding party track right after it: the heavy
+// raider that boards Galactica, the only move that does both.
+function boardsGalactica(fact: FactProjection, next: FactProjection | undefined): boolean {
+  const moved = (one: FactProjection | undefined) =>
+    one?.kind === 'Shown' && factKind(one) === 'ShipFact.ShipMoved' ? (one.fact as unknown as { from: string | null; to: string | null }) : null;
+  const leaving = moved(fact);
+  const boarding = moved(next);
+  return leaving?.from === 'GALACTICA_SPACE' && leaving.to === 'CYLON_SUPPLY' && boarding?.from === 'CENTURION_SUPPLY' && boarding.to === 'BOARDING_PARTY';
 }
 
 // The modifier of a "GameFact.DieRollCardPlayed" for the interrupt card just resolved, null when the fact is another.
