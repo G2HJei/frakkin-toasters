@@ -4,7 +4,7 @@ import { useGames, useHostGame, useMe, usePractice, type GameSummary } from '../
 import { timeAgo } from '../labels/clock';
 import { practiceName } from '../labels/practiceName';
 import { LastGameAnnouncement } from './FinishedGames';
-import { InfoTip } from './InfoTip';
+import { useInfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 import { DISCORD_URL } from './Site';
 
@@ -65,32 +65,14 @@ export function PlayPage() {
           <LobbyChat />
           <GamePanel
             title="My games"
-            info={
-              <InfoTip label="What is a practice game?">
-                A lobby of yours with two bots: add more bots or pick the objective there, and start it. It is a game like
-                any other, so leaving your seat abandons it.
-              </InfoTip>
-            }
-            tools={<PracticeForm />}
-          >
-            <GameRows games={mine.filter((game) => game.mode === 'STANDARD')} now={now} empty="You are in no game. Host one, or join an open lobby." />
-          </GamePanel>
-          <GamePanel
-            title="My sandboxes"
-            info={
-              <InfoTip label="What is a sandbox?">
-                A game of your own to try things out: you play every seat and see every card, and you can undo moves, set up
-                scenarios and export the journal. Anyone logged in can watch it, seeing every card as you do. A
-                sandbox is deleted once it is finished and nobody has it open, or after 24 hours without a move.
-              </InfoTip>
-            }
             tools={
-              <Link className="button primary" to="/sandbox/new">
-                New sandbox
-              </Link>
+              <>
+                <PracticeForm />
+                <NewSandboxLink />
+              </>
             }
           >
-            <GameRows games={mine.filter((game) => game.mode === 'SANDBOX')} now={now} empty="No sandbox yet." />
+            <GameRows games={mine} now={now} empty="You are in no game. Host one, or join an open lobby." markSandboxes />
           </GamePanel>
         </div>
         <div className="play-column">
@@ -206,19 +188,44 @@ function PracticeForm() {
   const navigate = useNavigate();
   const practice = usePractice();
   const me = useMe().data;
+  const { anchor, tip } = useInfoTip<HTMLButtonElement>(
+    <>
+      A lobby of yours with two bots: add more bots or pick the objective there, and start it. It is a game like any
+      other, so leaving your seat abandons it.
+    </>,
+  );
   return (
     <form
-      className="host-form"
+      className="practice-form"
       onSubmit={(event) => {
         event.preventDefault();
         practice.mutate({ name: me ? practiceName(me.name) : undefined }, { onSuccess: (room) => navigate(`/games/${room.id}`) });
       }}
     >
-      <button type="submit" className="primary" disabled={practice.isPending}>
+      <button type="submit" className="primary" disabled={practice.isPending} {...anchor}>
         Practice vs bots
       </button>
+      {tip}
       {practice.error && <p className="error">{practice.error.message}</p>}
     </form>
+  );
+}
+
+function NewSandboxLink() {
+  const { anchor, tip } = useInfoTip<HTMLAnchorElement>(
+    <>
+      A game of your own to try things out: you play every seat and see every card, and you can undo moves, set up
+      scenarios and export the journal. Anyone logged in can watch it, seeing every card as you do. A sandbox is deleted
+      once it is finished and nobody has it open, or after 24 hours without a move.
+    </>,
+  );
+  return (
+    <>
+      <Link className="button primary" to="/sandbox/new" {...anchor}>
+        New sandbox
+      </Link>
+      {tip}
+    </>
   );
 }
 
@@ -258,17 +265,15 @@ function HostForm({ host }: { host: ReturnType<typeof useHostGame> }) {
 
 interface GamePanelProps {
   title: string;
-  info?: ReactNode;
   tools?: ReactNode;
   children: ReactNode;
 }
 
-function GamePanel({ title, info, tools, children }: GamePanelProps) {
+function GamePanel({ title, tools, children }: GamePanelProps) {
   return (
     <section className="panel cf" aria-label={title}>
       <div className="panel-head">
         <h2>{title}</h2>
-        {info}
         {tools && <div className="panel-tools">{tools}</div>}
       </div>
       {children}
@@ -277,8 +282,8 @@ function GamePanel({ title, info, tools, children }: GamePanelProps) {
 }
 
 // A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
-// else's sandbox he watches without joining it.
-function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; empty: string }) {
+// else's sandbox he watches without joining it. Where the sandboxes lie among the games, a chip marks them.
+function GameRows({ games, now, empty, markSandboxes = false }: { games: GameSummary[]; now: number; empty: string; markSandboxes?: boolean }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
   }
@@ -290,6 +295,7 @@ function GameRows({ games, now, empty }: { games: GameSummary[]; now: number; em
             <Link className="game-link" to={`/games/${game.id}`}>
               {game.name}
             </Link>
+            {markSandboxes && game.mode === 'SANDBOX' && <span className="status-chip sandbox">sandbox</span>}
           </div>
           <div className="game-facts muted">
             {game.players} players · host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>

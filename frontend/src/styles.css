@@ -6936,26 +6936,7 @@ select:not([multiple]),
     margin-left: auto;
 }
 
-/* a "?" beside a title (InfoTip): a small steel button, lit while its explanation shows */
-.site .info-tip:not(.link) {
-    --c: 5px;
-    width: 22px;
-    height: 22px;
-    margin-left: -8px;
-    padding: 0;
-    color: var(--steel-300);
-    font: 700 13px/1 var(--display);
-    letter-spacing: 0;
-    cursor: help;
-}
-
-.site .info-tip:not(.link):has(+ .info-tip-pop:popover-open) {
-    --edge: var(--dradis-glow);
-    --fill: #16263a;
-    color: var(--dradis-glow);
-}
-
-/* in the top layer, placed under the "?" by InfoTip; the popover's own box (centred, bordered) undone */
+/* in the top layer, placed under its button by useInfoTip; the popover's own box (centred, bordered) undone */
 .site .info-tip-pop {
     --c: 10px;
     --edge: var(--steel-500);
@@ -7033,7 +7014,7 @@ select:not([multiple]),
     gap: 8px;
 }
 
-/* the play page: my games and sandboxes in one column, the others' games in the other */
+/* the play page: the chat and my games in one column, all games in the other */
 
 .play-grid {
     display: grid;
@@ -7052,7 +7033,8 @@ select:not([multiple]),
     margin: 0;
 }
 
-.host-form {
+.host-form,
+.practice-form {
     display: flex;
     gap: 8px;
 }
@@ -7351,6 +7333,11 @@ select:not([multiple]),
 
 .status-chip.abandoned {
     --edge: var(--steel-500);
+}
+
+/* beside a sandbox's name among my games */
+.status-chip.sandbox {
+    --edge: var(--known);
 }
 
 /* a name that opens the user's page: in the games' facts, the chats, the users and a game's lobby */

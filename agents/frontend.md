@@ -278,7 +278,7 @@ Every page but the table is in `SiteFrame` (`src/pages/Site.tsx`): the header (P
 with "Profile", his own page `/users/{id}`, "Settings", the dev profile's "Another user in this tab" and the logout, or "Log in" while nobody is) and the
 footer (About, GitHub, and Contact: the Discord, `DISCORD_URL`, which the policy's "Your rights" links too). A game's room has it, the table doesn't. The website shares the table's styles (`styles.css`); a new page
 follows them. A modal has a ✕ first in its head, at the top left (`.modal-close`), but `ConnectionLost`, which only
-connecting again or leaving ends. A hover popover (a card's preview, a pile's, a "?"'s tip) closes on any click, on it
+connecting again or leaving ends. A hover popover (a card's preview, a pile's, a button's tip) closes on any click, on it
 too (`art/closeOnClick.ts`); the popovers with controls (the board's answers) and the modals don't.
 A modal with something to hover (the decks, the results, the settings and the auto-pass toggles, both a
 `table/TableDialog`) is a backdrop in the page, not in the top layer (`showModal`, a native popover), so the hover
@@ -301,8 +301,10 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   warning in red that a game may be deleted unfinished, the invitation to the Discord in blue to find games or help
   test, and last the site's last game played to its end in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
-  (the ones I hold a seat of, not one I only observe) with "Practice vs bots" (`PracticeForm`: `POST /api/practice`
-  opens a lobby of the user and two bots named "Boyan's practice with Caprica Six", `labels/practiceName.ts`), my sandboxes with a new one, and all games, mine too: the
+  (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name) with
+  "Practice vs bots" (`PracticeForm`: `POST /api/practice` opens a lobby of the user and two bots named "Boyan's
+  practice with Caprica Six", `labels/practiceName.ts`) and "New sandbox" beside it, each explained by a tip under it
+  while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all games, mine too: the
   open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
   form asks, the server takes any), under a rule the running games, the last started first, and under another the
   active sandboxes, everyone's. A game is a row: its

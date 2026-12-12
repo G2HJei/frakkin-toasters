@@ -1,4 +1,4 @@
-// The hover popovers (a card's preview and a target's hint, a pile's cards, a "?"'s tip) close on a click anywhere, on
+// The hover popovers (a card's preview and a target's hint, a pile's cards, a button's tip) close on a click anywhere, on
 // themselves too: on a touch screen a tap is the hover that opens one, and one as large as the window leaves nowhere
 // else to tap. A click on one does nothing else, as the popover lies over what is under it: the preview lets the
 // pointer through, so the click would land on what it hides.

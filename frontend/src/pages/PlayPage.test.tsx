@@ -111,6 +111,35 @@ describe('the play page', () => {
     });
   });
 
+  it('offers practice vs bots and a new sandbox side by side, each explained by its tip', () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
+    renderPage();
+    const myGames = within(screen.getByRole('region', { name: 'My games' }));
+
+    const practice = myGames.getByRole('button', { name: 'Practice vs bots' });
+    const sandbox = myGames.getByRole('link', { name: 'New sandbox' });
+    expect(sandbox).toHaveAttribute('href', '/sandbox/new');
+    expect(practice.closest('.panel-tools')).toBe(sandbox.closest('.panel-tools'));
+    expect(practice).toHaveAccessibleDescription(/^A lobby of yours with two bots/);
+    expect(sandbox).toHaveAccessibleDescription(/^A game of your own to try things out/);
+    expect(screen.queryByRole('button', { name: /^What is/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'My sandboxes' })).toBeNull();
+  });
+
+  it('lists my sandboxes among my games, each with a chip that says so', async () => {
+    const scenario = game('s1', 'Scenario', 'SANDBOX', true);
+    stubServer({ mine: [scenario, game('g1', 'Galactica', 'STANDARD', true)], open: [], running: [], sandboxes: [scenario], lastGame: null });
+    renderPage();
+    const myGames = within(screen.getByRole('region', { name: 'My games' }));
+
+    const row = async (name: string) => (await myGames.findByRole('link', { name })).closest('li') as HTMLElement;
+    expect(within(await row('Scenario')).getByText('sandbox')).toHaveClass('status-chip', 'sandbox');
+    expect(within(await row('Galactica')).queryByText('sandbox')).toBeNull();
+    // the active sandboxes are all sandboxes
+    const active = within(screen.getByRole('region', { name: 'Active sandboxes' }));
+    expect(within((await active.findByRole('link', { name: 'Scenario' })).closest('li')!).queryByText('sandbox')).toBeNull();
+  });
+
   it("links each game by its name, in this tab: a lobby makes the visitor an observer there, someone else's running game is watched", async () => {
     const galactica = game('g1', 'Galactica', 'STANDARD', true);
     const scenario = game('s1', 'Scenario', 'SANDBOX', true);
@@ -125,7 +154,7 @@ describe('the play page', () => {
 
     for (const [list, name, href] of [
       ['My games', 'Galactica', '/games/g1'],
-      ['My sandboxes', 'Scenario', '/games/s1'],
+      ['My games', 'Scenario', '/games/s1'],
       ['All games', 'Caprica', '/games/l1'],
       ['Open lobbies', 'Caprica', '/games/l1'],
       ['Running games', 'Galactica', '/games/g1'],
