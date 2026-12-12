@@ -75,8 +75,9 @@ needs it), any other record is a civilian ship.
   `TablePage`; `roomStore` the room (`room` messages; none until the
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
-  (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol or Earth, the other two shown, an
-  empty card, but out of scope; everyone else sees the pick alone), `takeSeat`, `vote`, `withdrawVote`, `rematch`)
+  (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol or Earth; the Ionian Nebula with a "coming
+  soon" sticker, not pickable while `ionian-nebula-plan.md` builds it (`COMING_SOON`); New Caprica an empty card, out of
+  scope; everyone else sees the pick alone), `takeSeat`, `vote`, `withdrawVote`, `rematch`)
   over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as

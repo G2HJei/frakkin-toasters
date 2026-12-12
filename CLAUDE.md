@@ -15,13 +15,15 @@ start parameter `ObjectiveCard`). Earth's rules are the rulebook's orange backgr
 the Mission Cards, the basestar allegiance marker and the Hub Destroyed overlay. A Kobol game doesn't change by a byte
 for Earth's parts: no Mission deck, no new randomness, offer or fact.
 
-Out of scope: everything that only applies with the New Caprica or Ionian Nebula Objective Cards, and the BSG Campaign
-(Appendix A5). The rulebook marks these rules with a blue or green background. Don't model them, and remove them if
-you find them in the code. That includes:
+The Ionian Nebula objective is being built by `ionian-nebula-plan.md` (rules on the rulebook's green background:
+trauma tokens, allies, the Crossroads phase with its Crossroads Cards and "The Trial", eliminated players, and the
+alternate basestar damage tokens; [ionian-nebula.md](agents/ionian-nebula.md)). Don't remove its parts. The lobby
+can't pick it until the plan's last phase; the sandbox can. A Kobol or Earth game doesn't change by a byte for it.
 
-- New Caprica: the New Caprica board and its locations (Detention, Resistance HQ, ...), New Caprica crisis cards and
-  occupation forces
-- Ionian Nebula: trauma tokens, allies, crossroads cards and the alternate basestar damage tokens
+Out of scope: everything that only applies with the New Caprica Objective Card, and the BSG Campaign (Appendix A5).
+The rulebook marks these rules with a blue background. Don't model them, and remove them if you find them in the code.
+That includes the New Caprica board and its locations (Detention, Resistance HQ, ...), New Caprica crisis cards and
+occupation forces.
 
 ## Status
 
@@ -158,3 +160,4 @@ applies the facts again. The projections cut the game per viewer, the backend se
 | [frontend-table.md](agents/frontend-table.md) | the table: layout, log, animations, board, board answers, hover, reference, art |
 | [testing.md](agents/testing.md) | harnesses, fixtures, which engine test covers what, the fuzzer |
 | [bots.md](agents/bots.md) | the bots: what they read, their answers and fallbacks, their memory, the policies, the arena |
+| [ionian-nebula.md](agents/ionian-nebula.md) | the Ionian Nebula: trauma, allies, the Crossroads phase, the Trial, elimination |

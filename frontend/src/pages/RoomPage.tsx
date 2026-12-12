@@ -13,8 +13,10 @@ import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
 
 // The four Objective Cards. Only the ones core plays (its ObjectiveCard) can be picked: the others are out of scope
-// (CLAUDE.md "Scope"), shown so the host knows the game has them.
+// (CLAUDE.md "Scope"), shown so the host knows the game has them. One core is still building (ionian-nebula-plan.md)
+// carries a sticker and can't be picked yet.
 const OBJECTIVES = ['KOBOL', 'EARTH', 'IONIAN_NEBULA', 'NEW_CAPRICA'];
+const COMING_SOON = new Set(['IONIAN_NEBULA']);
 
 const SEATS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -204,6 +206,7 @@ function ObjectivePicker({
                 disabled={!pickable(objective)}
               />
               <ObjectiveFace objective={objective} />
+              {COMING_SOON.has(objective) && <span className="badge soon">coming soon</span>}
             </label>
           ))}
         </fieldset>
@@ -237,5 +240,5 @@ function ObjectiveFace({ objective }: { objective: string }) {
 }
 
 function pickable(objective: string): boolean {
-  return (ObjectiveCard_VALUES as readonly string[]).includes(objective);
+  return (ObjectiveCard_VALUES as readonly string[]).includes(objective) && !COMING_SOON.has(objective);
 }

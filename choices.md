@@ -179,5 +179,5 @@ different answer changes only the code named. The Kobol and the Earth objective 
 
 ## Out of scope
 
-New Caprica and the Ionian Nebula (see `CLAUDE.md`). Some clauses of in-scope cards are too: the Detention notes on
+New Caprica and the BSG Campaign (see `CLAUDE.md`). Some clauses of in-scope cards are too: the Detention notes on
 Felix Gaeta's "Coup" and Kat's "Stim Junkie", and rule 9.8.2.1.

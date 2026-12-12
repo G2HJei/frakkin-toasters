@@ -7713,6 +7713,19 @@ a.announcement-name:hover {
     opacity: 1;
 }
 
+/* an objective core is still building: a sticker over the card's corner */
+.room .objectives .badge.soon {
+    position: absolute;
+    top: 6px;
+    right: -6px;
+    margin: 0;
+    border-color: var(--dradis-glow);
+    background: #16263a;
+    color: var(--dradis-glow);
+    font-size: 10px;
+    transform: rotate(4deg);
+}
+
 .room .objective:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;

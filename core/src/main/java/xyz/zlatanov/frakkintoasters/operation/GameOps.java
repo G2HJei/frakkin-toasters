@@ -127,6 +127,12 @@ public class GameOps extends AbstractOps {
         record(new DeckShuffled(MISSION, game.randomness().shuffled(List.of(MissionCard.values()))));
     }
 
+    /**
+     * The Ionian Nebula objective's set up (rule A3.6.2).
+     */
+    public void setUpIonianNebula() {
+    }
+
     // "Hybrid Tank": the order is the first on top.
     public void reorderTopCrisisCards(List<CrisisCard> order) {
         if (!order.isEmpty()) {

@@ -57,7 +57,7 @@
   - `state/deck/`: generic `Deck<T>` (draw/discard/shuffle); `DecksHolder` holds all decks and routes discards.
   - `state/skill/`: `SkillCard`, `SkillCardType`, `SkillCardColor` (6 colors), `SkillCheck` (the active check and its
     piles), `SkillCheckType`, `PlayedCard`.
-  - `state/card/`: `LoyaltyCard`, `LoyaltyDeckComposition` (the Loyalty deck's cards for a player count, and the characters with an extra card), `QuorumCard`, `MutinyCard`, `ObjectiveCard` (with its distances), `MissionCard`
+  - `state/card/`: `LoyaltyCard`, `LoyaltyDeckComposition` (the Loyalty deck's cards for a player count, and the characters with an extra card), `QuorumCard`, `MutinyCard`, `ObjectiveCard` (with its distances, the Ionian Nebula's Crossroads distance among them), `MissionCard`
     (its check and distance), `MissionOutcome`, `DestinationCard`, `MotiveCard`, `QuorumCardInPlay`. `state/Missions`
     holds the Mission Cards out of their deck (`MissionsView`).
   - `state/crisis/`: `CrisisCard` (with its printed `CrisisChooser` and `CylonActivation`), `SuperCrisisCard`.

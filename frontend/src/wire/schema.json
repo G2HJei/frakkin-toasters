@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 56,
+  "formatVersion" : 57,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -8522,7 +8522,7 @@
     },
     "ObjectiveCard" : {
       "kind" : "enum",
-      "values" : [ "KOBOL", "EARTH" ]
+      "values" : [ "KOBOL", "EARTH", "IONIAN_NEBULA" ]
     },
     "ObjectiveInstructionsEvent" : {
       "kind" : "record",

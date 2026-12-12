@@ -70,6 +70,9 @@ describe('the room', () => {
     expect(within(objective).getByRole('radio', { name: 'Kobol' })).toBeChecked();
     expect(earth.closest('label')?.querySelector('img')).not.toBeNull();
     expect(within(objective).getByRole('radio', { name: 'New Caprica' })).toBeDisabled();
+    const ionian = within(objective).getByRole('radio', { name: /Ionian Nebula/ });
+    expect(ionian).toBeDisabled();
+    expect(within(ionian.closest('label')!).getByText('coming soon')).toBeVisible();
 
     fireEvent.click(earth);
 

@@ -12,8 +12,8 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.*;
 
 /**
  * Every skill check in scope: crisis and super crisis cards, the game board locations that call for one, and the Earth
- * objective's Mission Cards. Skill checks that only exist with the New Caprica or Ionian Nebula objectives are out of
- * scope. Each constant lists the printed difficulty, the partial pass number when the card has one, and the skill types
+ * objective's Mission Cards. Skill checks that only exist with the New Caprica objective are out of scope; the Ionian
+ * Nebula's cards call for none. Each constant lists the printed difficulty, the partial pass number when the card has one, and the skill types
  * that count as positive strength.
  */
 @Getter
