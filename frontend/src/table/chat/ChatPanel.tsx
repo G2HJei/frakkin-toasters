@@ -3,6 +3,7 @@ import { ArtImg } from '../../art/Art';
 import { characterArt } from '../../art/images';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel } from '../../labels/describe';
+import { seatChangeText } from '../../labels/seatChange';
 import { useChatStore } from '../../live/chatStore';
 import type { ChatLine } from '../../wire/types';
 import { useFollowBottom } from '../log/useFollowBottom';
@@ -137,12 +138,20 @@ export function ChatCompose({ writes, send, autoFocus = false }: ChatComposeProp
 // a writer's messages in a row, each said within this long of the one before, go under his name once
 const GROUPED_WITHIN = 5 * 60_000;
 
+// the site's own line: an admin line, or a seat line, which names the user who took or left the seat
+function sitesOwn(line: ChatLine): boolean {
+  return line.admin || line.seatChange !== null;
+}
+
 /**
- * Whether a message goes under the name of the one before it: the same writer in the same seat (or the site's own
- * line), said less than 5 minutes after it. The caller knows what lies between them: a line of the log, the red line.
+ * Whether a message goes under the name of the one before it: the same writer in the same seat (or both the site's
+ * own), said less than 5 minutes after it. The caller knows what lies between them: a line of the log, the red line.
  */
 export function continues(before: ChatLine | undefined, line: ChatLine): boolean {
-  if (!before || !before.at || !line.at || before.admin !== line.admin || before.userId !== line.userId || before.playerNumber !== line.playerNumber) {
+  if (!before || !before.at || !line.at || sitesOwn(before) !== sitesOwn(line)) {
+    return false;
+  }
+  if (!sitesOwn(line) && (before.userId !== line.userId || before.playerNumber !== line.playerNumber)) {
     return false;
   }
   const gap = Date.parse(line.at) - Date.parse(before.at);
@@ -151,36 +160,39 @@ export function continues(before: ChatLine | undefined, line: ChatLine): boolean
 
 /**
  * A message: the character of the seat its writer held in amber, then his name (only the name in the lobby, where nobody
- * plays one yet) or his name and "observer", the time and the words. An admin line is the site's own, as on the play
- * page: its mark, its name and "admin". One that continues the message before it (`continues`) is its words alone, its
- * time on hover.
+ * plays one yet) or his name and "observer", the time and the words. The site's own line is as on the play page: its
+ * mark, its name and "admin"; a seat line's words tell who took or left which seat. One that continues the message
+ * before it (`continues`) is its words alone, its time on hover.
  */
 export function ChatLineItem({ line, continued = false }: { line: ChatLine; continued?: boolean }) {
   const table = useTable();
   const writer = useChatStore((state) => (line.userId ? state.names[line.userId] : undefined));
+  const site = sitesOwn(line);
   // the site's own lines carry its name on the play page too
-  const name = line.admin ? 'Frakkin Toasters' : (writer ?? '');
-  const character = line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
+  const name = site ? 'Frakkin Toasters' : (writer ?? '');
+  const character = !site && line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
   const portrait = character ? characterArt(character) : null;
+  // a seat line is a running game's, so it has its seat
+  const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', table.playerName(line.playerNumber ?? 0)) : line.text;
   if (continued) {
     return (
-      <li className={line.admin ? 'chat-line continued admin' : 'chat-line continued'} title={line.at ? dateAndTime(line.at) : undefined}>
+      <li className={site ? 'chat-line continued admin' : 'chat-line continued'} title={line.at ? dateAndTime(line.at) : undefined}>
         <span className="line-token" aria-hidden="true" />
         <div className="line-body">
-          <span className="chat-text">{line.text}</span>
+          <span className="chat-text">{text}</span>
         </div>
       </li>
     );
   }
-  const token = line.admin ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1) || '?'}</span>;
+  const token = site ? <img src="/logo.svg" alt="" /> : portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1) || '?'}</span>;
   return (
-    <li className={line.admin ? 'chat-line admin' : 'chat-line'}>
+    <li className={site ? 'chat-line admin' : 'chat-line'}>
       <span className="line-token">{token}</span>
       <div className="line-body">
         <span className="chat-head">
           {character && <span className="actor">{constantLabel('Character', character)} </span>}
           <span className="chat-name">{name}</span>
-          {line.admin ? <span className="chat-admin">admin</span> : line.playerNumber === null && <span className="muted"> observer</span>}
+          {site ? <span className="chat-admin">admin</span> : line.playerNumber === null && <span className="muted"> observer</span>}
           {/* as the log's steps tell their times, which it shows among them in the log */}
           {line.at && (
             <time className="muted" dateTime={line.at} title={dateAndTime(line.at)}>
@@ -189,7 +201,7 @@ export function ChatLineItem({ line, continued = false }: { line: ChatLine; cont
             </time>
           )}
         </span>
-        <span className="chat-text">{line.text}</span>
+        <span className="chat-text">{text}</span>
       </div>
     </li>
   );

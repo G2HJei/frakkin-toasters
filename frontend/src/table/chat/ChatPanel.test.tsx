@@ -14,6 +14,7 @@ const line = (id: number, text: string, playerNumber: number | null = 1): ChatLi
   text,
   at: '2026-11-25T12:00:00Z',
   admin: false,
+  seatChange: null,
 });
 
 function renderPanel(props: Partial<Parameters<typeof ChatPanel>[0]> = {}) {
@@ -68,7 +69,7 @@ function heads(): boolean[] {
   return [...document.querySelectorAll('.chat-line')].map((item) => item.querySelector('.chat-head') !== null && item.querySelector('.line-token')!.childElementCount > 0);
 }
 
-const said = (id: number, userId: string, at: string, playerNumber: number | null = 1): ChatLine => ({ id, userId, playerNumber, text: `message ${id}`, at, admin: false });
+const said = (id: number, userId: string, at: string, playerNumber: number | null = 1): ChatLine => ({ id, userId, playerNumber, text: `message ${id}`, at, admin: false, seatChange: null });
 
 describe('a message that continues the one before', () => {
   it('has the same writer in the same seat, and comes less than 5 minutes after it', () => {
@@ -81,6 +82,14 @@ describe('a message that continues the one before', () => {
     expect(continues(said(1, 'u1', '2026-11-25T12:00:00Z', null), said(2, 'u1', '2026-11-25T12:01:00Z'))).toBe(false);
     expect(continues(undefined, first)).toBe(false);
     expect(continues(first, { ...said(2, 'u1', '2026-11-25T12:01:00Z'), at: null } as unknown as ChatLine)).toBe(false);
+  });
+
+  it("is the site's own as the one before, whoever its seat lines name", () => {
+    const took = (id: number, userId: string, at: string): ChatLine => ({ ...said(id, userId, at), text: '', seatChange: 'TOOK' });
+
+    expect(continues(took(1, 'u1', '2026-11-25T12:00:00Z'), took(2, 'u2', '2026-11-25T12:01:00Z'))).toBe(true);
+    expect(continues(took(1, 'u1', '2026-11-25T12:00:00Z'), said(2, 'u1', '2026-11-25T12:01:00Z'))).toBe(false);
+    expect(continues(said(1, 'u1', '2026-11-25T12:00:00Z'), took(2, 'u1', '2026-11-25T12:01:00Z'))).toBe(false);
   });
 });
 
@@ -139,7 +148,7 @@ describe('ChatPanel', () => {
 
   it("shows the site's own line by its mark and name, as an admin, not an observer", () => {
     const warning = 'This lobby will be deleted in less than 23 hours if its game hasn\'t started by then.';
-    useChatStore.setState({ messages: [{ id: 1, userId: null, playerNumber: null, text: warning, at: '2026-11-25T12:00:00Z', admin: true }] });
+    useChatStore.setState({ messages: [{ id: 1, userId: null, playerNumber: null, text: warning, at: '2026-11-25T12:00:00Z', admin: true, seatChange: null }] });
     renderPanel();
 
     const item = screen.getByText(warning).closest('li')!;
@@ -147,6 +156,35 @@ describe('ChatPanel', () => {
     expect(item.querySelector('.line-token img')).toHaveAttribute('src', '/logo.svg');
     expect(item.querySelector('.chat-head')!.textContent).toMatch(/^Frakkin Toastersadmin/);
     expect(item).not.toHaveTextContent('observer');
+  });
+
+  it("tells who took a seat or left it as the site's own line, naming the seat by its character", () => {
+    const seatLine = (id: number, userId: string, seatChange: ChatLine['seatChange'], playerNumber: number | null = 2): ChatLine => ({
+      ...said(id, userId, '2026-11-25T12:00:00Z', playerNumber),
+      text: '',
+      seatChange,
+    });
+    useChatStore.setState({
+      messages: [
+        seatLine(1, 'u1', 'LEFT'),
+        seatLine(2, 'bot', 'TOOK'),
+        seatLine(3, 'bot', 'REMOVED'),
+        seatLine(4, 'u2', 'VOTED_OUT', 1),
+        seatLine(5, 'u3', 'BANNED', 1),
+      ],
+      names: { u1: 'Dee', bot: 'Steady Bot 1', u2: 'Gaeta', u3: 'Zarek' },
+    });
+    renderPanel();
+
+    expect(screen.getByText("Dee left Laura Roslin's seat.").closest('li')).toHaveClass('admin');
+    expect(screen.getByText("Steady Bot 1 took Laura Roslin's seat.")).toBeVisible();
+    expect(screen.getByText("The host removed Steady Bot 1 from Laura Roslin's seat.")).toBeVisible();
+    expect(screen.getByText("The players voted Gaeta out of William Adama's seat.")).toBeVisible();
+    expect(screen.getByText('The host banned Zarek from the game.')).toBeVisible();
+    // under the site's name once, with no character or observer of the user it names
+    expect(heads()).toEqual([true, false, false, false, false]);
+    expect(document.querySelector('.chat-head')!.textContent).toMatch(/^Frakkin Toastersadmin/);
+    expect(document.querySelector('.actor')).toBeNull();
   });
 
   it('lets whoever only watches a finished game read', () => {

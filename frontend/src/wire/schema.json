@@ -2188,6 +2188,13 @@
           "t" : "boolean",
           "nullable" : false
         }
+      }, {
+        "name" : "seatChange",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "SeatChange"
+        }
       } ]
     },
     "ChatLogMessage" : {
@@ -12465,6 +12472,10 @@
       "tagged" : true,
       "interfaces" : [ "Event" ],
       "components" : [ ]
+    },
+    "SeatChange" : {
+      "kind" : "enum",
+      "values" : [ "TOOK", "LEFT", "VOTED_OUT", "KICKED", "BANNED", "REMOVED" ]
     },
     "SeatHolder" : {
       "kind" : "record",

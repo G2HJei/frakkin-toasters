@@ -27,6 +27,7 @@ class ChatLiveTest {
     int port;
 
     private final List<TestClient> clients = new ArrayList<>();
+    private final List<UUID>       users   = new ArrayList<>();
 
     @AfterEach
     void close() {
@@ -143,6 +144,7 @@ class ChatLiveTest {
         starbuck.next("log");
 
         val chatLog = starbuck.nextChat("chatLog");
+        // a lobby's seats change in its room alone: the chat tells none of it
         assertEquals(List.of("Seat 3 is mine", "I'll sit this one out"), texts(chatLog));
         val lines = chatLog.get("messages");
         assertEquals(2, lines.get(0).get("playerNumber").intValue());
@@ -156,6 +158,43 @@ class ChatLiveTest {
         roslin.assertNoChat();
     }
 
+    // Whoever takes a seat or leaves it, a bot too, is told at the table; an observer's coming and going isn't.
+    @Test
+    void theTableHearsWhoTookOrLeftASeat() {
+        val game = startedGame();
+        val adama = clients.get(0);
+        val starbuck = clients.get(2);
+        val dualla = clients.get(3);
+        val others = List.of(adama, clients.get(1), dualla);
+
+        starbuck.leave();
+
+        for (val client : others) {
+            val line = client.nextChat("chat").get("message");
+            assertEquals("LEFT", line.get("seatChange").stringValue());
+            assertEquals(3, line.get("playerNumber").intValue());
+            assertEquals(users.get(2).toString(), line.get("userId").stringValue());
+            assertFalse(line.has("admin"), "the codec leaves out a false");
+        }
+
+        dualla.takeSeat(3);
+
+        for (val client : List.of(adama, clients.get(1))) {
+            val line = client.nextChat("chat").get("message");
+            assertEquals("TOOK", line.get("seatChange").stringValue());
+            assertEquals(3, line.get("playerNumber").intValue());
+            assertEquals(users.get(3).toString(), line.get("userId").stringValue());
+        }
+
+        // Starbuck watches since she left her seat, and now leaves the game
+        starbuck.connect(game);
+        starbuck.awaitRoom(room -> room.get("observers").size() == 1);
+        starbuck.leave();
+        adama.awaitRoom(room -> room.get("observers").isEmpty());
+
+        adama.assertNoChat();
+    }
+
     private static List<String> texts(JsonNode chatLog) {
         val texts = new ArrayList<String>();
         chatLog.get("messages").forEach(line -> texts.add(line.get("text").stringValue()));
@@ -164,7 +203,7 @@ class ChatLiveTest {
 
     private TestClient client(String name) {
         val client = new TestClient(port);
-        client.login(name + " " + UUID.randomUUID().toString().substring(0, 6));
+        users.add(client.login(name + " " + UUID.randomUUID().toString().substring(0, 6)));
         clients.add(client);
         return client;
     }

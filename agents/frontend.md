@@ -330,7 +330,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   bans a user, seats a bot of a preset in a free seat ("Add a bot…", `table/session/BotMenu`) and removes one, and
   cancels the game; beside the seats, half and half, the game's chat, the
   table's `ChatPanel`, where a line names only its writer: anyone with the lobby open reads it, its players and observers
-  write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`).
+  write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`). A running
+  game's seat line shows as the site's own, as an admin line does, worded by `labels/seatChange.ts` ("… took Laura
+  Roslin's seat.").
 
 The table page shows why it doesn't open a game: the server's refusal (no such game, saved by
 another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room,

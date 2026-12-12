@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
+import xyz.zlatanov.frakkintoasters.backend.chat.Chat.SeatChange;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
@@ -17,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.SeatHolder;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
 import java.util.ArrayList;
@@ -239,6 +241,66 @@ class SeatsTest extends BackendTest {
         assertEquals(List.of(1, 2, 3), rematch.players().stream().map(Participant::playerNumber).toList());
         assertEquals(rematch.id(), lobby.room(game.id()).rematchId());
         assertRefused(() -> lobby.rematch(game.id(), host));
+    }
+
+    // The chat tells who took a seat of the running game or left it, and how, a bot too, but never an observer's coming
+    // and going; a lobby's seats change in its room alone.
+    @Test
+    void theChatTellsWhoTookASeatOrLeftIt() {
+        val host = createUser("Adama");
+        val room = lobby.host(host, "Galactica");
+        val roslin = createUser("Roslin");
+        val baltar = createUser("Baltar");
+        val dualla = createUser("Dualla");
+        lobby.join(room.id(), roslin, Role.PLAYER);
+        lobby.join(room.id(), baltar, Role.PLAYER);
+        lobby.join(room.id(), baltar, Role.OBSERVER);
+        lobby.join(room.id(), dualla, Role.OBSERVER);
+        lobby.leave(room.id(), dualla);
+        val steady = holder(lobby.addBot(room.id(), host, BotPreset.STEADY, 5), 5);
+        lobby.join(room.id(), dualla, Role.PLAYER);
+        lobby.kick(room.id(), host, dualla, false);
+        lobby.start(room.id(), host);
+
+        assertEquals(List.of(), told(room.id()));
+
+        // Adama 1, Roslin 2, the bot 3; Baltar observes
+        lobby.leave(room.id(), roslin);
+        lobby.takeSeat(room.id(), baltar, 2);
+        lobby.vote(room.id(), host, VoteKind.VACATE, 2);
+        lobby.takeSeat(room.id(), roslin, 2);
+        lobby.removeBot(room.id(), host, 3);
+        val bold = holder(lobby.addBot(room.id(), host, BotPreset.BOLD, 3), 3);
+        lobby.kick(room.id(), host, roslin, true);
+        val tigh = createUser("Tigh");
+        lobby.join(room.id(), tigh, Role.OBSERVER);
+        lobby.takeSeat(room.id(), tigh, 2);
+        val wary = holder(lobby.leave(room.id(), tigh, true, BotPreset.WARY), 2);
+        lobby.kick(room.id(), host, baltar, false);
+
+        assertEquals(List.of(
+                new Told(roslin, 2, SeatChange.LEFT),
+                new Told(baltar, 2, SeatChange.TOOK),
+                new Told(baltar, 2, SeatChange.VOTED_OUT),
+                new Told(roslin, 2, SeatChange.TOOK),
+                new Told(steady, 3, SeatChange.REMOVED),
+                new Told(bold, 3, SeatChange.TOOK),
+                new Told(roslin, 2, SeatChange.BANNED),
+                new Told(tigh, 2, SeatChange.TOOK),
+                new Told(tigh, 2, SeatChange.LEFT),
+                new Told(wary, 2, SeatChange.TOOK)), told(room.id()));
+        assertTrue(chat.history(room.id()).names().keySet().containsAll(List.of(steady.toString(), wary.toString())),
+                "the log names the users its seat lines tell of");
+    }
+
+    private record Told(UUID userId, Integer playerNumber, SeatChange change) {
+    }
+
+    private List<Told> told(UUID gameId) {
+        return chat.history(gameId).messages().stream()
+                .filter(line -> line.seatChange() != null)
+                .map(line -> new Told(UUID.fromString(line.userId()), line.playerNumber(), line.seatChange()))
+                .toList();
     }
 
     private record Running(UUID id, List<UUID> users) {

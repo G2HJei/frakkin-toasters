@@ -41,9 +41,25 @@ public class Chat {
 
     /**
      * Its writer only by id: the room names the users in the game, the {@link ChatLog} the writers of its lines. An admin
-     * line is the site's own: no user wrote it, so it has no {@code userId} and no seat.
+     * line is the site's own: no user wrote it, so it has no {@code userId} and no seat. A seat line is the site's too,
+     * with {@code seatChange}: its user took the seat or left it, and the page words it from that, without text.
      */
-    public record ChatLine(long id, String userId, Integer playerNumber, String text, String at, boolean admin) {
+    public record ChatLine(long id, String userId, Integer playerNumber, String text, String at, boolean admin,
+                           SeatChange seatChange) {
+    }
+
+    /**
+     * How a seat changed hands, which a seat line tells: a person or a bot took it, or left it and why. An observer's
+     * coming and going changes no seat.
+     */
+    public enum SeatChange {
+        TOOK,
+        LEFT,
+        VOTED_OUT,
+        KICKED,
+        BANNED,
+        // the host took a bot out of its seat
+        REMOVED
     }
 
     /**
@@ -114,7 +130,7 @@ public class Chat {
                 .param("at", Timestamp.from(at))
                 .query(Long.class)
                 .single();
-        return new ChatLine(id, userId.toString(), participant.playerNumber(), message, at.toString(), false);
+        return new ChatLine(id, userId.toString(), participant.playerNumber(), message, at.toString(), false, null);
     }
 
     /**
@@ -132,7 +148,27 @@ public class Chat {
                 .param("at", Timestamp.from(at))
                 .query(Long.class)
                 .single();
-        return new ChatLine(id, null, null, text, at.toString(), true);
+        return new ChatLine(id, null, null, text, at.toString(), true, null);
+    }
+
+    /**
+     * Posts a seat line of a running game, in the transaction of the change it tells; its caller tells the tables once
+     * that is committed.
+     */
+    public ChatLine seatChanged(UUID gameBundleId, UUID userId, int playerNumber, SeatChange change) {
+        val at = clock.instant();
+        val id = jdbc.sql("""
+                        INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, seat_change, created_at)
+                        VALUES (:game, :user, :seat, '', :change, :at)
+                        RETURNING id""")
+                .param("game", gameBundleId)
+                .param("user", userId)
+                .param("seat", playerNumber)
+                .param("change", change.name())
+                .param("at", Timestamp.from(at))
+                .query(Long.class)
+                .single();
+        return new ChatLine(id, userId.toString(), playerNumber, "", at.toString(), false, change);
     }
 
     public ChatLog history(UUID gameBundleId) {
@@ -146,9 +182,11 @@ public class Chat {
                 .param("limit", HISTORY)
                 .query((row, ignored) -> {
                     val userId = row.getObject("user_id", UUID.class);
+                    val change = row.getString("seat_change");
                     return new Written(new ChatLine(row.getLong("id"), userId == null ? null : userId.toString(),
                             (Integer) row.getObject("player_number"), row.getString("text"),
-                            row.getTimestamp("created_at").toInstant().toString(), userId == null),
+                            row.getTimestamp("created_at").toInstant().toString(), userId == null,
+                            change == null ? null : SeatChange.valueOf(change)),
                             row.getString("name"));
                 })
                 .list();

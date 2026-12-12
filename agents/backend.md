@@ -211,7 +211,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   lines once (`names`), and a `chat`'s writer is in the game, which the room names. Both go through the wire codec. An
   `admin` line is the site's own, without a user or a seat (`V14__chat_admin.sql`), which the page names "Frakkin
   Toasters" as the play page's are: `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler`
-  broadcast it as a `chat`. A sandbox has no chat. `LobbyChat`: the play page's chat, for everyone
+  broadcast it as a `chat`. A seat line (`seatChange`, `V25__chat_seat_change.sql`) is the site's too: who took a seat
+  of the running game or left it, and how (`TOOK`, `LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`), a bot too,
+  never an observer's coming and going; a lobby's seats change in its room alone. `Lobby` writes it with each seat
+  change (`Chat.seatChanged`, in the change's transaction) and publishes its `Chat.Posted` once committed, after the
+  room. Its user is the one who moved, so `chatLog` names him, and its text is empty: the page words it. A sandbox
+  has no chat. `LobbyChat`: the play page's chat, for everyone
   logged in, in memory only (the last 64 messages, gone with a restart): `GET /api/lobby/chat` lists them oldest first,
   `POST /api/lobby/chat {text}` posts one under the user's name, with the same length and rate limits. A start (so each
   deploy) opens it with the site's welcome, an `admin` line without a user ("Frakkin Toasters": "Welcome to the fleet.

@@ -558,6 +558,7 @@ export interface ChatLine {
   text: string | null;
   at: string | null;
   admin: boolean;
+  seatChange: SeatChange | null;
 }
 
 export interface ChatLogMessage {
@@ -3532,6 +3533,9 @@ export interface ScoutForFuelEvent {
 export interface ScoutForFuelResultEvent {
   kind: 'ScoutForFuelResultEvent';
 }
+
+export type SeatChange = 'TOOK' | 'LEFT' | 'VOTED_OUT' | 'KICKED' | 'BANNED' | 'REMOVED';
+export const SeatChange_VALUES: readonly SeatChange[] = ['TOOK', 'LEFT', 'VOTED_OUT', 'KICKED', 'BANNED', 'REMOVED'];
 
 export interface SeatHolder {
   playerNumber: number;
