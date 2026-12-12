@@ -41,8 +41,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 
 ## Titles and Mutiny Cards
 
-- The nuke follows rule 11.6.1 (a space area; the token is discarded), not the Admiral Title Card's older text. A 7
-  with no basestar in the area still destroys up to 3 raiders.
+- The nuke follows rule 11.6.1 and Exodus' Admiral Title Card, the one the table shows (a space area; the token is
+  discarded), not the base game's card. A 7 with no basestar in the area still destroys up to 3 raiders.
 - The CAG's first action needs an unmanned viper to activate: the card says "activate, then give". The title passes
   before what the activation brings resolves (the launch, an attack's roll, "Alert Viper Pilot"'s action), so that
   action can't pass it again.

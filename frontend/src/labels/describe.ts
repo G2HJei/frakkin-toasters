@@ -18,6 +18,8 @@ export interface LabelContext {
   playerOf?(character: string): number | null;
   // the player who held a title (PRESIDENT, ADMIRAL, CAG) when the words happened, where the log knows him
   titleHolder?(title: string): number | null;
+  // the space area a ship was in when the words happened, where the log knows it
+  shipArea?(id: number): string | null;
   // the die roll under way when the words happened: the table's, or the log's at its line
   rollFor?(): RollLabel | null;
 }
@@ -503,7 +505,10 @@ export function activationParts(activation: Record<string, unknown>, context: La
     return merged([{ text: `${verb('Attack', 'attacks')} ` }, ship(activation.attackCylonShipId), { text: ' with ' }, fighter]);
   }
   if (activation.escortCivilianShipId !== null && activation.escortCivilianShipId !== undefined) {
-    return merged([{ text: `${verb('Escort', 'escorts')} ` }, ship(activation.escortCivilianShipId, true), { text: ' with ' }, fighter]);
+    // the log names the area it leaves: its move into the deck doesn't
+    const area = context.shipArea?.(activation.escortCivilianShipId as number);
+    const from = area ? ` from ${constantLabel('Location', area)}` : '';
+    return merged([{ text: `${verb('Escort', 'escorts')} ` }, ship(activation.escortCivilianShipId, true), { text: `${from} with ` }, fighter]);
   }
   return merged([{ text: `${verb('Activate', 'activates')} ` }, fighter]);
 }

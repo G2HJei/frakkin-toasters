@@ -611,6 +611,9 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const characterOf = (playerNumber: number) => characters.get(playerNumber) ?? null;
   // who held each title when each line happened, by the facts that gave it; before the first, the table's holder
   const holders = new Map<string, number | null>();
+  // the space area of each ship in space when each line happened, by its moves: an escorted civilian ship is back in
+  // the deck, which the table doesn't place
+  const areas = new Map<number, string>();
   // the die roll under way, which the window before it starts: its lines say what it is for
   let roll: RollLabel | null = null;
   const context: FactContext = {
@@ -619,6 +622,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     characterOf,
     playerOf: (character) => [...characters].find(([, played]) => played === character)?.[0] ?? null,
     titleHolder: (title) => (holders.has(title) ? (holders.get(title) ?? null) : (learned.titleHolder?.(title) ?? null)),
+    shipArea: (id) => areas.get(id) ?? null,
     rollFor: () => roll,
   };
   const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, at: null, lines: [] }] }];
@@ -737,6 +741,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         holders.set(title, character ? (context.playerOf?.(character) ?? null) : null);
       }
     }
+    followShipAreas(areas, facts);
     chosenBy = null;
   });
   return turns
@@ -745,6 +750,20 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       steps: turn.steps.filter((step) => step.lines.length > 0).map((step) => ({ ...step, lines: step.lines.map((line) => withoutShownArt(withoutOwnPortrait(line))) })),
     }))
     .filter((turn) => turn.turn > 0 || turn.steps.some((step) => step.lines.length > 0));
+}
+
+function followShipAreas(areas: Map<number, string>, facts: FactProjection[]) {
+  for (const fact of facts) {
+    const moved = fact.kind === 'Shown' ? (fact.fact as unknown as { kind: string; shipId: number; to: string | null; location: string | null }) : null;
+    if (moved?.kind !== 'ShipFact.ShipMoved') {
+      continue;
+    }
+    if (moved.to === 'GALACTICA_SPACE' && moved.location) {
+      areas.set(moved.shipId, moved.location);
+    } else {
+      areas.delete(moved.shipId);
+    }
+  }
 }
 
 // The portrait of the line's own player leads it already: where its words name him again, they do without it. A title

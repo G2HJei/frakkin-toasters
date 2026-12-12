@@ -427,6 +427,23 @@ describe('logStory', () => {
       expect(lines.map(lineText)).toEqual(['attacks Raider with Viper', 'Raider is destroyed']);
     });
 
+    it('names the space area a viper escorts a civilian ship from, which the table no longer shows', () => {
+      const move = (shipId: number, from: string, to: string, location: string | null) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location });
+      const activation = { launchShipType: null, launchLocation: null, humanFighterId: 3, moveLocation: null, attackCylonShipId: null, escortCivilianShipId: 2005 };
+      const viper = { id: 3, type: 'VIPER', location: 'GALACTICA_SPACE_4', pilot: null, damage: [], cargo: null };
+      const table = { ...tableContext({ galactica: { ships: [viper] } } as unknown as GameProjection, false, null), ...CONTEXT };
+      const lines = logStory(
+        [
+          scope(1, 'PlaceCivilianShipsEvent', null, move(2005, 'CIVILIAN_DECK', 'GALACTICA_SPACE', 'GALACTICA_SPACE_3')),
+          scope(2, 'MoveCivilianShipEvent', null, move(2005, 'GALACTICA_SPACE', 'GALACTICA_SPACE', 'GALACTICA_SPACE_4')),
+          event(3, { kind: 'ActivateViperEvent', playerNumber: 1, activation }, move(2005, 'GALACTICA_SPACE', 'CIVILIAN_DECK', null)),
+        ],
+        table,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(after(lines, 3).map(lineText)).toEqual(['escorts Civilian ship from Space 4 with Viper']);
+    });
+
     it('names a human or civilian ship by its type once it is destroyed, damaged or back in the deck', () => {
       const moved = (scopeId: number, event: string, shipId: number, from: string, to: string) =>
         scope(scopeId, event, null, shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location: null }));

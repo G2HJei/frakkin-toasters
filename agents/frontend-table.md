@@ -113,7 +113,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   sandbox). An undo's trace (`UndoLog`) is a line of its own where the undo went back to: "Host used undo to rollback
   the game", "Host" in the name's place (`namedAs`); the lines of what it undid are gone.
 - The holder of a title is the one at the time of the line: the story follows the `TitleFact.*Assigned` facts
-  (`TITLES_ASSIGNED`), and before the first it takes the table's titles.
+  (`TITLES_ASSIGNED`), and before the first it takes the table's titles. So is a ship's space area: a viper's escort
+  names the area its civilian ship leaves ("escorts Civilian ship from Space 4 with Viper"), which the story follows by
+  the `ShipMoved` facts (`followShipAreas`, the context's `shipArea`), as the deck it goes back into places it nowhere.
 - A choice is told by the event it picked, under the player who picked it (a tiebreak nobody was asked about under the
   current player, `KEPT_BY_CURRENT_PLAYER`). Left out: a pass (`NoOpEvent`), so a step where nobody did anything has no
   header, a miracle ability left unused (`leavesMiracleUnused`: what "Secret Destiny", "Moral Compass",
