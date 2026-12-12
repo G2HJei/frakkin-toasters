@@ -7,7 +7,7 @@ import type { FlyingCard } from './flights';
 import type { LogLine, TurnStory } from './log/story';
 
 // how long a line shows before the next, also in a long run, unless its cards take longer to land
-export const GAP = 1000;
+export const GAP = 2000;
 
 export interface Beat {
   // the line it shows, or none: the cards an entry moves that no line tells (a secret answer's)
