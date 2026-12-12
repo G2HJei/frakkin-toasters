@@ -82,6 +82,9 @@ public final class SkillCheckPolicy implements Policy {
     // none puts in more than twice his share
     private static final double LEAST_LEAD   = 0.3;
     private static final double MOST_LEAD    = 2;
+    // "At Any Cost": a human puts every Treachery card that adds strength into a check he wants passed; it has no
+    // other use in his hand. This much off a set for each one it leaves out.
+    private static final double ALL_IN       = 10;
 
     @Override
     public String name() {
@@ -138,12 +141,18 @@ public final class SkillCheckPolicy implements Policy {
                     && (card.type().color() != SkillCardColor.TREACHERY || Math.abs(stakes) >= DECISIVE || revealing);
             default -> card -> odds.strength(card) != 0;
         };
-        val drewTheColor = drewTheColor(situation, active.colors());
+        // "Scientific Research" and "At Any Cost" make a colour count
+        val colors = CheckOdds.counted(active);
+        val drewTheColor = drewTheColor(situation, colors);
         val cover = situation.playing() == Side.HIDDEN_CYLON && !revealing
                 ? cover(situation, active.investigated(), stakes) : 0;
+        val allTreachery = situation.playing() == Side.HUMAN && stakes > 0
+                && colors.contains(SkillCardColor.TREACHERY);
+        val treachery = allTreachery ? situation.me().skillCards().cards().stream()
+                .filter(card -> isTreachery(card) && odds.strength(card) > 0).count() : 0;
         val scored = new ArrayList<Candidate>();
         val share = situation.tuning().helpRate() * situation.me().skillCards().count();
-        for (val candidate : candidates(answers, odds, usable)) {
+        for (val candidate : candidates(answers, odds, usable, allTreachery)) {
             val chances = odds.odds(candidate.cards());
             val expected = Outcomes.expected(chances, results);
             val cost = revealing ? outcomes.cost(candidate.cards(), KEPT_ON_REVEAL) : outcomes.cost(candidate.cards());
@@ -156,19 +165,20 @@ public final class SkillCheckPolicy implements Policy {
                     // here too, the first players held back and the table passed fewer checks.
                     val lead = Math.clamp(candidate.cards().size() / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
                     val followed = odds.following(lead).odds(candidate.cards());
-                    score = Outcomes.expected(followed, results) - cost;
+                    val left = treachery - candidate.cards().stream().filter(SkillCheckPolicy::isTreachery).count();
+                    score = Outcomes.expected(followed, results) - cost - ALL_IN * left;
                     reason = String.format(Locale.ROOT, "%d in, pass %.0f%%", candidate.cards().size(),
                             100 * followed.pass());
                 }
                 case HIDDEN_CYLON -> {
                     val against = candidate.cards().stream()
-                            .filter(card -> !active.colors().contains(card.type().color()))
+                            .filter(card -> !colors.contains(card.type().color()))
                             .mapToInt(SkillCard::value).sum();
                     val helping = candidate.cards().stream()
-                            .filter(card -> active.colors().contains(card.type().color()))
+                            .filter(card -> colors.contains(card.type().color()))
                             .mapToInt(SkillCard::value).sum();
                     val evidence = Suspicion.expectedEvidence(situation.tuning().suspicion(),
-                            new Suspicion.Contribution(active.colors(), against, helping, candidate.cards().size(),
+                            new Suspicion.Contribution(colors, against, helping, candidate.cards().size(),
                                     odds.otherCards(), chances.pass(), stakes, active.investigated(), drewTheColor));
                     val covered = candidate.cards().stream().allMatch(card -> odds.strength(card) > 0)
                             ? Math.min(cover, candidate.cards().size()) : 0;
@@ -188,8 +198,14 @@ public final class SkillCheckPolicy implements Policy {
         return best(answers, scored);
     }
 
-    // The sets of the usable cards, by position in the hand, within the pick's sizes; an answer listed as is too.
-    private static List<Candidate> candidates(LegalAnswers answers, CheckOdds odds, Predicate<SkillCard> usable) {
+    private static boolean isTreachery(SkillCard card) {
+        return card.type().color() == SkillCardColor.TREACHERY;
+    }
+
+    // The sets of the usable cards, by position in the hand, within the pick's sizes; an answer listed as is too. The
+    // strongest cards are weighed, the Treachery cards first where all of them go in.
+    private static List<Candidate> candidates(LegalAnswers answers, CheckOdds odds, Predicate<SkillCard> usable,
+                                              boolean treacheryFirst) {
         val candidates = new ArrayList<Candidate>();
         for (val event : answers.events()) {
             if (event instanceof PlayCardsIntoSkillCheckEvent play) {
@@ -204,7 +220,8 @@ public final class SkillCheckPolicy implements Policy {
             val cards = pick.cards();
             val positions = IntStream.range(0, cards.size()).boxed()
                     .filter(at -> usable.test(cards.get(at)))
-                    .sorted(Comparator.comparingDouble((Integer at) -> -Math.abs(odds.strength(cards.get(at)))))
+                    .sorted(Comparator.comparing((Integer at) -> !(treacheryFirst && isTreachery(cards.get(at))))
+                            .thenComparingDouble(at -> -Math.abs(odds.strength(cards.get(at)))))
                     .limit(MOST_CARDS)
                     .toList();
             for (int mask = 0; mask < 1 << positions.size(); mask++) {
@@ -368,13 +385,13 @@ public final class SkillCheckPolicy implements Policy {
                     .filter(player -> player.number() != situation.seat() && !player.revealedCylon());
         }
 
-        // the seat puts in its share of its own cards of the colour
+        // the seat puts in its share of its own cards of the colour, all of its Treachery cards
         private double counting(SkillCard played, SkillCardColor color) {
             val own = situation.me().skillCards().cards().stream()
                     .filter(card -> card.type().color() == color)
                     .mapToInt(SkillCard::value).sum() - (played.type().color() == color ? played.value() : 0);
-            return Outcomes.expected(odds.counting(color).odds(List.of(), situation.tuning().helpRate() * own),
-                    results);
+            val share = color == SkillCardColor.TREACHERY ? 1 : situation.tuning().helpRate();
+            return Outcomes.expected(odds.counting(color).odds(List.of(), share * own), results);
         }
 
         // "Each human player with 4 or less Skill Cards in hand may draw 2 Skill Cards": a hidden Cylon draws too.

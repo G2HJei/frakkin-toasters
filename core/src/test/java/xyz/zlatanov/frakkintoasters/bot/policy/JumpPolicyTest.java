@@ -125,6 +125,26 @@ class JumpPolicyTest extends PolicyHarness {
         assertTrue(moves.contains(ON_TOP) && moves.contains(UNDER), moves.toString());
     }
 
+    // A human keeps on top the distance first ("Legendary Discovery"), then a card with the jump icon ("Water
+    // Sabotaged"), and puts a card without either that does the humans no good under ("Cylon Virus").
+    @Test
+    void aHumanKeepsTheDistanceThenTheJumpIconOnTop() {
+        val legendary = CrisisCard.LEGENDARY_DISCOVERY;
+        val jump = CrisisCard.WATER_SABOTAGED;
+        assertTrue(jump.prepareForJump());
+        assertEquals(new BotMove.Choose(1, null), move(choose(GAETA,
+                new PlaceCrisisCardsEvent(GAETA, List.of(jump, legendary), List.of()),
+                new PlaceCrisisCardsEvent(GAETA, List.of(legendary, jump), List.of()),
+                new PlaceCrisisCardsEvent(GAETA, List.of(legendary), List.of(jump)))));
+
+        val virus = CrisisCard.CYLON_VIRUS;
+        assertFalse(virus.prepareForJump());
+        assertEquals(new BotMove.Choose(0, null), move(choose(GAETA,
+                new PlaceCrisisCardsEvent(GAETA, List.of(jump), List.of(virus)),
+                new PlaceCrisisCardsEvent(GAETA, List.of(jump, virus), List.of()),
+                new PlaceCrisisCardsEvent(GAETA, List.of(virus, jump), List.of()))));
+    }
+
     @Test
     void aHumanPlaysLaunchScoutForTheDistance() {
         val situation = choose(GAETA, new NoOpEvent(GAETA));

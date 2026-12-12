@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.Answers;
+import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.answer.Pick;
@@ -14,7 +15,18 @@ import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.ConsolidatePowerEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.PopularInfluenceEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.PresidentTitleActionEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.PresidentsOfficeEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.QuorumChamberEvent;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.TacticalPlotEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.ResearchLabEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.DatastreamEvent;
+import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.action.MovementAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -26,6 +38,7 @@ import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LeaveBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.ProtectTheFleetEvent;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +66,14 @@ public final class TurnPolicy implements Policy {
     // it moved for it
     private static final double PLANNED      = 0.3;
     private static final double PLANNED_PAID = 0.6;
+    // a hidden Cylon's neutral actions: the draws, the looks and the cards whose good for the humans isn't sure
+    private static final List<Class<? extends Event>> NEUTRAL_ACTIONS = List.of(ResearchLabEvent.class,
+            PresidentsOfficeEvent.class, QuorumChamberEvent.class, TacticalPlotEvent.class, CaptainsCabinEvent.class,
+            HybridTankEvent.class, DatastreamEvent.class, PresidentTitleActionEvent.class, QuorumCardEvent.class,
+            MutinyCardEvent.class, LaunchScoutEvent.class, ConsolidatePowerEvent.class, PopularInfluenceEvent.class);
+    private static final Set<Location> NEUTRAL_LOCATIONS = Set.of(Location.RESEARCH_LAB, Location.PRESIDENTS_OFFICE,
+            Location.QUORUM_CHAMBER, Location.TACTICAL_PLOT, Location.CAPTAINS_CABIN, Location.HYBRID_TANK,
+            Location.DATASTREAM);
 
     @Override
     public String name() {
@@ -78,7 +99,8 @@ public final class TurnPolicy implements Policy {
                 scored.add(Scored.submit(event, value + planned(situation, event)));
             }
         }
-        return Scored.best(situation, outcomes, scored).map(best -> best.proposal(reason(best)));
+        return Scored.best(situation, outcomes, neutralFirst(situation, scored, List.of(), false))
+                .map(best -> best.proposal(reason(best)));
     }
 
     // The action the bot moved for: the one at the location it moved to in this turn and stands at.
@@ -158,7 +180,46 @@ public final class TurnPolicy implements Policy {
                 }
             }
         }
-        return Scored.best(situation, outcomes, scored).map(best -> best.proposal(reason(best)));
+        return Scored.best(situation, outcomes, neutralFirst(situation, scored, options, movement))
+                .map(best -> best.proposal(reason(best)));
+    }
+
+    /**
+     * A hidden Cylon's answers: the neutral ones where any is listed, an action that draws him cards or does the humans
+     * no sure good, and the move to one, that harm the humans in no way they see. His cover, without the help.
+     */
+    private static List<Scored> neutralFirst(Situation situation, List<Scored> scored, List<Followup> options,
+                                             boolean movement) {
+        if (situation.playing() != Side.HIDDEN_CYLON) {
+            return scored;
+        }
+        val neutral = scored.stream()
+                .filter(score -> score.value() >= 0 && neutral(situation, score, options, movement))
+                .toList();
+        return neutral.isEmpty() ? scored : neutral;
+    }
+
+    private static boolean neutral(Situation situation, Scored score, List<Followup> options, boolean movement) {
+        if (score.then() != null) {
+            return neutral(score.then());
+        }
+        if (score.option() < 0 || score.option() >= options.size()) {
+            return false;
+        }
+        return switch (options.get(score.option())) {
+            // staying keeps the neutral action where he stands
+            case Followup.Single(NoOpEvent ignored) -> movement && situation.me().location() != null
+                    && NEUTRAL_LOCATIONS.contains(situation.me().location());
+            case Followup.Single(Event event) -> neutral(event);
+            default -> false;
+        };
+    }
+
+    static boolean neutral(Event event) {
+        if (event instanceof MoveEvent move) {
+            return move.destination() != null && NEUTRAL_LOCATIONS.contains(move.destination());
+        }
+        return NEUTRAL_ACTIONS.stream().anyMatch(type -> type.isInstance(event));
     }
 
     // An option of the turn: staying, a turn's decision, or grants.

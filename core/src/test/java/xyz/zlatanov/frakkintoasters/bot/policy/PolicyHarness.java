@@ -37,7 +37,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 abstract class PolicyHarness extends TestHarness {
 
     // without noise, so a test sees the best answer
-    static final BotTuning CALM = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, 2, 0.65);
+    static final BotTuning CALM = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, 0.65);
 
     BotTuning tuning = CALM;
 

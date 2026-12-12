@@ -138,7 +138,7 @@ class BotTest {
         val seat = play.asked();
         play.memories[seat].intent(null);
         val input = play.input(seat);
-        val slipping = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, 2, 0.65, 1);
+        val slipping = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, 0.65, 1);
 
         val answer = Bot.standard().answer(new BotInput(input.projection(), input.memory(), slipping, input.random()));
 

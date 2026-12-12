@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEven
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.Decide;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.SkillCheckEffect;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.WaitingFor;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -125,6 +126,31 @@ public final class CheckOdds {
     }
 
     /**
+     * The colours that count for the active check: its own, and those a card played before it or an ability makes
+     * count ("Scientific Research", "At Any Cost", the Politics of "Chief of Staff").
+     */
+    public static List<SkillCardColor> counted(GameProjection.SkillCheckProjection active) {
+        val colors = new ArrayList<>(active.colors());
+        val effects = active.effects() == null ? List.<SkillCheckEffect>of() : active.effects();
+        val more = new ArrayList<SkillCardColor>();
+        if (effects.contains(SkillCheckEffect.ENGINEERING_COUNTS_POSITIVE)) {
+            more.add(SkillCardColor.ENGINEERING);
+        }
+        if (effects.contains(SkillCheckEffect.TREACHERY_COUNTS_POSITIVE)) {
+            more.add(SkillCardColor.TREACHERY);
+        }
+        if (active.politicsCountPositive()) {
+            more.add(SkillCardColor.POLITICS);
+        }
+        for (val color : more) {
+            if (!colors.contains(color)) {
+                colors.add(color);
+            }
+        }
+        return colors;
+    }
+
+    /**
      * The active skill check as the seat sees it, empty without one.
      *
      * @param suspicion the chance that each player is a Cylon who plays against the check
@@ -160,7 +186,7 @@ public final class CheckOdds {
         }
         val known = active.totalStrength() != null ? active.totalStrength() : active.strength();
         val own = remembered == null ? List.<SkillCard>of() : remembered.ownCards();
-        return Optional.of(new CheckOdds(new Check(active.difficulty(), active.partialPass(), active.colors(),
+        return Optional.of(new CheckOdds(new Check(active.difficulty(), active.partialPass(), counted(active),
                 active.zeroStrengthColor(), own, others, known)));
     }
 

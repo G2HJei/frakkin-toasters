@@ -31,18 +31,18 @@ import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 /**
- * The Cylon reveal (agents/bots.md, "Policies"): a hidden Cylon reveals at his Action step when his power, a Super
- * Crisis Card and the rounds he then plays in the open do more than he does hidden for the rest of the game, his
- * sabotage, worth more with a title and less the more the table suspects him. He reveals at once where the power wins
- * the game, where he is exposed, to leave the "Brig" he can't leave otherwise, or where nobody has revealed for a few
- * turns after the Sleeper Agent phase. He then takes his power when it hurts the humans, and an execution shows his
- * weakest card, since the others go on to a human.
+ * The Cylon reveal (agents/bots.md, "Policies"): a hidden Cylon stays hidden, where his sabotage does the most, and
+ * reveals at his Action step only once the humans have found him out (he is exposed, a human saw his card, an
+ * accusation sent him to the "Brig", or he can't leave it otherwise) or where his power hurts the humans badly: it wins
+ * the game, sends a second human to the "Brig", takes a resource that is already low. He then takes his power when it
+ * hurts the humans, and an execution shows his weakest card, since the others go on to a human.
  */
 public final class RevealPolicy implements Policy {
 
@@ -51,6 +51,14 @@ public final class RevealPolicy implements Policy {
     // the harm a round brings: a revealed Cylon's at "Caprica" or the "Cylon Fleet", a hidden one's sabotage
     private static final double REVEALED_RATE = 0.5;
     private static final double HIDDEN_RATE   = 1;
+    // A power worth revealing for, in resources at 8: morale from 2 to 1, Galactica's locations damaged twice with one
+    // damaged already, a second titled human to the "Brig". Anything less he gives up for his sabotage.
+    static final double         SIGNIFICANT   = 4;
+    // a human sent to the "Brig" or "Sickbay" counts this much more for each other human there: fewer hands for the
+    // checks and fewer actions
+    private static final double CONFINED      = 0.5;
+    // he means to reveal soon from this share of his patience, or of a power worth revealing for
+    private static final double SOON          = 0.8;
     // how much longer each title he can misuse keeps him hidden
     private static final double TITLE_HOLD    = 0.5;
     // the chance to leave the "Brig" by its check below which he reveals to leave it
@@ -185,12 +193,10 @@ public final class RevealPolicy implements Policy {
         if (weighing.atOnce() != null) {
             return new Verdict(weighing.card(), weighing.atOnce());
         }
-        val card = weighing.card();
-        val revealed = weighing.revealed();
-        val hidden = weighing.hidden();
-        return revealed + outcomes.noise() > hidden
-                ? new Verdict(card, String.format(Locale.ROOT, "%.1f revealed against %.1f hidden", revealed, hidden))
-                : new Verdict(null, String.format(Locale.ROOT, "%.1f hidden against %.1f revealed", hidden, revealed));
+        val power = weighing.power();
+        return power + outcomes.noise() >= SIGNIFICANT
+                ? new Verdict(weighing.card(), String.format(Locale.ROOT, "the power costs the humans %.1f", power))
+                : new Verdict(null, String.format(Locale.ROOT, "a power of %.1f", power));
     }
 
     /**
@@ -204,14 +210,28 @@ public final class RevealPolicy implements Policy {
         if (weighing.card() == null) {
             return Double.POSITIVE_INFINITY;
         }
-        return weighing.atOnce() != null ? 0 : Math.max(0, weighing.hidden() - weighing.revealed());
+        return weighing.atOnce() != null || weighing.power() >= SIGNIFICANT ? 0
+                : Math.max(0, weighing.hidden() - weighing.revealed());
     }
 
     /**
-     * The reveal weighed: the card he would reveal, and the reason he reveals at once, or what revealing does against
-     * staying hidden for the rest of the game.
+     * Whether the hidden Cylon means to reveal soon: the table nearly has him, or his power nearly pays for it.
      */
-    private record Weighing(LoyaltyCard card, String atOnce, double revealed, double hidden) {
+    static boolean revealsSoon(Situation situation, Outcomes outcomes) {
+        val cards = situation.me().loyaltyCards().cards();
+        if (cards == null) {
+            return false;
+        }
+        val weighing = weigh(situation, outcomes, cards.stream().filter(LoyaltyCard::isCylon).toList());
+        return weighing.card() != null && (weighing.atOnce() != null || weighing.power() >= SOON * SIGNIFICANT
+                || outcomes.suspicion().exposure() >= SOON * situation.tuning().revealPatience());
+    }
+
+    /**
+     * The reveal weighed: the card he would reveal and what its power costs the humans, the reason he reveals at once,
+     * and what revealing does against staying hidden for the rest of the game.
+     */
+    private record Weighing(LoyaltyCard card, String atOnce, double power, double revealed, double hidden) {
     }
 
     private static Weighing weigh(Situation situation, Outcomes outcomes, List<LoyaltyCard> cards) {
@@ -226,33 +246,30 @@ public final class RevealPolicy implements Policy {
             }
         }
         if (best == null) {
-            return new Weighing(null, null, 0, 0);
+            return new Weighing(null, null, 0, 0, 0);
         }
         if (!inBrig && wins(situation, outcomes, best)) {
-            return new Weighing(best, "it wins now", 0, 0);
+            return new Weighing(best, "it wins now", power, 0, 0);
         }
         if (inBrig) {
             val leave = leaveTheBrig(situation, outcomes);
             if (leave != null) {
-                return new Weighing(best, leave, 0, 0);
+                return new Weighing(best, leave, power, 0, 0);
             }
         }
         val exposure = outcomes.suspicion().exposure();
         if (exposure >= situation.tuning().revealPatience()) {
-            return new Weighing(best, String.format(Locale.ROOT, "exposed, %.0f%%", 100 * exposure), 0, 0);
+            return new Weighing(best, String.format(Locale.ROOT, "exposed, %.0f%%", 100 * exposure), power, 0, 0);
         }
         if (seen(situation, outcomes)) {
-            return new Weighing(best, "his card was seen", 0, 0);
+            return new Weighing(best, "his card was seen", power, 0, 0);
         }
         val titles = outcomes.titles(situation.seat());
-        if (titles == 0 && quiet(situation)) {
-            return new Weighing(best, "nobody has revealed", 0, 0);
-        }
         val rounds = outcomes.roundsLeft();
         val superCrisis = superCrisisLeft(situation) ? outcomes.superCrisisWorth() : 0;
         val revealed = power + superCrisis + REVEALED_RATE * rounds + (partnerNext(situation, outcomes) ? PARTNER_NEXT : 0);
         val hidden = HIDDEN_RATE * rounds * (1 + TITLE_HOLD * titles) * (1 - exposure);
-        return new Weighing(best, null, revealed, hidden);
+        return new Weighing(best, null, power, revealed, hidden);
     }
 
     /**
@@ -277,9 +294,15 @@ public final class RevealPolicy implements Policy {
         return EffectTable.standard().effect(EffectKey.reveal(card));
     }
 
-    // The "Brig" or "Sickbay" for the human who counts most.
+    // The "Brig" or "Sickbay" for the human who counts most, more with other humans there already.
     private static double target(Situation situation, Outcomes outcomes, LoyaltyCard card) {
         val kind = card == LoyaltyCard.CYLON_SEND_TO_BRIG ? TargetPolicy.Kind.BRIG : TargetPolicy.Kind.SICKBAY;
+        val place = card == LoyaltyCard.CYLON_SEND_TO_BRIG ? Location.BRIG : Location.SICKBAY;
+        val confined = situation.projection().players().stream()
+                .filter(player -> player.number() != situation.seat() && !player.revealedCylon()
+                        && player.location() == place && !outcomes.knownCylon(player.number()))
+                .mapToDouble(player -> 1 - outcomes.cylon(player.number()))
+                .sum();
         double harm = 0;
         for (val player : situation.projection().players()) {
             if (player.number() == situation.seat() || player.revealedCylon() || player.location() == Location.BRIG
@@ -289,7 +312,7 @@ public final class RevealPolicy implements Policy {
             val hits = List.of(TargetPolicy.Hit.of(player.number(), kind));
             harm = Math.max(harm, -TargetPolicy.humans(situation, outcomes, hits, outcomes::cylon));
         }
-        return harm;
+        return harm * (1 + CONFINED * confined);
     }
 
     // Whether the power ends the game: morale to 0, Galactica destroyed.
@@ -372,16 +395,6 @@ public final class RevealPolicy implements Policy {
                 .anyMatch(look -> look.card() != null && look.card().isCylon() && !outcomes.knownCylon(look.looker()));
     }
 
-    // A few turns into the Sleeper Agent phase, nobody has revealed.
-    private static boolean quiet(Situation situation) {
-        val memory = situation.memory();
-        if (memory.sleeperAgentTurn() == null || !memory.revealedCylons().isEmpty()) {
-            return false;
-        }
-        val turns = situation.projection().turn().number() - memory.sleeperAgentTurn();
-        return turns >= situation.tuning().quietTurns() * situation.projection().players().size();
-    }
-
     private static boolean superCrisisLeft(Situation situation) {
         return situation.projection().decks().stream()
                 .filter(deck -> deck.deck() == DeckId.SUPER_CRISIS)
@@ -394,30 +407,43 @@ public final class RevealPolicy implements Policy {
         return outcomes.knownCylon(next) && !situation.player(next).revealedCylon();
     }
 
-    // Staying hidden: any other answer, as a policy for the turn would pick it.
+    // Staying hidden: the turn's answer, a neutral action where one is listed (TurnPolicy.neutralFirst); where the turn
+    // has none, the first listed answer but the reveal, acting before staying. A random answer let half his actions go
+    // where the choice was to act or stay.
     private static Optional<Proposal> hold(Situation situation, String reason) {
+        val turn = new TurnPolicy().propose(situation);
+        if (turn.isPresent() && !revealing(situation, turn.get().move())) {
+            return Optional.of(new Proposal(turn.get().move(), "hidden: " + reason));
+        }
         if (situation.decide() != null) {
-            val event = Answers.random(withoutReveals(situation.decide().answers()), situation.random());
+            val event = Answers.first(withoutReveals(situation.decide().answers()));
             return event == null ? Optional.empty()
                     : Optional.of(new Proposal(new BotMove.Submit(event), "hidden: " + reason));
         }
-        val choose = situation.choose();
-        if (choose.passOption() != null) {
-            return Optional.of(new Proposal(new BotMove.Choose(choose.passOption(), null), "hidden: " + reason));
-        }
+        val options = situation.choose().options();
         // an option whose only answer is the reveal is no way to stay hidden
-        val alive = Answers.stableOrder(choose.options()).stream()
+        val picked = Answers.stableOrder(options).stream()
                 .filter(each -> !situation.dead(each))
                 .filter(each -> situation.optionAnswers(each).map(answers -> !withoutReveals(answers).isEmpty()).orElse(true))
-                .toList();
-        if (alive.isEmpty()) {
+                .min(Comparator.comparing(each -> options.get(each) instanceof Followup.Single(NoOpEvent ignored)));
+        if (picked.isEmpty()) {
             return Optional.empty();
         }
-        val picked = alive.get(situation.random().nextInt(alive.size()));
-        val then = situation.optionAnswers(picked)
-                .map(answers -> Answers.random(withoutReveals(answers), situation.random()))
+        val then = situation.optionAnswers(picked.get())
+                .map(answers -> Answers.first(withoutReveals(answers)))
                 .orElse(null);
-        return Optional.of(new Proposal(new BotMove.Choose(picked, then), "hidden: " + reason));
+        return Optional.of(new Proposal(new BotMove.Choose(picked.get(), then), "hidden: " + reason));
+    }
+
+    private static boolean revealing(Situation situation, BotMove move) {
+        return switch (move) {
+            case BotMove.Submit(var event) -> event instanceof RevealCylonEvent;
+            case BotMove.Choose(int option, var then) -> then instanceof RevealCylonEvent
+                    || situation.choose().options().get(option) instanceof Followup.Single(RevealCylonEvent ignored)
+                    || then == null && situation.optionAnswers(option).map(answers -> withoutReveals(answers).isEmpty())
+                    .orElse(false);
+            default -> false;
+        };
     }
 
     private static LegalAnswers withoutReveals(LegalAnswers answers) {

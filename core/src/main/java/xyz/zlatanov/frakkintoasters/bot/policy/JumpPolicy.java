@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -59,6 +60,13 @@ public final class JumpPolicy implements Policy {
     // the distance a human keeps on top: 2 or more, and with 3 left to the final jump only 3, which reaches it
     private static final int    FAR              = 2;
     private static final int    LAST_STRETCH     = 3;
+    // The ranks of a Crisis Card a human keeps on top: the distance, the jump icon, a gain of at least GOOD (one and a
+    // half resources at 8) whose activation does at most MILD_ACTIVATION (a raider's attack or two).
+    private static final double DISTANCE_KEPT    = 3;
+    private static final double JUMP_KEPT        = 2;
+    private static final double GOOD_KEPT        = 1;
+    private static final double GOOD             = 1.5;
+    private static final double MILD_ACTIVATION  = 0.5;
 
     @Override
     public String name() {
@@ -140,7 +148,6 @@ public final class JumpPolicy implements Policy {
         private final Situation                     situation;
         private final Outcomes                      outcomes;
         private final Map<DestinationCard, Double>  destinations = new EnumMap<>(DestinationCard.class);
-        private       Double                        averageCrisis;
 
         Looks(Situation situation, Outcomes outcomes) {
             this.situation = situation;
@@ -231,12 +238,39 @@ public final class JumpPolicy implements Policy {
             return keeps(card) ? Math.max(against, MARGIN) : Math.min(against, -MARGIN);
         }
 
-        // a Crisis Card on top against the average one
+        /**
+         * A Crisis Card on top, as the humans rank it: first one that brings the fleet distance ("Legendary
+         * Discovery"), then one with the jump icon, then one that does the humans good with a mild activation, the
+         * better first within each; any other goes under.
+         */
         double crisis(CrisisCard card) {
-            if (averageCrisis == null) {
-                averageCrisis = Stream.of(CrisisCard.values()).mapToDouble(outcomes::crisis).average().orElse(0);
+            val effect = outcomes.crisis(card) - outcomes.value();
+            val net = effect - activation(card);
+            if (card == CrisisCard.LEGENDARY_DISCOVERY) {
+                return DISTANCE_KEPT + within(net);
             }
-            return outcomes.crisis(card) - averageCrisis;
+            if (card.prepareForJump()) {
+                return JUMP_KEPT + within(net);
+            }
+            if (effect >= GOOD && activation(card) <= MILD_ACTIVATION) {
+                return GOOD_KEPT + within(net);
+            }
+            return Math.min(-MARGIN, net);
+        }
+
+        // the order within a rank, which stays below the next rank up
+        private static double within(double net) {
+            return Math.clamp(net / 10, -0.45, 0.45);
+        }
+
+        // what the card's Cylon activation does by the ships in space (rule 11.5)
+        private double activation(CrisisCard card) {
+            return RevealedCylonPolicy.fleet(outcomes, switch (card.activation()) {
+                case ACTIVATE_RAIDERS -> ShipType.RAIDER;
+                case ACTIVATE_HEAVY_RAIDERS -> ShipType.HEAVY_RAIDER;
+                case ACTIVATE_BASESTARS -> ShipType.BASESTAR;
+                case LAUNCH_RAIDERS -> null;
+            });
         }
     }
 

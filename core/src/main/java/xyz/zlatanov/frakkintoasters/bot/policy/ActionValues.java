@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
 import xyz.zlatanov.frakkintoasters.bot.eval.Dice;
@@ -52,12 +53,15 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.LocationProjection
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
+import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
+import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
@@ -66,6 +70,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -158,10 +163,29 @@ final class ActionValues {
     private static final double PAID_MOVE        = 0.6;
     // "Critical Situation"'s extra action is played only where it matters: the card is kept for a critical turn
     private static final double CRITICAL_RESERVE = 0.6;
+    // A human moves where nobody stands: what each other character at the destination takes off the move. Two at one
+    // location act on the same threat, and one crisis hits both.
+    private static final double CROWDED          = 0.3;
+    // The abilities that need another character at his location ("Cult Leader", "Discharge of a Firearm"): he moves
+    // to one for them.
+    private static final List<CharacterAbility> TOGETHER = List.of(CharacterAbility.CULT_LEADER,
+            CharacterAbility.DISCHARGE_OF_A_FIREARM);
+    // "Captain's Cabin": a human names the colour the table draws least of (its share of the draws by CABIN_SUPPLY),
+    // and in general Politics before Leadership, Tactics, Engineering and Piloting (cabinPreference), never Treachery;
+    // not the colour named there lately. Piloting counts more with raiders on the fighters in space, Engineering with
+    // the locations damaged.
+    private static final double CABIN_SUPPLY     = 1.5;
+    private static final double CABIN_RECENT     = 0.5;
+    private static final double CABIN_RAIDER     = 0.1;
+    private static final double CABIN_DAMAGE     = 0.1;
+    private static final double CABIN_MOST_PRESS = 0.5;
+    // A Treachery card in a human's hand: it fills the hand and counts against nearly every check
+    private static final double TREACHERY_HELD   = DRAW * 0.5;
 
     private final Situation situation;
     private final Outcomes  outcomes;
     private final Board     board;
+    private       SkillCardColor cabinColor;
 
     ActionValues(Situation situation, Outcomes outcomes) {
         this.situation = situation;
@@ -182,7 +206,8 @@ final class ActionValues {
             case NoOpEvent ignored -> 0;
             case MoveEvent move -> lands(move.destination()) && !board.mayLand(situation.me().character()) ? Double.NaN
                     : intoBrig(move.discardCard()) ? INTO_BRIG
-                    : location(move.destination()) - paidMove(move.discardCard()) + fighterMove(move.destination());
+                    : location(move.destination()) - paidMove(move.discardCard()) + fighterMove(move.destination())
+                    - crowded(move.destination());
             case LeaveBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case MoveFromBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case ActivateViperEvent viper -> activation(viper.activation());
@@ -226,7 +251,7 @@ final class ActionValues {
             case HangarDeckEvent ignored -> board.otherPilotInSpace(situation.me().character()) ? Double.NaN
                     : hangarDeck();
             case PressRoomEvent press -> pressRoom(press.targetPlayer());
-            case PresidentsOfficeEvent ignored -> 2 * DRAW;
+            case PresidentsOfficeEvent ignored -> presidentsOffice();
             case QuorumChamberEvent ignored -> DRAW + LOOK;
             case AdministrationEvent ignored -> administration();
             case EngineRoomEvent room -> engineRoom(List.of(room.discardCard1(), room.discardCard2()));
@@ -235,7 +260,7 @@ final class ActionValues {
                     .map(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).orElse(0.0);
             case BridgeEvent ignored -> MISSION;
             case TacticalPlotEvent ignored -> LOOK;
-            case CaptainsCabinEvent cabin -> captainsCabin(cabin.color());
+            case CaptainsCabinEvent cabin -> cabin.color() == cabinColor() ? captainsCabin(cabin.color()) : Double.NaN;
             case HybridTankEvent tank -> LOOK - rebelCost(tank.superCrisisCard() == null);
             case DatastreamEvent stream -> 3 * DRAW - rebelCost(stream.superCrisisCard() == null);
             case RaiderBayEvent bay -> 2 * LAUNCH + 4 * RAIDER_HIT * 0.3 - rebelCost(bay.superCrisisCard() == null);
@@ -347,7 +372,7 @@ final class ActionValues {
             case SICKBAY -> SICKBAY;
             case BRIG -> BRIG;
             case PRESS_ROOM -> others().mapToDouble(this::pressRoom).max().orElse(0);
-            case PRESIDENTS_OFFICE -> president ? 2 * DRAW : 0;
+            case PRESIDENTS_OFFICE -> presidentsOffice();
             case QUORUM_CHAMBER -> president ? DRAW + LOOK : 0;
             case ADMINISTRATION -> administration();
             case ENGINE_ROOM -> outcomes.gain(Measure.JUMP, 1) - 2 * cheapestCard();
@@ -356,7 +381,7 @@ final class ActionValues {
                     .mapToDouble(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).max().orElse(0);
             case BRIDGE -> MISSION;
             case TACTICAL_PLOT -> LOOK;
-            case CAPTAINS_CABIN -> Stream.of(SkillCardColor.values()).mapToDouble(this::captainsCabin).max().orElse(0);
+            case CAPTAINS_CABIN -> cabinColor() == null ? 0 : captainsCabin(cabinColor());
             case HYBRID_TANK, DATASTREAM, RAIDER_BAY -> 0;
             case HUMAN_FLEET -> me.character() != null && me.character().type() == CharacterType.CYLON_LEADER
                     ? INFILTRATE : -RevealedCylonPolicy.location(situation, outcomes, location);
@@ -631,12 +656,154 @@ final class ActionValues {
 
     // "Captain's Cabin": a card of the colour to everyone, the revealed Cylons' against the humans.
     private double captainsCabin(SkillCardColor color) {
+        val human = color == SkillCardColor.TREACHERY ? -TREACHERY_HELD : draw(color);
         double value = 0;
         for (val player : situation.projection().players()) {
             val cylon = player.revealedCylon() ? 1 : outcomes.cylon(player.number());
-            value += (1 - cylon) * draw(color) - cylon * DRAW * (1 - CardWorth.need(color));
+            value += (1 - cylon) * human - cylon * DRAW * (1 - CardWorth.need(color));
         }
         return value;
+    }
+
+    /**
+     * The colour the seat names at "Captain's Cabin", {@code null} with no card left of any it would name. A hidden
+     * Cylon names Piloting, then Engineering, which the checks count least, and Treachery once he means to reveal; a
+     * revealed one Treachery.
+     */
+    SkillCardColor cabinColor() {
+        if (cabinColor == null) {
+            val side = situation.playing();
+            final List<SkillCardColor> order;
+            if (side.cylon() && side != Side.HIDDEN_CYLON) {
+                order = List.of(SkillCardColor.TREACHERY, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
+            } else if (side == Side.HIDDEN_CYLON) {
+                order = RevealPolicy.revealsSoon(situation, outcomes)
+                        ? List.of(SkillCardColor.TREACHERY, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING)
+                        : List.of(SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
+            } else {
+                order = List.of();
+            }
+            cabinColor = order.stream().filter(this::cardsLeft).findFirst().orElseGet(this::humanCabinColor);
+        }
+        return cabinColor;
+    }
+
+    private SkillCardColor humanCabinColor() {
+        val supply = cabinSupply();
+        val recent = recentCabins();
+        SkillCardColor best = null;
+        double most = Double.NEGATIVE_INFINITY;
+        for (val color : SkillCardColor.values()) {
+            if (color == SkillCardColor.TREACHERY || !cardsLeft(color)) {
+                continue;
+            }
+            val score = cabinPreference(color) - CABIN_SUPPLY * supply.getOrDefault(color, 0.0)
+                    - CABIN_RECENT * recent.getOrDefault(color, 0.0) + cabinPress(color);
+            if (score > most) {
+                most = score;
+                best = color;
+            }
+        }
+        return best;
+    }
+
+    private static double cabinPreference(SkillCardColor color) {
+        return switch (color) {
+            case POLITICS -> 0.4;
+            case LEADERSHIP -> 0.3;
+            case TACTICS -> 0.2;
+            case ENGINEERING -> 0.1;
+            case PILOTING, TREACHERY -> 0;
+        };
+    }
+
+    // The share of each colour in what the characters at the table draw each turn, an option of several colours split
+    // among them.
+    private Map<SkillCardColor, Double> cabinSupply() {
+        val counts = new EnumMap<SkillCardColor, Double>(SkillCardColor.class);
+        double total = 0;
+        for (val player : situation.projection().players()) {
+            if (player.character() == null || player.revealedCylon()) {
+                continue;
+            }
+            for (val option : player.character().skillSet()) {
+                for (val color : option.colors()) {
+                    counts.merge(color, option.count() / (double) option.colors().size(), Double::sum);
+                }
+                total += option.count();
+            }
+        }
+        val shares = new EnumMap<SkillCardColor, Double>(SkillCardColor.class);
+        for (val entry : counts.entrySet()) {
+            shares.put(entry.getKey(), total == 0 ? 0 : entry.getValue() / total);
+        }
+        return shares;
+    }
+
+    // The colours named at "Captain's Cabin" in the last two rounds: the latest in full, each earlier one half as much.
+    private Map<SkillCardColor, Double> recentCabins() {
+        val since = situation.memory().turn() - 2 * situation.projection().players().size();
+        val recent = new EnumMap<SkillCardColor, Double>(SkillCardColor.class);
+        double weight = 1;
+        for (val cabin : situation.memory().cabins().reversed()) {
+            if (cabin.turn() <= since) {
+                break;
+            }
+            recent.merge(cabin.color(), weight, Double::sum);
+            weight /= 2;
+        }
+        return recent;
+    }
+
+    // Piloting with raiders where the fighters are, which they attack first; Engineering with the locations damaged.
+    private double cabinPress(SkillCardColor color) {
+        return switch (color) {
+            case PILOTING -> Math.min(CABIN_MOST_PRESS, CABIN_RAIDER * board.areas().stream()
+                    .filter(area -> board.fighters(area) > 0)
+                    .mapToInt(area -> board.count(area, ShipType.RAIDER)).sum());
+            case ENGINEERING -> Math.min(CABIN_MOST_PRESS, CABIN_DAMAGE
+                    * (outcomes.position().level(Measure.GALACTICA_DAMAGE) + outcomes.position().level(Measure.PEGASUS_DAMAGE)));
+            default -> 0;
+        };
+    }
+
+    // "President's Office": 2 Politics Skill Cards for anyone there, not only the President; those left if fewer (rule
+    // 8.2.2.5)
+    private double presidentsOffice() {
+        val id = DeckId.of(SkillCardColor.POLITICS);
+        val left = situation.projection().decks().stream()
+                .filter(deck -> deck.deck() == id)
+                .mapToInt(deck -> deck.size() + deck.discardSize())
+                .sum();
+        return Math.min(2, left) * draw(SkillCardColor.POLITICS);
+    }
+
+    // as "Captain's Cabin" asks: a card of the colour left in its deck or its discard pile
+    private boolean cardsLeft(SkillCardColor color) {
+        val id = DeckId.of(color);
+        return situation.projection().decks().stream()
+                .anyMatch(deck -> deck.deck() == id && deck.size() + deck.discardSize() > 0);
+    }
+
+    // A human moves where no other character stands, but for an ability that needs one there, and to the "Armory" with
+    // a centurion two spaces or less from the end of its track.
+    private double crowded(Location destination) {
+        if (destination == null || destination.isSpaceLocation() || situation.playing().cylon()) {
+            return 0;
+        }
+        val me = situation.me();
+        if (me.character() != null && CharacterAbility.of(me.character()).stream().anyMatch(TOGETHER::contains)) {
+            return 0;
+        }
+        if (destination == Location.ARMORY && situation.projection().galactica().boardingParty().stream()
+                .anyMatch(centurion -> centurion.position().ordinal() >= BoardingParty.POSITION_2.ordinal())) {
+            return 0;
+        }
+        val others = situation.projection().players().stream()
+                .filter(player -> player.number() != situation.seat() && player.character() != null
+                        && player.location() == destination)
+                .count();
+        return CROWDED * others;
     }
 
     private double rebelCost(boolean miracle) {

@@ -13,11 +13,11 @@ import lombok.experimental.Accessors;
 @Accessors(fluent = true)
 @RequiredArgsConstructor
 public enum BotPreset {
-    STEADY(new BotTuning(0.15, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, 2, 0.65)),
-    BOLD(new BotTuning(0.2, 0.4, 0.7, 1.4, 1.5, 0.7, 0.5, 1, 0.55)),
-    WARY(new BotTuning(0.1, 0.3, 1.3, 0.7, 0.7, 1.4, 0.75, 3, 0.75)),
+    STEADY(new BotTuning(0.15, 0.35, 1.0, 1.0, 1.0, 1.0, 0.6, 0.65)),
+    BOLD(new BotTuning(0.2, 0.4, 0.7, 1.4, 1.5, 0.7, 0.5, 0.55)),
+    WARY(new BotTuning(0.1, 0.3, 1.3, 0.7, 0.7, 1.4, 0.75, 0.75)),
     // for new players: plays loosely, spends its cards early and leaves two answers in five to the default policy
-    ROOKIE(new BotTuning(0.8, 0.3, 0.4, 1.0, 0.6, 0.5, 0.5, 2, 0.6, 0.4));
+    ROOKIE(new BotTuning(0.8, 0.3, 0.4, 1.0, 0.6, 0.5, 0.5, 0.6, 0.4));
 
     public static final BotPreset DEFAULT = STEADY;
 

@@ -64,7 +64,8 @@ an undo: fold anew from 0). It holds:
   (`SectionChoice`, from the `ChoiceLog`; a choice the seat doesn't see has no option); and the Skill Cards each
   player drew from each colour's deck (`Draw`: the deck drawn from, then the cards he gained);
 - the seat's last move (`Moved`: its turn, where it went, and whether a card of its hand paid for it), so it takes the
-  action it moved for.
+  action it moved for;
+- the colours named at "Captain's Cabin" (`Cabin`, from the deck everyone drew from in its scope).
 
 `BotMemoryTest` checks a seat's counts against the game's report, and that a log folded at once gives what folding it
 as it went gave.
@@ -108,7 +109,8 @@ as it went gave.
   A Cylon's card against the check is any colour it doesn't count, Treachery included. The cards before a check change
   the estimate: `inSight()` has a Cylon still to play put in nothing rather than sabotage in sight ("Investigative
   Committee"), `counting(color)` counts a colour for the check ("Scientific Research", "At Any Cost"), and
-  `withoutDestiny()` drops the Destiny cards ("Guts and Initiative").
+  `withoutDestiny()` drops the Destiny cards ("Guts and Initiative"). Once those cards are played, the active check
+  counts their colour (`counted`: the projection's `SkillCheckEffect`s, and the Politics of "Chief of Staff").
 - `CardWorth`: a Skill Card's worth in a hand by side: a colour's need (the share of the Crisis Cards' checks that
   count it, Treachery none), its strength and its ability (`ability`: "Executive Order", "Declare Emergency",
   "Critical Situation" and "Build Nuke" most); for a human the need, for a revealed Cylon the colours the checks don't
@@ -180,6 +182,8 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   him only what staying hidden would still bring beyond that (`RevealPolicy.stayingHidden`), and where he would
   reveal then anyway he tanks the check, his Treachery cards too, the cards beyond the 3 the reveal keeps for free.
   So a human lets a hopeless check go and adds nothing once a pass is likely, and a Cylon sabotages where it pays.
+  Under "At Any Cost" a human puts every Treachery card that adds strength into a check he wants passed (`ALL_IN`): it
+  has no other use in his hand.
   The best set the decision covers is filled; a filling a rule refuses gives way to the next.
 - The cards before a check (`PlayCardsBeforeSkillCheckEvent`): a human plays every card whose effect beats its cost
   and the card's strength put into the check instead, one of each and one Reckless or "Restore Order" card at most
@@ -235,18 +239,22 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   an assault raptor only as `Board.mayLand` lets him), and
   the "Airlock" only for one in the "Brig" or a player 85% sure. A hidden Cylon who doesn't reveal accuses the human the
   table suspects most past the same threshold, or the Admiral or the President once his exposure nears his patience.
-- `RevealPolicy`: a hidden Cylon with a reveal listed (in the Action step's decision or an option's) reveals when his
-  power, a Super Crisis Card's blind worth and the rounds left at half a harm a round beat the rounds left hidden at a
-  full one, more with each title and less with his exposure (`verdict`). The power is read from the state: "Damage
-  Galactica" by the worst two of the tokens the pile can hold, "Decrease Jump Track" more from 3 on the track, "Send to
-  Brig"/"Send to Sickbay" by the human who counts most. He reveals at once where it wins now (morale to 0, Galactica
-  destroyed), past `revealPatience` or once a human saw his card, in the "Brig" where an accusation sent him, after a
-  round there or with its check out of reach (below 25%), and `quietTurns` rounds into the Sleeper Agent phase with
-  nobody revealed when he holds no title; next to a Cylon he knows of who plays after him, the reveal counts more.
-  `stayingHidden` is what the same weighing leaves staying hidden worth beyond the reveal, nothing where he reveals at
-  once. Staying hidden he takes another listed answer (`hold`), since the default's random one may be the reveal. It
-  also takes a power's "may", picks the "Damage Galactica" tokens that hurt the humans most, and at an execution reveals
-  his weakest card: the others go on to a human, who becomes a Cylon.
+- `RevealPolicy`: a hidden Cylon stays hidden, where his sabotage does the most, and with a reveal listed (in the Action
+  step's decision or an option's) reveals only once the humans have found him out or where his power hurts them badly
+  (`verdict`). At once where it wins now (morale to 0, Galactica destroyed), past `revealPatience` or once a human saw
+  his card, in the "Brig" where an accusation sent him, after a round there or with its check out of reach (below 25%);
+  otherwise for a power of `SIGNIFICANT` (4) or more: morale from 2 to 1, Galactica's locations damaged twice with one
+  damaged already, a second titled human to the "Brig". The power is read from the state: "Damage Galactica" by the
+  worst two of the tokens the pile can hold, "Decrease Jump Track" more from 3 on the track, "Send to Brig"/"Send to
+  Sickbay" by the human who counts most, half more for each human there already. `stayingHidden` is what staying hidden
+  is worth beyond the reveal (the rounds left at a full harm a round, more with each title and less with his exposure,
+  against his power, a Super Crisis Card's blind worth and the rounds left at half a harm), nothing where he reveals
+  now; `revealsSoon` whether he means to (his exposure or his power at 0.8 of what reveals him). Staying hidden he gives
+  `TurnPolicy`'s answer, which values no reveal and takes a neutral action where one is listed, and where it has none
+  the first listed answer but the reveal, acting before staying (`hold`): the default's random one may be the reveal,
+  and a random option let half his actions go where the choice was to act or stay. It also takes a power's "may",
+  picks the "Damage Galactica" tokens that hurt the humans most, and at an execution reveals his weakest card: the
+  others go on to a human, who becomes a Cylon.
 - `RevealedCylonPolicy`: a revealed Cylon moves to the Cylon location whose best action hurts the humans most and
   takes it: "Caprica" (his worst Super Crisis Card for the humans, or two Crisis Cards), the "Cylon Fleet" (the type of
   ship whose activation does the most by the ships in space, or the basestars' launch), the "Resurrection Ship" (a
@@ -293,7 +301,9 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   risks of "Cylon Refinery", "Icy Moon" and "Tylium Planet" by their odds, a pilot staying in his assault raptor at
   the jump (the fighter kept in space, an unmanned one sent to the "Reserves"), the deck a look goes to, and the order
   a look leaves the Crisis or Destination Cards in (`Looks`; a hidden Cylon plays it as a revealed one, by
-  `Scored.unseen`). A Crisis Card stays on top when it is milder than the deck's average. A
+  `Scored.unseen`). A human keeps on top a Crisis Card that brings the distance ("Legendary Discovery"), then one with
+  the jump icon, then one that gains the humans 1.5 or more with an activation that does 0.5 at most
+  (`RevealedCylonPolicy.fleet`), the better first within each; any other goes under. A
   Destination Card is for the distance: the humans keep one of at least 2 distance on top (or what is left) and put
   a shorter one under, at least 3 with 3 left to the final jump's distance; the Cylons the other way round; past the
   final jump's distance the next jump draws none, and the Crisis deck is the one to look at. `scouting` is what a
@@ -314,10 +324,18 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   them, staying, grants): each listed answer scored by `ActionValues` and picked by `Scored.best`. A move is worth the
   best action at its destination less the card a move between ships costs and 0.6 more the emptier the hand
   (`PAID_MOVE`: nothing where the hand limit takes the card anyway), so it carries its action, and pays only for one
-  it needs; staying is worth the best action where he stands; a movement ability adds to it, and where the choice
+  it needs; a human's move aboard is worth 0.3 less for each other character there (`CROWDED`: two act on the same
+  threat, and one crisis hits both), but with an ability that needs one there ("Cult Leader", "Discharge of a
+  Firearm") and to the "Armory" with a centurion two spaces or less from the end of its track; staying is worth the
+  best action where he stands; a movement ability adds to it, and where the choice
   offers the action itself (a granted "movement or action") staying lets the action go. An action offered with a pass
   is taken rather than let go: 0.25 more for one that spends no card (`ACT`), and the action at the location the seat
   moved to in this turn (`BotMemory.moved`) 0.3 more, 0.6 after a paid move (`PLANNED`), so it does what it moved for.
+  A hidden Cylon picks among the neutral answers where any is listed that harms the humans in no way they see
+  (`neutralFirst`): the draws and looks ("Research Lab", "President's Office", "Quorum Chamber", "Captain's Cabin",
+  "Tactical Plot", "Hybrid Tank", "Datastream", the President's title), the Quorum and Mutiny Cards, "Launch Scout",
+  "Consolidate Power" and "Popular Influence", and the move to a location with one of those actions, or staying at one;
+  his cover without the help a plausible action gives.
   A card paid for something (a move, the Engine Room, a Personal Goal) is a chosen discard (`Outcomes.discardCost`), a
   Mutiny Card besides for a "Bait"; an answer of its own that sends the seat to the "Brig" (a Mutiny Card past those it
   may keep, from "Administration" or a "Bait") is `INTO_BRIG`, never taken. A pilot in his
@@ -350,8 +368,10 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   or "Calculations" in hand, divided by `riskAppetite` (the final jump always, unless its roll may take the last
   population; from the -3 space only with the Cylon ships pressing: 7 around Galactica, a basestar counting 2, and 2
   fewer for each of raiders next to a civilian ship, a heavy raider in a launch area and Galactica damaged 3 times),
-  the Research Lab by the colour's need, the Armory by the steps the centurion has come times its urgency (1, 1.5 and
-  2.5 on the first three spaces; on the last the loss it prevents, which only a jump that wins comes before),
+  the Research Lab by the colour's need, "Captain's Cabin" by the card of the colour the seat names to each player (a
+  Treachery card costs a human; the colour is `cabinColor`'s, see below), the Armory by the steps the centurion has
+  come times its urgency (1, 1.5 and 2.5 on the first three spaces; on the last the loss it prevents, which only a
+  jump that wins comes before),
   "Administration" by the Mutiny Card it draws, "Attorney" by the prisoner's release (by trust, the seat itself above
   all) and the action where he goes, less the miracle kept, "Critical Situation" 0.6 less than the action where he
   stands (the card kept for a turn that needs it), "Executive Order" by its
@@ -362,7 +382,12 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   keeps his), "Sickbay" and the "Brig" by that reveal for the holder of "Self Destruction" (so he doesn't move out
   first), the Cylon locations through `RevealedCylonPolicy.harm`; an action it doesn't know is worth a little. The
   accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are `AccusePolicy`'s, past the seat's threshold;
-  "Execute Prisoner" only on a known Cylon.
+  "Execute Prisoner" only on a known Cylon. At "Captain's Cabin" (`cabinColor`) a human names the colour the
+  characters at the table draw least of (its share of their skill sets), in general Politics before Leadership,
+  Tactics, Engineering and Piloting, never Treachery, and not the colour named there lately (`BotMemory.cabins`);
+  Piloting counts more with raiders where the fighters are, Engineering with locations damaged. A hidden Cylon names
+  Piloting, then Engineering, and Treachery once he means to reveal (`RevealPolicy.revealsSoon`); a revealed one
+  Treachery.
 
 The tests (`bot/policy/`, `PolicyHarness`) ask a policy about a set-up four-player game projected for the seat, with
 a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lists.
@@ -488,6 +513,35 @@ pilots' launches below):
   instead of 0.16; 3.26 go there a game, from 3.20, and 8.2 Mutiny Cards are drawn as before. "FTL Control" goes 1.6
   times a game instead of 1.5, its roll taking 1.76 population instead of 1.73. The raiders take 5.0 population a game
   instead of 4.6, past the noise and not traced yet: the population at 0 ended 6,727 games instead of 6,413.
+- The hidden Cylons staying hidden, "Captain's Cabin", the moves and the Crisis Cards looked at (2026-12-12, on the
+  same 20,000 games): the humans won 2,147 (10.7%, from 1,700, about seven standard errors); 14%, 16%, 7%, 11% and 6%
+  from 3 to 7 players. The reveal rule alone won 1,982: most of the gain is the Cylons' loss. They reveal in round 4.1
+  instead of 3.4, 45% of them exposed, 41% from the "Brig" and 11% for their power; 15% never reveal instead of 5%,
+  and 35% go to the "Brig" while hidden instead of 20%. The revealed Cylons act less ("Cylon Fleet" 1.7 times a game
+  instead of 2.3, "Caprica"'s Crisis Cards 1.3 instead of 1.7), and the humans accuse more ("Admiral's Quarters" 1.0
+  times a game instead of 0.6, 3.6 players a game to the "Brig" instead of 3.3). The hidden Cylons flip 12% of the
+  checks below stakes of 1 instead of 8% and 7% from 1 to 3 instead of 5%, yet those checks pass 40% and 43% instead
+  of 36% and 40%: the cover they give in the checks of small stakes lasts longer. Staying hidden, a hidden Cylon had
+  answered at random, and where the choice was to act or stay he stayed half the time: the Cylons let 1.3 actions a
+  game go; with the turn's answer 0.08, and the humans won as many (2,073 before it). The humans' rules won 165 games
+  more than the reveal rule alone (about 2.7 standard errors): spread over the locations, they take the "Engine Room"
+  3.8 times a game instead of 4.2 and the "Armory" 0.9 instead of 1.1, and the centurions reaching the end of the
+  track end 1,069 games instead of 1,314 (1,135 with the reveal rule alone). At Earth, at 1,000 games per player count,
+  the humans won 186 of 5,000 instead of 130 (about three standard errors). In 60 traced Earth games a human named
+  Politics at "Captain's Cabin" in 151 of 303 uses, then Leadership (72), Engineering (39), Piloting (28) and Tactics
+  (13), the colour of the use before in 19 of 254, where he had named Tactics in 416 of 459 and the same colour in 331
+  of 410; he takes it 5.4 times a game instead of 9.2, the colour he names now drawing less than the best one did.
+- The hidden Cylons' neutral actions (2026-12-12, at 400 games per player count on the seeds from 5001, 2,000 games a
+  run): staying hidden, a hidden Cylon draws, looks and plays the cards whose good isn't sure rather than a plausible
+  action: "Launch Scout" 0.79 times a game instead of 0.14, the "Research Lab" 0.49 instead of 0.10, "Consolidate
+  Power" 0.48 instead of 0.20; "Executive Order" 0.05 instead of 0.46, "Main Batteries" and "Weapons Control" never
+  instead of 0.19 and 0.17. The humans won 218 games, against 246 with the plausible action and 187 at the commit
+  before the entry above, a standard error of about 20 games. On these seeds the plausible action won 12.3%, against
+  10.7% on the 20,000 games: 2,000 games don't measure a change of a point.
+- The "President's Office" for everyone (2026-12-12, on the same 2,000 games): its 2 Politics Skill Cards had counted
+  only for the President on the move there, though anyone there draws them. A human takes it 1.17 times a game instead
+  of 0.33, the "Research Lab" 0.29 instead of 0.44, the "Engine Room" 3.7 instead of 3.9, a hidden Cylon 0.15 instead
+  of 0.10; the humans won 216 games instead of 218.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
@@ -495,9 +549,10 @@ pilots' launches below):
 - The presets: "Bold" and "Wary" win as "Steady" does (6.8% and 6.9% between themselves). "Rookie" (`slips` 0.4)
   loses to "Steady" on either side: its humans win 4 games in 1,000 against "Steady" Cylons, passing 28% of the
   checks, and "Steady" humans win 107 against its Cylons.
-- The Cylons ("Steady" on both sides): 94% of the hidden Cylons reveal, more than half of them by the weighing (in round
-  3, at distance 3.6), a fifth from the "Brig" (after a round there, accused, or with no way out), a sixth exposed, and
-  1% at their execution; 19% go to the "Brig" while hidden. They flip up to 8% of the checks, help included.
+- The Cylons ("Steady" on both sides, the 20,000 games of 2026-12-12): 85% of the hidden Cylons reveal, in round 4.1
+  on average: 45% of them exposed, 41% from the "Brig" (after a round there, accused, or with no way out), 11% for
+  their power and 3% at their execution; 35% go to the "Brig" while hidden. They flip up to 12% of the checks, help
+  included.
 - The decisions: the default policy answers 0.4% of them (1,900 of 493,016); a bot answers in 0.05 ms at the median,
   0.76 ms at the 99th percentile.
 

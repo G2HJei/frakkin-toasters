@@ -103,6 +103,20 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertTrue(cards.stream().anyMatch(card -> card.type().color() == SkillCardColor.TREACHERY), cards.toString());
     }
 
+    // "At Any Cost": the Treachery cards count for the check, and a human has no other use for them. The check passes
+    // without them, and he puts every one in all the same.
+    @Test
+    void underAtAnyCostAHumanPutsInAllHisTreachery() {
+        waterSabotaged(2, 6);
+        game.activeSkillCheck().playedBefore(2, List.of(new SkillCard(1, AT_ANY_COST))).revealPlayedBefore();
+        hand(1, new SkillCard(3, A_BETTER_MACHINE), new SkillCard(2, PERSONAL_VICES), new SkillCard(1, REPAIR));
+
+        val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertEquals(2, cards.stream().filter(card -> card.type().color() == SkillCardColor.TREACHERY).count(),
+                cards.toString());
+    }
+
     @Test
     void aHiddenCylonWhoPlaysLaterKeepsHisTreachery() {
         hiddenCylon(3);
@@ -116,7 +130,7 @@ class SkillCheckPolicyTest extends PolicyHarness {
     }
 
     // a stealth at which a hidden Cylon always covers
-    private static final BotTuning COVERING = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 4.0, 0.6, 2, 0.65);
+    private static final BotTuning COVERING = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 4.0, 0.6, 0.65);
 
     // Face down, one card, his weakest: a stronger one would help the check more.
     @Test

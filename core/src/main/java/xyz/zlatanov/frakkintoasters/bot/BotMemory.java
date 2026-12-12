@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
@@ -79,6 +80,7 @@ public final class BotMemory {
     private final List<Look>                    looksAtMe      = new ArrayList<>();
     private final List<SectionChoice>           sectionChoices = new ArrayList<>();
     private final List<Draw>                    draws          = new ArrayList<>();
+    private final List<Cabin>                   cabins         = new ArrayList<>();
     // the Skill Card deck the scope drew from, until a player gains the cards
     private       DeckId                        drawnFrom;
     /**
@@ -125,6 +127,12 @@ public final class BotMemory {
      * The Skill Cards a player drew from the deck of a colour.
      */
     public record Draw(int player, SkillCardColor color, int count, int turn) {
+    }
+
+    /**
+     * The colour a player named at "Captain's Cabin", which everyone drew.
+     */
+    public record Cabin(SkillCardColor color, int turn) {
     }
 
     /**
@@ -257,6 +265,10 @@ public final class BotMemory {
         return Collections.unmodifiableList(draws);
     }
 
+    public List<Cabin> cabins() {
+        return Collections.unmodifiableList(cabins);
+    }
+
     public void intent(Event intent) {
         this.intent = intent;
     }
@@ -305,6 +317,7 @@ public final class BotMemory {
         }
         // where the cards put into the check come from: a player's hand or the Destiny deck
         From source = null;
+        val drawn = draws.size();
         for (val fact : scope.facts()) {
             switch (fact) {
                 case Shown shown -> {
@@ -316,6 +329,10 @@ public final class BotMemory {
         }
         if (scope.event() == MoveEvent.class && scope.actor() == seat) {
             moved(scope);
+        }
+        // everyone draws the colour named, from the deck everyone sees
+        if (scope.event() == CaptainsCabinEvent.class && draws.size() > drawn) {
+            cabins.add(new Cabin(draws.get(drawn).color(), turn));
         }
     }
 

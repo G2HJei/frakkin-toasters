@@ -8,6 +8,8 @@ import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ChooseGalacticaDamageTokensEvent;
@@ -19,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_DAMAGE_GALACTICA;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_DRAW_TREACHERY_CARDS;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_REDUCE_MORALE;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.LEE_APOLLO_ADAMA;
 import static xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage.*;
 
 class RevealPolicyTest extends PolicyHarness {
@@ -57,10 +61,48 @@ class RevealPolicyTest extends PolicyHarness {
         assertTrue(proposal.reason().startsWith("hidden: "), proposal.reason());
     }
 
+    // Staying hidden where the choice is to act or stay, he takes a neutral action: in the "President's Office", a draw.
+    @Test
+    void aHiddenCylonWhoStaysHiddenTakesANeutralAction() {
+        hiddenCylon(ROSLIN);
+
+        val proposal = proposal(choose(ROSLIN, new PlayerDecisionEvent<>(ROSLIN, ActionEvent.class), new NoOpEvent(ROSLIN)));
+
+        assertTrue(proposal.reason().startsWith("hidden: "), proposal.reason());
+        val move = (BotMove.Choose) proposal.move();
+        assertEquals(0, move.option());
+        assertTrue(TurnPolicy.neutral(move.then()), String.valueOf(move.then()));
+    }
+
+    // Morale from 4 to 3 costs the humans less than his sabotage hidden is worth; from 2 to 1 it is worth revealing for.
+    @Test
+    void aHiddenCylonRevealsOnlyForAPowerThatHurtsTheHumansBadly() {
+        hiddenCylon(GAETA);
+        galacticaBoard.decreaseMorale(galacticaBoard.morale() - 4);
+        assertFalse(proposal(decide(GAETA, ActionEvent.class)).move() instanceof BotMove.Submit(RevealCylonEvent ignored));
+
+        galacticaBoard.decreaseMorale(2);
+        val proposal = proposal(decide(GAETA, ActionEvent.class));
+        assertEquals(new BotMove.Submit(new RevealCylonEvent(GAETA, CYLON_REDUCE_MORALE)), proposal.move());
+        assertTrue(proposal.reason().startsWith("the power"), proposal.reason());
+    }
+
+    // "Send to Brig" sends a second human there: fewer hands for the checks, fewer actions.
+    @Test
+    void aSecondHumanToTheBrigCountsMore() {
+        hiddenCylon(GAETA);
+        val situation = decide(GAETA, ActionEvent.class);
+        val alone = RevealPolicy.power(situation, new Outcomes(situation), CYLON_SEND_TO_BRIG);
+        moveTo(Location.BRIG, LEE_APOLLO_ADAMA);
+
+        val second = decide(GAETA, ActionEvent.class);
+        assertTrue(RevealPolicy.power(second, new Outcomes(second), CYLON_SEND_TO_BRIG) > 1.3 * alone);
+    }
+
     @Test
     void aHiddenCylonRevealsOnceTheTableSuspectsHimPastHisPatience() {
         hiddenCylon(ROSLIN);
-        tuning = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.01, 2, 0.65);
+        tuning = new BotTuning(0, 0.35, 1.0, 1.0, 1.0, 1.0, 0.01, 0.65);
 
         val proposal = proposal(decide(ROSLIN, ActionEvent.class));
 

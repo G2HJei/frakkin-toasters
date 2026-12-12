@@ -33,7 +33,7 @@ and the session around a game (seats that change hands, votes, presence, chat, n
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, and each player's page of
 finished games), and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
-humans win about 8.5%, and playing well (search) is what is left of J.
+humans win about 10%, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending
 (`./gradlew :core:fuzz`, also `-Pobjective=EARTH`; 10,000 seeds per player count leave only `NO_END` games that are a
 valid stall: every human in the "Brig", where nobody draws a Crisis Card), legal-move hints, the table's inputs
