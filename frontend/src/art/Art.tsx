@@ -279,8 +279,9 @@ export function ArtStrip({ refs, className = '' }: { refs: ArtRef[]; className?:
   }
   return (
     <span className={`art-strip ${className}`.trim()}>
-      {refs.map((art) => (
-        <ArtImg key={art.key} art={art} />
+      {/* the same image may be there more than once ("Broadcast" spends 3 miracle tokens), so by place */}
+      {refs.map((art, index) => (
+        <ArtImg key={`${index}-${art.key}`} art={art} />
       ))}
     </span>
   );

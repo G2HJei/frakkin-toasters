@@ -148,6 +148,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   A pilot who launches is the object of his line ("launches herself in an Assault Raptor to Space 2"), and a pilot is
   pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A pilot taken off his ship has no line: the ship
   leaves space with him, which its move tells ("Assault Raptor lands", then "is sent to the Brig"; `isQuiet`).
+  A line that spends miracle tokens ends with one per token (`tokensSpent`): a miracle ability's ("Broadcast" 3), the
+  tokens an executed player or a revealed Cylon discards, but not where its words show the token ("activates Hybrid
+  Tank for the miracle token"). A roll ability's tokens, spent as its window closes, join its line "uses Longshot"
+  instead of a line of their own (`withTokensSpent`).
 - The facts never show under a line, in a sandbox neither: a line told by its facts alone (`toldByFacts`) says those
   that change the table first (`isStoryFact`; a ship destroyed, damaged or launched counts). What the fleet gains or
   loses gets a line of its own after the line of its scope ("is executed", then "The fleet loses 1 morale"; a loss that "Preventive Policy" makes smaller first says "Preventive Policy saves 1 morale", which a

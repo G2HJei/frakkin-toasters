@@ -2,7 +2,7 @@
 // about. A choice is told by the event it picked, bookkeeping is left out, and an event whose facts say everything is
 // told by them.
 import { recordArt, unique, factArt, type ValueArt } from '../../art/refs';
-import { deckBackArt, pilotArt, type ArtRef } from '../../art/images';
+import { deckBackArt, pilotArt, tokenArt, type ArtRef } from '../../art/images';
 import {
   chosenParts,
   constantLabel,
@@ -27,7 +27,7 @@ import {
   type RollLabel,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
-import { negativeAbility, recordNamed } from '../../wire/schema';
+import { isMiracle, negativeAbility, recordNamed } from '../../wire/schema';
 import type { FactProjection, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
 
 export interface LogLine {
@@ -944,7 +944,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
 
   const chosen = chosenBy !== null && !player && details ? chosenParts(details, context) : null;
   if (!chosen && (TOLD.has(kind) || TOLD_NAME.test(kind))) {
-    return storyFirst(sentences).map((one, at) => toldLine(one, `${key}-${at}`, base, context));
+    return storyFirst(withTokensSpent(sentences)).map((one, at) => toldLine(one, `${key}-${at}`, base, context));
   }
 
   // a pass changes nothing, so it has no line, and a step where nobody did anything has no header either
@@ -983,6 +983,8 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   // then discards face down or removes from the game
   const loyaltyBack = ownLines.some(revealsLoyaltyCards) ? deckBackArt('LOYALTY') : null;
   const apartArt = new Set([...ownLines.flatMap((one) => one.facts.flatMap(lineArt)), ...(loyaltyBack ? [loyaltyBack] : [])].map((ref) => ref.key));
+  const kept = facts.filter((fact) => !apart.has(fact));
+  const keptArt = unique([...recordArt(details, undefined, LOG_VALUE_ART), ...kept.flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/')));
   return [
     {
       ...base,
@@ -992,8 +994,8 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       namesUser: kind === 'SelectCharacterEvent',
       words: line,
       source,
-      told: facts.filter((fact) => !apart.has(fact)),
-      art: unique([...recordArt(details, undefined, LOG_VALUE_ART), ...facts.filter((fact) => !apart.has(fact)).flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/'))),
+      told: kept,
+      art: [...keptArt, ...tokensSpent(kept)],
     },
     ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, context)),
   ];
@@ -1018,7 +1020,37 @@ function withCostSource(lines: StoryLine[], player: number, context: FactContext
 }
 
 function toldLine(one: Sentence, key: string, base: { entry: LogEntry; automatic: boolean }, context: FactContext): StoryLine {
-  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, toldByFacts: true, told: one.facts, art: unique(one.facts.flatMap(lineArt)), ships: one.ships };
+  return { ...base, key, actor: one.subject, words: sentenceParts(one, one.subject, context), source: null, toldByFacts: true, told: one.facts, art: [...unique(one.facts.flatMap(lineArt)), ...tokensSpent(one.facts)], ships: one.ships };
+}
+
+const MIRACLE_TOKEN_LOST = 'PlayerFact.MiracleTokenLost';
+
+// A miracle token per token the facts spend, at the end of the line: what a miracle ability cost ("Broadcast" 3), or
+// the tokens a player discards. A line whose words show the token already doesn't picture it again.
+function tokensSpent(facts: FactProjection[]): ArtRef[] {
+  const token = tokenArt('MIRACLE');
+  const spent = facts.filter((fact) => factKind(fact) === MIRACLE_TOKEN_LOST).length;
+  return token ? Array.from({ length: spent }, () => token) : [];
+}
+
+// A miracle ability its facts alone tell ("uses Longshot" as its roll's window closes): the tokens it spends join its
+// line, pictured at the end, instead of a line of their own.
+function withTokensSpent(sentences: Sentence[]): Sentence[] {
+  const out: Sentence[] = [];
+  for (const one of sentences) {
+    const onlySpends = one.facts.length > 0 && one.facts.every((fact) => factKind(fact) === MIRACLE_TOKEN_LOST);
+    const use = onlySpends ? out.findIndex((other) => other.subject === one.subject && usesMiracle(other)) : -1;
+    if (use >= 0) {
+      out[use] = { ...out[use], facts: [...out[use].facts, ...one.facts] };
+    } else {
+      out.push(one);
+    }
+  }
+  return out;
+}
+
+function usesMiracle(one: Sentence): boolean {
+  return one.facts.some((fact) => fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.AbilityUsed' && isMiracle((fact.fact as unknown as { ability: string | null }).ability));
 }
 
 // The images a fact names beside its line; a shuffled deck's order is no picture of what happened, and a card played

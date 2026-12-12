@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { partIcon } from '../../art/Words';
 import { partsText } from '../../labels/describe';
 import { factSentences } from '../../labels/facts';
 import type { FactProjection, GameProjection, LogEntry, SkillCard } from '../../wire/types';
@@ -578,6 +579,48 @@ describe('logStory', () => {
     it('keeps the choice of the civilian ship to destroy, before Escort is offered', () => {
       const event = { kind: 'DestroyCivilianShipEvent', shipId: 2005, escortOffered: false };
       expect(told(linesOf(chose(event), picked(event, destroyed)))[0]).toEqual([2, 'destroys Civilian ship']);
+    });
+  });
+
+  describe('the miracle tokens a line spends', () => {
+    const linesOf = (...entries: LogEntry[]) => logStory(entries, CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const event = (details: Record<string, unknown>, ...facts: FactProjection[]) => ({ ...scope(1, String(details.kind), null, ...facts), details }) as unknown as LogEntry;
+    const used = (ability: string) => shown({ kind: 'PlayerFact.AbilityUsed', playerNumber: 1, ability });
+    const spent = shown({ kind: 'PlayerFact.MiracleTokenLost', playerNumber: 1 });
+    const pictured = (lines: ReturnType<typeof linesOf>) => lines.map((line) => [lineText(line), line.art.map((art) => art.key)]);
+
+    it('end the line of the miracle ability that spends them, one per token', () => {
+      const detector = linesOf(event({ kind: 'CylonDetectorEvent', playerNumber: 1, targetPlayerNumber: 2 }, used('CYLON_DETECTOR'), spent));
+      const broadcast = linesOf(event({ kind: 'BroadcastEvent', playerNumber: 1, resource: 'MORALE' }, used('BROADCAST'), spent, spent, spent));
+
+      expect(pictured(detector)).toEqual([['looks at every Loyalty Card of Player 2', ['Character/card/GAIUS_BALTAR', 'Token/MIRACLE']]]);
+      expect(pictured(broadcast)[0]).toEqual(['raises morale', ['Character/card/GAIUS_BALTAR_ALT', 'Token/MIRACLE', 'Token/MIRACLE', 'Token/MIRACLE']]);
+    });
+
+    it('end the line of a roll ability as its window closes, instead of a line of their own', () => {
+      const closed = scope(
+        1,
+        'CloseInterruptWindowEvent',
+        null,
+        shown({ kind: 'InterruptFact.RollAbilityResolved', ability: { playerNumber: 1, ability: 'LONGSHOT', card: null, value: 8 } }),
+        used('LONGSHOT'),
+        spent,
+        shown({ kind: 'GameFact.DieRollAbilityUsed', ability: 'LONGSHOT' }),
+        shown({ kind: 'InterruptFact.InterruptWindowClosed' }),
+      );
+
+      expect(pictured(linesOf(closed))).toEqual([['uses Longshot', ['Character/card/SAMUEL_T_ANDERS', 'Token/MIRACLE']]]);
+    });
+
+    it('end the line of the tokens a player discards', () => {
+      expect(pictured(linesOf(event({ kind: 'ExecuteEvent', playerNumber: 1 }, spent)))).toEqual([['is executed', ['Token/MIRACLE']]]);
+    });
+
+    it("aren't pictured again where the words show the token", () => {
+      const tank = event({ kind: 'HybridTankEvent', playerNumber: 1, superCrisisCard: null }, spent);
+      const lines = logStory([tank], { ...CONTEXT, iconOf: partIcon }).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(pictured(lines)).toEqual([['activates Hybrid Tank for the miracle token', []]]);
     });
   });
 
