@@ -14,6 +14,9 @@
     `RemoveMissionCardEvent` (the jump's step 3).
   - `trauma/`: the Ionian Nebula's trauma tokens: the draws (`DrawTraumaEvent`, `DrawStartingTraumaEvent`), a
     disaster (`TraumaDisasterEvent`), the discards, the token on "Sickbay" and the "Brig" ([ionian-nebula.md](ionian-nebula.md)).
+  - `ally/`: the Ionian Nebula's allies: the encounter (`EncounterAllyEvent`), the draws and replacements
+    (`DrawAllyEvent`, `ReplaceAllyEvent`, `RemoveAlliesEvent`), the setup's deal, `AllyCardFollowups` with the
+    70 results and the events only they need ([ionian-nebula.md](ionian-nebula.md#allies)).
   - `action/`: `Actions` (what a player can do now), the Skill, Quorum and Mutiny Card plays, the character actions and
     movements, the grants; an event per Skill Card "Action:"/"Movement:" (`action/skillcard/`), per Quorum Card
     (`action/quorum/`), per Mutiny Card (`action/mutiny/`), per sheet "Action:"/"Movement:" (`action/character/`), and
@@ -25,7 +28,7 @@
     ([cylons-and-loyalty.md](cylons-and-loyalty.md)).
 - `operation/`: the game ops, the only code that decides what changes. `GameOps` (entry point) hands out `PlayerOps`,
   `ShipOps`, `GalacticaOps`, `PegasusOps`, `CylonFleetOps`, `SkillCheckOps`, `LoyaltyDeckOps`, `TitleOps`,
-  `InterruptOps`, `MissionOps`, `TraumaOps`. They extend `AbstractOps` (holds the `Game` and a `FactRecorder`; offers `record`, `draw`,
+  `InterruptOps`, `MissionOps`, `TraumaOps`, `AllyOps`. They extend `AbstractOps` (holds the `Game` and a `FactRecorder`; offers `record`, `draw`,
   `shuffle`). Ops record facts, they never write to components ([journal.md](journal.md)).
 - `engine/`: `GameEngine`, `Agenda` (stack of pending followups), `AgendaReplayer`, `ProcessorRegistry` (event class
   to processor) and `EventCatalog` (every event type), both scanned once by `ClasspathScanner`; `PendingInput`,
@@ -64,6 +67,8 @@
     holds the Mission Cards out of their deck (`MissionsView`).
   - `state/trauma/`: `TraumaToken` (its count in the box) and `Trauma`, the pool as counts and the tokens on locations
     (`TraumaView`); a player's tokens are `Player.trauma`.
+  - `state/ally/`: `AllyCard` (its location and characters), `Allies` with its `AllyInPlay` (`AlliesView`), and
+    why one is skipped or removed (`AllySkip`, `AllyRemoval`).
   - `state/crisis/`: `CrisisCard` (with its printed `CrisisChooser` and `CylonActivation`), `SuperCrisisCard`.
   - `state/damage/`: `GalacticaDamage`, `PegasusDamage`, `BasestarDamage`.
   - `state/track/`: `BoardingParty`, `JumpPreparation`, `Pursuit`.

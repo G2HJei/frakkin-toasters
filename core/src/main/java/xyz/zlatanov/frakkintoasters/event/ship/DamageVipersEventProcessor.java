@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.RESERVES;
 import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.SPACE;
+import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.UNMANNED_SPACE;
 
 public class DamageVipersEventProcessor extends EventProcessor<DamageVipersEvent> {
 
@@ -39,13 +40,14 @@ public class DamageVipersEventProcessor extends EventProcessor<DamageVipersEvent
      */
     static List<HumanFighterView> candidates(GameView game, DamageVipersEvent.Area area) {
         val galactica = game.boards().galactica();
-        Stream<HumanFighterView> inReserves = area == SPACE ? Stream.empty() : galactica.reserves().stream()
+        Stream<HumanFighterView> inReserves = area == SPACE || area == UNMANNED_SPACE ? Stream.empty() : galactica.reserves().stream()
                 .filter(HumanFighterView.class::isInstance)
                 .map(HumanFighterView.class::cast);
         Stream<HumanFighterView> inSpace = area == RESERVES ? Stream.empty()
                 : galactica.shipsInSpace(HumanFighterView.class).stream();
         return Stream.concat(inReserves, inSpace)
                 .filter(fighter -> fighter instanceof Viper || fighter instanceof AssaultRaptor)
+                .filter(fighter -> area != UNMANNED_SPACE || fighter.pilot() == null && !(fighter instanceof AssaultRaptor))
                 .toList();
     }
 }

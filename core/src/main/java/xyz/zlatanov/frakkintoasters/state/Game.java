@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.ship.CylonShips;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheck;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+import xyz.zlatanov.frakkintoasters.state.ally.Allies;
 import xyz.zlatanov.frakkintoasters.state.trauma.Trauma;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
@@ -68,6 +69,8 @@ public class Game implements GameView {
     private Missions             missions          = new Missions();
     @Builder.Default
     private Trauma               trauma            = new Trauma();
+    @Builder.Default
+    private Allies               allies            = new Allies();
     @Getter(AccessLevel.NONE)
     @Builder.Default
     private List<DestinationCard> destinations     = new ArrayList<>(); // the cards next to the Objective Card

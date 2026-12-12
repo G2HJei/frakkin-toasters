@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.engine.journal.fact;
 
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
@@ -30,6 +31,10 @@ public sealed interface TraumaFact extends Fact {
     }
 
     // A pool token nobody sees goes on the location (rules A3.6.2, 8.2.1).
+    // From the player's tokens, or from the pool unseen when placedBy is null (rules 7.5.1, 8.3.6.1, A3.10).
+    record TokenPlacedOnAlly(AllyCard card, TraumaToken token, Integer placedBy) implements TraumaFact {
+    }
+
     record TokenPlacedOnLocation(Location location, TraumaToken token) implements TraumaFact {
     }
 

@@ -16,6 +16,9 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyRemoval;
+import xyz.zlatanov.frakkintoasters.state.ally.AllySkip;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -227,7 +230,14 @@ class LiveUpdateProjectionTest {
             new Sample(new TraumaFact.TokensDiscarded(1, List.of(TraumaToken.ANTAGONISTIC)), Rule.PLAYER_1),
             new Sample(new TraumaFact.TokensDiscarded(1, List.of(TraumaToken.DISASTER)), Rule.PUBLIC),
             new Sample(new TraumaFact.TokenPlacedOnLocation(SICKBAY, TraumaToken.ANTAGONISTIC), Rule.NOBODY),
-            new Sample(new TraumaFact.LocationTokenDiscarded(SICKBAY, TraumaToken.ANTAGONISTIC), Rule.NOBODY));
+            new Sample(new TraumaFact.LocationTokenDiscarded(SICKBAY, TraumaToken.ANTAGONISTIC), Rule.NOBODY),
+            new Sample(new TraumaFact.TokenPlacedOnAlly(AllyCard.LAURA_ROSLIN, TraumaToken.BENEVOLENT, 1), Rule.PLAYER_1),
+            new Sample(new TraumaFact.TokenPlacedOnAlly(AllyCard.LAURA_ROSLIN, TraumaToken.BENEVOLENT, null), Rule.NOBODY),
+            new Sample(new AllyFact.AllyPlaced(AllyCard.LAURA_ROSLIN, PRESIDENTS_OFFICE, 1), Rule.PUBLIC),
+            new Sample(new AllyFact.AllySkipped(AllyCard.WILLIAM_ADAMA, AllySkip.CHARACTER_IN_PLAY), Rule.PUBLIC),
+            new Sample(new AllyFact.AllyEncountered(1, AllyCard.LAURA_ROSLIN, TraumaToken.ANTAGONISTIC), Rule.PUBLIC),
+            new Sample(new AllyFact.AllyRemoved(AllyCard.LAURA_ROSLIN, AllyRemoval.LOCATION_DAMAGED), Rule.PUBLIC),
+            new Sample(new BoardFact.BoardingPartyPushedBack(), Rule.PUBLIC));
 
     @Test
     void everyFactHasASample() {

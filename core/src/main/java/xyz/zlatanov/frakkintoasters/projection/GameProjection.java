@@ -42,6 +42,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.track.Pursuit;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
@@ -168,8 +169,17 @@ public record GameProjection(
      *
      * @param traumaPool     how many tokens the pool holds, not of which kind: it is face down and mixed
      * @param locationTrauma the locations that hold a trauma token, face down
+     * @param allies         the allies on the board, in the order they were placed
      */
-    public record IonianNebulaProjection(int traumaPool, List<LocationTrauma> locationTrauma) {
+    public record IonianNebulaProjection(int traumaPool, List<LocationTrauma> locationTrauma, List<AllyProjection> allies) {
+    }
+
+    /**
+     * @param hasToken whether a trauma token lies on it: none when the pool was empty
+     * @param token    null for a viewer who may not see it: only the player who placed it may, nobody for a pool token
+     * @param placedBy the player who placed the token, null for a pool token
+     */
+    public record AllyProjection(AllyCard card, Location location, boolean hasToken, TraumaToken token, Integer placedBy) {
     }
 
     /**

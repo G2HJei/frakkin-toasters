@@ -192,6 +192,23 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The token that replaces the one taken from "Sickbay" goes on "Sickbay": rule 8.2.1 says the location where the
   player started his turn, and the "Brig" of rule 9.3.1 is a misprint. It is placed as the old one is taken, before
   that one resolves.
+- The encounter with an ally comes at the end of the player's own Movement step, after the abilities that end it
+  ("Politically Adroit", "Kleptomania"). It is one per turn because that step comes once; no other move encounters.
+- An encountered ally's token goes back into the pool and the ally leaves the board before its result resolves, so a
+  result that draws trauma may draw that token, and a result that damages the ally's location removes no ally twice.
+- With the pool empty, an ally goes on the board without a token; an encounter with it resolves nothing.
+- A "Cylon player" of the replacement rule (7.5.1) is a player who isn't `isHuman()`. A damaged location's allies all
+  leave first, then one replacement each; a new ally may stand in the damaged location.
+- The "may" results are a choice with a decline. Lee "Apollo" Adama's upper result is one choice for all the unmanned
+  vipers: they strike together, each destroying a raider in its area, or none does.
+- Aaron Doral's upper result keeps a card the player can play now and plays it at once through its event, as a card
+  "Popular Influence" hands him; the others go to the bottom in his order. With none he can play, all three go to the
+  bottom.
+- Kara "Starbuck" Thrace's upper result takes an unmanned viper in space, or launches one from the "Reserves" as its
+  first activation. Chief Galen Tyrol's and Diana "Hardball" Seelix's repairs take the damaged vipers with the lowest
+  ids first.
+- "Damage Galactica" on an ally is `damageGalactica()`: while Pegasus is in play, the current player may draw a
+  Pegasus damage token instead (rule 11.7.2), as for a Crisis Card.
 
 ## Out of scope
 

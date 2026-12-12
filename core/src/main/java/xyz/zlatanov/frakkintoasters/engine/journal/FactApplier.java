@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -38,6 +39,30 @@ public final class FactApplier {
             case SkillCheckFact f -> apply(game, f);
             case TitleFact f -> apply(game, f);
             case TraumaFact f -> apply(game, f);
+            case AllyFact f -> apply(game, f);
+        }
+    }
+
+    private static void apply(Game game, AllyFact fact) {
+        switch (fact) {
+            case AllyFact.AllyPlaced f -> game.allies().place(f.card(), f.drawnBy());
+            case AllyFact.AllySkipped f -> game.removedComponents().add(f.card());
+            case AllyFact.AllyEncountered f -> {
+                val token = game.allies().takeToken(f.card());
+                if (!Objects.equals(token, f.token())) {
+                    throw new FrakCallTheAdmiralException(f.card() + " holds " + token + ", not " + f.token());
+                }
+                if (token != null) {
+                    game.trauma().addToPool(token, 1);
+                }
+            }
+            case AllyFact.AllyRemoved f -> {
+                val ally = game.allies().remove(f.card());
+                if (ally.token() != null) {
+                    game.trauma().addToPool(ally.token(), 1);
+                }
+                game.removedComponents().add(f.card());
+            }
         }
     }
 
@@ -63,6 +88,14 @@ public final class FactApplier {
                 game.player(f.playerNumber()).loseTrauma(token);
                 trauma.addToPool(token, 1);
             });
+            case TraumaFact.TokenPlacedOnAlly f -> {
+                if (f.placedBy() == null) {
+                    game.trauma().takeFromPool(f.token());
+                } else {
+                    game.player(f.placedBy()).loseTrauma(f.token());
+                }
+                game.allies().putToken(f.card(), f.token(), f.placedBy());
+            }
             case TraumaFact.TokenPlacedOnLocation f -> {
                 trauma.takeFromPool(f.token());
                 trauma.placeOn(f.location(), f.token());
@@ -127,6 +160,7 @@ public final class FactApplier {
                     .orElseThrow(FrakCallTheAdmiralException::new)
                     .repair(f.location());
             case BoardFact.BoardingPartyAdvanced ignored -> galactica.advanceBoardingParty();
+            case BoardFact.BoardingPartyPushedBack ignored -> galactica.pushBackBoardingParty();
             case BoardFact.PursuitAdvanced ignored -> game.boards().cylonFleet().advancePursuit();
             case BoardFact.PursuitReset ignored -> game.boards().cylonFleet().resetPursuit();
             case BoardFact.EngineRoomActivated ignored -> game.turn().activateEngineRoom();

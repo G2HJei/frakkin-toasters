@@ -22,7 +22,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.KOBOL;
 
 // The Ionian Nebula is a start parameter like the other objectives: GameStarted journals it (rule A3.6.2). Its setup
 // fills the trauma pool, puts a token face down on "Sickbay" and the "Brig" (rule A3.6.4), and each player draws 3
-// tokens before the first turn (rule A3.10).
+// tokens before the first turn, then the first three allies are dealt (rule A3.10).
 class IonianSetupTest {
 
     @Test
@@ -50,7 +50,7 @@ class IonianSetupTest {
                 assertEquals(3, player.trauma().size(), "player " + player.number() + ", seed " + seed);
                 assertFalse(player.trauma().contains(TraumaToken.DISASTER), "seed " + seed);
             }
-            assertEquals(38 - 2 - 3 * 5, engine.view().trauma().poolSize());
+            assertEquals(38 - 2 - 3 * 5 - 3, engine.view().trauma().poolSize()); // and one on each of the 3 allies
             assertRestoresTheSameGame(engine);
         }
     }

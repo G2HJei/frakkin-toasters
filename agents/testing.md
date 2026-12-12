@@ -42,7 +42,7 @@ Test-only setup events: `ScriptEvent` (calls `ops.startGame()` and queues a scri
 then throws: rollback), `AnytimeTestEvent` (spends its player's miracle token, runs ahead of decisions, choices and
 secret inputs), `StackedStartGameEvent` (starts like `StartGameEvent` with simple Crisis Cards on top: only the section
 to ask, no die rolls), `GiveSkillCardEvent`, `StackDestinyDeckEvent`, `StackCrisisCardEvent`, `SetUpGalacticaEvent`, `SetUpEarthEvent`, `FillTraumaPoolEvent` (the pool's counts),
-`PlaceRaiderEvent`, `StackDeckEvent`, `DrawMotiveCardsEvent`. The registry finds test processors such as `ScriptEventProcessor` too, because
+`PlaceRaiderEvent`, `StackDeckEvent` (also the Ally deck, which a scripted game never shuffles), `DrawMotiveCardsEvent`. The registry finds test processors such as `ScriptEventProcessor` too, because
 it scans the whole classpath. The sandbox events (`GiveQuorumCardToPresidentEvent`, `GiveMutinyCardToPlayerEvent`,
 `GiveSuperCrisisCardToPlayerEvent`, `GiveLoyaltyCardToPlayerEvent`) deal cards in tests as well.
 
@@ -80,6 +80,8 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `EarthSetupTest` | the objective as a start parameter: an Earth game journals `EARTH` and starts with the Mission deck shuffled, a Kobol game has none |
 | `IonianSetupTest` | an Ionian Nebula game journals `IONIAN_NEBULA`, fills the trauma pool, puts a token on "Sickbay" and the "Brig", and each player starts with 3 tokens and no disaster; a Kobol game has no trauma |
 | `TraumaTest` | trauma draws and who sees them, an empty pool, a disaster for a human (executed, his tokens discarded, the new character's 3) and for a Cylon (2 more), the token of "Sickbay" taken and replaced at the turn start, a disaster on the "Brig" executing before the draw |
+| `AllyTest` | the first three allies with pool tokens (none in a Kobol game), an encounter's benevolent, antagonistic and disaster tokens, a pick among several allies, no encounter outside the Movement step, a damaged location's ally replaced, a revealed Cylon replacing one with her token, a new character's ally replaced after her trauma and an executed one's skipped |
+| `AllyCardsTest` | both results of each of the 35 Ally Cards as `AllyCardFollowups` builds them, with and without what the state-dependent ones need (`event/ally/`, beside the processor tests of the new effects and of `ReplaceAllyEvent`'s ties) |
 | `IonianEndGameTest` | the Ionian Nebula's jump after 8 distance is the end game |
 | `DemetriusTest` | Demetrius in play only under Earth, the move there with a discard, a failed "Bridge" mission (no Crisis Card that turn, nobody plays before the check) and a passed distance one counting at once, "Tactical Plot", "Captain's Cabin" |
 | `MissionTest` | the jump's step 3 for a failed distance mission (shuffled back), a failed one without distance (discarded) and a passed distance one (reached) |

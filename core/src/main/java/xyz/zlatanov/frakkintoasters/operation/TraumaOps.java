@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.operation;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TraumaFact.*;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
@@ -62,6 +63,17 @@ public class TraumaOps extends AbstractOps {
     // His disasters go back into the pool once his draw is over (rule 4.5.3).
     public void returnDisasters(int playerNumber) {
         discard(playerNumber, game.player(playerNumber).trauma().stream().filter(DISASTER::equals).toList());
+    }
+
+    /**
+     * A pool token nobody sees goes on the ally, none when the pool is empty.
+     */
+    public void placeOnAlly(AllyCard card) {
+        randomPoolToken().ifPresent(token -> record(new TokenPlacedOnAlly(card, token, null)));
+    }
+
+    public void placeOnAlly(int playerNumber, AllyCard card, TraumaToken token) {
+        record(new TokenPlacedOnAlly(card, token, playerNumber));
     }
 
     /**

@@ -268,9 +268,15 @@ final class GameProjector {
             return null;
         }
         val trauma = game.trauma();
-        return new IonianNebulaProjection(trauma.poolSize(), trauma.onLocations().entrySet().stream()
-                .map(on -> new LocationTrauma(on.getKey(), seesEverything() ? on.getValue() : null))
-                .toList());
+        return new IonianNebulaProjection(trauma.poolSize(),
+                trauma.onLocations().entrySet().stream()
+                        .map(on -> new LocationTrauma(on.getKey(), seesEverything() ? on.getValue() : null))
+                        .toList(),
+                game.allies().inPlay().stream()
+                        .map(ally -> new AllyProjection(ally.card(), ally.location(), ally.token() != null,
+                                ally.placedBy() != null && sees(ally.placedBy()) || seesEverything() ? ally.token() : null,
+                                ally.placedBy()))
+                        .toList());
     }
 
     private MissionsProjection missions() {
@@ -331,6 +337,9 @@ final class GameProjector {
         for (val id : DeckId.values()) {
             if (id == MISSION && game.objective() != ObjectiveCard.EARTH) {
                 continue; // only Earth has a Mission deck (rule A3.6.3)
+            }
+            if (id == ALLY && game.objective() != ObjectiveCard.IONIAN_NEBULA) {
+                continue;
             }
             DeckView<Object> deck = game.decks().deck(id);
             val faceUp = seesEverything() || !FACEDOWN_DISCARDS.contains(id);

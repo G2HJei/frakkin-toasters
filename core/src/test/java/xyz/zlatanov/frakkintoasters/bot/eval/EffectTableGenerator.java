@@ -75,6 +75,9 @@ import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.event.ally.AllyCardFollowups;
+import xyz.zlatanov.frakkintoasters.event.ally.ResolveAllyRollEvent;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.ship.AssaultRaptor;
@@ -272,6 +275,10 @@ public final class EffectTableGenerator extends TestHarness {
                  FOOD_HOARDING_IN_THE_FLEET, GALACTICA_FALLING_APART, INFORMING_THE_PUBLIC, ONE_LAST_COCKTAIL,
                  RELIGIOUS_TURMOIL, REQUISITION_FOR_DEMETRIUS, SCOUTING_FOR_FUEL, SEND_SURVEY_TEAM, SET_A_TRAP,
                  STARVATION_IN_DOGSVILLE, THE_PASSAGE -> crisisRoll((CrisisCard) source.source());
+            case ALEX_CRASHDOWN_QUARTARARO, BRENDAN_HOT_DOG_COSTANZA, CALLANDRA_CALLY_TYROL, KARL_HELO_AGATHON -> {
+                val card = (AllyCard) source.source();
+                yield new Rolled(AllyCardFollowups.rollFor(card), new ResolveAllyRollEvent(card));
+            }
         };
     }
 

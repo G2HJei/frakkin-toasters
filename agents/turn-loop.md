@@ -17,14 +17,16 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   first player (`GameOps.chooseFirstPlayer`), then queues `CreateDestinyDeckEvent`, the `SelectCharacterEvent`
   decisions clockwise from the first player, the three `DetermineNext...` events, `CreateLoyaltyDeckEvent`,
   `ReceiveStartingSkillsEvent` (everyone but the first player), for the Ionian Nebula `SetUpTraumaAndAlliesEvent`
-  (A3.10: each player draws his 3 trauma tokens, from the first player), and the first `StartTurnEvent`. A 7 player game needs
+  (A3.10: each player draws his 3 trauma tokens, from the first player, then the first three allies are dealt), and
+  the first `StartTurnEvent`. A 7 player game needs
   one Cylon Leader, a 3 player game none (rule A3.7.2.2): the last seat to choose must take the Leader if nobody has.
   Boomer and Athena may both play (rule 6.2.4); the alternate versions are Lee, Tom Zarek, Helo and Baltar.
 - `StartTurnEvent` records the turn (`GameOps.startTurn()` counts it for the game and the current player) and queues
   one event per step, then `EndTurnEvent`: `ReceiveSkillsStepEvent` (at "Hub Destroyed" it discards the Super Crisis
   Cards and draws nothing; under the Ionian Nebula, in "Sickbay" or the "Brig" he first takes its trauma token,
   `TakeLocationTraumaEvent`, and draws his Skill Cards after it, `ReceiveSkillCardsEvent`, which a disaster's
-  execution skips), `MovementStepEvent`, `ActionStepEvent`,
+  execution skips), `MovementStepEvent` (under the Ionian Nebula it ends with `EndOfMovementStepEvent`, which
+  offers the encounter with an ally, [ionian-nebula.md](ionian-nebula.md#allies)), `ActionStepEvent`,
   `CrisisStepEvent`, `ActivateCylonShipsStepEvent`, `PrepareForJumpStepEvent`, `DiscardStepEvent`.
 - Each step records `StepChanged` and applies its own exceptions. A step a player doesn't have records nothing: revealed
   Cylons (and Cylon Leaders who aren't Infiltrating, see `isHuman()`) have no Crisis and no Activate Cylon Ships step,

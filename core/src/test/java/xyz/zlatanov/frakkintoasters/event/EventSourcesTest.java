@@ -10,6 +10,8 @@ import xyz.zlatanov.frakkintoasters.event.action.CharacterMovements;
 import xyz.zlatanov.frakkintoasters.event.action.GrantEvent.GrantedBy;
 import xyz.zlatanov.frakkintoasters.event.action.character.EndRemoteActionEvent;
 import xyz.zlatanov.frakkintoasters.event.character.OfferForwardThinkerEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.OfferAllyEncounterEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.OfferMoveAnywhereEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.OfferUnmannedViperActivationEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.UseArbitratorEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
@@ -37,7 +39,9 @@ class EventSourcesTest {
     // the events whose fields name their source, or that serve more than one
     private static final Set<Class<?>> WITHOUT_SOURCE = Set.of(
             EndRemoteActionEvent.class, // "Organized" and "Resolute"
-            OfferUnmannedViperActivationEvent.class); // Crisis Cards and "Command"
+            OfferUnmannedViperActivationEvent.class, // Crisis Cards and "Command"
+            OfferAllyEncounterEvent.class, // the end of the Movement step under the Ionian Nebula
+            OfferMoveAnywhereEvent.class); // Dr. Sherman Cottle and Simon O'Neill
 
     @Test
     void readsTheSourceOfAnEventAndOfAnEnumConstant() {

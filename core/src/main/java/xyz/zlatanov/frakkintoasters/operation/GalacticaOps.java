@@ -65,6 +65,11 @@ public class GalacticaOps extends BattlestarOps {
         }
     }
 
+    // Samuel T. Anders' upper result.
+    public void pushBackBoardingParty() {
+        record(new BoardingPartyPushedBack());
+    }
+
     public void setUp() {
         val vipers = galacticaBoard().reserves().stream()
                 .filter(s -> s.getClass() == Viper.class)

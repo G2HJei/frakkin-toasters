@@ -89,6 +89,10 @@ public class GameOps extends AbstractOps {
         return new TraumaOps(game, recorder);
     }
 
+    public AllyOps allies() {
+        return new AllyOps(game, recorder);
+    }
+
     public InterruptOps interrupts() {
         return new InterruptOps(game, recorder);
     }
@@ -132,14 +136,15 @@ public class GameOps extends AbstractOps {
     }
 
     /**
-     * The Ionian Nebula objective's set up (rule A3.6.2): the trauma pool, and an unseen token from it on "Sickbay" and
-     * on the "Brig".
+     * The Ionian Nebula objective's set up (rule A3.6.2): the trauma pool, an unseen token from it on "Sickbay" and on
+     * the "Brig", and the Ally deck.
      */
     public void setUpIonianNebula() {
         val trauma = trauma();
         trauma.fillPool();
         trauma.placeOn(Location.SICKBAY);
         trauma.placeOn(Location.BRIG);
+        allies().shuffleDeck();
     }
 
     // "Hybrid Tank": the order is the first on top.

@@ -10,9 +10,9 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
   Crossroads phase at 8 (`crossroadsDistance()`, null for Kobol and Earth). The phase always comes before the jump at
   8 or more, so that jump is "the next jump after the phase" (rule 15.4.2), and `JumpingTheFleetEventProcessor` and
   the fuzzer's `Endings` judge it by `finalJumpDistance()` as for Kobol.
-- `StartGameEventProcessor` calls `ops.setUpIonianNebula()` (rule A3.6.2: the trauma pool and the location tokens),
-  and queues `SetUpTraumaAndAlliesEvent` before the first turn (A3.10). Until the allies and the Crossroads phase
-  are built, an Ionian game otherwise plays Kobol's rules.
+- `StartGameEventProcessor` calls `ops.setUpIonianNebula()` (rule A3.6.2: the trauma pool, the location tokens and
+  the Ally deck's shuffle), and queues `SetUpTraumaAndAlliesEvent` before the first turn (A3.10). Until the
+  Crossroads phase is built, an Ionian game otherwise plays Kobol's rules.
 - A Kobol or Earth game doesn't change by a byte for the Ionian Nebula: the fuzzer's digests per seed
   (`-Pdigests`, [testing.md](testing.md#random-playouts)) of 1,000 seeds per player count and objective are compared
   after every phase of the plan.
@@ -44,3 +44,49 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
   `Hidden` with the count and the location it came from, a discard too unless it is a disaster.
 - The sandbox gives a player a token from the pool (`GiveTraumaTokenEvent`, never a disaster), takes one back
   (`TakeTraumaTokenEvent`) and sets the token on "Sickbay" or the "Brig" (`SetLocationTraumaEvent`).
+
+## Allies
+
+- `AllyCard` (35, `state/ally/`): its location and the characters it stands for, every version of one
+  (`GAIUS_BALTAR` and `GAIUS_BALTAR_ALT`), none for the seven who aren't characters. `DeckId.ALLY` is shuffled at
+  setup and never refilled: an ally leaves the game into `removedComponents`. `Allies` (`Game.allies`,
+  `AlliesView`) holds the allies in play as `AllyInPlay`: the card, who drew it, its trauma token and who placed it
+  (none for a pool token). `AllyOps` records `AllyFact` (`AllyPlaced`, `AllySkipped` with its `AllySkip`,
+  `AllyEncountered` with the token, `AllyRemoved` with its `AllyRemoval`); `TraumaOps.placeOnAlly` records
+  `TraumaFact.TokenPlacedOnAlly`.
+- A draw (`DrawAllyEventProcessor.drawFitting`) skips a card whose character a player has, or who was executed, or
+  whose location is out of play or destroyed (nothing in scope destroys "Colonial One" yet, so that skip waits for a
+  card that does); an empty deck draws nothing. `DrawAllyEvent(n, ownToken)` places the ally, then the drawer puts one
+  of his tokens on it (`PlaceTraumaOnAllyEvent`, a decision) or, with none, `ownToken` false or no character (one
+  executed while another execution goes on), an unseen pool token goes on it; none when the pool is empty.
+- Setup: after the trauma draws, `DealStartingAlliesEvent` places 3 allies with pool tokens (A3.10).
+- The encounter (rule 8.3.6): `EndOfMovementStepEventProcessor` ends every Ionian Movement step (`actsThen`) and
+  queues `OfferAllyEncounterEvent` after its abilities, which may move him ("Kleptomania"'s second Mutiny Card sends
+  him to the "Brig"). It offers `EncounterAllyEventProcessor.offer` as it runs: nothing unless a human (`isHuman()`)
+  stands with an ally, the ally there, or his pick among several (a decision). No other move encounters (8.3.6.2), and the step
+  comes once per turn. The token is revealed and back in the pool, the ally leaves (`ENCOUNTERED`), then its result:
+  the upper for a benevolent token, the lower for an antagonistic one, none for a disaster or no token. Then he draws
+  the next ally with his own token.
+- Replacements (rule 7.5.1): `ReplaceAllyEvent` has the Cylon (`!isHuman()`) with the most trauma draw with his own
+  token, the current player choosing among tied ones (`ChooseAllyDrawerEvent`); with none, the current player draws
+  with a pool token. `RemoveAlliesEventProcessor.afterDamage` follows each processor that damages a Galactica location
+  (`DamageGalacticaEvent`, the two damage-token choices, the sandbox's `DamageLocationEvent`) with a
+  `RemoveAlliesEvent` per newly damaged location that holds allies: they leave (`LOCATION_DAMAGED`), then one
+  replacement each. Under the other objectives it returns their followup unchanged. `FinishExecutionEvent` queues
+  `RemoveChosenAllyEvent` after the new character's trauma: his ally leaves (`CHARACTER_CHOSEN`) and is replaced
+  (rule 7.5).
+- `AllyCardFollowups` builds the 70 results, each paraphrased in a comment ("you" is the player who encounters).
+  Most are events the engine had; the new ones are in `event/ally/`: `ResolveAllyRollEvent` (a `RollSource` per
+  rolling ally, so the roll interrupts apply), `AllyTargetEvent` (Helena Cain's execution, Saul Tigh's "Brig", Gaius
+  Baltar's look), `DestroyShipsInAreaEvent`, `UnmannedVipersStrikeEvent`, `PushCenturionsBackEvent`
+  (`BoardFact.BoardingPartyPushedBack`), `TakeDestinyCardsEvent`, `ArrangeCivilianShipsEvent` (every ship looked at,
+  then "Communications"' `MoveCivilianShipEvent` once per ship), `ReturnCivilianShipEvent` (an escort's return),
+  `MoveAnywhereEvent` (offered as it comes, `OfferMoveAnywhereEvent`: a trauma draw before it may have executed or
+  revealed him), `RepairLocationsEvent`, `RepairDamagedVipersEvent`, `ShuffleNotACylonInEvent`, and Aaron
+  Doral's `ConsiderQuorumCardsEvent` and `TakeQuorumCardEvent` (the kept card held and played through its event,
+  as after "Popular Influence"). Anders' lower result damages `DamageVipersEvent.Area.UNMANNED_SPACE`.
+- Who sees what: the allies, their locations, whether a token lies on each and who placed it, to everyone; the token's
+  kind to its placer only (`GameProjection.ionianNebula().allies()`). The Ally deck is listed only in an Ionian game.
+  In the log a token placed on an ally is `Hidden` to all but its placer, with the ally's location.
+- The sandbox stacks the Ally deck (`PutAllyCardOnTopEvent`) and places an ally from it with a pool token, fitting or
+  not (`PlaceAllyEvent`).

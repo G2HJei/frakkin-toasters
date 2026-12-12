@@ -21,7 +21,7 @@ public class MovementStepEventProcessor extends EventProcessor<MovementStepEvent
         ops.changeStep(MOVEMENT);
         val current = game.currentPlayer();
         val movement = Actions.offerMovement(game, current.number());
-        return EndOfMovementStepEventProcessor.actsThen(current)
+        return EndOfMovementStepEventProcessor.actsThen(game, current)
                 ? all(movement, single(new EndOfMovementStepEvent()))
                 : movement;
     }

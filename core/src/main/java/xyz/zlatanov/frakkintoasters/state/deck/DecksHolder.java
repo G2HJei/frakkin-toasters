@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.state.deck;
 
 import lombok.Builder;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.val;
@@ -77,6 +78,9 @@ public class DecksHolder implements DecksHolderView {
     // Earth only: its setup puts the cards in (rule A3.6.3), and an empty deck reshuffles its discard pile (A2.3.12).
     @Builder.Default
     private final Deck<MissionCard>     mission         = new Deck<>(true);
+    // Ionian Nebula only, its setup shuffles the cards in. An empty one draws nothing: its cards leave the game.
+    @Builder.Default
+    private final Deck<AllyCard>        ally            = new Deck<>(false);
 
     public void discard(SkillCard... cards) {
         discard(List.of(cards));
@@ -165,6 +169,7 @@ public class DecksHolder implements DecksHolderView {
             case MUTINY -> mutiny;
             case MOTIVE -> motive;
             case MISSION -> mission;
+            case ALLY -> ally;
         };
     }
 }

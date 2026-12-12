@@ -8,6 +8,8 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.RemoveChosenAllyEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.RemoveChosenAllyEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawStartingTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEventProcessor;
 
@@ -32,6 +34,9 @@ public class FinishExecutionEventProcessor extends EventProcessor<FinishExecutio
         val followups = new ArrayList<Event>();
         if (DrawTraumaEventProcessor.hasTrauma(game, player.number())) {
             followups.add(new DrawStartingTraumaEvent(player.number())); // right after choosing him (rule 7.6)
+        }
+        if (RemoveChosenAllyEventProcessor.allyOf(game, player).isPresent()) {
+            followups.add(new RemoveChosenAllyEvent(player.number())); // after his trauma (rule 7.5)
         }
         if (player.isMutineer()) {
             // The new character "immediately receives the "You Are the Mutineer" Card faceup" (rule 7.1), and "anytime a

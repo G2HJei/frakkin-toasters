@@ -270,6 +270,12 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
     }
 
     @Mutates
+    public GalacticaBoard pushBackBoardingParty() {
+        boardingPartyTrack.replaceAll((centurion, pos) -> pos == START ? START : BoardingParty.values()[pos.ordinal() - 1]);
+        return this;
+    }
+
+    @Mutates
     public GalacticaBoard advanceBoardingParty() {
         assert !boardingPartyTrack.containsValue(HUMANS_LOSE);
         boardingPartyTrack.replaceAll(

@@ -32,6 +32,10 @@ public sealed interface BoardFact extends Fact {
     record BoardingPartyAdvanced() implements BoardFact {
     }
 
+    // Every centurion one space back toward the start of the track, one on the start staying.
+    record BoardingPartyPushedBack() implements BoardFact {
+    }
+
     record PursuitAdvanced() implements BoardFact {
     }
 

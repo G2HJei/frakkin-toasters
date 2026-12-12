@@ -8,6 +8,8 @@ public record DamageVipersEvent(int count, Area area) implements Event {
     public enum Area {
         SPACE,
         RESERVES,
-        SPACE_OR_RESERVES
+        SPACE_OR_RESERVES,
+        // only the vipers in space nobody pilots (Samuel T. Anders' lower result)
+        UNMANNED_SPACE
     }
 }

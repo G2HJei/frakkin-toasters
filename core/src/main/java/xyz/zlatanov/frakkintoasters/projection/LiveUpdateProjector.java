@@ -172,6 +172,7 @@ final class LiveUpdateProjector {
             case SkillCheckFact f -> skillCheckFact(f);
             case TitleFact f -> titleFact(f);
             case TraumaFact f -> traumaFact(f);
+            case AllyFact f -> shown(f); // the Ally Cards lie face up, and an encounter reveals its token
         };
     }
 
@@ -190,6 +191,10 @@ final class LiveUpdateProjector {
             case TraumaFact.TokensDiscarded f -> sees(f.playerNumber()) || f.tokens().stream().allMatch(TraumaToken.DISASTER::equals)
                     ? shown(f)
                     : hidden(f, f.playerNumber(), null, null, null, null, f.tokens());
+            // the token a player puts on an ally shows to him; a pool token to nobody (choices.md)
+            case TraumaFact.TokenPlacedOnAlly f -> f.placedBy() != null && sees(f.placedBy())
+                    ? shown(f)
+                    : new Hidden(f.getClass(), f.placedBy(), null, null, null, null, 1, f.card().location());
             case TraumaFact.TokenPlacedOnLocation f -> new Hidden(f.getClass(), null, null, null, null, null, 1, f.location());
             case TraumaFact.LocationTokenDiscarded f -> new Hidden(f.getClass(), null, null, null, null, null, 1, f.location());
         };

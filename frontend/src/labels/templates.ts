@@ -511,6 +511,8 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   GiveTraumaTokenEvent: 'Setup: {targetPlayerNumber} gets a {token|lower} trauma token',
   TakeTraumaTokenEvent: 'Setup: a {token|lower} trauma token of {targetPlayerNumber} goes back to the pool',
   SetLocationTraumaEvent: 'Setup: a {token|lower} trauma token on {location}',
+  PutAllyCardOnTopEvent: 'Setup: {card} on top of the Ally deck',
+  PlaceAllyEvent: 'Setup: {card} joins the board',
 };
 
 /** The words of an event as an answer on a button, where they differ from its sentence. */

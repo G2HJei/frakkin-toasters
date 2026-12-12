@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.state;
 
 import lombok.Getter;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import lombok.experimental.Accessors;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
@@ -65,7 +66,12 @@ public enum RollSource {
     SET_A_TRAP(CrisisCard.SET_A_TRAP),
     // either section: both roll for the same, and cost alike
     STARVATION_IN_DOGSVILLE(CrisisCard.STARVATION_IN_DOGSVILLE),
-    THE_PASSAGE(CrisisCard.THE_PASSAGE);
+    THE_PASSAGE(CrisisCard.THE_PASSAGE),
+    // the Ionian Nebula's allies whose lower result rolls
+    ALEX_CRASHDOWN_QUARTARARO(AllyCard.ALEX_CRASHDOWN_QUARTARARO),
+    BRENDAN_HOT_DOG_COSTANZA(AllyCard.BRENDAN_HOT_DOG_COSTANZA),
+    CALLANDRA_CALLY_TYROL(AllyCard.CALLANDRA_CALLY_TYROL),
+    KARL_HELO_AGATHON(AllyCard.KARL_HELO_AGATHON);
 
     private final Enum<?> source;
 

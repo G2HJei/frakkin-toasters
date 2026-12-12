@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
@@ -45,7 +46,7 @@ public final class Disclosure {
     public static final Set<Class<?>> CARD_TYPES = Set.of(SkillCard.class, PlayedCard.class, PlayedInterruptCard.class,
             LoyaltyCard.class, MotiveCard.class, MutinyCard.class, QuorumCard.class, CrisisCard.class,
             SuperCrisisCard.class, DestinationCard.class, MissionCard.class, GalacticaDamage.class, PegasusDamage.class,
-            BasestarDamage.class, CivilianShip.class, TraumaToken.class, Event.class, Followup.class);
+            BasestarDamage.class, CivilianShip.class, TraumaToken.class, AllyCard.class, Event.class, Followup.class);
 
     /**
      * Every event component that holds a card, and whether everyone may see it. A card that ends up face up (played,
@@ -158,6 +159,15 @@ public final class Disclosure {
             entry("QuickFixEvent.card", true), // a revealed card of the check
             entry("HumanDelusionEvent.cards", true), // they go in face up
             entry("DutifulEvent.card", true), // discarded face up
+            // the allies lie face up on the board
+            entry("AllyTargetEvent.card", true),
+            entry("DestroyShipsInAreaEvent.card", true),
+            entry("EncounterAllyEvent.card", true),
+            entry("PlaceTraumaOnAllyEvent.card", true),
+            entry("PlaceTraumaOnAllyEvent.token", false), // face down on the ally
+            entry("ResolveAllyRollEvent.card", true),
+            entry("TakeQuorumCardEvent.card", true), // played face up
+            entry("TakeQuorumCardEvent.bottom", false), // only he saw them
             entry("NecessaryStepsEvent.given", false), // only Zarek and the player who gets it know it
             entry("NecessaryStepsEvent.bottom", false), // only Zarek saw it
             // the setups of a sandbox, whose one viewer sees everything
@@ -169,6 +179,8 @@ public final class Disclosure {
             entry("GiveTraumaTokenEvent.token", true),
             entry("TakeTraumaTokenEvent.token", true),
             entry("SetLocationTraumaEvent.token", true),
+            entry("PutAllyCardOnTopEvent.card", true),
+            entry("PlaceAllyEvent.card", true),
             entry("PutCrisisCardOnTopEvent.card", true),
             entry("PutDestinationCardOnTopEvent.card", true),
             entry("PutMissionCardOnTopEvent.card", true),

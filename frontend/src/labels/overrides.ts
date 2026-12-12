@@ -278,6 +278,8 @@ export const TYPE_LABELS: Record<string, string> = {
   GiveTraumaTokenEvent: 'Give a trauma token',
   TakeTraumaTokenEvent: 'Take a trauma token',
   SetLocationTraumaEvent: 'Set a location trauma token',
+  PutAllyCardOnTopEvent: 'Put an ally on top',
+  PlaceAllyEvent: 'Place an ally',
   HybridTankEvent: 'Hybrid Tank',
   RaiderBayEvent: 'Raider Bay',
   ReorderTopCrisisCardsEvent: 'Put the Crisis Cards back',

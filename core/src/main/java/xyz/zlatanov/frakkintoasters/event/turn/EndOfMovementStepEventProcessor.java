@@ -7,7 +7,9 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.character.PoliticallyAdroitEvent;
 import xyz.zlatanov.frakkintoasters.event.character.PoliticallyAdroitEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.ally.OfferAllyEncounterEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
@@ -24,8 +26,10 @@ public class EndOfMovementStepEventProcessor extends EventProcessor<EndOfMovemen
 
     static final int KLEPTOMANIA_DISCARDS = 2;
 
-    public static boolean actsThen(PlayerView player) {
-        return player.hasAbility(POLITICALLY_ADROIT) || player.hasAbility(KLEPTOMANIA);
+    // Under the Ionian Nebula the step ends with an encounter (rule 8.3.6).
+    public static boolean actsThen(GameView game, PlayerView player) {
+        return player.hasAbility(POLITICALLY_ADROIT) || player.hasAbility(KLEPTOMANIA)
+                || game.objective() == ObjectiveCard.IONIAN_NEBULA;
     }
 
     @Override
@@ -49,6 +53,9 @@ public class EndOfMovementStepEventProcessor extends EventProcessor<EndOfMovemen
             } else {
                 ops.sendToBrigAtEndOfTurn(current.number()); // he can't discard 2
             }
+        }
+        if (game.objective() == ObjectiveCard.IONIAN_NEBULA) {
+            followups.add(single(new OfferAllyEncounterEvent())); // after the abilities above (choices.md)
         }
         return all(followups.toArray(Followup[]::new));
     }

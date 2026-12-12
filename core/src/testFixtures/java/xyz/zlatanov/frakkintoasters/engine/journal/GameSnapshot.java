@@ -97,6 +97,7 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("missions.reached", missions.reached());
         s.put("trauma.pool", new TreeMap<>(game.trauma().pool()));
         s.put("trauma.onLocations", new TreeMap<>(game.trauma().onLocations()));
+        s.put("allies", game.allies().inPlay());
         val fleet = game.boards().cylonFleet();
         s.put("fleet.pursuit", fleet.pursuitTrack());
         s.put("fleet.characters", new TreeMap<>(characters(fleet)));

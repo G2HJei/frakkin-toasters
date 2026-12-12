@@ -172,4 +172,6 @@ public interface GameView {
     MissionsView missions();
 
     TraumaView trauma();
+
+    AlliesView allies();
 }

@@ -214,6 +214,22 @@ public final class ScriptedScenario {
                 xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.BENEVOLENT);
         ops.sandbox().setLocationTrauma(xyz.zlatanov.frakkintoasters.state.board.Location.BRIG,
                 xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.ANTAGONISTIC);
+        // the allies: the deck, one skipped, one placed with a pool token and one with a player's token, the first
+        // encountered and the other removed; Aaron Doral's look at the Quorum Cards, and the centurions pushed back
+        ops.allies().shuffleDeck();
+        ops.allies().skip(ops.allies().draw(), xyz.zlatanov.frakkintoasters.state.ally.AllySkip.CHARACTER_IN_PLAY);
+        val firstAlly = ops.allies().draw();
+        ops.allies().place(firstAlly, null);
+        ops.trauma().placeOnAlly(firstAlly);
+        val secondAlly = ops.allies().draw();
+        ops.allies().place(secondAlly, 1);
+        ops.trauma().draw(1);
+        ops.trauma().placeOnAlly(1, secondAlly, game.player(1).trauma().getFirst());
+        ops.allies().encounter(1, firstAlly);
+        ops.allies().remove(firstAlly, xyz.zlatanov.frakkintoasters.state.ally.AllyRemoval.ENCOUNTERED);
+        ops.allies().remove(secondAlly, xyz.zlatanov.frakkintoasters.state.ally.AllyRemoval.LOCATION_DAMAGED);
+        ops.allies().putQuorumCardsAtBottom(ops.allies().takeTopQuorumCards(2));
+        ops.galactica().pushBackBoardingParty();
         // "Datastream": a card back from the discard pile and one from the draw pile, then the shuffle
         val politics = game.player(2).skillCards().cards().stream()
                 .filter(card -> card.type().color() == POLITICS)
