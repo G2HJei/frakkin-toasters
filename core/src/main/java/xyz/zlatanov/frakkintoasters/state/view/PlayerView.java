@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.util.List;
 import java.util.Set;
@@ -97,4 +98,10 @@ public interface PlayerView {
      * The Loyalty Cards of other players that this player looked at, which only he knows.
      */
     List<SeenLoyaltyCard> seenLoyaltyCards();
+
+    /**
+     * His trauma tokens (rule 4.5.3), face down, which only he knows: none under the other objectives. A disaster he
+     * drew stays with them until his draw is over.
+     */
+    List<TraumaToken> trauma();
 }

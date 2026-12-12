@@ -4,6 +4,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.AbilityTrigge
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import lombok.NoArgsConstructor;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.TraumaFact;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
@@ -27,6 +28,10 @@ public class TestOps {
     // Only a loss of population triggers one in play ("Memento"), and that needs Brendan "Hot Dog" Costanza.
     public static void triggerAbility(GameOps ops, int playerNumber, CharacterAbility ability) {
         ops.record(new AbilityTriggered(playerNumber, ability));
+    }
+
+    public static void fillTraumaPool(GameOps ops, int benevolent, int antagonistic, int disaster) {
+        ops.record(new TraumaFact.PoolFilled(benevolent, antagonistic, disaster));
     }
 
     // Cards of a deck that the game builds later or from the whole enum, so a test knows what a draw gives.

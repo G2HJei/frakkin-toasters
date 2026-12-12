@@ -52,7 +52,9 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
 `ExecuteEventProcessor.canBeExecuted` allows humans only: a revealed Cylon ignores it (rule 6.1.2.1).
 
 - The player discards his Skill and Mutiny Cards, his miracle tokens, and the Quorum Cards given to him
-  (`TitleOps.discardQuorumCardsGivenTo`, also for an Infiltrating Cylon Leader, rule 6.2.3.5).
+  (`TitleOps.discardQuorumCardsGivenTo`, also for an Infiltrating Cylon Leader, rule 6.2.3.5). Under the Ionian Nebula a
+  proven human discards his trauma tokens with his Loyalty Cards, a Cylon keeps them, and the new character draws 3
+  right after he is chosen (`FinishExecutionEvent` queues `DrawStartingTraumaEvent`, rule 7.6).
 - A human reveals his face down Loyalty Cards first (a `LoyaltyCardRevealed` each; the Mutineer card lies face up), then:
   lose 1 morale (`MoraleLostToExecution` when the loss happens, `GameView.moraleLostToExecution()`, which
   "Eulogy" asks for), the character leaves the game (`CharacterRemoved`, into `GameView.removedComponents()`), the

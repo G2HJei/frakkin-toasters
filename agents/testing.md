@@ -41,7 +41,7 @@ real game ops in processor tests, not mocks, since processors may read their own
 Test-only setup events: `ScriptEvent` (calls `ops.startGame()` and queues a script), `FailingEvent` (changes the game,
 then throws: rollback), `AnytimeTestEvent` (spends its player's miracle token, runs ahead of decisions, choices and
 secret inputs), `StackedStartGameEvent` (starts like `StartGameEvent` with simple Crisis Cards on top: only the section
-to ask, no die rolls), `GiveSkillCardEvent`, `StackDestinyDeckEvent`, `StackCrisisCardEvent`, `SetUpGalacticaEvent`, `SetUpEarthEvent`,
+to ask, no die rolls), `GiveSkillCardEvent`, `StackDestinyDeckEvent`, `StackCrisisCardEvent`, `SetUpGalacticaEvent`, `SetUpEarthEvent`, `FillTraumaPoolEvent` (the pool's counts),
 `PlaceRaiderEvent`, `StackDeckEvent`, `DrawMotiveCardsEvent`. The registry finds test processors such as `ScriptEventProcessor` too, because
 it scans the whole classpath. The sandbox events (`GiveQuorumCardToPresidentEvent`, `GiveMutinyCardToPlayerEvent`,
 `GiveSuperCrisisCardToPlayerEvent`, `GiveLoyaltyCardToPlayerEvent`) deal cards in tests as well.
@@ -78,7 +78,8 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CharacterSetupTest` | a seeded start with Tom Zarek (alt.) and Samuel T. Anders: the Mutiny Card "Disreputable" starts with, the Receive Skills step "Starts on the Bench" skips |
 | `JumpAndKobolTest` | four jumps and the Kobol end game: the Sleeper Agent phase, a human win, a Personal Goal that turns it into a Cylon win |
 | `EarthSetupTest` | the objective as a start parameter: an Earth game journals `EARTH` and starts with the Mission deck shuffled, a Kobol game has none |
-| `IonianSetupTest` | an Ionian Nebula game journals `IONIAN_NEBULA` |
+| `IonianSetupTest` | an Ionian Nebula game journals `IONIAN_NEBULA`, fills the trauma pool, puts a token on "Sickbay" and the "Brig", and each player starts with 3 tokens and no disaster; a Kobol game has no trauma |
+| `TraumaTest` | trauma draws and who sees them, an empty pool, a disaster for a human (executed, his tokens discarded, the new character's 3) and for a Cylon (2 more), the token of "Sickbay" taken and replaced at the turn start, a disaster on the "Brig" executing before the draw |
 | `IonianEndGameTest` | the Ionian Nebula's jump after 8 distance is the end game |
 | `DemetriusTest` | Demetrius in play only under Earth, the move there with a discard, a failed "Bridge" mission (no Crisis Card that turn, nobody plays before the check) and a passed distance one counting at once, "Tactical Plot", "Captain's Cabin" |
 | `MissionTest` | the jump's step 3 for a failed distance mission (shuffled back), a failed one without distance (discarded) and a passed distance one (reached) |

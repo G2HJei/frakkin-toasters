@@ -508,6 +508,9 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   SetRebelBasestarEvent: "Setup: the Rebel Basestar on the {allegiance=HUMAN:humans'|*:Cylons'} side",
   DamageLocationEvent: 'Setup: {location} is damaged',
   AssignTitleEvent: 'Setup: {character} becomes {title}',
+  GiveTraumaTokenEvent: 'Setup: {targetPlayerNumber} gets a {token|lower} trauma token',
+  TakeTraumaTokenEvent: 'Setup: a {token|lower} trauma token of {targetPlayerNumber} goes back to the pool',
+  SetLocationTraumaEvent: 'Setup: a {token|lower} trauma token on {location}',
 };
 
 /** The words of an event as an answer on a button, where they differ from its sentence. */

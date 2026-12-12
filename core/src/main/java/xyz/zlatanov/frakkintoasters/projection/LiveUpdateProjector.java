@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -170,6 +171,27 @@ final class LiveUpdateProjector {
             case ShipFact f -> shown(f);
             case SkillCheckFact f -> skillCheckFact(f);
             case TitleFact f -> titleFact(f);
+            case TraumaFact f -> traumaFact(f);
+        };
+    }
+
+    // A player's trauma tokens show to him, a disaster to everyone (rule 4.5.3). The tokens on the locations and in
+    // the pool show to nobody.
+    private FactProjection traumaFact(TraumaFact fact) {
+        if (seesEverything) {
+            return shown(fact);
+        }
+        return switch (fact) {
+            case TraumaFact.PoolFilled f -> shown(f);
+            case TraumaFact.TokenDrawn f -> sees(f.playerNumber())
+                    ? shown(f)
+                    : new Hidden(f.getClass(), f.playerNumber(), null, null, null, null, 1, f.from());
+            case TraumaFact.TokenRevealed f -> shown(f);
+            case TraumaFact.TokensDiscarded f -> sees(f.playerNumber()) || f.tokens().stream().allMatch(TraumaToken.DISASTER::equals)
+                    ? shown(f)
+                    : hidden(f, f.playerNumber(), null, null, null, null, f.tokens());
+            case TraumaFact.TokenPlacedOnLocation f -> new Hidden(f.getClass(), null, null, null, null, null, 1, f.location());
+            case TraumaFact.LocationTokenDiscarded f -> new Hidden(f.getClass(), null, null, null, null, null, 1, f.location());
         };
     }
 

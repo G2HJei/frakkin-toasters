@@ -42,6 +42,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.track.Pursuit;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.List;
@@ -65,6 +66,7 @@ public record GameProjection(
         RebelBasestarProjection rebelBasestar,
         List<LocationProjection> demetrius,
         MissionsProjection missions,
+        IonianNebulaProjection ionianNebula,
         CylonSupply cylonSupply,
         List<DeckProjection> decks,
         HiddenCards<QuorumCard> presidentHand,
@@ -140,6 +142,7 @@ public record GameProjection(
                                    HiddenCards<MutinyCard> mutinyCards,
                                    HiddenCards<SuperCrisisCard> superCrisisCards,
                                    HiddenCards<QuorumCard> quorumCards,
+                                   HiddenCards<TraumaToken> trauma,
                                    int miracleTokens,
                                    boolean infiltrating,
                                    Boolean human,
@@ -158,6 +161,21 @@ public record GameProjection(
     }
 
     public record HiddenCards<T>(int count, List<T> revealed, List<T> cards) {
+    }
+
+    /**
+     * The Ionian Nebula's parts, null under the other objectives.
+     *
+     * @param traumaPool     how many tokens the pool holds, not of which kind: it is face down and mixed
+     * @param locationTrauma the locations that hold a trauma token, face down
+     */
+    public record IonianNebulaProjection(int traumaPool, List<LocationTrauma> locationTrauma) {
+    }
+
+    /**
+     * @param token null for a viewer who may not see it: nobody may, until a player takes it
+     */
+    public record LocationTrauma(Location location, TraumaToken token) {
     }
 
     public record Titles(Character president, Character admiral, Character cag) {

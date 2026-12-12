@@ -63,6 +63,8 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
  *     ones. The Mutineer card is faceup once someone holds it ("immediately reveal this card")</li>
  *     <li>the President's Quorum Cards: the President sees them, the others the count</li>
  *     <li>the Loyalty Cards a player looked at, and the cargo of the civilian ships he looked at: only he</li>
+ *     <li>trauma tokens: the holder sees his, the others how many he holds. The pool shows its size, and the token on
+ *     a location nobody sees (rule 3.2.7)</li>
  *     <li>decks: the counts, and the top card of a discard pile that lies faceup. The cards under it show to no one,
  *     not even once the game has ended or in a sandbox</li>
  *     <li>the cards played before a skill check: the count per player, until they are revealed. The pile the cards are
@@ -111,6 +113,7 @@ final class GameProjector {
                 rebelBasestar(),
                 game.objective() == ObjectiveCard.EARTH ? locations(game.boards().demetrius(), null) : null,
                 missions(),
+                ionianNebula(),
                 new CylonSupply(game.cylonShips().ships().stream().map(ship -> ship(ship, null, false)).toList(),
                         game.cylonShips().availableCenturions()),
                 decks(),
@@ -187,6 +190,7 @@ final class GameProjector {
                 hidden(player.mutinyCards(), owner),
                 hidden(player.superCrisisCards(), owner),
                 hidden(player.quorumCards(), owner),
+                new HiddenCards<>(player.trauma().size(), List.of(), owner ? player.trauma() : null),
                 player.miracleTokens(),
                 player.isInfiltrating(),
                 character == null ? null : player.isHuman(),
@@ -257,6 +261,16 @@ final class GameProjector {
     private PegasusProjection pegasus() {
         val board = game.boards().pegasus();
         return new PegasusProjection(game.turn().engineRoomActivated(), board.destroyed(), locations(board, board));
+    }
+
+    private IonianNebulaProjection ionianNebula() {
+        if (game.objective() != ObjectiveCard.IONIAN_NEBULA) {
+            return null;
+        }
+        val trauma = game.trauma();
+        return new IonianNebulaProjection(trauma.poolSize(), trauma.onLocations().entrySet().stream()
+                .map(on -> new LocationTrauma(on.getKey(), seesEverything() ? on.getValue() : null))
+                .toList());
     }
 
     private MissionsProjection missions() {

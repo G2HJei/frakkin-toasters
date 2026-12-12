@@ -20,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
@@ -44,7 +45,7 @@ public final class Disclosure {
     public static final Set<Class<?>> CARD_TYPES = Set.of(SkillCard.class, PlayedCard.class, PlayedInterruptCard.class,
             LoyaltyCard.class, MotiveCard.class, MutinyCard.class, QuorumCard.class, CrisisCard.class,
             SuperCrisisCard.class, DestinationCard.class, MissionCard.class, GalacticaDamage.class, PegasusDamage.class,
-            BasestarDamage.class, CivilianShip.class, Event.class, Followup.class);
+            BasestarDamage.class, CivilianShip.class, TraumaToken.class, Event.class, Followup.class);
 
     /**
      * Every event component that holds a card, and whether everyone may see it. A card that ends up face up (played,
@@ -78,6 +79,7 @@ public final class Disclosure {
             entry("DiscardHeldQuorumCardEvent.card", true), // the Quorum discard pile is face up
             entry("DiscardPlayedMutinyCardEvent.card", true), // the Mutiny discard pile is face up (rule A2.3.3)
             entry("DiscardPlayedQuorumCardEvent.card", true), // a played Quorum Card is face up
+            entry("DiscardTraumaEvent.tokens", false), // face down into the pool
             entry("DiscardQuorumCardsEvent.cards", true),
             entry("DiscardSkillCardsEvent.cards", true),
             entry("DiscardSuperCrisisCardEvent.card", true), // the Super Crisis discard pile is face up
@@ -164,6 +166,9 @@ public final class Disclosure {
             entry("GiveSuperCrisisCardToPlayerEvent.card", true),
             entry("GiveQuorumCardToPresidentEvent.card", true),
             entry("GiveSkillCardToPlayerEvent.card", true),
+            entry("GiveTraumaTokenEvent.token", true),
+            entry("TakeTraumaTokenEvent.token", true),
+            entry("SetLocationTraumaEvent.token", true),
             entry("PutCrisisCardOnTopEvent.card", true),
             entry("PutDestinationCardOnTopEvent.card", true),
             entry("PutMissionCardOnTopEvent.card", true),

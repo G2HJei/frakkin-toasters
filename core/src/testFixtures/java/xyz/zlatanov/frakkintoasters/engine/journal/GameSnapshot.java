@@ -79,6 +79,7 @@ public record GameSnapshot(Map<String, Object> values) {
             s.put(prefix + "revealedCivilianShips", new ArrayList<>(player.revealedCivilianShipIds()));
             s.put(prefix + "turns", player.turns());
             s.put(prefix + "seenLoyaltyCards", new ArrayList<>(player.seenLoyaltyCards()));
+            s.put(prefix + "trauma", player.trauma());
         }
         galactica(s, game.boards().galactica());
         val pegasus = game.boards().pegasus();
@@ -94,6 +95,8 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("missions.activeFaceDown", missions.activeFaceDown());
         s.put("missions.outcome", String.valueOf(missions.outcome()));
         s.put("missions.reached", missions.reached());
+        s.put("trauma.pool", new TreeMap<>(game.trauma().pool()));
+        s.put("trauma.onLocations", new TreeMap<>(game.trauma().onLocations()));
         val fleet = game.boards().cylonFleet();
         s.put("fleet.pursuit", fleet.pursuitTrack());
         s.put("fleet.characters", new TreeMap<>(characters(fleet)));

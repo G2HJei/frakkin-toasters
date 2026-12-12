@@ -170,4 +170,6 @@ public interface GameView {
     RemovedComponents removedComponents();
 
     MissionsView missions();
+
+    TraumaView trauma();
 }

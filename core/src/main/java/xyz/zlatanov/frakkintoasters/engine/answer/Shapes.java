@@ -25,11 +25,13 @@ import xyz.zlatanov.frakkintoasters.state.skill.PlayedCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
@@ -119,11 +121,32 @@ final class Shapes {
                     ? List.of(List.of())
                     : oneOfEach(check.playedBeforeConflicts()).stream().map(pick -> (Object) pick).toList()));
         }
+        if (element == TraumaToken.class) {
+            return List.of(new Values(traumaSelections(asked.player().trauma())));
+        }
         if (element != null && element.isEnum()) {
             val constants = Domains.constants(asked, type, component.getName(), element);
             return List.of(new Values(multisets(constants, MAX_ENUMS)));
         }
         return null;
+    }
+
+    // Every mix of the kinds he holds, each once: the tokens of a kind are alike, so there are few.
+    private static List<Object> traumaSelections(List<TraumaToken> held) {
+        List<List<TraumaToken>> lists = List.of(List.of());
+        for (val kind : TraumaToken.values()) {
+            val count = (int) held.stream().filter(kind::equals).count();
+            val next = new ArrayList<List<TraumaToken>>();
+            for (val prefix : lists) {
+                for (int n = 0; n <= count; n++) {
+                    val list = new ArrayList<>(prefix);
+                    list.addAll(Collections.nCopies(n, kind));
+                    next.add(List.copyOf(list));
+                }
+            }
+            lists = next;
+        }
+        return List.copyOf(lists);
     }
 
     private static Source skillCards(Asked asked, Class<?> type) {

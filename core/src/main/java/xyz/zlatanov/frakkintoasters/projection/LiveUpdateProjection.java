@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 
@@ -81,6 +82,8 @@ public record LiveUpdateProjection(List<LogEntry> entries) {
 
     /**
      * A face down card doesn't show even the color of a Skill Card.
+     *
+     * @param location where a trauma token nobody sees was placed or taken from, null for any other fact
      */
     public record Hidden(Class<? extends Fact> fact,
                          Integer playerNumber,
@@ -88,6 +91,12 @@ public record LiveUpdateProjection(List<LogEntry> entries) {
                          DeckId deck,
                          PlayerPile pile,
                          SkillCheckPile skillCheckPile,
-                         int count) implements FactProjection {
+                         int count,
+                         Location location) implements FactProjection {
+
+        public Hidden(Class<? extends Fact> fact, Integer playerNumber, Integer otherPlayerNumber, DeckId deck,
+                      PlayerPile pile, SkillCheckPile skillCheckPile, int count) {
+            this(fact, playerNumber, otherPlayerNumber, deck, pile, skillCheckPile, count, null);
+        }
     }
 }

@@ -102,6 +102,8 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
         playerOps.discardLoyaltyCards(loyaltyCards.stream().filter(card -> !card.isFinalFive()).toList());
         // "He discards all his Loyalty Cards", the Personal Goals he revealed before too.
         playerOps.discardLoyaltyCards(revealedGoals);
+        // proven human, he discards his trauma tokens with them; a Cylon keeps his (rule 7.6)
+        ops.trauma().discard(playerNumber, player.trauma());
         if (Arrays.stream(Character.values()).noneMatch(c -> canBeSelected(game, c))) {
             // "If a human is executed and there are no available characters left to be selected, then the humans
             // immediately lose the game." (rule 7.2)

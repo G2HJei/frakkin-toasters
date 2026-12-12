@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
@@ -219,7 +220,14 @@ class LiveUpdateProjectionTest {
             new Sample(new TitleFact.QuorumCardPutInPlay(QuorumCard.PROBATION, 2), Rule.PUBLIC),
             new Sample(new TitleFact.QuorumCardLeftPlay(QuorumCard.PROBATION), Rule.PUBLIC),
             new Sample(new TitleFact.PresidentQuorumCardGained(QuorumCard.values()[0]), Rule.PRESIDENT),
-            new Sample(new TitleFact.PresidentQuorumCardsLost(List.of(QuorumCard.values()[0])), Rule.PRESIDENT));
+            new Sample(new TitleFact.PresidentQuorumCardsLost(List.of(QuorumCard.values()[0])), Rule.PRESIDENT),
+            new Sample(new TraumaFact.PoolFilled(18, 18, 2), Rule.PUBLIC),
+            new Sample(new TraumaFact.TokenDrawn(1, TraumaToken.BENEVOLENT, null), Rule.PLAYER_1),
+            new Sample(new TraumaFact.TokenRevealed(1, TraumaToken.DISASTER), Rule.PUBLIC),
+            new Sample(new TraumaFact.TokensDiscarded(1, List.of(TraumaToken.ANTAGONISTIC)), Rule.PLAYER_1),
+            new Sample(new TraumaFact.TokensDiscarded(1, List.of(TraumaToken.DISASTER)), Rule.PUBLIC),
+            new Sample(new TraumaFact.TokenPlacedOnLocation(SICKBAY, TraumaToken.ANTAGONISTIC), Rule.NOBODY),
+            new Sample(new TraumaFact.LocationTokenDiscarded(SICKBAY, TraumaToken.ANTAGONISTIC), Rule.NOBODY));
 
     @Test
     void everyFactHasASample() {

@@ -23,6 +23,8 @@ public enum ComponentRole {
             "distanceTraveled", "playerCount", "calculationsModifier", "handLimit", "option", "passOption", "fuelCost", "moraleCost",
             "populationCost", "result", "formatVersion", "activationsLeft", "delta", "adjustment", "raidersPerBasestar",
             "miracleTokens", "min", "max", "minStrength",
+            // the Ionian Nebula's trauma: the pool, its kinds, and what a disaster leaves of a draw
+            "traumaPool", "benevolent", "antagonistic", "disaster", "left",
             // a die roll's label (RollFor) and where its result stands among the steps
             "steps", "outcome",
             // the report of a finished game (GameReport)

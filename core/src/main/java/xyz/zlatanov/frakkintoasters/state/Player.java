@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.Deck;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
@@ -46,6 +47,8 @@ public class Player implements PlayerView {
     private       int                   turns                   = 0;
     @Getter(AccessLevel.NONE)
     private final List<SeenLoyaltyCard>  seenLoyaltyCards       = new ArrayList<>();
+    @Getter(AccessLevel.NONE)
+    private final List<TraumaToken>     trauma                  = new ArrayList<>();
 
     @SuppressWarnings("unchecked")
     public <T> Deck<T> pile(PlayerPile pile) {
@@ -87,6 +90,23 @@ public class Player implements PlayerView {
     @Mutates
     public void seeLoyaltyCard(SeenLoyaltyCard card) {
         seenLoyaltyCards.add(card);
+    }
+
+    @Override
+    public List<TraumaToken> trauma() {
+        return List.copyOf(trauma);
+    }
+
+    @Mutates
+    public void gainTrauma(TraumaToken token) {
+        trauma.add(token);
+    }
+
+    @Mutates
+    public void loseTrauma(TraumaToken token) {
+        if (!trauma.remove(token)) {
+            throw new FrakCallTheAdmiralException("Player " + number + " holds no " + token + " token");
+        }
     }
 
     @Mutates

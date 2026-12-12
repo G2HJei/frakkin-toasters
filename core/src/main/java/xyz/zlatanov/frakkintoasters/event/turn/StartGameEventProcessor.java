@@ -11,6 +11,10 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -30,13 +34,17 @@ public class StartGameEventProcessor extends EventProcessor<StartGameEvent> {
             case IONIAN_NEBULA -> ops.setUpIonianNebula(); // A3.6.2
         }
         val firstPlayer = ops.chooseFirstPlayer(); // A3.7.1
-        return all(
+        val steps = new ArrayList<>(List.of(
                 single(new CreateDestinyDeckEvent()), // A3.5.1
                 selectCharacters(firstPlayer),
                 all(new DetermineNextPresidentEvent(), new DetermineNextAdmiralEvent(), new DetermineNextCagEvent()), // A3.7.3
                 single(new CreateLoyaltyDeckEvent()), // A3.8
-                single(new ReceiveStartingSkillsEvent()), // A3.9
-                single(new StartTurnEvent()));
+                single(new ReceiveStartingSkillsEvent()))); // A3.9
+        if (game.objective() == ObjectiveCard.IONIAN_NEBULA) {
+            steps.add(single(new SetUpTraumaAndAlliesEvent())); // A3.10
+        }
+        steps.add(single(new StartTurnEvent()));
+        return all(steps.toArray(Followup[]::new));
     }
 
     // Clockwise from the first player (rule A3.7.2).

@@ -176,6 +176,22 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - A cost ("Terminal Illness", "Conflicted Loyalties", "Reluctant") is paid before the action, which then runs; the log
   shows the event twice.
 
+## The Ionian Nebula
+
+- The trauma pool is a bag of counts: a draw is random by the counts, and its fact names the token drawn. The box
+  holds 38 tokens, 18 benevolent, 18 antagonistic and 2 disasters (`TraumaToken.inBox`).
+- At setup, and for a new character after an execution, a disaster drawn is shown, set aside and drawn again, then goes
+  back into the pool after the draw (rules A3.10, 7.6). It executes nobody there.
+- "Human" in the trauma rules is `isHuman()`: an unrevealed Cylon who draws a disaster is executed, and so revealed;
+  so is an Infiltrating Cylon Leader. A revealed Cylon, and a Leader who isn't Infiltrating, draw two more, the
+  disaster kept aside until the draw is over, so the other one may come up.
+- A draw of several tokens stops at an execution: the new character draws his own 3 (rule 7.6), not the rest of the
+  draw that hit the old one.
+- Who knows a token: its owner knows his own; nobody knows a pool token or the tokens on "Sickbay" and the "Brig"
+  (until a player takes one); everyone knows a revealed one. An executed human discards his tokens face down.
+- The token that replaces the one taken from "Sickbay" goes on "Sickbay": rule 8.2.1 says the location where the
+  player started his turn, and the "Brig" of rule 9.3.1 is a misprint. It is placed as the old one is taken, before
+  that one resolves.
 
 ## Out of scope
 

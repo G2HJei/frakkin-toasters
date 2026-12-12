@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsPulled;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CardsGained;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CharacterMoved;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TitleFact.PresidentQuorumCardGained;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.TraumaFact;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -24,6 +25,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.CylonShip;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.util.List;
 
@@ -56,6 +58,18 @@ public class SandboxOps extends AbstractOps {
     public void giveSkillCard(int playerNumber, SkillCard card) {
         record(new CardsPulled(DeckId.of(card.type().color()), List.of(card)));
         record(new CardsGained(playerNumber, PlayerPile.SKILL, List.of(card)));
+    }
+
+    public void giveTraumaToken(int playerNumber, TraumaToken token) {
+        record(new TraumaFact.TokenDrawn(playerNumber, token, null));
+    }
+
+    public void setLocationTrauma(Location location, TraumaToken token) {
+        val there = game.trauma().on(location);
+        if (there != null) {
+            record(new TraumaFact.LocationTokenDiscarded(location, there));
+        }
+        record(new TraumaFact.TokenPlacedOnLocation(location, token));
     }
 
     public void giveMutinyCard(int playerNumber, MutinyCard card) {

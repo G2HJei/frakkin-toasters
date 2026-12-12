@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
+import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -36,6 +37,42 @@ public final class FactApplier {
             case ShipFact f -> apply(game, f);
             case SkillCheckFact f -> apply(game, f);
             case TitleFact f -> apply(game, f);
+            case TraumaFact f -> apply(game, f);
+        }
+    }
+
+    private static void apply(Game game, TraumaFact fact) {
+        val trauma = game.trauma();
+        switch (fact) {
+            case TraumaFact.PoolFilled f -> {
+                trauma.addToPool(TraumaToken.BENEVOLENT, f.benevolent());
+                trauma.addToPool(TraumaToken.ANTAGONISTIC, f.antagonistic());
+                trauma.addToPool(TraumaToken.DISASTER, f.disaster());
+            }
+            case TraumaFact.TokenDrawn f -> {
+                if (f.from() == null) {
+                    trauma.takeFromPool(f.token());
+                } else if (trauma.takeFrom(f.from()) != f.token()) {
+                    throw new FrakCallTheAdmiralException("Another trauma token lies on " + f.from());
+                }
+                game.player(f.playerNumber()).gainTrauma(f.token());
+            }
+            case TraumaFact.TokenRevealed ignored -> {
+            }
+            case TraumaFact.TokensDiscarded f -> f.tokens().forEach(token -> {
+                game.player(f.playerNumber()).loseTrauma(token);
+                trauma.addToPool(token, 1);
+            });
+            case TraumaFact.TokenPlacedOnLocation f -> {
+                trauma.takeFromPool(f.token());
+                trauma.placeOn(f.location(), f.token());
+            }
+            case TraumaFact.LocationTokenDiscarded f -> {
+                if (trauma.takeFrom(f.location()) != f.token()) {
+                    throw new FrakCallTheAdmiralException("Another trauma token lies on " + f.location());
+                }
+                trauma.addToPool(f.token(), 1);
+            }
         }
     }
 

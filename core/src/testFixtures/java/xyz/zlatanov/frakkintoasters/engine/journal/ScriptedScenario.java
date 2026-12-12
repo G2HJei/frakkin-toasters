@@ -202,6 +202,18 @@ public final class ScriptedScenario {
         ops.missions().activate();
         ops.missions().resolve(xyz.zlatanov.frakkintoasters.state.card.MissionOutcome.PASSED);
         ops.missions().reach();
+        // the trauma: the pool, a token on "Sickbay" taken, one drawn, a disaster shown, both discarded, and a token on
+        // the "Brig" set twice
+        ops.trauma().fillPool();
+        ops.trauma().placeOn(xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY);
+        ops.trauma().takeFrom(1, xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY);
+        ops.trauma().draw(1);
+        ops.trauma().reveal(1, xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.DISASTER);
+        ops.trauma().discard(1, game.player(1).trauma());
+        ops.sandbox().setLocationTrauma(xyz.zlatanov.frakkintoasters.state.board.Location.BRIG,
+                xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.BENEVOLENT);
+        ops.sandbox().setLocationTrauma(xyz.zlatanov.frakkintoasters.state.board.Location.BRIG,
+                xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.ANTAGONISTIC);
         // "Datastream": a card back from the discard pile and one from the draw pile, then the shuffle
         val politics = game.player(2).skillCards().cards().stream()
                 .filter(card -> card.type().color() == POLITICS)

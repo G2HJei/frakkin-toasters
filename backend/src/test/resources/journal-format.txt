@@ -1,4 +1,4 @@
-format version 57
+format version 58
 enum Allegiance = HUMAN, CYLON
 enum Area = SPACE, RESERVES, SPACE_OR_RESERVES
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
@@ -42,6 +42,7 @@ enum SkillCheckType = ADMIRALS_QUARTERS, AIRLOCK, BRIG, ADMIRAL_GRILLED, ANALYZE
 enum SuperCrisisCard = FIGHTING_BLIND, HUMAN_PRISONER, FIRE_ALL_MISSILES, THE_FARM, PSYCHOLOGICAL_WARFARE, FOOTAGE_TRANSMITTED, DEMAND_PEACE_MANIFESTO, INBOUND_NUKES, FLEET_MOBILIZATION, CYLON_INTRUDERS, BOMB_ON_COLONIAL_1
 enum Team = HUMANS, CYLONS
 enum Title = PRESIDENT, ADMIRAL, CAG
+enum TraumaToken = BENEVOLENT, ANTAGONISTIC, DISASTER
 enum TurnLimit = CAG_PILOT_ACTION, MUTINY_CARD_FROM_TREACHERY
 interface ActionEvent
 interface AnytimeEvent
@@ -71,6 +72,7 @@ interface ShipFact
 interface SkillCardEvent
 interface SkillCheckFact
 interface TitleFact
+interface TraumaFact
 record ABetterMachineEvent()
 record ASecondChanceEvent()
 record AbusePowerChoiceEvent(playerNumber: int, chosen: MutinyCard, others: List<MutinyCard>)
@@ -256,9 +258,11 @@ record DiscardPlayedMutinyCardEvent(card: MutinyCard)
 record DiscardPlayedQuorumCardEvent(card: QuorumCard)
 record DiscardQuorumCardsEvent(playerNumber: int, cards: List<QuorumCard>, discardLimit: EventConstraint)
 record DiscardRandomSkillCardsEvent(playerNumber: int, count: int)
+record DiscardRandomTraumaEvent(playerNumber: int, count: int)
 record DiscardSkillCardsEvent(playerNumber: int, cards: List<SkillCard>, discardLimit: EventConstraint)
 record DiscardStepEvent()
 record DiscardSuperCrisisCardEvent(card: SuperCrisisCard)
+record DiscardTraumaEvent(playerNumber: int, tokens: List<TraumaToken>, discardLimit: EventConstraint)
 record DischargeOfAFirearmEvent(playerNumber: int, targetPlayerNumber: int)
 record DogfightEvent(playerNumber: int, viperId: int?, removedCard: SkillCard)
 record DontTrustAnyoneEvent(playerNumber: int)
@@ -270,6 +274,8 @@ record DrawMutinyCardEvent(playerNumber: int)
 record DrawQuorumCardEvent()
 record DrawSkillCardsEvent(playerNumber: int, selection: Map<SkillCardColor, int?>, drawLimit: EventConstraint)
 record DrawSkillCardsOfColorEvent(playerNumber: int, color: SkillCardColor, count: int)
+record DrawStartingTraumaEvent(playerNumber: int)
+record DrawTraumaEvent(playerNumber: int, count: int)
 record DutifulAgainEvent(playerNumber: int, location: Location)
 record DutifulEvent(playerNumber: int, location: Location, card: SkillCard)
 record EmotionallyFragileEvent(playerNumber: int)
@@ -354,6 +360,7 @@ record GiveQuorumCardToPresidentEvent(card: QuorumCard)
 record GiveSkillCardToPlayerEvent(targetPlayerNumber: int, card: SkillCard)
 record GiveSuperCrisisCardToPlayerEvent(targetPlayerNumber: int, card: SuperCrisisCard)
 record GiveTitlesToNextInLineEvent(playerNumber: int)
+record GiveTraumaTokenEvent(targetPlayerNumber: int, token: TraumaToken)
 record GlimpseTheFaceOfGodEvent(playerNumber: int)
 record GlimpseTheFaceOfGodPlaceEvent(playerNumber: int, cards: List<SkillCard>)
 record GrantEvent(playerNumber: int, grant: Grant, grantedBy: GrantedBy)
@@ -537,6 +544,7 @@ record RagnarAnchorageEvent()
 record RaiderBayEvent(playerNumber: int, superCrisisCard: SuperCrisisCard, area: Location, shipType: ShipType)
 record RaptorPilotEvent(playerNumber: int, deck: DeckId)
 record RaptorSpecialistEvent(playerNumber: int, card: SkillCard, choice: Choice)
+record ReceiveSkillCardsEvent()
 record ReceiveSkillsStepEvent()
 record ReceiveStartingSkillsEvent()
 record ReconEvent(playerNumber: int)
@@ -603,10 +611,12 @@ record SendToBrigEvent(targetPlayerNumber: int)
 record SendToSickbayEvent(targetPlayerNumber: int)
 record SetATrapPassEvent()
 record SetJumpPreparationEvent(position: JumpPreparation)
+record SetLocationTraumaEvent(location: Location, token: TraumaToken)
 record SetRebelBasestarEvent(allegiance: Allegiance)
 record SetTheAgendaChoiceEvent(playerNumber: int, cards: List<QuorumCard>)
 record SetTheAgendaEvent(playerNumber: int)
 record SetTheAgendaLookEvent(playerNumber: int)
+record SetUpTraumaAndAlliesEvent()
 record ShipFact.BasestarDamageAttached(shipId: int, card: BasestarDamage)
 record ShipFact.BasestarDamageCleared(shipId: int)
 record ShipFact.PilotChanged(shipId: int, pilot: Character)
@@ -649,6 +659,8 @@ record StartTurnEvent()
 record StateOfEmergencyEvent(playerNumber: int, card: SkillCard)
 record StrangeBeaconPassEvent()
 record TacticalPlotEvent(playerNumber: int)
+record TakeLocationTraumaEvent(playerNumber: int, location: Location)
+record TakeTraumaTokenEvent(targetPlayerNumber: int, token: TraumaToken)
 record TestTheLimitsEvent(playerNumber: int, card: SkillCard)
 record TestTheLimitsResultEvent()
 record TheRedStripesFailEvent()
@@ -664,6 +676,13 @@ record TitleFact.PresidentQuorumCardsLost(cards: List<QuorumCard>)
 record TitleFact.QuorumCardLeftPlay(card: QuorumCard)
 record TitleFact.QuorumCardPutInPlay(card: QuorumCard, holderPlayerNumber: int?)
 record TotalSkillCheckStrengthEvent()
+record TraumaDisasterEvent(playerNumber: int, left: int)
+record TraumaFact.LocationTokenDiscarded(location: Location, token: TraumaToken)
+record TraumaFact.PoolFilled(benevolent: int, antagonistic: int, disaster: int)
+record TraumaFact.TokenDrawn(playerNumber: int, token: TraumaToken, from: Location)
+record TraumaFact.TokenPlacedOnLocation(location: Location, token: TraumaToken)
+record TraumaFact.TokenRevealed(playerNumber: int, token: TraumaToken)
+record TraumaFact.TokensDiscarded(playerNumber: int, tokens: List<TraumaToken>)
 record TreatmentEvent(playerNumber: int, targetPlayerNumber: int, colors: List<SkillCardColor>)
 record TreatmentGiveEvent(playerNumber: int, targetPlayerNumber: int, cards: List<SkillCard>)
 record TrustInstinctsEvent()
