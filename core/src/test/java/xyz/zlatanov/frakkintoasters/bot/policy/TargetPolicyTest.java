@@ -60,6 +60,15 @@ class TargetPolicyTest extends PolicyHarness {
         assertEquals(APOLLO, target(chosen(brig(GAETA, ROSLIN, APOLLO))));
     }
 
+    // Roslin is as human as Gaeta knows himself to be, but his own trip there costs him the actions he spends getting
+    // out.
+    @Test
+    void aHumanDoesntSendHimselfToTheBrig() {
+        looksAt(GAETA, ROSLIN);
+
+        assertEquals(ROSLIN, target(chosen(brig(GAETA, GAETA, ROSLIN))));
+    }
+
     @Test
     void aCylonNeverSendsTheCylonHeKnowsOfToTheBrig() {
         hiddenCylon(GAETA);

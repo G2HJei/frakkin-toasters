@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.event.action.GrantedViperActivationEvent;
 import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.AttorneyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ArrestOrderEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.ExecutePrisonerEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.*;
@@ -139,6 +140,24 @@ final class ActionValues {
     // "Sickbay" and the "Brig" take a player's actions away
     private static final double SICKBAY          = -0.2;
     private static final double BRIG             = -1;
+    // an answer by which the seat sends itself to the "Brig" (a Mutiny Card past the one it may keep): it never takes
+    // one by its own action
+    static final double         INTO_BRIG        = -10;
+    // An attack on a centurion counts more the further it is along the boarding party's track, by its space; on the
+    // last space it is a must, since its next step loses the game, and only a jump that wins the game comes first.
+    private static final double[] CENTURION_URGENCY = {1, 1.5, 2.5};
+    // "FTL Control" from the jump track's -3 space loses 3 population on a 6 or less: a human takes it only with this
+    // many Cylon ships around Galactica (Board.cylonShipCount), FTL_RELIEF fewer for each of raiders next to the
+    // civilian ships, a heavy raider about to board and Galactica badly damaged
+    private static final int    FTL_EARLY_SHIPS  = 7;
+    private static final int    FTL_RELIEF       = 2;
+    private static final int    BADLY_DAMAGED    = 3;
+    private static final double FTL_HELD         = -1;
+    // A move between ships pays a card: made for an action really needed there, worth this much more than the card,
+    // less the fuller the hand; with cards the hand limit takes anyway, for any action.
+    private static final double PAID_MOVE        = 0.6;
+    // "Critical Situation"'s extra action is played only where it matters: the card is kept for a critical turn
+    private static final double CRITICAL_RESERVE = 0.6;
 
     private final Situation situation;
     private final Outcomes  outcomes;
@@ -162,7 +181,8 @@ final class ActionValues {
         return switch (event) {
             case NoOpEvent ignored -> 0;
             case MoveEvent move -> lands(move.destination()) && !board.mayLand(situation.me().character()) ? Double.NaN
-                    : location(move.destination()) - discard(move.discardCard()) + fighterMove(move.destination());
+                    : intoBrig(move.discardCard()) ? INTO_BRIG
+                    : location(move.destination()) - paidMove(move.discardCard()) + fighterMove(move.destination());
             case LeaveBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case MoveFromBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case ActivateViperEvent viper -> activation(viper.activation());
@@ -182,6 +202,7 @@ final class ActionValues {
             case PresidentTitleActionEvent ignored -> DRAW;
             case RevealPersonalGoalEvent goal -> personalGoal(goal);
             case HumanFleetInfiltrateEvent ignored -> INFILTRATE;
+            case AttorneyEvent attorney -> attorney(attorney);
             case CharacterActionEvent ignored -> CHARACTER_ACTION;
             default -> locationAction(event);
         };
@@ -194,7 +215,7 @@ final class ActionValues {
             case CommandEvent ignored -> command();
             case CommunicationsEvent comms -> communications(comms);
             case ResearchLabEvent lab -> draw(lab.skillCardColor());
-            case ArmoryEvent armory -> CENTURION_HIT * centurion(armory.centurionId());
+            case ArmoryEvent armory -> armory(armory.centurionId());
             // an accusation is the accuse policy's, past the seat's threshold
             case AdmiralsQuartersEvent ignored -> Double.NaN;
             case AirlockEvent ignored -> Double.NaN;
@@ -207,9 +228,8 @@ final class ActionValues {
             case PressRoomEvent press -> pressRoom(press.targetPlayer());
             case PresidentsOfficeEvent ignored -> 2 * DRAW;
             case QuorumChamberEvent ignored -> DRAW + LOOK;
-            case AdministrationEvent ignored -> UNKNOWN;
-            case EngineRoomEvent room -> outcomes.gain(Measure.JUMP, 1)
-                    - outcomes.discardCost(List.of(room.discardCard1(), room.discardCard2()));
+            case AdministrationEvent ignored -> administration();
+            case EngineRoomEvent room -> engineRoom(List.of(room.discardCard1(), room.discardCard2()));
             case MainBatteriesEvent batteries -> mainBatteries(batteries.spaceLocation());
             case PegasusCicEvent cic -> board.ship(cic.basestarId())
                     .map(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).orElse(0.0);
@@ -319,7 +339,7 @@ final class ActionValues {
             case COMMUNICATIONS -> communications();
             case RESEARCH_LAB -> Math.max(draw(SkillCardColor.ENGINEERING), draw(SkillCardColor.TACTICS));
             case ARMORY -> situation.projection().galactica().boardingParty().stream()
-                    .mapToDouble(centurion -> CENTURION_HIT * centurion(centurion.id())).max().orElse(0);
+                    .mapToDouble(centurion -> armory(centurion.id())).max().orElse(0);
             case COMMAND -> command();
             case ADMIRALS_QUARTERS, AIRLOCK -> 0;
             case HANGAR_DECK -> me.character() != null && me.character().canPilot()
@@ -329,7 +349,7 @@ final class ActionValues {
             case PRESS_ROOM -> others().mapToDouble(this::pressRoom).max().orElse(0);
             case PRESIDENTS_OFFICE -> president ? 2 * DRAW : 0;
             case QUORUM_CHAMBER -> president ? DRAW + LOOK : 0;
-            case ADMINISTRATION -> UNKNOWN;
+            case ADMINISTRATION -> administration();
             case ENGINE_ROOM -> outcomes.gain(Measure.JUMP, 1) - 2 * cheapestCard();
             case MAIN_BATTERIES -> board.areas().stream().mapToDouble(this::mainBatteries).max().orElse(0);
             case PEGASUS_CIC -> cylonShips().filter(ship -> ship.type() == ShipType.BASESTAR)
@@ -496,10 +516,58 @@ final class ActionValues {
         return DRAW * (0.5 + CardWorth.need(color));
     }
 
+    // "Armory": the centurion destroyed on a 7 or 8, by its space along the track.
+    private double armory(int id) {
+        return situation.projection().galactica().boardingParty().stream()
+                .filter(centurion -> centurion.id() == id)
+                .mapToDouble(centurion -> {
+                    val space = centurion.position().ordinal();
+                    return space < CENTURION_URGENCY.length ? CENTURION_HIT * centurion(id) * CENTURION_URGENCY[space]
+                            : CENTURION_HIT * situation.tuning().value().cliff();
+                })
+                .findFirst()
+                .orElse(0);
+    }
+
+    // "Administration" draws the seat a Mutiny Card.
+    private double administration() {
+        return outcomes.drawsIntoBrig() ? INTO_BRIG : UNKNOWN - outcomes.mutinyCardDrawn();
+    }
+
+    // "Engine Room": the jump track a space on, for two cards.
+    private double engineRoom(List<SkillCard> cards) {
+        return outcomes.discardsIntoBrig(cards) ? INTO_BRIG
+                : outcomes.gain(Measure.JUMP, 1) - outcomes.discardCost(cards);
+    }
+
+    private boolean intoBrig(SkillCard card) {
+        return card != null && outcomes.discardsIntoBrig(List.of(card));
+    }
+
+    // The card a move between ships discards, and the margin the action there has to beat it by: none for a card the
+    // hand limit takes anyway, otherwise less the fuller the hand.
+    private double paidMove(SkillCard card) {
+        if (card == null) {
+            return 0;
+        }
+        val cost = discard(card);
+        return cost <= 0 ? cost : cost + PAID_MOVE * (1 - outcomes.fullness());
+    }
+
+    // "Attorney" (once a game): a player out of the "Brig" to a location, the seat itself above all, or a player it
+    // trusts; a suspect stays in. Another player's cards go to Romo, and stay with the humans.
+    private double attorney(AttorneyEvent event) {
+        val target = event.targetPlayerNumber();
+        val out = outcomes.value(Effect.of(Map.of(Measure.BRIG, -1)), target) - outcomes.value();
+        val there = event.destination() == null ? 0 : location(event.destination(), situation.player(target));
+        return out + STANDBY * Math.max(0, there) - AbilityPolicy.keep(situation);
+    }
+
+    // What destroying the centurion gains the humans: the steps it has come off the track.
     private double centurion(int id) {
         return situation.projection().galactica().boardingParty().stream()
                 .filter(centurion -> centurion.id() == id)
-                .mapToDouble(centurion -> -outcomes.gain(Measure.CENTURIONS, -(centurion.position().ordinal() + 1)))
+                .mapToDouble(centurion -> outcomes.gain(Measure.CENTURIONS, -(centurion.position().ordinal() + 1)))
                 .findFirst()
                 .orElse(0);
     }
@@ -523,10 +591,29 @@ final class ActionValues {
             val win = situation.tuning().value().cliff();
             return position.level(Measure.POPULATION) > lost ? win : (1 - 2 * ftlLossChance()) * win;
         }
+        if (track == JumpPreparation.MINUS_3 && !pressedToJump()) {
+            return FTL_HELD;
+        }
         val spacesLeft = JumpPreparation.values().length - track.ordinal();
         val saved = spacesLeft * TURNS_PER_SPACE * TURN_WORTH;
         val loss = ftlLossChance() * -outcomes.gain(Measure.POPULATION, -lost);
         return saved + DEFERRED * board.cleared() - loss / situation.tuning().riskAppetite();
+    }
+
+    // Whether the Cylon ships around Galactica press for the jump from the -3 space: fewer of them do when they are
+    // about to destroy civilian ships or board Galactica, or with Galactica badly damaged.
+    private boolean pressedToJump() {
+        var ships = FTL_EARLY_SHIPS;
+        if (board.raidersReachCivilians()) {
+            ships -= FTL_RELIEF;
+        }
+        if (board.heavyRaiderBoarding()) {
+            ships -= FTL_RELIEF;
+        }
+        if (outcomes.position().level(Measure.GALACTICA_DAMAGE) >= BADLY_DAMAGED) {
+            ships -= FTL_RELIEF;
+        }
+        return board.cylonShipCount() >= ships;
     }
 
     // the seat's own "Strategic Planning" and "Calculations" lift the roll
@@ -587,7 +674,7 @@ final class ActionValues {
             case TestTheLimitsEvent ignored -> outcomes.gain(Measure.JUMP, 1) + 0.5 * outcomes.gain(Measure.GALACTICA_DAMAGE, 1);
             case UnorthodoxPlanEvent plan -> location(plan.location());
             case RaptorSpecialistEvent ignored -> situation.tuning().value().raptor();
-            case CriticalSituationEvent ignored -> location(situation.me().location());
+            case CriticalSituationEvent ignored -> location(situation.me().location()) - CRITICAL_RESERVE;
             case PreventivePolicyEvent policy -> policy.resource() == null ? 0 : 0.5 * outcomes.gain(measure(policy.resource()), 1);
             default -> UNKNOWN;
         };
@@ -664,7 +751,8 @@ final class ActionValues {
         }
         val resource = goal.card().personalGoalResource();
         val worth = resource == null ? PERSONAL_GOAL : Math.max(PERSONAL_GOAL, outcomes.gain(measure(resource), 1));
-        return worth - outcomes.discardCost(goal.discards() == null ? List.of() : goal.discards());
+        val discards = goal.discards() == null ? List.<SkillCard>of() : goal.discards();
+        return outcomes.discardsIntoBrig(discards) ? INTO_BRIG : worth - outcomes.discardCost(discards);
     }
 
     static Measure measure(Resource resource) {

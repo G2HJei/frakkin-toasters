@@ -93,6 +93,18 @@ class PositionValueTest extends TestHarness {
         assertTrue(late > early);
     }
 
+    // One short of Kobol's 8 the fleet still needs a jump, as it does two short: the seventh unit of distance is worth
+    // less than a fuel spent on it, and far less than the sixth.
+    @Test
+    void theLastUnitShortOfTheFinalJumpCountsLittle() {
+        val seventh = PositionValue.stakes(at(6), Effect.of(Map.of(Measure.DISTANCE, 1)), WEIGHTS);
+        val fuel = -PositionValue.stakes(at(6), Effect.of(Map.of(Measure.FUEL, -1)), WEIGHTS);
+        val sixth = PositionValue.stakes(at(5), Effect.of(Map.of(Measure.DISTANCE, 1)), WEIGHTS);
+
+        assertTrue(seventh < fuel, seventh + " against a fuel's " + fuel);
+        assertTrue(seventh < sixth / 2, seventh + " against the sixth's " + sixth);
+    }
+
     private static Position at(int distance) {
         return Position.of(ObjectiveCard.KOBOL, Effect.of(Map.of(Measure.FUEL, 8, Measure.FOOD, 8, Measure.MORALE, 8,
                 Measure.POPULATION, 8, Measure.DISTANCE, distance)));

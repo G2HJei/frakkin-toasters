@@ -34,6 +34,9 @@ public final class CheckOdds {
     // the Destiny deck: two cards of each of these
     private static final List<SkillCardColor> DESTINY_COLORS = List.of(SkillCardColor.POLITICS,
             SkillCardColor.LEADERSHIP, SkillCardColor.TACTICS, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
+    // the Destiny cards' total in a check of three colours is taken as even, this much off with fewer or more
+    private static final int    EVEN_COLORS   = 3;
+    private static final double DESTINY_SHIFT = 2;
 
     public record Odds(double pass, double partialPass, double fail) {
 
@@ -104,12 +107,21 @@ public final class CheckOdds {
             destinyMean += strength / DESTINY_COLORS.size();
             destinySquare += (strength * strength + DeckStats.variance(color)) / DESTINY_COLORS.size();
         }
-        this.mean = mean + destiny * destinyMean;
+        this.mean = mean + destiny * destiny(check.colors()) / DESTINY_CARDS;
         this.variance = variance + destiny * (destinySquare - destinyMean * destinyMean);
     }
 
     public static CheckOdds of(Check check) {
         return new CheckOdds(check);
+    }
+
+    /**
+     * What the two Destiny cards add to a check of these colours: nothing to one of three, 2 less to one of fewer and 2
+     * more to one of more. Their spread stays the decks'.
+     */
+    static double destiny(List<SkillCardColor> colors) {
+        val counted = (int) DESTINY_COLORS.stream().filter(colors::contains).count();
+        return DESTINY_SHIFT * Integer.signum(counted - EVEN_COLORS);
     }
 
     /**

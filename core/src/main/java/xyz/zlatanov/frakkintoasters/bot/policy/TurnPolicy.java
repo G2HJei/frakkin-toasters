@@ -10,6 +10,12 @@ import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.LocationEvent;
+import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
+import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.action.MovementAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -40,6 +46,14 @@ public final class TurnPolicy implements Policy {
             MovementAbilityEvent.class, ActivateViperEvent.class, ActivateUnmannedViperEvent.class,
             GrantedViperActivationEvent.class, LaunchViperEvent.class, LeaveBrigEvent.class, ProtectTheFleetEvent.class);
 
+    // A bot takes an action, an extra one too, rather than let it go: an action that spends no card counts this much
+    // more than the pass. One that spends a card doesn't, so a card is kept rather than spent on little.
+    private static final double ACT          = 0.25;
+    // the action at the location the bot moved to this turn counts this much more, more again where the move cost a card:
+    // it moved for it
+    private static final double PLANNED      = 0.3;
+    private static final double PLANNED_PAID = 0.6;
+
     @Override
     public String name() {
         return NAME;
@@ -61,10 +75,37 @@ public final class TurnPolicy implements Policy {
         for (val event : candidates(answers)) {
             val value = values.of(event);
             if (!Double.isNaN(value)) {
-                scored.add(Scored.submit(event, value));
+                scored.add(Scored.submit(event, value + planned(situation, event)));
             }
         }
         return Scored.best(situation, outcomes, scored).map(best -> best.proposal(reason(best)));
+    }
+
+    // The action the bot moved for: the one at the location it moved to in this turn and stands at.
+    private static double planned(Situation situation, Event event) {
+        val moved = situation.memory().moved();
+        if (moved == null || moved.turn() != situation.memory().turn()
+                || situation.projection().turn().currentPlayer() != situation.seat()
+                || situation.me().location() != moved.to()
+                || !(event instanceof LocationEvent action) || action.location() != moved.to()) {
+            return 0;
+        }
+        return moved.paid() ? PLANNED_PAID : PLANNED;
+    }
+
+    // An action that spends no card: a card's play, a move between ships, the "Engine Room" and a Personal Goal's
+    // discards do.
+    private static boolean free(Event event) {
+        return switch (event) {
+            case NoOpEvent ignored -> false;
+            case SkillCardEvent ignored -> false;
+            case QuorumCardEvent ignored -> false;
+            case MutinyCardEvent ignored -> false;
+            case EngineRoomEvent ignored -> false;
+            case MoveEvent move -> move.discardCard() == null;
+            case RevealPersonalGoalEvent goal -> goal.discards() == null || goal.discards().isEmpty();
+            default -> true;
+        };
     }
 
     private static Optional<Proposal> choose(Situation situation) {
@@ -80,6 +121,10 @@ public final class TurnPolicy implements Policy {
                 return Optional.empty();
             }
         }
+        // the pass lets an action go
+        val letGo = options.stream().anyMatch(option -> option instanceof Followup.Single(NoOpEvent ignored))
+                && options.stream().anyMatch(option -> option instanceof Followup.Single(PlayerDecisionEvent<?> d)
+                && d.action() == ActionEvent.class);
         val outcomes = new Outcomes(situation);
         val values = new ActionValues(situation, outcomes);
         val here = values.location(situation.me().location());
@@ -99,7 +144,8 @@ public final class TurnPolicy implements Policy {
                         val value = values.of(event);
                         if (!Double.isNaN(value)) {
                             // a movement ability takes the place of the move: the action is then where he stands
-                            scored.add(new Scored(at, event, event instanceof MovementAbilityEvent ? value + here : value));
+                            scored.add(new Scored(at, event, (event instanceof MovementAbilityEvent ? value + here : value)
+                                    + (letGo && free(event) ? ACT : 0) + planned(situation, event)));
                         }
                     }
                 }

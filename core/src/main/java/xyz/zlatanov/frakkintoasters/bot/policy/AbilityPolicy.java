@@ -197,8 +197,16 @@ public final class AbilityPolicy implements Policy {
         if (Double.isNaN(effect) || ability.isEmpty() || !ability.get().isMiracle()) {
             return effect;
         }
-        val keep = situation.memory().sleeperAgentPhase() ? KEEP_LATE : KEEP_EARLY;
+        val keep = keep(situation);
         return situation.playing() == Side.REVEALED_CYLON ? effect + keep : effect - keep;
+    }
+
+    /**
+     * What a once-per-game use costs its owner: much before the Sleeper Agent phase, since he may still become a Cylon,
+     * little after it.
+     */
+    static double keep(Situation situation) {
+        return situation.memory().sleeperAgentPhase() ? KEEP_LATE : KEEP_EARLY;
     }
 
     private static double effect(Situation situation, Outcomes outcomes, Event event, List<Event> all) {

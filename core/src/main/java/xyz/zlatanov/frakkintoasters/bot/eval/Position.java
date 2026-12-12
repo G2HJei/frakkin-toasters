@@ -67,6 +67,7 @@ public final class Position {
         levels[Measure.BRIG.ordinal()] = located(humans, Location.BRIG);
         levels[Measure.SICKBAY.ordinal()] = located(humans, Location.SICKBAY);
         levels[Measure.EXECUTED.ordinal()] = game.removedCharacters().size();
+        levels[Measure.MUTINY_CARDS.ordinal()] = humans.stream().mapToInt(player -> player.mutinyCards().count()).sum();
         return new Position(levels, game.objective(), game.nukes(), civilians);
     }
 

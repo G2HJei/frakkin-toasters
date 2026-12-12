@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlCont
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterSkillCheckPassed;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterStrengthTotaled;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeSkillCheckMade;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
@@ -26,9 +27,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.FTL_CONTROL;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.POLITICAL_PROWESS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
 
 class InterruptPolicyTest extends PolicyHarness {
@@ -37,6 +40,7 @@ class InterruptPolicyTest extends PolicyHarness {
     private static final SkillCard PLANNING = new SkillCard(1, STRATEGIC_PLANNING);
     private static final SkillCard CALCULATE = new SkillCard(1, CALCULATIONS);
     private static final SkillCard PLANS    = new SkillCard(5, CHANGE_OF_PLANS);
+    private static final SkillCard PROWESS  = new SkillCard(1, POLITICAL_PROWESS);
 
     private final InterruptPolicy policy = new InterruptPolicy();
 
@@ -57,6 +61,36 @@ class InterruptPolicyTest extends PolicyHarness {
         val rollFor = new RollFor(kind, List.of(steps), null);
         ops.startDieRoll(rollFor);
         ops.interrupts().openWindow(new BeforeDieRoll(rollFor));
+    }
+
+    // The player in the "Brig" makes its check (7, Politics and Tactics), before anyone plays a card in.
+    private void brigCheck(int prisoner) {
+        game.turn().currentPlayerNumber(prisoner);
+        game.startSkillCheck(SkillCheckType.BRIG);
+        ops.interrupts().openWindow(new BeforeSkillCheckMade());
+    }
+
+    // "Political Prowess" passes Gaeta's own check out of the "Brig".
+    @Test
+    void aHumanPlaysPoliticalProwessToLeaveTheBrig() {
+        moveTo(BRIG, FELIX_GAETA);
+        hand(1, PROWESS);
+        brigCheck(1);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, PROWESS)),
+                move(decide(1, PlayInterruptCardEvent.class)));
+    }
+
+    // Roslin, whom Gaeta saw to be a Cylon, makes it: he keeps his card.
+    @Test
+    void aCylonIsLeftInTheBrig() {
+        moveTo(BRIG, LAURA_ROSLIN);
+        hiddenCylon(2);
+        looksAt(1, 2);
+        hand(1, PROWESS);
+        brigCheck(2);
+
+        assertEquals(new BotMove.Submit(PlayInterruptCardEvent.pass(1)), move(decide(1, PlayInterruptCardEvent.class)));
     }
 
     // Gaeta jumps from the first space out of the red zone: below a 7 the fleet loses 3 population.

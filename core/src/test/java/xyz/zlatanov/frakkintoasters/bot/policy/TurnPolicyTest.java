@@ -10,8 +10,17 @@ import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.ViperActivation;
+import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
+import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.action.character.AttorneyEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.ConsolidatePowerEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
+import xyz.zlatanov.frakkintoasters.event.location.colonialone.AdministrationEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.ArmoryEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.BrigEvent;
+import xyz.zlatanov.frakkintoasters.event.location.galactica.ResearchLabEvent;
+import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.CommandEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.HangarDeckEvent;
@@ -33,6 +42,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_SELF
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_USE_CAUTION;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.FELIX_GAETA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARA_STARBUCK_THRACE;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
 
 class TurnPolicyTest extends PolicyHarness {
 
@@ -318,6 +328,129 @@ class TurnPolicyTest extends PolicyHarness {
         raiderAt(GALACTICA_SPACE_7_8);
 
         assertFalse(Double.isNaN(value(APOLLO, new MoveEvent(APOLLO, COMMAND, null))));
+    }
+
+    // The further a centurion is along the track, the harder a human attacks it: beyond the steps it has come.
+    @Test
+    void theArmoryCountsMoreTheFurtherTheCenturion() {
+        val id = centurionOnSpace(1);
+        val second = value(GAETA, new ArmoryEvent(GAETA, id, false));
+        galacticaBoard.advanceBoardingParty();
+
+        assertTrue(value(GAETA, new ArmoryEvent(GAETA, id, false)) > 2 * second);
+    }
+
+    // On the track's last space a centurion's next step loses the game: Gaeta goes to the "Armory" for it rather than
+    // to "FTL Control", which would jump from the -1 space.
+    @Test
+    void aCenturionOnTheLastSpaceIsAMust() {
+        centurionOnSpace(3);
+        for (int space = 0; space < 4; space++) {
+            galacticaBoard.advanceJumpPreparation();
+        }
+
+        assertEquals(new BotMove.Choose(0, new MoveEvent(GAETA, ARMORY, null)),
+                move(choose(GAETA, new PlayerDecisionEvent<>(GAETA, MoveEvent.class), new NoOpEvent(GAETA))));
+    }
+
+    // Only a jump that wins the game comes before it.
+    @Test
+    void aJumpThatWinsComesBeforeTheLastCenturion() {
+        centurionOnSpace(3);
+        game.reachDestination(DestinationCard.ASTEROID_FIELD);
+        game.reachDestination(DestinationCard.CYLON_AMBUSH);
+        game.reachDestination(DestinationCard.BARREN_PLANET);
+        for (int space = 0; space < 4; space++) {
+            galacticaBoard.advanceJumpPreparation();
+        }
+
+        assertEquals(new BotMove.Choose(0, new MoveEvent(GAETA, FTL_CONTROL, null)),
+                move(choose(GAETA, new PlayerDecisionEvent<>(GAETA, MoveEvent.class), new NoOpEvent(GAETA))));
+    }
+
+    // From the -3 space the roll loses 3 population on a 6 or less: Gaeta jumps only with the Cylon ships pressing,
+    // fewer of them with raiders next to a civilian ship and Galactica badly damaged.
+    @Test
+    void ftlControlFromMinus3WaitsForAThreat() {
+        moveTo(FTL_CONTROL, FELIX_GAETA);
+        galacticaBoard.advanceJumpPreparation().advanceJumpPreparation().advanceJumpPreparation();
+        raiderAt(GALACTICA_SPACE_5_6);
+        raiderAt(GALACTICA_SPACE_5_6);
+        civilianShipAt(GALACTICA_SPACE_1);
+        assertTrue(value(GAETA, new FTLControlEvent(GAETA)) < 0);
+
+        raiderAt(GALACTICA_SPACE_1);
+        galacticaBoard.damage(ARMORY).damage(RESEARCH_LAB).damage(COMMUNICATIONS);
+        assertTrue(value(GAETA, new FTLControlEvent(GAETA)) > 0);
+    }
+
+    // "Administration" draws a Mutiny Card: with one in his hand already it would send Gaeta to the "Brig".
+    @Test
+    void noActionOfHisOwnSendsTheBotToTheBrig() {
+        assertTrue(value(GAETA, new AdministrationEvent(GAETA)) > ActionValues.INTO_BRIG);
+
+        player(GAETA).mutinyCards().addOnTop(MutinyCard.PANIC);
+        assertEquals(ActionValues.INTO_BRIG, value(GAETA, new AdministrationEvent(GAETA)));
+    }
+
+    // A move between ships pays a card: from a small hand the action there has to be worth the card and more; a hand
+    // the limit would cut anyway pays nothing.
+    @Test
+    void aMoveBetweenShipsAsksMoreOfASmallHand() {
+        val card = new SkillCard(1, SkillCardType.CONSOLIDATE_POWER);
+        hand(GAETA, card);
+        val small = value(GAETA, new MoveEvent(GAETA, PRESS_ROOM, card));
+        for (int more = 0; more < 9; more++) {
+            hand(GAETA, new SkillCard(2, SkillCardType.REPAIR));
+        }
+
+        assertTrue(value(GAETA, new MoveEvent(GAETA, PRESS_ROOM, card)) - small > 0.5);
+    }
+
+    // Gaeta moved to the "Research Lab" for its draw: he takes it rather than a "Consolidate Power" worth a little
+    // more.
+    @Test
+    void theBotTakesTheActionItMovedFor() {
+        hand(GAETA, new SkillCard(1, SkillCardType.CONSOLIDATE_POWER));
+        moveTo(RESEARCH_LAB, FELIX_GAETA);
+        assertInstanceOf(ConsolidatePowerEvent.class, submitted(move(decide(GAETA, ActionEvent.class))));
+
+        moveTo(COMMAND, FELIX_GAETA);
+        moved(GAETA, FELIX_GAETA, RESEARCH_LAB);
+        assertInstanceOf(ResearchLabEvent.class, submitted(move(decide(GAETA, ActionEvent.class))));
+    }
+
+    // "Attorney" takes Gaeta out of the "Brig", where it would leave one he knows to be a Cylon.
+    @Test
+    void attorneyTakesTheSeatOutOfTheBrig() {
+        moveTo(BRIG, FELIX_GAETA);
+        assertTrue(value(GAETA, new AttorneyEvent(GAETA, GAETA, COMMAND)) > 0);
+
+        moveTo(PRESIDENTS_OFFICE, FELIX_GAETA);
+        moveTo(BRIG, LAURA_ROSLIN);
+        hiddenCylon(ROSLIN);
+        looksAt(GAETA, ROSLIN);
+        assertTrue(value(GAETA, new AttorneyEvent(GAETA, ROSLIN, COMMAND)) < 0);
+    }
+
+    private int centurionOnSpace(int space) {
+        val centurion = centurion();
+        galacticaBoard.boardGalactica(centurion);
+        for (int step = 0; step < space; step++) {
+            galacticaBoard.advanceBoardingParty();
+        }
+        return centurion.id();
+    }
+
+    // The seat's move in its turn, as its log shows it.
+    private void moved(int seat, Character character, Location to) {
+        journal.openScope(new MoveEvent(seat, to, null), seat, Journal.ROOT_SCOPE);
+        ops.player(character).moveTo(to);
+        journal.closeScope(Followup.NONE);
+    }
+
+    private static Event submitted(BotMove move) {
+        return move instanceof BotMove.Submit(Event event) ? event : null;
     }
 
     private static Location launchArea(BotMove move) {

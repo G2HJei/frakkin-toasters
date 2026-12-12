@@ -152,6 +152,28 @@ final class Board {
         return pressure;
     }
 
+    /**
+     * The Cylon ships around Galactica, a basestar counting two: it launches raiders whenever it activates.
+     */
+    int cylonShipCount() {
+        return areas.keySet().stream().mapToInt(area -> count(area, ShipType.RAIDER) + count(area, ShipType.HEAVY_RAIDER)
+                + 2 * count(area, ShipType.BASESTAR)).sum();
+    }
+
+    /**
+     * Whether a raider is in or next to an area with a civilian ship: it destroys one when it activates.
+     */
+    boolean raidersReachCivilians() {
+        return civiliansInReach() > 0;
+    }
+
+    /**
+     * Whether a heavy raider is in a launch area: it boards Galactica when it next activates.
+     */
+    boolean heavyRaiderBoarding() {
+        return LAUNCH_AREAS.stream().anyMatch(area -> count(area, ShipType.HEAVY_RAIDER) > 0);
+    }
+
     // the civilian ships in an area with raiders or next to one
     private int civiliansInReach() {
         int reach = 0;

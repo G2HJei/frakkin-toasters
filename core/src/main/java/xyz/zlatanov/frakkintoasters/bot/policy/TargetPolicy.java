@@ -218,6 +218,10 @@ public final class TargetPolicy implements Policy {
                 case HUMAN -> humans + info;
                 default -> -humans + info - partners(outcomes, of);
             };
+            // the seat's own trip to the "Brig" costs it the actions it spends getting out, whatever its side
+            if (of.stream().anyMatch(hit -> hit.kind() == Kind.BRIG && hit.player() == situation.seat())) {
+                scores[answer] -= Outcomes.SELF_TO_BRIG;
+            }
             if (playing == Side.HIDDEN_CYLON) {
                 table[answer] = humans(situation, outcomes, of, outcomes::tableCylon) + info;
                 bestForTheTable = Math.max(bestForTheTable, table[answer]);

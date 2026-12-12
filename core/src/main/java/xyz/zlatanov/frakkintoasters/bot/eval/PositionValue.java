@@ -16,6 +16,7 @@ public final class PositionValue {
     private static final int    DESTROYED_AT   = 6;
     // how much each civilian ship in space adds to the threat of the Cylon ships there
     private static final double EXPOSED_SHIP   = 0.15;
+    private static final double SHORT_STEP     = 0.2;
 
     /**
      * @param resourceScale how quickly a resource's worth falls as it grows: the lower, the more concave
@@ -55,7 +56,7 @@ public final class PositionValue {
             value += resource(position.level(resource), weights);
         }
         val goal = position.objective().finalJumpDistance();
-        val distance = position.level(Measure.DISTANCE);
+        val distance = distance(position.level(Measure.DISTANCE), goal);
         value += weights.distance() * distance * (1 + distance / goal);
         value += weights.jump() * position.level(Measure.JUMP);
         val damage = position.level(Measure.GALACTICA_DAMAGE);
@@ -91,6 +92,17 @@ public final class PositionValue {
      */
     public static double stakes(Position position, Effect effect, Weights weights) {
         return stakes(position, effect, Effect.NONE, weights);
+    }
+
+    // One short of the final jump's distance, the fleet needs a jump to reach it as it does two short, unless both
+    // destinations the Admiral draws are of distance 1 (about one time in ten): that last unit counts as SHORT_STEP of
+    // one, so saving the fuel for 6 at Kobol beats spending it on 7.
+    static double distance(double distance, double goal) {
+        val twoShort = goal - 2;
+        if (distance <= twoShort || distance >= goal) {
+            return distance;
+        }
+        return twoShort + SHORT_STEP * (distance - twoShort);
     }
 
     // K(1 - e^(-x/k)), with K so that a unit at UNIT_LEVEL is worth 1; below 1 it slides linearly to the cliff at 0.

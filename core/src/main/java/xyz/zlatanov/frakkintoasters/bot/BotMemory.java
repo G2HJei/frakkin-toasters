@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
+import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.FactProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Hidden;
@@ -90,6 +91,11 @@ public final class BotMemory {
      */
     @Getter
     private       Event                         intent;
+    /**
+     * The seat's last move, {@code null} before it: where it went to act.
+     */
+    @Getter
+    private       Moved                         moved;
 
     public BotMemory(int seat) {
         this.seat = seat;
@@ -119,6 +125,14 @@ public final class BotMemory {
      * The Skill Cards a player drew from the deck of a colour.
      */
     public record Draw(int player, SkillCardColor color, int count, int turn) {
+    }
+
+    /**
+     * A move of the seat's character.
+     *
+     * @param paid whether it discarded a card for it, as a move between ships costs
+     */
+    public record Moved(int turn, Location to, boolean paid) {
     }
 
     /**
@@ -299,6 +313,30 @@ public final class BotMemory {
                 }
                 case Hidden hidden -> source = hidden(hidden, source);
             }
+        }
+        if (scope.event() == MoveEvent.class && scope.actor() == seat) {
+            moved(scope);
+        }
+    }
+
+    // The seat's move: where its character went (a move moves the actor's own), and whether a card of its hand paid
+    // for it.
+    private void moved(ScopeLog scope) {
+        Location to = null;
+        var paid = false;
+        for (val fact : scope.facts()) {
+            switch (fact) {
+                case Shown(PlayerFact.CharacterMoved f, var ignored) -> to = f.to();
+                case Shown(PlayerFact.CardsLost f, var ignored) when f.playerNumber() == seat
+                        && f.pile() == PlayerPile.SKILL -> paid = true;
+                case Hidden hidden when hidden.fact() == PlayerFact.CardsLost.class
+                        && Objects.equals(hidden.playerNumber(), seat) && hidden.pile() == PlayerPile.SKILL -> paid = true;
+                default -> {
+                }
+            }
+        }
+        if (to != null) {
+            moved = new Moved(turn, to, paid);
         }
     }
 

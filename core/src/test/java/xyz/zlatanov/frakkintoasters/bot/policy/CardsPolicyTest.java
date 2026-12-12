@@ -91,6 +91,15 @@ class CardsPolicyTest extends PolicyHarness {
                 discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
     }
 
+    // Of two Leadership cards a human lets the weaker one go, though its ability counts for more.
+    @Test
+    void aHumanDiscardsTheWeakerCard() {
+        hand(GAETA, new SkillCard(1, EXECUTIVE_ORDER), new SkillCard(4, ALL_HANDS_ON_DECK));
+
+        assertEquals(List.of(new SkillCard(1, EXECUTIVE_ORDER)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+    }
+
     @Test
     void aRevealedCylonKeepsHisTreachery() {
         revealed(APOLLO, CYLON_SEND_TO_BRIG);

@@ -33,5 +33,8 @@ public enum Measure {
     // the characters there
     BRIG,
     SICKBAY,
-    EXECUTED
+    EXECUTED,
+    // the Mutiny Cards in the humans' hands: the position value doesn't weigh them, the one who draws them does, since
+    // a card more than he may keep sends him to the "Brig" (rule 5.2.3.2)
+    MUTINY_CARDS
 }

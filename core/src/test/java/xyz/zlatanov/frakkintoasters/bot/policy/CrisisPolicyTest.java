@@ -9,7 +9,11 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.character.ReligiousVisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
+import xyz.zlatanov.frakkintoasters.state.PlayerPile;
+import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
@@ -18,6 +22,7 @@ import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
 
 class CrisisPolicyTest extends PolicyHarness {
 
+    private static final int GAETA  = 1;
     private static final int ROSLIN = 2;
     private static final int ADAMA  = 3;
 
@@ -83,6 +88,31 @@ class CrisisPolicyTest extends PolicyHarness {
         assertEquals(FOOD_SHORTAGE, played(choose(ROSLIN,
                 new ReligiousVisionsEvent(ROSLIN, FOOD_SHORTAGE, AMBUSHED_BY_THE_PRESS),
                 new ReligiousVisionsEvent(ROSLIN, AMBUSHED_BY_THE_PRESS, FOOD_SHORTAGE))));
+    }
+
+    // "Food Shortage" at 8 food: 2 food, or 1 and the President discards 5 Skill Cards. A hand the limit would cut
+    // anyway gives the cards.
+    @Test
+    void aFullHandDiscardsRatherThanLoseAResource() {
+        assertEquals(TOP, section(sections(ROSLIN, FOOD_SHORTAGE)));
+
+        for (int card = 0; card < 10; card++) {
+            hand(ROSLIN, new SkillCard(2, SkillCardType.REPAIR));
+        }
+        assertEquals(BOTTOM, section(sections(ROSLIN, FOOD_SHORTAGE)));
+    }
+
+    // "Earth in Ruins": its check, or 1 food and the current player draws a Mutiny Card. With a Mutiny Card in his hand
+    // already, the draw would send Gaeta to the "Brig".
+    @Test
+    void theCurrentPlayerDoesntDrawHimselfIntoTheBrig() {
+        val outcomes = new Outcomes(sections(GAETA, EARTH_IN_RUINS));
+        val holding = outcomes.section(EARTH_IN_RUINS, BOTTOM);
+
+        player(GAETA).<MutinyCard>pile(PlayerPile.MUTINY).addOnTop(MutinyCard.SEND_A_MESSAGE);
+        val overflowing = new Outcomes(sections(GAETA, EARTH_IN_RUINS));
+        assertTrue(overflowing.section(EARTH_IN_RUINS, BOTTOM) < holding - Outcomes.SELF_TO_BRIG);
+        assertEquals(TOP, section(sections(GAETA, EARTH_IN_RUINS)));
     }
 
     private CrisisCard played(Situation situation) {

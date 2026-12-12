@@ -448,6 +448,10 @@ public final class EffectTableGenerator extends TestHarness {
         values.put(Measure.EXECUTED, (int) game.removedComponents().items().stream()
                 .filter(Character.class::isInstance)
                 .count());
+        values.put(Measure.MUTINY_CARDS, game.players().stream()
+                .filter(player -> !player.isRevealedCylon())
+                .mapToInt(player -> player.mutinyCards().size())
+                .sum());
         return Effect.of(values);
     }
 

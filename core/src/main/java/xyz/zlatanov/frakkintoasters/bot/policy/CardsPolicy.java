@@ -45,6 +45,8 @@ public final class CardsPolicy implements Policy {
     private static final double BALANCE     = 0.25;
     // what a revealed Cylon's Treachery draw is worth, against a colour no check counts
     private static final double TREACHERY   = 1;
+    // what a point of strength adds to a card kept, besides its worth in the checks
+    private static final double STRENGTH    = 0.12;
 
     @Override
     public String name() {
@@ -185,18 +187,21 @@ public final class CardsPolicy implements Policy {
         return Optional.of(new Proposal(new BotMove.Choose(best, null), "discards the least"));
     }
 
-    // What a card is worth to the seat's side in its hand, a Piloting card more to a human pilot; a chosen discard of
-    // "Bait" or "Dradis Contact" costs a Mutiny Card besides, the "Brig" for a player who holds one already.
+    // What a card is worth to the seat's side in its hand, a Piloting card more to a human pilot, and a stronger card
+    // more than a weaker one of about the same worth: the weak cards go first. A chosen discard of "Bait" or "Dradis
+    // Contact" costs a Mutiny Card besides, the "Brig" for a player who holds one already.
     private static ToDoubleFunction<SkillCard> discardWorth(Situation situation) {
         val mutinyCard = new Outcomes(situation).mutinyCardDrawn();
         val character = situation.me().character();
+        val human = situation.playing() == Side.HUMAN || situation.playing() == Side.CYLON_LEADER;
         final ToDoubleFunction<SkillCard> worth = switch (situation.playing()) {
             case HUMAN -> character != null && character.canPilot() ? CardWorth::pilot : CardWorth::human;
             case CYLON_LEADER -> CardWorth::human;
             case HIDDEN_CYLON -> CardWorth::hidden;
             case REVEALED_CYLON -> CardWorth::cylon;
         };
-        return card -> worth.applyAsDouble(card) + (Outcomes.drawsMutinyCard(card) ? mutinyCard : 0);
+        return card -> worth.applyAsDouble(card) + (Outcomes.drawsMutinyCard(card) ? mutinyCard : 0)
+                + (human && card.type().color() == SkillCardColor.TREACHERY ? 0 : STRENGTH * card.value());
     }
 
     // The positions of the pick's fewest elements it allows, those the hand misses least.

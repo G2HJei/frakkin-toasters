@@ -203,11 +203,13 @@ practice game, and answer from their seat's projection only what the engine list
 The arena (`./gradlew :core:arena`) plays them against each other and writes `bot-report.md`. Left:
 
 - **Playing well**: the bots look one move ahead, with heuristics and no search, and the human side falls short. Between
-  "Steady" bots the humans win about 6% of the games. No weight of the arena's coordinate search moves that past the
+  "Steady" bots the humans win about 8.5% of the games. No weight of the arena's coordinate search moves that past the
   noise, and the fixes that did (a lead into a skill check no longer counts the followers' cards against itself,
   "Strategic Planning" and "Calculations" on "FTL Control"'s roll; every action used, the vipers escorting the civilian
   ships in danger, "Launch Scout" for the distance, the weapons that clear many raiders when the battle goes badly; the
-  cards played before a skill check) gained half a point to a point each, and the Personal Goals revealed, the pilots
+  cards played before a skill check) gained half a point to a point each, the centurions attacked (the "Armory" had
+  counted as a loss) with the actions moved for and no trip to the "Brig" by the bot's own choice 1.7 points together,
+  and the Personal Goals revealed, the pilots
   kept in their fighters, a hidden Cylon's help for cover, the civilian ships placed furthest from the raiders, the
   interrupt cards on a die roll weighed by what each of its outcomes does (the effect table's `ROLL` rows) and the
   pilots' launches (next to a heavy raider, nearer the civilian ships, one pilot in space at a time) none past the

@@ -42,8 +42,12 @@ final class Outcomes {
     private static final double STRENGTH_UNIT = 6;
     // a Mutiny Card held: a human draws about one every three rounds, and the next sends him to the "Brig"
     private static final double MUTINY_CARD_HELD = 0.6;
+    // what another's Mutiny Card costs the humans, of a human's: one holder in a few is a Cylon
+    private static final double OTHERS_HELD      = 0.5;
     // the "Brig": his actions spent getting out, one card at most into each check
-    private static final double SELF_TO_BRIG     = 3;
+    static final double         SELF_TO_BRIG     = 3;
+    // a discard costs a full hand this share less of the cards the hand limit doesn't take
+    private static final double FULL_HAND        = 0.5;
     // how much less a card counts at the end of the game than at its start
     private static final double LATE_THRIFT   = 0.7;
     private static final int    REVEALED_DRAW = 2;
@@ -95,19 +99,72 @@ final class Outcomes {
 
     /**
      * The humans' position value after the effect. A player sent to the "Brig" is as good for the humans when he is a
-     * Cylon as it is bad when he is human; "Sickbay" and an execution only cost when he is human.
+     * Cylon as it is bad when he is human; "Sickbay" and an execution only cost when he is human. The Mutiny Cards the
+     * effect draws are the holder's: one more than he may keep sends him to the "Brig", and the seat's own trip there
+     * costs it the actions it spends getting out besides. The cards he discards cost less the fuller his hand.
      *
      * @param hit the player the effect sends somewhere, {@code null} when it sends nobody
      */
     double value(Effect effect, Integer hit) {
+        return value(effect, hit, hit);
+    }
+
+    /**
+     * @param holder the player whose hand the effect's discards and Mutiny Cards are: the table doesn't say whose, and
+     *               a crisis section's are mostly its chooser's
+     */
+    double value(Effect effect, Integer hit, Integer holder) {
         var weighed = effect;
+        double own = 0;
+        if (holder != null) {
+            val cylon = cylon(holder);
+            // a row adds up everyone's draws: the holder's is one card, the others' cost their holders
+            val drawn = effect.get(Measure.MUTINY_CARDS);
+            val his = Math.min(drawn, 1);
+            if (his > 0 && overflows(holder, his)) {
+                if (holder.equals(hit)) {
+                    weighed = weighed.plus(Effect.of(Map.of(Measure.BRIG, 1)));
+                } else {
+                    own += (gain(Measure.BRIG, 1) - (holder == situation.seat() ? SELF_TO_BRIG : 0)) * (1 - 2 * cylon);
+                }
+            } else {
+                own -= his * MUTINY_CARD_HELD * (1 - 2 * cylon);
+            }
+            own -= Math.max(0, drawn - his) * MUTINY_CARD_HELD * OTHERS_HELD;
+            weighed = relieved(weighed, holder);
+        }
         if (hit != null) {
             val cylon = cylon(hit);
-            weighed = weighed.scaled(Measure.BRIG, 1 - 2 * cylon)
+            if (hit == situation.seat()) {
+                own -= SELF_TO_BRIG * weighed.get(Measure.BRIG) * (1 - 2 * cylon);
+            }
+            weighed = weighed
+                    .scaled(Measure.BRIG, 1 - 2 * cylon)
                     .scaled(Measure.SICKBAY, 1 - cylon)
                     .scaled(Measure.EXECUTED, 1 - cylon);
         }
-        return PositionValue.value(position.plus(weighed), situation.tuning().value());
+        return PositionValue.value(position.plus(weighed), situation.tuning().value()) + own;
+    }
+
+    // Whether drawing that many Mutiny Cards takes the player past the one he may keep, two for the Mutineer (rules
+    // 5.2.3.2 and 5.2.3.3). A revealed Cylon draws none.
+    private boolean overflows(int player, double drawn) {
+        val projected = situation.player(player);
+        return !projected.revealedCylon()
+                && projected.mutinyCards().count() + drawn > (projected.mutineer() ? 2 : 1);
+    }
+
+    // The cards the effect discards from the hit player's hand: those the hand limit takes at his next discard anyway
+    // cost nothing, and the rest less the fuller his hand.
+    private Effect relieved(Effect effect, int hit) {
+        val player = situation.player(hit);
+        val lost = Math.min(-effect.get(Measure.SKILL_CARDS), player.skillCards().count());
+        if (lost <= 0 || player.revealedCylon() || player.handLimit() <= 0) {
+            return effect;
+        }
+        val free = Math.min(lost, Math.max(0, player.skillCards().count() + nextDraw(player) - player.handLimit()));
+        val fullness = Math.clamp(player.skillCards().count() / (double) player.handLimit(), 0, 1);
+        return effect.plus(Effect.of(Map.of(Measure.SKILL_CARDS, free + (lost - free) * FULL_HAND * fullness)));
     }
 
     double value() {
@@ -195,7 +252,8 @@ final class Outcomes {
         if (section == Section.TOP && card.skillCheck() != null) {
             return prospective(card.skillCheck(), hit);
         }
-        return value(table.effect(EffectKey.crisis(card, section)), hit);
+        val holder = card.chooser() == null ? hit : chooser(card.chooser()).orElse(hit);
+        return value(table.effect(EffectKey.crisis(card, section)), hit, holder);
     }
 
     double section(SuperCrisisCard card, Section section) {
@@ -376,11 +434,25 @@ final class Outcomes {
      * draws none.
      */
     double mutinyCardDrawn() {
-        val me = situation.me();
-        if (me.revealedCylon()) {
+        if (situation.me().revealedCylon()) {
             return 0;
         }
-        return me.mutinyCards().count() >= (me.mutineer() ? 2 : 1) ? SELF_TO_BRIG : MUTINY_CARD_HELD;
+        return drawsIntoBrig() ? SELF_TO_BRIG : MUTINY_CARD_HELD;
+    }
+
+    /**
+     * Whether a Mutiny Card the seat draws sends it to the "Brig": a bot never chooses that by its own action.
+     */
+    boolean drawsIntoBrig() {
+        return overflows(situation.seat(), 1);
+    }
+
+    /**
+     * Whether discarding these cards by choice sends the seat to the "Brig": a "Bait" or a "Dradis Contact" among them
+     * draws the Mutiny Card.
+     */
+    boolean discardsIntoBrig(List<SkillCard> cards) {
+        return cards.stream().anyMatch(Outcomes::drawsMutinyCard) && drawsIntoBrig();
     }
 
     /**
@@ -388,6 +460,14 @@ final class Outcomes {
      */
     double mutinyCardPlayed() {
         return situation.me().revealedCylon() ? 0 : MUTINY_CARD_HELD;
+    }
+
+    /**
+     * How full the seat's hand is, from 0 to 1 at its hand limit.
+     */
+    double fullness() {
+        val me = situation.me();
+        return me.handLimit() <= 0 ? 1 : Math.clamp(me.skillCards().count() / (double) me.handLimit(), 0, 1);
     }
 
     // the Skill Cards the player draws at his next Receive Skills step: 1 in "Sickbay" and on the "Resurrection Ship"

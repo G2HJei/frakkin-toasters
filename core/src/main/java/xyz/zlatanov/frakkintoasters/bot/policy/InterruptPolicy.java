@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.bot.Answers;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.bot.eval.Dice;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
@@ -170,8 +171,27 @@ public final class InterruptPolicy implements Policy {
             case MAJOR_VICTORY -> MAJOR_VICTORY_CHANCE * outcomes.gain(Measure.MORALE, 1);
             case DECLARE_EMERGENCY -> declareEmergency(situation, outcomes);
             case CHANGE_OF_PLANS -> changeOfPlans(situation, outcomes);
+            case POLITICAL_PROWESS -> politicalProwess(situation, outcomes);
             default -> 0;
         };
+    }
+
+    // "Political Prowess", before a location's check: the result the seat's side would choose, against what the check
+    // is expected to bring. So a prisoner it trusts leaves the "Brig", the seat itself above all (Outcomes.value), and an
+    // accused one it trusts stays out of it.
+    private static double politicalProwess(Situation situation, Outcomes outcomes) {
+        val active = situation.projection().skillCheck();
+        if (active == null || !active.type().triggeredByLocation()) {
+            return 0;
+        }
+        val odds = CheckOdds.of(situation.projection(), situation.memory(), situation.seat(), situation.tuning(),
+                outcomes::cylon);
+        if (odds.isEmpty()) {
+            return 0;
+        }
+        val results = outcomes.results(active.type(), target(situation, active));
+        val chosen = outcomes.forSide(results[0]) >= outcomes.forSide(results[2]) ? results[0] : results[2];
+        return chosen - Outcomes.expected(odds.get().odds(), results);
     }
 
     // What adding the modifier to the roll gains the humans, before it (on the average of the faces) or after it.

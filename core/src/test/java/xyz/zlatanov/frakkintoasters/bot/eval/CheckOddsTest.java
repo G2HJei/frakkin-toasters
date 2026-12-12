@@ -110,6 +110,16 @@ class CheckOddsTest extends TestHarness {
         assertTrue(CheckOdds.of(projection, new BotMemory(1), 1, BotPreset.STEADY.tuning(), player -> 0).isEmpty());
     }
 
+    // The Destiny cards count nothing to a check of three colours, 2 against one of fewer and 2 for one of more.
+    @Test
+    void theDestinyCardsCountByTheCheckColours() {
+        assertEquals(-2, CheckOdds.destiny(List.of(POLITICS)));
+        assertEquals(-2, CheckOdds.destiny(COLORS));
+        assertEquals(0, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, SkillCardColor.TACTICS)));
+        assertEquals(2, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, SkillCardColor.TACTICS,
+                SkillCardColor.ENGINEERING)));
+    }
+
     @Test
     void theNormalDistributionIsRight() {
         assertEquals(0.5, CheckOdds.phi(0), 1e-6);

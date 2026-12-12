@@ -62,7 +62,9 @@ an undo: fold anew from 0). It holds:
 - the looks at Loyalty Cards with their turn (`Look`): the seat's own, and the others' at the seat's cards
   (`looksAtMe`, the card unseen where the log hides it); the Crisis and Super Crisis sections each chooser picked
   (`SectionChoice`, from the `ChoiceLog`; a choice the seat doesn't see has no option); and the Skill Cards each
-  player drew from each colour's deck (`Draw`: the deck drawn from, then the cards he gained).
+  player drew from each colour's deck (`Draw`: the deck drawn from, then the cards he gained);
+- the seat's last move (`Moved`: its turn, where it went, and whether a card of its hand paid for it), so it takes the
+  action it moved for.
 
 `BotMemoryTest` checks a seat's counts against the game's report, and that a log folded at once gives what folding it
 as it went gave.
@@ -74,7 +76,8 @@ as it went gave.
 - `EffectTable` (`bot/effects.txt`, `EffectTable.standard()`): what each outcome does, an `Effect` of a change per
   `Measure` (the four resources, Galactica's and Pegasus' damaged locations, vipers and raptors that can fly, civilian
   ships left, raiders, heavy raiders and basestars in space, the boarding party's steps, the jump track, distance, the
-  humans' Skill Cards, Treachery in the Destiny deck, characters in the "Brig" and "Sickbay", executions). A row
+  humans' Skill Cards, Treachery in the Destiny deck, characters in the "Brig" and "Sickbay", executions, and the
+  humans' Mutiny Cards, which the position value doesn't weigh: `Outcomes` does, by who draws them). A row
   (`EffectKey`) per skill check result, per section of a Crisis Card without a check (the alternative of a check
   crisis, both of an event crisis), per section of the three Super Crisis Cards without a check, per Destination Card
   (with its distance; "Misjump" has none), per reveal power, and per outcome of what rolls the die (`ROLL <RollSource>
@@ -89,7 +92,9 @@ as it went gave.
   out of step with the cards: `./gradlew :core:test --tests '*EffectTableTest' -DupdateEffects=true` writes it anew.
 - `Position.of(projection)`: the level of each measure as the seat sees it (the Treachery in the Destiny deck isn't
   shown: 0), so `position.plus(effect)` is the position after an outcome. `PositionValue.value` is V for the humans,
-  in resources at 8: each resource through a concave curve with a cliff at 0, distance growing towards the final jump,
+  in resources at 8: each resource through a concave curve with a cliff at 0, distance growing towards the final jump
+  (the unit one short of it counts a fifth: the fleet needs a jump from there as from two short, so fuel isn't spent
+  on it),
   the jump track, Galactica's damage with a cliff at the sixth location, the boarding party, the Cylon ships in space
   (more with civilian ships there), the vipers, raptors, civilian ships, nukes and Skill Cards. `stakes(position, a, b)`
   is V after `a` less V after `b`: "Water Sabotaged"'s fail costs about two resources at 8 food and the game at 2.
@@ -99,7 +104,7 @@ as it went gave.
   from a human and against it from a Cylon, mixed by his suspicion), the cards whose source the log didn't show, the
   players still to play (after the one asked, the current player last: `helpRate` times his hand, one at most in the
   "Brig", none from a revealed Cylon, their count spread as well) and the two Destiny cards (two of each of five
-  colours). `odds(added)` is the same with cards the bot would add; once the cards are divided their strength decides.
+  colours: their spread, at 2 against a check of fewer than three colours, nothing for three and 2 for more). `odds(added)` is the same with cards the bot would add; once the cards are divided their strength decides.
   A Cylon's card against the check is any colour it doesn't count, Treachery included. The cards before a check change
   the estimate: `inSight()` has a Cylon still to play put in nothing rather than sabotage in sight ("Investigative
   Committee"), `counting(color)` counts a colour for the check ("Scientific Research", "At Any Cost"), and
@@ -140,7 +145,10 @@ them, a revealed one counting twice, the Cylons on a tie), as a human or as a re
 he is. `Outcomes` (`bot/policy/`) is what they share, read once per answer: the humans' value after a row of the table,
 with a player the effect sends to the "Brig" (as good for the humans when he is a Cylon as bad when he is human), to
 "Sickbay" or to his execution weighed by the seat's suspicion of him (the check's target, otherwise the current
-player); a prospective check (`CheckOdds.prospective`, everyone putting in his share); the cost of cards (`CARD_WORTH`
+player), the seat itself 3 more (`SELF_TO_BRIG`: the actions it spends getting out); the Mutiny Cards it draws, one
+for its holder (a crisis section's chooser, otherwise the player hit), who goes to the "Brig" past the ones he may
+keep and otherwise holds its risk; the Skill Cards it discards from the holder's hand, nothing for those the hand
+limit takes and the rest up to half less the fuller the hand (`FULL_HAND`); a prospective check (`CheckOdds.prospective`, everyone putting in his share); the cost of cards (`CARD_WORTH`
 plus their strength, by `thrift`, less late in the game, nothing for the cards the hand limit takes, the next draw's
 included, so a full hand spends its weakest cards for free, half for a Cylon); a destination's value (`destination`);
 a hidden Cylon's exposure cost (the exposure an act adds by `stealth`, less where the stakes are high, more as the end
@@ -206,7 +214,9 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   release, his own too. A hidden Cylon leaves the helpful ones to the others unless his side
   gains twice `HIGH_STAKES`. The roll abilities (`UseRollAbilityEvent`: a reroll, "Longshot", "Hotshot") go by the
   expected roll against the result, each outcome at its value as for the cards, the tiebreak of interrupt cards keeps those of the side's players, and "Political
-  Prowess" takes the better result for the side.
+  Prowess" takes the better result for the side. "Political Prowess" itself is played before a location's check where
+  the result the side picks beats what the check is expected to bring: a trusted prisoner leaves the "Brig", the seat
+  itself above all.
 - `TargetPolicy`: the player an effect lands on, where a decision's answers or a choice's options are each one event
   (`hits`): the "Brig" (`ChooseCharacterForBrigEvent`, "Arrest Order", the "Admiral's Quarters", the "Send to Brig"
   power), "Sickbay", an execution ("Execute Prisoner", the "Airlock"), a burden (the Mutineer card, a Loyalty Card more,
@@ -216,8 +226,9 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   he is a Cylon: the "Brig", an execution or a burden is as good on a Cylon as it is bad on a human, "Sickbay" only
   costs, a boon is the reverse; a look is worth more on a suspect with a title, nothing on a player the seat knows. A
   human plays for the humans and a Cylon against them, never hitting a Cylon he knows of; a hidden Cylon also pays the
-  exposure of the gap between his pick and the one the table's suspicion would make. So a revealed Cylon's Loyalty
-  Cards go to a title holder, and a title to a player the seat knows to be human.
+  exposure of the gap between his pick and the one the table's suspicion would make; the seat's own trip to the
+  "Brig" costs it `SELF_TO_BRIG` besides. So a revealed Cylon's Loyalty Cards go to a title holder, and a title to a
+  player the seat knows to be human.
 - `AccusePolicy`, at the Movement and Action steps (a decision, or an option whose decision it is): a human in the
   "Brig" tries its check when it passes at 40% (his exposure against the others' help); a human accuses the most
   suspect player past `BotTuning.accuse` with "Arrest Order" or the "Admiral's Quarters" (moving there to do it, from
@@ -244,7 +255,8 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
 - `CardsPolicy`: a draw offered with a pass ("Support the People", "Temple of the Five") is taken by either side; a draw
   takes the colours the Crisis deck's checks count most (`CardWorth.need`), less of a colour the hand holds, a revealed
   Cylon's Treachery or the colour the checks count least; a discard lets go of the cards the side misses least
-  (`CardWorth` by `playing()`, `pilot` for a human who can pilot; "Bait" and "Dradis Contact" dearer by
+  (`CardWorth` by `playing()` and 0.12 a point of strength, a human's Treachery none, `pilot` for a human who can
+  pilot; "Bait" and "Dradis Contact" dearer by
   `Outcomes.mutinyCardDrawn`, since a chosen discard of them draws a Mutiny Card: the "Brig" at once for a player who
   holds the Mutiny Cards he may keep, otherwise the risk of it), the President's of his weakest Quorum Cards
   (`CardValues.quorum`), and of two Mutiny Cards a human keeps the one that harms the humans least, a Cylon the one that
@@ -300,10 +312,15 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   phase, since the bot may still become a Cylon, and 0.2 after it, when he uses it as soon as it fits.
 - `TurnPolicy`, the Movement and Action steps, granted actions and viper activations (decisions of an action, options of
   them, staying, grants): each listed answer scored by `ActionValues` and picked by `Scored.best`. A move is worth the
-  best action at its destination less the card a move between ships costs, so it carries its action; staying is worth
-  the best action where he stands; a movement ability adds to it, and where the choice offers the action itself (a
-  granted "movement or action") staying lets the action go. A card paid for something (a move, the Engine Room, a
-  Personal Goal) is a chosen discard (`Outcomes.discardCost`), a Mutiny Card besides for a "Bait". A pilot in his
+  best action at its destination less the card a move between ships costs and 0.6 more the emptier the hand
+  (`PAID_MOVE`: nothing where the hand limit takes the card anyway), so it carries its action, and pays only for one
+  it needs; staying is worth the best action where he stands; a movement ability adds to it, and where the choice
+  offers the action itself (a granted "movement or action") staying lets the action go. An action offered with a pass
+  is taken rather than let go: 0.25 more for one that spends no card (`ACT`), and the action at the location the seat
+  moved to in this turn (`BotMemory.moved`) 0.3 more, 0.6 after a paid move (`PLANNED`), so it does what it moved for.
+  A card paid for something (a move, the Engine Room, a Personal Goal) is a chosen discard (`Outcomes.discardCost`), a
+  Mutiny Card besides for a "Bait"; an answer of its own that sends the seat to the "Brig" (a Mutiny Card past those it
+  may keep, from "Administration" or a "Bait") is `INTO_BRIG`, never taken. A pilot in his
   fighter stays in space: his area is worth his fighter's best attack there (by its type) or escort, and 0.4 more for
   the fighter kept in space (`IN_FIGHTER`), and his move takes the fighter out of its area, to another by its arrival,
   or back to the "Reserves" when he lands aboard. From an assault raptor he lands only with Galactica's space clear
@@ -331,7 +348,13 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   crises the track would still take and the Cylon ships a jump puts off (they go to the Cylon Fleet board, and the
   pursuit track brings them back) against the population the roll risks, less with the seat's own "Strategic Planning"
   or "Calculations" in hand, divided by `riskAppetite` (the final jump always, unless its roll may take the last
-  population), the Research Lab by the colour's need, the Armory by the centurion's step, "Executive Order" by its
+  population; from the -3 space only with the Cylon ships pressing: 7 around Galactica, a basestar counting 2, and 2
+  fewer for each of raiders next to a civilian ship, a heavy raider in a launch area and Galactica damaged 3 times),
+  the Research Lab by the colour's need, the Armory by the steps the centurion has come times its urgency (1, 1.5 and
+  2.5 on the first three spaces; on the last the loss it prevents, which only a jump that wins comes before),
+  "Administration" by the Mutiny Card it draws, "Attorney" by the prisoner's release (by trust, the seat itself above
+  all) and the action where he goes, less the miracle kept, "Critical Situation" 0.6 less than the action where he
+  stands (the card kept for a turn that needs it), "Executive Order" by its
   target's trust and the action where he stands, as he would take it, the nuke by what it destroys times
   `Board.pressure`, a Skill Card's action, a Quorum Card (`CardValues.quorum`), a Mutiny Card (its harm less the "Brig"
   risk it frees its holder of), a human's Personal Goal by its resource but at least 2.5 (kept to the end it costs the
@@ -453,6 +476,18 @@ pilots' launches below):
   commit before, within the noise). A pilot launches from the "Hangar Deck" 1.7 times a game instead of 2.0, the
   raiders still take 4.6 population a game, and the centurions reaching the end of the Boarding Party track ended
   1,486 games instead of 1,519.
+- The turn's plan and the "Brig" (2026-12-11, at 4,000 games per player count on the seeds from 5001, 20,000 games a
+  run): the humans won 1,700 of 20,000 games (8.5%, from 1,370 at the commit before, about six standard errors); 11%,
+  13%, 6%, 7% and 5% from 3 to 7 players instead of 10%, 10%, 5%, 6% and 4%. Most of it is the centurions: the
+  "Armory" had counted a destroyed centurion as a loss and went unused; now a human takes it 1.1 times a game, and
+  the centurions reaching the end of the track end 1,312 games instead of 3,085. More games reach Kobol and lose
+  there to a resource after the Personal Goals (4,562 instead of 3,837). A human lets 0.10 actions go a game instead
+  of 0.30, and plays fewer cards as his action, the free actions beating them: "Executive Order" 3.1 times a game
+  instead of 4.5, "Consolidate Power" 0.37 instead of 1.48, "Launch Scout" 0.11 instead of 0.79; "Command" 4.0
+  instead of 3.5. A Mutiny Card drawn by a crisis section's choice sent fewer than 0.08 players a game to the "Brig"
+  instead of 0.16; 3.26 go there a game, from 3.20, and 8.2 Mutiny Cards are drawn as before. "FTL Control" goes 1.6
+  times a game instead of 1.5, its roll taking 1.76 population instead of 1.73. The raiders take 5.0 population a game
+  instead of 4.6, past the noise and not traced yet: the population at 0 ended 6,727 games instead of 6,413.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
