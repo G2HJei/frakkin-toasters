@@ -46,8 +46,8 @@ public final class Answers {
         val shape = (ShapedAnswer) choice;
         val pick = shape.pick();
         if (pick instanceof Pick.ShipPick) {
-            // A place's ships of several kinds are one pick, where a rule may take one kind only ("Authorization of
-            // Brutal Force"): only the example is sure to be legal.
+            // Each ship of the pick goes into some answer of its sizes, not each set of them: only the example is sure
+            // to be legal.
             return shape.example();
         }
         val most = Math.min(pick.max(), pick.elements().size());

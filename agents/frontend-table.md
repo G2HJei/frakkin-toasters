@@ -334,6 +334,10 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
 - A picked ship is outlined (`picked-ring`; in a space area its whole stack, and the panel says which ship); a click on
   it, or on a stack lit by nothing but it, takes the pick back ("Deselect", `onUnpick`, the offer's `unpicks`). What
   only shows picked (what every answer names) takes no click. A player target lights his standee and his mat.
+- An open picker of ships (a `ShipPick` shape, `pickOffer`) answers on the board instead of the moves: its ships light
+  while it takes more, a click picks one into it (the selection's `pickedShips`, the panel's tiles pressed with them),
+  and its picks show picked, a click taking one back. A Boarding Party space's centurions are one target, as a stack's
+  alike ships are: a click picks the first lit one.
 - A click picks the target: the only move left is sent, a shape opens its picker in the panel, and several stay in the
   panel and in `AnswerPopover` next to the click (e.g. a card's targets), but not when every one but a pass is lit on
   the board (a viper's moves, attacks and escorts: a click there picks it, the pass is in the panel), nor for ships
@@ -346,7 +350,8 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   alike: it is its number in its area's pile and the area ("2. Civilian ship · Space 7–8"), with its cargo when
   the deciding player looked at it; the answers naming one each are listed as the board lays them out
   (`inBoardOrder`: by area, then number). `input/shipsApart.ts` gives that list's `Table` context these names.
-- Hovering a lit target says what clicking does (`TargetHint`, `hintOf`: the move it sends or "n answers"), over the
+- Hovering a lit target says what clicking does (`TargetHint`, `hintOf`: the move it sends or "n answers"; the offer's
+  `hint` where its moves don't say it, "Select" on an open picker's ship), over the
   preview of what is under the pointer (see [Hover](#hover)); the innermost lit target's. A group's row in the panel
   picks its kind, so the board lights its targets.
 

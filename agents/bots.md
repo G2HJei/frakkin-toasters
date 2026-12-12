@@ -29,8 +29,8 @@ A bot plays a seat from what that seat's player sees, and answers only what the 
 `DefaultPolicy` passes what the auto-pass toggles would pass (`Decide.pass`, `Choose.passOption`: an interrupt card,
 the cards before a check, an ability offered on a trigger), but never the cards into a check, and otherwise takes a
 random answer of a random class (`Answers.random`): a shape is filled with its cheapest elements, the weakest Skill
-Cards first or, for a `minStrength`, the strongest until it's reached. A `ShipPick` takes its example: a place's ships
-of several kinds are one pick, where a rule may take only one kind ("Authorization of Brutal Force").
+Cards first or, for a `minStrength`, the strongest until it's reached. A `ShipPick` takes its example: each of its ships
+goes into some answer, not each set of them.
 
 `BotTuning` holds a bot's numbers; `BotPreset` names them ("Steady", the default, "Bold", "Wary", "Rookie"), and a
 seat's copy is jittered by its seed (`jittered`). The weights shape how a bot plays more than how often it wins (see

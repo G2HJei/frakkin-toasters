@@ -607,11 +607,13 @@ function Gauge({ resource, value, box }: { resource: ResourceName; value: number
 const TRACK_SPACES: Record<Track, Record<string, Point>> = { JumpPreparation: JUMP_TRACK, Pursuit: PURSUIT_TRACK };
 
 function Tracks({ game, changes, version }: { game: GameProjection; changes: Changes; version: number }) {
+  const table = useTable();
+  const { offer, onTarget, onUnpick } = useAnswering();
   // the centurions of a space stand side by side
-  const boarding = new Map<string, number>();
+  const boarding = new Map<string, number[]>();
   for (const centurion of game.galactica?.boardingParty ?? []) {
     if (centurion.position) {
-      boarding.set(centurion.position, (boarding.get(centurion.position) ?? 0) + 1);
+      boarding.set(centurion.position, [...(boarding.get(centurion.position) ?? []), centurion.id]);
     }
   }
   const centurion = tokenArt('CENTURION');
@@ -639,20 +641,50 @@ function Tracks({ game, changes, version }: { game: GameProjection; changes: Cha
       {boarding.size > 0 && (
         <g className="boarding" data-track="BoardingParty">
           <image href={boardingPartyUrl} x={panel.x} y={panel.y} width={panel.width} height={panel.height} />
-          {[...boarding.entries()].map(([position, count]) => {
+          {[...boarding.entries()].map(([position, ids]) => {
             const at = BOARDING_TRACK[position];
-            return at ? (
-              <g key={position} className="centurions" data-position={position} aria-label={`${count} centurion${count > 1 ? 's' : ''} at ${constantLabel('BoardingParty', position)}`}>
+            if (!at) {
+              return null;
+            }
+            const count = ids.length;
+            // the centurions of a space are alike, as a stack's ships: a click picks the first lit one, and on a space
+            // lit by nothing but its picks takes them back
+            const lit = ids.filter((id) => offer.targets.has(`ship:${id}`));
+            const taken = ids.filter((id) => offer.unpicks?.has(`ship:${id}`) ?? false);
+            const unpicks = lit.length === 0 && taken.length > 0 && !!onUnpick;
+            const shownPicked = ids.filter((id) => offer.picked.has(`ship:${id}`));
+            const click = (event: React.MouseEvent) => {
+              event.stopPropagation();
+              if (lit.length > 0) {
+                onTarget({ type: 'ship', id: lit[0] }, anchorOf(event));
+              } else {
+                taken.forEach((id) => onUnpick?.({ type: 'ship', id }));
+              }
+            };
+            const shown = Math.min(count, 3);
+            const ring = cutBox(at.x - 38, at.y - 56 - (shown - 1) * 10, 76 + (shown - 1) * 8, 111 + (shown - 1) * 10, RING_CUT);
+            return (
+              <g
+                key={position}
+                className={['centurions', lit.length > 0 ? 'target' : '', unpicks ? 'unpick' : ''].join(' ').trim()}
+                data-position={position}
+                aria-label={`${count} centurion${count > 1 ? 's' : ''} at ${constantLabel('BoardingParty', position)}`}
+                {...(lit.length > 0 || unpicks ? { role: 'button', onClick: click } : {})}
+              >
+                {lit.length > 0 && <TargetHint text={offer.hint ?? hintOf(offer.targets.get(`ship:${lit[0]}`) ?? [], table)} />}
+                {unpicks && <TargetHint text={UNPICK_HINT} />}
+                {lit.length > 0 && <polygon className="target-ring" points={ring} />}
                 {centurion ? (
-                  Array.from({ length: Math.min(count, 3) }, (_, index) => (
+                  Array.from({ length: shown }, (_, index) => (
                     <SvgArt key={index} art={centurion} x={at.x - 32 + index * 8} y={at.y - 50 - index * 10} width={64} height={99} preview={false} className="centurion" />
                   ))
                 ) : (
                   <circle className="centurion" cx={at.x} cy={at.y} r={30} />
                 )}
+                {shownPicked.length > 0 && <polygon className="picked-ring" data-picked={shownPicked.join(' ')} points={ring} />}
                 {count > 1 && <Count x={at.x + 36} y={at.y - 86} value={count} size={24} align="end" />}
               </g>
-            ) : null;
+            );
           })}
         </g>
       )}
@@ -1768,6 +1800,9 @@ function stackHint(choices: number[], lists: boolean, offer: Offer, table: Table
   if (lists) {
     return `Pick one of ${choices.length} ships`;
   }
+  if (offer.hint) {
+    return offer.hint;
+  }
   const moves = offer.targets.get(`ship:${choices[0]}`) ?? [];
   return hintOf(moves, shipsApart(table, shipsOf(moves)));
 }
@@ -1804,7 +1839,7 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
   return (
     <g className={classes} data-ship={ship.id} aria-label={label} {...(lit ? targetHandlers({ type: 'ship', id: ship.id }, onTarget) : taken ? unpick : {})}>
       {/* named as the answers name it: a civilian ship by its number, which tells which of a pile a click picks */}
-      {lit && <TargetHint text={hintOf(lit, shipsApart(table, shipsOf(lit)))} />}
+      {lit && <TargetHint text={offer.hint ?? hintOf(lit, shipsApart(table, shipsOf(lit)))} />}
       {taken && <TargetHint text={UNPICK_HINT} />}
       <InTarget value={inTarget || lit !== undefined || taken}>
         <g transform={tilt}>

@@ -18,9 +18,33 @@ export interface Offer {
   picked: Set<string>;
   // the picks themselves, which a click takes back (a picked ship, or its stack)
   unpicks?: Set<string>;
+  // what a click on any lit target does, where its moves don't say it: an open picker's ships are selected
+  hint?: string;
 }
 
 export const NO_OFFER: Offer = { targets: new Map(), acts: new Map(), picked: new Set(), unpicks: new Set() };
+
+// what a click on a ship of an open picker does
+export const SELECT_HINT = 'Select';
+
+/**
+ * The offer of an open picker of ships ("Authorization of Brutal Force"'s raiders, "Sacrifice"'s): its ships light while
+ * it takes more, and its picks show picked, a click taking one back. Null for any other picker, whose picks are the
+ * panel's alone.
+ */
+export function pickOffer(picking: Move | null, ships: number[], picked: Target[]): Offer | null {
+  const pick = picking?.pick;
+  if (!picking || pick?.kind !== 'ShipPick') {
+    return null;
+  }
+  const elements = pick.shipIds ?? [];
+  const taken = ships.filter((id) => elements.includes(id)).map((id) => `ship:${id}`);
+  const targets = new Map<string, Move[]>();
+  if (taken.length < pick.max) {
+    elements.filter((id) => !ships.includes(id)).forEach((id) => targets.set(`ship:${id}`, [picking]));
+  }
+  return { targets, acts: new Map(), picked: new Set([...picked.map(targetKey), ...taken]), unpicks: new Set(taken), hint: SELECT_HINT };
+}
 
 /**
  * The offer of the moves left after the picks. The board lights the locations, ships and players of one kind of move at

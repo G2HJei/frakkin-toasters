@@ -137,18 +137,30 @@ final class AnswerSearch {
         val single = !Shapes.isCollection(component.getType());
         val largest = single ? Math.min(1, from.size()) : from.size();
         val examples = new Event[largest + 1];
+        val found = new ArrayList<List<Integer>>(Collections.nCopies(largest + 1, null));
         for (int size = single ? 1 : 0; size <= largest; size++) {
             for (val positions : witnesses(from.size(), size)) {
                 args[picked] = value(component, from, positions, single);
                 val event = judge(type, constructor, args);
                 if (event != null) {
                     examples[size] = event;
+                    found.set(size, positions);
                     break;
                 }
             }
         }
         if (!single && examples[0] != null) {
             events.add(examples[0]);
+        }
+        // A group of ships is all of a place (a space area), so its pick holds only those an answer of the size may
+        // name: not the basestar beside the raiders of "Authorization of Brutal Force". Cards stay whole, as a hand's
+        // weakest card that no witness takes may still go with stronger ones ("Selfish").
+        val ships = !single && Shapes.elementType(component, 0) == Integer.class;
+        val held = new ArrayList<List<?>>(Collections.nCopies(largest + 1, null));
+        for (int size = 1; size <= largest; size++) {
+            if (examples[size] != null) {
+                held.set(size, ships ? swappable(type, constructor, args, picked, component, from, found.get(size)) : from);
+            }
         }
         var size = 1;
         while (size <= largest) {
@@ -157,12 +169,37 @@ final class AnswerSearch {
                 continue;
             }
             var end = size;
-            while (end < largest && examples[end + 1] != null) {
+            while (end < largest && examples[end + 1] != null && held.get(end + 1).equals(held.get(size))) {
                 end++;
             }
-            shapes.add(new ShapedAnswer(examples[size], pickOf(component, elements, size, end)));
+            shapes.add(new ShapedAnswer(examples[size], pickOf(component, held.get(size), elements, size, end)));
             size = end + 1;
         }
+    }
+
+    // The witness's elements, and each other one that in place of one of them still makes an answer.
+    private List<?> swappable(Class<?> type, Constructor<?> constructor, Object[] args, int picked, RecordComponent component,
+                              List<?> from, List<Integer> witness) {
+        val kept = new ArrayList<Object>();
+        for (int at = 0; at < from.size(); at++) {
+            if (witness.contains(at) || fitsInPlace(type, constructor, args, picked, component, from, witness, at)) {
+                kept.add(from.get(at));
+            }
+        }
+        return kept;
+    }
+
+    private boolean fitsInPlace(Class<?> type, Constructor<?> constructor, Object[] args, int picked,
+                                RecordComponent component, List<?> from, List<Integer> witness, int at) {
+        for (int replaced = 0; replaced < witness.size(); replaced++) {
+            val positions = new ArrayList<>(witness);
+            positions.set(replaced, at);
+            args[picked] = value(component, from, positions, false);
+            if (judge(type, constructor, args) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -193,21 +230,20 @@ final class AnswerSearch {
     }
 
     @SuppressWarnings("unchecked")
-    private static Pick pickOf(RecordComponent component, Elements elements, int min, int max) {
+    private static Pick pickOf(RecordComponent component, List<?> from, Elements elements, int min, int max) {
         val element = Shapes.isCollection(component.getType()) ? Shapes.elementType(component, 0) : component.getType();
         val name = component.getName();
         if (element == SkillCard.class) {
-            return new Pick.SkillCardPick(name, (List<SkillCard>) elements.from(), min, max, elements.ordered(),
-                    elements.minStrength());
+            return new Pick.SkillCardPick(name, (List<SkillCard>) from, min, max, elements.ordered(), elements.minStrength());
         }
         if (element == QuorumCard.class) {
-            return new Pick.QuorumCardPick(name, (List<QuorumCard>) elements.from(), min, max, elements.ordered());
+            return new Pick.QuorumCardPick(name, (List<QuorumCard>) from, min, max, elements.ordered());
         }
         if (element == CrisisCard.class) {
-            return new Pick.CrisisCardPick(name, (List<CrisisCard>) elements.from(), min, max, elements.ordered());
+            return new Pick.CrisisCardPick(name, (List<CrisisCard>) from, min, max, elements.ordered());
         }
         if (element == Integer.class) {
-            return new Pick.ShipPick(name, (List<Integer>) elements.from(), min, max);
+            return new Pick.ShipPick(name, (List<Integer>) from, min, max);
         }
         throw new IllegalStateException("No pick of " + component.getGenericType());
     }

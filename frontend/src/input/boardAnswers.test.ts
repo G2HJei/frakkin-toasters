@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterPick, goesOnOnBoard, offerOf } from './boardAnswers';
+import { afterPick, goesOnOnBoard, offerOf, pickOffer, SELECT_HINT } from './boardAnswers';
 import { moves } from './answers';
 import { layoutFor } from '../table/board/layout';
 import { schema } from '../wire/schema';
@@ -147,5 +147,37 @@ describe('the board', () => {
     expect(picked([destroy(41), destroy(47)])).toEqual([]);
     // a lone move keeps all it names: either click sends it
     expect(lit([noOp, move(41, 'GALACTICA_SPACE_4')])).toEqual(['location:GALACTICA_SPACE_4', 'ship:41']);
+  });
+
+  it("lights an open picker's ships while it takes more, and shows its picks as picked", () => {
+    const brutalForce = {
+      kind: 'Decide',
+      player: 1,
+      action: 'AuthorizationOfBrutalForceEvent',
+      constraints: [],
+      answers: {
+        events: [],
+        shapes: [
+          {
+            example: { kind: 'AuthorizationOfBrutalForceEvent', playerNumber: 1, shipIds: [1019, 1020, 1021] },
+            pick: { kind: 'ShipPick', component: 'shipIds', shipIds: [1018, 1019, 1020, 1021], min: 3, max: 3 },
+          },
+        ],
+      },
+    } as unknown as InputProjection;
+    const [raiders] = moves(brutalForce);
+    const card = { type: 'card', deck: 'QuorumCard', card: 'AUTHORIZATION_OF_BRUTAL_FORCE' } as const;
+
+    const offer = pickOffer(raiders, [1019], [card])!;
+    expect(keys(offer.targets)).toEqual(['ship:1018', 'ship:1020', 'ship:1021']);
+    expect([...offer.picked].sort()).toEqual(['card:QuorumCard:AUTHORIZATION_OF_BRUTAL_FORCE', 'ship:1019']);
+    // only its own picks take a click back
+    expect([...offer.unpicks!]).toEqual(['ship:1019']);
+    expect(offer.hint).toBe(SELECT_HINT);
+    // full, it lights nothing more
+    expect(keys(pickOffer(raiders, [1018, 1019, 1020], [])!.targets)).toEqual([]);
+    // a picker of cards keeps the panel's picks, and the board lights what the moves name
+    expect(pickOffer(moves(pendingMove)[1], [], [])).toBeNull();
+    expect(pickOffer(null, [], [])).toBeNull();
   });
 });

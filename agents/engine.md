@@ -153,12 +153,16 @@ judges a client's input.
   divided, face up.
 - `Shapes`: where a list's elements come from (the hand, the President's hand, the top Quorum Cards for
   "Influential", the top Crisis Cards for "Hybrid Tank", a Skill deck's draw and discard piles for "Datastream", the
-  ships of one place and kind), or the few list values to try as they are (the color selections of
+  ships of one place, of one kind there and of one kind anywhere), or the few list values to try as they are (the color selections of
   a draw, up to the constraint's count; enum lists of up to 2; the tiebreak of the cards before a check; the cards of an
   interrupt window, none or one of each type it takes). The search
   judges a witness per size (the first and the last elements), so a source puts its elements in the order that makes
   the first ones legal: the strongest first for "Selfish" (`minStrength` 20), a Reckless card last before a check.
-  Size 0 is a concrete answer, each run of legal sizes a shape, and a shape that another holds is dropped. A record
+  Size 0 is a concrete answer, each run of legal sizes a shape, and a shape that another holds is dropped. A pick of
+  ships holds only those that, in place of one of the witness's, still make an answer (not the basestar beside the
+  raiders of "Authorization of Brutal Force", nor Kat's own viper for "Sacrifice"), and a run breaks where they change,
+  so a place's ships of several kinds come down to a kind's pick, which holds it. Cards stay whole: a card no witness
+  takes may go with stronger ones ("Selfish"). A record
   with a list and no source is reported, and `LegalAnswersTest` lists the five that only a choice offers.
 - A candidate whose check throws is left out, not a crash of the table; `LegalAnswers.Listener` gets it, and the
   classes the search has no values for. `LegalAnswersTest` checks a decision of each kind (every answer is taken, a

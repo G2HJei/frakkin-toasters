@@ -1035,7 +1035,14 @@ export function PickWidget({move, onSend, initial = [], sendLabel = 'Send', note
     const table = useTable();
     const pick = move.pick!;
     const elements = pickElements(pick);
-    const [picked, setPicked] = useState<number[]>(initial);
+    // the pending input's picker of ships holds the ships picked on the board, and a click here picks them there too
+    const synced = useContext(BoardPicks) && pick.kind === 'ShipPick';
+    const boardShips = useSelection((state) => state.pickedShips);
+    const [own, setOwn] = useState<number[]>(initial);
+    const picked = synced ? boardShips.map((id) => elements.indexOf(id)).filter((position) => position >= 0) : own;
+    const setPicked = synced
+        ? (positions: number[]) => useSelection.getState().setPickedShips(positions.map((position) => elements[position] as number))
+        : setOwn;
     const cards = pick.kind === 'SkillCardPick' ? (elements as SkillCard[]) : null;
     const order = cards ? sortedPositions(cards) : elements.map((_, position) => position);
     const strength = cards ? picked.reduce((sum, position) => sum + cards[position].value, 0) : 0;

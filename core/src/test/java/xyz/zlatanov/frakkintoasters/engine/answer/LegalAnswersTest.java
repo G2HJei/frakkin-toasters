@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.event.LocationEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.ReorderTopQuorumCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.action.character.SacrificeEvent;
 import xyz.zlatanov.frakkintoasters.event.action.mutiny.SetTheAgendaChoiceEvent;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.AuthorizationOfBrutalForceEvent;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
@@ -351,6 +352,42 @@ class LegalAnswersTest extends TestHarness {
         assertEquals(List.of(new Pick.ShipPick("shipIds", List.of(heavyRaider), 1, 1),
                 new Pick.ShipPick("shipIds", raiders.stream().sorted().toList(), 3, 3)), sortedPicks(picks));
         assertFalse(answers.covers(new AuthorizationOfBrutalForceEvent(1, raiders.subList(0, 2))));
+    }
+
+    // A pick of the ships of an area holds only those an answer may name: not the basestar beside the raiders.
+    @Test
+    void authorizationOfBrutalForcePicksNoBasestarOfTheRaidersArea() {
+        player(1).character(LAURA_ROSLIN);
+        president(LAURA_ROSLIN);
+        presidentHand.addOnTop(QuorumCard.AUTHORIZATION_OF_BRUTAL_FORCE);
+        val basestar = basestarAt(GALACTICA_SPACE_1).id();
+        basestarAt(GALACTICA_SPACE_5_6);
+        val raiders = List.of(raiderAt(GALACTICA_SPACE_1).id(), raiderAt(GALACTICA_SPACE_1).id(), raiderAt(GALACTICA_SPACE_1).id());
+        val heavyRaider = heavyRaiderAt(GALACTICA_SPACE_5_6).id();
+
+        val answers = answers(1, AuthorizationOfBrutalForceEvent.class);
+
+        val picks = answers.shapes().stream().map(ShapedAnswer::pick).toList();
+        assertEquals(List.of(new Pick.ShipPick("shipIds", List.of(heavyRaider), 1, 1),
+                new Pick.ShipPick("shipIds", raiders.stream().sorted().toList(), 3, 3)), sortedPicks(picks));
+        assertFalse(answers.covers(new AuthorizationOfBrutalForceEvent(1, List.of(basestar))));
+    }
+
+    // "Sacrifice": the 2 raiders of her area, or its basestar, never one with the other nor her own viper.
+    @Test
+    void sacrificePicksTheShipsOfOneKind() {
+        player(1).character(LOUANNE_KAT_KATRAINE);
+        val viper = viperAt(GALACTICA_SPACE_2).id();
+        ops.player(1).pilot(viper);
+        val basestar = basestarAt(GALACTICA_SPACE_2).id();
+        val raiders = List.of(raiderAt(GALACTICA_SPACE_2).id(), raiderAt(GALACTICA_SPACE_2).id());
+
+        val answers = answers(1, SacrificeEvent.class);
+
+        val picks = answers.shapes().stream().map(ShapedAnswer::pick).toList();
+        assertEquals(List.of(new Pick.ShipPick("shipIds", List.of(basestar), 1, 1),
+                new Pick.ShipPick("shipIds", raiders.stream().sorted().toList(), 2, 2)), sortedPicks(picks));
+        assertFalse(answers.covers(new SacrificeEvent(1, List.of(basestar, raiders.getFirst()))));
     }
 
     @Test

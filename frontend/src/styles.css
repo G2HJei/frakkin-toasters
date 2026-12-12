@@ -3863,13 +3863,17 @@ details[open] > summary::before {
 .board-svg .ship-stack.target,
 .board-svg .ship.unpick,
 .board-svg .ship-stack.unpick,
+.board-svg .centurions.target,
+.board-svg .centurions.unpick,
 .board-svg .character.target {
     cursor: pointer;
 }
 
-/* a lit stack in a space area is ringed whole: its ships lie too close to click one */
+/* a lit stack in a space area is ringed whole: its ships lie too close to click one; so are a Boarding Party space's
+   centurions */
 .board-svg .ship .target-ring,
-.board-svg .ship-stack > .target-ring {
+.board-svg .ship-stack > .target-ring,
+.board-svg .centurions > .target-ring {
     fill: rgba(242, 180, 65, 0.14);
     stroke: var(--amber);
     stroke-opacity: 0.8;
@@ -3878,7 +3882,8 @@ details[open] > summary::before {
 }
 
 .board-svg .ship.target:hover .target-ring,
-.board-svg .ship-stack.target:hover > .target-ring {
+.board-svg .ship-stack.target:hover > .target-ring,
+.board-svg .centurions.target:hover > .target-ring {
     fill: rgba(242, 180, 65, 0.32);
     stroke-opacity: 1;
 }

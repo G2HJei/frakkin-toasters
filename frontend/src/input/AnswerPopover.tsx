@@ -89,7 +89,7 @@ function StackShips({ ids, anchor, table }: { ids: number[]; anchor: Anchor; tab
               className={`chip answer-row${taken ? ' picked' : ''}`}
               aria-label={name}
               aria-pressed={taken}
-              title={taken ? 'Deselect' : hintOf(offer.targets.get(`ship:${id}`) ?? [], named)}
+              title={taken ? 'Deselect' : (offer.hint ?? hintOf(offer.targets.get(`ship:${id}`) ?? [], named))}
               onClick={() => (taken ? onUnpick?.({ type: 'ship', id }) : onTarget({ type: 'ship', id }, anchor))}
             >
               <ArtSlot refs={art ? [art] : []} />
