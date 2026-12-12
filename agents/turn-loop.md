@@ -62,7 +62,8 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   Mutineer draws a Mutiny Card (rule 8.7.1). `IncreaseJumpPreparationEvent` queues `JumpingTheFleetEvent` when the
   token moves past `MINUS_1`: the track has no "Auto Jump" space, the token goes back to `START`.
 - `EndTurnEvent` is the only resource check (rule 16.1). It queues `CylonsWinEvent` at 0, otherwise it passes the
-  current player token to the left and queues the next `StartTurnEvent`.
+  current player token to the left, past the players eliminated in the Ionian Nebula's Trial, and queues the next
+  `StartTurnEvent`.
 - `GameOps.endTurnEarly()` (`TurnEndedEarly`) ends a turn before its steps do, e.g. when the current player is
   executed. The Movement, Action, Crisis, Activate Cylon Ships and Prepare for Jump steps that are left then do nothing,
   the Discard step and `EndTurnEvent` still happen. `TurnStarted` clears `TurnView.endedEarly()`.

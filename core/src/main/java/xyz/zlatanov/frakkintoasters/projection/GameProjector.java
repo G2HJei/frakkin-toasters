@@ -105,7 +105,7 @@ final class GameProjector {
                 viewer,
                 game.objective(),
                 turn(),
-                game.players().stream().map(this::player).toList(),
+                game.allPlayers().stream().map(this::player).toList(),
                 new Titles(game.president(), game.admiral(), game.cag()),
                 galactica(),
                 pegasus(),
@@ -195,6 +195,7 @@ final class GameProjector {
                 player.isInfiltrating(),
                 character == null ? null : player.isHuman(),
                 character != null && player.isRevealedCylon(),
+                player.eliminated(),
                 player.isMutineer(),
                 player.turns(),
                 player.handLimit(),
@@ -276,7 +277,27 @@ final class GameProjector {
                         .map(ally -> new AllyProjection(ally.card(), ally.location(), ally.token() != null,
                                 ally.placedBy() != null && sees(ally.placedBy()) || seesEverything() ? ally.token() : null,
                                 ally.placedBy()))
-                        .toList());
+                        .toList(),
+                crossroads());
+    }
+
+    private CrossroadsProjection crossroads() {
+        val crossroads = game.crossroads();
+        if (crossroads == null) {
+            return null;
+        }
+        val seats = new ArrayList<CrossroadsSeat>();
+        for (val player : game.allPlayers()) {
+            val number = player.number();
+            val card = crossroads.cards().get(number);
+            val visible = crossroads.revealed().contains(number) || sees(number) || seesEverything();
+            seats.add(new CrossroadsSeat(number, card != null, visible ? card : null,
+                    crossroads.tokens().containsKey(number), visible ? crossroads.tokens().get(number) : null,
+                    crossroads.revealed().contains(number), crossroads.results().get(number),
+                    crossroads.shown().getOrDefault(number, List.of()),
+                    crossroads.trialDiscarded().getOrDefault(number, List.of())));
+        }
+        return new CrossroadsProjection(crossroads.step(), crossroads.humanLeaders(), crossroads.cylonLeaders(), seats);
     }
 
     private MissionsProjection missions() {
@@ -338,7 +359,7 @@ final class GameProjector {
             if (id == MISSION && game.objective() != ObjectiveCard.EARTH) {
                 continue; // only Earth has a Mission deck (rule A3.6.3)
             }
-            if (id == ALLY && game.objective() != ObjectiveCard.IONIAN_NEBULA) {
+            if ((id == ALLY || id == CROSSROADS) && game.objective() != ObjectiveCard.IONIAN_NEBULA) {
                 continue;
             }
             DeckView<Object> deck = game.decks().deck(id);

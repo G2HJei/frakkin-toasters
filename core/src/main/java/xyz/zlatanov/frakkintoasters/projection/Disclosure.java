@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
+import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
@@ -46,7 +47,8 @@ public final class Disclosure {
     public static final Set<Class<?>> CARD_TYPES = Set.of(SkillCard.class, PlayedCard.class, PlayedInterruptCard.class,
             LoyaltyCard.class, MotiveCard.class, MutinyCard.class, QuorumCard.class, CrisisCard.class,
             SuperCrisisCard.class, DestinationCard.class, MissionCard.class, GalacticaDamage.class, PegasusDamage.class,
-            BasestarDamage.class, CivilianShip.class, TraumaToken.class, AllyCard.class, Event.class, Followup.class);
+            BasestarDamage.class, CivilianShip.class, TraumaToken.class, AllyCard.class, CrossroadsCard.class, Event.class,
+            Followup.class);
 
     /**
      * Every event component that holds a card, and whether everyone may see it. A card that ends up face up (played,
@@ -165,6 +167,10 @@ public final class Disclosure {
             entry("EncounterAllyEvent.card", true),
             entry("PlaceTraumaOnAllyEvent.card", true),
             entry("PlaceTraumaOnAllyEvent.token", false), // face down on the ally
+            entry("PlayCrossroadsTokenEvent.token", false), // face down beside his card
+            entry("ChooseCrossroadsResultEvent.result", true),
+            entry("CrossroadsTargetEvent.card", true), // revealed
+            entry("CrossroadsTargetEvent.result", true),
             entry("ResolveAllyRollEvent.card", true),
             entry("TakeQuorumCardEvent.card", true), // played face up
             entry("TakeQuorumCardEvent.bottom", false), // only he saw them
@@ -180,6 +186,7 @@ public final class Disclosure {
             entry("TakeTraumaTokenEvent.token", true),
             entry("SetLocationTraumaEvent.token", true),
             entry("PutAllyCardOnTopEvent.card", true),
+            entry("PutCrossroadsCardOnTopEvent.card", true),
             entry("PlaceAllyEvent.card", true),
             entry("PutCrisisCardOnTopEvent.card", true),
             entry("PutDestinationCardOnTopEvent.card", true),

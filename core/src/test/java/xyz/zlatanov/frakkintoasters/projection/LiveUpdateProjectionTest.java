@@ -19,6 +19,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyRemoval;
 import xyz.zlatanov.frakkintoasters.state.ally.AllySkip;
+import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -237,7 +238,18 @@ class LiveUpdateProjectionTest {
             new Sample(new AllyFact.AllySkipped(AllyCard.WILLIAM_ADAMA, AllySkip.CHARACTER_IN_PLAY), Rule.PUBLIC),
             new Sample(new AllyFact.AllyEncountered(1, AllyCard.LAURA_ROSLIN, TraumaToken.ANTAGONISTIC), Rule.PUBLIC),
             new Sample(new AllyFact.AllyRemoved(AllyCard.LAURA_ROSLIN, AllyRemoval.LOCATION_DAMAGED), Rule.PUBLIC),
-            new Sample(new BoardFact.BoardingPartyPushedBack(), Rule.PUBLIC));
+            new Sample(new BoardFact.BoardingPartyPushedBack(), Rule.PUBLIC),
+            new Sample(new CrossroadsFact.PhaseStarted(List.of(3), List.of()), Rule.PUBLIC),
+            new Sample(new CrossroadsFact.CardDealt(1, CrossroadsCard.PERJURY), Rule.PLAYER_1),
+            new Sample(new CrossroadsFact.TokenPlayed(1, TraumaToken.BENEVOLENT), Rule.PLAYER_1),
+            new Sample(new CrossroadsFact.CardRevealed(1, CrossroadsCard.PERJURY, TraumaToken.BENEVOLENT), Rule.PUBLIC),
+            new Sample(new CrossroadsFact.ResultChosen(1, TraumaToken.ANTAGONISTIC), Rule.PUBLIC),
+            new Sample(new CrossroadsFact.TrialCleared(), Rule.PUBLIC),
+            new Sample(new CrossroadsFact.TrialTokensShown(1, List.of(TraumaToken.BENEVOLENT)), Rule.PUBLIC),
+            new Sample(new CrossroadsFact.TrialTokensDiscarded(1, List.of(TraumaToken.BENEVOLENT)), Rule.PUBLIC),
+            new Sample(new CrossroadsFact.TokensBoxed(), Rule.PUBLIC),
+            new Sample(new CrossroadsFact.PhaseEnded(), Rule.PUBLIC),
+            new Sample(new PlayerFact.Eliminated(2), Rule.PUBLIC));
 
     @Test
     void everyFactHasASample() {

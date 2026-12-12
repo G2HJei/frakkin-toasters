@@ -173,6 +173,30 @@ final class LiveUpdateProjector {
             case TitleFact f -> titleFact(f);
             case TraumaFact f -> traumaFact(f);
             case AllyFact f -> shown(f); // the Ally Cards lie face up, and an encounter reveals its token
+            case CrossroadsFact f -> crossroadsFact(f);
+        };
+    }
+
+    // A dealt Crossroads Card and a played token show to their player only, until the reveal (rule 15.3.3).
+    private FactProjection crossroadsFact(CrossroadsFact fact) {
+        if (seesEverything) {
+            return shown(fact);
+        }
+        return switch (fact) {
+            case CrossroadsFact.CardDealt f -> sees(f.playerNumber())
+                    ? shown(f)
+                    : new Hidden(f.getClass(), f.playerNumber(), null, null, null, null, 1, null);
+            case CrossroadsFact.TokenPlayed f -> sees(f.playerNumber())
+                    ? shown(f)
+                    : new Hidden(f.getClass(), f.playerNumber(), null, null, null, null, 1, null);
+            case CrossroadsFact.PhaseStarted f -> shown(f);
+            case CrossroadsFact.CardRevealed f -> shown(f);
+            case CrossroadsFact.ResultChosen f -> shown(f);
+            case CrossroadsFact.TrialCleared f -> shown(f);
+            case CrossroadsFact.TrialTokensShown f -> shown(f);
+            case CrossroadsFact.TrialTokensDiscarded f -> shown(f);
+            case CrossroadsFact.TokensBoxed f -> shown(f);
+            case CrossroadsFact.PhaseEnded f -> shown(f);
         };
     }
 
@@ -280,6 +304,7 @@ final class LiveUpdateProjector {
             case PlayerFact.MotiveCardRevealed f -> shown(f);
             case PlayerFact.InfiltrationStarted f -> shown(f);
             case PlayerFact.InfiltrationEnded f -> shown(f);
+            case PlayerFact.Eliminated f -> shown(f);
             // that he looked at the ship is public, its cargo isn't in the fact
             case PlayerFact.CivilianShipRevealed f -> shown(f);
             case PlayerFact.CivilianShipForgotten f -> shown(f);

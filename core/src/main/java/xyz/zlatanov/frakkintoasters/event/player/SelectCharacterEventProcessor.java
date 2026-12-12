@@ -130,7 +130,7 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
     // "Only one Cylon Leader may be chosen in any game. To play a seven player game, one player must play a Cylon Leader,
     // but Cylon Leaders may not be used in a three player game." (rule A3.7.2.2)
     private static boolean respectsCylonLeaderRule(GameView game, Character character) {
-        val playerCount = game.players().size();
+        val playerCount = game.allPlayers().size();
         val cylonLeaderSelected = selectedCharacters(game).stream()
                 .map(Character::type)
                 .anyMatch(t -> t == CYLON_LEADER);

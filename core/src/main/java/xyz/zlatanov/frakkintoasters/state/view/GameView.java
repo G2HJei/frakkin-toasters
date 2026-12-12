@@ -20,7 +20,15 @@ public interface GameView {
 
     ObjectiveCard objective();
 
+    /**
+     * The players in the game, by their numbers: every one but an eliminated player, whom no rule counts or picks.
+     */
     List<? extends PlayerView> players();
+
+    /**
+     * Every seat, an eliminated player's too: for the seats' count and for what the table shows of each.
+     */
+    List<? extends PlayerView> allPlayers();
 
     PlayerView player(int playerNumber);
 
@@ -174,4 +182,9 @@ public interface GameView {
     TraumaView trauma();
 
     AlliesView allies();
+
+    /**
+     * The Crossroads phase (rule 15): null until it begins, and kept after it.
+     */
+    CrossroadsView crossroads();
 }

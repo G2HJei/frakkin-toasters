@@ -16,10 +16,12 @@ import xyz.zlatanov.frakkintoasters.state.ship.CylonShips;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheck;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.ally.Allies;
+import xyz.zlatanov.frakkintoasters.state.crossroads.Crossroads;
 import xyz.zlatanov.frakkintoasters.state.trauma.Trauma;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.KOBOL;
 
@@ -71,6 +73,8 @@ public class Game implements GameView {
     private Trauma               trauma            = new Trauma();
     @Builder.Default
     private Allies               allies            = new Allies();
+    @Setter(onMethod_ = @Mutates)
+    private Crossroads           crossroads; // from the start of the Crossroads phase
     @Getter(AccessLevel.NONE)
     @Builder.Default
     private List<DestinationCard> destinations     = new ArrayList<>(); // the cards next to the Objective Card
@@ -96,6 +100,11 @@ public class Game implements GameView {
 
     @Override
     public List<Player> players() {
+        return players.values().stream().filter(player -> !player.eliminated()).collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    @Override
+    public List<Player> allPlayers() {
         return new ArrayList<>(players.values());
     }
 

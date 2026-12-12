@@ -279,6 +279,7 @@ export const TYPE_LABELS: Record<string, string> = {
   TakeTraumaTokenEvent: 'Take a trauma token',
   SetLocationTraumaEvent: 'Set a location trauma token',
   PutAllyCardOnTopEvent: 'Put an ally on top',
+  PutCrossroadsCardOnTopEvent: 'Put a Crossroads Card on top',
   PlaceAllyEvent: 'Place an ally',
   HybridTankEvent: 'Hybrid Tank',
   RaiderBayEvent: 'Raider Bay',

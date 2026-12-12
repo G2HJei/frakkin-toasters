@@ -94,6 +94,10 @@ public class GameOps extends AbstractOps {
         return new AllyOps(game, recorder);
     }
 
+    public CrossroadsOps crossroads() {
+        return new CrossroadsOps(game, recorder);
+    }
+
     public InterruptOps interrupts() {
         return new InterruptOps(game, recorder);
     }
@@ -124,7 +128,7 @@ public class GameOps extends AbstractOps {
      * Destiny and loyalty decks are created later.
      */
     public void startGame() {
-        record(new GameStarted(game.players().size(), game.objective()));
+        record(new GameStarted(game.allPlayers().size(), game.objective()));
         STARTING_DECKS.forEach(this::shuffle);
     }
 
@@ -138,7 +142,8 @@ public class GameOps extends AbstractOps {
 
     /**
      * The Ionian Nebula objective's set up (rule A3.6.2): the trauma pool, an unseen token from it on "Sickbay" and on
-     * the "Brig", the Ally deck, and the alternate basestar damage tokens in place of the core four (rule A3.1).
+     * the "Brig", the Ally and Crossroads decks, and the alternate basestar damage tokens in place of the core four
+     * (rule A3.1).
      */
     public void setUpIonianNebula() {
         val trauma = trauma();
@@ -146,6 +151,7 @@ public class GameOps extends AbstractOps {
         trauma.placeOn(Location.SICKBAY);
         trauma.placeOn(Location.BRIG);
         allies().shuffleDeck();
+        crossroads().shuffleDeck();
         record(new DeckShuffled(BASESTAR_DAMAGE, game.randomness().shuffled(List.of(BasestarDamage.values()))));
     }
 
@@ -300,7 +306,7 @@ public class GameOps extends AbstractOps {
 
     public int chooseFirstPlayer() {
         // The current player token is a random player (rule A3.7.1).
-        int first = game.randomness().nextInt(1, game.players().size() + 1);
+        int first = game.randomness().nextInt(1, game.allPlayers().size() + 1);
         changeCurrentPlayer(first);
         return first;
     }

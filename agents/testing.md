@@ -42,7 +42,8 @@ Test-only setup events: `ScriptEvent` (calls `ops.startGame()` and queues a scri
 then throws: rollback), `AnytimeTestEvent` (spends its player's miracle token, runs ahead of decisions, choices and
 secret inputs), `StackedStartGameEvent` (starts like `StartGameEvent` with simple Crisis Cards on top: only the section
 to ask, no die rolls), `GiveSkillCardEvent`, `StackDestinyDeckEvent`, `StackCrisisCardEvent`, `SetUpGalacticaEvent`, `SetUpEarthEvent`, `FillTraumaPoolEvent` (the pool's counts),
-`PlaceRaiderEvent`, `StackDeckEvent` (also the Ally deck, which a scripted game never shuffles), `DrawMotiveCardsEvent`. The registry finds test processors such as `ScriptEventProcessor` too, because
+`PlaceRaiderEvent`, `StackDeckEvent` (also the Ally and Crossroads decks, which a scripted game never shuffles),
+`DrawMotiveCardsEvent`, `ReachDestinationEvent` (a destination's distance without its effects). The registry finds test processors such as `ScriptEventProcessor` too, because
 it scans the whole classpath. The sandbox events (`GiveQuorumCardToPresidentEvent`, `GiveMutinyCardToPlayerEvent`,
 `GiveSuperCrisisCardToPlayerEvent`, `GiveLoyaltyCardToPlayerEvent`) deal cards in tests as well.
 
@@ -83,7 +84,11 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `TraumaTest` | trauma draws and who sees them, an empty pool, a disaster for a human (executed, his tokens discarded, the new character's 3) and for a Cylon (2 more), the token of "Sickbay" taken and replaced at the turn start, a disaster on the "Brig" executing before the draw |
 | `AllyTest` | the first three allies with pool tokens (none in a Kobol game), an encounter's benevolent, antagonistic and disaster tokens, a pick among several allies, no encounter outside the Movement step, a damaged location's ally replaced, a revealed Cylon replacing one with her token, a new character's ally replaced after her trauma and an executed one's skipped |
 | `AllyCardsTest` | both results of each of the 35 Ally Cards as `AllyCardFollowups` builds them, with and without what the state-dependent ones need (`event/ally/`, beside the processor tests of the new effects and of `ReplaceAllyEvent`'s ties) |
-| `IonianEndGameTest` | the Ionian Nebula's jump after 8 distance is the end game |
+| `CrossroadsPhaseTest` | the Crossroads phase's triggers (a jump to 8, "Legendary Discovery"), the battle in place of the Reset step, the secret token picks per viewer, a pick of the result without a token, the reveals clockwise with an execution among them, a result's move on the jump track kept, "Lion's Head Nebula" after the phase |
+| `CrossroadsCardsTest` | both results of each of the 7 Crossroads Cards as `CrossroadsCardFollowups` builds them |
+| `TrialTest` | the Trial's steps, the most tokens eliminated with the current player's turn passing on, the President's pick among tied humans, tied Cylons, a mixed tie, an unrevealed Cylon judged as a human, the Leaders' sides, nobody without tokens, no human left |
+| `EliminationTest` | an eliminated player left out of the views, the turn, the deal and the titles' succession; his seat kept and marked |
+| `IonianEndGameTest` | the Ionian Nebula's jump after 8 distance (and the phase) is the end game; an eliminated player is not among the winners |
 | `DemetriusTest` | Demetrius in play only under Earth, the move there with a discard, a failed "Bridge" mission (no Crisis Card that turn, nobody plays before the check) and a passed distance one counting at once, "Tactical Plot", "Captain's Cabin" |
 | `MissionTest` | the jump's step 3 for a failed distance mission (shuffled back), a failed one without distance (discarded) and a passed distance one (reached) |
 | `EarthEndGameTest` | 8 distance doesn't end an Earth game; a passed "The Search for Home" makes the same four jumps reach 10, and the fifth is the end game |

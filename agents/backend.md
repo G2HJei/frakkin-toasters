@@ -250,7 +250,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   also carries the stored games over with a migration that raises their `format_version` (`V17__format_54.sql`, from
   53; `V24__format_56.sql`, from 55: a die roll's `RollFor` names what rolls it, `source`; `V26__format_57.sql`, from 56: the
   Ionian Nebula Objective Card; `V27__format_58.sql`, from 57: its trauma tokens; `V28__format_59.sql`, from 58: its
-  allies; `V29__format_60.sql`, from 59: its basestar damage tokens), so the deploy abandons none. A change of a component whose stored JSON a migration can rewrite carries them over
+  allies; `V29__format_60.sql`, from 59: its basestar damage tokens; `V30__format_61.sql`, from 60: its Crossroads
+  phase, Trial and elimination), so the deploy abandons none. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`).
   `FormatMigrationTest` runs them on a schema of its own from the version before and restores a migrated game. A rolled back deploy can't open them, as any game the new version started. A journal can't
   check a fix that changes what an earlier event queued (a decision offered without an answer, a stale queued event):

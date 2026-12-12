@@ -31,7 +31,7 @@ public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyalt
     }
 
     private void creteLoyaltyDecks(boolean withCylonLeader) {
-        val deck = LoyaltyDeckComposition.of(game.players().size(), withCylonLeader, extraCards());
+        val deck = LoyaltyDeckComposition.of(game.allPlayers().size(), withCylonLeader, extraCards());
         ops.loyaltyDeck()
                 .createNotACylon()
                 .create(deck.notCylonCards(), deck.cylonCards(), deck.mutineer());

@@ -45,7 +45,8 @@ he is asked; the engine's auto-pass (`AutoPass`) reads it too, to tell an abilit
 
 `FollowupUtils` builds shared followup sequences, e.g. `beforeSkillCheckFollowups(game)`, and holds the helpers that
 `SkillCheckResultFollowups` and `CrisisCardFollowups` share, e.g. `lose`, `gain` and `discard`. `playersFrom(game, n)`
-lists the players clockwise from player `n`, which is the order of the player numbers.
+lists the players clockwise from player `n`, which is the order of the player numbers, leaving out the eliminated
+players ([ionian-nebula.md](ionian-nebula.md#elimination)).
 
 ## Followups
 

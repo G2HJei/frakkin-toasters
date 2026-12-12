@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.state.deck;
 
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
+import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
@@ -37,7 +38,8 @@ public enum DeckId {
     MUTINY,
     MOTIVE,
     MISSION,
-    ALLY;
+    ALLY,
+    CROSSROADS;
 
     /**
      * @return the type of the cards in the deck, so the cards of a fact about it can be read back
@@ -58,6 +60,7 @@ public enum DeckId {
             case MOTIVE -> MotiveCard.class;
             case MISSION -> MissionCard.class;
             case ALLY -> AllyCard.class;
+            case CROSSROADS -> CrossroadsCard.class;
         };
     }
 

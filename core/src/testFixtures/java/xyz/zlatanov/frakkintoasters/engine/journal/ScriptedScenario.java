@@ -230,6 +230,24 @@ public final class ScriptedScenario {
         ops.allies().remove(secondAlly, xyz.zlatanov.frakkintoasters.state.ally.AllyRemoval.LOCATION_DAMAGED);
         ops.allies().putQuorumCardsAtBottom(ops.allies().takeTopQuorumCards(2));
         ops.galactica().pushBackBoardingParty();
+        // the Crossroads phase: the Leaders' sides, two cards dealt, a token played, both revealed, a result picked, then
+        // the Trial: cleared, a player's tokens shown and discarded, the rest boxed
+        val crossroads = ops.crossroads();
+        crossroads.shuffleDeck();
+        crossroads.start(List.of(3), List.of());
+        crossroads.deal(1);
+        crossroads.deal(2);
+        ops.trauma().draw(1);
+        crossroads.playToken(1, game.player(1).trauma().getFirst());
+        crossroads.reveal(1);
+        crossroads.reveal(2);
+        crossroads.chooseResult(2, xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.ANTAGONISTIC);
+        crossroads.clearForTrial();
+        ops.trauma().draw(1);
+        crossroads.showTokens(1);
+        crossroads.discardInTrial(1, game.player(1).trauma());
+        crossroads.boxTokens();
+        crossroads.end();
         // "Datastream": a card back from the discard pile and one from the draw pile, then the shuffle
         val politics = game.player(2).skillCards().cards().stream()
                 .filter(card -> card.type().color() == POLITICS)
@@ -301,6 +319,7 @@ public final class ScriptedScenario {
         ops.player(1).revealLoyaltyCard(game.player(1).loyaltyCards().cards().getFirst());
         ops.player(3).revealMotiveCard(game.player(3).motiveCards().cards().getFirst());
         ops.player(2).removeCharacter();
+        ops.player(2).eliminate();
         ops.endTurnEarly();
 
         ops.galactica().reachDestination(DestinationCard.DEEP_SPACE);

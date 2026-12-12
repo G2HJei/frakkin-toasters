@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.JumpingTheFleetEvent;
+import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
@@ -34,7 +35,8 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY;
 /**
  * The Ionian Nebula's next jump after 8 distance draws no Destination Card: the End Game decides (rules 15.4.2, 16.1).
  * The Destination deck is stacked so that the first 4 jumps offer known cards: 3, 2, 2 and 1 distance, as in
- * {@link JumpAndKobolTest}. William Adama, player 2, is the Admiral.
+ * {@link JumpAndKobolTest}; the fourth begins the Crossroads phase, which has no card or token here. William Adama,
+ * player 2, is the Admiral.
  */
 class IonianEndGameTest {
 
@@ -55,6 +57,19 @@ class IonianEndGameTest {
 
         assertEquals(8, engine.view().distanceTraveled());
         assertEquals(new EngineStatus.Finished(Team.HUMANS), engine.status(1));
+    }
+
+    // An eliminated player has lost, whatever his side (rule 16.4).
+    @Test
+    void anEliminatedHumanIsNotAmongTheWinners() {
+        start(single(new EliminatePlayerEvent(4)), 5);
+
+        for (val pair : FOUR_JUMPS) {
+            play(engine -> engine.choose(ADMIRAL, destination(pair.get(0), pair.get(1))));
+        }
+
+        assertEquals(new EngineStatus.Finished(Team.HUMANS), engine.status(1));
+        assertEquals(List.of(1, 2, 3), engine.view().winners());
     }
 
     private void start(Followup beforeTheJumps, int jumps) {

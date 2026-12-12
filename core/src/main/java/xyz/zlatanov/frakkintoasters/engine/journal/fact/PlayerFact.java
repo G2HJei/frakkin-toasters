@@ -66,6 +66,10 @@ public sealed interface PlayerFact extends Fact {
     record InfiltrationEnded(int playerNumber) implements PlayerFact {
     }
 
+    // Out of the game for good, after his execution's steps (rule 15.4.1.1).
+    record Eliminated(int playerNumber) implements PlayerFact {
+    }
+
     record CivilianShipRevealed(int playerNumber, int shipId) implements PlayerFact {
     }
 

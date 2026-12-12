@@ -514,6 +514,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   TakeTraumaTokenEvent: 'Setup: a {token|lower} trauma token of {targetPlayerNumber} goes back to the pool',
   SetLocationTraumaEvent: 'Setup: a {token|lower} trauma token on {location}',
   PutAllyCardOnTopEvent: 'Setup: {card} on top of the Ally deck',
+  PutCrossroadsCardOnTopEvent: 'Setup: {card} on top of the Crossroads deck',
   PlaceAllyEvent: 'Setup: {card} joins the board',
 };
 

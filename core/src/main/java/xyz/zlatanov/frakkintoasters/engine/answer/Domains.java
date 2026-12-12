@@ -93,7 +93,7 @@ final class Domains {
         return switch (role.get()) {
             case PLAYER -> name.equals("playerNumber")
                     ? List.of(asked.playerNumber())
-                    : IntStream.rangeClosed(1, asked.game().players().size()).boxed().map(i -> (Object) i).toList();
+                    : asked.game().players().stream().map(player -> (Object) player.number()).toList();
             case SHIP -> shipIds(asked, name).stream().map(id -> (Object) id).toList();
             case COUNT -> switch (name) {
                 case "result" -> IntStream.rangeClosed(1, 8).boxed().map(i -> (Object) i).toList(); // a die's faces

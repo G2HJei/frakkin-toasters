@@ -16,8 +16,8 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 public class AllyTargetEventProcessor extends EventProcessor<AllyTargetEvent> {
 
     static boolean isTarget(GameView game, int playerNumber, AllyCard card, int target) {
-        if (target == playerNumber || target < 1 || target > game.players().size()
-                || game.player(target).character() == null) {
+        if (target == playerNumber || target < 1 || target > game.allPlayers().size()
+                || game.player(target).character() == null) { // an eliminated player has none
             return false;
         }
         return switch (card) {

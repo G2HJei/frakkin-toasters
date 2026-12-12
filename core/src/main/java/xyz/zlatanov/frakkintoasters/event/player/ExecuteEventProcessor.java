@@ -110,7 +110,7 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
             return single(new CylonsWinEvent());
         }
         val followups = new ArrayList<Event>();
-        finalFive.forEach(card -> followups.addAll(finalFiveRevealed(playerNumber)));
+        finalFive.forEach(card -> followups.addAll(finalFiveRevealed(game, playerNumber)));
         followups.add(new PlayerDecisionEvent<>(playerNumber, SelectCharacterEvent.class));
         followups.add(new FinishExecutionEvent(playerNumber, character));
         return all(followups.toArray(Event[]::new));
@@ -118,7 +118,7 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
 
     // Each Final Five card revealed by an execution makes every player discard 2 Skill Cards, but the revealed Cylons
     // (rule 5.4.1.2). The executed player already discarded his hand.
-    private List<Event> finalFiveRevealed(int executedPlayerNumber) {
+    public static List<Event> finalFiveRevealed(GameView game, int executedPlayerNumber) {
         return playersFrom(game, game.turn().currentPlayerNumber()).stream()
                 .filter(other -> other.number() != executedPlayerNumber) // his character is gone
                 .filter(PlayerView::isHuman)

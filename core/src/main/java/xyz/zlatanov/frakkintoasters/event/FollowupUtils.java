@@ -61,13 +61,14 @@ public class FollowupUtils {
     }
 
     /**
-     * @return every player, clockwise from the given one. The current player token passes to the left (rule 8.1), so
-     * clockwise is the order of the player numbers
+     * @return every player in the game, clockwise from the given seat, which an eliminated player may hold (rule
+     * 15.4.1.1). The current player token passes to the left (rule 8.1), so clockwise is the order of the player numbers
      */
     public static List<PlayerView> playersFrom(GameView game, int firstPlayerNumber) {
-        val count = game.players().size();
+        val count = game.allPlayers().size();
         return IntStream.range(0, count)
                 .<PlayerView>mapToObj(i -> game.player((firstPlayerNumber - 1 + i) % count + 1))
+                .filter(player -> !player.eliminated())
                 .toList();
     }
 

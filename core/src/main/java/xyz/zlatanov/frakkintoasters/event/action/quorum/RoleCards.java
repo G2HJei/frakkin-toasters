@@ -13,7 +13,8 @@ final class RoleCards {
     // A human player, an Infiltrating Cylon Leader included (rule 6.2.3.3). Revealed Cylons lose them (rule 6.1.1).
     static boolean canHold(GameView game, Integer holderPlayerNumber) {
         return holderPlayerNumber != null
-                && holderPlayerNumber >= 1 && holderPlayerNumber <= game.players().size()
+                && holderPlayerNumber >= 1 && holderPlayerNumber <= game.allPlayers().size()
+                && !game.player(holderPlayerNumber).eliminated()
                 && game.player(holderPlayerNumber).isHuman();
     }
 

@@ -38,6 +38,12 @@ public class Trauma implements TraumaView {
         pool.merge(token, count, Integer::sum);
     }
 
+    // the Trial's step 6 (rule 15.4.1): the pool out of the game
+    @Mutates
+    public void emptyPool() {
+        pool.replaceAll((token, count) -> 0);
+    }
+
     @Mutates
     public void takeFromPool(TraumaToken token) {
         if (pool.get(token) == 0) {

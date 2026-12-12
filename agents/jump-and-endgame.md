@@ -15,7 +15,8 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   records `DestinationReached` (`GameView.destinations()` and `distanceTraveled()`), queues the card's effects
   (`DestinationCardFollowups`, the card text in its comments), `ObjectiveInstructionsEvent(distanceBefore)` and
   `ResetJumpPreparationEvent`. "Lion's Head Nebula" advances the track after the reset, "Misjump" draws its new card at
-  once. `DestinationCard` has the printed distance, and "Mining Asteroid" is left out because the Crisis deck has no
+  once. A jump that begins the Ionian Nebula's Crossroads phase leaves the reset to the phase's battle
+  ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)). `DestinationCard` has the printed distance, and "Mining Asteroid" is left out because the Crisis deck has no
   "Scar". "Legendary Discovery" counts as 1 distance too, through `crisisCardsInPlay()`, and so do the Mission Cards
   through `MissionsView.distance()`.
 - The cards that ask the Admiral: `RiskShipsEvent` (with `RiskResultEvent` after the roll, only when enough ships are in
@@ -23,7 +24,9 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   Crisis Cards, then a choice of every placement of them, `PutBack`). "Ragnar Anchorage" repairs as
   many ships as possible without asking.
 - `ObjectiveInstructionsEvent` queues `SleeperAgentPhaseEvent` when the distance reaches the objective's
-  `sleeperAgentDistance()` (4 for both) for the first time.
+  `sleeperAgentDistance()` (4 for all three) for the first time, and then, under the Ionian Nebula, `CrossroadsPhaseEvent`
+  when it reaches `crossroadsDistance()` (8). After the phase, the next jump ends the game as Kobol's final jump does; a
+  Trial that leaves no human ends it at once, the Cylons winning.
   It deals a card per player with `DealLoyaltyCardsEvent` (Motive Cards to a Cylon Leader), two to Boomer, whose "Sleeper
   Agent" then sends her to the "Brig" (`SleeperAgentEvent`) unless she is a revealed Cylon; Baltar's "Coward" card
   comes at the start of the game only. Then `FinishSleeperAgentPhaseEvent` has the revealed Cylons pass on the Mutineer card and hand their

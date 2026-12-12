@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.MISJUMP;
 
@@ -28,6 +29,12 @@ public class ResolveDestinationCardEventProcessor extends EventProcessor<Resolve
         }
         val distanceBefore = game.distanceTraveled();
         ops.galactica().reachDestination(card);
+        if (ObjectiveInstructionsEventProcessor.crossroadsBegins(game, distanceBefore)) {
+            // the phase's battle resets the jump track in place of the Reset step, and "Lion's Head Nebula" still comes
+            // after it (rule 15.2, A2.3.14.2)
+            return allOf(DestinationCardFollowups.effects(game, card), single(new ObjectiveInstructionsEvent(distanceBefore)),
+                    DestinationCardFollowups.afterReset(card));
+        }
         return all(
                 DestinationCardFollowups.effects(game, card),
                 single(new ObjectiveInstructionsEvent(distanceBefore)),

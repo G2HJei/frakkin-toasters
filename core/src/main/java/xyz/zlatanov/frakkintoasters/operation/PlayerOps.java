@@ -394,6 +394,10 @@ public class PlayerOps extends GameOps {
         record(new CardsGained(recipientPlayerNumber, PlayerPile.LOYALTY, cards));
     }
 
+    public void eliminate() {
+        record(new Eliminated(player.number()));
+    }
+
     /**
      * A viper he pilots goes back to the "Reserves".
      */

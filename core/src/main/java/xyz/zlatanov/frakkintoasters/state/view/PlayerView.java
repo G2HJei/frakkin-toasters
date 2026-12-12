@@ -74,6 +74,12 @@ public interface PlayerView {
 
     boolean isInfiltrating();
 
+    /**
+     * Eliminated in the Ionian Nebula's Trial (rule 15.4.1.1): he takes no more turns, nothing counts or picks him, and
+     * he has lost. {@link GameView#players()} leaves him out.
+     */
+    boolean eliminated();
+
     boolean isHuman();
 
     boolean isRevealedCylon();

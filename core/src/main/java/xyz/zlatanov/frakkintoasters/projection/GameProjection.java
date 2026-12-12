@@ -28,6 +28,8 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
+import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
+import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsStep;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
@@ -148,6 +150,7 @@ public record GameProjection(
                                    boolean infiltrating,
                                    Boolean human,
                                    boolean revealedCylon,
+                                   boolean eliminated,
                                    boolean mutineer,
                                    int turns,
                                    int handLimit,
@@ -171,7 +174,35 @@ public record GameProjection(
      * @param locationTrauma the locations that hold a trauma token, face down
      * @param allies         the allies on the board, in the order they were placed
      */
-    public record IonianNebulaProjection(int traumaPool, List<LocationTrauma> locationTrauma, List<AllyProjection> allies) {
+    /**
+     * @param crossroads null until the Crossroads phase begins
+     */
+    public record IonianNebulaProjection(int traumaPool, List<LocationTrauma> locationTrauma, List<AllyProjection> allies,
+                                         CrossroadsProjection crossroads) {
+    }
+
+    /**
+     * The Crossroads phase (rule 15), kept after it.
+     *
+     * @param humanLeaders the Cylon Leaders judged as humans in the phase, the others as Cylons (rule 15.3.2)
+     */
+    public record CrossroadsProjection(CrossroadsStep step, List<Integer> humanLeaders, List<Integer> cylonLeaders,
+                                       List<CrossroadsSeat> seats) {
+    }
+
+    /**
+     * One player's part in the phase, by the players' order from the current one.
+     *
+     * @param card        null for a viewer who may not see it: only its player may, until it is revealed
+     * @param playedToken whether he played a token; one who didn't picks his result at the reveal
+     * @param token       null for a viewer who may not see it: only its player may, until it is revealed
+     * @param result      the result he resolves, BENEVOLENT for the upper one; null before it
+     * @param shown       the tokens he showed in the Trial (step 2)
+     * @param discarded   the tokens he discarded in the Trial (steps 2 and 3)
+     */
+    public record CrossroadsSeat(int playerNumber, boolean hasCard, CrossroadsCard card, boolean playedToken,
+                                 TraumaToken token, boolean revealed, TraumaToken result, List<TraumaToken> shown,
+                                 List<TraumaToken> discarded) {
     }
 
     /**

@@ -101,7 +101,7 @@ final class GameReporter {
             return Optional.empty();
         }
         resources.add(resourcesOf(game, game.turn().number(), true));
-        val players = game.players().stream()
+        val players = game.allPlayers().stream()
                 .map(player -> {
                     val loyaltyCards = Stream.concat(player.loyaltyCards().revealedCards().stream(),
                             player.loyaltyCards().cards().stream()).toList();

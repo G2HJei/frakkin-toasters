@@ -45,6 +45,7 @@ public class Player implements PlayerView {
     private       boolean               isInfiltrating          = false;
     private final Set<Integer>          revealedCivilianShipIds = new LinkedHashSet<>();
     private       int                   turns                   = 0;
+    private       boolean               eliminated              = false;
     @Getter(AccessLevel.NONE)
     private final List<SeenLoyaltyCard>  seenLoyaltyCards       = new ArrayList<>();
     @Getter(AccessLevel.NONE)
@@ -75,6 +76,12 @@ public class Player implements PlayerView {
         assert character != null;
         character = null;
         turns = 0;
+    }
+
+    // out of the game for good, by the Trial (rule 15.4.1.1)
+    @Mutates
+    public void eliminate() {
+        eliminated = true;
     }
 
     @Mutates

@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 60,
+  "formatVersion" : 61,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -2706,6 +2706,26 @@
         }
       } ]
     },
+    "ChooseCrossroadsResultEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event", "PlayerEvent" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "result",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      } ]
+    },
     "ChooseDestinationEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -2862,6 +2882,26 @@
           "nullable" : true,
           "t" : "enum",
           "name" : "Section"
+        }
+      } ]
+    },
+    "ChooseTrialEliminationEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event", "PlayerEvent" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "eliminatedPlayerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
         }
       } ]
     },
@@ -3289,6 +3329,360 @@
         }
       } ]
     },
+    "CrossroadsCard" : {
+      "kind" : "enum",
+      "values" : [ "DISTURBING_VISION", "MIRACULOUS_RETURN", "PERJURY", "SCANNED", "STRANGE_MUSIC", "TESTIMONY", "THE_OPERA_HOUSE" ]
+    },
+    "CrossroadsFact" : {
+      "kind" : "union",
+      "discriminator" : "kind",
+      "members" : [ "CrossroadsFact.CardDealt", "CrossroadsFact.CardRevealed", "CrossroadsFact.PhaseEnded", "CrossroadsFact.PhaseStarted", "CrossroadsFact.ResultChosen", "CrossroadsFact.TokenPlayed", "CrossroadsFact.TokensBoxed", "CrossroadsFact.TrialCleared", "CrossroadsFact.TrialTokensDiscarded", "CrossroadsFact.TrialTokensShown" ]
+    },
+    "CrossroadsFact.CardDealt" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "card",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CrossroadsCard"
+        }
+      } ]
+    },
+    "CrossroadsFact.CardRevealed" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "card",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CrossroadsCard"
+        }
+      }, {
+        "name" : "token",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      } ]
+    },
+    "CrossroadsFact.PhaseEnded" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ ]
+    },
+    "CrossroadsFact.PhaseStarted" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ {
+        "name" : "humanLeaders",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "player"
+          }
+        }
+      }, {
+        "name" : "cylonLeaders",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "player"
+          }
+        }
+      } ]
+    },
+    "CrossroadsFact.ResultChosen" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "result",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      } ]
+    },
+    "CrossroadsFact.TokenPlayed" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "token",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      } ]
+    },
+    "CrossroadsFact.TokensBoxed" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ ]
+    },
+    "CrossroadsFact.TrialCleared" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ ]
+    },
+    "CrossroadsFact.TrialTokensDiscarded" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "tokens",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "TraumaToken"
+          }
+        }
+      } ]
+    },
+    "CrossroadsFact.TrialTokensShown" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "CrossroadsFact", "Fact" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "tokens",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "TraumaToken"
+          }
+        }
+      } ]
+    },
+    "CrossroadsPhaseEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event" ],
+      "components" : [ ]
+    },
+    "CrossroadsProjection" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "step",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CrossroadsStep"
+        }
+      }, {
+        "name" : "humanLeaders",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "player"
+          }
+        }
+      }, {
+        "name" : "cylonLeaders",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "player"
+          }
+        }
+      }, {
+        "name" : "seats",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "CrossroadsSeat"
+          }
+        }
+      } ]
+    },
+    "CrossroadsSeat" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "hasCard",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "card",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CrossroadsCard"
+        }
+      }, {
+        "name" : "playedToken",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "token",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      }, {
+        "name" : "revealed",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "result",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      }, {
+        "name" : "shown",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "TraumaToken"
+          }
+        }
+      }, {
+        "name" : "discarded",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "TraumaToken"
+          }
+        }
+      } ]
+    },
+    "CrossroadsStep" : {
+      "kind" : "enum",
+      "values" : [ "BATTLE", "PICKS", "REVEALS", "TRIAL", "OVER" ]
+    },
+    "CrossroadsTargetEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event", "PlayerEvent" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "card",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CrossroadsCard"
+        }
+      }, {
+        "name" : "result",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      }, {
+        "name" : "targetPlayerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      } ]
+    },
     "CrypticMessageEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -3604,6 +3998,26 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "DamageChosenBasestarEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event", "PlayerEvent" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "basestarId",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "ship"
+        }
+      } ]
+    },
     "DamageChosenViperEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -3744,6 +4158,12 @@
           "name" : "EventConstraint"
         }
       } ]
+    },
+    "DealCrossroadsCardsEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event" ],
+      "components" : [ ]
     },
     "DealLoyaltyCardsEvent" : {
       "kind" : "record",
@@ -4033,7 +4453,7 @@
     },
     "DeckId" : {
       "kind" : "enum",
-      "values" : [ "CIVILIAN_SHIPS", "GALACTICA_DAMAGE", "PEGASUS_DAMAGE", "BASESTAR_DAMAGE", "DESTINATION", "POLITICS", "LEADERSHIP", "TACTICS", "PILOTING", "ENGINEERING", "TREACHERY", "DESTINY", "QUORUM", "CRISIS", "SUPER_CRISIS", "LOYALTY", "LOYALTY_NOT_CYLON", "MUTINY", "MOTIVE", "MISSION", "ALLY" ]
+      "values" : [ "CIVILIAN_SHIPS", "GALACTICA_DAMAGE", "PEGASUS_DAMAGE", "BASESTAR_DAMAGE", "DESTINATION", "POLITICS", "LEADERSHIP", "TACTICS", "PILOTING", "ENGINEERING", "TREACHERY", "DESTINY", "QUORUM", "CRISIS", "SUPER_CRISIS", "LOYALTY", "LOYALTY_NOT_CYLON", "MUTINY", "MOTIVE", "MISSION", "ALLY", "CROSSROADS" ]
     },
     "DeckProjection" : {
       "kind" : "record",
@@ -5049,6 +5469,19 @@
         }
       } ]
     },
+    "EliminatePlayerEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event" ],
+      "components" : [ {
+        "name" : "eliminatedPlayerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      } ]
+    },
     "EmotionallyFragileEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -5133,6 +5566,12 @@
           "role" : "player"
         }
       } ]
+    },
+    "EndCrossroadsPhaseEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event" ],
+      "components" : [ ]
     },
     "EndGameEvent" : {
       "kind" : "record",
@@ -5288,7 +5727,7 @@
     "Event" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "ABetterMachineEvent", "ASecondChanceEvent", "AbusePowerChoiceEvent", "AbusePowerEvent", "AcceptProphecyEvent", "ActionStepEvent", "ActivateCylonBasestarEvent", "ActivateCylonBasestarsEvent", "ActivateCylonShipsStepEvent", "ActivateHeavyRaidersAndCenturionsEvent", "ActivateRaiderAreaEvent", "ActivateRaiderAreasEvent", "ActivateRaiderEvent", "ActivateRaidersEvent", "ActivateUnmannedViperEvent", "ActivateViperEvent", "AdaptableEvent", "AdministrationEvent", "AdmiralsQuartersEvent", "AdvancePursuitTrackEvent", "AggressiveTacticsEvent", "AirlockEvent", "AlertViperPilotEvent", "AllyTargetEvent", "AnalyzeEnemyFighterPassEvent", "ArmedResistanceEvent", "ArmoryEvent", "ArmoryResultEvent", "ArrangeCivilianShipsEvent", "ArrestOrderEvent", "AssignArbitratorEvent", "AssignChiefOfStaffEvent", "AssignMissionSpecialistEvent", "AssignTitleEvent", "AssignVicePresidentEvent", "AssumeCommandEvent", "AttackCylonShipEvent", "AttackCylonShipResultEvent", "AttackGalacticaEvent", "AttackGalacticaResultEvent", "AttackOnTheColonyPassEvent", "AttackViperEvent", "AttackViperResultEvent", "AttorneyEvent", "AuthorizationOfBrutalForceEvent", "AuthorizationOfBrutalForceResultEvent", "BaitAndSwitchEvent", "BaitEvent", "BasestarBridgeAbilityEvent", "BasestarBridgeAbilityResultEvent", "BasestarBridgeEvent", "BasestarBridgeShipsEvent", "BetrayalOfTrustEvent", "BlackmailEvent", "BlindDevotionEvent", "BlindJumpEvent", "BridgeEvent", "BrigEvent", "BroadcastEvent", "BuildNukeEvent", "CagAbilityEvent", "CagPilotActionEvent", "CapricaDrawAndResolveCrisisCardsEvent", "CapricaPlaySuperCrisisCardEvent", "CaptainsCabinEvent", "ChangeResourceEvent", "ChooseADifferentPathEvent", "ChooseAllyDrawerEvent", "ChooseCharacterForBrigEvent", "ChooseCrisisSectionEvent", "ChooseCrisisTargetEvent", "ChooseDestinationEvent", "ChooseExtraLoyaltyCardEvent", "ChooseGalacticaDamageEvent", "ChooseGalacticaDamageTokensEvent", "ChooseSuperCrisisSectionEvent", "CivilianSelfDefenseEvent", "CivilianSelfDefenseResultEvent", "ClippedWingsEvent", "CloseInterruptWindowEvent", "CollateralDamageEvent", "CombatVeteranEvent", "CommandAuthorityEvent", "CommandEvent", "CommunicationsEvent", "ConsiderQuorumCardsEvent", "ConsolidatePowerEvent", "ConsultTheHybridPassEvent", "ConsultTheOracleEvent", "ControversialSpeechEvent", "ControversialSpeechResultEvent", "CoupEvent", "CrashLandingFailEvent", "CreateDestinyDeckEvent", "CreateLoyaltyDeckEvent", "CrisisStepEvent", "CriticalSituationEvent", "CrypticMessageEvent", "CultLeaderEvent", "CylonDetectorEvent", "CylonFleetEvent", "CylonGenocidePassEvent", "CylonHatredEvent", "CylonPowerDamageGalacticaEvent", "CylonPowerDecreaseJumpTrackEvent", "CylonPowerDrawTreacheryEvent", "CylonPowerPlaceCenturionEvent", "CylonPowerReduceMoraleEvent", "CylonPowerSendToBrigEvent", "CylonPowerSendToSickbayEvent", "CylonsWinEvent", "DamageBasestarEvent", "DamageBattlestarEvent", "DamageChosenViperEvent", "DamageGalacticaEvent", "DamageHumanFighterEvent", "DamageLocationEvent", "DamagePegasusEvent", "DamageVipersEvent", "DatastreamEvent", "DatastreamPickEvent", "DealLoyaltyCardsEvent", "DealStartingAlliesEvent", "DeceitfulEvent", "DeclareMartialLawEvent", "DecreaseJumpPreparationEvent", "DefendPresidencyEvent", "DefendingAPrisonerFailEvent", "DefendingAPrisonerFailResultEvent", "DelusionalIntuitionEvent", "DerelictBasestarEvent", "DestroyBasestarEvent", "DestroyCenturionEvent", "DestroyCivilianShipEvent", "DestroyCivilianShipsEvent", "DestroyCylonShipsEvent", "DestroyHeavyRaiderEvent", "DestroyHubEvent", "DestroyPegasusEvent", "DestroyRaidersEvent", "DestroyRaptorEvent", "DestroyShipsInAreaEvent", "DetermineNextAdmiralEvent", "DetermineNextCagEvent", "DetermineNextPresidentEvent", "DetermineSkillCheckAbilitiesOrderEvent", "DetermineSkillCheckResultEvent", "Discard1MutinyCardEvent", "DiscardAllSkillCardsEvent", "DiscardDownTo1MutinyCardEvent", "DiscardFromDestinyDeckEvent", "DiscardHeldQuorumCardEvent", "DiscardNukeTokenEvent", "DiscardPlayedMutinyCardEvent", "DiscardPlayedQuorumCardEvent", "DiscardQuorumCardsEvent", "DiscardRandomSkillCardsEvent", "DiscardRandomTraumaEvent", "DiscardSkillCardsEvent", "DiscardStepEvent", "DiscardSuperCrisisCardEvent", "DiscardTraumaEvent", "DischargeOfAFirearmEvent", "DogfightEvent", "DontTrustAnyoneEvent", "DradisContactEvent", "DrawAllyEvent", "DrawAndDestroyCivilianShipsEvent", "DrawAndResolveRecklessCardsEvent", "DrawDestinationCardsEvent", "DrawMutinyCardEvent", "DrawQuorumCardEvent", "DrawSkillCardsEvent", "DrawSkillCardsOfColorEvent", "DrawStartingTraumaEvent", "DrawTraumaEvent", "DutifulAgainEvent", "DutifulEvent", "EmotionallyFragileEvent", "EnactProductionQuotasEvent", "EncounterAllyEvent", "EncourageMutinyEvent", "EncourageMutinyResultEvent", "EndGameEvent", "EndInfiltrationEvent", "EndOfActionStepEvent", "EndOfMovementStepEvent", "EndRemoteActionEvent", "EndSkillCheckEvent", "EndTurnEvent", "EngineRoomEvent", "EscortEvent", "EstablishDogsvilleEvent", "EulogyEvent", "ExecuteEvent", "ExecutePrisonerEvent", "ExecutiveOrderEvent", "ExploitAWeaknessEvent", "FTLControlEvent", "FTLControlResultEvent", "FastLearnerEvent", "FastLearnerIntoCheckEvent", "FeedThePeopleEvent", "FinishCylonRevealEvent", "FinishExecutionEvent", "FinishSleeperAgentPhaseEvent", "FlipCylonOverlayEvent", "FoodRationingEvent", "FoodRationingResultEvent", "FootageTransmittedFailEvent", "ForLoveEvent", "ForceTheirHandEvent", "ForcedDiscardEvent", "ForwardThinkerEvent", "FriendsInLowPlacesEvent", "FullThrottleEvent", "GainResourceEvent", "GasCloudEvent", "GasGiantEvent", "GiveLoyaltyCardToPlayerEvent", "GiveLoyaltyCardsEvent", "GiveMutinyCardToPlayerEvent", "GiveQuorumCardToPresidentEvent", "GiveSkillCardToPlayerEvent", "GiveSuperCrisisCardToPlayerEvent", "GiveTitlesToNextInLineEvent", "GiveTraumaTokenEvent", "GlimpseTheFaceOfGodEvent", "GlimpseTheFaceOfGodPlaceEvent", "GrantEvent", "GrantedViperActivationEvent", "HangarDeckEvent", "HereticDiscardEvent", "HubDestroyedDrawEvent", "HubDestroyedEvent", "HumanDelusionEvent", "HumanFleetInfiltrateEvent", "HumanFleetLookAtTopCrisisCardEvent", "HumanFleetLookAtTopDestinationCardEvent", "HumanPrisonerFailEvent", "HumanPrisonerTakeHandEvent", "HybridTankEvent", "ImpeachmentEvent", "IncreaseJumpPreparationEvent", "InfluentialEvent", "InspirationalSpeechEvent", "InspirationalSpeechResultEvent", "InstallUpgradesEvent", "IntimateEvent", "IntolerantEvent", "IronWillEvent", "JumpingTheFleetEvent", "KeepCrisisCardInPlayEvent", "KeepTabsOnVisitorFailEvent", "KeepTabsOnVisitorFailResultEvent", "KleptomaniaBrigEvent", "LaunchNukeEvent", "LaunchRaidersEvent", "LaunchReservesEvent", "LaunchScoutEvent", "LaunchScoutResultEvent", "LaunchViperEvent", "LeaveBrigEvent", "LogicBoundEvent", "LookAtAllLoyaltyCardsEvent", "LookAtLoyaltyCardEvent", "LookAtTopCardEvent", "LoseResourceEvent", "MainBatteriesEvent", "MainBatteriesResultEvent", "MaintenanceEngineerEvent", "MajorVictoryResultEvent", "MakeADealEvent", "MakeAdmiralEvent", "MakeCagEvent", "MakePresidentEvent", "MakeSkillCheckEvent", "ManipulativeEvent", "MaximumFirepowerEvent", "MementoEvent", "MeticulousEvent", "MissionResolvedEvent", "ModificationsEvent", "MoralCompassEvent", "MoveAnywhereEvent", "MoveCharacterEvent", "MoveCivilianShipEvent", "MoveCylonShipsToFleetBoardEvent", "MoveEvent", "MoveFromBrigEvent", "MovementStepEvent", "MysteriousIntuitionEvent", "MysteriousMessagePassEvent", "NecessaryRiskEvent", "NecessaryStepsEvent", "NeedsOfThePeoplePassEvent", "NegotiationEvent", "NoOneGetsLeftBehindEvent", "NoOpEvent", "NukeBasestarEvent", "NukeResultEvent", "ObjectiveInstructionsEvent", "OfferAdaptableEvent", "OfferAlertViperPilotEvent", "OfferAllyEncounterEvent", "OfferCommandAuthorityEvent", "OfferDutifulEvent", "OfferForwardThinkerEvent", "OfferMementoEvent", "OfferMoveAnywhereEvent", "OfferPilotLaunchEvent", "OfferUnmannedViperActivationEvent", "OpenInterruptWindowEvent", "OrganizedEvent", "OrganizedLocationEvent", "OrganizedNextEvent", "PanicEvent", "PassCagTitleEvent", "PassMutineerCardEvent", "PeacefulResistanceEvent", "PeacefulResistanceResultEvent", "PegasusCicEvent", "PegasusCicResultEvent", "PersonalVicesEvent", "PlaceAllyEvent", "PlaceCenturionsEvent", "PlaceCivilianShipEvent", "PlaceCivilianShipsInFrontEvent", "PlaceCrisisCardsEvent", "PlaceDestinationCardsEvent", "PlaceInSetupLocationEvent", "PlaceMissionCardsEvent", "PlaceRaidersBehindEvent", "PlaceRebelBasestarEvent", "PlaceShipEvent", "PlaceShipOnCylonFleetBoardEvent", "PlaceShipOnCylonFleetBoardResultEvent", "PlaceShipsEvent", "PlaceTraumaOnAllyEvent", "PlayCardsBeforeSkillCheckEvent", "PlayCardsIntoSkillCheckEvent", "PlayFromDestinyDeckEvent", "PlayInterruptCardEvent", "PlayerDecisionEvent", "PoliticalProwessEvent", "PoliticallyAdroitEvent", "PopularInfluenceChoiceEvent", "PopularInfluenceEvent", "PrepareForJumpStepEvent", "PresidentTitleActionEvent", "PresidentialOrderEvent", "PresidentialPardonEvent", "PresidentsOfficeEvent", "PressRoomEvent", "PreventivePolicyEvent", "PrimacyEvent", "ProbationEvent", "ProtectTheFleetEvent", "PushCenturionsBackEvent", "PutAllyCardOnTopEvent", "PutCrisisCardOnTopEvent", "PutDestinationCardOnTopEvent", "PutDestinyCardOnTopEvent", "PutMissionCardOnTopEvent", "PutSkillCardOnTopEvent", "QuarantineChoiceEvent", "QuarantineEvent", "QuickFixEvent", "QuickThinkingEvent", "QuorumChamberEvent", "QuorumInUproarFailEvent", "RagnarAnchorageEvent", "RaiderBayEvent", "RaptorPilotEvent", "RaptorSpecialistEvent", "ReceiveSkillCardsEvent", "ReceiveSkillsStepEvent", "ReceiveStartingSkillsEvent", "ReconEvent", "RedTapeEvent", "ReleaseCylonMugshotsEvent", "ReleaseCylonMugshotsResultEvent", "ReligiousVisionsEvent", "RemoveAlliesEvent", "RemoveChosenAllyEvent", "RemoveMissionCardEvent", "RemoveMutinyCardFromGameEvent", "ReorderTopCrisisCardsEvent", "ReorderTopQuorumCardsEvent", "RepairDamagedVipersEvent", "RepairEvent", "RepairLocationsEvent", "ReplaceAllyEvent", "ReplaceDestinyDeckEvent", "ReplaceMutinousPresidentEvent", "RescueHeraPassEvent", "ResearchLabEvent", "ResetActingPlayerEvent", "ResetJumpPreparationEvent", "ResignationEvent", "ResoluteEvent", "ResolveAllyRollEvent", "ResolveCapricaCrisisCardEvent", "ResolveCardsBeforeSkillCheckEvent", "ResolveConsequencesEvent", "ResolveCrisisCardEvent", "ResolveCrisisRollEvent", "ResolveCrisisSectionEvent", "ResolveCrisisSectionThenEvent", "ResolveDestinationCardEvent", "ResolveFinalFiveCardEvent", "ResolveFinalFiveCardsEvent", "ResolveSkillCheckAbilityEvent", "ResolveSkillCheckResultEvent", "ResolveSuperCrisisCardEvent", "ResourcesForGalacticaEvent", "ResurrectionShipEvent", "ReturnAssaultRaptorEvent", "ReturnCivilianShipEvent", "ReturnToCrisisStepEvent", "ReturnToResurrectionShipEvent", "ReturnVipersToReservesEvent", "RevealCardsBeforeSkillCheckEvent", "RevealCylonEvent", "RevealCylonOnExecutionEvent", "RevealMotiveCardEvent", "RevealMutineerEvent", "RevealPersonalGoalEvent", "RiskResultEvent", "RiskShipsEvent", "RollDieEvent", "RuinedReputationEvent", "RuinedReputationResultEvent", "SacrificeEvent", "ScavengingForPartsEvent", "ScoutForFuelEvent", "ScoutForFuelResultEvent", "SecretDestinyEvent", "SelectCharacterEvent", "SelfishActEvent", "SendAMessageEvent", "SendAMessageResultEvent", "SendToBrigEvent", "SendToSickbayEvent", "SetATrapPassEvent", "SetJumpPreparationEvent", "SetLocationTraumaEvent", "SetRebelBasestarEvent", "SetTheAgendaChoiceEvent", "SetTheAgendaEvent", "SetTheAgendaLookEvent", "SetUpTraumaAndAlliesEvent", "ShuffleAndDivideCardsEvent", "ShuffleCivilianShipIntoDeckEvent", "ShuffleNotACylonInEvent", "ShuffleTreacheryIntoDestinyDeckEvent", "SimultaneousDecisionsEvent", "SkilledPoliticianChoiceEvent", "SkilledPoliticianEvent", "SleeperAgentEvent", "SleeperAgentPhaseEvent", "StandoffWithPegasusPassEvent", "StarPlayerEvent", "StartGameEvent", "StartTurnEvent", "StateOfEmergencyEvent", "StrangeBeaconPassEvent", "TacticalPlotEvent", "TakeDestinyCardsEvent", "TakeLocationTraumaEvent", "TakeQuorumCardEvent", "TakeTraumaTokenEvent", "TestTheLimitsEvent", "TestTheLimitsResultEvent", "TheRedStripesFailEvent", "TheRedStripesPassEvent", "TheStrongSurviveEvent", "TiebreakCardsBeforeSkillCheckEvent", "TiebreakInterruptCardsEvent", "TotalSkillCheckStrengthEvent", "TraumaDisasterEvent", "TreatmentEvent", "TreatmentGiveEvent", "TrustInstinctsEvent", "TurnMissionFaceDownEvent", "UnauthorizedUsageEvent", "UnconventionalTacticsEvent", "UnmannedViperRoundEvent", "UnmannedVipersStrikeEvent", "UnorthodoxPlanEvent", "UnsavoryConnectionsEvent", "UseArbitratorEvent", "UseChiefOfStaffEvent", "UseProbationEvent", "UseRollAbilityEvent", "ViolentOutburstsEvent", "ViolentProtestEvent", "ViperActivationRoundEvent", "VisionsEvent", "WeaponsArmedEvent", "WeaponsControlEvent" ]
+      "members" : [ "ABetterMachineEvent", "ASecondChanceEvent", "AbusePowerChoiceEvent", "AbusePowerEvent", "AcceptProphecyEvent", "ActionStepEvent", "ActivateCylonBasestarEvent", "ActivateCylonBasestarsEvent", "ActivateCylonShipsStepEvent", "ActivateHeavyRaidersAndCenturionsEvent", "ActivateRaiderAreaEvent", "ActivateRaiderAreasEvent", "ActivateRaiderEvent", "ActivateRaidersEvent", "ActivateUnmannedViperEvent", "ActivateViperEvent", "AdaptableEvent", "AdministrationEvent", "AdmiralsQuartersEvent", "AdvancePursuitTrackEvent", "AggressiveTacticsEvent", "AirlockEvent", "AlertViperPilotEvent", "AllyTargetEvent", "AnalyzeEnemyFighterPassEvent", "ArmedResistanceEvent", "ArmoryEvent", "ArmoryResultEvent", "ArrangeCivilianShipsEvent", "ArrestOrderEvent", "AssignArbitratorEvent", "AssignChiefOfStaffEvent", "AssignMissionSpecialistEvent", "AssignTitleEvent", "AssignVicePresidentEvent", "AssumeCommandEvent", "AttackCylonShipEvent", "AttackCylonShipResultEvent", "AttackGalacticaEvent", "AttackGalacticaResultEvent", "AttackOnTheColonyPassEvent", "AttackViperEvent", "AttackViperResultEvent", "AttorneyEvent", "AuthorizationOfBrutalForceEvent", "AuthorizationOfBrutalForceResultEvent", "BaitAndSwitchEvent", "BaitEvent", "BasestarBridgeAbilityEvent", "BasestarBridgeAbilityResultEvent", "BasestarBridgeEvent", "BasestarBridgeShipsEvent", "BetrayalOfTrustEvent", "BlackmailEvent", "BlindDevotionEvent", "BlindJumpEvent", "BridgeEvent", "BrigEvent", "BroadcastEvent", "BuildNukeEvent", "CagAbilityEvent", "CagPilotActionEvent", "CapricaDrawAndResolveCrisisCardsEvent", "CapricaPlaySuperCrisisCardEvent", "CaptainsCabinEvent", "ChangeResourceEvent", "ChooseADifferentPathEvent", "ChooseAllyDrawerEvent", "ChooseCharacterForBrigEvent", "ChooseCrisisSectionEvent", "ChooseCrisisTargetEvent", "ChooseCrossroadsResultEvent", "ChooseDestinationEvent", "ChooseExtraLoyaltyCardEvent", "ChooseGalacticaDamageEvent", "ChooseGalacticaDamageTokensEvent", "ChooseSuperCrisisSectionEvent", "ChooseTrialEliminationEvent", "CivilianSelfDefenseEvent", "CivilianSelfDefenseResultEvent", "ClippedWingsEvent", "CloseInterruptWindowEvent", "CollateralDamageEvent", "CombatVeteranEvent", "CommandAuthorityEvent", "CommandEvent", "CommunicationsEvent", "ConsiderQuorumCardsEvent", "ConsolidatePowerEvent", "ConsultTheHybridPassEvent", "ConsultTheOracleEvent", "ControversialSpeechEvent", "ControversialSpeechResultEvent", "CoupEvent", "CrashLandingFailEvent", "CreateDestinyDeckEvent", "CreateLoyaltyDeckEvent", "CrisisStepEvent", "CriticalSituationEvent", "CrossroadsPhaseEvent", "CrossroadsTargetEvent", "CrypticMessageEvent", "CultLeaderEvent", "CylonDetectorEvent", "CylonFleetEvent", "CylonGenocidePassEvent", "CylonHatredEvent", "CylonPowerDamageGalacticaEvent", "CylonPowerDecreaseJumpTrackEvent", "CylonPowerDrawTreacheryEvent", "CylonPowerPlaceCenturionEvent", "CylonPowerReduceMoraleEvent", "CylonPowerSendToBrigEvent", "CylonPowerSendToSickbayEvent", "CylonsWinEvent", "DamageBasestarEvent", "DamageBattlestarEvent", "DamageChosenBasestarEvent", "DamageChosenViperEvent", "DamageGalacticaEvent", "DamageHumanFighterEvent", "DamageLocationEvent", "DamagePegasusEvent", "DamageVipersEvent", "DatastreamEvent", "DatastreamPickEvent", "DealCrossroadsCardsEvent", "DealLoyaltyCardsEvent", "DealStartingAlliesEvent", "DeceitfulEvent", "DeclareMartialLawEvent", "DecreaseJumpPreparationEvent", "DefendPresidencyEvent", "DefendingAPrisonerFailEvent", "DefendingAPrisonerFailResultEvent", "DelusionalIntuitionEvent", "DerelictBasestarEvent", "DestroyBasestarEvent", "DestroyCenturionEvent", "DestroyCivilianShipEvent", "DestroyCivilianShipsEvent", "DestroyCylonShipsEvent", "DestroyHeavyRaiderEvent", "DestroyHubEvent", "DestroyPegasusEvent", "DestroyRaidersEvent", "DestroyRaptorEvent", "DestroyShipsInAreaEvent", "DetermineNextAdmiralEvent", "DetermineNextCagEvent", "DetermineNextPresidentEvent", "DetermineSkillCheckAbilitiesOrderEvent", "DetermineSkillCheckResultEvent", "Discard1MutinyCardEvent", "DiscardAllSkillCardsEvent", "DiscardDownTo1MutinyCardEvent", "DiscardFromDestinyDeckEvent", "DiscardHeldQuorumCardEvent", "DiscardNukeTokenEvent", "DiscardPlayedMutinyCardEvent", "DiscardPlayedQuorumCardEvent", "DiscardQuorumCardsEvent", "DiscardRandomSkillCardsEvent", "DiscardRandomTraumaEvent", "DiscardSkillCardsEvent", "DiscardStepEvent", "DiscardSuperCrisisCardEvent", "DiscardTraumaEvent", "DischargeOfAFirearmEvent", "DogfightEvent", "DontTrustAnyoneEvent", "DradisContactEvent", "DrawAllyEvent", "DrawAndDestroyCivilianShipsEvent", "DrawAndResolveRecklessCardsEvent", "DrawDestinationCardsEvent", "DrawMutinyCardEvent", "DrawQuorumCardEvent", "DrawSkillCardsEvent", "DrawSkillCardsOfColorEvent", "DrawStartingTraumaEvent", "DrawTraumaEvent", "DutifulAgainEvent", "DutifulEvent", "EliminatePlayerEvent", "EmotionallyFragileEvent", "EnactProductionQuotasEvent", "EncounterAllyEvent", "EncourageMutinyEvent", "EncourageMutinyResultEvent", "EndCrossroadsPhaseEvent", "EndGameEvent", "EndInfiltrationEvent", "EndOfActionStepEvent", "EndOfMovementStepEvent", "EndRemoteActionEvent", "EndSkillCheckEvent", "EndTurnEvent", "EngineRoomEvent", "EscortEvent", "EstablishDogsvilleEvent", "EulogyEvent", "ExecuteEvent", "ExecutePrisonerEvent", "ExecutiveOrderEvent", "ExploitAWeaknessEvent", "FTLControlEvent", "FTLControlResultEvent", "FastLearnerEvent", "FastLearnerIntoCheckEvent", "FeedThePeopleEvent", "FinishCylonRevealEvent", "FinishExecutionEvent", "FinishSleeperAgentPhaseEvent", "FinishTrialEvent", "FlipCylonOverlayEvent", "FoodRationingEvent", "FoodRationingResultEvent", "FootageTransmittedFailEvent", "ForLoveEvent", "ForceTheirHandEvent", "ForcedDiscardEvent", "ForwardThinkerEvent", "FriendsInLowPlacesEvent", "FullThrottleEvent", "GainResourceEvent", "GasCloudEvent", "GasGiantEvent", "GiveLoyaltyCardToPlayerEvent", "GiveLoyaltyCardsEvent", "GiveMutinyCardToPlayerEvent", "GiveQuorumCardToPresidentEvent", "GiveSkillCardToPlayerEvent", "GiveSuperCrisisCardToPlayerEvent", "GiveTitlesToNextInLineEvent", "GiveTraumaTokenEvent", "GlimpseTheFaceOfGodEvent", "GlimpseTheFaceOfGodPlaceEvent", "GrantEvent", "GrantedViperActivationEvent", "HangarDeckEvent", "HereticDiscardEvent", "HubDestroyedDrawEvent", "HubDestroyedEvent", "HumanDelusionEvent", "HumanFleetInfiltrateEvent", "HumanFleetLookAtTopCrisisCardEvent", "HumanFleetLookAtTopDestinationCardEvent", "HumanPrisonerFailEvent", "HumanPrisonerTakeHandEvent", "HybridTankEvent", "ImpeachmentEvent", "IncreaseJumpPreparationEvent", "InfluentialEvent", "InspirationalSpeechEvent", "InspirationalSpeechResultEvent", "InstallUpgradesEvent", "IntimateEvent", "IntolerantEvent", "IronWillEvent", "JumpingTheFleetEvent", "KeepCrisisCardInPlayEvent", "KeepTabsOnVisitorFailEvent", "KeepTabsOnVisitorFailResultEvent", "KleptomaniaBrigEvent", "LaunchNukeEvent", "LaunchRaidersEvent", "LaunchReservesEvent", "LaunchScoutEvent", "LaunchScoutResultEvent", "LaunchViperEvent", "LeaveBrigEvent", "LogicBoundEvent", "LookAtAllLoyaltyCardsEvent", "LookAtLoyaltyCardEvent", "LookAtTopCardEvent", "LoseResourceEvent", "MainBatteriesEvent", "MainBatteriesResultEvent", "MaintenanceEngineerEvent", "MajorVictoryResultEvent", "MakeADealEvent", "MakeAdmiralEvent", "MakeCagEvent", "MakePresidentEvent", "MakeSkillCheckEvent", "ManipulativeEvent", "MaximumFirepowerEvent", "MementoEvent", "MeticulousEvent", "MissionResolvedEvent", "ModificationsEvent", "MoralCompassEvent", "MoveAnywhereEvent", "MoveCharacterEvent", "MoveCivilianShipEvent", "MoveCylonShipsToFleetBoardEvent", "MoveEvent", "MoveFromBrigEvent", "MovementStepEvent", "MysteriousIntuitionEvent", "MysteriousMessagePassEvent", "NecessaryRiskEvent", "NecessaryStepsEvent", "NeedsOfThePeoplePassEvent", "NegotiationEvent", "NoOneGetsLeftBehindEvent", "NoOpEvent", "NukeBasestarEvent", "NukeResultEvent", "ObjectiveInstructionsEvent", "OfferAdaptableEvent", "OfferAlertViperPilotEvent", "OfferAllyEncounterEvent", "OfferCommandAuthorityEvent", "OfferDutifulEvent", "OfferForwardThinkerEvent", "OfferMementoEvent", "OfferMoveAnywhereEvent", "OfferPilotLaunchEvent", "OfferUnmannedViperActivationEvent", "OpenInterruptWindowEvent", "OrganizedEvent", "OrganizedLocationEvent", "OrganizedNextEvent", "PanicEvent", "PassCagTitleEvent", "PassMutineerCardEvent", "PeacefulResistanceEvent", "PeacefulResistanceResultEvent", "PegasusCicEvent", "PegasusCicResultEvent", "PersonalVicesEvent", "PlaceAllyEvent", "PlaceCenturionsEvent", "PlaceCivilianShipEvent", "PlaceCivilianShipsInFrontEvent", "PlaceCrisisCardsEvent", "PlaceDestinationCardsEvent", "PlaceInSetupLocationEvent", "PlaceMissionCardsEvent", "PlaceRaidersBehindEvent", "PlaceRebelBasestarEvent", "PlaceShipEvent", "PlaceShipOnCylonFleetBoardEvent", "PlaceShipOnCylonFleetBoardResultEvent", "PlaceShipsEvent", "PlaceTraumaOnAllyEvent", "PlayCardsBeforeSkillCheckEvent", "PlayCardsIntoSkillCheckEvent", "PlayCrossroadsTokenEvent", "PlayFromDestinyDeckEvent", "PlayInterruptCardEvent", "PlayerDecisionEvent", "PoliticalProwessEvent", "PoliticallyAdroitEvent", "PopularInfluenceChoiceEvent", "PopularInfluenceEvent", "PrepareForJumpStepEvent", "PresidentTitleActionEvent", "PresidentialOrderEvent", "PresidentialPardonEvent", "PresidentsOfficeEvent", "PressRoomEvent", "PreventivePolicyEvent", "PrimacyEvent", "ProbationEvent", "ProtectTheFleetEvent", "PushCenturionsBackEvent", "PutAllyCardOnTopEvent", "PutCrisisCardOnTopEvent", "PutCrossroadsCardOnTopEvent", "PutDestinationCardOnTopEvent", "PutDestinyCardOnTopEvent", "PutMissionCardOnTopEvent", "PutSkillCardOnTopEvent", "QuarantineChoiceEvent", "QuarantineEvent", "QuickFixEvent", "QuickThinkingEvent", "QuorumChamberEvent", "QuorumInUproarFailEvent", "RagnarAnchorageEvent", "RaiderBayEvent", "RaptorPilotEvent", "RaptorSpecialistEvent", "ReceiveSkillCardsEvent", "ReceiveSkillsStepEvent", "ReceiveStartingSkillsEvent", "ReconEvent", "RedTapeEvent", "ReleaseCylonMugshotsEvent", "ReleaseCylonMugshotsResultEvent", "ReligiousVisionsEvent", "RemoveAlliesEvent", "RemoveChosenAllyEvent", "RemoveMissionCardEvent", "RemoveMutinyCardFromGameEvent", "ReorderTopCrisisCardsEvent", "ReorderTopQuorumCardsEvent", "RepairDamagedVipersEvent", "RepairEvent", "RepairLocationsEvent", "ReplaceAllyEvent", "ReplaceDestinyDeckEvent", "ReplaceMutinousPresidentEvent", "RescueHeraPassEvent", "ResearchLabEvent", "ResetActingPlayerEvent", "ResetJumpPreparationEvent", "ResignationEvent", "ResoluteEvent", "ResolveAllyRollEvent", "ResolveCapricaCrisisCardEvent", "ResolveCardsBeforeSkillCheckEvent", "ResolveConsequencesEvent", "ResolveCrisisCardEvent", "ResolveCrisisRollEvent", "ResolveCrisisSectionEvent", "ResolveCrisisSectionThenEvent", "ResolveDestinationCardEvent", "ResolveFinalFiveCardEvent", "ResolveFinalFiveCardsEvent", "ResolveSkillCheckAbilityEvent", "ResolveSkillCheckResultEvent", "ResolveSuperCrisisCardEvent", "ResourcesForGalacticaEvent", "ResurrectionShipEvent", "ReturnAssaultRaptorEvent", "ReturnCivilianShipEvent", "ReturnDestroyedViperEvent", "ReturnToCrisisStepEvent", "ReturnToResurrectionShipEvent", "ReturnVipersToReservesEvent", "RevealCardsBeforeSkillCheckEvent", "RevealCrossroadsCardEvent", "RevealCylonEvent", "RevealCylonOnExecutionEvent", "RevealMotiveCardEvent", "RevealMutineerEvent", "RevealPersonalGoalEvent", "RiskResultEvent", "RiskShipsEvent", "RollDieEvent", "RuinedReputationEvent", "RuinedReputationResultEvent", "SacrificeEvent", "ScanRaidersEvent", "ScavengingForPartsEvent", "ScoutForFuelEvent", "ScoutForFuelResultEvent", "SecretDestinyEvent", "SelectCharacterEvent", "SelfishActEvent", "SendAMessageEvent", "SendAMessageResultEvent", "SendToBrigEvent", "SendToSickbayEvent", "SetATrapPassEvent", "SetJumpPreparationEvent", "SetLocationTraumaEvent", "SetRebelBasestarEvent", "SetTheAgendaChoiceEvent", "SetTheAgendaEvent", "SetTheAgendaLookEvent", "SetUpIonianBattleEvent", "SetUpTraumaAndAlliesEvent", "ShuffleAndDivideCardsEvent", "ShuffleCivilianShipIntoDeckEvent", "ShuffleNotACylonInEvent", "ShuffleTreacheryIntoDestinyDeckEvent", "SimultaneousDecisionsEvent", "SkilledPoliticianChoiceEvent", "SkilledPoliticianEvent", "SleeperAgentEvent", "SleeperAgentPhaseEvent", "StandoffWithPegasusPassEvent", "StarPlayerEvent", "StartGameEvent", "StartTurnEvent", "StateOfEmergencyEvent", "StrangeBeaconPassEvent", "TacticalPlotEvent", "TakeDestinyCardsEvent", "TakeLocationTraumaEvent", "TakeQuorumCardEvent", "TakeTraumaTokenEvent", "TestTheLimitsEvent", "TestTheLimitsResultEvent", "TheRedStripesFailEvent", "TheRedStripesPassEvent", "TheStrongSurviveEvent", "TiebreakCardsBeforeSkillCheckEvent", "TiebreakInterruptCardsEvent", "TotalSkillCheckStrengthEvent", "TraumaDisasterEvent", "TreatmentEvent", "TreatmentGiveEvent", "TrialEvent", "TrustInstinctsEvent", "TurnMissionFaceDownEvent", "UnauthorizedUsageEvent", "UnconventionalTacticsEvent", "UnmannedViperRoundEvent", "UnmannedVipersStrikeEvent", "UnorthodoxPlanEvent", "UnsavoryConnectionsEvent", "UseArbitratorEvent", "UseChiefOfStaffEvent", "UseProbationEvent", "UseRollAbilityEvent", "ViolentOutburstsEvent", "ViolentProtestEvent", "ViperActivationRoundEvent", "VisionsEvent", "WeaponsArmedEvent", "WeaponsControlEvent" ]
     },
     "EventConstraint" : {
       "kind" : "enum",
@@ -5417,7 +5856,7 @@
     "Fact" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "AllyFact.AllyEncountered", "AllyFact.AllyPlaced", "AllyFact.AllyRemoved", "AllyFact.AllySkipped", "BoardFact.BoardingPartyAdvanced", "BoardFact.BoardingPartyPushedBack", "BoardFact.CylonOverlayFlipped", "BoardFact.EngineRoomActivated", "BoardFact.JumpPreparationDecreased", "BoardFact.JumpPreparationIncreased", "BoardFact.JumpPreparationReset", "BoardFact.LocationDamaged", "BoardFact.LocationRepaired", "BoardFact.PegasusDestroyed", "BoardFact.PursuitAdvanced", "BoardFact.PursuitReset", "BoardFact.RebelBasestarPlaced", "BoardFact.ResourceDecreased", "BoardFact.ResourceIncreased", "DeckFact.CardsAddedOnTop", "DeckFact.CardsAddedToBottom", "DeckFact.CardsDiscarded", "DeckFact.CardsDrawn", "DeckFact.CardsPulled", "DeckFact.CardsRemovedFromGame", "DeckFact.DeckShuffled", "DeckFact.DiscardsPulled", "GameFact.ActingPlayerChanged", "GameFact.ActionCostPaid", "GameFact.CrisisCardKeptInPlay", "GameFact.CrisisCardPlayed", "GameFact.CrisisCardsCleared", "GameFact.CrisisDrawSkipped", "GameFact.CurrentPlayerChanged", "GameFact.CylonShipsHeld", "GameFact.DestinationReached", "GameFact.DieRollAbilityUsed", "GameFact.DieRollCardPlayed", "GameFact.DieRollReplaced", "GameFact.DieRollStarted", "GameFact.DieRolled", "GameFact.GameEnded", "GameFact.GameStarted", "GameFact.JumpIconGiven", "GameFact.LossReduced", "GameFact.LossReductionAdded", "GameFact.MoraleLostToExecution", "GameFact.NukeDiscarded", "GameFact.NukeGained", "GameFact.RemoteActionAllowed", "GameFact.RemoteActionEnded", "GameFact.ReturnToCrisisStepChanged", "GameFact.SentToBrigAtEndOfTurn", "GameFact.SkillCardPlayed", "GameFact.StartLocationNoted", "GameFact.StepChanged", "GameFact.TitleBorrowed", "GameFact.TurnEndedEarly", "GameFact.TurnLimitUsed", "GameFact.TurnStarted", "InterruptFact.InterruptCardPlayed", "InterruptFact.InterruptCardResolved", "InterruptFact.InterruptCardReturned", "InterruptFact.InterruptWindowClosed", "InterruptFact.InterruptWindowOpened", "InterruptFact.RaiderMissed", "InterruptFact.RaidersWillMiss", "InterruptFact.RollAbilityResolved", "InterruptFact.RollAbilityUsed", "InterruptFact.RollAbilityWithdrawn", "MissionFact.Activated", "MissionFact.Discarded", "MissionFact.Reached", "MissionFact.Resolved", "MissionFact.ShuffledBack", "MissionFact.TurnedFaceDown", "PlayerFact.AbilityTriggerCleared", "PlayerFact.AbilityTriggered", "PlayerFact.AbilityUsed", "PlayerFact.CardsGained", "PlayerFact.CardsLost", "PlayerFact.CardsSeen", "PlayerFact.CharacterMoved", "PlayerFact.CharacterRemoved", "PlayerFact.CharacterRemovedFromBoards", "PlayerFact.CharacterSelected", "PlayerFact.CivilianShipForgotten", "PlayerFact.CivilianShipRevealed", "PlayerFact.FinalFiveCardShown", "PlayerFact.InfiltrationEnded", "PlayerFact.InfiltrationStarted", "PlayerFact.LoyaltyCardRevealed", "PlayerFact.LoyaltyCardSeen", "PlayerFact.MiracleTokenGained", "PlayerFact.MiracleTokenLost", "PlayerFact.MotiveCardRevealed", "PlayerFact.OwnTurnStarted", "ShipFact.BasestarDamageAttached", "ShipFact.BasestarDamageCleared", "ShipFact.PilotChanged", "ShipFact.ShipMoved", "SkillCheckFact.AbilityResolved", "SkillCheckFact.CardRemoved", "SkillCheckFact.CardsDivided", "SkillCheckFact.CardsDrawn", "SkillCheckFact.CardsLookedAt", "SkillCheckFact.CardsPlaced", "SkillCheckFact.CardsPlayedBefore", "SkillCheckFact.CardsShown", "SkillCheckFact.DifficultyAdjusted", "SkillCheckFact.EmergencyDeclared", "SkillCheckFact.FailResultPrevented", "SkillCheckFact.PassResultReplaced", "SkillCheckFact.PlayedBeforeRevealed", "SkillCheckFact.PlayedBy", "SkillCheckFact.PoliticsCountPositive", "SkillCheckFact.ResultDetermined", "SkillCheckFact.SkillCheckEnded", "SkillCheckFact.SkillCheckStarted", "SkillCheckFact.StrengthZeroed", "SkillCheckFact.TargetChosen", "SkillCheckFact.TotalStrengthDetermined", "TitleFact.AdmiralAssigned", "TitleFact.CagAssigned", "TitleFact.PresidentAssigned", "TitleFact.PresidentQuorumCardGained", "TitleFact.PresidentQuorumCardsLost", "TitleFact.QuorumCardLeftPlay", "TitleFact.QuorumCardPutInPlay", "TraumaFact.LocationTokenDiscarded", "TraumaFact.PoolFilled", "TraumaFact.TokenDrawn", "TraumaFact.TokenPlacedOnAlly", "TraumaFact.TokenPlacedOnLocation", "TraumaFact.TokenRevealed", "TraumaFact.TokensDiscarded" ]
+      "members" : [ "AllyFact.AllyEncountered", "AllyFact.AllyPlaced", "AllyFact.AllyRemoved", "AllyFact.AllySkipped", "BoardFact.BoardingPartyAdvanced", "BoardFact.BoardingPartyPushedBack", "BoardFact.CylonOverlayFlipped", "BoardFact.EngineRoomActivated", "BoardFact.JumpPreparationDecreased", "BoardFact.JumpPreparationIncreased", "BoardFact.JumpPreparationReset", "BoardFact.LocationDamaged", "BoardFact.LocationRepaired", "BoardFact.PegasusDestroyed", "BoardFact.PursuitAdvanced", "BoardFact.PursuitReset", "BoardFact.RebelBasestarPlaced", "BoardFact.ResourceDecreased", "BoardFact.ResourceIncreased", "CrossroadsFact.CardDealt", "CrossroadsFact.CardRevealed", "CrossroadsFact.PhaseEnded", "CrossroadsFact.PhaseStarted", "CrossroadsFact.ResultChosen", "CrossroadsFact.TokenPlayed", "CrossroadsFact.TokensBoxed", "CrossroadsFact.TrialCleared", "CrossroadsFact.TrialTokensDiscarded", "CrossroadsFact.TrialTokensShown", "DeckFact.CardsAddedOnTop", "DeckFact.CardsAddedToBottom", "DeckFact.CardsDiscarded", "DeckFact.CardsDrawn", "DeckFact.CardsPulled", "DeckFact.CardsRemovedFromGame", "DeckFact.DeckShuffled", "DeckFact.DiscardsPulled", "GameFact.ActingPlayerChanged", "GameFact.ActionCostPaid", "GameFact.CrisisCardKeptInPlay", "GameFact.CrisisCardPlayed", "GameFact.CrisisCardsCleared", "GameFact.CrisisDrawSkipped", "GameFact.CurrentPlayerChanged", "GameFact.CylonShipsHeld", "GameFact.DestinationReached", "GameFact.DieRollAbilityUsed", "GameFact.DieRollCardPlayed", "GameFact.DieRollReplaced", "GameFact.DieRollStarted", "GameFact.DieRolled", "GameFact.GameEnded", "GameFact.GameStarted", "GameFact.JumpIconGiven", "GameFact.LossReduced", "GameFact.LossReductionAdded", "GameFact.MoraleLostToExecution", "GameFact.NukeDiscarded", "GameFact.NukeGained", "GameFact.RemoteActionAllowed", "GameFact.RemoteActionEnded", "GameFact.ReturnToCrisisStepChanged", "GameFact.SentToBrigAtEndOfTurn", "GameFact.SkillCardPlayed", "GameFact.StartLocationNoted", "GameFact.StepChanged", "GameFact.TitleBorrowed", "GameFact.TurnEndedEarly", "GameFact.TurnLimitUsed", "GameFact.TurnStarted", "InterruptFact.InterruptCardPlayed", "InterruptFact.InterruptCardResolved", "InterruptFact.InterruptCardReturned", "InterruptFact.InterruptWindowClosed", "InterruptFact.InterruptWindowOpened", "InterruptFact.RaiderMissed", "InterruptFact.RaidersWillMiss", "InterruptFact.RollAbilityResolved", "InterruptFact.RollAbilityUsed", "InterruptFact.RollAbilityWithdrawn", "MissionFact.Activated", "MissionFact.Discarded", "MissionFact.Reached", "MissionFact.Resolved", "MissionFact.ShuffledBack", "MissionFact.TurnedFaceDown", "PlayerFact.AbilityTriggerCleared", "PlayerFact.AbilityTriggered", "PlayerFact.AbilityUsed", "PlayerFact.CardsGained", "PlayerFact.CardsLost", "PlayerFact.CardsSeen", "PlayerFact.CharacterMoved", "PlayerFact.CharacterRemoved", "PlayerFact.CharacterRemovedFromBoards", "PlayerFact.CharacterSelected", "PlayerFact.CivilianShipForgotten", "PlayerFact.CivilianShipRevealed", "PlayerFact.Eliminated", "PlayerFact.FinalFiveCardShown", "PlayerFact.InfiltrationEnded", "PlayerFact.InfiltrationStarted", "PlayerFact.LoyaltyCardRevealed", "PlayerFact.LoyaltyCardSeen", "PlayerFact.MiracleTokenGained", "PlayerFact.MiracleTokenLost", "PlayerFact.MotiveCardRevealed", "PlayerFact.OwnTurnStarted", "ShipFact.BasestarDamageAttached", "ShipFact.BasestarDamageCleared", "ShipFact.PilotChanged", "ShipFact.ShipMoved", "SkillCheckFact.AbilityResolved", "SkillCheckFact.CardRemoved", "SkillCheckFact.CardsDivided", "SkillCheckFact.CardsDrawn", "SkillCheckFact.CardsLookedAt", "SkillCheckFact.CardsPlaced", "SkillCheckFact.CardsPlayedBefore", "SkillCheckFact.CardsShown", "SkillCheckFact.DifficultyAdjusted", "SkillCheckFact.EmergencyDeclared", "SkillCheckFact.FailResultPrevented", "SkillCheckFact.PassResultReplaced", "SkillCheckFact.PlayedBeforeRevealed", "SkillCheckFact.PlayedBy", "SkillCheckFact.PoliticsCountPositive", "SkillCheckFact.ResultDetermined", "SkillCheckFact.SkillCheckEnded", "SkillCheckFact.SkillCheckStarted", "SkillCheckFact.StrengthZeroed", "SkillCheckFact.TargetChosen", "SkillCheckFact.TotalStrengthDetermined", "TitleFact.AdmiralAssigned", "TitleFact.CagAssigned", "TitleFact.PresidentAssigned", "TitleFact.PresidentQuorumCardGained", "TitleFact.PresidentQuorumCardsLost", "TitleFact.QuorumCardLeftPlay", "TitleFact.QuorumCardPutInPlay", "TraumaFact.LocationTokenDiscarded", "TraumaFact.PoolFilled", "TraumaFact.TokenDrawn", "TraumaFact.TokenPlacedOnAlly", "TraumaFact.TokenPlacedOnLocation", "TraumaFact.TokenRevealed", "TraumaFact.TokensDiscarded" ]
     },
     "FactProjection" : {
       "kind" : "union",
@@ -5550,6 +5989,12 @@
       } ]
     },
     "FinishSleeperAgentPhaseEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event" ],
+      "components" : [ ]
+    },
+    "FinishTrialEvent" : {
       "kind" : "record",
       "tagged" : true,
       "interfaces" : [ "Event" ],
@@ -7680,6 +8125,13 @@
             "t" : "ref",
             "name" : "AllyProjection"
           }
+        }
+      }, {
+        "name" : "crossroads",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "CrossroadsProjection"
         }
       } ]
     },
@@ -9995,6 +10447,26 @@
         }
       } ]
     },
+    "PlayCrossroadsTokenEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event", "PlayerEvent", "SecretEvent" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "token",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      } ]
+    },
     "PlayFromDestinyDeckEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -10134,12 +10606,12 @@
     "PlayerEvent" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "AbusePowerChoiceEvent", "AbusePowerEvent", "AcceptProphecyEvent", "ActivateUnmannedViperEvent", "ActivateViperEvent", "AdaptableEvent", "AdministrationEvent", "AdmiralsQuartersEvent", "AggressiveTacticsEvent", "AirlockEvent", "AlertViperPilotEvent", "AllyTargetEvent", "ArmedResistanceEvent", "ArmoryEvent", "ArrangeCivilianShipsEvent", "ArrestOrderEvent", "AssignArbitratorEvent", "AssignChiefOfStaffEvent", "AssignMissionSpecialistEvent", "AssignVicePresidentEvent", "AssumeCommandEvent", "AttorneyEvent", "AuthorizationOfBrutalForceEvent", "BaitAndSwitchEvent", "BasestarBridgeAbilityEvent", "BasestarBridgeAbilityResultEvent", "BasestarBridgeEvent", "BasestarBridgeShipsEvent", "BetrayalOfTrustEvent", "BlackmailEvent", "BlindDevotionEvent", "BlindJumpEvent", "BridgeEvent", "BrigEvent", "BroadcastEvent", "BuildNukeEvent", "CagAbilityEvent", "CagPilotActionEvent", "CapricaDrawAndResolveCrisisCardsEvent", "CapricaPlaySuperCrisisCardEvent", "CaptainsCabinEvent", "ChooseADifferentPathEvent", "ChooseAllyDrawerEvent", "ChooseCharacterForBrigEvent", "ChooseCrisisSectionEvent", "ChooseCrisisTargetEvent", "ChooseDestinationEvent", "ChooseExtraLoyaltyCardEvent", "ChooseGalacticaDamageEvent", "ChooseGalacticaDamageTokensEvent", "ChooseSuperCrisisSectionEvent", "CivilianSelfDefenseEvent", "ClippedWingsEvent", "CollateralDamageEvent", "CombatVeteranEvent", "CommandAuthorityEvent", "CommandEvent", "CommunicationsEvent", "ConsiderQuorumCardsEvent", "ConsolidatePowerEvent", "ConsultTheOracleEvent", "ControversialSpeechEvent", "CoupEvent", "CriticalSituationEvent", "CrypticMessageEvent", "CultLeaderEvent", "CylonDetectorEvent", "CylonFleetEvent", "CylonHatredEvent", "CylonPowerDamageGalacticaEvent", "CylonPowerDecreaseJumpTrackEvent", "CylonPowerDrawTreacheryEvent", "CylonPowerPlaceCenturionEvent", "CylonPowerReduceMoraleEvent", "CylonPowerSendToBrigEvent", "CylonPowerSendToSickbayEvent", "DamageChosenViperEvent", "DatastreamEvent", "DatastreamPickEvent", "DealLoyaltyCardsEvent", "DeceitfulEvent", "DeclareMartialLawEvent", "DefendPresidencyEvent", "DelusionalIntuitionEvent", "DestroyShipsInAreaEvent", "DetermineSkillCheckAbilitiesOrderEvent", "Discard1MutinyCardEvent", "DiscardAllSkillCardsEvent", "DiscardDownTo1MutinyCardEvent", "DiscardFromDestinyDeckEvent", "DiscardHeldQuorumCardEvent", "DiscardQuorumCardsEvent", "DiscardRandomSkillCardsEvent", "DiscardRandomTraumaEvent", "DiscardSkillCardsEvent", "DiscardTraumaEvent", "DischargeOfAFirearmEvent", "DogfightEvent", "DontTrustAnyoneEvent", "DrawAllyEvent", "DrawMutinyCardEvent", "DrawSkillCardsEvent", "DrawSkillCardsOfColorEvent", "DrawStartingTraumaEvent", "DrawTraumaEvent", "DutifulAgainEvent", "DutifulEvent", "EmotionallyFragileEvent", "EnactProductionQuotasEvent", "EncounterAllyEvent", "EncourageMutinyEvent", "EndInfiltrationEvent", "EndRemoteActionEvent", "EngineRoomEvent", "EscortEvent", "EstablishDogsvilleEvent", "EulogyEvent", "ExecuteEvent", "ExecutePrisonerEvent", "ExecutiveOrderEvent", "ExploitAWeaknessEvent", "FTLControlEvent", "FastLearnerEvent", "FastLearnerIntoCheckEvent", "FeedThePeopleEvent", "FinishCylonRevealEvent", "FinishExecutionEvent", "FoodRationingEvent", "ForLoveEvent", "ForceTheirHandEvent", "ForwardThinkerEvent", "FriendsInLowPlacesEvent", "FullThrottleEvent", "GasCloudEvent", "GasGiantEvent", "GiveLoyaltyCardsEvent", "GiveTitlesToNextInLineEvent", "GlimpseTheFaceOfGodEvent", "GlimpseTheFaceOfGodPlaceEvent", "GrantEvent", "GrantedViperActivationEvent", "HangarDeckEvent", "HereticDiscardEvent", "HubDestroyedDrawEvent", "HubDestroyedEvent", "HumanDelusionEvent", "HumanFleetInfiltrateEvent", "HumanFleetLookAtTopCrisisCardEvent", "HumanFleetLookAtTopDestinationCardEvent", "HumanPrisonerTakeHandEvent", "HybridTankEvent", "ImpeachmentEvent", "InfluentialEvent", "InspirationalSpeechEvent", "IntimateEvent", "IntolerantEvent", "KleptomaniaBrigEvent", "LaunchNukeEvent", "LaunchReservesEvent", "LaunchScoutEvent", "LaunchScoutResultEvent", "LaunchViperEvent", "LeaveBrigEvent", "LogicBoundEvent", "LookAtAllLoyaltyCardsEvent", "LookAtLoyaltyCardEvent", "LookAtTopCardEvent", "MainBatteriesEvent", "MaintenanceEngineerEvent", "MakeADealEvent", "ManipulativeEvent", "MaximumFirepowerEvent", "MementoEvent", "MeticulousEvent", "ModificationsEvent", "MoralCompassEvent", "MoveAnywhereEvent", "MoveEvent", "MysteriousIntuitionEvent", "NecessaryRiskEvent", "NecessaryStepsEvent", "NeedsOfThePeoplePassEvent", "NegotiationEvent", "NoOneGetsLeftBehindEvent", "NoOpEvent", "NukeBasestarEvent", "NukeResultEvent", "OfferDutifulEvent", "OfferForwardThinkerEvent", "OfferMementoEvent", "OfferMoveAnywhereEvent", "OfferPilotLaunchEvent", "OfferUnmannedViperActivationEvent", "OrganizedEvent", "OrganizedLocationEvent", "OrganizedNextEvent", "PanicEvent", "PassCagTitleEvent", "PassMutineerCardEvent", "PeacefulResistanceEvent", "PegasusCicEvent", "PlaceCivilianShipEvent", "PlaceCrisisCardsEvent", "PlaceDestinationCardsEvent", "PlaceInSetupLocationEvent", "PlaceMissionCardsEvent", "PlaceTraumaOnAllyEvent", "PlayCardsBeforeSkillCheckEvent", "PlayCardsIntoSkillCheckEvent", "PlayInterruptCardEvent", "PlayerDecisionEvent", "PoliticalProwessEvent", "PoliticallyAdroitEvent", "PopularInfluenceChoiceEvent", "PopularInfluenceEvent", "PresidentTitleActionEvent", "PresidentialOrderEvent", "PresidentialPardonEvent", "PresidentsOfficeEvent", "PressRoomEvent", "PreventivePolicyEvent", "PrimacyEvent", "ProbationEvent", "ProtectTheFleetEvent", "QuarantineChoiceEvent", "QuarantineEvent", "QuickFixEvent", "QuorumChamberEvent", "RaiderBayEvent", "RaptorPilotEvent", "RaptorSpecialistEvent", "ReconEvent", "ReleaseCylonMugshotsEvent", "ReligiousVisionsEvent", "RemoveChosenAllyEvent", "ReorderTopCrisisCardsEvent", "ReorderTopQuorumCardsEvent", "RepairDamagedVipersEvent", "RepairEvent", "RepairLocationsEvent", "ReplaceMutinousPresidentEvent", "ResearchLabEvent", "ResignationEvent", "ResoluteEvent", "ResolveCapricaCrisisCardEvent", "ResolveSuperCrisisCardEvent", "ResourcesForGalacticaEvent", "ResurrectionShipEvent", "ReturnAssaultRaptorEvent", "ReturnCivilianShipEvent", "ReturnToResurrectionShipEvent", "RevealCylonEvent", "RevealCylonOnExecutionEvent", "RevealMotiveCardEvent", "RevealMutineerEvent", "RevealPersonalGoalEvent", "RiskShipsEvent", "RuinedReputationEvent", "SacrificeEvent", "ScavengingForPartsEvent", "ScoutForFuelEvent", "SecretDestinyEvent", "SelectCharacterEvent", "SelfishActEvent", "SendAMessageEvent", "SetTheAgendaChoiceEvent", "SetTheAgendaEvent", "SetTheAgendaLookEvent", "SkilledPoliticianChoiceEvent", "SkilledPoliticianEvent", "SleeperAgentEvent", "StarPlayerEvent", "StateOfEmergencyEvent", "TacticalPlotEvent", "TakeDestinyCardsEvent", "TakeLocationTraumaEvent", "TakeQuorumCardEvent", "TestTheLimitsEvent", "TheStrongSurviveEvent", "TraumaDisasterEvent", "TreatmentEvent", "TreatmentGiveEvent", "UnauthorizedUsageEvent", "UnconventionalTacticsEvent", "UnmannedViperRoundEvent", "UnmannedVipersStrikeEvent", "UnorthodoxPlanEvent", "UnsavoryConnectionsEvent", "UseArbitratorEvent", "UseChiefOfStaffEvent", "UseProbationEvent", "UseRollAbilityEvent", "ViolentProtestEvent", "ViperActivationRoundEvent", "VisionsEvent", "WeaponsArmedEvent", "WeaponsControlEvent" ]
+      "members" : [ "AbusePowerChoiceEvent", "AbusePowerEvent", "AcceptProphecyEvent", "ActivateUnmannedViperEvent", "ActivateViperEvent", "AdaptableEvent", "AdministrationEvent", "AdmiralsQuartersEvent", "AggressiveTacticsEvent", "AirlockEvent", "AlertViperPilotEvent", "AllyTargetEvent", "ArmedResistanceEvent", "ArmoryEvent", "ArrangeCivilianShipsEvent", "ArrestOrderEvent", "AssignArbitratorEvent", "AssignChiefOfStaffEvent", "AssignMissionSpecialistEvent", "AssignVicePresidentEvent", "AssumeCommandEvent", "AttorneyEvent", "AuthorizationOfBrutalForceEvent", "BaitAndSwitchEvent", "BasestarBridgeAbilityEvent", "BasestarBridgeAbilityResultEvent", "BasestarBridgeEvent", "BasestarBridgeShipsEvent", "BetrayalOfTrustEvent", "BlackmailEvent", "BlindDevotionEvent", "BlindJumpEvent", "BridgeEvent", "BrigEvent", "BroadcastEvent", "BuildNukeEvent", "CagAbilityEvent", "CagPilotActionEvent", "CapricaDrawAndResolveCrisisCardsEvent", "CapricaPlaySuperCrisisCardEvent", "CaptainsCabinEvent", "ChooseADifferentPathEvent", "ChooseAllyDrawerEvent", "ChooseCharacterForBrigEvent", "ChooseCrisisSectionEvent", "ChooseCrisisTargetEvent", "ChooseCrossroadsResultEvent", "ChooseDestinationEvent", "ChooseExtraLoyaltyCardEvent", "ChooseGalacticaDamageEvent", "ChooseGalacticaDamageTokensEvent", "ChooseSuperCrisisSectionEvent", "ChooseTrialEliminationEvent", "CivilianSelfDefenseEvent", "ClippedWingsEvent", "CollateralDamageEvent", "CombatVeteranEvent", "CommandAuthorityEvent", "CommandEvent", "CommunicationsEvent", "ConsiderQuorumCardsEvent", "ConsolidatePowerEvent", "ConsultTheOracleEvent", "ControversialSpeechEvent", "CoupEvent", "CriticalSituationEvent", "CrossroadsTargetEvent", "CrypticMessageEvent", "CultLeaderEvent", "CylonDetectorEvent", "CylonFleetEvent", "CylonHatredEvent", "CylonPowerDamageGalacticaEvent", "CylonPowerDecreaseJumpTrackEvent", "CylonPowerDrawTreacheryEvent", "CylonPowerPlaceCenturionEvent", "CylonPowerReduceMoraleEvent", "CylonPowerSendToBrigEvent", "CylonPowerSendToSickbayEvent", "DamageChosenBasestarEvent", "DamageChosenViperEvent", "DatastreamEvent", "DatastreamPickEvent", "DealLoyaltyCardsEvent", "DeceitfulEvent", "DeclareMartialLawEvent", "DefendPresidencyEvent", "DelusionalIntuitionEvent", "DestroyShipsInAreaEvent", "DetermineSkillCheckAbilitiesOrderEvent", "Discard1MutinyCardEvent", "DiscardAllSkillCardsEvent", "DiscardDownTo1MutinyCardEvent", "DiscardFromDestinyDeckEvent", "DiscardHeldQuorumCardEvent", "DiscardQuorumCardsEvent", "DiscardRandomSkillCardsEvent", "DiscardRandomTraumaEvent", "DiscardSkillCardsEvent", "DiscardTraumaEvent", "DischargeOfAFirearmEvent", "DogfightEvent", "DontTrustAnyoneEvent", "DrawAllyEvent", "DrawMutinyCardEvent", "DrawSkillCardsEvent", "DrawSkillCardsOfColorEvent", "DrawStartingTraumaEvent", "DrawTraumaEvent", "DutifulAgainEvent", "DutifulEvent", "EmotionallyFragileEvent", "EnactProductionQuotasEvent", "EncounterAllyEvent", "EncourageMutinyEvent", "EndInfiltrationEvent", "EndRemoteActionEvent", "EngineRoomEvent", "EscortEvent", "EstablishDogsvilleEvent", "EulogyEvent", "ExecuteEvent", "ExecutePrisonerEvent", "ExecutiveOrderEvent", "ExploitAWeaknessEvent", "FTLControlEvent", "FastLearnerEvent", "FastLearnerIntoCheckEvent", "FeedThePeopleEvent", "FinishCylonRevealEvent", "FinishExecutionEvent", "FoodRationingEvent", "ForLoveEvent", "ForceTheirHandEvent", "ForwardThinkerEvent", "FriendsInLowPlacesEvent", "FullThrottleEvent", "GasCloudEvent", "GasGiantEvent", "GiveLoyaltyCardsEvent", "GiveTitlesToNextInLineEvent", "GlimpseTheFaceOfGodEvent", "GlimpseTheFaceOfGodPlaceEvent", "GrantEvent", "GrantedViperActivationEvent", "HangarDeckEvent", "HereticDiscardEvent", "HubDestroyedDrawEvent", "HubDestroyedEvent", "HumanDelusionEvent", "HumanFleetInfiltrateEvent", "HumanFleetLookAtTopCrisisCardEvent", "HumanFleetLookAtTopDestinationCardEvent", "HumanPrisonerTakeHandEvent", "HybridTankEvent", "ImpeachmentEvent", "InfluentialEvent", "InspirationalSpeechEvent", "IntimateEvent", "IntolerantEvent", "KleptomaniaBrigEvent", "LaunchNukeEvent", "LaunchReservesEvent", "LaunchScoutEvent", "LaunchScoutResultEvent", "LaunchViperEvent", "LeaveBrigEvent", "LogicBoundEvent", "LookAtAllLoyaltyCardsEvent", "LookAtLoyaltyCardEvent", "LookAtTopCardEvent", "MainBatteriesEvent", "MaintenanceEngineerEvent", "MakeADealEvent", "ManipulativeEvent", "MaximumFirepowerEvent", "MementoEvent", "MeticulousEvent", "ModificationsEvent", "MoralCompassEvent", "MoveAnywhereEvent", "MoveEvent", "MysteriousIntuitionEvent", "NecessaryRiskEvent", "NecessaryStepsEvent", "NeedsOfThePeoplePassEvent", "NegotiationEvent", "NoOneGetsLeftBehindEvent", "NoOpEvent", "NukeBasestarEvent", "NukeResultEvent", "OfferDutifulEvent", "OfferForwardThinkerEvent", "OfferMementoEvent", "OfferMoveAnywhereEvent", "OfferPilotLaunchEvent", "OfferUnmannedViperActivationEvent", "OrganizedEvent", "OrganizedLocationEvent", "OrganizedNextEvent", "PanicEvent", "PassCagTitleEvent", "PassMutineerCardEvent", "PeacefulResistanceEvent", "PegasusCicEvent", "PlaceCivilianShipEvent", "PlaceCrisisCardsEvent", "PlaceDestinationCardsEvent", "PlaceInSetupLocationEvent", "PlaceMissionCardsEvent", "PlaceTraumaOnAllyEvent", "PlayCardsBeforeSkillCheckEvent", "PlayCardsIntoSkillCheckEvent", "PlayCrossroadsTokenEvent", "PlayInterruptCardEvent", "PlayerDecisionEvent", "PoliticalProwessEvent", "PoliticallyAdroitEvent", "PopularInfluenceChoiceEvent", "PopularInfluenceEvent", "PresidentTitleActionEvent", "PresidentialOrderEvent", "PresidentialPardonEvent", "PresidentsOfficeEvent", "PressRoomEvent", "PreventivePolicyEvent", "PrimacyEvent", "ProbationEvent", "ProtectTheFleetEvent", "QuarantineChoiceEvent", "QuarantineEvent", "QuickFixEvent", "QuorumChamberEvent", "RaiderBayEvent", "RaptorPilotEvent", "RaptorSpecialistEvent", "ReconEvent", "ReleaseCylonMugshotsEvent", "ReligiousVisionsEvent", "RemoveChosenAllyEvent", "ReorderTopCrisisCardsEvent", "ReorderTopQuorumCardsEvent", "RepairDamagedVipersEvent", "RepairEvent", "RepairLocationsEvent", "ReplaceMutinousPresidentEvent", "ResearchLabEvent", "ResignationEvent", "ResoluteEvent", "ResolveCapricaCrisisCardEvent", "ResolveSuperCrisisCardEvent", "ResourcesForGalacticaEvent", "ResurrectionShipEvent", "ReturnAssaultRaptorEvent", "ReturnCivilianShipEvent", "ReturnToResurrectionShipEvent", "RevealCrossroadsCardEvent", "RevealCylonEvent", "RevealCylonOnExecutionEvent", "RevealMotiveCardEvent", "RevealMutineerEvent", "RevealPersonalGoalEvent", "RiskShipsEvent", "RuinedReputationEvent", "SacrificeEvent", "ScanRaidersEvent", "ScavengingForPartsEvent", "ScoutForFuelEvent", "SecretDestinyEvent", "SelectCharacterEvent", "SelfishActEvent", "SendAMessageEvent", "SetTheAgendaChoiceEvent", "SetTheAgendaEvent", "SetTheAgendaLookEvent", "SkilledPoliticianChoiceEvent", "SkilledPoliticianEvent", "SleeperAgentEvent", "StarPlayerEvent", "StateOfEmergencyEvent", "TacticalPlotEvent", "TakeDestinyCardsEvent", "TakeLocationTraumaEvent", "TakeQuorumCardEvent", "TestTheLimitsEvent", "TheStrongSurviveEvent", "TraumaDisasterEvent", "TreatmentEvent", "TreatmentGiveEvent", "UnauthorizedUsageEvent", "UnconventionalTacticsEvent", "UnmannedViperRoundEvent", "UnmannedVipersStrikeEvent", "UnorthodoxPlanEvent", "UnsavoryConnectionsEvent", "UseArbitratorEvent", "UseChiefOfStaffEvent", "UseProbationEvent", "UseRollAbilityEvent", "ViolentProtestEvent", "ViperActivationRoundEvent", "VisionsEvent", "WeaponsArmedEvent", "WeaponsControlEvent" ]
     },
     "PlayerFact" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "PlayerFact.AbilityTriggerCleared", "PlayerFact.AbilityTriggered", "PlayerFact.AbilityUsed", "PlayerFact.CardsGained", "PlayerFact.CardsLost", "PlayerFact.CardsSeen", "PlayerFact.CharacterMoved", "PlayerFact.CharacterRemoved", "PlayerFact.CharacterRemovedFromBoards", "PlayerFact.CharacterSelected", "PlayerFact.CivilianShipForgotten", "PlayerFact.CivilianShipRevealed", "PlayerFact.FinalFiveCardShown", "PlayerFact.InfiltrationEnded", "PlayerFact.InfiltrationStarted", "PlayerFact.LoyaltyCardRevealed", "PlayerFact.LoyaltyCardSeen", "PlayerFact.MiracleTokenGained", "PlayerFact.MiracleTokenLost", "PlayerFact.MotiveCardRevealed", "PlayerFact.OwnTurnStarted" ]
+      "members" : [ "PlayerFact.AbilityTriggerCleared", "PlayerFact.AbilityTriggered", "PlayerFact.AbilityUsed", "PlayerFact.CardsGained", "PlayerFact.CardsLost", "PlayerFact.CardsSeen", "PlayerFact.CharacterMoved", "PlayerFact.CharacterRemoved", "PlayerFact.CharacterRemovedFromBoards", "PlayerFact.CharacterSelected", "PlayerFact.CivilianShipForgotten", "PlayerFact.CivilianShipRevealed", "PlayerFact.Eliminated", "PlayerFact.FinalFiveCardShown", "PlayerFact.InfiltrationEnded", "PlayerFact.InfiltrationStarted", "PlayerFact.LoyaltyCardRevealed", "PlayerFact.LoyaltyCardSeen", "PlayerFact.MiracleTokenGained", "PlayerFact.MiracleTokenLost", "PlayerFact.MotiveCardRevealed", "PlayerFact.OwnTurnStarted" ]
     },
     "PlayerFact.AbilityTriggerCleared" : {
       "kind" : "record",
@@ -10389,6 +10861,19 @@
           "t" : "int",
           "nullable" : false,
           "role" : "ship"
+        }
+      } ]
+    },
+    "PlayerFact.Eliminated" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Fact", "PlayerFact" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
         }
       } ]
     },
@@ -10673,6 +11158,12 @@
         }
       }, {
         "name" : "revealedCylon",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "eliminated",
         "type" : {
           "t" : "boolean",
           "nullable" : false
@@ -11238,6 +11729,19 @@
           "nullable" : true,
           "t" : "enum",
           "name" : "CrisisCard"
+        }
+      } ]
+    },
+    "PutCrossroadsCardOnTopEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event", "SandboxEvent" ],
+      "components" : [ {
+        "name" : "card",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CrossroadsCard"
         }
       } ]
     },
@@ -12380,6 +12884,12 @@
         }
       } ]
     },
+    "ReturnDestroyedViperEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event" ],
+      "components" : [ ]
+    },
     "ReturnToCrisisStepEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -12416,6 +12926,19 @@
       "tagged" : true,
       "interfaces" : [ "Event" ],
       "components" : [ ]
+    },
+    "RevealCrossroadsCardEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event", "PlayerEvent" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      } ]
     },
     "RevealCylonEvent" : {
       "kind" : "record",
@@ -13055,7 +13578,7 @@
     "SandboxEvent" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "AssignTitleEvent", "ChangeResourceEvent", "DamageLocationEvent", "DestroyHubEvent", "GiveLoyaltyCardToPlayerEvent", "GiveMutinyCardToPlayerEvent", "GiveQuorumCardToPresidentEvent", "GiveSkillCardToPlayerEvent", "GiveSuperCrisisCardToPlayerEvent", "GiveTraumaTokenEvent", "MoveCharacterEvent", "PlaceAllyEvent", "PlaceShipEvent", "PutAllyCardOnTopEvent", "PutCrisisCardOnTopEvent", "PutDestinationCardOnTopEvent", "PutDestinyCardOnTopEvent", "PutMissionCardOnTopEvent", "PutSkillCardOnTopEvent", "SetJumpPreparationEvent", "SetLocationTraumaEvent", "SetRebelBasestarEvent", "TakeTraumaTokenEvent" ]
+      "members" : [ "AssignTitleEvent", "ChangeResourceEvent", "DamageLocationEvent", "DestroyHubEvent", "GiveLoyaltyCardToPlayerEvent", "GiveMutinyCardToPlayerEvent", "GiveQuorumCardToPresidentEvent", "GiveSkillCardToPlayerEvent", "GiveSuperCrisisCardToPlayerEvent", "GiveTraumaTokenEvent", "MoveCharacterEvent", "PlaceAllyEvent", "PlaceShipEvent", "PutAllyCardOnTopEvent", "PutCrisisCardOnTopEvent", "PutCrossroadsCardOnTopEvent", "PutDestinationCardOnTopEvent", "PutDestinyCardOnTopEvent", "PutMissionCardOnTopEvent", "PutSkillCardOnTopEvent", "SetJumpPreparationEvent", "SetLocationTraumaEvent", "SetRebelBasestarEvent", "TakeTraumaTokenEvent" ]
     },
     "SandboxObserver" : {
       "kind" : "record",
@@ -13072,6 +13595,33 @@
         "type" : {
           "t" : "string",
           "nullable" : true
+        }
+      } ]
+    },
+    "ScanRaidersEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event", "PlayerEvent" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "area",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Location"
+        }
+      }, {
+        "name" : "count",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
         }
       } ]
     },
@@ -13315,7 +13865,7 @@
     "SecretEvent" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "PlayCardsBeforeSkillCheckEvent", "PlayInterruptCardEvent", "UseRollAbilityEvent" ]
+      "members" : [ "PlayCardsBeforeSkillCheckEvent", "PlayCrossroadsTokenEvent", "PlayInterruptCardEvent", "UseRollAbilityEvent" ]
     },
     "Section" : {
       "kind" : "enum",
@@ -13542,6 +14092,12 @@
           "role" : "player"
         }
       } ]
+    },
+    "SetUpIonianBattleEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event" ],
+      "components" : [ ]
     },
     "SetUpTraumaAndAlliesEvent" : {
       "kind" : "record",
@@ -15389,6 +15945,12 @@
         }
       } ]
     },
+    "TrialEvent" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "Event" ],
+      "components" : [ ]
+    },
     "TrustInstinctsEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -16216,10 +16778,10 @@
     }
   },
   "lists" : {
-    "events" : [ "ABetterMachineEvent", "ASecondChanceEvent", "AbusePowerChoiceEvent", "AbusePowerEvent", "AcceptProphecyEvent", "ActionStepEvent", "ActivateCylonBasestarEvent", "ActivateCylonBasestarsEvent", "ActivateCylonShipsStepEvent", "ActivateHeavyRaidersAndCenturionsEvent", "ActivateRaiderAreaEvent", "ActivateRaiderAreasEvent", "ActivateRaiderEvent", "ActivateRaidersEvent", "ActivateUnmannedViperEvent", "ActivateViperEvent", "AdaptableEvent", "AdministrationEvent", "AdmiralsQuartersEvent", "AdvancePursuitTrackEvent", "AggressiveTacticsEvent", "AirlockEvent", "AlertViperPilotEvent", "AllyTargetEvent", "AnalyzeEnemyFighterPassEvent", "ArmedResistanceEvent", "ArmoryEvent", "ArmoryResultEvent", "ArrangeCivilianShipsEvent", "ArrestOrderEvent", "AssignArbitratorEvent", "AssignChiefOfStaffEvent", "AssignMissionSpecialistEvent", "AssignVicePresidentEvent", "AssumeCommandEvent", "AttackCylonShipEvent", "AttackCylonShipResultEvent", "AttackGalacticaEvent", "AttackGalacticaResultEvent", "AttackOnTheColonyPassEvent", "AttackViperEvent", "AttackViperResultEvent", "AttorneyEvent", "AuthorizationOfBrutalForceEvent", "AuthorizationOfBrutalForceResultEvent", "BaitAndSwitchEvent", "BaitEvent", "BasestarBridgeAbilityEvent", "BasestarBridgeAbilityResultEvent", "BasestarBridgeEvent", "BasestarBridgeShipsEvent", "BetrayalOfTrustEvent", "BlackmailEvent", "BlindDevotionEvent", "BlindJumpEvent", "BridgeEvent", "BrigEvent", "BroadcastEvent", "BuildNukeEvent", "CagAbilityEvent", "CagPilotActionEvent", "CapricaDrawAndResolveCrisisCardsEvent", "CapricaPlaySuperCrisisCardEvent", "CaptainsCabinEvent", "ChooseADifferentPathEvent", "ChooseAllyDrawerEvent", "ChooseCharacterForBrigEvent", "ChooseCrisisSectionEvent", "ChooseCrisisTargetEvent", "ChooseDestinationEvent", "ChooseExtraLoyaltyCardEvent", "ChooseGalacticaDamageEvent", "ChooseGalacticaDamageTokensEvent", "ChooseSuperCrisisSectionEvent", "CivilianSelfDefenseEvent", "CivilianSelfDefenseResultEvent", "ClippedWingsEvent", "CloseInterruptWindowEvent", "CollateralDamageEvent", "CombatVeteranEvent", "CommandAuthorityEvent", "CommandEvent", "CommunicationsEvent", "ConsiderQuorumCardsEvent", "ConsolidatePowerEvent", "ConsultTheHybridPassEvent", "ConsultTheOracleEvent", "ControversialSpeechEvent", "ControversialSpeechResultEvent", "CoupEvent", "CrashLandingFailEvent", "CreateDestinyDeckEvent", "CreateLoyaltyDeckEvent", "CrisisStepEvent", "CriticalSituationEvent", "CrypticMessageEvent", "CultLeaderEvent", "CylonDetectorEvent", "CylonFleetEvent", "CylonGenocidePassEvent", "CylonHatredEvent", "CylonPowerDamageGalacticaEvent", "CylonPowerDecreaseJumpTrackEvent", "CylonPowerDrawTreacheryEvent", "CylonPowerPlaceCenturionEvent", "CylonPowerReduceMoraleEvent", "CylonPowerSendToBrigEvent", "CylonPowerSendToSickbayEvent", "CylonsWinEvent", "DamageBasestarEvent", "DamageBattlestarEvent", "DamageChosenViperEvent", "DamageGalacticaEvent", "DamageHumanFighterEvent", "DamagePegasusEvent", "DamageVipersEvent", "DatastreamEvent", "DatastreamPickEvent", "DealLoyaltyCardsEvent", "DealStartingAlliesEvent", "DeceitfulEvent", "DeclareMartialLawEvent", "DecreaseJumpPreparationEvent", "DefendPresidencyEvent", "DefendingAPrisonerFailEvent", "DefendingAPrisonerFailResultEvent", "DelusionalIntuitionEvent", "DerelictBasestarEvent", "DestroyBasestarEvent", "DestroyCenturionEvent", "DestroyCivilianShipEvent", "DestroyCivilianShipsEvent", "DestroyCylonShipsEvent", "DestroyHeavyRaiderEvent", "DestroyPegasusEvent", "DestroyRaidersEvent", "DestroyRaptorEvent", "DestroyShipsInAreaEvent", "DetermineNextAdmiralEvent", "DetermineNextCagEvent", "DetermineNextPresidentEvent", "DetermineSkillCheckAbilitiesOrderEvent", "DetermineSkillCheckResultEvent", "Discard1MutinyCardEvent", "DiscardAllSkillCardsEvent", "DiscardDownTo1MutinyCardEvent", "DiscardFromDestinyDeckEvent", "DiscardHeldQuorumCardEvent", "DiscardNukeTokenEvent", "DiscardPlayedMutinyCardEvent", "DiscardPlayedQuorumCardEvent", "DiscardQuorumCardsEvent", "DiscardRandomSkillCardsEvent", "DiscardRandomTraumaEvent", "DiscardSkillCardsEvent", "DiscardStepEvent", "DiscardSuperCrisisCardEvent", "DiscardTraumaEvent", "DischargeOfAFirearmEvent", "DogfightEvent", "DontTrustAnyoneEvent", "DradisContactEvent", "DrawAllyEvent", "DrawAndDestroyCivilianShipsEvent", "DrawAndResolveRecklessCardsEvent", "DrawDestinationCardsEvent", "DrawMutinyCardEvent", "DrawQuorumCardEvent", "DrawSkillCardsEvent", "DrawSkillCardsOfColorEvent", "DrawStartingTraumaEvent", "DrawTraumaEvent", "DutifulAgainEvent", "DutifulEvent", "EmotionallyFragileEvent", "EnactProductionQuotasEvent", "EncounterAllyEvent", "EncourageMutinyEvent", "EncourageMutinyResultEvent", "EndGameEvent", "EndInfiltrationEvent", "EndOfActionStepEvent", "EndOfMovementStepEvent", "EndRemoteActionEvent", "EndSkillCheckEvent", "EndTurnEvent", "EngineRoomEvent", "EscortEvent", "EstablishDogsvilleEvent", "EulogyEvent", "ExecuteEvent", "ExecutePrisonerEvent", "ExecutiveOrderEvent", "ExploitAWeaknessEvent", "FTLControlEvent", "FTLControlResultEvent", "FastLearnerEvent", "FastLearnerIntoCheckEvent", "FeedThePeopleEvent", "FinishCylonRevealEvent", "FinishExecutionEvent", "FinishSleeperAgentPhaseEvent", "FlipCylonOverlayEvent", "FoodRationingEvent", "FoodRationingResultEvent", "FootageTransmittedFailEvent", "ForLoveEvent", "ForceTheirHandEvent", "ForcedDiscardEvent", "ForwardThinkerEvent", "FriendsInLowPlacesEvent", "FullThrottleEvent", "GainResourceEvent", "GasCloudEvent", "GasGiantEvent", "GiveLoyaltyCardsEvent", "GiveTitlesToNextInLineEvent", "GlimpseTheFaceOfGodEvent", "GlimpseTheFaceOfGodPlaceEvent", "GrantEvent", "GrantedViperActivationEvent", "HangarDeckEvent", "HereticDiscardEvent", "HubDestroyedDrawEvent", "HubDestroyedEvent", "HumanDelusionEvent", "HumanFleetInfiltrateEvent", "HumanFleetLookAtTopCrisisCardEvent", "HumanFleetLookAtTopDestinationCardEvent", "HumanPrisonerFailEvent", "HumanPrisonerTakeHandEvent", "HybridTankEvent", "ImpeachmentEvent", "IncreaseJumpPreparationEvent", "InfluentialEvent", "InspirationalSpeechEvent", "InspirationalSpeechResultEvent", "InstallUpgradesEvent", "IntimateEvent", "IntolerantEvent", "IronWillEvent", "JumpingTheFleetEvent", "KeepCrisisCardInPlayEvent", "KeepTabsOnVisitorFailEvent", "KeepTabsOnVisitorFailResultEvent", "KleptomaniaBrigEvent", "LaunchNukeEvent", "LaunchRaidersEvent", "LaunchReservesEvent", "LaunchScoutEvent", "LaunchScoutResultEvent", "LaunchViperEvent", "LeaveBrigEvent", "LogicBoundEvent", "LookAtAllLoyaltyCardsEvent", "LookAtLoyaltyCardEvent", "LookAtTopCardEvent", "LoseResourceEvent", "MainBatteriesEvent", "MainBatteriesResultEvent", "MaintenanceEngineerEvent", "MajorVictoryResultEvent", "MakeADealEvent", "MakeAdmiralEvent", "MakeCagEvent", "MakePresidentEvent", "MakeSkillCheckEvent", "ManipulativeEvent", "MaximumFirepowerEvent", "MementoEvent", "MeticulousEvent", "MissionResolvedEvent", "ModificationsEvent", "MoralCompassEvent", "MoveAnywhereEvent", "MoveCivilianShipEvent", "MoveCylonShipsToFleetBoardEvent", "MoveEvent", "MoveFromBrigEvent", "MovementStepEvent", "MysteriousIntuitionEvent", "MysteriousMessagePassEvent", "NecessaryRiskEvent", "NecessaryStepsEvent", "NeedsOfThePeoplePassEvent", "NegotiationEvent", "NoOneGetsLeftBehindEvent", "NoOpEvent", "NukeBasestarEvent", "NukeResultEvent", "ObjectiveInstructionsEvent", "OfferAdaptableEvent", "OfferAlertViperPilotEvent", "OfferAllyEncounterEvent", "OfferCommandAuthorityEvent", "OfferDutifulEvent", "OfferForwardThinkerEvent", "OfferMementoEvent", "OfferMoveAnywhereEvent", "OfferPilotLaunchEvent", "OfferUnmannedViperActivationEvent", "OpenInterruptWindowEvent", "OrganizedEvent", "OrganizedLocationEvent", "OrganizedNextEvent", "PanicEvent", "PassCagTitleEvent", "PassMutineerCardEvent", "PeacefulResistanceEvent", "PeacefulResistanceResultEvent", "PegasusCicEvent", "PegasusCicResultEvent", "PersonalVicesEvent", "PlaceCenturionsEvent", "PlaceCivilianShipEvent", "PlaceCivilianShipsInFrontEvent", "PlaceCrisisCardsEvent", "PlaceDestinationCardsEvent", "PlaceInSetupLocationEvent", "PlaceMissionCardsEvent", "PlaceRaidersBehindEvent", "PlaceRebelBasestarEvent", "PlaceShipOnCylonFleetBoardEvent", "PlaceShipOnCylonFleetBoardResultEvent", "PlaceShipsEvent", "PlaceTraumaOnAllyEvent", "PlayCardsBeforeSkillCheckEvent", "PlayCardsIntoSkillCheckEvent", "PlayFromDestinyDeckEvent", "PlayInterruptCardEvent", "PlayerDecisionEvent", "PoliticalProwessEvent", "PoliticallyAdroitEvent", "PopularInfluenceChoiceEvent", "PopularInfluenceEvent", "PrepareForJumpStepEvent", "PresidentTitleActionEvent", "PresidentialOrderEvent", "PresidentialPardonEvent", "PresidentsOfficeEvent", "PressRoomEvent", "PreventivePolicyEvent", "PrimacyEvent", "ProbationEvent", "ProtectTheFleetEvent", "PushCenturionsBackEvent", "QuarantineChoiceEvent", "QuarantineEvent", "QuickFixEvent", "QuickThinkingEvent", "QuorumChamberEvent", "QuorumInUproarFailEvent", "RagnarAnchorageEvent", "RaiderBayEvent", "RaptorPilotEvent", "RaptorSpecialistEvent", "ReceiveSkillCardsEvent", "ReceiveSkillsStepEvent", "ReceiveStartingSkillsEvent", "ReconEvent", "RedTapeEvent", "ReleaseCylonMugshotsEvent", "ReleaseCylonMugshotsResultEvent", "ReligiousVisionsEvent", "RemoveAlliesEvent", "RemoveChosenAllyEvent", "RemoveMissionCardEvent", "RemoveMutinyCardFromGameEvent", "ReorderTopCrisisCardsEvent", "ReorderTopQuorumCardsEvent", "RepairDamagedVipersEvent", "RepairEvent", "RepairLocationsEvent", "ReplaceAllyEvent", "ReplaceDestinyDeckEvent", "ReplaceMutinousPresidentEvent", "RescueHeraPassEvent", "ResearchLabEvent", "ResetActingPlayerEvent", "ResetJumpPreparationEvent", "ResignationEvent", "ResoluteEvent", "ResolveAllyRollEvent", "ResolveCapricaCrisisCardEvent", "ResolveCardsBeforeSkillCheckEvent", "ResolveConsequencesEvent", "ResolveCrisisCardEvent", "ResolveCrisisRollEvent", "ResolveCrisisSectionEvent", "ResolveCrisisSectionThenEvent", "ResolveDestinationCardEvent", "ResolveFinalFiveCardEvent", "ResolveFinalFiveCardsEvent", "ResolveSkillCheckAbilityEvent", "ResolveSkillCheckResultEvent", "ResolveSuperCrisisCardEvent", "ResourcesForGalacticaEvent", "ResurrectionShipEvent", "ReturnAssaultRaptorEvent", "ReturnCivilianShipEvent", "ReturnToCrisisStepEvent", "ReturnToResurrectionShipEvent", "ReturnVipersToReservesEvent", "RevealCardsBeforeSkillCheckEvent", "RevealCylonEvent", "RevealCylonOnExecutionEvent", "RevealMotiveCardEvent", "RevealMutineerEvent", "RevealPersonalGoalEvent", "RiskResultEvent", "RiskShipsEvent", "RollDieEvent", "RuinedReputationEvent", "RuinedReputationResultEvent", "SacrificeEvent", "ScavengingForPartsEvent", "ScoutForFuelEvent", "ScoutForFuelResultEvent", "SecretDestinyEvent", "SelectCharacterEvent", "SelfishActEvent", "SendAMessageEvent", "SendAMessageResultEvent", "SendToBrigEvent", "SendToSickbayEvent", "SetATrapPassEvent", "SetTheAgendaChoiceEvent", "SetTheAgendaEvent", "SetTheAgendaLookEvent", "SetUpTraumaAndAlliesEvent", "ShuffleAndDivideCardsEvent", "ShuffleCivilianShipIntoDeckEvent", "ShuffleNotACylonInEvent", "ShuffleTreacheryIntoDestinyDeckEvent", "SimultaneousDecisionsEvent", "SkilledPoliticianChoiceEvent", "SkilledPoliticianEvent", "SleeperAgentEvent", "SleeperAgentPhaseEvent", "StandoffWithPegasusPassEvent", "StarPlayerEvent", "StartGameEvent", "StartTurnEvent", "StateOfEmergencyEvent", "StrangeBeaconPassEvent", "TacticalPlotEvent", "TakeDestinyCardsEvent", "TakeLocationTraumaEvent", "TakeQuorumCardEvent", "TestTheLimitsEvent", "TestTheLimitsResultEvent", "TheRedStripesFailEvent", "TheRedStripesPassEvent", "TheStrongSurviveEvent", "TiebreakCardsBeforeSkillCheckEvent", "TiebreakInterruptCardsEvent", "TotalSkillCheckStrengthEvent", "TraumaDisasterEvent", "TreatmentEvent", "TreatmentGiveEvent", "TrustInstinctsEvent", "TurnMissionFaceDownEvent", "UnauthorizedUsageEvent", "UnconventionalTacticsEvent", "UnmannedViperRoundEvent", "UnmannedVipersStrikeEvent", "UnorthodoxPlanEvent", "UnsavoryConnectionsEvent", "UseArbitratorEvent", "UseChiefOfStaffEvent", "UseProbationEvent", "UseRollAbilityEvent", "ViolentOutburstsEvent", "ViolentProtestEvent", "ViperActivationRoundEvent", "VisionsEvent", "WeaponsArmedEvent", "WeaponsControlEvent" ],
-    "sandboxEvents" : [ "AssignTitleEvent", "ChangeResourceEvent", "DamageLocationEvent", "DestroyHubEvent", "GiveLoyaltyCardToPlayerEvent", "GiveMutinyCardToPlayerEvent", "GiveQuorumCardToPresidentEvent", "GiveSkillCardToPlayerEvent", "GiveSuperCrisisCardToPlayerEvent", "GiveTraumaTokenEvent", "MoveCharacterEvent", "PlaceAllyEvent", "PlaceShipEvent", "PutAllyCardOnTopEvent", "PutCrisisCardOnTopEvent", "PutDestinationCardOnTopEvent", "PutDestinyCardOnTopEvent", "PutMissionCardOnTopEvent", "PutSkillCardOnTopEvent", "SetJumpPreparationEvent", "SetLocationTraumaEvent", "SetRebelBasestarEvent", "TakeTraumaTokenEvent" ],
+    "events" : [ "ABetterMachineEvent", "ASecondChanceEvent", "AbusePowerChoiceEvent", "AbusePowerEvent", "AcceptProphecyEvent", "ActionStepEvent", "ActivateCylonBasestarEvent", "ActivateCylonBasestarsEvent", "ActivateCylonShipsStepEvent", "ActivateHeavyRaidersAndCenturionsEvent", "ActivateRaiderAreaEvent", "ActivateRaiderAreasEvent", "ActivateRaiderEvent", "ActivateRaidersEvent", "ActivateUnmannedViperEvent", "ActivateViperEvent", "AdaptableEvent", "AdministrationEvent", "AdmiralsQuartersEvent", "AdvancePursuitTrackEvent", "AggressiveTacticsEvent", "AirlockEvent", "AlertViperPilotEvent", "AllyTargetEvent", "AnalyzeEnemyFighterPassEvent", "ArmedResistanceEvent", "ArmoryEvent", "ArmoryResultEvent", "ArrangeCivilianShipsEvent", "ArrestOrderEvent", "AssignArbitratorEvent", "AssignChiefOfStaffEvent", "AssignMissionSpecialistEvent", "AssignVicePresidentEvent", "AssumeCommandEvent", "AttackCylonShipEvent", "AttackCylonShipResultEvent", "AttackGalacticaEvent", "AttackGalacticaResultEvent", "AttackOnTheColonyPassEvent", "AttackViperEvent", "AttackViperResultEvent", "AttorneyEvent", "AuthorizationOfBrutalForceEvent", "AuthorizationOfBrutalForceResultEvent", "BaitAndSwitchEvent", "BaitEvent", "BasestarBridgeAbilityEvent", "BasestarBridgeAbilityResultEvent", "BasestarBridgeEvent", "BasestarBridgeShipsEvent", "BetrayalOfTrustEvent", "BlackmailEvent", "BlindDevotionEvent", "BlindJumpEvent", "BridgeEvent", "BrigEvent", "BroadcastEvent", "BuildNukeEvent", "CagAbilityEvent", "CagPilotActionEvent", "CapricaDrawAndResolveCrisisCardsEvent", "CapricaPlaySuperCrisisCardEvent", "CaptainsCabinEvent", "ChooseADifferentPathEvent", "ChooseAllyDrawerEvent", "ChooseCharacterForBrigEvent", "ChooseCrisisSectionEvent", "ChooseCrisisTargetEvent", "ChooseCrossroadsResultEvent", "ChooseDestinationEvent", "ChooseExtraLoyaltyCardEvent", "ChooseGalacticaDamageEvent", "ChooseGalacticaDamageTokensEvent", "ChooseSuperCrisisSectionEvent", "ChooseTrialEliminationEvent", "CivilianSelfDefenseEvent", "CivilianSelfDefenseResultEvent", "ClippedWingsEvent", "CloseInterruptWindowEvent", "CollateralDamageEvent", "CombatVeteranEvent", "CommandAuthorityEvent", "CommandEvent", "CommunicationsEvent", "ConsiderQuorumCardsEvent", "ConsolidatePowerEvent", "ConsultTheHybridPassEvent", "ConsultTheOracleEvent", "ControversialSpeechEvent", "ControversialSpeechResultEvent", "CoupEvent", "CrashLandingFailEvent", "CreateDestinyDeckEvent", "CreateLoyaltyDeckEvent", "CrisisStepEvent", "CriticalSituationEvent", "CrossroadsPhaseEvent", "CrossroadsTargetEvent", "CrypticMessageEvent", "CultLeaderEvent", "CylonDetectorEvent", "CylonFleetEvent", "CylonGenocidePassEvent", "CylonHatredEvent", "CylonPowerDamageGalacticaEvent", "CylonPowerDecreaseJumpTrackEvent", "CylonPowerDrawTreacheryEvent", "CylonPowerPlaceCenturionEvent", "CylonPowerReduceMoraleEvent", "CylonPowerSendToBrigEvent", "CylonPowerSendToSickbayEvent", "CylonsWinEvent", "DamageBasestarEvent", "DamageBattlestarEvent", "DamageChosenBasestarEvent", "DamageChosenViperEvent", "DamageGalacticaEvent", "DamageHumanFighterEvent", "DamagePegasusEvent", "DamageVipersEvent", "DatastreamEvent", "DatastreamPickEvent", "DealCrossroadsCardsEvent", "DealLoyaltyCardsEvent", "DealStartingAlliesEvent", "DeceitfulEvent", "DeclareMartialLawEvent", "DecreaseJumpPreparationEvent", "DefendPresidencyEvent", "DefendingAPrisonerFailEvent", "DefendingAPrisonerFailResultEvent", "DelusionalIntuitionEvent", "DerelictBasestarEvent", "DestroyBasestarEvent", "DestroyCenturionEvent", "DestroyCivilianShipEvent", "DestroyCivilianShipsEvent", "DestroyCylonShipsEvent", "DestroyHeavyRaiderEvent", "DestroyPegasusEvent", "DestroyRaidersEvent", "DestroyRaptorEvent", "DestroyShipsInAreaEvent", "DetermineNextAdmiralEvent", "DetermineNextCagEvent", "DetermineNextPresidentEvent", "DetermineSkillCheckAbilitiesOrderEvent", "DetermineSkillCheckResultEvent", "Discard1MutinyCardEvent", "DiscardAllSkillCardsEvent", "DiscardDownTo1MutinyCardEvent", "DiscardFromDestinyDeckEvent", "DiscardHeldQuorumCardEvent", "DiscardNukeTokenEvent", "DiscardPlayedMutinyCardEvent", "DiscardPlayedQuorumCardEvent", "DiscardQuorumCardsEvent", "DiscardRandomSkillCardsEvent", "DiscardRandomTraumaEvent", "DiscardSkillCardsEvent", "DiscardStepEvent", "DiscardSuperCrisisCardEvent", "DiscardTraumaEvent", "DischargeOfAFirearmEvent", "DogfightEvent", "DontTrustAnyoneEvent", "DradisContactEvent", "DrawAllyEvent", "DrawAndDestroyCivilianShipsEvent", "DrawAndResolveRecklessCardsEvent", "DrawDestinationCardsEvent", "DrawMutinyCardEvent", "DrawQuorumCardEvent", "DrawSkillCardsEvent", "DrawSkillCardsOfColorEvent", "DrawStartingTraumaEvent", "DrawTraumaEvent", "DutifulAgainEvent", "DutifulEvent", "EliminatePlayerEvent", "EmotionallyFragileEvent", "EnactProductionQuotasEvent", "EncounterAllyEvent", "EncourageMutinyEvent", "EncourageMutinyResultEvent", "EndCrossroadsPhaseEvent", "EndGameEvent", "EndInfiltrationEvent", "EndOfActionStepEvent", "EndOfMovementStepEvent", "EndRemoteActionEvent", "EndSkillCheckEvent", "EndTurnEvent", "EngineRoomEvent", "EscortEvent", "EstablishDogsvilleEvent", "EulogyEvent", "ExecuteEvent", "ExecutePrisonerEvent", "ExecutiveOrderEvent", "ExploitAWeaknessEvent", "FTLControlEvent", "FTLControlResultEvent", "FastLearnerEvent", "FastLearnerIntoCheckEvent", "FeedThePeopleEvent", "FinishCylonRevealEvent", "FinishExecutionEvent", "FinishSleeperAgentPhaseEvent", "FinishTrialEvent", "FlipCylonOverlayEvent", "FoodRationingEvent", "FoodRationingResultEvent", "FootageTransmittedFailEvent", "ForLoveEvent", "ForceTheirHandEvent", "ForcedDiscardEvent", "ForwardThinkerEvent", "FriendsInLowPlacesEvent", "FullThrottleEvent", "GainResourceEvent", "GasCloudEvent", "GasGiantEvent", "GiveLoyaltyCardsEvent", "GiveTitlesToNextInLineEvent", "GlimpseTheFaceOfGodEvent", "GlimpseTheFaceOfGodPlaceEvent", "GrantEvent", "GrantedViperActivationEvent", "HangarDeckEvent", "HereticDiscardEvent", "HubDestroyedDrawEvent", "HubDestroyedEvent", "HumanDelusionEvent", "HumanFleetInfiltrateEvent", "HumanFleetLookAtTopCrisisCardEvent", "HumanFleetLookAtTopDestinationCardEvent", "HumanPrisonerFailEvent", "HumanPrisonerTakeHandEvent", "HybridTankEvent", "ImpeachmentEvent", "IncreaseJumpPreparationEvent", "InfluentialEvent", "InspirationalSpeechEvent", "InspirationalSpeechResultEvent", "InstallUpgradesEvent", "IntimateEvent", "IntolerantEvent", "IronWillEvent", "JumpingTheFleetEvent", "KeepCrisisCardInPlayEvent", "KeepTabsOnVisitorFailEvent", "KeepTabsOnVisitorFailResultEvent", "KleptomaniaBrigEvent", "LaunchNukeEvent", "LaunchRaidersEvent", "LaunchReservesEvent", "LaunchScoutEvent", "LaunchScoutResultEvent", "LaunchViperEvent", "LeaveBrigEvent", "LogicBoundEvent", "LookAtAllLoyaltyCardsEvent", "LookAtLoyaltyCardEvent", "LookAtTopCardEvent", "LoseResourceEvent", "MainBatteriesEvent", "MainBatteriesResultEvent", "MaintenanceEngineerEvent", "MajorVictoryResultEvent", "MakeADealEvent", "MakeAdmiralEvent", "MakeCagEvent", "MakePresidentEvent", "MakeSkillCheckEvent", "ManipulativeEvent", "MaximumFirepowerEvent", "MementoEvent", "MeticulousEvent", "MissionResolvedEvent", "ModificationsEvent", "MoralCompassEvent", "MoveAnywhereEvent", "MoveCivilianShipEvent", "MoveCylonShipsToFleetBoardEvent", "MoveEvent", "MoveFromBrigEvent", "MovementStepEvent", "MysteriousIntuitionEvent", "MysteriousMessagePassEvent", "NecessaryRiskEvent", "NecessaryStepsEvent", "NeedsOfThePeoplePassEvent", "NegotiationEvent", "NoOneGetsLeftBehindEvent", "NoOpEvent", "NukeBasestarEvent", "NukeResultEvent", "ObjectiveInstructionsEvent", "OfferAdaptableEvent", "OfferAlertViperPilotEvent", "OfferAllyEncounterEvent", "OfferCommandAuthorityEvent", "OfferDutifulEvent", "OfferForwardThinkerEvent", "OfferMementoEvent", "OfferMoveAnywhereEvent", "OfferPilotLaunchEvent", "OfferUnmannedViperActivationEvent", "OpenInterruptWindowEvent", "OrganizedEvent", "OrganizedLocationEvent", "OrganizedNextEvent", "PanicEvent", "PassCagTitleEvent", "PassMutineerCardEvent", "PeacefulResistanceEvent", "PeacefulResistanceResultEvent", "PegasusCicEvent", "PegasusCicResultEvent", "PersonalVicesEvent", "PlaceCenturionsEvent", "PlaceCivilianShipEvent", "PlaceCivilianShipsInFrontEvent", "PlaceCrisisCardsEvent", "PlaceDestinationCardsEvent", "PlaceInSetupLocationEvent", "PlaceMissionCardsEvent", "PlaceRaidersBehindEvent", "PlaceRebelBasestarEvent", "PlaceShipOnCylonFleetBoardEvent", "PlaceShipOnCylonFleetBoardResultEvent", "PlaceShipsEvent", "PlaceTraumaOnAllyEvent", "PlayCardsBeforeSkillCheckEvent", "PlayCardsIntoSkillCheckEvent", "PlayCrossroadsTokenEvent", "PlayFromDestinyDeckEvent", "PlayInterruptCardEvent", "PlayerDecisionEvent", "PoliticalProwessEvent", "PoliticallyAdroitEvent", "PopularInfluenceChoiceEvent", "PopularInfluenceEvent", "PrepareForJumpStepEvent", "PresidentTitleActionEvent", "PresidentialOrderEvent", "PresidentialPardonEvent", "PresidentsOfficeEvent", "PressRoomEvent", "PreventivePolicyEvent", "PrimacyEvent", "ProbationEvent", "ProtectTheFleetEvent", "PushCenturionsBackEvent", "QuarantineChoiceEvent", "QuarantineEvent", "QuickFixEvent", "QuickThinkingEvent", "QuorumChamberEvent", "QuorumInUproarFailEvent", "RagnarAnchorageEvent", "RaiderBayEvent", "RaptorPilotEvent", "RaptorSpecialistEvent", "ReceiveSkillCardsEvent", "ReceiveSkillsStepEvent", "ReceiveStartingSkillsEvent", "ReconEvent", "RedTapeEvent", "ReleaseCylonMugshotsEvent", "ReleaseCylonMugshotsResultEvent", "ReligiousVisionsEvent", "RemoveAlliesEvent", "RemoveChosenAllyEvent", "RemoveMissionCardEvent", "RemoveMutinyCardFromGameEvent", "ReorderTopCrisisCardsEvent", "ReorderTopQuorumCardsEvent", "RepairDamagedVipersEvent", "RepairEvent", "RepairLocationsEvent", "ReplaceAllyEvent", "ReplaceDestinyDeckEvent", "ReplaceMutinousPresidentEvent", "RescueHeraPassEvent", "ResearchLabEvent", "ResetActingPlayerEvent", "ResetJumpPreparationEvent", "ResignationEvent", "ResoluteEvent", "ResolveAllyRollEvent", "ResolveCapricaCrisisCardEvent", "ResolveCardsBeforeSkillCheckEvent", "ResolveConsequencesEvent", "ResolveCrisisCardEvent", "ResolveCrisisRollEvent", "ResolveCrisisSectionEvent", "ResolveCrisisSectionThenEvent", "ResolveDestinationCardEvent", "ResolveFinalFiveCardEvent", "ResolveFinalFiveCardsEvent", "ResolveSkillCheckAbilityEvent", "ResolveSkillCheckResultEvent", "ResolveSuperCrisisCardEvent", "ResourcesForGalacticaEvent", "ResurrectionShipEvent", "ReturnAssaultRaptorEvent", "ReturnCivilianShipEvent", "ReturnDestroyedViperEvent", "ReturnToCrisisStepEvent", "ReturnToResurrectionShipEvent", "ReturnVipersToReservesEvent", "RevealCardsBeforeSkillCheckEvent", "RevealCrossroadsCardEvent", "RevealCylonEvent", "RevealCylonOnExecutionEvent", "RevealMotiveCardEvent", "RevealMutineerEvent", "RevealPersonalGoalEvent", "RiskResultEvent", "RiskShipsEvent", "RollDieEvent", "RuinedReputationEvent", "RuinedReputationResultEvent", "SacrificeEvent", "ScanRaidersEvent", "ScavengingForPartsEvent", "ScoutForFuelEvent", "ScoutForFuelResultEvent", "SecretDestinyEvent", "SelectCharacterEvent", "SelfishActEvent", "SendAMessageEvent", "SendAMessageResultEvent", "SendToBrigEvent", "SendToSickbayEvent", "SetATrapPassEvent", "SetTheAgendaChoiceEvent", "SetTheAgendaEvent", "SetTheAgendaLookEvent", "SetUpIonianBattleEvent", "SetUpTraumaAndAlliesEvent", "ShuffleAndDivideCardsEvent", "ShuffleCivilianShipIntoDeckEvent", "ShuffleNotACylonInEvent", "ShuffleTreacheryIntoDestinyDeckEvent", "SimultaneousDecisionsEvent", "SkilledPoliticianChoiceEvent", "SkilledPoliticianEvent", "SleeperAgentEvent", "SleeperAgentPhaseEvent", "StandoffWithPegasusPassEvent", "StarPlayerEvent", "StartGameEvent", "StartTurnEvent", "StateOfEmergencyEvent", "StrangeBeaconPassEvent", "TacticalPlotEvent", "TakeDestinyCardsEvent", "TakeLocationTraumaEvent", "TakeQuorumCardEvent", "TestTheLimitsEvent", "TestTheLimitsResultEvent", "TheRedStripesFailEvent", "TheRedStripesPassEvent", "TheStrongSurviveEvent", "TiebreakCardsBeforeSkillCheckEvent", "TiebreakInterruptCardsEvent", "TotalSkillCheckStrengthEvent", "TraumaDisasterEvent", "TreatmentEvent", "TreatmentGiveEvent", "TrialEvent", "TrustInstinctsEvent", "TurnMissionFaceDownEvent", "UnauthorizedUsageEvent", "UnconventionalTacticsEvent", "UnmannedViperRoundEvent", "UnmannedVipersStrikeEvent", "UnorthodoxPlanEvent", "UnsavoryConnectionsEvent", "UseArbitratorEvent", "UseChiefOfStaffEvent", "UseProbationEvent", "UseRollAbilityEvent", "ViolentOutburstsEvent", "ViolentProtestEvent", "ViperActivationRoundEvent", "VisionsEvent", "WeaponsArmedEvent", "WeaponsControlEvent" ],
+    "sandboxEvents" : [ "AssignTitleEvent", "ChangeResourceEvent", "DamageLocationEvent", "DestroyHubEvent", "GiveLoyaltyCardToPlayerEvent", "GiveMutinyCardToPlayerEvent", "GiveQuorumCardToPresidentEvent", "GiveSkillCardToPlayerEvent", "GiveSuperCrisisCardToPlayerEvent", "GiveTraumaTokenEvent", "MoveCharacterEvent", "PlaceAllyEvent", "PlaceShipEvent", "PutAllyCardOnTopEvent", "PutCrisisCardOnTopEvent", "PutCrossroadsCardOnTopEvent", "PutDestinationCardOnTopEvent", "PutDestinyCardOnTopEvent", "PutMissionCardOnTopEvent", "PutSkillCardOnTopEvent", "SetJumpPreparationEvent", "SetLocationTraumaEvent", "SetRebelBasestarEvent", "TakeTraumaTokenEvent" ],
     "anytimeEvents" : [ "RevealMotiveCardEvent" ],
-    "facts" : [ "AllyFact.AllyEncountered", "AllyFact.AllyPlaced", "AllyFact.AllyRemoved", "AllyFact.AllySkipped", "BoardFact.BoardingPartyAdvanced", "BoardFact.BoardingPartyPushedBack", "BoardFact.CylonOverlayFlipped", "BoardFact.EngineRoomActivated", "BoardFact.JumpPreparationDecreased", "BoardFact.JumpPreparationIncreased", "BoardFact.JumpPreparationReset", "BoardFact.LocationDamaged", "BoardFact.LocationRepaired", "BoardFact.PegasusDestroyed", "BoardFact.PursuitAdvanced", "BoardFact.PursuitReset", "BoardFact.RebelBasestarPlaced", "BoardFact.ResourceDecreased", "BoardFact.ResourceIncreased", "DeckFact.CardsAddedOnTop", "DeckFact.CardsAddedToBottom", "DeckFact.CardsDiscarded", "DeckFact.CardsDrawn", "DeckFact.CardsPulled", "DeckFact.CardsRemovedFromGame", "DeckFact.DeckShuffled", "DeckFact.DiscardsPulled", "GameFact.ActingPlayerChanged", "GameFact.ActionCostPaid", "GameFact.CrisisCardKeptInPlay", "GameFact.CrisisCardPlayed", "GameFact.CrisisCardsCleared", "GameFact.CrisisDrawSkipped", "GameFact.CurrentPlayerChanged", "GameFact.CylonShipsHeld", "GameFact.DestinationReached", "GameFact.DieRollAbilityUsed", "GameFact.DieRollCardPlayed", "GameFact.DieRollReplaced", "GameFact.DieRollStarted", "GameFact.DieRolled", "GameFact.GameEnded", "GameFact.GameStarted", "GameFact.JumpIconGiven", "GameFact.LossReduced", "GameFact.LossReductionAdded", "GameFact.MoraleLostToExecution", "GameFact.NukeDiscarded", "GameFact.NukeGained", "GameFact.RemoteActionAllowed", "GameFact.RemoteActionEnded", "GameFact.ReturnToCrisisStepChanged", "GameFact.SentToBrigAtEndOfTurn", "GameFact.SkillCardPlayed", "GameFact.StartLocationNoted", "GameFact.StepChanged", "GameFact.TitleBorrowed", "GameFact.TurnEndedEarly", "GameFact.TurnLimitUsed", "GameFact.TurnStarted", "InterruptFact.InterruptCardPlayed", "InterruptFact.InterruptCardResolved", "InterruptFact.InterruptCardReturned", "InterruptFact.InterruptWindowClosed", "InterruptFact.InterruptWindowOpened", "InterruptFact.RaiderMissed", "InterruptFact.RaidersWillMiss", "InterruptFact.RollAbilityResolved", "InterruptFact.RollAbilityUsed", "InterruptFact.RollAbilityWithdrawn", "MissionFact.Activated", "MissionFact.Discarded", "MissionFact.Reached", "MissionFact.Resolved", "MissionFact.ShuffledBack", "MissionFact.TurnedFaceDown", "PlayerFact.AbilityTriggerCleared", "PlayerFact.AbilityTriggered", "PlayerFact.AbilityUsed", "PlayerFact.CardsGained", "PlayerFact.CardsLost", "PlayerFact.CardsSeen", "PlayerFact.CharacterMoved", "PlayerFact.CharacterRemoved", "PlayerFact.CharacterRemovedFromBoards", "PlayerFact.CharacterSelected", "PlayerFact.CivilianShipForgotten", "PlayerFact.CivilianShipRevealed", "PlayerFact.FinalFiveCardShown", "PlayerFact.InfiltrationEnded", "PlayerFact.InfiltrationStarted", "PlayerFact.LoyaltyCardRevealed", "PlayerFact.LoyaltyCardSeen", "PlayerFact.MiracleTokenGained", "PlayerFact.MiracleTokenLost", "PlayerFact.MotiveCardRevealed", "PlayerFact.OwnTurnStarted", "ShipFact.BasestarDamageAttached", "ShipFact.BasestarDamageCleared", "ShipFact.PilotChanged", "ShipFact.ShipMoved", "SkillCheckFact.AbilityResolved", "SkillCheckFact.CardRemoved", "SkillCheckFact.CardsDivided", "SkillCheckFact.CardsDrawn", "SkillCheckFact.CardsLookedAt", "SkillCheckFact.CardsPlaced", "SkillCheckFact.CardsPlayedBefore", "SkillCheckFact.CardsShown", "SkillCheckFact.DifficultyAdjusted", "SkillCheckFact.EmergencyDeclared", "SkillCheckFact.FailResultPrevented", "SkillCheckFact.PassResultReplaced", "SkillCheckFact.PlayedBeforeRevealed", "SkillCheckFact.PlayedBy", "SkillCheckFact.PoliticsCountPositive", "SkillCheckFact.ResultDetermined", "SkillCheckFact.SkillCheckEnded", "SkillCheckFact.SkillCheckStarted", "SkillCheckFact.StrengthZeroed", "SkillCheckFact.TargetChosen", "SkillCheckFact.TotalStrengthDetermined", "TitleFact.AdmiralAssigned", "TitleFact.CagAssigned", "TitleFact.PresidentAssigned", "TitleFact.PresidentQuorumCardGained", "TitleFact.PresidentQuorumCardsLost", "TitleFact.QuorumCardLeftPlay", "TitleFact.QuorumCardPutInPlay", "TraumaFact.LocationTokenDiscarded", "TraumaFact.PoolFilled", "TraumaFact.TokenDrawn", "TraumaFact.TokenPlacedOnAlly", "TraumaFact.TokenPlacedOnLocation", "TraumaFact.TokenRevealed", "TraumaFact.TokensDiscarded" ]
+    "facts" : [ "AllyFact.AllyEncountered", "AllyFact.AllyPlaced", "AllyFact.AllyRemoved", "AllyFact.AllySkipped", "BoardFact.BoardingPartyAdvanced", "BoardFact.BoardingPartyPushedBack", "BoardFact.CylonOverlayFlipped", "BoardFact.EngineRoomActivated", "BoardFact.JumpPreparationDecreased", "BoardFact.JumpPreparationIncreased", "BoardFact.JumpPreparationReset", "BoardFact.LocationDamaged", "BoardFact.LocationRepaired", "BoardFact.PegasusDestroyed", "BoardFact.PursuitAdvanced", "BoardFact.PursuitReset", "BoardFact.RebelBasestarPlaced", "BoardFact.ResourceDecreased", "BoardFact.ResourceIncreased", "CrossroadsFact.CardDealt", "CrossroadsFact.CardRevealed", "CrossroadsFact.PhaseEnded", "CrossroadsFact.PhaseStarted", "CrossroadsFact.ResultChosen", "CrossroadsFact.TokenPlayed", "CrossroadsFact.TokensBoxed", "CrossroadsFact.TrialCleared", "CrossroadsFact.TrialTokensDiscarded", "CrossroadsFact.TrialTokensShown", "DeckFact.CardsAddedOnTop", "DeckFact.CardsAddedToBottom", "DeckFact.CardsDiscarded", "DeckFact.CardsDrawn", "DeckFact.CardsPulled", "DeckFact.CardsRemovedFromGame", "DeckFact.DeckShuffled", "DeckFact.DiscardsPulled", "GameFact.ActingPlayerChanged", "GameFact.ActionCostPaid", "GameFact.CrisisCardKeptInPlay", "GameFact.CrisisCardPlayed", "GameFact.CrisisCardsCleared", "GameFact.CrisisDrawSkipped", "GameFact.CurrentPlayerChanged", "GameFact.CylonShipsHeld", "GameFact.DestinationReached", "GameFact.DieRollAbilityUsed", "GameFact.DieRollCardPlayed", "GameFact.DieRollReplaced", "GameFact.DieRollStarted", "GameFact.DieRolled", "GameFact.GameEnded", "GameFact.GameStarted", "GameFact.JumpIconGiven", "GameFact.LossReduced", "GameFact.LossReductionAdded", "GameFact.MoraleLostToExecution", "GameFact.NukeDiscarded", "GameFact.NukeGained", "GameFact.RemoteActionAllowed", "GameFact.RemoteActionEnded", "GameFact.ReturnToCrisisStepChanged", "GameFact.SentToBrigAtEndOfTurn", "GameFact.SkillCardPlayed", "GameFact.StartLocationNoted", "GameFact.StepChanged", "GameFact.TitleBorrowed", "GameFact.TurnEndedEarly", "GameFact.TurnLimitUsed", "GameFact.TurnStarted", "InterruptFact.InterruptCardPlayed", "InterruptFact.InterruptCardResolved", "InterruptFact.InterruptCardReturned", "InterruptFact.InterruptWindowClosed", "InterruptFact.InterruptWindowOpened", "InterruptFact.RaiderMissed", "InterruptFact.RaidersWillMiss", "InterruptFact.RollAbilityResolved", "InterruptFact.RollAbilityUsed", "InterruptFact.RollAbilityWithdrawn", "MissionFact.Activated", "MissionFact.Discarded", "MissionFact.Reached", "MissionFact.Resolved", "MissionFact.ShuffledBack", "MissionFact.TurnedFaceDown", "PlayerFact.AbilityTriggerCleared", "PlayerFact.AbilityTriggered", "PlayerFact.AbilityUsed", "PlayerFact.CardsGained", "PlayerFact.CardsLost", "PlayerFact.CardsSeen", "PlayerFact.CharacterMoved", "PlayerFact.CharacterRemoved", "PlayerFact.CharacterRemovedFromBoards", "PlayerFact.CharacterSelected", "PlayerFact.CivilianShipForgotten", "PlayerFact.CivilianShipRevealed", "PlayerFact.Eliminated", "PlayerFact.FinalFiveCardShown", "PlayerFact.InfiltrationEnded", "PlayerFact.InfiltrationStarted", "PlayerFact.LoyaltyCardRevealed", "PlayerFact.LoyaltyCardSeen", "PlayerFact.MiracleTokenGained", "PlayerFact.MiracleTokenLost", "PlayerFact.MotiveCardRevealed", "PlayerFact.OwnTurnStarted", "ShipFact.BasestarDamageAttached", "ShipFact.BasestarDamageCleared", "ShipFact.PilotChanged", "ShipFact.ShipMoved", "SkillCheckFact.AbilityResolved", "SkillCheckFact.CardRemoved", "SkillCheckFact.CardsDivided", "SkillCheckFact.CardsDrawn", "SkillCheckFact.CardsLookedAt", "SkillCheckFact.CardsPlaced", "SkillCheckFact.CardsPlayedBefore", "SkillCheckFact.CardsShown", "SkillCheckFact.DifficultyAdjusted", "SkillCheckFact.EmergencyDeclared", "SkillCheckFact.FailResultPrevented", "SkillCheckFact.PassResultReplaced", "SkillCheckFact.PlayedBeforeRevealed", "SkillCheckFact.PlayedBy", "SkillCheckFact.PoliticsCountPositive", "SkillCheckFact.ResultDetermined", "SkillCheckFact.SkillCheckEnded", "SkillCheckFact.SkillCheckStarted", "SkillCheckFact.StrengthZeroed", "SkillCheckFact.TargetChosen", "SkillCheckFact.TotalStrengthDetermined", "TitleFact.AdmiralAssigned", "TitleFact.CagAssigned", "TitleFact.PresidentAssigned", "TitleFact.PresidentQuorumCardGained", "TitleFact.PresidentQuorumCardsLost", "TitleFact.QuorumCardLeftPlay", "TitleFact.QuorumCardPutInPlay", "TraumaFact.LocationTokenDiscarded", "TraumaFact.PoolFilled", "TraumaFact.TokenDrawn", "TraumaFact.TokenPlacedOnAlly", "TraumaFact.TokenPlacedOnLocation", "TraumaFact.TokenRevealed", "TraumaFact.TokensDiscarded" ]
   },
   "attackTable" : [ {
     "attacker" : "VIPER",

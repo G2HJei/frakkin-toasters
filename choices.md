@@ -213,6 +213,18 @@ different answer changes only the code named. The Kobol and the Earth objective 
   basestar. "Collateral Damage"'s attacking player is the one acting as the damage comes: the pilot or the player who
   activates the fighter, Galactica or the nuke. Nobody attacks at "Derelict Basestar", so its current player picks.
   Raiders are alike, so he picks how many, not which ones.
+- The Crossroads phase comes once, as the distance first reaches 8; a later 8 or more begins nothing. The deck is
+  shuffled at setup and the phase deals from its top, since its own shuffle adds nothing; the sandbox can stack it.
+- The battle's vipers come from the "Reserves" one at a time, alternating between the two launch areas, so that a
+  short "Reserves" spreads them.
+- In the Trial, the President picks among the tied humans, also when he is one of them; with no President, the
+  current player picks. Several eliminated players go in turn order from the current player. Nobody is eliminated
+  when nobody holds a token after step 3.
+- An eliminated player discards his Skill, Mutiny, Quorum and Super Crisis Cards, his miracle tokens, the Quorum Cards
+  given to him and his trauma. An unrevealed Cylon reveals his first "You Are a Cylon" card. A human's execution costs
+  the morale and resolves a Final Five card, but he picks no new character.
+- No human left after an elimination: nobody takes the titles, and the Cylons win as the Trial ends, since nobody
+  would draw a Crisis Card or bring the fleet to its last jump.
 
 ## Out of scope
 

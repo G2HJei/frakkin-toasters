@@ -11,8 +11,8 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
   8 or more, so that jump is "the next jump after the phase" (rule 15.4.2), and `JumpingTheFleetEventProcessor` and
   the fuzzer's `Endings` judge it by `finalJumpDistance()` as for Kobol.
 - `StartGameEventProcessor` calls `ops.setUpIonianNebula()` (rule A3.6.2: the trauma pool, the location tokens, the
-  Ally deck's shuffle and the six basestar damage tokens), and queues `SetUpTraumaAndAlliesEvent` before the first turn (A3.10). Until the
-  Crossroads phase is built, an Ionian game otherwise plays Kobol's rules.
+  Ally deck's shuffle, the six basestar damage tokens and the Crossroads deck's shuffle), and queues
+  `SetUpTraumaAndAlliesEvent` before the first turn (A3.10).
 - A Kobol or Earth game doesn't change by a byte for the Ionian Nebula: the fuzzer's digests per seed
   (`-Pdigests`, [testing.md](testing.md#random-playouts)) of 1,000 seeds per player count and objective are compared
   after every phase of the plan.
@@ -82,7 +82,7 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
   (`BoardFact.BoardingPartyPushedBack`), `TakeDestinyCardsEvent`, `ArrangeCivilianShipsEvent` (every ship looked at,
   then "Communications"' `MoveCivilianShipEvent` once per ship), `ReturnCivilianShipEvent` (an escort's return),
   `MoveAnywhereEvent` (offered as it comes, `OfferMoveAnywhereEvent`: a trauma draw before it may have executed or
-  revealed him), `RepairLocationsEvent`, `RepairDamagedVipersEvent`, `ShuffleNotACylonInEvent`, and Aaron
+  revealed him; a pilot lands his ship there, `PlayerOps.sendTo`), `RepairLocationsEvent`, `RepairDamagedVipersEvent`, `ShuffleNotACylonInEvent`, and Aaron
   Doral's `ConsiderQuorumCardsEvent` and `TakeQuorumCardEvent` (the kept card held and played through its event,
   as after "Popular Influence"). Anders' lower result damages `DamageVipersEvent.Area.UNMANNED_SPACE`.
 - Who sees what: the allies, their locations, whether a token lies on each and who placed it, to everyone; the token's
@@ -102,3 +102,56 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
   3, from the `CollateralDamageEvent` options (raiders are alike); none to pick without raiders there.
 - "Damage to Personnel": a `DrawTraumaEvent(2)` for each revealed Cylon player (`!isHuman()`), from the current player
   on.
+
+## The Crossroads phase
+
+- The trigger: `ObjectiveInstructionsEventProcessor.crossroadsBegins(game, distanceBefore)`, once, when the distance
+  first reaches `crossroadsDistance()`: at a jump's destination or through "Legendary Discovery". At a jump,
+  `ResolveDestinationCardEventProcessor` leaves out `ResetJumpPreparationEvent`, as the battle resets the track
+  (rule 15.2), and "Lion's Head Nebula"'s `afterReset` still comes after the phase (A2.3.14.2). Kobol's and Earth's
+  followups are the same objects as before.
+- `CrossroadsPhaseEventProcessor` records `CrossroadsFact.PhaseStarted`: the Cylon Leaders judged as humans (those
+  Infiltrating) and as Cylons (rule 15.3.2). It queues, in order: `SetUpIonianBattleEvent` (a basestar and 4 raiders
+  in `GALACTICA_SPACE_5_6` and `GALACTICA_SPACE_3` through the ops, which handle a short supply as rule 11.4.2 does;
+  4 vipers from the Reserves alternating between the launch areas; then the reset), `DealCrossroadsCardsEvent`, a
+  `RevealCrossroadsCardEvent` per player from the current one, `TrialEvent` and `EndCrossroadsPhaseEvent`.
+- The deal takes the top card for each player from the current one (the deck was shuffled at setup), then asks each
+  player with trauma for a `PlayCrossroadsTokenEvent` through one `SimultaneousDecisionsEvent` (a `SecretEvent`
+  each). A player without trauma picks his result at his reveal (`ChooseCrossroadsResultEvent`, a `OneOf`).
+- The reveal resolves `CrossroadsCardFollowups.result(card, token)`: the 14 results, each paraphrased in a comment.
+  The results that name a player go through `CrossroadsTargetEvent` (`isTarget` holds who may be named), "Scanned"'s
+  four raiders through `ScanRaidersEvent` (an area at a time), "Miraculous Return"'s basestar through
+  `DamageChosenBasestarEvent`, and its viper through `ReturnDestroyedViperEvent`. An executed player keeps his card
+  and token, and his new character resolves them (rule 15.3.5).
+- `CrossroadsSides.onHumanSide(game, player)`: a Cylon Leader's side from `PhaseStarted` until the phase ends,
+  `isHuman()` for everyone else, so an unrevealed Cylon is a human and one revealed during the phase a Cylon.
+- `Crossroads` (`state/crossroads/`, `GameView.crossroads()`) is null until the phase begins and stays after it with
+  the step (`CrossroadsStep`), each player's card, token, result, reveal, and the Trial's shown and discarded tokens.
+  The facts are `CrossroadsFact`, the ops `CrossroadsOps`. `PutCrossroadsCardOnTopEvent` stacks the deck in a
+  sandbox.
+
+## The Trial
+
+- `TrialEvent` runs rule 15.4.1's steps from the current player on. Step 1 is `TrialCleared`: the played tokens and
+  those on the allies and the locations go back to the pool, and the allies and the dealt cards leave the game. Step 2:
+  `TrialTokensShown` for each player with tokens, then the humans discard their benevolent tokens and the Cylons their
+  antagonistic ones (`TrialTokensDiscarded`). Step 3: a player with 2 or fewer left discards them.
+- Steps 4 and 5, `TrialEventProcessor.eliminations`: the players with the most tokens left are tied. Every tied Cylon
+  goes, and one tied human; among several, the President picks (`ChooseTrialEliminationEvent`), himself too, or the
+  current player without a President. Nobody goes when nobody holds a token. The eliminations run in turn order.
+- `FinishTrialEvent` boxes the tokens (`TokensBoxed`: the pool and every player's trauma emptied); with no human left
+  the Cylons win (`CylonsWinEvent`).
+
+## Elimination
+
+- `EliminatePlayerEvent(eliminatedPlayerNumber)` runs the execution's steps without a new character (rule 15.4.1.1):
+  his Skill, Mutiny, Quorum and Super Crisis Cards, miracle tokens, the Quorum Cards given to him and his trauma are
+  discarded. An unrevealed Cylon reveals his first "You Are a Cylon" card; a human reveals his Loyalty Cards, costs 1
+  morale and resolves a Final Five card as an executed one (`ExecuteEventProcessor.finalFiveRevealed`). Then his
+  character leaves (`removeCharacter`), `PlayerFact.Eliminated`, his turn ends if it was his, and his titles pass on
+  while a human is left to take them.
+- `GameView.players()` leaves the eliminated players out, `allPlayers()` keeps every seat (the seats of the
+  projections, the setup, the player count). `FollowupUtils.playersFrom` goes round the seats and skips them, the turn
+  passes over them (`EndTurnEventProcessor`), `EventProcessor.isPlayer` refuses them as a target, and an event of an
+  eliminated player fails its check. `PlayerProjection.eliminated` marks his seat. He has no character, so
+  `EndGame.winners()` leaves him out: he has lost (16.4).

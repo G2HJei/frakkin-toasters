@@ -68,9 +68,10 @@ public record GameSnapshot(Map<String, Object> values) {
         for (val id : DeckId.values()) {
             s.put("deck." + id, deck(game.decks().deck(id)));
         }
-        for (val player : game.players()) {
+        for (val player : game.allPlayers()) {
             val prefix = "player" + player.number() + ".";
             s.put(prefix + "character", player.character());
+            s.put(prefix + "eliminated", player.eliminated());
             for (val pile : PlayerPile.values()) {
                 s.put(prefix + pile, deck(player.pile(pile)));
             }
@@ -98,6 +99,17 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("trauma.pool", new TreeMap<>(game.trauma().pool()));
         s.put("trauma.onLocations", new TreeMap<>(game.trauma().onLocations()));
         s.put("allies", game.allies().inPlay());
+        val crossroads = game.crossroads();
+        if (crossroads != null) {
+            s.put("crossroads.step", crossroads.step());
+            s.put("crossroads.leaders", List.of(crossroads.humanLeaders(), crossroads.cylonLeaders()));
+            s.put("crossroads.cards", new TreeMap<>(crossroads.cards()));
+            s.put("crossroads.tokens", new TreeMap<>(crossroads.tokens()));
+            s.put("crossroads.revealed", new TreeSet<>(crossroads.revealed()));
+            s.put("crossroads.results", new TreeMap<>(crossroads.results()));
+            s.put("crossroads.shown", new TreeMap<>(crossroads.shown()));
+            s.put("crossroads.trialDiscarded", new TreeMap<>(crossroads.trialDiscarded()));
+        }
         val fleet = game.boards().cylonFleet();
         s.put("fleet.pursuit", fleet.pursuitTrack());
         s.put("fleet.characters", new TreeMap<>(characters(fleet)));

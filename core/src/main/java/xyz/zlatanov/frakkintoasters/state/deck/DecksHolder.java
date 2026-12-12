@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.state.deck;
 
 import lombok.Builder;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
+import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.val;
@@ -81,6 +82,8 @@ public class DecksHolder implements DecksHolderView {
     // Ionian Nebula only, its setup shuffles the cards in. An empty one draws nothing: its cards leave the game.
     @Builder.Default
     private final Deck<AllyCard>        ally            = new Deck<>(false);
+    @Builder.Default
+    private final Deck<CrossroadsCard>  crossroads      = new Deck<>(false);
 
     public void discard(SkillCard... cards) {
         discard(List.of(cards));
@@ -170,6 +173,7 @@ public class DecksHolder implements DecksHolderView {
             case MOTIVE -> motive;
             case MISSION -> mission;
             case ALLY -> ally;
+            case CROSSROADS -> crossroads;
         };
     }
 }

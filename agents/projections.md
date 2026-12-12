@@ -12,7 +12,10 @@ the frontend owns the wording.
   (`IonianNebulaProjection`, `null` otherwise) counts the trauma pool and lists the locations that hold a token, its
   kind only to a viewer who sees everything, and the allies (`AllyProjection`: the card, its location, whether a token
   lies on it and who placed it; the token's kind only to its placer); each player's `trauma` is a
-  `HiddenCards<TraumaToken>`. The Ally deck is in `decks` only in an Ionian game, as the Mission deck only in Earth's. A hidden card is a
+  `HiddenCards<TraumaToken>`; and `crossroads` (`CrossroadsProjection`, `null` until the phase): its step, the
+  Leaders' sides and a `CrossroadsSeat` per seat, whose card and token show to their player and to everyone once
+  revealed. `PlayerProjection.eliminated` marks an eliminated seat, which stays in `players`. The Ally and Crossroads
+  decks are in `decks` only in an Ionian game, as the Mission deck only in Earth's. A hidden card is a
   count (a face down Skill Card doesn't show its color either, in a hand or in a skill check), and a field holding
   cards is `null` for a viewer who may not see them (`SkillHand`, `HiddenCards<T>`). `GameProjector`'s javadoc lists the rules: hands, Loyalty and other
   player cards, the President's Quorum hand (the Quorum Cards in play are public), looked-at Loyalty Cards and civilian

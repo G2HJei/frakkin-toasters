@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.engine.journal;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
+import xyz.zlatanov.frakkintoasters.state.crossroads.Crossroads;
 import xyz.zlatanov.frakkintoasters.state.DieRoll;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCardInPlay;
@@ -40,6 +41,56 @@ public final class FactApplier {
             case TitleFact f -> apply(game, f);
             case TraumaFact f -> apply(game, f);
             case AllyFact f -> apply(game, f);
+            case CrossroadsFact f -> apply(game, f);
+        }
+    }
+
+    private static void apply(Game game, CrossroadsFact fact) {
+        val trauma = game.trauma();
+        switch (fact) {
+            case CrossroadsFact.PhaseStarted f -> game.crossroads(new Crossroads(f.humanLeaders(), f.cylonLeaders()));
+            case CrossroadsFact.CardDealt f -> game.crossroads().deal(f.playerNumber(), f.card());
+            case CrossroadsFact.TokenPlayed f -> {
+                game.player(f.playerNumber()).loseTrauma(f.token());
+                game.crossroads().playToken(f.playerNumber(), f.token());
+            }
+            case CrossroadsFact.CardRevealed f -> {
+                val crossroads = game.crossroads();
+                if (crossroads.cards().get(f.playerNumber()) != f.card()
+                        || !Objects.equals(crossroads.tokens().get(f.playerNumber()), f.token())) {
+                    throw new FrakCallTheAdmiralException("Player " + f.playerNumber() + " didn't play " + f.card() + " and " + f.token());
+                }
+                crossroads.reveal(f.playerNumber());
+            }
+            case CrossroadsFact.ResultChosen f -> game.crossroads().chooseResult(f.playerNumber(), f.result());
+            case CrossroadsFact.TrialCleared ignored -> {
+                game.crossroads().tokens().values().forEach(token -> trauma.addToPool(token, 1));
+                for (val ally : game.allies().inPlay()) {
+                    game.allies().remove(ally.card());
+                    if (ally.token() != null) {
+                        trauma.addToPool(ally.token(), 1);
+                    }
+                    game.removedComponents().add(ally.card());
+                }
+                for (val location : trauma.onLocations().keySet()) {
+                    trauma.addToPool(trauma.takeFrom(location), 1);
+                }
+                game.crossroads().cards().values().forEach(game.removedComponents()::add);
+                game.crossroads().startTrial();
+            }
+            case CrossroadsFact.TrialTokensShown f -> game.crossroads().show(f.playerNumber(), f.tokens());
+            case CrossroadsFact.TrialTokensDiscarded f -> {
+                f.tokens().forEach(token -> {
+                    game.player(f.playerNumber()).loseTrauma(token);
+                    trauma.addToPool(token, 1);
+                });
+                game.crossroads().discardInTrial(f.playerNumber(), f.tokens());
+            }
+            case CrossroadsFact.TokensBoxed ignored -> {
+                trauma.emptyPool();
+                game.allPlayers().forEach(player -> player.trauma().forEach(player::loseTrauma));
+            }
+            case CrossroadsFact.PhaseEnded ignored -> game.crossroads().end();
         }
     }
 
@@ -270,6 +321,7 @@ public final class FactApplier {
             case PlayerFact.MotiveCardRevealed f -> game.player(f.playerNumber()).motiveCards().reveal(f.card());
             case PlayerFact.InfiltrationStarted f -> game.player(f.playerNumber()).infiltrateGalactica();
             case PlayerFact.InfiltrationEnded f -> game.player(f.playerNumber()).endInfiltration();
+            case PlayerFact.Eliminated f -> game.player(f.playerNumber()).eliminate();
             case PlayerFact.CivilianShipRevealed f ->
                     game.player(f.playerNumber()).revealedCivilianShipIds().add(f.shipId());
             case PlayerFact.CivilianShipForgotten f ->

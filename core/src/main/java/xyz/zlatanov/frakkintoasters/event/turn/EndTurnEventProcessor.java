@@ -22,8 +22,11 @@ public class EndTurnEventProcessor extends EventProcessor<EndTurnEvent> {
         }
         // "Manipulative": the titles Ellen Tigh took go back at the end of her turn.
         val successions = ManipulativeEventProcessor.giveTitlesBack(game, ops);
-        // The current player token passes to the player on the left (rule 8.1).
-        ops.changeCurrentPlayer(playersFrom(game, game.turn().currentPlayerNumber()).get(1).number());
+        // The current player token passes to the player on the left (rule 8.1), past an eliminated one (rule 15.4.1.1).
+        val current = game.turn().currentPlayerNumber();
+        val next = playersFrom(game, current).stream().filter(player -> player.number() != current).findFirst()
+                .orElse(game.currentPlayer());
+        ops.changeCurrentPlayer(next.number());
         return allOf(successions, single(new StartTurnEvent()));
     }
 

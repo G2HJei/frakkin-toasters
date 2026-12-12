@@ -55,9 +55,10 @@ public abstract class EventProcessor<T extends Event> {
         return true;
     }
 
-    // A player number sent by a client may name nobody.
+    // A player number sent by a client may name nobody, or an eliminated player, whom nothing picks (rule 15.4.1.1).
     protected boolean isPlayer(Integer playerNumber) {
-        return playerNumber != null && playerNumber >= 1 && game.players().size() >= playerNumber;
+        return playerNumber != null && playerNumber >= 1 && game.allPlayers().size() >= playerNumber
+                && !game.player(playerNumber).eliminated();
     }
 
     // Each card takes one copy out of the player's hand, because the decks hold equal cards (8 "Executive Order" 1s).
@@ -81,7 +82,8 @@ public abstract class EventProcessor<T extends Event> {
     }
 
     private void validate() {
-        if (!isValid()) {
+        // an eliminated player acts no more (rule 15.4.1.1)
+        if (player != null && player.eliminated() || !isValid()) {
             throw new InvalidActionException("Invalid action!");
         }
     }

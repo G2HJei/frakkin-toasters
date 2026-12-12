@@ -36,7 +36,7 @@ public class MoveAnywhereEventProcessor extends EventProcessor<MoveAnywhereEvent
 
     @Override
     public Followup process() {
-        ops.player(player.number()).moveTo(event.destination());
+        ops.player(player.number()).sendTo(event.destination()); // a pilot lands his ship there
         return Followup.NONE;
     }
 }
