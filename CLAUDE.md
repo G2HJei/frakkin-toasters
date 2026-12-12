@@ -64,6 +64,7 @@ Frontend commands are in [agents/frontend.md](agents/frontend.md#commands).
 
 ## Design Documents
 
+- `architecture.md` - the diagrams of the modules, the engine, the turn cycle, the journal's scopes and the backend.
 - `skill-check.drawio` - the full skill check sequence: before-check cards, playing cards in, abilities, result,
   consequences, and the optional followup events.
 - `backend.drawio` - the backend: logins, lobby, the live connections, `GameSessions` and the tables.
