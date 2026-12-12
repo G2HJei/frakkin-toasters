@@ -842,7 +842,7 @@ describe("a skill check's plays of cards", () => {
   it.each([
     ['PlayCardsBeforeSkillCheckEvent', 'before'],
     ['PlayCardsIntoSkillCheckEvent', 'into'],
-  ])('%s shows "%s" bold in its color, on its answer and its picker', (action, word) => {
+  ])('%s shows "%s" bold in its color, on its picker', (action, word) => {
     const { container } = renderPanel(asked(action));
 
     const marked = () => [...container.querySelectorAll(`strong.check-stage.check-stage-${word}`)].map((strong) => strong.textContent);
@@ -850,9 +850,23 @@ describe("a skill check's plays of cards", () => {
     expect(marked().every((text) => text === word)).toBe(true);
     const titles = [...container.querySelectorAll(`strong.check-stage-${word}`)].map((strong) => strong.parentElement?.textContent);
     expect(titles.every((text) => text === `Play cards ${word} the skill check`)).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Play cards ${word} the skill check`) }));
     expect(container.querySelector('.pick-widget .group-title')).toHaveTextContent(`Play cards ${word} the skill check`);
     expect(container.querySelector(`.pick-widget .group-title strong.check-stage-${word}`)).toHaveTextContent(word);
+  });
+
+  it.each(['PlayCardsBeforeSkillCheckEvent', 'PlayCardsIntoSkillCheckEvent'])('%s opens its picker at once, its Pass under the picker\'s actions', (action) => {
+    const { container, onMove } = renderPanel(asked(action));
+
+    const picker = container.querySelector<HTMLElement>('.pick-widget')!;
+    expect(screen.queryByRole('button', { name: 'Back to the answers' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Play cards/ })).toBeNull();
+    expect(picker.querySelector('.actions + .pick-below button.pass')).toBeInTheDocument();
+    fireEvent.click(within(picker).getByRole('button', { name: 'Pass' }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ pick: null }), { kind: action, playerNumber: 1, skillCards: [] });
+
+    fireEvent.click(within(picker).getByRole('button', { name: 'Executive Order 2' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Send' }));
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ pick: expect.anything() }), { kind: action, playerNumber: 1, skillCards: [cards[1]] });
   });
 
   it('leaves every other answer plain', () => {

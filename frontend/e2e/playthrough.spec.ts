@@ -93,6 +93,17 @@ async function answer(page: Page, random: (n: number) => number) {
     await place(placing.first(), random);
     return;
   }
+  // a skill check's play of cards opens its picker at once, its pass under it: one or the other at random
+  const atOnce = answers.locator('.pick-widget');
+  if ((await atOnce.count()) > 0) {
+    const pass = atOnce.locator('button.pass');
+    if ((await pass.count()) > 0 && random(2) === 0) {
+      await pass.click();
+    } else {
+      await fill(atOnce.first(), random);
+    }
+    return;
+  }
   const heads = answers.locator('button.section-head');
   const headCount = await heads.count();
   const opened = await answers.locator('button.section-head[aria-expanded="true"]').count();
@@ -206,7 +217,8 @@ async function countUp(counter: Locator, random: (n: number) => number) {
   await send.click();
 }
 
-// a picker: tiles at random until it may be sent; one that can't be filled goes back to the answers
+// a picker: tiles at random until it may be sent; one that can't be filled passes where its pass lies under it, and goes
+// back to the answers otherwise
 async function fill(picker: Locator, random: (n: number) => number) {
   const send = picker.getByRole('button', { name: 'Send' });
   const tiles = picker.locator('.card-pick');
@@ -224,6 +236,8 @@ async function fill(picker: Locator, random: (n: number) => number) {
   }
   if (await send.isEnabled()) {
     await send.click();
+  } else if ((await picker.locator('button.pass').count()) > 0) {
+    await picker.locator('button.pass').click();
   } else {
     await tiles.first().page().getByRole('button', { name: 'Back to the answers' }).click();
   }

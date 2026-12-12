@@ -3392,6 +3392,14 @@ details[open] > summary::before {
     position: relative;
 }
 
+/* a skill check's Pass under its picker's actions, apart from them as the groups stand apart */
+.pick-below {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+
 /* room for a 96px damage token beside the padding; a wider image is scaled into it */
 :is(.pick-widget, .parts-widget, .hand-cards, .place-widget) .card-pick {
     width: 7.5rem;

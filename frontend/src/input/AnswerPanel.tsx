@@ -94,6 +94,7 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
     const toggles = answersFor ? togglesToPass(input, modes) : [];
     const future = toggles.length > 0 ? {toggles, checked: passForGood, setChecked: setPassForGood} : null;
+    const checkPlay = input?.kind === 'Decide' && !picking ? checkPlayOf(left, table) : null;
     return (
         <Table.Provider value={apart}>
         <FuturePass.Provider value={future}>
@@ -115,6 +116,9 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
                              onSend={(placed) => send(picking, fillPick(picking, placedList(shapePlacing, placed)))}/>
             ) : picking ? (
                 <PickWidget move={picking} onSend={(event) => send(picking, event)}/>
+            ) : checkPlay ? (
+                <PickWidget move={checkPlay.shape} onSend={(event) => send(checkPlay.shape, event)}
+                            below={checkPlay.passes.length > 0 && checkPlay.passes.map((move, index) => <PassButton key={index} move={move} onMove={send}/>)}/>
             ) : placing ? (
                 <PlaceWidget key="choice" title={groupTitle(groupMoves(all)[0], table)} placing={placing} onSend={(placed) => {
                     const option = placingOption(all, placing, placed);
@@ -179,6 +183,40 @@ function PassRow({children}: { children: ReactNode }) {
             </label>
         </div>
     );
+}
+
+/** A Pass among the answers, with what it passes beside it where the answers have several. */
+function PassButton({move, detail, onMove}: { move: Move; detail?: string; onMove(move: Move): void }) {
+    const table = useTable();
+    const sendPass = usePassSender(onMove);
+    const label = detail ? `Pass: ${detail}` : 'Pass';
+    return (
+        <PassRow>
+            <button type="button" className="option answer-row pass" aria-label={label}
+                    title={moveSentence(move, table)} onClick={() => sendPass(move)}>
+                <ArtSlot refs={[]} pass/>
+                <span>
+                    Pass
+                    {detail && <small className="detail">{detail}</small>}
+                </span>
+            </button>
+        </PassRow>
+    );
+}
+
+/**
+ * A skill check's play of cards, before it or into it: its picker, which the panel opens at once, and its pass, which
+ * lies under the picker, so a player who looked at what he could play passes without going back first. Null for
+ * anything else.
+ */
+function checkPlayOf(left: Move[], table: ReturnType<typeof useTable>): { shape: Move; passes: Move[] } | null {
+    const groups = groupMoves(left);
+    if (groups.length !== 1 || !CHECK_STAGE_WORDS[groups[0].kind ?? '']) {
+        return null;
+    }
+    const passes = passesOf(groups[0], table);
+    const plays = groups[0].moves.filter((move) => !passes.includes(move));
+    return plays.length === 1 && plays[0].pick ? {shape: plays[0], passes} : null;
 }
 
 function SelectionBar({count}: { count: number }) {
@@ -323,7 +361,6 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
     openInPlace?: boolean;
 }) {
     const table = useTable();
-    const sendPass = usePassSender(onMove);
     const [opened, setOpened] = useState<string | null>(null);
     const listed = groupMoves(left);
     const passing = listed.flatMap((group) => passesOf(group, table).map((move) => ({move, title: groupTitle(group, table)})));
@@ -361,21 +398,9 @@ export function Groups({moves: left, onMove, section, onOpen = pickKind, openInP
                     onOpen={groups.length > 1 ? () => open(group) : undefined}
                 />
             ))}
-            {passing.map(({move, title}, index) => {
-                const label = named && title !== 'Pass' ? `Pass: ${title}` : 'Pass';
-                return (
-                    <PassRow key={`pass:${index}`}>
-                        <button type="button" className="option answer-row pass" aria-label={label}
-                                title={moveSentence(move, table)} onClick={() => sendPass(move)}>
-                            <ArtSlot refs={[]} pass/>
-                            <span>
-                                Pass
-                                {label !== 'Pass' && <small className="detail">{title}</small>}
-                            </span>
-                        </button>
-                    </PassRow>
-                );
-            })}
+            {passing.map(({move, title}, index) => (
+                <PassButton key={`pass:${index}`} move={move} detail={named && title !== 'Pass' ? title : undefined} onMove={onMove}/>
+            ))}
         </div>
     );
 }
@@ -1026,12 +1051,14 @@ export interface PickWidgetProps {
     note?: ReactNode;
     // after Send and Clear
     actions?: ReactNode;
+    // under the row of Send, Clear and Full size, e.g. a skill check's Pass
+    below?: ReactNode;
     // the positions the server holds for the player, each marked on its tile with markLabel; Send takes other picks only
     marked?: number[];
     markLabel?: string;
 }
 
-export function PickWidget({move, onSend, initial = [], sendLabel = 'Send', note, actions, marked = [], markLabel}: PickWidgetProps) {
+export function PickWidget({move, onSend, initial = [], sendLabel = 'Send', note, actions, below, marked = [], markLabel}: PickWidgetProps) {
     const table = useTable();
     const pick = move.pick!;
     const elements = pickElements(pick);
@@ -1140,6 +1167,7 @@ export function PickWidget({move, onSend, initial = [], sendLabel = 'Send', note
                               sections={[{cards: fullCards}]}/>
                 )}
             </div>
+            {below && <div className="pick-below">{below}</div>}
         </div>
     );
 }
