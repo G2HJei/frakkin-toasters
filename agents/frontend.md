@@ -285,7 +285,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
 (`src/table/board/*.webp`), not a picture of the whole board.
 
 - Anyone: `HomePage` (`/`: the way in (register or log in, or Play when logged in) and what the site offers),
-  `AboutPage` (`/about`: what the site is, `#terms` and `#privacy`; registering confirms the user owns the game),
+  `AboutPage` (`/about`: what the site is, `#terms`, `#privacy` and `#credits`; registering confirms the user owns the game),
   `RoadmapPage` (`/roadmap`: the plans after Kobol as a course of jumps, each a card of its details beside a scene
   from the game's art; an entry of `WAYPOINTS`, where a built one (`reached`, the bots) comes first, amber and ticked
   off, and the plans are numbered after it),

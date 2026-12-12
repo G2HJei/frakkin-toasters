@@ -84,9 +84,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - Every turn stays open (named with its current player), grouped by step (`StepChanged`; a step without a line has no
   header), each header with the time the step began in the viewer's zone ("PREPARE FOR JUMP 13:45", the `at` of the
   scope that changed it, `timeOfDay`; the date on hover; none in a game stored before the times were). Each scope is a
-  line, led by its player's portrait and name; an event about no player (no `playerNumber`) has no name, and a glyph
-  in the portrait's place (`art/Glyph.tsx`): the dradis scope (`DRADIS`), or an arrow turning back (`UNDO`) for the
-  undo of a host who holds no seat.
+  line, led by its player's portrait and name; an event about no player (no `playerNumber`) has no name and an empty
+  portrait's place, so its words line up with a player's. An undo is led by an arrow turning back (`UNDO`, `art/Glyph.tsx`)
+  instead of a portrait, whether the host holds a seat or not.
 - The end of a skill check is one line, "The skill check cards are discarded" (`SKILL_CHECK_DISCARDED`), which names
   and pictures none of them: they fly to their discard piles.
 - A skill check's lines are a group (`CheckGroup`), "Skill check: Crash Landing" over them, from the scope that records

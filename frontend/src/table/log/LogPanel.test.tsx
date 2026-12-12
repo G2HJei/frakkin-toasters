@@ -222,21 +222,25 @@ describe('LogPanel with a skill check', () => {
 });
 
 describe('LogPanel leading each line', () => {
-  it("leads a player's line with his portrait, the game's with the dradis glyph and a host's undo without a seat with the undo glyph", () => {
+  it("leads a player's line with his portrait, the game's with an empty token as wide and an undo with the undo glyph, the host in a seat or not", () => {
     const undo = { kind: 'UndoLog', playerNumber: null, at: '2026-12-07T13:55:00Z' } as unknown as LogEntry;
+    const seatedUndo = { kind: 'UndoLog', playerNumber: 1, at: '2026-12-07T13:56:00Z' } as unknown as LogEntry;
     const lines = [
       { ...line('moves', MOVES, 'moves to the Armory'), actor: 1, character: 'WILLIAM_ADAMA' },
       line('morale', DRAWS, 'The fleet loses 1 morale'),
       line('undo', undo, 'Host used undo to rollback the game'),
+      { ...line('seated-undo', seatedUndo, 'used undo to rollback the game'), actor: 1, character: 'WILLIAM_ADAMA', namedAs: 'Host' },
     ];
     usePlayback.setState({ story: [{ turn: 1, player: 1, character: 'WILLIAM_ADAMA', steps: [{ step: null, at: null, lines }] }] });
     render(<LogPanel />);
 
     const tokens = [...document.querySelectorAll('.lines > li.scope')].map((item) => item.querySelector('.line-token')!);
-    expect(tokens.map((token) => (token.querySelector('img') ? 'portrait' : token.querySelector('svg.glyph circle') ? 'dradis' : token.querySelector('svg.glyph') ? 'undo' : 'none'))).toEqual([
+    expect(tokens.map((token) => (token.querySelector('img') ? 'portrait' : token.querySelector('svg.glyph') ? 'undo' : 'empty'))).toEqual([
       'portrait',
-      'dradis',
+      'empty',
+      'undo',
       'undo',
     ]);
+    expect(screen.getAllByText('Host').length).toBe(1);
   });
 });

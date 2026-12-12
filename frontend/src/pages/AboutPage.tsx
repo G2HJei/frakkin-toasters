@@ -134,6 +134,11 @@ export function AboutPage() {
                     </dd>
                 </dl>
             </section>
+
+            <section id="credits" className="panel cf prose" aria-labelledby="credits-title">
+                <h2 id="credits-title">Credits</h2>
+                <p>Thanks to Aerrie, Pixie, Meester, Digicube and EtTuBaguette for their help with the development.</p>
+            </section>
         </main>
     );
 }

@@ -19,9 +19,7 @@ const GLYPHS = {
     '<path d="M7.5 3.5h9V9a4.5 4.5 0 0 1-9 0z"/>' +
     '<path d="M7.5 5.5h-3V7A3.5 3.5 0 0 0 8 10.5M16.5 5.5h3V7a3.5 3.5 0 0 1-3.5 3.5"/>' +
     '<path d="M12 13.5v4M9.5 17.5h5l1 3h-7z"/>',
-  // a radar scope, its sweep and a contact: a log line about no player, the game's own
-  DRADIS: '<circle cx="12" cy="12" r="9"/><path d="M12 12l5.5-5.5"/><circle cx="8" cy="15" r=".5"/>',
-  // an arrow turning back: the log's line of an undo by a host who holds no seat
+  // an arrow turning back: the log's line of an undo
   UNDO: '<path d="M8.5 4.5 4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
 };
 

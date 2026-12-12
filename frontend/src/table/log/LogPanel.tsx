@@ -489,7 +489,7 @@ function Line({ line, entering }: { line: LogLine; entering: boolean }) {
   return (
     <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'}>
       <span className="line-token">
-        {line.actor !== null ? token && <ArtImg art={token} /> : <Glyph name={line.entry.kind === 'UndoLog' ? 'UNDO' : 'DRADIS'} />}
+        {line.entry.kind === 'UndoLog' ? <Glyph name="UNDO" /> : token && <ArtImg art={token} />}
       </span>
       <div className="line-body">
         {line.actor !== null && (

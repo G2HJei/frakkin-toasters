@@ -41,7 +41,7 @@ export interface LogLine {
   character: string | null;
   // named above it by the user in his seat instead of his character: the choice of a character
   namesUser?: boolean;
-  // named above it so instead: the host who undid, led by the portrait of his seat
+  // named above it so instead: the host who undid from his seat, led by the undo arrow
   namedAs?: string;
   words: Part[];
   // the card or ability it comes from, when its words don't name it

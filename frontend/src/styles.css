@@ -4848,7 +4848,7 @@ button.playable.picked .art {
 }
 
 /* every line of a player starts with his token and his name, its words right after them and wrapping under the name;
-   the game's lines start with a glyph in the token's place and have no name */
+   the game's lines keep the token's column, empty, so their words line up with a player's, and have no name */
 .table-page .log .lines {
     list-style: none;
     margin: 0;
@@ -4890,7 +4890,7 @@ button.playable.picked .art {
     border-radius: 50%;
 }
 
-/* the game's glyph, as wide as a portrait, in the steps' dradis blue */
+/* the undo glyph, as wide as a portrait, in the steps' dradis blue */
 .table-page .log .line-token .glyph {
     display: block;
     width: 22px;

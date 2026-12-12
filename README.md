@@ -13,8 +13,7 @@ The Battlestar Galactica board game in the browser, free and open source. Play i
   (stack a card, move a character, place a ship, ...), and export or import the game's journal.
 
 How it is built: [architecture.md](architecture.md). What is left to do: [roadmap.md](roadmap.md). Choices made where
-the cards and rules are silent: [choices.md](choices.md). The details of each part are in [CLAUDE.md](CLAUDE.md) and
-[agents/](agents).
+the cards and rules are silent: [choices.md](choices.md).
 
 ## Develop locally
 
