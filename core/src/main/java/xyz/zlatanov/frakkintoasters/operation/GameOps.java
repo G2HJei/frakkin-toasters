@@ -22,6 +22,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
+import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -137,7 +138,7 @@ public class GameOps extends AbstractOps {
 
     /**
      * The Ionian Nebula objective's set up (rule A3.6.2): the trauma pool, an unseen token from it on "Sickbay" and on
-     * the "Brig", and the Ally deck.
+     * the "Brig", the Ally deck, and the alternate basestar damage tokens in place of the core four (rule A3.1).
      */
     public void setUpIonianNebula() {
         val trauma = trauma();
@@ -145,6 +146,7 @@ public class GameOps extends AbstractOps {
         trauma.placeOn(Location.SICKBAY);
         trauma.placeOn(Location.BRIG);
         allies().shuffleDeck();
+        record(new DeckShuffled(BASESTAR_DAMAGE, game.randomness().shuffled(List.of(BasestarDamage.values()))));
     }
 
     // "Hybrid Tank": the order is the first on top.

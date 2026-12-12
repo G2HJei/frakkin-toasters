@@ -209,6 +209,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
   ids first.
 - "Damage Galactica" on an ally is `damageGalactica()`: while Pegasus is in play, the current player may draw a
   Pegasus damage token instead (rule 11.7.2), as for a Crisis Card.
+- "Collateral Damage" and "Damage to Personnel" resolve as they are attached, before a third damage destroys the
+  basestar. "Collateral Damage"'s attacking player is the one acting as the damage comes: the pilot or the player who
+  activates the fighter, Galactica or the nuke. Nobody attacks at "Derelict Basestar", so its current player picks.
+  Raiders are alike, so he picks how many, not which ones.
 
 ## Out of scope
 

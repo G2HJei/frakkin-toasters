@@ -37,7 +37,7 @@ public class DecksHolder implements DecksHolderView {
     @Builder.Default
     private final Deck<PegasusDamage>   pegasusDamage   = genericDeck(PegasusDamage.class, false);
     @Builder.Default
-    private final Deck<BasestarDamage>  basestarDamage  = genericDeck(BasestarDamage.class, false);
+    private final Deck<BasestarDamage>  basestarDamage  = new Deck<BasestarDamage>(false).addOnTop(BasestarDamage.CORE);
     @Builder.Default
     private final Deck<DestinationCard> destination     = genericDeck(DestinationCard.class);
     @Builder.Default

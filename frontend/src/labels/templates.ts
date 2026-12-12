@@ -334,6 +334,8 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DamagePegasusEvent: 'Pegasus is <-damaged>',
   DestroyPegasusEvent: 'Pegasus is <-destroyed>',
   DamageBasestarEvent: '{basestarId} is <+damaged>',
+  CollateralDamageEvent: 'Collateral Damage: {playerNumber} <+destroys> {count} {count#raider} at {area}',
+  DestroyBasestarEvent: '{basestarId} is <+destroyed>',
   DamageVipersEvent: '{count} {!ShipType:VIPER}{count#viper} {count#is/are} <-damaged>',
   DamageChosenViperEvent: '{playerNumber} has {humanFighterId} take the damage',
   DamageHumanFighterEvent: '{shipId} is <-damaged>',

@@ -10,8 +10,8 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
   Crossroads phase at 8 (`crossroadsDistance()`, null for Kobol and Earth). The phase always comes before the jump at
   8 or more, so that jump is "the next jump after the phase" (rule 15.4.2), and `JumpingTheFleetEventProcessor` and
   the fuzzer's `Endings` judge it by `finalJumpDistance()` as for Kobol.
-- `StartGameEventProcessor` calls `ops.setUpIonianNebula()` (rule A3.6.2: the trauma pool, the location tokens and
-  the Ally deck's shuffle), and queues `SetUpTraumaAndAlliesEvent` before the first turn (A3.10). Until the
+- `StartGameEventProcessor` calls `ops.setUpIonianNebula()` (rule A3.6.2: the trauma pool, the location tokens, the
+  Ally deck's shuffle and the six basestar damage tokens), and queues `SetUpTraumaAndAlliesEvent` before the first turn (A3.10). Until the
   Crossroads phase is built, an Ionian game otherwise plays Kobol's rules.
 - A Kobol or Earth game doesn't change by a byte for the Ionian Nebula: the fuzzer's digests per seed
   (`-Pdigests`, [testing.md](testing.md#random-playouts)) of 1,000 seeds per player count and objective are compared
@@ -90,3 +90,15 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
   In the log a token placed on an ally is `Hidden` to all but its placer, with the ally's location.
 - The sandbox stacks the Ally deck (`PutAllyCardOnTopEvent`) and places an ally from it with a pool token, fitting or
   not (`PlaceAllyEvent`).
+
+## Basestar damage
+
+- The alternate tokens (rule A2.5.10) are the core four with `COLLATERAL_DAMAGE` and `DAMAGE_TO_PERSONNEL`.
+  `DecksHolder` starts the deck with `BasestarDamage.CORE`, the four in their old order, so Kobol and Earth shuffle
+  the same deck as before; `setUpIonianNebula()` shuffles all six in its place.
+- Each counts as one damage. `DamageBasestarEventProcessor` resolves the new two as they are attached, and a third
+  damage then destroys the basestar through `DestroyBasestarEvent` (a core token still destroys it at once).
+- "Collateral Damage": the attacking player, `actingPlayer()`, picks how many raiders of the basestar's area go, 0 to
+  3, from the `CollateralDamageEvent` options (raiders are alike); none to pick without raiders there.
+- "Damage to Personnel": a `DrawTraumaEvent(2)` for each revealed Cylon player (`!isHuman()`), from the current player
+  on.

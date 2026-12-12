@@ -10,15 +10,18 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TraumaFact;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.util.Random;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.KOBOL;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.BASESTAR_DAMAGE;
 
 // The Ionian Nebula is a start parameter like the other objectives: GameStarted journals it (rule A3.6.2). Its setup
 // fills the trauma pool, puts a token face down on "Sickbay" and the "Brig" (rule A3.6.4), and each player draws 3
@@ -53,6 +56,18 @@ class IonianSetupTest {
             assertEquals(38 - 2 - 3 * 5 - 3, engine.view().trauma().poolSize()); // and one on each of the 3 allies
             assertRestoresTheSameGame(engine);
         }
+    }
+
+    // the alternate tokens in place of the core four (rule A3.1); Kobol keeps the four
+    @Test
+    void theBasestarDamageDeckHoldsTheAlternateTokens() {
+        val ionian = GameEngine.start(4, 11L, IONIAN_NEBULA).view().decks().<BasestarDamage>deck(BASESTAR_DAMAGE).cards();
+        val kobol = GameEngine.start(4, 11L, KOBOL).view().decks().<BasestarDamage>deck(BASESTAR_DAMAGE).cards();
+
+        assertEquals(Set.of(BasestarDamage.values()), Set.copyOf(ionian));
+        assertEquals(6, ionian.size());
+        assertEquals(Set.copyOf(BasestarDamage.CORE), Set.copyOf(kobol));
+        assertEquals(4, kobol.size());
     }
 
     @Test
