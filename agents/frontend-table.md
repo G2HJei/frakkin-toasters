@@ -306,7 +306,8 @@ below their numbers.
   and the top of its discard pile over it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back
   marked "face down", an empty one isn't drawn. Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
 - Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance (the Mission
-  Cards reached after them, as the game keeps the two apart), Crisis Cards kept in play by the jump track.
+  Cards reached after them, as the game keeps the two apart, and "Legendary Discovery" kept in play after those, as
+  its card says), the other Crisis Cards kept in play by the jump track.
 - From a mission's result until the jump the Bridge carries a plate, "mission" over "completed" (amber) or "failed"
   (red), where the Engine Room shows "activated", none while the check runs (the turn panel shows the mission's card
   and check as a Crisis Card's). Hovering the Bridge after a completed mission shows the card beside the Bridge's.

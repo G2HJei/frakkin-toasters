@@ -16,7 +16,7 @@ import {
 import { ArtImg, InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
 import { BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
 import { constantLabel, shortName } from '../../labels/describe';
-import type { Character, DeckProjection, GameProjection, Location, MissionOutcome, ShipProjection } from '../../wire/types';
+import type { Character, DeckProjection, GameProjection, Location, MissionOutcome, ShipProjection, SkillCheckType } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
 import type { Target } from '../../input/answers';
@@ -867,10 +867,13 @@ function Objective({ game }: { game: GameProjection }) {
   const slot = SLOTS.objective;
   const objective = cardArt('ObjectiveCard', game.objective);
   // the Mission Cards reached lie among the destinations, each showing its distance on its strip as a destination does:
-  // after them, since the game keeps the two apart
+  // after them, since the game keeps the two apart, and "Legendary Discovery" kept in play after those
   const destinations = [
     ...(game.destinations ?? []).map((card) => ({ card: card as string, art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })),
     ...(game.missions?.reached ?? []).map((card) => ({ card: card as string, art: cardArt('MissionCard', card), label: constantLabel('MissionCard', card) })),
+    ...(game.crisisCardsInPlay ?? [])
+      .filter(byObjective)
+      .map((type) => ({ card: type as string, art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })),
   ];
   // the strips close up when more cards are reached than the printed space holds
   const strip = destinations.length > DISTANCE.count ? (DISTANCE.strip * DISTANCE.count) / destinations.length : DISTANCE.strip;
@@ -920,9 +923,14 @@ function CivilianPile({ deck, slot }: { deck: DeckProjection | undefined; slot: 
   );
 }
 
+// "Legendary Discovery": "Place this card next to the Kobol Objective card. It counts as 1 distance."
+function byObjective(type: SkillCheckType): boolean {
+  return type === 'LEGENDARY_DISCOVERY';
+}
+
 function FreeSpace({ game }: { game: GameProjection }) {
   const slot = SLOTS.inPlay;
-  const kept = game.crisisCardsInPlay ?? [];
+  const kept = (game.crisisCardsInPlay ?? []).filter((type) => !byObjective(type));
   // they overlap, so they show together on hover, each without a preview of its own
   const sections = [{ title: '', cards: kept.map((type) => ({ art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })) }];
   return (
