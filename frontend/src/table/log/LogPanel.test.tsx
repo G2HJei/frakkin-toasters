@@ -220,3 +220,23 @@ describe('LogPanel with a skill check', () => {
     expect(screen.getByText('Matching')).toBeTruthy();
   });
 });
+
+describe('LogPanel leading each line', () => {
+  it("leads a player's line with his portrait, the game's with the dradis glyph and a host's undo without a seat with the undo glyph", () => {
+    const undo = { kind: 'UndoLog', playerNumber: null, at: '2026-12-07T13:55:00Z' } as unknown as LogEntry;
+    const lines = [
+      { ...line('moves', MOVES, 'moves to the Armory'), actor: 1, character: 'WILLIAM_ADAMA' },
+      line('morale', DRAWS, 'The fleet loses 1 morale'),
+      line('undo', undo, 'Host used undo to rollback the game'),
+    ];
+    usePlayback.setState({ story: [{ turn: 1, player: 1, character: 'WILLIAM_ADAMA', steps: [{ step: null, at: null, lines }] }] });
+    render(<LogPanel />);
+
+    const tokens = [...document.querySelectorAll('.lines > li.scope')].map((item) => item.querySelector('.line-token')!);
+    expect(tokens.map((token) => (token.querySelector('img') ? 'portrait' : token.querySelector('svg.glyph circle') ? 'dradis' : token.querySelector('svg.glyph') ? 'undo' : 'none'))).toEqual([
+      'portrait',
+      'dradis',
+      'undo',
+    ]);
+  });
+});

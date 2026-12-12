@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg, ArtStrip } from '../../art/Art';
+import { Glyph } from '../../art/Glyph';
 import { characterArt, skillCardArt } from '../../art/images';
 import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
@@ -487,7 +488,9 @@ function Line({ line, entering }: { line: LogLine; entering: boolean }) {
   }, []);
   return (
     <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'}>
-      {line.actor !== null && <span className="line-token">{token && <ArtImg art={token} />}</span>}
+      <span className="line-token">
+        {line.actor !== null ? token && <ArtImg art={token} /> : <Glyph name={line.entry.kind === 'UndoLog' ? 'UNDO' : 'DRADIS'} />}
+      </span>
       <div className="line-body">
         {line.actor !== null && (
           <>
