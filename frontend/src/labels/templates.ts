@@ -13,6 +13,8 @@
 //                    ship alone of its type keeps its name: "2 vipers and Viper Mk VII #71"
 //   {field|a}        the value with "a" or "an" in front: "an Assault Raptor"
 //   {field|self}     a character as the object of his own deed: "himself", "herself"
+//   {field|area}     the space area a ship was in when the words happened, where the log knows it; in [ ] a
+//                    segment that has no value without it: "[ in {raiderId|area}]"
 //   {$card}          the Quorum or Mutiny Card the record plays
 //   {$roll}          what the die roll under way is for (its source, or the attack): "Food Rationing", nothing where unknown
 //   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
@@ -97,7 +99,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
 
   FTLControlEvent: '{playerNumber} jumps the fleet from {Location:FTL_CONTROL}',
   FTLControlResultEvent: 'The jump from {Location:FTL_CONTROL} is resolved',
-  WeaponsControlEvent: '{playerNumber} has Galactica fire at {cylonShipId}',
+  WeaponsControlEvent: '{playerNumber} has Galactica fire at {cylonShipId}[ in {cylonShipId|area}]',
   CommunicationsEvent: '{playerNumber} looks at {civilianShipId1}[ and {civilianShipId2}] from {Location:COMMUNICATIONS}',
   ResearchLabEvent: '{playerNumber} draws a {skillCardColor} card at {Location:RESEARCH_LAB}',
   ArmoryEvent: '{playerNumber} attacks {centurionId} from {Location:ARMORY}',
@@ -109,7 +111,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   AirlockEvent: '{playerNumber} tries to execute {targetPlayer} at {Location:AIRLOCK}',
   MainBatteriesEvent: '{playerNumber} fires {Location:MAIN_BATTERIES} at {spaceLocation}',
   MainBatteriesResultEvent: '{Location:MAIN_BATTERIES} hit {spaceLocation}',
-  PegasusCicEvent: '{playerNumber} targets {basestarId} from {Location:PEGASUS_CIC}',
+  PegasusCicEvent: '{playerNumber} targets {basestarId}[ in {basestarId|area}] from {Location:PEGASUS_CIC}',
   PegasusCicResultEvent: "{Location:PEGASUS_CIC}'s attack on {basestarId} is resolved",
   EngineRoomEvent: '{playerNumber} activates {Location:ENGINE_ROOM} and discards {discardCard1} and {discardCard2}',
   AdministrationEvent: '{playerNumber} draws a Mutiny Card at {Location:ADMINISTRATION}',
@@ -321,11 +323,11 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ActivateCylonBasestarsEvent: 'The {!ShipType:BASESTAR}basestars activate',
   ActivateCylonBasestarEvent: '{basestarShipId} activates',
   ActivateHeavyRaidersAndCenturionsEvent: 'The {!ShipType:HEAVY_RAIDER}heavy raiders and the {!Token:CENTURION}centurions activate',
-  AttackGalacticaEvent: '{cylonShipId} attacks Galactica',
+  AttackGalacticaEvent: '{cylonShipId} attacks Galactica[ from {cylonShipId|area}]',
   AttackGalacticaResultEvent: 'The attack of {cylonShipId} on Galactica is resolved',
-  AttackViperEvent: '{raiderId} attacks {humanFighterId}',
+  AttackViperEvent: '{raiderId} attacks {humanFighterId}[ in {humanFighterId|area}]',
   AttackViperResultEvent: 'The attack on {humanFighterId} is resolved',
-  AttackCylonShipEvent: '[{humanFighterId}|Galactica] attacks {cylonShipId}',
+  AttackCylonShipEvent: '[{humanFighterId}|Galactica] attacks {cylonShipId}[ in {cylonShipId|area}]',
   AttackCylonShipResultEvent: 'The attack on {cylonShipId} is resolved',
   DamageBattlestarEvent: 'Galactica is <-hit>',
   DamageGalacticaEvent: 'Galactica is <-damaged>',

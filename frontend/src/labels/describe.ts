@@ -502,7 +502,9 @@ export function activationParts(activation: Record<string, unknown>, context: La
     return merged([{ text: `${verb('Move', 'moves')} ` }, fighter, { text: ` to ${constantLabel('Location', activation.moveLocation as string)}` }]);
   }
   if (activation.attackCylonShipId !== null && activation.attackCylonShipId !== undefined) {
-    return merged([{ text: `${verb('Attack', 'attacks')} ` }, ship(activation.attackCylonShipId), { text: ' with ' }, fighter]);
+    const area = context.shipArea?.(activation.attackCylonShipId as number);
+    const at = area ? ` in ${constantLabel('Location', area)}` : '';
+    return merged([{ text: `${verb('Attack', 'attacks')} ` }, ship(activation.attackCylonShipId), { text: `${at} with ` }, fighter]);
   }
   if (activation.escortCivilianShipId !== null && activation.escortCivilianShipId !== undefined) {
     // the log names the area it leaves: its move into the deck doesn't
@@ -533,7 +535,7 @@ const WITH_ARTICLE = new Set([
   'BASESTAR_BRIDGE',
 ]);
 
-const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|self|a)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
+const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|self|a|area)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
 
 // The characters a sentence calls "she"; the others are "he".
 const FEMALE_CHARACTERS = new Set([
@@ -587,6 +589,14 @@ function componentOf(fill: Fill, name: string): { value: unknown; type: TypeRef 
   return { value: fill.value[name], type: record?.components.find((candidate) => candidate.name === name)?.type };
 }
 
+// {ship|area}: the space area the ship was in when the words happened, where the log knows it
+function shipAreaOf(fill: Fill, name: string): string | null {
+  const id = fill.value[name];
+  return typeof id === 'number' ? (fill.context.shipArea?.(id) ?? null) : null;
+}
+
+const LOCATION: TypeRef = { t: 'enum', nullable: false, name: 'Location' };
+
 function present(value: unknown): boolean {
   return value !== null && value !== undefined && value !== false && !(Array.isArray(value) && value.length === 0);
 }
@@ -604,6 +614,10 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
   }
   if (name === '$roll') {
     return rollParts(fill.context.rollFor?.(), fill.context) ?? [];
+  }
+  if (modifier === 'area') {
+    const area = shipAreaOf(fill, name);
+    return area ? valueParts(area, LOCATION, fill.context, fill.value) : [];
   }
   if (name.startsWith('!')) {
     // only the icons of the value, in front of words of the template's own: "{!ShipType:RAIDER}raiders"
@@ -716,11 +730,10 @@ export function countedShipParts(ships: Part[]): Part[] {
 // What Galactica's damage tokens do, after "to": the locations they damage, by their names to hover, and what the fuel
 // and the food token cost (1 of their resource): "damage the Armory and Command", "damage the Armory and lose 1 fuel".
 function galacticaDamageParts(tokens: unknown[], context: LabelContext): Part[] {
-  const location: TypeRef = { t: 'enum', nullable: false, name: 'Location' };
   const resource: TypeRef = { t: 'enum', nullable: false, name: 'Resource' };
   const costs: unknown[] = tokens.filter((token) => token === 'FUEL' || token === 'FOOD');
   const places = tokens.filter((token) => !costs.includes(token));
-  const named = (place: unknown) => [...(WITH_ARTICLE.has(place as string) ? [{ text: 'the ' }] : []), ...valueParts(place, location, context, {})];
+  const named = (place: unknown) => [...(WITH_ARTICLE.has(place as string) ? [{ text: 'the ' }] : []), ...valueParts(place, LOCATION, context, {})];
   const lost = (cost: unknown) => [{ text: '1 ' }, ...valueParts(cost, resource, context, {}).map((part) => ({ ...part, text: part.text.toLowerCase() }))].map((part) => toned(part, 'bad'));
   const damage = places.length > 0 ? [{ text: 'damage', tone: 'bad' as Tone }, { text: ' ' }, ...joinParts(places.map(named))] : [];
   const lose = costs.length > 0 ? [{ text: 'lose ' }, ...joinParts(costs.map(lost))] : [];
@@ -745,7 +758,8 @@ function chooseAlternative(segment: string, fill: Fill): string {
   alternatives.push(segment.substring(start));
   // only a field whose value it prints has to be there, not one that picks a plural or a word
   const prints = (match: RegExpMatchArray) => match[3] === undefined && match[4] === undefined && match[6] === undefined;
-  const fits = (alternative: string) => [...alternative.matchAll(PLACEHOLDER)].filter(prints).every((match) => present(componentOf(fill, match[1].replace(/^!/, '')).value));
+  const valueOf = (match: RegExpMatchArray) => (match[2] === 'area' ? shipAreaOf(fill, match[1]) : componentOf(fill, match[1].replace(/^!/, '')).value);
+  const fits = (alternative: string) => [...alternative.matchAll(PLACEHOLDER)].filter(prints).every((match) => present(valueOf(match)));
   if (fits(alternatives[0])) {
     return alternatives[0];
   }

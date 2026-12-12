@@ -461,6 +461,33 @@ describe('logStory', () => {
       expect(after(lines, 3).map(lineText)).toEqual(['escorts Civilian ship from Space 4 with Viper']);
     });
 
+    it('names the space area a ship is attacked in', () => {
+      const move = (shipId: number, from: string, location: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'GALACTICA_SPACE', location });
+      const inSpace = (id: number, type: string, location: string) => ({ id, type, location, pilot: null, damage: [], cargo: null });
+      const ships = [inSpace(3, 'VIPER', 'GALACTICA_SPACE_4'), inSpace(1012, 'RAIDER', 'GALACTICA_SPACE_4'), inSpace(1001, 'BASESTAR', 'GALACTICA_SPACE_2')];
+      const table = { ...tableContext({ galactica: { ships } } as unknown as GameProjection, false, null), ...CONTEXT };
+      const activation = { launchShipType: null, launchLocation: null, humanFighterId: 3, moveLocation: null, attackCylonShipId: 1012, escortCivilianShipId: null };
+      const lines = logStory(
+        [
+          scope(1, 'PlaceShipsEvent', null, move(1012, 'CYLON_SUPPLY', 'GALACTICA_SPACE_4'), move(1001, 'CYLON_SUPPLY', 'GALACTICA_SPACE_2'), move(3, 'RESERVES', 'GALACTICA_SPACE_4')),
+          event(2, { kind: 'ActivateViperEvent', playerNumber: 1, activation }),
+          event(3, { kind: 'AttackViperEvent', raiderId: 1012, humanFighterId: 3 }),
+          event(4, { kind: 'AttackGalacticaEvent', cylonShipId: 1001 }),
+          event(5, { kind: 'WeaponsControlEvent', playerNumber: 1, cylonShipId: 1001 }),
+          event(6, { kind: 'PegasusCicEvent', playerNumber: 1, basestarId: 1001 }),
+        ],
+        table,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(after(lines, 2).map(lineText)).toEqual([
+        'attacks Raider in Space 4 with Viper',
+        'Raider attacks Viper in Space 4',
+        'Basestar attacks Galactica from Space 2',
+        'has Galactica fire at Basestar in Space 2',
+        'targets Basestar in Space 2 from Pegasus CIC',
+      ]);
+    });
+
     it('names a human or civilian ship by its type once it is destroyed, damaged or back in the deck', () => {
       const moved = (scopeId: number, event: string, shipId: number, from: string, to: string) =>
         scope(scopeId, event, null, shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location: null }));

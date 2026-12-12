@@ -103,7 +103,8 @@ the player it names ("Choose the top option of Riots").
     (`{QuorumCard:PROBATION}`) and a type of Skill Cards (`{SkillCardColor:TREACHERY}`).
   - `{field|damage}` words Galactica's damage tokens, `{field|count}` counts ships by name ("2 vipers"), `{field|a}`
     puts "a" or "an" in front ("an Assault Raptor"), `{field|self}` is a character's "himself" or "herself"
-    (`reflexivePronoun`, by the female characters of `describe.ts`).
+    (`reflexivePronoun`, by the female characters of `describe.ts`), `{field|area}` the space area a ship was in where
+    the log knows it (the context's `shipArea`), in an optional part that goes without it: "[ in {raiderId|area}]".
   - A ship is its type, never its id (`shipPart`, the context's `shipName`): "Raider", "a ship" when its type is unknown.
   - `{Holder:PRESIDENT}` names a title by the player who held it then (the title's card on hover: `holderPart`, the
     log's `titleHolder`); a line about a change of the title names the title itself, `{Title:PRESIDENT}`.

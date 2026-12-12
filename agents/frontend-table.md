@@ -116,6 +116,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   (`TITLES_ASSIGNED`), and before the first it takes the table's titles. So is a ship's space area: a viper's escort
   names the area its civilian ship leaves ("escorts Civilian ship from Space 4 with Viper"), which the story follows by
   the `ShipMoved` facts (`followShipAreas`, the context's `shipArea`), as the deck it goes back into places it nowhere.
+  An attack names the area of the ship attacked, which a ship it destroys no longer shows ("attacks Raider in Space 4
+  with Viper", "Raider attacks Viper in Space 4", "has Galactica fire at Basestar in Space 2", "targets Basestar in
+  Space 2 from Pegasus CIC"), and one on Galactica its attacker's ("Basestar attacks Galactica from Space 2").
 - A choice is told by the event it picked, under the player who picked it (a tiebreak nobody was asked about under the
   current player, `KEPT_BY_CURRENT_PLAYER`). Left out: a pass (`NoOpEvent`), so a step where nobody did anything has no
   header, a miracle ability left unused (`leavesMiracleUnused`: what "Secret Destiny", "Moral Compass",
