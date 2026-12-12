@@ -111,7 +111,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   MainBatteriesResultEvent: '{Location:MAIN_BATTERIES} hit {spaceLocation}',
   PegasusCicEvent: '{playerNumber} targets {basestarId} from {Location:PEGASUS_CIC}',
   PegasusCicResultEvent: "{Location:PEGASUS_CIC}'s attack on {basestarId} is resolved",
-  EngineRoomEvent: '{playerNumber} discards {discardCard1} and {discardCard2} at {Location:ENGINE_ROOM}',
+  EngineRoomEvent: '{playerNumber} activates {Location:ENGINE_ROOM} and discards {discardCard1} and {discardCard2}',
   AdministrationEvent: '{playerNumber} draws a Mutiny Card at {Location:ADMINISTRATION}',
   ReplaceMutinousPresidentEvent: '{playerNumber} may replace the {Title:PRESIDENT}',
   DefendPresidencyEvent: '{playerNumber} [{!discardAcceptProphecy}discards {QuorumCard:ACCEPT_PROPHECY} to stay {Title:PRESIDENT}|gives up the {!Title:PRESIDENT}presidency rather than discard {QuorumCard:ACCEPT_PROPHECY}]',
