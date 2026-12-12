@@ -356,11 +356,12 @@ input and the log are hidden behind the panel switch.
 
 - `sandbox.spec.ts` plays a seeded sandbox through a turn (reading the stacked Crisis Card from the Crisis deck's
   hover, Starbuck's "Secret Destiny" letting it resolve; the seed seats the first player), undoes, exports and imports.
+  It reloads the page to read the turn's first log line, which the log's playback gets to long after the table.
 - `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see
   alone, and Demetrius on every table), and the fifth opens it running from the play page, which makes him its
   observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
   seats a bot, removes it, and starts with two.
-- `bots.spec.ts`: a practice game, opened as a lobby with two bots and started, where the user picks her character and the bots theirs by themselves (the waiting
+- `bots.spec.ts`: a practice game, opened as a lobby with two bots and started, where the user picks a character without a setup decision of its own (not Apollo or Helena Cain) and the bots theirs by themselves (the waiting
   line names the bot), and her leave, as its last person, abandons it; a player leaves his seat to a bot, the host
   removes the bot, and the player takes the seat back.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on

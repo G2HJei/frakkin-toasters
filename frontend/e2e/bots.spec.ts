@@ -47,7 +47,10 @@ test('a practice game: the bots answer by themselves, and its last person who le
   const input = kara.page.getByRole('region', { name: 'input' });
   const answers = input.getByRole('group', { name: 'answers' });
   await expect(answers).toBeVisible({ timeout: BOTS_TIME });
-  await answers.getByRole('button').first().click();
+  // from the types the bots left her, a character other than Apollo and Helena Cain: his launch or her two start
+  // locations would ask her again before the bots
+  const pools = answers.getByRole('group');
+  await pools.getByRole('button', { name: /^(?!Lee "Apollo" Adama$|Helena Cain$)/ }).first().click();
   await expect(input).toContainText(/Bot \d decides for/, { timeout: BOTS_TIME });
   await expect(answers).toBeVisible({ timeout: BOTS_TIME });
 
