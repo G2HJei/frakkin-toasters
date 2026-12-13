@@ -1,21 +1,11 @@
 import { Link } from 'react-router';
 import type { FinishedGame, LastGame, LastGameSeat, OngoingGame } from '../api/queries';
-import { ArtImg } from '../art/Art';
+import { CharacterToken } from '../art/Art';
 import { WinnerMark } from '../art/Glyph';
-import { characterArt } from '../art/images';
 import { constantLabel } from '../labels/describe';
 import { endingLine, SEAT_OUTCOME_LABELS, seatOutcome } from '../labels/results';
 
 /** A character's round token, ringed in red for a Cylon; an empty ring where the character isn't known. */
-function CharacterToken({ character, cylon }: { character: string | null; cylon: boolean | null }) {
-  const art = characterArt(character);
-  return (
-    <span className={`history-portrait${cylon ? ' cylon' : ''}`} aria-hidden="true">
-      {art && <ArtImg art={art} preview={false} />}
-    </span>
-  );
-}
-
 function gameFacts(game: { objective: string; playerCount: number | null; turn: number }, date: string | null): string {
   return [
     constantLabel('ObjectiveCard', game.objective),

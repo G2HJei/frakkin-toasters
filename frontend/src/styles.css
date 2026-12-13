@@ -4313,6 +4313,39 @@ button.playable.picked .art {
     font-size: 14px;
 }
 
+/* the winning team beside "The game is over", amber as the play page's last game */
+.table-page .input-who .badge.outcome {
+    --edge: var(--amber);
+    align-self: center;
+    flex: none;
+    height: 22px;
+    padding: 0 8px;
+    color: var(--amber);
+    font: 600 10px/1 var(--display);
+    letter-spacing: 0.14em;
+}
+
+/* the winners under it, as the play page's last game lists its seats */
+.input-panel .game-over {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.input-panel .game-over .announcement-seats {
+    margin: 0;
+}
+
+.input-panel .game-over .announcement-player {
+    color: var(--amber);
+    font: 600 14px/1.2 var(--display);
+}
+
+.input-panel .game-over .announcement-seat .muted {
+    font-size: 12px;
+}
+
 /* a small steel button like the log's switch, amber while a toggle skips something; the dialog's presets alike */
 .table-page :is(.auto-pass-open, .auto-pass-preset) {
     --c: 5px;

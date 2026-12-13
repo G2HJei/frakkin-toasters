@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { CardTile, previewHandlers } from '../art/Art';
-import { Glyph } from '../art/Glyph';
+import { CardTile, CharacterToken, previewHandlers } from '../art/Art';
+import { Glyph, WinnerMark } from '../art/Glyph';
 import { locationArt } from '../art/images';
 import { choiceArt } from '../art/refs';
 import { partArt, Words } from '../art/Words';
 import { constantLabel } from '../labels/describe';
 import { pauseOf } from '../labels/pause';
+import { endingHeading } from '../labels/results';
 import { ruleFor } from '../labels/rules';
 import { RuleLink } from '../table/reference/ReferenceDrawer';
 import { useGameStore } from '../live/gameStore';
@@ -69,6 +70,8 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
               </span>
             )}
             <h2>{pause.heading}</h2>
+            {/* amber as the play page's last game */}
+            {outcome && <span className="badge outcome">{endingHeading(outcome.winner, false)}</span>}
             {user && <span className="user">{user}</span>}
           </div>
           {answersFor && !outcome && <AutoPassButton />}
@@ -101,15 +104,21 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
       {/* the body scrolls where the column leaves the panel less than it needs; the heading stays above it */}
       <div className="input-body" ref={bodyRef}>
         {outcome && (
-          <p className="outcome">
-            The {outcome.winner === 'HUMANS' ? 'humans' : 'Cylons'} win
-            {outcome.winners && outcome.winners.length > 0 ? `: ${outcome.winners.map(table.playerName).join(', ')}` : ''}.{' '}
+          <div className="game-over">
+            {/* the winners by their characters, as the play page's last game shows them */}
+            {(outcome.winners ?? []).length > 0 && (
+              <ul className="announcement-seats">
+                {(outcome.winners ?? []).map((player) => (
+                  <Winner key={player} player={player} cylon={outcome.winner === 'CYLONS'} />
+                ))}
+              </ul>
+            )}
             {hasReport && (
               <button type="button" className="link" onClick={() => useResults.getState().show()}>
                 Results
               </button>
             )}
-          </p>
+          </div>
         )}
         {art.length > 0 && (
           <div className="choice-subject">
@@ -128,6 +137,24 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         </p>
       )}
     </section>
+  );
+}
+
+// a seat that won: its character's token, its player's name with the trophy, and its character
+function Winner({ player, cylon }: { player: number; cylon: boolean }) {
+  const table = useTable();
+  const character = (table.game?.players ?? []).find((candidate) => candidate.number === player)?.character ?? null;
+  return (
+    <li className="won">
+      <CharacterToken character={character} cylon={cylon} />
+      <span className="announcement-seat">
+        <span className="announcement-player">
+          {table.userName(player) ?? `Player ${player}`}
+          <WinnerMark />
+        </span>
+        {character && <span className="muted small">{constantLabel('Character', character)}</span>}
+      </span>
+    </li>
   );
 }
 

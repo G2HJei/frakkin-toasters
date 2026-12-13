@@ -3,7 +3,7 @@
 // the preview of what is under the pointer.
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
-import { deckBackArt, skillBackArt, type ArtRef } from './images';
+import { characterArt, deckBackArt, skillBackArt, type ArtRef } from './images';
 import { closesOnClick } from './closeOnClick';
 import { usePlaceNear, type Point } from './nearPointer';
 import { constantLabel } from '../labels/describe';
@@ -158,6 +158,16 @@ export function ArtPreview() {
         </div>
       )}
     </div>
+  );
+}
+
+// a player's character as a round token, a Cylon's ringed in red: the play page's games and a finished game's winners
+export function CharacterToken({ character, cylon }: { character: string | null; cylon: boolean | null }) {
+  const art = characterArt(character);
+  return (
+    <span className={`history-portrait${cylon ? ' cylon' : ''}`} aria-hidden="true">
+      {art && <ArtImg art={art} preview={false} />}
+    </span>
   );
 }
 
