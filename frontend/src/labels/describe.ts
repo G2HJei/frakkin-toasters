@@ -152,6 +152,12 @@ export function treacheryShuffledParts(count: number, context: LabelContext): Pa
   return fillTemplate(EVENT_TEMPLATES.ShuffleTreacheryIntoDestinyDeckEvent, { count }, 'ShuffleTreacheryIntoDestinyDeckEvent', context);
 }
 
+// Ragnar Anchorage by the ships its repairs put back into the "Reserves": "2 vipers and Raptor are repaired at Ragnar
+// Anchorage"
+export function ragnarAnchorageParts(shipIds: number[], context: LabelContext): Part[] {
+  return merged([...countedShips(shipIds, context), ...markedParts(` ${shipIds.length === 1 ? 'is' : 'are'} <+repaired> at Ragnar Anchorage`)]);
+}
+
 export function skillCheckOutcomeParts(result: string, failPrevented: boolean, passReplaced: boolean, context: LabelContext): Part[] {
   return [
     ...fillTemplate('{result=PASS:<+passes>|PARTIAL_PASS:<+partially passes>|FAIL:<-fails>}', { result }, 'SkillCheckFact.ResultDetermined', context),

@@ -512,6 +512,18 @@ describe('logStory', () => {
       expect(after(lines, 2).map(lineText)).toEqual(['moves Viper from Space 2 to Space 1']);
     });
 
+    it('names the ships Ragnar Anchorage repairs by their types', () => {
+      const repaired = (shipId: number, from: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'RESERVES', location: null });
+      const reserve = (id: number, type: string) => ({ id, type, location: null, pilot: null, damage: [], cargo: null });
+      const reserves = [reserve(3, 'VIPER'), reserve(4, 'VIPER'), reserve(11, 'RAPTOR')];
+      const table = { ...tableContext({ galactica: { reserves } } as unknown as GameProjection, false, null), ...CONTEXT };
+      const lines = logStory([scope(1, 'RagnarAnchorageEvent', null, repaired(3, 'DAMAGED'), repaired(4, 'REMOVED'), repaired(11, 'REMOVED'))], table).flatMap((turn) =>
+        turn.steps.flatMap((step) => step.lines),
+      );
+
+      expect(lines.map(lineText)).toEqual(['2 vipers and Raptor are repaired at Ragnar Anchorage']);
+    });
+
     it('names the space area a ship is attacked in', () => {
       const move = (shipId: number, from: string, location: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'GALACTICA_SPACE', location });
       const inSpace = (id: number, type: string, location: string) => ({ id, type, location, pilot: null, damage: [], cargo: null });

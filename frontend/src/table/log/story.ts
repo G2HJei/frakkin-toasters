@@ -12,6 +12,7 @@ import {
   optionLabel,
   partsText,
   playerLabel,
+  ragnarAnchorageParts,
   shipMovesParts,
   type ShipMove,
   SKILL_CHECK_DISCARDED,
@@ -923,6 +924,11 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       },
     ];
   }
+  // Ragnar Anchorage names the types of the ships it repairs, which only its facts tell
+  const repaired = kind === 'RagnarAnchorageEvent' ? repairedShips(facts) : [];
+  if (repaired.length > 0) {
+    return [{ ...base, key, actor: null, words: ragnarAnchorageParts(repaired, context), source: null, told: facts, art: unique(facts.flatMap(lineArt)) }];
+  }
   // a player who discards nothing does nothing
   if ((kind === 'DiscardSkillCardsEvent' || kind === 'DiscardQuorumCardsEvent') && details && ((details.cards as unknown[] | null) ?? []).length === 0) {
     return [];
@@ -993,6 +999,17 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     },
     ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, context)),
   ];
+}
+
+// the ships moved back into the "Reserves": a repair, from the damaged ones or from out of the game
+function repairedShips(facts: FactProjection[]): number[] {
+  return facts.flatMap((fact) => {
+    if (fact.kind !== 'Shown' || factKind(fact) !== 'ShipFact.ShipMoved') {
+      return [];
+    }
+    const move = fact.fact as unknown as { shipId: number; to: string };
+    return move.to === 'RESERVES' ? [move.shipId] : [];
+  });
 }
 
 // The player who pays the cost an ability puts on his action (`GameFact.ActionCostPaid`), null once the action follows,
