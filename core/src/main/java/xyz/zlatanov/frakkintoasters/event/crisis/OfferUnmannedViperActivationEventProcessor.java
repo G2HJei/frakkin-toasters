@@ -1,12 +1,11 @@
 package xyz.zlatanov.frakkintoasters.event.crisis;
 
-import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
-import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
-import xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 
+import static xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor.canActivateUnmanned;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.optional;
 
@@ -14,9 +13,9 @@ public class OfferUnmannedViperActivationEventProcessor extends EventProcessor<O
 
     @Override
     public Followup process() {
-        // A pilot activates his own viper, so a CAG who is piloting has none to activate here.
-        val piloting = player.character() != null && galacticaBoard.pilotedFighter(player.character()).isPresent();
-        return piloting || !ActivateViperEventProcessor.canActivateUnmanned(game) ? NONE
-                : optional(player.number(), new PlayerDecisionEvent<>(player.number(), ActivateViperEvent.class));
+        // A CAG who is piloting may activate an unmanned viper too (rule 11.1 only bars another player's piloted ship),
+        // which ActivateViperEvent would take as his own.
+        return !canActivateUnmanned(game) ? NONE
+                : optional(player.number(), new PlayerDecisionEvent<>(player.number(), ActivateUnmannedViperEvent.class));
     }
 }

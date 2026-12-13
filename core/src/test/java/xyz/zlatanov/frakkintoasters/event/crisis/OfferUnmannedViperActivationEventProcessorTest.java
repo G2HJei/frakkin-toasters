@@ -3,7 +3,7 @@ package xyz.zlatanov.frakkintoasters.event.crisis;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
-import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
+import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
@@ -28,7 +28,7 @@ class OfferUnmannedViperActivationEventProcessorTest extends EventTestHarness<Of
 
         execute(new OfferUnmannedViperActivationEvent(1));
 
-        assertFollowup(one(new PlayerDecisionEvent<>(1, ActivateViperEvent.class), new NoOpEvent(1)));
+        assertFollowup(one(new PlayerDecisionEvent<>(1, ActivateUnmannedViperEvent.class), new NoOpEvent(1)));
     }
 
     // "Review Camera Footage" damaged the vipers of the "Reserves" before it got there (F-78b08a).
@@ -44,11 +44,13 @@ class OfferUnmannedViperActivationEventProcessorTest extends EventTestHarness<Of
         execute(new OfferUnmannedViperActivationEvent(1));
     }
 
-    // A pilot activates his own viper.
+    // A pilot may activate an unmanned viper too: rule 11.1 only bars a ship another player pilots.
     @Test
-    void nothingForACagWhoIsPiloting() {
+    void aCagWhoIsPilotingMayActivateAnUnmannedViper() {
         viperAt(GALACTICA_SPACE_1).pilot(KARA_STARBUCK_THRACE);
 
         execute(new OfferUnmannedViperActivationEvent(1));
+
+        assertFollowup(one(new PlayerDecisionEvent<>(1, ActivateUnmannedViperEvent.class), new NoOpEvent(1)));
     }
 }

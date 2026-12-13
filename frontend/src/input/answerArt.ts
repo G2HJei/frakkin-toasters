@@ -106,6 +106,7 @@ const PLACED_BY_KIND = new Set(['MoveEvent', 'LeaveBrigEvent']);
 // shows its card or its character)
 const ACTION_ART: Record<string, () => Found[]> = {
   ActivateViperEvent: () => [shipArt('VIPER')],
+  ActivateUnmannedViperEvent: () => [shipArt('VIPER')],
   MovementAbilityEvent: () => [movement()],
   LocationEvent: () => [locationPinArt()],
   Discard1MutinyCardEvent: () => [back('MUTINY')],
