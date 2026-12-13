@@ -124,8 +124,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   sandbox). An undo's trace (`UndoLog`) is a line of its own where the undo went back to: "Host used undo to rollback
   the game", "Host" in the name's place (`namedAs`); the lines of what it undid are gone.
 - The holder of a title is the one at the time of the line: the story follows the `TitleFact.*Assigned` facts
-  (`TITLES_ASSIGNED`), and before the first it takes the table's titles. So is a ship's space area: a viper's escort
-  names the area its civilian ship leaves ("escorts Civilian ship from Space 4 with Viper"), which the story follows by
+  (`TITLES_ASSIGNED`), and before the first it takes the table's titles. So is a ship's space area: a move in space
+  names the area the ship leaves ("Raider moves from Space 3 to Space 4", "moves Viper from Space 2 to Space 1"), a
+  viper's escort the area its civilian ship leaves ("escorts Civilian ship from Space 4 with Viper"), which the story follows by
   the `ShipMoved` facts (`followShipAreas`, the context's `shipArea`), as the deck it goes back into places it nowhere.
   An attack names the area of the ship attacked, which a ship it destroys no longer shows ("attacks Raider in Space 4
   with Viper", "Raider attacks Viper in Space 4", "has Galactica fire at Basestar in Space 2", "targets Basestar in
@@ -385,6 +386,9 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   alike: it is its number in its area's pile and the area ("2. Civilian ship · Space 7–8"), with its cargo when
   the deciding player looked at it; the answers naming one each are listed as the board lays them out
   (`inBoardOrder`: by area, then number). `input/shipsApart.ts` gives that list's `Table` context these names.
+- An answer under the pointer or the focus, in the panel or the popover (`hoverProps`, the selection's `hovered`, let go
+  of when the pointer comes over anything else, `hoverOutside`), shows what it names on the board as picked, in blue,
+  not lit (`withHovered`): the viper and the area it moves to, the viper and the ship it attacks, a player's mat.
 - Hovering a lit target says what clicking does (`TargetHint`, `hintOf`: the move it sends or "n answers"; the offer's
   `hint` where its moves don't say it, "Select" on an open picker's ship), over the
   preview of what is under the pointer (see [Hover](#hover)); the innermost lit target's. A group's row in the panel

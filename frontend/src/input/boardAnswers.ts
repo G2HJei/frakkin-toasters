@@ -7,7 +7,7 @@ import type { TableContext } from '../table/tableContext';
 import { withoutAlike } from './shipsApart';
 import { narrow, targetKey, targetsOf, type Move, type Target } from './answers';
 import { moveSentence } from './moveLabels';
-import type { Anchor } from './selection';
+import { useSelection, type Anchor } from './selection';
 
 export interface Offer {
   // what lights up, by targetKey, with the moves a click on it keeps
@@ -108,9 +108,44 @@ export function offerOf(all: Move[], picked: Target[]): Offer {
   return { targets, acts, picked: shown, unpicks: pickedKeys };
 }
 
+/**
+ * The offer while an answer of the panel or a popover is under the pointer: the ships, space areas, locations and
+ * players it names show as picked, as a click on it would pick them (the viper and where it moves, the viper and what it
+ * attacks), not lit.
+ */
+export function withHovered(offer: Offer, hovered: Move | null): Offer {
+  const keys = hovered ? boardTargets(hovered, hovered.event?.kind ?? null).map(targetKey) : [];
+  if (keys.length === 0) {
+    return offer;
+  }
+  const targets = new Map([...offer.targets].filter(([key]) => !keys.includes(key)));
+  return { ...offer, targets, picked: new Set([...offer.picked, ...keys]) };
+}
+
+// an answer's row tells the board what it names while the pointer or the focus is on it
+export function hoverProps(move: Move) {
+  const hover = (on: boolean) => () => {
+    const selection = useSelection.getState();
+    if (on) {
+      selection.hover(move);
+    } else if (selection.hovered === move) {
+      selection.hover(null);
+    }
+  };
+  return { 'data-hovers': '', onPointerEnter: hover(true), onPointerLeave: hover(false), onFocus: hover(true), onBlur: hover(false) };
+}
+
+// A row that goes away under the pointer sends no leave: whatever the pointer comes over next that is no answer's row
+// lets go of it.
+export function hoverOutside(event: { target: EventTarget }) {
+  if (!(event.target instanceof Element) || !event.target.closest('[data-hovers]')) {
+    useSelection.getState().hover(null);
+  }
+}
+
 // The board targets of a move: its locations (not the one whose action it is), ships and players.
-function boardTargets(move: Move, kind: string): Target[] {
-  const ownLocation = recordNamed(kind)?.location;
+function boardTargets(move: Move, kind: string | null): Target[] {
+  const ownLocation = kind ? recordNamed(kind)?.location : null;
   return targetsOf(move).filter(
     (target) => target.type === 'ship' || target.type === 'player' || (target.type === 'location' && target.location !== ownLocation),
   );

@@ -480,6 +480,38 @@ describe('logStory', () => {
       expect(after(lines, 3).map(lineText)).toEqual(['escorts Civilian ship from Space 4 with Viper']);
     });
 
+    it('names the space area a ship moves from, and joins only ships that moved alike', () => {
+      const move = (shipId: number, from: string, location: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'GALACTICA_SPACE', location });
+      const inSpace = (id: number, location: string) => ({ id, type: 'RAIDER', location, pilot: null, damage: [], cargo: null });
+      const ships = [inSpace(1010, 'GALACTICA_SPACE_4'), inSpace(1011, 'GALACTICA_SPACE_4'), inSpace(1012, 'GALACTICA_SPACE_4')];
+      const table = { ...tableContext({ galactica: { ships } } as unknown as GameProjection, false, null), ...CONTEXT };
+      const lines = logStory(
+        [
+          scope(1, 'LaunchRaidersEvent', null, move(1010, 'CYLON_SUPPLY', 'GALACTICA_SPACE_3'), move(1011, 'CYLON_SUPPLY', 'GALACTICA_SPACE_3'), move(1012, 'CYLON_SUPPLY', 'GALACTICA_SPACE_2')),
+          scope(2, 'ActivateRaidersEvent', null, move(1010, 'GALACTICA_SPACE', 'GALACTICA_SPACE_4'), move(1011, 'GALACTICA_SPACE', 'GALACTICA_SPACE_4'), move(1012, 'GALACTICA_SPACE', 'GALACTICA_SPACE_4')),
+        ],
+        table,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(after(lines, 2).map(lineText)).toEqual(['2 raiders move from Space 3 to Space 4', 'Raider moves from Space 2 to Space 4']);
+    });
+
+    it('names the space area a viper its player moves leaves', () => {
+      const move = (shipId: number, from: string, location: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'GALACTICA_SPACE', location });
+      const activation = { launchShipType: null, launchLocation: null, humanFighterId: 3, moveLocation: 'GALACTICA_SPACE_1', attackCylonShipId: null, escortCivilianShipId: null };
+      const viper = { id: 3, type: 'VIPER', location: 'GALACTICA_SPACE_1', pilot: null, damage: [], cargo: null };
+      const table = { ...tableContext({ galactica: { ships: [viper] } } as unknown as GameProjection, false, null), ...CONTEXT };
+      const lines = logStory(
+        [
+          scope(1, 'LaunchReservesEvent', null, move(3, 'RESERVES', 'GALACTICA_SPACE_2')),
+          event(2, { kind: 'ActivateViperEvent', playerNumber: 1, activation }, move(3, 'GALACTICA_SPACE', 'GALACTICA_SPACE_1')),
+        ],
+        table,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(after(lines, 2).map(lineText)).toEqual(['moves Viper from Space 2 to Space 1']);
+    });
+
     it('names the space area a ship is attacked in', () => {
       const move = (shipId: number, from: string, location: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'GALACTICA_SPACE', location });
       const inSpace = (id: number, type: string, location: string) => ({ id, type, location, pilot: null, damage: [], cargo: null });

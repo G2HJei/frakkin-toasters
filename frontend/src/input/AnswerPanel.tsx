@@ -52,6 +52,7 @@ import {
   sizes
 } from './parts';
 import {useSelection} from './selection';
+import {hoverOutside, hoverProps} from './boardAnswers';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
 import {futurePassTitle, togglesToPass, useAutoPass} from './autoPass';
@@ -98,7 +99,7 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     return (
         <Table.Provider value={apart}>
         <FuturePass.Provider value={future}>
-        <div className="answers" role="group" aria-label="answers">
+        <div className="answers" role="group" aria-label="answers" onPointerOver={hoverOutside}>
             {constraints.length > 0 &&
                 <p className="constraint">{constraints.map((constraint) => constantLabel('EventConstraint', constraint)).join(', ')}</p>}
             {picking ? (
@@ -314,7 +315,7 @@ function ChoiceAnswers({moves: left, narrowed, onMove}: {
                 const pass = isNoOp(move);
                 const button = (
                     <button key={option} type="button" className={`option answer-row${pass ? ' pass' : ''}`}
-                            aria-label={moveSentence(move, table)} onClick={() => (pass ? sendPass : onMove)(move)}>
+                            aria-label={moveSentence(move, table)} onClick={() => (pass ? sendPass : onMove)(move)} {...hoverProps(move)}>
                         <ArtSlot refs={art} pass={pass}/>
                         <span>{move.event ? <Words parts={optionEventParts(move.event, {
                             ...table,
@@ -475,6 +476,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
                 aria-label={shown ? `${title}: ${shown}` : title}
                 title={moveSentence(move, table)}
                 onClick={() => start(move)}
+                {...hoverProps(move)}
             >
                 <ArtSlot refs={arts[0] ?? []}/>
                 <span>
@@ -496,7 +498,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
         const label = (lone ?? moveDetail(move, varying, table)) || title;
         return (
             <button key={index} type="button" className={grid ? 'chip' : 'chip answer-row'} aria-label={label}
-                    title={moveSentence(move, table)} onClick={() => start(move)}>
+                    title={moveSentence(move, table)} onClick={() => start(move)} {...hoverProps(move)}>
                 {grid ? <ArtStrip refs={own[index]}/> : <ArtSlot refs={own[index]}/>}
                 <span>{label}</span>
             </button>
@@ -543,7 +545,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
                             const label = skillCardLabel(card);
                             return (
                                 <button key={index} type="button" className="tile card-pick hand-card" aria-label={label}
-                                        title={moveSentence(move, table)} onClick={() => start(move)}>
+                                        title={moveSentence(move, table)} onClick={() => start(move)} {...hoverProps(move)}>
                                     {art && <ArtImg art={art}/>}
                                     <span className="pick-label">{label}</span>
                                 </button>
@@ -998,7 +1000,7 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
                         const label = moveDetail(move, varyingComponents({...group, moves: done}), table) || title;
                         return (
                             <button key={index} type="button" className="chip answer-row" aria-label={label}
-                                    title={moveSentence(move, table)} onClick={() => onMove(move)}>
+                                    title={moveSentence(move, table)} onClick={() => onMove(move)} {...hoverProps(move)}>
                                 <ArtSlot refs={moveArt(move, table)}/>
                                 <span>{label}</span>
                             </button>

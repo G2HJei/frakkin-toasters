@@ -518,7 +518,10 @@ export function activationParts(activation: Record<string, unknown>, context: La
   }
   const fighter = ship(activation.humanFighterId);
   if (activation.moveLocation) {
-    return merged([{ text: `${verb('Move', 'moves')} ` }, fighter, { text: ` to ${constantLabel('Location', activation.moveLocation as string)}` }]);
+    // the log names the area it leaves
+    const area = context.shipArea?.(activation.humanFighterId as number);
+    const from = area && area !== activation.moveLocation ? ` from ${constantLabel('Location', area)}` : '';
+    return merged([{ text: `${verb('Move', 'moves')} ` }, fighter, { text: `${from} to ${constantLabel('Location', activation.moveLocation as string)}` }]);
   }
   if (activation.attackCylonShipId !== null && activation.attackCylonShipId !== undefined) {
     const area = context.shipArea?.(activation.attackCylonShipId as number);
@@ -1074,7 +1077,11 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
       return from === 'HUMAN_SUPPLY' ? move('joins the Reserves', 'join the Reserves') : move('is <+repaired>', 'are <+repaired>');
     case 'GALACTICA_SPACE':
       if (from === 'GALACTICA_SPACE') {
-        return move('moves to', 'move to', where(fact.location));
+        // where the log knows the area it left: "Viper moves from Space 4 to Space 3"
+        const left = context.shipArea?.(fact.shipId as number) ?? null;
+        return left && left !== fact.location
+          ? move('moves from', 'move from', [...where(left), { text: ' to' }, ...where(fact.location)])
+          : move('moves to', 'move to', where(fact.location));
       }
       if (from === 'CIVILIAN_DECK') {
         return move('appears at', 'appear at', where(fact.location));

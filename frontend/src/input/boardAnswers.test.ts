@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterPick, goesOnOnBoard, offerOf, pickOffer, SELECT_HINT } from './boardAnswers';
+import { afterPick, goesOnOnBoard, offerOf, pickOffer, SELECT_HINT, withHovered } from './boardAnswers';
 import { moves } from './answers';
 import { layoutFor } from '../table/board/layout';
 import { schema } from '../wire/schema';
@@ -179,5 +179,22 @@ describe('the board', () => {
     // a picker of cards keeps the panel's picks, and the board lights what the moves name
     expect(pickOffer(moves(pendingMove)[1], [], [])).toBeNull();
     expect(pickOffer(null, [], [])).toBeNull();
+  });
+});
+
+describe('a hovered answer', () => {
+  it('shows what it names as picked, not lit: the viper and where it moves, the viper and what it attacks', () => {
+    const all = moves(viperDecision);
+    const offer = offerOf(all, []);
+
+    const moving = withHovered(offer, all[0]);
+    expect([...moving.picked].sort()).toEqual(['location:GALACTICA_SPACE_1', 'ship:1']);
+    expect(keys(moving.targets)).toEqual(['ship:2', 'ship:30']);
+
+    const attacking = withHovered(offer, all[1]);
+    expect([...attacking.picked].sort()).toEqual(['ship:1', 'ship:30']);
+    expect(keys(attacking.targets)).toEqual(['location:GALACTICA_SPACE_1', 'ship:2']);
+
+    expect(withHovered(offer, null)).toBe(offer);
   });
 });

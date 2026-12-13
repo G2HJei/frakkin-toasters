@@ -18,7 +18,7 @@ import { BoardSvg } from '../table/board/BoardSvg';
 import { TablePlayback } from '../table/TablePlayback';
 import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
-import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, pickOffer, type Answering } from '../input/boardAnswers';
+import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, pickOffer, withHovered, type Answering } from '../input/boardAnswers';
 import { AutoPassDialog } from '../input/AutoPassDialog';
 import { pauseLineText, pauseOf } from '../labels/pause';
 import { ChatPanel } from '../table/chat/ChatPanel';
@@ -293,6 +293,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const picked = useSelection((state) => state.picked);
   const picking = useSelection((state) => state.picking);
   const pickedShips = useSelection((state) => state.pickedShips);
+  const hovered = useSelection((state) => state.hovered);
 
   // a move picks an option, submits an answer, or picks the option and answers the decision it asks next
   const sendMove = (move: Move, event: Answer | null) => {
@@ -312,7 +313,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const answering = useMemo<Answering>(() => {
     const shipPick = pickOffer(picking, pickedShips, picked);
     return {
-      offer: shipPick ?? offerOf(all, picked),
+      offer: withHovered(shipPick ?? offerOf(all, picked), hovered),
       onTarget: (target, anchor) => {
         const selection = useSelection.getState();
         if (shipPick && target.type === 'ship') {
@@ -336,7 +337,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     };
     // sendMove reads the latest token and version
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, picked, picking, pickedShips, token, version]);
+  }, [all, picked, picking, pickedShips, hovered, token, version]);
 
   // a new game answers the decision a move chose its option for, while it still takes it; the panel stays busy until
   // the game after that answer comes (a rejection clears it too)
