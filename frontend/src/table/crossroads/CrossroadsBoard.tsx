@@ -272,6 +272,7 @@ function PicksStage({ stage, view }: { stage: Extract<Stage, { kind: 'picks' }>;
   const owner = view.seats.find((seat) => seat.playerNumber === stage.playerNumber);
   const whose = owner?.you ? 'Your card' : `${table.playerName(stage.playerNumber)}'s card`;
   const lit = sideOf(hover) ?? sideOf(stage.played);
+  const hints = stage.played ? [] : stage.tokens.filter(({ token }) => sideOf(token));
   return (
     <div className="cr-focus">
       <BigCard card={stage.card} lit={lit} token={stage.played} />
@@ -295,7 +296,17 @@ function PicksStage({ stage, view }: { stage: Extract<Stage, { kind: 'picks' }>;
             onHover={setHover}
           />
         )}
-        {hover && sideOf(hover) && <p className="cr-hint">{constantLabel('TraumaToken', hover)} picks the {sideOf(hover)} result.</p>}
+        {/* every kind's hint laid out at once, the hovered one seen: a hint that came and went would move the centred
+            buttons from under the pointer, which would take it away again */}
+        {hints.length > 0 && (
+          <p className="cr-hint cr-hints">
+            {hints.map(({ token }) => (
+              <span key={token} className={token === hover ? 'on' : undefined}>
+                {constantLabel('TraumaToken', token)} picks the {sideOf(token)} result.
+              </span>
+            ))}
+          </p>
+        )}
       </div>
     </div>
   );

@@ -10597,6 +10597,20 @@ a.announcement-name:hover {
     color: var(--amber) !important;
 }
 
+/* the hints in one cell, as high as the longest, so hovering doesn't move the buttons */
+.crossroads-board .cr-hints {
+    display: grid;
+}
+
+.crossroads-board .cr-hints > span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+}
+
+.crossroads-board .cr-hints > span.on {
+    visibility: visible;
+}
+
 .crossroads-board .cr-effects {
     margin: 10px 0 0;
     padding: 0;

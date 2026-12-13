@@ -414,8 +414,9 @@ keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over 
   232px), each kept inside the table, and the stage clear of the seats on the oval's sides, its card a share of the
   stage's width (the container `stage`), its words closer on a stage under 420px.
 - The seats lie around an oval in turn order, clockwise from the bottom: the viewer's, or the current player's for an
-  observer and a sandbox. The oval is deep space with a few stars at its rim, fading into the page's starfield. A seat
-  is cut on every corner like a mat (`cf`; the viewer's is `.mine`, as `.you` is the table's chip). It shows the
+  observer and a sandbox. The oval is near-black space, the starfield faint through it and a few stars at its rim,
+  fading into the page's starfield. A seat is cut on every corner like a mat (`cf`; the viewer's is `.mine`, as `.you`
+  is the table's chip). It shows the
   portrait (the character's art in a circle), the mats' badges (`players/Badge.tsx`: the "you" chip, "Current", the
   President's title, "Judged human"/"Judged Cylon" for a Cylon Leader's side from `humanLeaders`/`cylonLeaders`), the
   Crossroads Card's slot (back, then face, its result framed on its band), the
@@ -427,7 +428,8 @@ keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over 
   edge along the cuts, the current one lit amber and the done ones brighter, under the board's head, which says what is
   happening (`WHAT`).
 - The stage: the picks show the asked player's card large with a button per kind of his tokens (hovering one lights
-  the result it picks); a reveal shows the resolving card (the last revealed from the current player on) with its token
+  the result it picks and names it under them, on a line kept for every kind's hint, so the buttons stay put under the
+  pointer); a reveal shows the resolving card (the last revealed from the current player on) with its token
   on the band it picks, the other band dimmed, and under it the log's lines of its resolution as the log reaches them
   (`revealLines`); the Trial lists its six steps, the one it waits at lit, with the tie and the President's pick; after
   the phase, the steps done, who was eliminated, and "Go to main board".
