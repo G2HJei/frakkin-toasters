@@ -218,6 +218,35 @@ class SkillCheckResultFollowupsTest extends TestHarness {
                 followup(CYLON_SCREENINGS, FAIL));
     }
 
+    @Test
+    void shouldLetThePresidentExamineTheCurrentPlayer() {
+        game.turn().currentPlayerNumber(OTHER);
+
+        assertEquals(single(new LookAtLoyaltyCardEvent(PRESIDENT, OTHER)), followup(MANDATORY_TESTING, PASS));
+    }
+
+    // He sees his own cards, and a revealed Cylon's are no secret: no examination resolves a Final Five card.
+    @Test
+    void shouldNotExamineThePresidentsOwnCardsOrARevealedCylons() {
+        game.turn().currentPlayerNumber(PRESIDENT);
+        assertEquals(NONE, followup(MANDATORY_TESTING, PASS));
+
+        revealCylon(OTHER);
+        game.turn().currentPlayerNumber(OTHER);
+        assertEquals(NONE, followup(MANDATORY_TESTING, PASS));
+    }
+
+    @Test
+    void shouldNotAskForALookWithNobodyToExamine() {
+        game.turn().currentPlayerNumber(OTHER);
+        assertEquals(single(new PlayerDecisionEvent<>(OTHER, LookAtLoyaltyCardEvent.class)),
+                followup(INFORMING_THE_PUBLIC, PASS));
+
+        revealCylon(ADMIRAL);
+        revealCylon(PRESIDENT);
+        assertEquals(NONE, followup(INFORMING_THE_PUBLIC, PASS));
+    }
+
     /* revealed Cylons ignore the penalties (rule 6.1.2.1) */
 
     // A revealed Cylon is the current player when he resolves a Crisis Card at "Caprica".

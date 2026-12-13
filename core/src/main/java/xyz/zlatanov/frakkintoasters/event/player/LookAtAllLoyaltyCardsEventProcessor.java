@@ -11,7 +11,8 @@ public class LookAtAllLoyaltyCardsEventProcessor extends EventProcessor<LookAtAl
 
     @Override
     protected boolean isValid() {
-        return isPlayer(event.targetPlayerNumber()) && event.targetPlayerNumber() != player.number();
+        return isPlayer(event.targetPlayerNumber())
+                && LookAtLoyaltyCardEventProcessor.canExamine(game, player.number(), event.targetPlayerNumber());
     }
 
     @Override

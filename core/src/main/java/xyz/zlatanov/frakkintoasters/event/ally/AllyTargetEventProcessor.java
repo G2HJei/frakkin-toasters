@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
@@ -23,7 +24,8 @@ public class AllyTargetEventProcessor extends EventProcessor<AllyTargetEvent> {
         return switch (card) {
             case HELENA_CAIN -> ExecuteEventProcessor.canBeExecuted(game, target); // never a revealed Cylon (errata)
             case SAUL_TIGH -> SendToBrigEventProcessor.canBeSentToBrig(game, target);
-            case GAIUS_BALTAR -> !game.player(target).loyaltyCards().isEmpty();
+            case GAIUS_BALTAR -> LookAtLoyaltyCardEventProcessor.canExamine(game, playerNumber, target)
+                    && !game.player(target).loyaltyCards().isEmpty();
             default -> false;
         };
     }

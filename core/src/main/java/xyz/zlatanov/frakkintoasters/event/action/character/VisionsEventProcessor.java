@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.DETECTOR_SABOTAGE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.canExamine;
 
 public class VisionsEventProcessor extends CharacterActionEventProcessor<VisionsEvent> {
 
@@ -22,13 +23,13 @@ public class VisionsEventProcessor extends CharacterActionEventProcessor<Visions
     public static boolean canUse(GameView game, PlayerView player) {
         return player.isInfiltrating()
                 && !game.crisisCardsInPlay().contains(DETECTOR_SABOTAGE)
-                && game.players().stream().anyMatch(other -> isTarget(player, other));
+                && game.players().stream().anyMatch(other -> isTarget(game, player, other));
     }
 
     @Override
     protected boolean isValidUse() {
         return isPlayer(event.targetPlayerNumber()) && canUse(game, player)
-                && isTarget(player, game.player(event.targetPlayerNumber()));
+                && isTarget(game, player, game.player(event.targetPlayerNumber()));
     }
 
     // The look comes first: a Final Five card it finds may execute her while she is still Infiltrating.
@@ -39,7 +40,7 @@ public class VisionsEventProcessor extends CharacterActionEventProcessor<Visions
     }
 
     // A human with a Loyalty Card to look at: an Infiltrating Cylon Leader has none.
-    private static boolean isTarget(PlayerView player, PlayerView other) {
-        return other.number() != player.number() && other.isHuman() && !other.loyaltyCards().cards().isEmpty();
+    private static boolean isTarget(GameView game, PlayerView player, PlayerView other) {
+        return canExamine(game, player.number(), other.number()) && !other.loyaltyCards().cards().isEmpty();
     }
 }

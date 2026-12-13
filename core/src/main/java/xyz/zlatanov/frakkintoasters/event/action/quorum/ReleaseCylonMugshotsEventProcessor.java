@@ -10,11 +10,12 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
+import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.canExamine;
 
 public class ReleaseCylonMugshotsEventProcessor extends QuorumCardEventProcessor<ReleaseCylonMugshotsEvent> {
 
     public static boolean canPlay(GameView game, PlayerView player) {
-        return game.players().stream().anyMatch(other -> hasLoyaltyCardToLookAt(player, other));
+        return game.players().stream().anyMatch(other -> hasLoyaltyCardToLookAt(game, player, other));
     }
 
     @Override
@@ -25,7 +26,7 @@ public class ReleaseCylonMugshotsEventProcessor extends QuorumCardEventProcessor
     @Override
     protected boolean isValidPlay() {
         return isPlayer(event.targetPlayerNumber())
-                && hasLoyaltyCardToLookAt(player, game.player(event.targetPlayerNumber()));
+                && hasLoyaltyCardToLookAt(game, player, game.player(event.targetPlayerNumber()));
     }
 
     // "Detector Sabotage" stops the look, not the roll.
@@ -35,7 +36,7 @@ public class ReleaseCylonMugshotsEventProcessor extends QuorumCardEventProcessor
                 rollDie(ReleaseCylonMugshotsResultEventProcessor.ROLL_FOR, new ReleaseCylonMugshotsResultEvent()));
     }
 
-    private static boolean hasLoyaltyCardToLookAt(PlayerView player, PlayerView other) {
-        return other.number() != player.number() && !other.loyaltyCards().cards().isEmpty();
+    private static boolean hasLoyaltyCardToLookAt(GameView game, PlayerView player, PlayerView other) {
+        return canExamine(game, player.number(), other.number()) && !other.loyaltyCards().cards().isEmpty();
     }
 }

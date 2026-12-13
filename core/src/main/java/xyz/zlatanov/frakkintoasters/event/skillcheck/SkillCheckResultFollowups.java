@@ -47,6 +47,8 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.*;
 import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor.canBecomePresident;
+import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.anyoneToExamine;
+import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.canExamine;
 import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
@@ -100,9 +102,12 @@ public class SkillCheckResultFollowups {
             case EARTH_IN_RUINS, ENEMY_OF_MY_ENEMY -> single(lose(MORALE, 1));
             case CRIPPLED_RAIDER, NETWORK_COMPUTERS, CONSULT_THE_PRISONER, MYSTERIOUS_GUIDE, THE_PASSAGE,
                  HYBRID_IN_PANIC -> single(new IncreaseJumpPreparationEvent());
-            case INFORMING_THE_PUBLIC, TERRORIST_INVESTIGATIONS, CODE_BLUE ->
-                    single(new PlayerDecisionEvent<>(currentPlayer(), LookAtLoyaltyCardEvent.class));
-            case MANDATORY_TESTING -> single(new LookAtLoyaltyCardEvent(president(), currentPlayer()));
+            case INFORMING_THE_PUBLIC, TERRORIST_INVESTIGATIONS, CODE_BLUE -> anyoneToExamine(game, currentPlayer())
+                    ? single(new PlayerDecisionEvent<>(currentPlayer(), LookAtLoyaltyCardEvent.class))
+                    : NONE;
+            case MANDATORY_TESTING -> canExamine(game, president(), currentPlayer())
+                    ? single(new LookAtLoyaltyCardEvent(president(), currentPlayer()))
+                    : NONE;
             case GUILT_BY_COLLUSION -> mayChooseCharacterForBrig(currentPlayer());
             case FAMILIAR_FACE -> mayChooseCharacterForBrig(admiral());
             case REBUILD_TRUST -> each(this::inBrig, p -> optional(p,
@@ -415,7 +420,7 @@ public class SkillCheckResultFollowups {
     private Followup lookAtLoyaltyCardOfPresidentOrAdmiral() {
         return one(IntStream.of(president(), admiral())
                 .distinct()
-                .filter(target -> target != currentPlayer()) // The current player looks at a Loyalty Card of the President or the Admiral, never at his own.
+                .filter(target -> canExamine(game, currentPlayer(), target))
                 .mapToObj(target -> new LookAtLoyaltyCardEvent(currentPlayer(), target))
                 .toArray(Event[]::new));
     }

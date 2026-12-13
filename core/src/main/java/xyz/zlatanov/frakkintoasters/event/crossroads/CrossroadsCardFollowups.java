@@ -28,6 +28,7 @@ import java.util.Arrays;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
+import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.canExamine;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 
 /**
@@ -136,7 +137,7 @@ public class CrossroadsCardFollowups {
 
     private Followup lookAtLoyalty() {
         val options = playersFrom(game, you).stream()
-                .filter(player -> player.number() != you && !player.loyaltyCards().cards().isEmpty())
+                .filter(player -> canExamine(game, you, player.number()) && !player.loyaltyCards().cards().isEmpty())
                 .map(player -> new LookAtAllLoyaltyCardsEvent(you, player.number()))
                 .toArray(Event[]::new);
         return options.length == 0 ? NONE : one(options);
