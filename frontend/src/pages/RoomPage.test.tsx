@@ -70,13 +70,13 @@ describe('the room', () => {
     expect(within(objective).getByRole('radio', { name: 'Kobol' })).toBeChecked();
     expect(earth.closest('label')?.querySelector('img')).not.toBeNull();
     expect(within(objective).getByRole('radio', { name: 'New Caprica' })).toBeDisabled();
-    const ionian = within(objective).getByRole('radio', { name: /Ionian Nebula/ });
-    expect(ionian).toBeDisabled();
-    expect(within(ionian.closest('label')!).getByText('coming soon')).toBeVisible();
+    const ionian = within(objective).getByRole('radio', { name: 'Ionian Nebula' });
+    expect(ionian).toBeEnabled();
 
     fireEvent.click(earth);
-
     expect(sender).toHaveBeenCalledWith({ type: 'objective', objective: 'EARTH' });
+    fireEvent.click(ionian);
+    expect(sender).toHaveBeenCalledWith({ type: 'objective', objective: 'IONIAN_NEBULA' });
   });
 
   it("shows everyone else the host's pick alone", async () => {

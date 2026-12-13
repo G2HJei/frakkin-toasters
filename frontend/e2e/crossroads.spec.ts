@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, generator, input, signature } from './answering';
 import { openGame } from './games';
 
-// The Ionian Nebula's Crossroads phase through its board (ionian-nebula-plan.md, phase 8): a seeded sandbox is brought to
+// The Ionian Nebula's Crossroads phase through its board (frontend-table.md, "The Crossroads"): a seeded sandbox is brought to
 // 7 distance by the setups, the next destination takes it past 8, and the phase plays out with the answers the board
 // offers (the tokens, a result, a player, the President's pick), the others in the turn panel. The board opens by
 // itself as the cards are dealt and as the Trial begins, and its button opens it again.
@@ -46,6 +46,8 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
   let onTheBoard = 0;
   for (let pauses = 0; !(await board.locator('.crossroads-board.step-over').isVisible()); pauses++) {
     expect(pauses).toBeLessThan(MAX_PAUSES);
+    // the panel turns busy as an answer goes, so the board is read once the answer's game has come
+    await expect(input(page)).toHaveAttribute('aria-busy', 'false');
     const own = board.locator('.cr-button:enabled, .cr-pick');
     if ((await board.isVisible()) && (await own.count()) > 0) {
       const n = await own.count();

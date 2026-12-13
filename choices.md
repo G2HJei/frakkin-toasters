@@ -178,8 +178,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
 
 ## The Ionian Nebula
 
+- The game has the rulebook's 35 Ally Cards; the 24 of the other print set stay out.
 - The trauma pool is a bag of counts: a draw is random by the counts, and its fact names the token drawn. The box
-  holds 38 tokens, 18 benevolent, 18 antagonistic and 2 disasters (`TraumaToken.inBox`).
+  holds 38 tokens, 18 benevolent, 18 antagonistic and 2 disasters (`TraumaToken.inBox`): the rulebook gives the 38
+  and the 2 disasters, not how the other 36 split, so half and half until a count of the box says otherwise.
 - At setup, and for a new character after an execution, a disaster drawn is shown, set aside and drawn again, then goes
   back into the pool after the draw (rules A3.10, 7.6). It executes nobody there.
 - "Human" in the trauma rules is `isHuman()`: an unrevealed Cylon who draws a disaster is executed, and so revealed;
@@ -194,11 +196,20 @@ different answer changes only the code named. The Kobol and the Earth objective 
   that one resolves.
 - The encounter with an ally comes at the end of the player's own Movement step, after the abilities that end it
   ("Politically Adroit", "Kleptomania"). It is one per turn because that step comes once; no other move encounters.
+  With several allies on his location, he picks one. A revealed Cylon never encounters; an Infiltrating Cylon Leader
+  does, as a human.
+- An ally drawn whose character a player has (in any version), who was executed, or whose location is out of play
+  leaves the game, and the draw goes on; an empty deck draws nothing. At setup, a card for a chosen character goes
+  back to the box.
+- An ally's "4 or less" is a die roll of its own, open to the roll interrupts like any other.
 - An encountered ally's token goes back into the pool and the ally leaves the board before its result resolves, so a
   result that draws trauma may draw that token, and a result that damages the ally's location removes no ally twice.
 - With the pool empty, an ally goes on the board without a token; an encounter with it resolves nothing.
-- A "Cylon player" of the replacement rule (7.5.1) is a player who isn't `isHuman()`. A damaged location's allies all
-  leave first, then one replacement each; a new ally may stand in the damaged location.
+- A "Cylon player" of the replacement rule (7.5.1) is a player who isn't `isHuman()`. The one with the most trauma
+  draws and places a token of his choice, the current player picking among the tied; with no Cylon holding trauma, the
+  current player draws, with an unseen pool token. A damaged location's allies all leave first, then one replacement
+  each; a new ally may stand in the damaged location. After an execution, the new character draws his trauma first,
+  then his ally is replaced.
 - The "may" results are a choice with a decline. Lee "Apollo" Adama's upper result is one choice for all the unmanned
   vipers: they strike together, each destroying a raider in its area, or none does.
 - Aaron Doral's upper result keeps a card the player can play now and plays it at once through its event, as a card
@@ -209,12 +220,19 @@ different answer changes only the code named. The Kobol and the Earth objective 
   ids first.
 - "Damage Galactica" on an ally is `damageGalactica()`: while Pegasus is in play, the current player may draw a
   Pegasus damage token instead (rule 11.7.2), as for a Crisis Card.
+- The basestar damage deck is built per objective: Kobol and Earth keep the four core tokens in their order, the Ionian
+  Nebula has the six.
 - "Collateral Damage" and "Damage to Personnel" resolve as they are attached, before a third damage destroys the
   basestar. "Collateral Damage"'s attacking player is the one acting as the damage comes: the pilot or the player who
   activates the fighter, Galactica or the nuke. Nobody attacks at "Derelict Basestar", so its current player picks.
   Raiders are alike, so he picks how many, not which ones.
 - The Crossroads phase comes once, as the distance first reaches 8; a later 8 or more begins nothing. The deck is
   shuffled at setup and the phase deals from its top, since its own shuffle adds nothing; the sandbox can stack it.
+- The final jump is any jump at 8 distance or more, as for Kobol: the phase always comes first, so that jump is the
+  next one after the phase (rule 15.4.2).
+- The token pick is one secret decision per player with trauma, all at once, so nobody sees who was asked or how fast
+  an only answer came. A player with no trauma picks his result as his card is revealed.
+- The cards are revealed clockwise from the current player.
 - The battle's vipers come from the "Reserves" one at a time, alternating between the two launch areas, so that a
   short "Reserves" spreads them.
 - In the Trial, the President picks among the tied humans, also when he is one of them; with no President, the
@@ -225,6 +243,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
   the morale and resolves a Final Five card, but he picks no new character.
 - No human left after an elimination: nobody takes the titles, and the Cylons win as the Trial ends, since nobody
   would draw a Crisis Card or bring the fleet to its last jump.
+- The trauma, the allies and the Crossroads Cards leave the game at the Trial: the table then shows none of them, only
+  the Crossroads board's last picture.
+- The secrecy rule (3.2.7) isn't enforced: the chat stays free, and the reference states the rule.
 
 ## Out of scope
 

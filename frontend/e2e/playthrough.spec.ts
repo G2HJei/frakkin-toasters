@@ -9,6 +9,7 @@ import { openGame } from './games';
 const GAMES = [
   { objective: 'Kobol', seed: 7 },
   { objective: 'Earth', seed: 7 },
+  { objective: 'Ionian Nebula', seed: 7 },
 ];
 const MAX_PAUSES = 4000;
 

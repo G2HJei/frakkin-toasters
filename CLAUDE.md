@@ -10,15 +10,13 @@ topic file wrong fixes that line in the same change.
 ## Scope
 
 The rules and card images are in `materials-sorted/` (`bsg-rules/Battlestar_Galactica_CR2-0.pdf` and its Appendix are the
-combined rulebook v2). The game covers the full game with the Kobol and the Earth objective, which the host picks (the
-start parameter `ObjectiveCard`). Earth's rules are the rulebook's orange background: Demetrius, the Rebel Basestar,
-the Mission Cards, the basestar allegiance marker and the Hub Destroyed overlay. A Kobol game doesn't change by a byte
-for Earth's parts: no Mission deck, no new randomness, offer or fact.
-
-The Ionian Nebula objective is being built by `ionian-nebula-plan.md` (rules on the rulebook's green background:
-trauma tokens, allies, the Crossroads phase with its Crossroads Cards and "The Trial", eliminated players, and the
-alternate basestar damage tokens; [ionian-nebula.md](agents/ionian-nebula.md)). Don't remove its parts. The lobby
-can't pick it until the plan's last phase; the sandbox can. A Kobol or Earth game doesn't change by a byte for it.
+combined rulebook v2). The game covers the full game with the Kobol, the Earth and the Ionian Nebula objective, which
+the host picks (the start parameter `ObjectiveCard`). Earth's rules are the rulebook's orange background: Demetrius,
+the Rebel Basestar, the Mission Cards, the basestar allegiance marker and the Hub Destroyed overlay. The Ionian
+Nebula's are its green background: trauma tokens, allies, the Crossroads phase with its Crossroads Cards and "The
+Trial", eliminated players, and the alternate basestar damage tokens ([ionian-nebula.md](agents/ionian-nebula.md)). A
+Kobol game doesn't change by a byte for the other two's parts, nor an Earth game for the Ionian Nebula's: no new deck,
+randomness, offer or fact.
 
 Out of scope: everything that only applies with the New Caprica Objective Card, and the BSG Campaign (Appendix A5).
 The rulebook marks these rules with a blue background. Don't model them, and remove them if you find them in the code.
@@ -30,7 +28,8 @@ occupation forces.
 Built and covered by tests: every component of the Kobol game (every Crisis, Super Crisis, Destination, Skill, Quorum,
 Mutiny, Loyalty and Motive Card, every location and Title Card action, Pegasus' destruction, the 99 character
 abilities) and of the Earth game (Demetrius, the Mission Cards, the Rebel Basestar, "Hub Destroyed", the Earth
-Objective Card), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
+Objective Card) and the Ionian Nebula game (trauma, the 35 allies, the Crossroads phase with its cards and the Trial,
+elimination, the alternate basestar damage, and the Crossroads board on the table), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
 and the session around a game (seats that change hands, votes, presence, chat, notifications, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, and each player's page of
 finished games), and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
@@ -39,7 +38,7 @@ humans win about 10%, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending
 (`./gradlew :core:fuzz`, also `-Pobjective=EARTH` and `IONIAN_NEBULA`; 10,000 seeds per player count leave only `NO_END`
 games that are a valid stall: every human in the "Brig", where nobody draws a Crisis Card), legal-move hints, the
-table's inputs (`playthrough.spec.ts` plays a Kobol and an Earth game to an ending through the answers), and sessions
+table's inputs (`playthrough.spec.ts` plays a Kobol, an Earth and an Ionian Nebula game to an ending through the answers), and sessions
 that survive real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
 Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`. `choices.md` records the choices made where the cards
 and rules are silent.

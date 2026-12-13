@@ -42,19 +42,14 @@ const WAYPOINTS: Waypoint[] = [
     },
     {
         id: 'objectives',
-        kicker: 'New destinations',
-        title: 'The other objectives',
-        text: 'Kobol and Earth are two of four objectives. Each of the other two changes where the fleet is going and how the game ends, with boards, cards and rules of its own.',
+        kicker: 'A new destination',
+        title: 'The last objective',
+        text: 'Kobol, Earth and the Ionian Nebula are three of four objectives. The fourth changes where the fleet is going and how the game ends, with a board, cards and rules of its own.',
         details: [
             {
                 title: 'New Caprica',
                 tone: NEW_CAPRICA,
                 text: 'The fleet settles, and the Cylons come: the New Caprica board with Detention, Resistance HQ and its other locations, the occupation forces and its own Crisis Cards.',
-            },
-            {
-                title: 'Ionian Nebula',
-                tone: IONIAN_NEBULA,
-                text: 'The journey wears on everyone: trauma tokens, the allies met on the way, and the Crossroads Cards that put every player to the test at the end.',
             },
         ],
         scene: ObjectivesScene,
@@ -174,7 +169,7 @@ const WAYPOINTS: Waypoint[] = [
 ];
 
 export function RoadmapPage() {
-    const objectives = [cardArt('ObjectiveCard', 'KOBOL'), cardArt('ObjectiveCard', 'EARTH')].filter((art) => art !== null);
+    const objectives = (['KOBOL', 'EARTH', 'IONIAN_NEBULA'] as const).map((objective) => cardArt('ObjectiveCard', objective)).filter((art) => art !== null);
     const plotted = WAYPOINTS.filter((waypoint) => !waypoint.reached);
     return (
         <main className="page wide roadmap">
@@ -183,7 +178,7 @@ export function RoadmapPage() {
                 <p className="flavour">Good hunting.</p>
             </header>
             <p className="roadmap-lead muted">
-                Kobol and Earth are in reach today, with bots to fill the seats. After them come the jumps plotted
+                Kobol, Earth and the Ionian Nebula are in reach today, with bots to fill the seats. After them come the jumps plotted
                 ahead, with no dates: the fleet jumps when the jump is ready.
             </p>
 
@@ -198,12 +193,13 @@ export function RoadmapPage() {
                         <p className="kicker">
                             You are here <span className="badge">Playable now</span>
                         </p>
-                        <h2>Kobol and Earth</h2>
+                        <h2>Kobol, Earth and the Ionian Nebula</h2>
                         <p className="waypoint-text">
-                            The whole game, played to the Kobol or the Earth objective: every Crisis, Super Crisis,
-                            Destination, Skill, Quorum, Mutiny, Loyalty, Motive and Mission Card, the 99 character
-                            abilities, Pegasus, the Cylon Leaders, Demetrius and the Rebel Basestar, whose allegiance
-                            can turn, at a live table or in the sandbox.
+                            The whole game, played to the Kobol, the Earth or the Ionian Nebula objective: every Crisis,
+                            Super Crisis, Destination, Skill, Quorum, Mutiny, Loyalty, Motive and Mission Card, the 99
+                            character abilities, Pegasus, the Cylon Leaders, Demetrius and the Rebel Basestar, whose
+                            allegiance can turn, the trauma that wears on everyone, the allies met on the way, and the
+                            Crossroads that put every player to the test, at a live table or in the sandbox.
                         </p>
                     </article>
                     <div className="waypoint-scene scene-cards" aria-hidden="true">
@@ -256,7 +252,7 @@ export function RoadmapPage() {
     );
 }
 
-// Kobol, where the game started, the course to Earth flown, and a course to each of the other objectives
+// Kobol, where the game started, the courses to Earth and to the Ionian Nebula flown, and the course to New Caprica
 function ObjectivesScene() {
     return (
         <svg className="scene-chart" viewBox="0 0 420 280">
@@ -276,7 +272,7 @@ function ObjectivesScene() {
                 </filter>
             </defs>
             <path className="course" d="M64 214 C 96 120, 130 86, 182 82" stroke={NEW_CAPRICA}/>
-            <path className="course" d="M64 214 C 150 236, 230 236, 292 196" stroke={IONIAN_NEBULA}/>
+            <path className="course flown" d="M64 214 C 150 236, 230 236, 292 196" stroke={IONIAN_NEBULA}/>
             <path className="course flown" d="M64 214 C 200 200, 280 120, 346 80" stroke={EARTH}/>
 
             <g className="nebula" filter="url(#roadmap-haze)">
@@ -285,6 +281,7 @@ function ObjectivesScene() {
                 <ellipse cx="282" cy="204" rx="22" ry="12" fill="#2f7a63" opacity="0.6"/>
             </g>
             <circle cx="300" cy="192" r="3" fill="#e9fff4"/>
+            <circle className="here-ring" cx="300" cy="192" r="26"/>
             <circle cx="188" cy="82" r="22" fill="url(#roadmap-caprica)"/>
             <circle cx="362" cy="66" r="18" fill="url(#roadmap-earth)"/>
             <circle className="here-ring" cx="362" cy="66" r="26"/>
@@ -294,7 +291,7 @@ function ObjectivesScene() {
 
             <text x="64" y="252" textAnchor="middle" className="chart-label here-label">Kobol</text>
             <text x="188" y="124" textAnchor="middle" className="chart-label">New Caprica</text>
-            <text x="300" y="238" textAnchor="middle" className="chart-label">Ionian Nebula</text>
+            <text x="300" y="238" textAnchor="middle" className="chart-label here-label">Ionian Nebula</text>
             <text x="362" y="106" textAnchor="middle" className="chart-label here-label">Earth</text>
         </svg>
     );

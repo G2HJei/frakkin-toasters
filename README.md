@@ -3,9 +3,9 @@
 The Battlestar Galactica board game in the browser, free and open source. Play it at
 **[frakkintoasters.com](https://frakkintoasters.com)**.
 
-- **The full game** to the Kobol or the Earth objective, for 3 to 7 players: every Crisis, Super Crisis, Quorum,
-  Mutiny, Loyalty and Motive Card, the 99 character abilities, Cylon Leaders, the Final Five, Pegasus, Demetrius, the
-  Rebel Basestar and the Mission Cards. The rules engine judges every move; the table offers only legal answers.
+- **The full game** to the Kobol, the Earth or the Ionian Nebula objective, for 3 to 7 players: every Crisis, Super
+  Crisis, Quorum, Mutiny, Loyalty and Motive Card, the 99 character abilities, Cylon Leaders, the Final Five, Pegasus,
+  Demetrius, the Rebel Basestar, the Mission Cards, and the Ionian Nebula's trauma, allies, Crossroads and Trial. The rules engine judges every move; the table offers only legal answers.
 - **Online play**: log in with Google, Discord or an emailed code, host or join a game, or watch one. Seats change
   hands, players vote, chat, and turn on auto-pass for the cards they don't want to be asked about.
 - **Bots**: practice against bots, seat a bot in a game you host, or hand your seat to one.
@@ -56,7 +56,8 @@ The real logins and the settings of a deployment are listed in the `Dockerfile`'
 | e2e (Playwright)                                                | `npm run e2e` in `frontend/` | the app running with the`dev` profile, `npx playwright install chromium` once |
 
 The e2e specs run against http://localhost:8080 (`E2E_BASE_URL` for another address). `playthrough.spec.ts` plays a
-Kobol and an Earth game to the end and takes minutes: `--grep Earth` plays one, `PLAYTHROUGH_SEED` another seed.
+Kobol, an Earth and an Ionian Nebula game to the end and takes minutes: `--grep Earth` plays one, `PLAYTHROUGH_SEED`
+another seed.
 
 ## On demand
 
@@ -73,7 +74,7 @@ Kobol and an Earth game to the end and takes minutes: `--grep Earth` plays one, 
 | the bots' effect table, after a card's effects change                                        | `./gradlew :core:test --tests '*EffectTableTest' -DupdateEffects=true`         |
 
 `-Pgames` is the number of seeds per player count (100 by default, players `3-7`). Both runs also take
-`-Pobjective=EARTH` (or `all`: Earth on the even seeds, Kobol on the odd), `-PfirstSeed`, `-Pthreads` and `-Prounds`.
+`-Pobjective=EARTH` (or `IONIAN_NEBULA`, or `all`: the three by turns, by seed), `-PfirstSeed`, `-Pthreads` and `-Prounds`.
 The fuzzer takes `-Pdigests` (each game's digest in `core/build/fuzz/digests.txt`, to show a change leaves the games
 alone) and `-PautoPass` (random auto-pass toggles). The arena's sides take a preset (`steady`, `bold`, `wary`,
 `rookie`), `default` or `random` (the fuzzer's answers), `-PhumanTuning`/`-PcylonTuning` move a side's weights for a

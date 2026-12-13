@@ -75,9 +75,8 @@ needs it), any other record is a civilian ship.
   `TablePage`; `roomStore` the room (`room` messages; none until the
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
-  (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol or Earth; the Ionian Nebula with a "coming
-  soon" sticker, not pickable while `ionian-nebula-plan.md` builds it (`COMING_SOON`); New Caprica an empty card, out of
-  scope; everyone else sees the pick alone), `takeSeat`, `vote`, `withdrawVote`, `rematch`)
+  (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol, Earth or the Ionian Nebula; New
+  Caprica an empty card, out of scope; everyone else sees the pick alone), `takeSeat`, `vote`, `withdrawVote`, `rematch`)
   over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
@@ -361,18 +360,19 @@ input and the log are hidden behind the panel switch.
 - `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see
   alone, and Demetrius on every table), and the fifth opens it running from the play page, which makes him its
   observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
-  seats a bot, removes it, and starts with two.
+  seats a bot, removes it, and starts an Ionian Nebula game with two (its Objective Card on the board).
 - `bots.spec.ts`: a practice game, opened as a lobby with two bots and started, where the user picks a character without a setup decision of its own (not Apollo or Helena Cain) and the bots theirs by themselves (the waiting
   line names the bot), and her leave, as its last person, abandons it; a player leaves his seat to a bot, the host
   removes the bot, and the player takes the seat back.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on
   with a player's and an observer's message, a player who goes away, a vote and the host's hand-over of the seat to the
   observer, who sees it as hers, and the host's abandon, which shows everyone the results.
-- `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol and Earth (`PLAYTHROUGH_SEED`, 7 by
+- `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol, Earth and the Ionian Nebula (`PLAYTHROUGH_SEED`, 7 by
   default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator
   (a choice's sections, which start closed, options, cards to choose, answers by kind, counters, parts, pickers, placements), so an input without
   answers fails it. Each answer waits for the panel to stop being `aria-busy`. It takes minutes. Its answerer is
-  `answering.ts`, which closes the Crossroads board first, as its backdrop lies over the panel.
+  `answering.ts`, which closes the Crossroads board first, as its backdrop lies over the panel: it waits for each of
+  the board's openings (the deal, a moment after the phase begins, and the Trial) before it closes it.
 - `crossroads.spec.ts`: a seeded Ionian Nebula sandbox, brought to 7 distance by the setups (`AddReachedDestinationEvent`),
   goes past 8 with the next and into the Crossroads phase. Its board opens by itself as the cards are dealt, takes
   answers by its buttons and their keys (the others go through the panel, `answering.ts`), opens again as the Trial

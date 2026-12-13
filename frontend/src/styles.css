@@ -7803,19 +7803,6 @@ a.announcement-name:hover {
     opacity: 1;
 }
 
-/* an objective core is still building: a sticker over the card's corner */
-.room .objectives .badge.soon {
-    position: absolute;
-    top: 6px;
-    right: -6px;
-    margin: 0;
-    border-color: var(--dradis-glow);
-    background: #16263a;
-    color: var(--dradis-glow);
-    font-size: 10px;
-    transform: rotate(4deg);
-}
-
 .room .objective:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;
@@ -8871,9 +8858,9 @@ a.announcement-name:hover {
     text-align: center;
 }
 
-/* Kobol and Earth: their objective cards, fanned as they lie by the board */
+/* Kobol, Earth and the Ionian Nebula: their objective cards, fanned as they lie by the board */
 .scene-card {
-    width: 190px;
+    width: 170px;
     border-radius: 8px;
     box-shadow: 0 18px 40px #000d, 0 0 32px #f2b44133;
     transform: rotate(-5deg);
@@ -8886,11 +8873,15 @@ a.announcement-name:hover {
 }
 
 .scene-card + .scene-card {
-    margin-left: -70px;
+    margin-left: -96px;
     transform: rotate(6deg) translateY(18px);
 }
 
-/* the other objectives: a chart of courses from Kobol, in the colours of their rules */
+.scene-card + .scene-card + .scene-card {
+    transform: rotate(17deg) translateY(48px);
+}
+
+/* the objectives: a chart of courses from Kobol, in the colours of their rules */
 .scene-chart {
     width: min(100%, 420px);
     height: auto;
@@ -9657,7 +9648,7 @@ a.announcement-name:hover {
     }
 
     .scene-card {
-        width: 150px;
+        width: 130px;
     }
 
     .scene-dradis {

@@ -1,8 +1,8 @@
 # The Ionian Nebula
 
-The Ionian Nebula Objective Card and the rules that come with it, the rulebook's green background. It is being built
-by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. The lobby can't pick it yet (the
-`RoomPage`'s `COMING_SOON`), a sandbox can.
+The Ionian Nebula Objective Card and the rules that come with it, the rulebook's green background. The host picks it
+in the lobby, as a sandbox does. The choices made where its rules are silent are in `choices.md` ("The Ionian
+Nebula").
 
 ## The objective
 

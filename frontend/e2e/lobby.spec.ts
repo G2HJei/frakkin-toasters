@@ -103,7 +103,7 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   }
 });
 
-test('the host seats bots in the free seats, removes one, and starts with two', async ({ browser }) => {
+test('the host seats bots in the free seats, removes one, and starts an Ionian Nebula game with two', async ({ browser }) => {
   const suffix = `${Date.now()}`;
   const game = `Bots ${suffix}`;
   const host = await user(browser, `Cain ${suffix}`);
@@ -120,9 +120,13 @@ test('the host seats bots in the free seats, removes one, and starts with two', 
   await seats.getByLabel('Add a bot').selectOption('STEADY');
   await expect(seats.locator('li.taken')).toHaveCount(2);
   await seats.getByLabel('Add a bot').selectOption('WARY');
+  await host.page.getByRole('radio', { name: 'Ionian Nebula' }).click();
+  await expect(host.page.getByRole('radio', { name: 'Ionian Nebula' })).toBeChecked();
 
   await host.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
   await expect(host.page.getByRole('region', { name: 'turn' })).toBeVisible();
+  // its Objective Card heads the distance's column
+  await expect(host.page.locator('svg.board-svg [data-slot="distance"] [data-art="ObjectiveCard/IONIAN_NEBULA"]')).toHaveCount(1);
   await expect(host.page.getByRole('region', { name: 'players' }).getByRole('img', { name: 'bot' })).toHaveCount(2);
   await host.context.close();
 });

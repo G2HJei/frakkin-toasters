@@ -941,7 +941,7 @@ function DeckFan({ slot }: { slot: Box }) {
 }
 
 // Opens the Crossroads phase's board from the phase's start to the game's end, lit while an answer of the viewer's waits
-// in the phase (ionian-nebula-plan.md, decision 31).
+// in the phase (frontend-table.md, "The Crossroads").
 function CrossroadsButton({ game }: { game: GameProjection }) {
   const open = useCrossroads((state) => state.open);
   const crossroads = game.ionianNebula?.crossroads;

@@ -1,6 +1,6 @@
 # Roadmap
 
-What is left after the Kobol and the Earth game, in order: first what a public launch still needs (milestones E and F), then the
+What is left after the Kobol, the Earth and the Ionian Nebula game, in order: first what a public launch still needs (milestones E and F), then the
 long term (G onwards). What is done is in `CLAUDE.md` ("Status") and the `agents/` topic files, and the finished
 milestones A to D are in this file's history. Rewritten 2026-12-03 against `master` (`47e2968`), with the done parts
 of E and F taken out.
@@ -98,7 +98,7 @@ E and F are independent. F's staging gates inviting players, and the format free
 
 ## Part 2: long term
 
-High level only. Each is a separate project. They are in the order they are planned: the other objectives, then play
+High level only. Each is a separate project. They are in the order they are planned: the last objective, then play
 by email. What each one needs is in "Order and dependencies" at the end.
 
 ### G. Lobby options and official variants
@@ -146,27 +146,23 @@ On that groundwork:
     Loyalty Cards that may be revealed after a heavy raider activation. Negative abilities are ignored.
   - Variants for one and two players need the lobby to start below `Lobby.MIN_PLAYERS` (3) when one is chosen.
   - Candidates, if wanted: the unofficial Research Lab (A4.3) and Pegasus (A4.4) variants, and any optional rule the
-    combined rulebook marks that isn't in yet. Allies for All Seasons (A4.5) waits for the Ionian Nebula's allies (H).
+    combined rulebook marks that isn't in yet. Allies for All Seasons (A4.5), on the Ionian Nebula's allies (done).
 
-### H. The other objectives
+### H. The other objective
 
-Both are out of scope today (`CLAUDE.md` "Scope"); Earth is done (2026-12-05). Each objective is a bundle of rules,
+New Caprica is out of scope today (`CLAUDE.md` "Scope"); Earth is done (2026-12-05), the Ionian Nebula (2026-12-13). Each objective is a bundle of rules,
 components and setup. The engine has the seams Earth used: the objective as a start parameter (`ObjectiveCard`, the
 lobby's pick), setup by objective (`StartGameEventProcessor`), `Location`'s areas, the boards in `BoardsHolder`, and the
 table's layout per objective (`layoutFor`). Earth's way is the model: list what the objective touches, show after each
 phase that a Kobol game's journal doesn't change by a byte (the fuzzer's digests per seed), and open it in the lobby
 last.
 
-1. **New Caprica**: the New Caprica board and its locations (Detention, Resistance HQ, ...), its Crisis Cards and the
-   occupation forces. A new board, new locations, new damage and loss rules: the largest change to `Location` and to
-   the board's layout.
-2. **Ionian Nebula** (`ionian-nebula-plan.md`, under way: phases 1 to 8, the objective, the trauma, the allies, the basestar damage, the Crossroads phase with the Trial and elimination, the fuzzer and the bots, the table outside the phase, and the Crossroads modal, are done): trauma tokens, allies,
-   Crossroads Cards and the alternate basestar damage tokens. New state per
-   player (trauma), new decks, an "ally" component and new kinds of decision. It touches the projections: a player's
-   trauma is hidden.
+- **New Caprica**: the New Caprica board and its locations (Detention, Resistance HQ, ...), its Crisis Cards and the
+  occupation forces. A new board, new locations, new damage and loss rules: the largest change to `Location` and to
+  the board's layout.
 
-The rules the code notes as "out of scope" come back with their rulebook sections, the ones with blue and green
-backgrounds. After both: the **BSG Campaign** (Appendix A5), which plays the objectives one after the other with the
+The rules the code notes as "out of scope" come back with their rulebook sections, the ones with a blue background.
+After it: the **BSG Campaign** (Appendix A5), which plays the objectives one after the other with the
 changes between them (Earth at 13 distance).
 
 ### I. Play by email
@@ -307,7 +303,7 @@ They come after ranked play (L), so that they reward what a game shows rather th
 ### Order and dependencies
 
 ```text
-G options and variants ──► H objectives ──► BSG Campaign
+G options and variants ──► H New Caprica ──► BSG Campaign
 F launch ──► I play by email ──► N push (the same prompt on another channel)
 J bots that search ──► P balance numbers
 E replays + F launch ──► K statistics ──► L ranked, history, tournaments ──► M achievements
@@ -328,7 +324,7 @@ E replays + F launch ──► K statistics ──► L ranked, history, tournam
 - **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
 - **Bots** (2026-12-03): in, as seats and as practice opponents. This reverses "out of scope" from 2026-11-22. Built
   2026-12-10, with heuristics; playing well is left (J).
-- **Play by email** (2026-12-03): in (I), right after the other objectives.
+- **Play by email** (2026-12-03): in (I), right after the last objective.
 
 ## Open questions
 

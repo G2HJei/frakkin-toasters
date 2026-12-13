@@ -11,7 +11,7 @@ import { crossroadsView, needsMainBoard } from './crossroadsView';
 const AFTER_THE_BATTLE = 1200;
 
 /**
- * The Crossroads phase of the Ionian Nebula, on a board of its own over the table (ionian-nebula-plan.md, decision 31).
+ * The Crossroads phase of the Ionian Nebula, on a board of its own over the table (frontend-table.md, "The Crossroads").
  * It opens by itself as the cards are dealt and as the Trial begins, for every viewer; between those, it stays as he left
  * it. It steps aside for an answer on the main board ("Scanned"'s raiders, "Miraculous Return"'s basestar and viper),
  * and comes back once it is given. The board's "Crossroads" button opens it from the phase's start to the game's end.

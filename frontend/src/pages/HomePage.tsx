@@ -206,9 +206,9 @@ export function HomePage() {
                     <span>The whole game, every rule</span>
                 </h2>
                 <p className="section-lead muted">
-                    Every Crisis, Super Crisis, Destination, Skill, Quorum, Mutiny, Loyalty, Motive and Mission Card,
-                    the 99 character abilities, the Cylon Leaders, Pegasus, Demetrius and the Rebel Basestar, played to
-                    the Kobol or the Earth objective.
+                    Every Crisis, Super Crisis, Destination, Skill, Quorum, Mutiny, Loyalty, Motive, Mission, Ally and
+                    Crossroads Card, the 99 character abilities, the Cylon Leaders, Pegasus, Demetrius, the Rebel
+                    Basestar and the trauma tokens, played to the Kobol, the Earth or the Ionian Nebula objective.
                 </p>
                 <ul className="feature-grid">
                     {FEATURES.map((feature) => (
