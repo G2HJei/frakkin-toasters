@@ -1,14 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Room } from '../../api/queries';
-import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt } from '../../art/images';
+import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt, traumaArt, type ArtRef } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
 import { constantLabel, rollParts, skillCardLabel, windowLabel } from '../../labels/describe';
 import { partArt, Words } from '../../art/Words';
 import { DOWN_NOTICE } from '../../labels/connection';
 import { isDown, type ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
-import type { InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
+import type { AllyEncounter, InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
 import { RevealingTiles, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
@@ -34,7 +34,10 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
   const check = game.skillCheck;
   const checkCard =
     check && !crisisCards.some((card) => card === check.type) ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) } : null;
-  const turnCards = [
+  // the ally the current player met at the end of his Movement step comes before the turn's Crisis Cards
+  const encounter = turn?.allyEncounter?.card ? turn.allyEncounter : null;
+  const turnCards: { art: ArtRef | null; label: string; checked: boolean; encounter?: AllyEncounter }[] = [
+    ...(encounter ? [{ art: cardArt('AllyCard', encounter.card), label: constantLabel('AllyCard', encounter.card), checked: false, encounter }] : []),
     ...crisisCards.map((card) => ({ art: cardArt('CrisisCard', card), label: constantLabel('CrisisCard', card), checked: card === check?.type })),
     ...(checkCard ? [{ ...checkCard, checked: true }] : []),
   ];
@@ -113,6 +116,7 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
                     style={{ '--at': index, '--z': turnCards.length - Math.abs(index - active) } as CSSProperties}
                   >
                     <CardTile art={card.art} label={card.label} size="full" />
+                    {card.encounter && <EncounterMarks encounter={card.encounter} />}
                   </div>
                 ))}
               </div>
@@ -150,6 +154,19 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
         )}
       </div>
     </section>
+  );
+}
+
+// The token the encounter revealed, flipping over on the Ally Card's portrait, and the result it picked lit: the upper
+// for a benevolent token, the lower for an antagonistic one, neither for a disaster (rule 8.3.6).
+function EncounterMarks({ encounter }: { encounter: AllyEncounter }) {
+  const art = encounter.token ? traumaArt(encounter.token) : null;
+  const result = encounter.token === 'BENEVOLENT' ? 'upper' : encounter.token === 'ANTAGONISTIC' ? 'lower' : null;
+  return (
+    <>
+      {result && <span className={`ally-result ${result}`} data-result={result} aria-hidden="true" />}
+      {art && <ArtImg art={art} className="round encounter-token" />}
+    </>
   );
 }
 

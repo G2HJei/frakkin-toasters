@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cardArt, characterArt, skillCardArt, titleArt, titleIcon, tokenArt, type ArtRef, type CardEnum, type TitleName, type TokenName } from '../../art/images';
+import { cardArt, characterArt, skillCardArt, titleArt, titleIcon, tokenArt, traumaArt, type ArtRef, type CardEnum, type TitleName, type TokenName } from '../../art/images';
 import { ArtImg, CardBack, CardTile, previewHandlers, SkillCardBack, TargetHint } from '../../art/Art';
 import { Glyph } from '../../art/Glyph';
 import { constantLabel, skillCardLabel } from '../../labels/describe';
@@ -77,7 +77,7 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
   const { offer, onTarget } = useAnswering();
   const key = `player:${player.number}`;
   const lit = offer.targets.has(key);
-  const classes = ['player', 'mat', 'cf', acting ? 'acting' : '', player.revealedCylon ? 'cylon' : '', lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '']
+  const classes = ['player', 'mat', 'cf', acting ? 'acting' : '', player.revealedCylon ? 'cylon' : '', player.eliminated ? 'eliminated' : '', lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '']
     .join(' ')
     .trim();
   return (
@@ -103,6 +103,8 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
           {player.infiltrating && <TitleBadge title="INFILTRATING" />}
           {player.mutineer && <Badge className="mutineer" art={cardArt('LoyaltyCard', 'MUTINEER')} label="Mutineer" />}
           {player.revealedCylon && <Badge className="cylon" art={null} label="Cylon" />}
+          {/* the Trial put him out of the game: his seat stays, and he has lost (rules 15.4.1.1, 16.4) */}
+          {player.eliminated && <Badge className="eliminated" art={null} label="Eliminated" />}
           {/* a Cylon Leader who isn't infiltrating */}
           {player.human === false && !player.revealedCylon && <Badge className="cylon" art={null} label="Not human" />}
           {player.miracleTokens > 0 && <TokenBadge token="MIRACLE" label={player.miracleTokens > 1 ? `${player.miracleTokens} miracles` : 'Miracle'} />}
@@ -125,6 +127,7 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
           <Pile label="Motive" cards={player.motiveCards} enumName="MotiveCard" deck="MOTIVE" pile="MOTIVE" owner={player.number} />
           <Pile label="Mutiny" cards={player.mutinyCards} enumName="MutinyCard" deck="MUTINY" pile="MUTINY" owner={player.number} />
           <Pile label="Super Crisis" cards={player.superCrisisCards} enumName="SuperCrisisCard" deck="SUPER_CRISIS" pile="SUPER_CRISIS" owner={player.number} />
+          <TraumaPile player={player} />
           {president && <Pile label="Quorum" cards={game?.presidentHand ?? null} enumName="QuorumCard" deck="QUORUM" pile="PRESIDENT" owner={player.number} />}
           {/* the Quorum Card "Popular Influence" left him to play or discard */}
           {(player.quorumCards?.count ?? 0) > 0 && (
@@ -362,6 +365,36 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
         )}
       </span>
       <span className="pile-name">{label}</span>
+    </div>
+  );
+}
+
+// The Ionian Nebula's trauma tokens: their backs with the count, face up to their player as his cards are (rule 4.5.3).
+export function TraumaPile({ player }: { player: PlayerProjection }) {
+  const table = useTable();
+  const trauma = player.trauma;
+  if (!trauma || trauma.count === 0) {
+    return null;
+  }
+  const cards = trauma.cards;
+  const open = faceUp(cards, table.sandbox, table.askedPlayer === player.number);
+  const back = traumaArt(null);
+  return (
+    <div className="pile trauma" data-flight={`pile-${player.number}-TRAUMA`}>
+      <span className="pile-cards">
+        {open
+          ? cards.map((token, index) => {
+              const art = traumaArt(token);
+              return art && <ArtImg key={index} art={art} className="round trauma-token" />;
+            })
+          : back && (
+              <span className="trauma-back" title={`${trauma.count} face down`}>
+                <ArtImg art={back} className="round trauma-token" preview={false} />
+                <span className="back-count">×{trauma.count}</span>
+              </span>
+            )}
+      </span>
+      <span className="pile-name">Trauma</span>
     </div>
   );
 }

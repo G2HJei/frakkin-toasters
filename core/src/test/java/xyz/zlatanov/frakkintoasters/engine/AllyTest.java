@@ -32,6 +32,7 @@ import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyEncounter;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyInPlay;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyRemoval;
 import xyz.zlatanov.frakkintoasters.state.ally.AllySkip;
@@ -112,6 +113,9 @@ class AllyTest {
                 single(new EndOfMovementStepEvent()), single(new ReceiveSkillsStepEvent())));
 
         assertTrue(facts().contains(new AllyFact.AllyEncountered(1, LOUANNE_KAT_KATRAINE, BENEVOLENT)));
+        // the turn panel shows it to everyone until the turn ends
+        assertEquals(new AllyEncounter(LOUANNE_KAT_KATRAINE, BENEVOLENT),
+                GameProjection.of(engine.view(), engine.pendingInput(), Viewer.player(2)).turn().allyEncounter());
         assertEquals(3, game().player(1).skillCards().cards().stream()
                 .filter(card -> card.type().color() == SkillCardColor.PILOTING).count());
         assertTrue(facts().contains(new AllyFact.AllySkipped(AllyCard.WILLIAM_ADAMA, AllySkip.CHARACTER_IN_PLAY)));
@@ -139,6 +143,8 @@ class AllyTest {
         assertTrue(facts().contains(new AllyFact.AllyRemoved(MARGARET_RACETRACK_EDMONDSON, AllyRemoval.ENCOUNTERED)));
         assertEquals(List.of(ANTAGONISTIC), game().player(1).trauma());
         assertTrue(game().allies().inPlay().isEmpty());
+        assertTrue(GameProjection.of(engine.view(), engine.pendingInput(), Viewer.player(2)).ionianNebula().alliesOut()
+                .contains(MARGARET_RACETRACK_EDMONDSON));
     }
 
     // A disaster on an ally resolves neither result and executes nobody.

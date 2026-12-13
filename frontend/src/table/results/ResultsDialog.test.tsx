@@ -89,6 +89,16 @@ describe('ResultsDialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Rematch with the same seats' })).toBeVisible();
   });
 
+  it('marks a player the Trial eliminated, among the losers', () => {
+    const [adama, baltar] = report.players ?? [];
+    useGameStore.setState({ report: { ...report, players: [{ ...adama, eliminated: true }, { ...baltar, eliminated: false }] } as GameReport });
+    renderResults('adama');
+
+    const rows = within(screen.getByRole('region', { name: 'players' })).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).queryByText('eliminated') !== null)).toEqual([true, false]);
+    expect(within(rows[0]).queryByRole('img', { name: 'Winner' })).toBeNull();
+  });
+
   it('names only the seats of an abandoned game, and the rematch once the host opened it', () => {
     renderResults('dee', { ...room, endReason: 'ABANDONED', rematchId: 'g2' } as Room);
 

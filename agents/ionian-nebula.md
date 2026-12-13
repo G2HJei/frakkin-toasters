@@ -86,7 +86,9 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
   Doral's `ConsiderQuorumCardsEvent` and `TakeQuorumCardEvent` (the kept card held and played through its event,
   as after "Popular Influence"). Anders' lower result damages `DamageVipersEvent.Area.UNMANNED_SPACE`.
 - Who sees what: the allies, their locations, whether a token lies on each and who placed it, to everyone; the token's
-  kind to its placer only (`GameProjection.ionianNebula().allies()`). The Ally deck is listed only in an Ionian game.
+  kind to its placer only (`GameProjection.ionianNebula().allies()`); the allies out of the game to everyone, face up
+  (`alliesOut`). The Ally deck is listed only in an Ionian game. The turn keeps its encounter for the turn panel
+  (`Turn.allyEncounter`, set as `AllyEncountered` applies).
   In the log a token placed on an ally is `Hidden` to all but its placer, with the ally's location.
 - The sandbox stacks the Ally deck (`PutAllyCardOnTopEvent`) and places an ally from it with a pool token, fitting or
   not (`PlaceAllyEvent`).

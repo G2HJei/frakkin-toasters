@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.engine.journal;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyEncounter;
 import xyz.zlatanov.frakkintoasters.state.crossroads.Crossroads;
 import xyz.zlatanov.frakkintoasters.state.DieRoll;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -106,6 +107,7 @@ public final class FactApplier {
                 if (token != null) {
                     game.trauma().addToPool(token, 1);
                 }
+                game.turn().encounterAlly(new AllyEncounter(f.card(), token));
             }
             case AllyFact.AllyRemoved f -> {
                 val ally = game.allies().remove(f.card());

@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.state.view;
 
+import xyz.zlatanov.frakkintoasters.state.ally.AllyEncounter;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
@@ -107,6 +108,11 @@ public interface TurnView {
      * it.
      */
     Optional<CrisisCard> jumpIconGiven();
+
+    /**
+     * The ally the current player encountered this turn, with the token it revealed (rule 8.3.6).
+     */
+    Optional<AllyEncounter> allyEncounter();
 
     Map<Integer, Set<TurnLimit>> usedTurnLimits();
 

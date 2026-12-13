@@ -45,6 +45,7 @@ import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.track.Pursuit;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyEncounter;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
@@ -106,6 +107,7 @@ public record GameProjection(
     /**
      * @param interruptWindow {@code null} for a viewer who may not know of it: it opens only when someone holds a card
      *                        for it
+     * @param allyEncounter   the ally the current player encountered this turn, which the turn panel shows (Ionian Nebula)
      */
     public record TurnProjection(int number,
                                  GameStep step,
@@ -120,7 +122,8 @@ public record GameProjection(
                                  List<UsedRollAbility> windowAbilities,
                                  List<PlayedInterruptCard> resolvedInterruptCards,
                                  Map<Location, Integer> raidersToMiss,
-                                 Map<Resource, Integer> lossReductions) {
+                                 Map<Resource, Integer> lossReductions,
+                                 AllyEncounter allyEncounter) {
     }
 
     /**
@@ -173,12 +176,11 @@ public record GameProjection(
      * @param traumaPool     how many tokens the pool holds, not of which kind: it is face down and mixed
      * @param locationTrauma the locations that hold a trauma token, face down
      * @param allies         the allies on the board, in the order they were placed
-     */
-    /**
-     * @param crossroads null until the Crossroads phase begins
+     * @param alliesOut      the allies out of the game, face up: encountered, lost with their location, or skipped
+     * @param crossroads     null until the Crossroads phase begins
      */
     public record IonianNebulaProjection(int traumaPool, List<LocationTrauma> locationTrauma, List<AllyProjection> allies,
-                                         CrossroadsProjection crossroads) {
+                                         List<AllyCard> alliesOut, CrossroadsProjection crossroads) {
     }
 
     /**

@@ -162,6 +162,11 @@ export const Allegiance_VALUES: readonly Allegiance[] = ['HUMAN', 'CYLON'];
 export type AllyCard = 'AARON_DORAL' | 'AARON_KELLY' | 'ALEX_CRASHDOWN_QUARTARARO' | 'ANASTASIA_DEE_DUALLA' | 'BILLY_KEIKEYA' | 'BRENDAN_HOT_DOG_COSTANZA' | 'BROTHER_CAVIL' | 'CALLANDRA_CALLY_TYROL' | 'CAPRICA_SIX' | 'CHIEF_GALEN_TYROL' | 'DANNA_BIERS' | 'DIANA_HARDBALL_SEELIX' | 'SHERMAN_COTTLE' | 'ELLEN_TIGH' | 'FELIX_GAETA' | 'GAIUS_BALTAR' | 'HELENA_CAIN' | 'KARA_STARBUCK_THRACE' | 'KARL_HELO_AGATHON' | 'KENDRA_SHAW' | 'LAURA_ROSLIN' | 'LEE_APOLLO_ADAMA' | 'LEOBEN_CONOY' | 'LOUANNE_KAT_KATRAINE' | 'LOUIS_HOSHI' | 'MARGARET_RACETRACK_EDMONDSON' | 'PRIESTESS_ELOSHA' | 'ROMO_LAMPKIN' | 'SAMUEL_T_ANDERS' | 'SAUL_TIGH' | 'SHARON_BOOMER_VALERII' | 'SIMON_ONEILL' | 'TOM_ZAREK' | 'TORY_FOSTER' | 'WILLIAM_ADAMA';
 export const AllyCard_VALUES: readonly AllyCard[] = ['AARON_DORAL', 'AARON_KELLY', 'ALEX_CRASHDOWN_QUARTARARO', 'ANASTASIA_DEE_DUALLA', 'BILLY_KEIKEYA', 'BRENDAN_HOT_DOG_COSTANZA', 'BROTHER_CAVIL', 'CALLANDRA_CALLY_TYROL', 'CAPRICA_SIX', 'CHIEF_GALEN_TYROL', 'DANNA_BIERS', 'DIANA_HARDBALL_SEELIX', 'SHERMAN_COTTLE', 'ELLEN_TIGH', 'FELIX_GAETA', 'GAIUS_BALTAR', 'HELENA_CAIN', 'KARA_STARBUCK_THRACE', 'KARL_HELO_AGATHON', 'KENDRA_SHAW', 'LAURA_ROSLIN', 'LEE_APOLLO_ADAMA', 'LEOBEN_CONOY', 'LOUANNE_KAT_KATRAINE', 'LOUIS_HOSHI', 'MARGARET_RACETRACK_EDMONDSON', 'PRIESTESS_ELOSHA', 'ROMO_LAMPKIN', 'SAMUEL_T_ANDERS', 'SAUL_TIGH', 'SHARON_BOOMER_VALERII', 'SIMON_ONEILL', 'TOM_ZAREK', 'TORY_FOSTER', 'WILLIAM_ADAMA'];
 
+export interface AllyEncounter {
+  card: AllyCard | null;
+  token: TraumaToken | null;
+}
+
 export type AllyFact = AllyFact_AllyEncountered | AllyFact_AllyPlaced | AllyFact_AllyRemoved | AllyFact_AllySkipped;
 
 export interface AllyFact_AllyEncountered {
@@ -2304,6 +2309,7 @@ export interface IonianNebulaProjection {
   traumaPool: number;
   locationTrauma: Array<LocationTrauma> | null;
   allies: Array<AllyProjection> | null;
+  alliesOut: Array<AllyCard> | null;
   crossroads: CrossroadsProjection | null;
 }
 
@@ -3219,6 +3225,7 @@ export interface PlayerReport {
   revealedOnTurn: number | null;
   turns: number;
   statistics: PlayerStatistics | null;
+  eliminated: boolean;
 }
 
 export interface PlayerStatistics {
@@ -4597,6 +4604,7 @@ export interface TurnProjection {
   resolvedInterruptCards: Array<PlayedInterruptCard> | null;
   raidersToMiss: Partial<Record<Location, number>> | null;
   lossReductions: Partial<Record<Resource, number>> | null;
+  allyEncounter: AllyEncounter | null;
 }
 
 export interface TurnResources {

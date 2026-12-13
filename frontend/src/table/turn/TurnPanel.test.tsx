@@ -116,3 +116,35 @@ describe('the turn panel during a skill check', () => {
     ]);
   });
 });
+describe("the turn panel's encounter", () => {
+  function renderEncounter(token: string | null) {
+    const game = {
+      viewer: { kind: 'PlayerViewer', playerNumber: 2 },
+      turn: { currentPlayer: 1, actingPlayer: 1, crisisCards: ['WATER_SABOTAGED'], allyEncounter: { card: 'SAUL_TIGH', token } },
+      players: [{ number: 1, character: 'WILLIAM_ADAMA' }],
+      skillCheck: null,
+      input: null,
+    } as unknown as GameProjection;
+    return render(
+      <MemoryRouter>
+        <Table.Provider value={tableContext(game, false, 2)}>
+          <TurnPanel name="Game" connection="open" room={null} />
+        </Table.Provider>
+      </MemoryRouter>,
+    ).container;
+  }
+
+  it('lays the Ally Card before the Crisis Cards, with its token and the result it picked', () => {
+    const panel = renderEncounter('ANTAGONISTIC');
+    const cards = [...panel.querySelectorAll('.turn-cards .stack-card')];
+    expect(cards.map((card) => card.querySelector('.art')?.getAttribute('data-art'))).toEqual(['AllyCard/SAUL_TIGH', 'CrisisCard/WATER_SABOTAGED']);
+    expect(cards[0].querySelector('.ally-result')?.getAttribute('data-result')).toBe('lower');
+    expect(cards[0].querySelector('.encounter-token')?.getAttribute('alt')).toBe('Antagonistic trauma token');
+  });
+
+  it('lights no result for a disaster', () => {
+    const panel = renderEncounter('DISASTER');
+    expect(panel.querySelector('.ally-result')).toBeNull();
+    expect(panel.querySelector('.encounter-token')?.getAttribute('alt')).toBe('Disaster trauma token');
+  });
+});

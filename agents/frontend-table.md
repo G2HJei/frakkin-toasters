@@ -31,7 +31,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
   do, then the log. The panel's top is `TurnPanel`: the "←" and the logo, a link back to `/play`, the game's name, the
   turn's number, the current character and the acting one, the
-  steps, and the skill check beside the turn's Crisis Card: the colors that count and what changed how they count (the
+  steps, the ally the current player encountered this turn leading the turn's cards (`TurnProjection.allyEncounter`,
+  Ionian Nebula: its token flips over on the portrait and the result it picked is lit, `EncounterMarks`), and the skill
+  check beside the turn's Crisis Card: the colors that count and what changed how they count (the
   engine's `effects`), the strength against the partial pass and the difficulty with the engine's other marks (Iron
   Will's "no fail" and "−1 morale", A Second Chance's "miracle"), shown in the engine's `standing` ("?" before the
   shuffle, unless cards went in face up: then their strength), then every group of its cards (played before, face up
@@ -72,6 +74,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   `knowingPlayer`: the viewer, the asked player in a sandbox), and hovering it lists "Loyalty Cards looked at": every
   look, whether he still holds the card or not, never which of his face down cards it was. A sandbox keeps each
   player's looks out of sight until hovered (`Learned`; a civilian ship by its number and area, with its cargo).
+  Under the Ionian Nebula a mat holds its player's trauma tokens (`TraumaPile`): their back with the count, face up to
+  him as his cards are. A seat the Trial eliminated stays, dimmed, with an "Eliminated" badge.
 - A player is named by his character everywhere (`playerName`), "Player n" before he has one; the user in the seat shows
   only on his mat (`userName`, from the room's seats), with whether he is connected, away, a bot (a red light sweeping a dark slot, `.bot-visor`, never
   away) or the seat vacant (`seatState`, `SeatPresence`). The input panel says so under the pause when the game waits
@@ -223,7 +227,8 @@ game's socket (`reportProblem`), which answers `problemReported` or `problemRefu
 abandoned, until its ✕ at the top left, and opens again from "Results" beside the ending in the input panel (or in the settings' seats): the ending
 and its summary, the winners by every user who held their seat (`seatHistory`: "Gaius, then Dee"), a row per player
 (his character and the ones before, a winner's in amber with a trophy (`WinnerMark`), the users, Cylon or human and
-when revealed, his Loyalty and Motive Cards, turns and statistics), the game's statistics, the resources over the turns (`ResourcesChart`) and the story. An abandoned game
+when revealed, "eliminated" when the Trial put him out, which loses whatever his side (`PlayerReport.eliminated`, rule
+16.4), his Loyalty and Motive Cards, turns and statistics), the game's statistics, the resources over the turns (`ResourcesChart`) and the story. An abandoned game
 names only who held each seat. Its actions: copy the link (the table's URL: anyone logged in watches a finished game),
 the host's "Rematch with the same seats" (a room command: the host goes to the rematch once the room names it) and
 everyone's "Go to the rematch". The words are in `labels/results.ts`.
@@ -301,13 +306,20 @@ below their numbers.
 - The Boarding Party track isn't printed: `boarding-party.png` lies over the hull while a centurion is on it.
 - The Engine Room shows "activated" (`pegasus.engineRoomActivated`) from its action until the next Crisis Card takes
   its icon, or the turn ends.
+- Under the Ionian Nebula each ally's round token lies at its location card's top right corner, fanned when there are
+  several (`IonianTokens`), with a small trauma token on it, face up to a viewer who knows it; hovering one shows its
+  Ally Card, and the token on it to who knows it ("You placed: benevolent"). "Sickbay" and the "Brig" show their
+  face-down token at their top left.
 - The decks aren't on the board: the decks button at the top of the objective's column (above the Objective Card and
   the destination strips under it), cut on every corner like the table's gear and showing the backs of the Skill,
   Loyalty and Destination Cards fanned out, opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
   click outside it or its ✕ (at its top left, `.modal-close`). Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
-  the Motive deck only with cards in it), wrapping where the screen is narrow, each its back with the draw pile's count
+  the Motive deck only with cards in it, the Ally and Crossroads decks only under the Ionian Nebula, the Crossroads deck
+  until the phase deals it), wrapping where the screen is narrow, each its back with the draw pile's count
   and the top of its discard pile over it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back
   marked "face down", an empty one isn't drawn. Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
+  The allies out of the game lie face up where the Ally deck's discard pile would (`AlliesOut`), and the trauma pool
+  beside it shows a token's back with the count, never its make-up (`TraumaPool`).
 - Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance (the Mission
   Cards reached after them, as the game keeps the two apart, and "Legendary Discovery" kept in play after those, as
   its card says), the other Crisis Cards kept in play by the jump track.
@@ -333,6 +345,8 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   goes on on the board, `goesOnOnBoard`: the panel shows the action and the board lights what it takes next, e.g.
   Communications' civilian ships); and the asked player's cards that start a move (`Playable` on his mat; a sandbox
   shows the asked player's own cards face up).
+- An ally a move names (an `AllyCard` component: the one to encounter, to put a token on, ...) is a target by its token
+  on the board (`BOARD_CARDS` in `answers.ts`).
 - A space area lights as the sector its lines cut out (`SpaceSector`), cut off at the Galactica or basestar
   model (a clip of the board minus `SHIP_OUTLINES`, so a click there reaches the location under it).
 - A stack in a space area (Galactica's or the Cylon fleet board's, `Piles`' `stacks`) with a lit ship is one target
@@ -391,7 +405,8 @@ auto-pass toggles, the anytime moves and the sandbox's tools are its user's alon
 `table/reference/ReferenceDrawer.tsx`, opened by the turn panel's "Reference" or the R key outside a field (a mat's
 portrait only shows its sheet on hover): every card by deck with a search, the character sheets, the titles' lines of succession (from the
 schema's `linesOfSuccession`), the rulebook's sections, cheat sheets (the turn, a skill check, the Attack Table from the
-schema, the Crisis Card's icons, loyalty) and what left the game (the executed characters' sheets, the destroyed ships
+schema, the Crisis Card's icons, the Ionian Nebula in short with the trauma tokens' secrecy, which the table leaves to
+the players (rule 3.2.7), loyalty) and what left the game (the executed characters' sheets, the destroyed ships
 with their cost). `labels/rules.ts` indexes the in-scope articles of the combined rulebook and its Appendix by page (the
 PDFs ship as Vite assets) and gives each kind of input the article to read (`ruleFor`, the link beside the pause line).
 It names things and points to the article, never repeats the rulebook's text; section names and cheat sheets are in
@@ -400,11 +415,12 @@ our words.
 ## Art
 
 `src/art/`: the images of `materials-sorted/`, a folder per enum and a file per constant (a Skill Card as `TYPE_value`,
-a dial as `RESOURCE_value`; for what no enum names, `Title/`, `Token/`, `Die/` and `Back/`).
+a dial as `RESOURCE_value`; for what no enum names, `Title/`, `Token/`, `Die/`, `Back/` and `AllyToken/`, an ally's
+round token by its card).
 
 - `images.ts` loads the folders with `import.meta.glob` (not the full board scan at the root), so Vite copies them into
   the build, and gives an `ArtRef` per component (`cardArt`, `skillCardArt`, `characterArt` (the standee, the sheet as
-  preview), `locationArt`, `shipArt`, `deckBackArt`, `titleArt`, `titleIconArt`, `tokenArt`, `dieArt`,
+  preview), `locationArt`, `shipArt`, `deckBackArt`, `titleArt`, `titleIconArt`, `tokenArt`, `traumaArt` (a null token is the back), `allyTokenArt`, `dieArt`,
   `skillColorBackArt` (drawn: the Skill decks print no back), ...) or `null` where there is none: the UI then shows the
   name.
 - `refs.ts` finds what an event, a fact or an option names through the schema, for the log and the input.

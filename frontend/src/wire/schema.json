@@ -429,6 +429,26 @@
       "kind" : "enum",
       "values" : [ "AARON_DORAL", "AARON_KELLY", "ALEX_CRASHDOWN_QUARTARARO", "ANASTASIA_DEE_DUALLA", "BILLY_KEIKEYA", "BRENDAN_HOT_DOG_COSTANZA", "BROTHER_CAVIL", "CALLANDRA_CALLY_TYROL", "CAPRICA_SIX", "CHIEF_GALEN_TYROL", "DANNA_BIERS", "DIANA_HARDBALL_SEELIX", "SHERMAN_COTTLE", "ELLEN_TIGH", "FELIX_GAETA", "GAIUS_BALTAR", "HELENA_CAIN", "KARA_STARBUCK_THRACE", "KARL_HELO_AGATHON", "KENDRA_SHAW", "LAURA_ROSLIN", "LEE_APOLLO_ADAMA", "LEOBEN_CONOY", "LOUANNE_KAT_KATRAINE", "LOUIS_HOSHI", "MARGARET_RACETRACK_EDMONDSON", "PRIESTESS_ELOSHA", "ROMO_LAMPKIN", "SAMUEL_T_ANDERS", "SAUL_TIGH", "SHARON_BOOMER_VALERII", "SIMON_ONEILL", "TOM_ZAREK", "TORY_FOSTER", "WILLIAM_ADAMA" ]
     },
+    "AllyEncounter" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "card",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "AllyCard"
+        }
+      }, {
+        "name" : "token",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      } ]
+    },
     "AllyFact" : {
       "kind" : "union",
       "discriminator" : "kind",
@@ -8127,6 +8147,17 @@
           }
         }
       }, {
+        "name" : "alliesOut",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "AllyCard"
+          }
+        }
+      }, {
         "name" : "crossroads",
         "type" : {
           "nullable" : true,
@@ -11289,6 +11320,12 @@
           "nullable" : true,
           "t" : "ref",
           "name" : "PlayerStatistics"
+        }
+      }, {
+        "name" : "eliminated",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
         }
       } ]
     },
@@ -16100,6 +16137,13 @@
             "nullable" : false,
             "role" : "count"
           }
+        }
+      }, {
+        "name" : "allyEncounter",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "AllyEncounter"
         }
       } ]
     },

@@ -176,6 +176,8 @@ function PlayerRow({ player, users, won }: { player: PlayerReport; users: string
             )}
             <span className="muted results-users">{users}</span>
             <span className={player.cylon ? 'team cylon' : 'team human'}>{teamLabel(player.cylon, player.revealedOnTurn)}</span>
+            {/* the Trial put him out of the game, which loses whatever his side (rule 16.4) */}
+            {player.eliminated && <span className="eliminated">eliminated</span>}
           </span>
         </span>
       </th>

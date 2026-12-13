@@ -13,6 +13,7 @@ import {
     shipArt,
     skillCardArt,
     titleIconArt,
+    traumaArt,
     type TitleName
 } from '../../art/images';
 import {constantLabel} from '../../labels/describe';
@@ -91,6 +92,7 @@ function decks(): Deck[] {
         {name: 'Skill Cards', cards: skills},
         {name: 'Locations', cards: of(enumValues('Location').map(locationArt))},
         {name: 'Damage', cards: damage},
+        {name: 'Trauma tokens', cards: of(enumValues('TraumaToken').map(traumaArt))},
     ].filter((deck) => deck.cards.length > 0);
 }
 
@@ -104,7 +106,9 @@ function constantLabelOfEnum(enumName: string): string {
         MutinyCard: 'Mutiny Cards',
         QuorumCard: 'Quorum Cards',
         ObjectiveCard: 'Objectives',
-        MissionCard: 'Mission Cards'
+        MissionCard: 'Mission Cards',
+        AllyCard: 'Ally Cards',
+        CrossroadsCard: 'Crossroads Cards'
     }[enumName] ?? enumName;
 }
 
@@ -443,6 +447,30 @@ function CheatSheets() {
                     ))}
                     <li>
                         <b>Prepare for jump</b>: the jump track advances one space. <RuleLink article="8.7"/>
+                    </li>
+                </ul>
+            </Sheet>
+            <Sheet title="Ionian Nebula" article="12.4.4">
+                <ul>
+                    <li>
+                        Trauma tokens are benevolent, antagonistic or a disaster. A player keeps his face down; a disaster
+                        shows at once. <RuleLink article="4.5"/>
+                    </li>
+                    <li>
+                        Nobody says what an unrevealed token shows. The table leaves that to the players.{' '}
+                        <RuleLink article="3.2.7"/>
+                    </li>
+                    <li>
+                        Allies wait on locations, each with a token on it. Ending the Movement step with one means meeting
+                        it, and its token picks the result. <RuleLink article="8.3.6"/> <RuleLink article="7.5"/>
+                    </li>
+                    <li>
+                        At 8 distance comes the Crossroads phase: each player gets a Crossroads Card, and the token he plays
+                        beside it picks its result. <RuleLink article="15.1"/> <RuleLink article="15.3"/>
+                    </li>
+                    <li>
+                        The Trial counts the tokens left, and those with the most may be eliminated. An eliminated player
+                        has lost. <RuleLink article="15.4"/> <RuleLink article="16.4"/>
                     </li>
                 </ul>
             </Sheet>

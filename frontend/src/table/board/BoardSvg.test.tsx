@@ -628,3 +628,75 @@ describe('the board under Earth', () => {
         expect(mission.querySelector('[data-pile="draw"] img')!.getAttribute('data-art')).toBe('DeckId/MISSION');
     });
 });
+describe("the Ionian Nebula's tokens on the board", () => {
+    const ionian = {
+        ...game,
+        objective: 'IONIAN_NEBULA',
+        galactica: {...game.galactica, locations: [...(game.galactica?.locations ?? []), location('SICKBAY')]},
+        ionianNebula: {
+            traumaPool: 30,
+            locationTrauma: [{location: 'SICKBAY', token: null}],
+            allies: [
+                {card: 'SAUL_TIGH', location: 'RESEARCH_LAB', hasToken: true, token: null, placedBy: 2},
+                {card: 'TOM_ZAREK', location: 'RESEARCH_LAB', hasToken: true, token: null, placedBy: null},
+            ],
+            crossroads: null,
+        },
+    } as unknown as GameProjection;
+    const move = {option: null, followup: null, event: {kind: 'EncounterAllyEvent', playerNumber: 1, card: 'TOM_ZAREK'}, submits: true, pick: null} as unknown as Move;
+
+    it('lays the allies on their location, each with its face-down token, and lights the one an answer names', () => {
+        const onTarget = vi.fn();
+        const board = renderBoard({targets: new Map([['card:AllyCard:TOM_ZAREK', [move]]]), acts: new Map(), picked: new Set()}, ionian, onTarget);
+
+        const allies = board.querySelectorAll('[data-location="RESEARCH_LAB"] .ally-token');
+        expect([...allies].map((ally) => ally.getAttribute('data-ally'))).toEqual(['SAUL_TIGH', 'TOM_ZAREK']);
+        expect([...allies].map((ally) => ally.querySelectorAll('image').length)).toEqual([2, 2]);
+        expect(allies[0].classList).not.toContain('target');
+        fireEvent.click(allies[1]);
+        expect(onTarget).toHaveBeenLastCalledWith({type: 'card', deck: 'AllyCard', card: 'TOM_ZAREK'}, expect.anything());
+    });
+
+    it('shows the face-down token of Sickbay', () => {
+        const board = renderBoard({targets: new Map(), acts: new Map(), picked: new Set()}, ionian);
+        expect(board.querySelector('[data-location="SICKBAY"] .location-trauma')?.getAttribute('data-art')).toBe('Back/TRAUMA');
+    });
+});
+describe("the Ionian Nebula's decks", () => {
+    afterEach(() => useDecks.getState().hide());
+
+    const deck = (id: string, size: number) => ({deck: id, size, discardSize: 0, discardTop: null, drawPile: null});
+    const dialogOf = (crossroads: unknown) => {
+        const projection = {
+            ...game,
+            objective: 'IONIAN_NEBULA',
+            decks: [deck('CRISIS', 70), deck('ALLY', 29), deck('CROSSROADS', 7)],
+            ionianNebula: {traumaPool: 34, locationTrauma: [], allies: [], alliesOut: ['SAUL_TIGH', 'TOM_ZAREK'], crossroads},
+        } as unknown as GameProjection;
+        useDecks.getState().toggle();
+        return render(
+            <Table.Provider value={tableContext(projection, false, null)}>
+                <DecksDialog/>
+            </Table.Provider>,
+        ).getByRole('dialog', {name: 'Decks'});
+    };
+
+    it('shows the Ally deck with the allies out of the game face up, the Crossroads deck and the trauma pool', () => {
+        const dialog = dialogOf(null);
+        const rows = [...dialog.querySelectorAll('.decks-row')].map((row) =>
+            [...row.querySelectorAll('[data-deck]')].map((each) => each.getAttribute('data-deck')));
+        expect(rows).toEqual([['CRISIS'], ['ALLY', 'CROSSROADS', 'TRAUMA']]);
+        const out = dialog.querySelector('[data-deck="ALLY"] [data-pile="out"]')!;
+        expect(out.querySelector('img')?.getAttribute('data-art')).toBe('AllyCard/TOM_ZAREK');
+        expect(within(out as HTMLElement).getByLabelText('2 out of the game')).toBeTruthy();
+        const pool = dialog.querySelector('[data-deck="TRAUMA"]') as HTMLElement;
+        expect(pool.querySelector('img')?.getAttribute('data-art')).toBe('Back/TRAUMA');
+        expect(within(pool).getByLabelText('34 in the pool')).toBeTruthy();
+    });
+
+    it('leaves the Crossroads deck out once the phase has dealt it', () => {
+        const dialog = dialogOf({step: 'TOKENS', humanLeaders: [], cylonLeaders: [], seats: []});
+        expect(dialog.querySelector('[data-deck="CROSSROADS"]')).toBeNull();
+        expect(dialog.querySelector('[data-deck="TRAUMA"]')).not.toBeNull();
+    });
+});

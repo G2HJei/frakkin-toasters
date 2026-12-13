@@ -19,6 +19,7 @@ import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndTurnEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
@@ -101,6 +102,16 @@ class EliminationTest {
         assertEquals(4, seats.size());
         assertTrue(seats.get(1).eliminated());
         assertFalse(seats.get(0).eliminated());
+    }
+
+    // He loses whatever his side, and the results mark him (rule 16.4).
+    @Test
+    void heIsAmongTheLosers() {
+        start(eliminate(2), CYLONS_WIN);
+
+        val report = GameReport.of(engine.journal().entries()).orElseThrow();
+        assertFalse(report.winners().contains(2));
+        assertEquals(List.of(false, true, false, false), report.players().stream().map(GameReport.PlayerReport::eliminated).toList());
     }
 
     // The Trial can come in the middle of an effect, whose events for him are left (rule 15.4.1.1).

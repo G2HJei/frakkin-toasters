@@ -30,6 +30,10 @@
 //                    and the words of a {field?a:b} or a {field=A:a} may have their own
 // An event about a player starts with {playerNumber}, so the log can name him once above several of his lines.
 
+// A trauma token with its article: the kind's label alone would give "an Antagonistic".
+const A_TOKEN = '{token=BENEVOLENT:a benevolent|ANTAGONISTIC:an antagonistic|DISASTER:a disaster|*:a}';
+const A_TOKEN_START = '{token=BENEVOLENT:A benevolent|ANTAGONISTIC:An antagonistic|DISASTER:A disaster|*:A}';
+
 export const EVENT_TEMPLATES: Record<string, string> = {
   NoOpEvent: '{playerNumber} passes',
   GrantEvent: '{playerNumber} may {grant=ACTION:take an action|MOVE:move|MOVE_OR_ACTION:move or take an action}',
@@ -510,12 +514,59 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   SetRebelBasestarEvent: "Setup: the Rebel Basestar on the {allegiance=HUMAN:humans'|*:Cylons'} side",
   DamageLocationEvent: 'Setup: {location} is damaged',
   AssignTitleEvent: 'Setup: {character} becomes {title}',
-  GiveTraumaTokenEvent: 'Setup: {targetPlayerNumber} gets a {token|lower} trauma token',
-  TakeTraumaTokenEvent: 'Setup: a {token|lower} trauma token of {targetPlayerNumber} goes back to the pool',
-  SetLocationTraumaEvent: 'Setup: a {token|lower} trauma token on {location}',
+  GiveTraumaTokenEvent: `Setup: {targetPlayerNumber} gets {!token}${A_TOKEN} trauma token`,
+  TakeTraumaTokenEvent: `Setup: {!token}${A_TOKEN} trauma token of {targetPlayerNumber} goes back to the pool`,
+  SetLocationTraumaEvent: `Setup: {!token}${A_TOKEN} trauma token on {location}`,
   PutAllyCardOnTopEvent: 'Setup: {card} on top of the Ally deck',
   PutCrossroadsCardOnTopEvent: 'Setup: {card} on top of the Crossroads deck',
   PlaceAllyEvent: 'Setup: {card} joins the board',
+
+  // the Ionian Nebula: trauma, allies, the Crossroads phase and the Trial
+  DrawStartingTraumaEvent: '{playerNumber} draws starting trauma tokens',
+  DrawTraumaEvent: '{playerNumber} draws {count} trauma {count#token}',
+  DiscardTraumaEvent: '{playerNumber} discards {tokens#a trauma token/trauma tokens}: {tokens|lower}',
+  DiscardRandomTraumaEvent: '{playerNumber} discards {count} trauma {count#token} at random',
+  TakeLocationTraumaEvent: '{playerNumber} takes the trauma token on {location}',
+  TraumaDisasterEvent: '{playerNumber} draws a <-disaster>',
+  DealStartingAlliesEvent: 'The first allies join the board',
+  OfferAllyEncounterEvent: 'An ally may be met',
+  EncounterAllyEvent: '{playerNumber} encounters {card}',
+  DrawAllyEvent: '{playerNumber} draws a new ally',
+  PlaceTraumaOnAllyEvent: `{playerNumber} puts {!token}${A_TOKEN} trauma token on {card}`,
+  ChooseAllyDrawerEvent: '{playerNumber} has {drawerNumber} draw the new ally',
+  AllyTargetEvent: '{playerNumber} picks {targetPlayerNumber} for {card}',
+  ResolveAllyRollEvent: 'The die roll for {card} takes effect',
+  ReplaceAllyEvent: 'A new ally takes its place',
+  RemoveChosenAllyEvent: "The ally of {playerNumber}'s new character leaves the board",
+  RemoveAlliesEvent: 'The allies at {location} leave the board',
+  ShuffleNotACylonInEvent: 'A {LoyaltyCard:NOT_CYLON} card is shuffled into the Loyalty deck',
+  OfferMoveAnywhereEvent: '{playerNumber} may move anywhere',
+  MoveAnywhereEvent: '{playerNumber} moves to {destination}',
+  DestroyShipsInAreaEvent: '{playerNumber} <+destroys Cylon ships> in {area}',
+  UnmannedVipersStrikeEvent: '{playerNumber} has the unmanned {!ShipType:VIPER}vipers <+destroy raiders>',
+  PushCenturionsBackEvent: 'The {!Token:CENTURION}centurions <+fall back> a space',
+  ArrangeCivilianShipsEvent: '{playerNumber} moves civilian ships',
+  ConsiderQuorumCardsEvent: '{playerNumber} looks at the top Quorum Cards',
+  TakeQuorumCardEvent: '{playerNumber} keeps {card}',
+  TakeDestinyCardsEvent: '{playerNumber} takes {count} {count#card} from the Destiny deck',
+  RepairDamagedVipersEvent: '{playerNumber} <+repairs damaged vipers>',
+  RepairLocationsEvent: '{playerNumber} <+repairs> {locations}',
+  ReturnCivilianShipEvent: '{playerNumber} returns {shipId} to the pile',
+  CrossroadsPhaseEvent: 'The fleet reaches the Crossroads',
+  SetUpIonianBattleEvent: 'The Cylons wait in the Ionian Nebula',
+  DealCrossroadsCardsEvent: 'Everyone is dealt a Crossroads Card',
+  PlayCrossroadsTokenEvent: `{playerNumber} plays {!token}${A_TOKEN} trauma token`,
+  RevealCrossroadsCardEvent: '{playerNumber} reveals a Crossroads Card',
+  ChooseCrossroadsResultEvent: '{playerNumber} chooses the {result|lower} result',
+  CrossroadsTargetEvent: '{playerNumber} picks {targetPlayerNumber} for {card}',
+  ScanRaidersEvent: '{playerNumber} removes a {!ShipType:RAIDER}raider from {area}',
+  DamageChosenBasestarEvent: '{playerNumber} <+damages> {basestarId}',
+  ReturnDestroyedViperEvent: 'A destroyed {!ShipType:VIPER}viper <+goes back> to the Reserves',
+  TrialEvent: 'The Trial',
+  ChooseTrialEliminationEvent: '{playerNumber} eliminates {eliminatedPlayerNumber}',
+  EliminatePlayerEvent: '{eliminatedPlayerNumber} is eliminated',
+  FinishTrialEvent: 'The Trial ends',
+  EndCrossroadsPhaseEvent: 'The Crossroads phase ends',
 };
 
 /** The words of an event as an answer on a button, where they differ from its sentence. */
@@ -604,6 +655,9 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   DatastreamPickEvent: '{playerNumber} takes Skill Cards',
   SkilledPoliticianChoiceEvent: '{playerNumber} keeps a Quorum Card',
   TreatmentGiveEvent: '{playerNumber} gives Skill Cards away',
+  DiscardTraumaEvent: '{playerNumber} discards trauma tokens',
+  PlaceTraumaOnAllyEvent: '{playerNumber} puts a trauma token on the new ally',
+  PlayCrossroadsTokenEvent: '{playerNumber} plays a trauma token face down',
 };
 
 export const FACT_TEMPLATES: Record<string, string> = {
@@ -700,4 +754,26 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'DeckFact.DeckShuffled': 'The {deck} deck is shuffled',
   'InterruptFact.RaiderMissed': 'A {!ShipType:RAIDER}raider at {area} <+misses>',
   'InterruptFact.RaidersWillMiss': '{count} {!ShipType:RAIDER}{count#raider} at {area} <+will miss>',
+  // the Ionian Nebula; a token's kind only where the viewer may see it (a hidden one is worded in describe.ts)
+  'TraumaFact.PoolFilled': 'The trauma pool holds {benevolent} benevolent, {antagonistic} antagonistic and {disaster} disaster tokens',
+  'TraumaFact.TokenDrawn': `{playerNumber} [takes {!token}${A_TOKEN} trauma token from {from}|draws {!token}${A_TOKEN} trauma token]`,
+  'TraumaFact.TokenRevealed': `{playerNumber} reveals {!token}${A_TOKEN} trauma token`,
+  'TraumaFact.TokensDiscarded': '{playerNumber} discards {tokens#a trauma token/trauma tokens}: {tokens|lower}',
+  'TraumaFact.TokenPlacedOnAlly': `[{placedBy} puts {!token}${A_TOKEN} trauma token on {card}|{!token}${A_TOKEN_START} trauma token from the pool goes on {card}]`,
+  'TraumaFact.TokenPlacedOnLocation': `{!token}${A_TOKEN_START} trauma token goes face down on {location}`,
+  'TraumaFact.LocationTokenDiscarded': 'The {token|lower} trauma token on {location} is discarded',
+  'AllyFact.AllyPlaced': '{card} joins the board at {location}',
+  'AllyFact.AllyEncountered': `{playerNumber} encounters {card}[, with {!token}${A_TOKEN} trauma token]`,
+  'AllyFact.AllyRemoved': '{card} leaves the board{reason=LOCATION_DAMAGED:, its location damaged|CHARACTER_CHOSEN:, now a character in play|*:}',
+  'AllyFact.AllySkipped': '{card} is set aside{reason=CHARACTER_IN_PLAY:, a character in play|CHARACTER_EXECUTED:, an executed character|LOCATION_GONE:, its location out of play|*:}',
+  'CrossroadsFact.PhaseStarted': 'The Crossroads phase begins[, {humanLeaders} judged with the humans][, {cylonLeaders} with the Cylons]',
+  'CrossroadsFact.CardDealt': '{playerNumber} is dealt {card}',
+  'CrossroadsFact.TokenPlayed': `{playerNumber} plays {!token}${A_TOKEN} trauma token face down`,
+  'CrossroadsFact.CardRevealed': `{playerNumber} reveals {card}[ and {!token}${A_TOKEN} trauma token]`,
+  'CrossroadsFact.ResultChosen': '{playerNumber} chooses the {result|lower} result',
+  'CrossroadsFact.TrialCleared': 'The tokens played and set out go back to the pool, the allies and the Crossroads Cards leave the game',
+  'CrossroadsFact.TrialTokensShown': '{playerNumber} shows {tokens#a trauma token/trauma tokens}[: {tokens|lower}]',
+  'CrossroadsFact.TrialTokensDiscarded': '{playerNumber} discards {tokens|lower}',
+  'CrossroadsFact.TokensBoxed': 'Every trauma token leaves the game',
+  'PlayerFact.Eliminated': '{playerNumber} is out of the game',
 };

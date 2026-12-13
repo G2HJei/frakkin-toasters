@@ -696,4 +696,28 @@ describe('logStory', () => {
       'The die shows 2',
     ]);
   });
+  describe("the Ionian Nebula's trauma, allies and Trial", () => {
+    const words = (...facts: FactProjection[]) => factSentences(facts, CONTEXT).map((one) => partsText(one.parts));
+    const hidden = (fact: string, extra: Record<string, unknown>) =>
+      ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, count: 1, location: null, ...extra }) as unknown as FactProjection;
+
+    it("names a token's kind to its player and only the draw to the others", () => {
+      expect(words(shown({ kind: 'TraumaFact.TokenDrawn', playerNumber: 1, token: 'BENEVOLENT', from: null }))).toEqual(['Player 1 draws a benevolent trauma token']);
+      expect(words(hidden('TraumaFact.TokenDrawn', { playerNumber: 1 }))).toEqual(['Player 1 draws a trauma token']);
+      expect(words(hidden('TraumaFact.TokenDrawn', { playerNumber: 1, location: 'SICKBAY' }))).toEqual(['Player 1 takes the trauma token on Sickbay']);
+      expect(words(hidden('TraumaFact.TokensDiscarded', { playerNumber: 2, count: 2 }))).toEqual(['Player 2 discards 2 trauma tokens']);
+    });
+
+    it('tells an encounter with the token it revealed, and a Crossroads Card with the token played on it', () => {
+      expect(words(shown({ kind: 'AllyFact.AllyEncountered', playerNumber: 1, card: 'SAUL_TIGH', token: 'ANTAGONISTIC' }))).toEqual([
+        'Player 1 encounters Saul Tigh, with an antagonistic trauma token',
+      ]);
+      expect(words(shown({ kind: 'CrossroadsFact.CardRevealed', playerNumber: 3, card: 'THE_OPERA_HOUSE', token: null }))).toEqual(['Player 3 reveals The Opera House']);
+      expect(words(hidden('CrossroadsFact.CardDealt', { playerNumber: 2 }))).toEqual(['Player 2 is dealt a Crossroads Card']);
+    });
+
+    it('tells who is eliminated', () => {
+      expect(words(shown({ kind: 'PlayerFact.Eliminated', playerNumber: 4 }))).toEqual(['Player 4 is out of the game']);
+    });
+  });
 });

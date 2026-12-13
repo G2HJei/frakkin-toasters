@@ -1,6 +1,6 @@
 import { useEffect, type CSSProperties } from 'react';
 import { ArtImg } from '../../art/Art';
-import { deckBackArt, deckCardArt, deckCards, skillBackArt } from '../../art/images';
+import { cardArt, deckBackArt, deckCardArt, deckCards, skillBackArt, traumaArt } from '../../art/images';
 import { cardLabel, constantLabel } from '../../labels/describe';
 import type { DeckProjection } from '../../wire/types';
 import { useRevealHandlers } from '../reveal';
@@ -48,8 +48,9 @@ export function DecksDialog() {
           {deckRows(game).map((row, index) => (
             <div key={index} className="decks-row">
               {row.map((deck) => (
-                <DeckCell key={deck.deck} deck={deck} />
+                <DeckCell key={deck.deck} deck={deck} out={deck.deck === 'ALLY' ? (game.ionianNebula?.alliesOut ?? []) : []} />
               ))}
+              {row.some((deck) => deck.deck === 'ALLY') && <TraumaPool count={game.ionianNebula?.traumaPool ?? 0} />}
             </div>
           ))}
         </div>
@@ -58,7 +59,8 @@ export function DecksDialog() {
   );
 }
 
-function DeckCell({ deck }: { deck: DeckProjection }) {
+// An ally leaves the game rather than for a discard pile: the allies out of it lie face up where its discard pile would.
+function DeckCell({ deck, out }: { deck: DeckProjection; out: string[] }) {
   const id = deck.deck ?? '';
   const name = constantLabel('DeckId', id);
   const sections = deckSections(deck);
@@ -78,6 +80,7 @@ function DeckCell({ deck }: { deck: DeckProjection }) {
             {deck.size}
           </span>
         </div>
+        {out.length > 0 && <AlliesOut cards={out} />}
         {deck.discardSize > 0 && (
           <div className={`deck-pile discard${faceDown ? ' face-down' : ''}`} data-pile="discard" {...discard}>
             {faceDown ? (
@@ -95,6 +98,37 @@ function DeckCell({ deck }: { deck: DeckProjection }) {
             </span>
           </div>
         )}
+      </div>
+    </figure>
+  );
+}
+function AlliesOut({ cards }: { cards: string[] }) {
+  const tiles = cards.map((card) => ({ art: cardArt('AllyCard', card), label: constantLabel('AllyCard', card) }));
+  const reveal = useRevealHandlers('allies-out', 'Allies out of the game', [{ title: 'Allies out of the game', cards: tiles }]);
+  const top = tiles[tiles.length - 1].art;
+  return (
+    <div className="deck-pile discard allies-out" data-pile="out" {...reveal}>
+      {top ? <ArtImg art={top} preview={false} /> : <span className="deck-empty">{tiles[tiles.length - 1].label}</span>}
+      <span className="deck-count" aria-label={`${cards.length} out of the game`}>
+        {cards.length}
+      </span>
+    </div>
+  );
+}
+
+// The trauma pool lies face down and mixed: its count, not its make-up (rule 4.5).
+function TraumaPool({ count }: { count: number }) {
+  const back = traumaArt(null);
+  return (
+    <figure className="deck-cell trauma-pool" data-deck="TRAUMA">
+      <figcaption>Trauma pool</figcaption>
+      <div className="deck-piles">
+        <div className="deck-pile draw" data-pile="draw">
+          {back && count > 0 ? <ArtImg art={back} preview={false} /> : <span className="deck-empty">empty</span>}
+          <span className="deck-count" aria-label={`${count} in the pool`}>
+            {count}
+          </span>
+        </div>
       </div>
     </figure>
   );

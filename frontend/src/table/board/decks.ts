@@ -16,25 +16,28 @@ export function hasSkillBack(deck: string): boolean {
 }
 
 // The decks dialog's rows, as the deck rack laid them out before it left the board: the decks of its top row, then
-// the Mission deck and the player cards, then the five skill colours.
+// the Mission deck and the player cards, then the five skill colours, then the Ionian Nebula's decks.
 const DECK_ROWS = [
   ['DESTINATION', 'CRISIS', 'SUPER_CRISIS', 'QUORUM', 'MUTINY'],
   ['MISSION', 'LOYALTY', 'MOTIVE', 'DESTINY', 'TREACHERY'],
   ['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING'],
+  ['ALLY', 'CROSSROADS'],
 ];
 
 /**
- * The game's decks in the dialog's rows. A deck the game hasn't leaves its row (the Mission deck but under Earth), as
- * does the Motive deck while no card of it is in a pile: a game without Motive Cards keeps it empty.
+ * The game's decks in the dialog's rows. A deck the game hasn't leaves its row (the Mission deck but under Earth, the
+ * Ionian Nebula's under it alone), as does the Motive deck while no card of it is in a pile: a game without Motive
+ * Cards keeps it empty. The Crossroads deck shows until the Crossroads phase deals it; a row left empty goes.
  */
 export function deckRows(game: GameProjection): DeckProjection[][] {
   const decks = game.decks ?? [];
+  const dealt = !!game.ionianNebula?.crossroads;
   return DECK_ROWS.map((row) =>
     row.flatMap((id) => {
       const deck = decks.find((candidate) => candidate.deck === id);
-      return deck && (id !== 'MOTIVE' || deck.size + deck.discardSize > 0) ? [deck] : [];
+      return deck && (id !== 'MOTIVE' || deck.size + deck.discardSize > 0) && !(id === 'CROSSROADS' && dealt) ? [deck] : [];
     }),
-  );
+  ).filter((row) => row.length > 0);
 }
 
 function pileCards(cards: unknown[], kind: string | null): RevealCard[] {

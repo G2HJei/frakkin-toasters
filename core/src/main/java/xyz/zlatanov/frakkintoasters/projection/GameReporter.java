@@ -112,7 +112,8 @@ final class GameReporter {
                             isCylonLeader(player) || loyaltyCards.stream().anyMatch(LoyaltyCard::isCylon),
                             revealedOnTurn.get(player.number()),
                             player.turns(),
-                            statisticsOf(player.number()));
+                            statisticsOf(player.number()),
+                            player.eliminated());
                 })
                 .toList();
         return Optional.of(new GameReport(game.outcome().get(), game.winners(), game.turn().number(),

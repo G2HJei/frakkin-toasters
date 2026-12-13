@@ -11,10 +11,13 @@ the frontend owns the wording.
   discard pile, all face up; both are `null` in a Kobol game. Under the Ionian Nebula `ionianNebula`
   (`IonianNebulaProjection`, `null` otherwise) counts the trauma pool and lists the locations that hold a token, its
   kind only to a viewer who sees everything, and the allies (`AllyProjection`: the card, its location, whether a token
-  lies on it and who placed it; the token's kind only to its placer); each player's `trauma` is a
+  lies on it and who placed it; the token's kind only to its placer), the allies out of the game (`alliesOut`, face
+  up); `TurnProjection.allyEncounter` holds the ally the current player encountered this turn and its revealed token;
+  each player's `trauma` is a
   `HiddenCards<TraumaToken>`; and `crossroads` (`CrossroadsProjection`, `null` until the phase): its step, the
   Leaders' sides and a `CrossroadsSeat` per seat, whose card and token show to their player and to everyone once
-  revealed. `PlayerProjection.eliminated` marks an eliminated seat, which stays in `players`. The Ally and Crossroads
+  revealed. `PlayerProjection.eliminated` marks an eliminated seat, which stays in `players`, and
+  `GameReport.PlayerReport.eliminated` marks him in the results. The Ally and Crossroads
   decks are in `decks` only in an Ionian game, as the Mission deck only in Earth's. A hidden card is a
   count (a face down Skill Card doesn't show its color either, in a hand or in a skill check), and a field holding
   cards is `null` for a viewer who may not see them (`SkillHand`, `HiddenCards<T>`). `GameProjector`'s javadoc lists the rules: hands, Loyalty and other

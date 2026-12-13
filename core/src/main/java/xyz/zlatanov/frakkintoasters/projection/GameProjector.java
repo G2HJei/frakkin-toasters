@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEv
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ShuffleAndDivideCardsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
@@ -166,7 +167,8 @@ final class GameProjector {
                 turn.windowAbilities().stream().filter(used -> sees(used.playerNumber())).toList(),
                 turn.resolvedInterruptCards(),
                 turn.raidersToMiss(),
-                lossReductions(turn.lossReductions()));
+                lossReductions(turn.lossReductions()),
+                turn.allyEncounter().orElse(null));
     }
 
     private static Map<Resource, Integer> lossReductions(Set<Resource> resources) {
@@ -277,6 +279,10 @@ final class GameProjector {
                         .map(ally -> new AllyProjection(ally.card(), ally.location(), ally.token() != null,
                                 ally.placedBy() != null && sees(ally.placedBy()) || seesEverything() ? ally.token() : null,
                                 ally.placedBy()))
+                        .toList(),
+                game.removedComponents().items().stream()
+                        .filter(AllyCard.class::isInstance)
+                        .map(AllyCard.class::cast)
                         .toList(),
                 crossroads());
     }

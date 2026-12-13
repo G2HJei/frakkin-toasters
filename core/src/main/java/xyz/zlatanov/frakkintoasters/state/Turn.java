@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.val;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyEncounter;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -41,6 +42,8 @@ public class Turn implements TurnView {
     private       boolean                   engineRoomActivated    = false;
     @Getter(NONE)
     private       CrisisCard                jumpIconGiven;
+    @Getter(NONE)
+    private       AllyEncounter             allyEncounter;
     private       DieRoll                   dieRoll;
     @Getter(NONE) //todo review excessive @Getter annotations
     private       InterruptWindow           interruptWindow;
@@ -95,6 +98,7 @@ public class Turn implements TurnView {
         crisisDrawSkipped = false;
         engineRoomActivated = false;
         jumpIconGiven = null;
+        allyEncounter = null;
     }
 
     @Override
@@ -224,6 +228,16 @@ public class Turn implements TurnView {
     @Override
     public Optional<CrisisCard> jumpIconGiven() {
         return Optional.ofNullable(jumpIconGiven);
+    }
+
+    @Override
+    public Optional<AllyEncounter> allyEncounter() {
+        return Optional.ofNullable(allyEncounter);
+    }
+
+    @Mutates
+    public void encounterAlly(AllyEncounter encounter) {
+        allyEncounter = encounter;
     }
 
     // The activation is used up on the card.

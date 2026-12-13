@@ -11,6 +11,8 @@ import {
   skillBackArt,
   skillCheckArt,
   tokenArt,
+  traumaArt,
+  allyTokenArt,
   type ArtRef,
 } from '../../art/images';
 import { ArtImg, InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
@@ -19,7 +21,7 @@ import { constantLabel, shortName } from '../../labels/describe';
 import type { Character, DeckProjection, GameProjection, Location, MissionOutcome, ShipProjection, SkillCheckType } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
-import type { Target } from '../../input/answers';
+import { targetKey, type Target } from '../../input/answers';
 import { shipsApart, shipsOf } from '../../input/shipsApart';
 import { useRevealHandlers, type RevealSection } from '../reveal';
 import { knowingPlayer, shipMarks, useTable, type TableContext } from '../tableContext';
@@ -186,6 +188,7 @@ export function BoardSvg() {
                 />
               )}
               <Standees place={place} title={layout.titles[name]} characters={(location.characters ?? []) as Character[]} acting={actingCharacter} nameOf={table.playerName} game={game} />
+              {!space && <IonianTokens place={place} name={name} game={game} />}
               {!space && location.damaged && <DamagedLabel place={place} title={layout.titles[name]} />}
               {act && (
                 <g
@@ -213,6 +216,78 @@ export function BoardSvg() {
       )}
       <Deltas changes={changes} version={version} />
     </svg>
+  );
+}
+
+// The Ionian Nebula's tokens on a location card: its allies at the top right corner, fanned when there are several, each
+// with its trauma token (face up to a viewer who knows it), and the face-down token of "Sickbay" or the "Brig" at the top
+// left. A hover over an ally shows its card; where a player picks among allies, they are board answers.
+const ALLY_TOKEN = 54;
+const ALLY_TRAUMA = 24;
+const LOCATION_TRAUMA = 30;
+
+function IonianTokens({ place, name, game }: { place: Place; name: Location; game: GameProjection }) {
+  const table = useTable();
+  const { offer, onTarget } = useAnswering();
+  const ionian = game.ionianNebula;
+  if (!ionian) {
+    return null;
+  }
+  const allies = (ionian.allies ?? []).filter((ally) => ally.location === name && ally.card);
+  const trauma = (ionian.locationTrauma ?? []).find((spot) => spot.location === name);
+  const spotArt = trauma ? traumaArt(trauma.token) : null;
+  return (
+    <g className="ionian-tokens">
+      {spotArt && (
+        <image className="location-trauma" href={spotArt.url} x={place.x + 8} y={place.y + 8} width={LOCATION_TRAUMA} height={LOCATION_TRAUMA} data-art={spotArt.key} />
+      )}
+      {allies.map((ally, index) => {
+        const card = ally.card as string;
+        const art = allyTokenArt(card);
+        if (!art) {
+          return null;
+        }
+        const x = place.x + place.width - ALLY_TOKEN * 0.8 - index * ALLY_TOKEN * 0.55;
+        const y = place.y - ALLY_TOKEN * 0.2 + index * 6;
+        const target: Target = { type: 'card', deck: 'AllyCard', card };
+        const lit = offer.targets.get(targetKey(target));
+        const token = ally.hasToken ? traumaArt(ally.token) : null;
+        const known = ally.token ? <AllyKnown token={ally.token} placedBy={ally.placedBy} viewer={table.game} /> : undefined;
+        return (
+          <g
+            key={card}
+            className={['ally-token', lit ? 'target' : '', offer.picked.has(targetKey(target)) ? 'picked' : ''].join(' ')}
+            data-ally={card}
+            role={lit ? 'button' : undefined}
+            aria-label={lit ? constantLabel('AllyCard', card) : undefined}
+            onClick={
+              lit
+                ? (event) => {
+                    event.stopPropagation();
+                    onTarget(target, anchorOf(event));
+                  }
+                : undefined
+            }
+          >
+            {lit && <TargetHint text={hintOf(lit, table)} />}
+            <image href={art.url} x={x} y={y} width={ALLY_TOKEN} height={ALLY_TOKEN} data-art={art.key} {...previewHandlers(art, known)} />
+            {token && <image href={token.url} x={x + ALLY_TOKEN - ALLY_TRAUMA * 0.7} y={y + ALLY_TOKEN - ALLY_TRAUMA * 0.7} width={ALLY_TRAUMA} height={ALLY_TRAUMA} data-art={token.key} />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+// beside an ally's card on hover: the token on it, for a viewer who knows it (he placed it, or sees everything)
+function AllyKnown({ token, placedBy, viewer }: { token: string; placedBy: number | null; viewer: GameProjection | null }) {
+  const own = placedBy !== null && viewer?.viewer?.kind === 'PlayerViewer' && viewer.viewer.playerNumber === placedBy;
+  return (
+    <figure className="preview-mission preview-ally-token">
+      <figcaption>
+        {own ? 'You placed' : 'On it'}: {constantLabel('TraumaToken', token).toLowerCase()}
+      </figcaption>
+    </figure>
   );
 }
 

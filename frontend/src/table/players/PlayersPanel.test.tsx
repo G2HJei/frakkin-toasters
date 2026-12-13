@@ -64,4 +64,25 @@ describe('the players', () => {
     fireEvent.click(roslin);
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'player', playerNumber: 2 }, expect.anything());
   });
+  it("shows a player's trauma tokens face up to him and as a counted back to the others, and an eliminated seat", () => {
+    const ionian = {
+      ...game,
+      players: [
+        { ...game.players![0], trauma: { count: 2, revealed: [], cards: ['BENEVOLENT', 'ANTAGONISTIC'] } },
+        { ...game.players![1], trauma: { count: 3, revealed: [], cards: null }, eliminated: true },
+      ],
+    } as unknown as GameProjection;
+    const { container } = render(
+      <Table.Provider value={tableContext(ionian, false, 1)}>
+        <PlayersPanel />
+      </Table.Provider>,
+    );
+
+    const own = container.querySelector('[data-player="1"] .pile.trauma')!;
+    expect([...own.querySelectorAll('img')].map((img) => img.getAttribute('alt'))).toEqual(['Benevolent trauma token', 'Antagonistic trauma token']);
+    const other = container.querySelector('[data-player="2"] .pile.trauma')!;
+    expect(other.querySelector('.trauma-back')?.textContent).toBe('×3');
+    expect(container.querySelector('[data-player="2"]')?.classList).toContain('eliminated');
+    expect(container.querySelector('[data-player="2"] .badge.eliminated')?.textContent).toBe('Eliminated');
+  });
 });

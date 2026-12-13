@@ -54,6 +54,8 @@ export const CARD_ENUMS = [
   'QuorumCard',
   'ObjectiveCard',
   'MissionCard',
+  'AllyCard',
+  'CrossroadsCard',
 ] as const;
 
 export type CardEnum = (typeof CARD_ENUMS)[number];
@@ -160,6 +162,16 @@ const TOKEN_LABELS: Record<TokenName, string> = {
 
 export function tokenArt(token: TokenName): ArtRef | null {
   return art(`Token/${token}`, TOKEN_LABELS[token], 'token', []);
+}
+
+// A trauma token face up, or its back where its kind is hidden (null): the Ionian Nebula's face-down tokens.
+export function traumaArt(token: Constant): ArtRef | null {
+  return token ? art(`TraumaToken/${token}`, `${constantLabel('TraumaToken', token)} trauma token`, 'token', []) : art('Back/TRAUMA', 'Trauma token', 'token', []);
+}
+
+// The round token that marks an ally on its location, with the ally's card as its preview.
+export function allyTokenArt(card: Constant): ArtRef | null {
+  return card ? art(`AllyToken/${card}`, constantLabel('AllyCard', card), 'token', [`AllyCard/${card}`]) : null;
 }
 
 export function dieArt(value: number | null | undefined): ArtRef | null {
@@ -291,6 +303,8 @@ export function enumArt(enumName: string, constant: Constant): ArtRef | null {
       return characterSheetArt(abilityCharacter(constant));
     case 'Title':
       return isTitleName(constant) && constant !== 'INFILTRATING' ? titleArt(constant) : null;
+    case 'TraumaToken':
+      return constant ? traumaArt(constant) : null;
     default:
       return null;
   }
@@ -315,6 +329,10 @@ export function deckCards(deck: Constant): string | null {
       return 'DestinationCard';
     case 'MISSION':
       return 'MissionCard';
+    case 'ALLY':
+      return 'AllyCard';
+    case 'CROSSROADS':
+      return 'CrossroadsCard';
     case 'GALACTICA_DAMAGE':
       return 'GalacticaDamage';
     case 'PEGASUS_DAMAGE':

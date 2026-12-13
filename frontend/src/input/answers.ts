@@ -76,6 +76,8 @@ export type Target =
 
 // the cards a player holds that a move can name, by their enum
 const HELD_CARDS = ['QuorumCard', 'MutinyCard', 'LoyaltyCard', 'MotiveCard', 'SuperCrisisCard'];
+// the cards on the board that a move can name: an ally, by its token on its location
+const BOARD_CARDS = ['AllyCard'];
 
 export function targetKey(target: Target): string {
   switch (target.type) {
@@ -159,7 +161,7 @@ function target(field: unknown, type: TypeRef, found: Target[], depth: number) {
   } else if (type.t === 'enum' && typeof field === 'string') {
     if (type.name === 'Location') {
       found.push({ type: 'location', location: field });
-    } else if (HELD_CARDS.includes(type.name ?? '')) {
+    } else if (HELD_CARDS.includes(type.name ?? '') || BOARD_CARDS.includes(type.name ?? '')) {
       found.push({ type: 'card', deck: type.name ?? '', card: field });
     }
   } else if (type.t === 'ref' && field && typeof field === 'object') {

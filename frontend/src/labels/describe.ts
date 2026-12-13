@@ -1151,6 +1151,7 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
   const cards = hiddenCardsParts(fact.count, fact.deck, fact.pile, null);
   const deck = deckParts(fact.deck);
   const many = fact.count !== 1;
+  const at = fact.location ? valueParts(fact.location, LOCATION, context, {}) : [];
   // the cards first, as the sentence starts with them: "A Mutiny Card is drawn"
   const first = (...words: Part[]) => merged([...capitalizedParts(cards), ...words]);
   switch (fact.fact) {
@@ -1191,6 +1192,23 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
       return [who, { text: ' plays an interrupt card' }];
     case 'InterruptFact.RollAbilityUsed':
       return [who, { text: ' uses an ability on the roll' }];
+    // the Ionian Nebula's trauma tokens lie face down: their kind shows only to their player (rule 4.5.3)
+    case 'TraumaFact.TokenDrawn':
+      return fact.location ? [who, { text: ' takes the trauma token on ' }, ...at] : [who, { text: ' draws a trauma token' }];
+    case 'TraumaFact.TokensDiscarded':
+      return [who, { text: ` discards ${many ? `${fact.count} trauma tokens` : 'a trauma token'}` }];
+    case 'TraumaFact.TokenPlacedOnAlly':
+      return fact.playerNumber !== null
+        ? [who, { text: ' puts a trauma token on the ally at ' }, ...at]
+        : [{ text: 'A trauma token from the pool goes on the ally at ' }, ...at];
+    case 'TraumaFact.TokenPlacedOnLocation':
+      return [{ text: 'A trauma token goes face down on ' }, ...at];
+    case 'TraumaFact.LocationTokenDiscarded':
+      return [{ text: 'The trauma token on ' }, ...at, { text: ' is discarded' }];
+    case 'CrossroadsFact.CardDealt':
+      return [who, { text: ' is dealt a Crossroads Card' }];
+    case 'CrossroadsFact.TokenPlayed':
+      return [who, { text: ' plays a trauma token face down' }];
     default:
       return [who, { text: `: ${typeLabel(fact.fact ?? '')}, ` }, ...cards];
   }
