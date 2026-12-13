@@ -7,53 +7,55 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 ## Last run
 
-2026-12-05 14:02, `81220e1` (31 changed files), seeds 1-10000, 3-7 players, Earth, 16m 37s.
+2026-12-12 23:47, `a559f953` (29 changed files), seeds 1-10000, 3-7 players, Ionian Nebula, 14m 5s.
 
 | Players | Games | Finished | Failed | Humans won | Cylons won | Rounds (median / max) |
 |---|---|---|---|---|---|---|
-| 3 | 10000 | 9673 | 327 | 0 | 9673 | 9 / 50 |
-| 4 | 10000 | 9974 | 26 | 0 | 9974 | 7 / 50 |
-| 5 | 10000 | 9997 | 3 | 0 | 9997 | 5 / 47 |
-| 6 | 10000 | 10000 | 0 | 0 | 10000 | 4 / 36 |
-| 7 | 10000 | 10000 | 0 | 0 | 10000 | 3 / 35 |
-| All | 50000 | 49644 | 356 | 0 | 49644 | 5 / 50 |
+| 3 | 10000 | 9994 | 6 | 0 | 9994 | 8 / 47 |
+| 4 | 10000 | 10000 | 0 | 0 | 10000 | 7 / 36 |
+| 5 | 10000 | 10000 | 0 | 1 | 9999 | 5 / 42 |
+| 6 | 10000 | 10000 | 0 | 0 | 10000 | 4 / 18 |
+| 7 | 10000 | 10000 | 0 | 1 | 9999 | 3 / 21 |
+| All | 50000 | 49994 | 6 | 2 | 49992 | 5 / 47 |
 
 ### Endings
 
 | Ending | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
-| Fuel at 0 | 1323 | 1389 | 1456 | 1495 | 1552 |
-| Food at 0 | 580 | 561 | 552 | 537 | 495 |
-| Morale at 0 | 4324 | 4125 | 4044 | 4038 | 4078 |
-| Population at 0 | 2230 | 2533 | 2567 | 2616 | 2601 |
-| 6 damaged Galactica locations | 282 | 323 | 309 | 298 | 258 |
-| Centurions at the end of the Boarding Party track | 926 | 1040 | 1058 | 1012 | 1009 |
+| Fuel at 0 | 1103 | 1064 | 1080 | 1117 | 1139 |
+| Food at 0 | 489 | 437 | 398 | 441 | 381 |
+| Morale at 0 | 5603 | 5463 | 5455 | 5220 | 5323 |
+| Population at 0 | 1637 | 1854 | 1905 | 1949 | 2003 |
+| 6 damaged Galactica locations | 256 | 241 | 263 | 252 | 234 |
+| Centurions at the end of the Boarding Party track | 741 | 780 | 733 | 832 | 716 |
 | No character left to choose | 0 | 0 | 0 | 0 | 0 |
 | Kobol, the humans win | 0 | 0 | 0 | 0 | 0 |
 | Kobol, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 0 |
 | Earth, the humans win | 0 | 0 | 0 | 0 | 0 |
-| Earth, a resource at 0 after the Personal Goals | 8 | 3 | 11 | 4 | 7 |
+| Earth, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 0 |
+| Ionian Nebula, the humans win | 0 | 0 | 1 | 0 | 1 |
+| Ionian Nebula, a resource at 0 after the Personal Goals | 165 | 161 | 165 | 189 | 203 |
+| No human left after the Trial | 0 | 0 | 0 | 0 | 0 |
 
 ### Findings
 
 | ID | Kind | What | Games | Example | Status |
 |---|---|---|---|---|---|
-| F-e700fd | NO_END | No ending after 50 rounds | 356 | 3p seed 29 | question |
+| F-e700fd | NO_END | No ending after 50 rounds | 6 | 3p seed 48 | question |
 
-- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=29 -Pobjective=EARTH`, trace `core/build/fuzz/F-e700fd-3p-29-earth.txt`. Turn 153, `RECEIVE_SKILLS`, player 2 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
+- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=48 -Pobjective=IONIAN_NEBULA`, trace `core/build/fuzz/F-e700fd-3p-48-ionian_nebula.txt`. Turn 153, `RECEIVE_SKILLS`, player 3 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
 
 ### Watch
 
 - 3 players: the humans never won in 10000 games.
 - 4 players: the humans never won in 10000 games.
-- 5 players: the humans never won in 10000 games.
 - 6 players: the humans never won in 10000 games.
-- 7 players: the humans never won in 10000 games.
 - No "No character left to choose" ending in 50000 games.
+- No "No human left after the Trial" ending in 50000 games.
 
-<details><summary>Event types that never ran (2)</summary>
+<details><summary>Event types that never ran (22)</summary>
 
-`DiscardQuorumCardsEvent`, `EndGameEvent`
+`AttackOnTheColonyPassEvent`, `BridgeEvent`, `CaptainsCabinEvent`, `DatastreamEvent`, `DatastreamPickEvent`, `DiscardQuorumCardsEvent`, `FlipCylonOverlayEvent`, `HubDestroyedDrawEvent`, `HubDestroyedEvent`, `HybridTankEvent`, `MissionResolvedEvent`, `NeedsOfThePeoplePassEvent`, `PlaceMissionCardsEvent`, `PlaceRebelBasestarEvent`, `RaiderBayEvent`, `RemoveMissionCardEvent`, `ReorderTopCrisisCardsEvent`, `RescueHeraPassEvent`, `TacticalPlotEvent`, `TheRedStripesFailEvent`, `TheRedStripesPassEvent`, `TurnMissionFaceDownEvent`
 
 </details>
 
@@ -61,6 +63,8 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 | Run | Commit | Games | Failed | Open findings |
 |---|---|---|---|---|
+| 2026-12-12 23:47 | `a559f953` | 50000 | 6 | 0 |
+| 2026-12-12 23:25 | `a559f953` | 50000 | 18 | 4 |
 | 2026-12-05 14:02 | `81220e1` | 50000 | 356 | 0 |
 | 2026-12-05 13:35 | `81220e1` | 50000 | 359 | 2 |
 | 2026-12-02 09:28 | `015c644` | 500 | 3 | 0 |
@@ -100,9 +104,22 @@ The Earth objective (`-Pobjective=EARTH`), 10,000 seeds per player count:
   a move she had no destination for. `SendToSickbayEvent` ignores a revealed Cylon when it runs, as `SendToBrigEvent`
   does (`SendToSickbayEventProcessorTest`). A Kobol game can reach it too.
 
+The Ionian Nebula (`-Pobjective=IONIAN_NEBULA`), 10,000 seeds per player count:
+
+- **F-fdd82f** (CRASH, in a run while phase 5 was built): an ally's move of a player anywhere left a pilot's viper
+  in space with him aboard, and he stood on two boards. The move lands his ship first, as a move to a location does
+  (`MoveAnywhereEventProcessorTest`).
+- **F-99e67e**, **F-4b30a1**, **F-e29ceb** and **F-8d5876** (CRASH): a jump in the middle of an effect began the
+  Crossroads phase there, and the Trial eliminated a player whose events the rest of the effect still held: a Mutiny
+  Card's draw, "Executive Order"'s second action, an ally's draw, and Dualla's "Emotionally Fragile" for the morale
+  her own elimination cost. A queued event of a player eliminated since does nothing (`EventProcessor.prepareQueued`),
+  and `AbilityTriggers` offers no ability of his (`EliminationTest`; journals `fuzz-4p-9045-ionian_nebula.json`,
+  `fuzz-3p-4178-ionian_nebula.json`, `fuzz-4p-2748-ionian_nebula.json`, `fuzz-3p-2115-ionian_nebula.json`).
+
 ## Questions
 
 - **F-e700fd** (NO_END): answered 2026-11-22, every human in the "Brig" is a valid state: nobody there draws a Crisis
   Card. Of the 329 NO_END games at 10,000 seeds per player count, 278 were that, and 51 (48 with 3 players, 3 with 4) a
   game where a human gets out of the "Brig" now and then: each ended on its own in 51 to 82 rounds with a cap of 300.
-  The Earth run of 2026-12-05 has it in 356 of 50,000 games, the same stall at Kobol's rate.
+  The Earth run of 2026-12-05 has it in 356 of 50,000 games, the same stall at Kobol's rate. The Ionian Nebula run of
+  2026-12-12 has it in 6 of 50,000 games, all with 3 players.

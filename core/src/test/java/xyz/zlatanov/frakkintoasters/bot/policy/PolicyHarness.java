@@ -17,7 +17,9 @@ import xyz.zlatanov.frakkintoasters.event.player.LookAtAllLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.LinkedHashSet;
@@ -41,9 +43,14 @@ abstract class PolicyHarness extends TestHarness {
 
     BotTuning tuning = CALM;
 
+    // the objective of the game, which a test of an objective's decisions names
+    ObjectiveCard objective() {
+        return ObjectiveCard.KOBOL;
+    }
+
     @BeforeEach
     void setUpTable() {
-        setUpGame(4);
+        setUpGame(Game.builder(4).objective(objective()).build());
         player(1).character(FELIX_GAETA);
         player(2).character(LAURA_ROSLIN);
         player(3).character(WILLIAM_ADAMA);

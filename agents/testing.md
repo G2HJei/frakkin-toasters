@@ -104,9 +104,11 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
 
 - `Playout.play(players, seed)` plays a seeded game with random legal answers until it ends, a finding stops it or it
   runs past a cap, and restores it on the way (the twins have to stay equal).
-- `-Pobjective=EARTH` plays Earth games (`Options.withObjective`), `-Pobjective=all` Earth on the even seeds and Kobol
-  on the odd ones, so a seed always plays the same objective. An Earth game's repro command, trace (`...-earth.txt`)
-  and digest line name the objective; a Kobol game's are as before there were two.
+- `-Pobjective=EARTH` plays Earth games (`Options.withObjective`), `-Pobjective=IONIAN_NEBULA` the Ionian Nebula's,
+  `-Pobjective=all` the three by turns (Kobol, Earth, the Ionian Nebula from seed 1), so a seed always plays the same
+  objective. An Earth or Ionian game's repro command, trace (`...-earth.txt`, `...-ionian_nebula.txt`) and digest line
+  name the objective; a Kobol game's are as before there were others. The endings add the Ionian Nebula's final jump
+  for each side and "No human left after the Trial", which the watch list asks for only in a run with Ionian games.
 - `-PautoPass` gives every seat random auto-pass toggles at the start and changes a random seat's at 1 in 40 pauses
   (`changePassModes`), from a `Random` of their own, so a run without them plays as before. The twins get the seats'
   toggles, as the backend gives them to a restored game. A game with them ends later: more of them reach the round cap

@@ -29,8 +29,8 @@ test {
 
 // Random games played to an ending: ./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7 writes
 // fuzzer-report.md, and -Pplayers=4 -Pseed=117 plays one game with a full trace in build/fuzz. -Pdigests also writes
-// each game's journal digest to build/fuzz/digests.txt. -Pobjective=EARTH plays Earth games, -Pobjective=all Earth on the
-// even seeds and Kobol on the odd ones. -PautoPass gives every seat random auto-pass toggles, so the engine passes.
+// each game's journal digest to build/fuzz/digests.txt. -Pobjective=EARTH plays Earth games (IONIAN_NEBULA the Ionian
+// Nebula's), -Pobjective=all the three by turns: Kobol, Earth, the Ionian Nebula from seed 1. -PautoPass gives every seat random auto-pass toggles, so the engine passes.
 tasks.register('fuzz', JavaExec) {
     group = 'verification'
     description = 'Plays random games and writes fuzzer-report.md'
@@ -54,7 +54,7 @@ tasks.register('fuzz', JavaExec) {
 
 // Bots against bots: ./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default writes
 // bot-report.md. A side takes a preset (steady, bold, wary, rookie), default for the default policy alone, or random
-// for the fuzzer's answers. -Pobjective=EARTH or all as for the fuzzer; -Pseed=S plays one game per player count.
+// for the fuzzer's answers. -Pobjective=EARTH, IONIAN_NEBULA or all as for the fuzzer; -Pseed=S plays one game per player count.
 // -PhumanTuning=helpRate=0.5,value.cliff=30 (and -PcylonTuning) move a side's weights for a run, -Preport=path writes
 // its report elsewhere.
 tasks.register('arena', JavaExec) {

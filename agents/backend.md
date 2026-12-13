@@ -241,8 +241,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - Regression journals: `src/test/resources/journals/*.json` are sandbox exports, and `RegressionJournalsTest` checks
   that each restores. A bug found in the sandbox becomes a test: export the journal, drop it there, load it with
   `RegressionJournals.engine(name)` and assert. A fuzzer finding becomes one with `./gradlew :backend:test --tests
-  '*FuzzJournalExportTest' -DfuzzJournal=4:117` (`fuzz-4p-117.json`; an Earth game adds `:EARTH`, written to
-  `fuzz-4p-117-earth.json`): the journal at the pause before the finding, the `input` that failed there (`player`, an
+  '*FuzzJournalExportTest' -DfuzzJournal=4:117` (`fuzz-4p-117.json`; an Earth or Ionian game adds its objective, `:EARTH`
+  written to `fuzz-4p-117-earth.json`, `:IONIAN_NEBULA` to `fuzz-4p-117-ionian_nebula.json`): the journal at the pause before the finding, the `input` that failed there (`player`, an
   `option` and/or an `event`) and what it has to do once fixed (`expect`: `runs`, `answers` or `restores`, see `Repro`
   in `fuzz/`), which `RegressionJournalsTest` checks per file. A fuzz journal that a `FORMAT_VERSION` change makes
   unloadable is deleted; the core test of its fix stays. A change that only adds types leaves the journals' entries as

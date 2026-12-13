@@ -49,7 +49,8 @@ public final class FuzzReport {
     private static final DateTimeFormatter MINUTE   = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     /**
-     * @param objective {@code KOBOL}, {@code EARTH} or {@code all} (Earth on the even seeds), as {@code -Pobjective} gave it
+     * @param objective {@code KOBOL}, {@code EARTH}, {@code IONIAN_NEBULA} or {@code all} (the three by turns), as
+     *                  {@code -Pobjective} gave it
      */
     public record Run(LocalDateTime started, Duration duration, String commit, int changedFiles, long firstSeed,
                       int games, String players, int roundCap, String traces, String objective) {
@@ -226,8 +227,10 @@ public final class FuzzReport {
                 result.add(count + " players: no final jump's ending in " + plural(ofCount.size(), "game") + ".");
             }
         }
+        val ionian = games.stream().anyMatch(g -> g.objective() == ObjectiveCard.IONIAN_NEBULA);
         for (val ending : Ending.values()) {
-            if (!atFinalJump(ending) && games.stream().noneMatch(g -> g.ending().orElse(null) == ending)) {
+            if (!atFinalJump(ending) && (ionian || ending != Ending.NO_HUMAN_LEFT)
+                    && games.stream().noneMatch(g -> g.ending().orElse(null) == ending)) {
                 result.add("No \"" + ending.label + "\" ending in " + plural(games.size(), "game") + ".");
             }
         }
@@ -236,7 +239,7 @@ public final class FuzzReport {
 
     private static boolean atFinalJump(Ending ending) {
         return switch (ending) {
-            case KOBOL_HUMANS, KOBOL_CYLONS, EARTH_HUMANS, EARTH_CYLONS -> true;
+            case KOBOL_HUMANS, KOBOL_CYLONS, EARTH_HUMANS, EARTH_CYLONS, IONIAN_HUMANS, IONIAN_CYLONS -> true;
             default -> false;
         };
     }
@@ -246,7 +249,8 @@ public final class FuzzReport {
         return switch (objective.toUpperCase()) {
             case "KOBOL" -> "";
             case "EARTH" -> "Earth, ";
-            default -> "Kobol and Earth by turns, ";
+            case "IONIAN_NEBULA" -> "Ionian Nebula, ";
+            default -> "the three objectives by turns, ";
         };
     }
 

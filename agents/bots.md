@@ -141,7 +141,7 @@ seat, and fold a hand-built log where they need one.
 
 `Bot.standard()` asks `MotivePolicy`, `SkillCheckPolicy`, `CrisisPolicy`, `InterruptPolicy`, `TargetPolicy`,
 `AccusePolicy`, `RevealPolicy`, `RevealedCylonPolicy`, `CardsPolicy`, `SetupPolicy`, `CombatPolicy`, `JumpPolicy`,
-`AbilityPolicy` and `TurnPolicy`, then `DefaultPolicy`. They play for `Situation.playing()`:
+`AbilityPolicy`, `IonianPolicy` and `TurnPolicy`, then `DefaultPolicy`. They play for `Situation.playing()`:
 the seat's side, and for a Cylon Leader the team of his Motive Cards (`Side.leaderTeam`: the allegiance of most of
 them, a revealed one counting twice, the Cylons on a tie), as a human or as a revealed Cylon, since everyone knows what
 he is. `Outcomes` (`bot/policy/`) is what they share, read once per answer: the humans' value after a row of the table,
@@ -320,6 +320,17 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   Their Hand" by the card's strength for or against the check, a new President by trust; any other optional ability
   helps its owner a little. A once-per-game use (`CharacterAbility.isMiracle`) costs 1.2 before the Sleeper Agent
   phase, since the bot may still become a Cylon, and 0.2 after it, when he uses it as soon as it fits.
+- `IonianPolicy`, the Ionian Nebula's decisions, first policies on the tokens the seat knows: the Trial counts a human's
+  antagonistic tokens against him and a Cylon's benevolent ones, so each side sheds those, at the Crossroads
+  (`PlayCrossroadsTokenEvent`) and in a discard (`DiscardTraumaEvent`; one it may pass, while it holds such a
+  token), and puts the kind that helps it on an ally (`PlaceTraumaOnAllyEvent`: a benevolent token gives the next
+  human the upper result). An encounter seeks the ally with its own token of that kind and avoids the other. Without a
+  token a human picks the upper result and a Cylon the lower, and either way a dear result is avoided, even at the
+  cost of a counted token: "Disturbing Vision"'s lower one for a human (the Admiral's execution) and "The Opera
+  House"'s upper one for anyone (3 tokens drawn). The President eliminates the tied human he most suspects, a Cylon
+  President the one most likely human, never himself; "The Opera House"'s tokens go the same way. The Cylons' pick of
+  a replacement ally's drawer, the allies' and the other Crossroads cards' targets and the choice between Skill Cards
+  and trauma are left to `DefaultPolicy`.
 - `TurnPolicy`, the Movement and Action steps, granted actions and viper activations (decisions of an action, options of
   them, staying, grants): each listed answer scored by `ActionValues` and picked by `Scored.best`. A move is worth the
   best action at its destination less the card a move between ships costs and 0.6 more the emptier the hand
@@ -394,7 +405,7 @@ a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lis
 
 ## Arena
 
-`./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default [-Pobjective=EARTH|all]
+`./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default [-Pobjective=EARTH|IONIAN_NEBULA|all]
 [-Pseed=S] [-Prounds=300] [-PhumanTuning=...] [-PcylonTuning=...] [-Preport=path]` plays seeded games with a player
 per side: a preset's name, `default` for `Bot.plain()`, `random` for the fuzzer's answers. Each seat (`ArenaSeat`, an
 `Answerer` for `Playout`) builds its projection and folds its log at each pause, as the backend does, and plays for its
@@ -406,7 +417,8 @@ other to the "Brig" play long games. `-PhumanTuning` and `-PcylonTuning` move a 
 evidence weights), the coordinate search by hand; the report's run line names them, and `-Preport` writes the report
 elsewhere.
 
-`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count, the endings
+`ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count and per
+objective (`all` plays the three by turns), the endings
 per player count (the fuzzer's `Endings`), the losses per game (each resource, the Skill Cards that left and reached
 the hands, the Mutiny Cards drawn and the players sent to the "Brig", each by the events it happened in, and the loss
 that emptied the resource a game ended on), what each side did with its actions (`ArenaGame.acted`: an action's
@@ -434,6 +446,9 @@ pilots' launches below):
   `temperature` up to 3, `value.jump`, `value.resourceScale` 4 to 8, `value.cliff`, `value.civilianShip`) left every
   run within the noise of 2.5% to 4.5% at 500 games: the weights change how a bot plays, not how often the humans
   win. So the defaults stand, and the human side falls short with heuristics (decision 4).
+- The three objectives by turns (`-Pobjective=all`, 300 games per player count, 2026-12-13, with `IonianPolicy`):
+  "Steady" humans win 31 Kobol games in 500, 14 Earth and 36 Ionian Nebula games, no fallback and no finding. In 22
+  of the Ionian games the morale a human's elimination in the Trial costs was the last loss.
 - Where the humans lose: the population (10.2 a game of 12; raiders reaching civilian ships 4.5, "FTL Control"'s roll
   1.7) ends a third of the games, a raider's attack on a civilian ship being the last loss in 324 of 1,000; morale 7.6
   (4.0 from failed checks). The checks pass 26% to 40% by stakes with 2.9 to 4.8 cards. The hands aren't what fails

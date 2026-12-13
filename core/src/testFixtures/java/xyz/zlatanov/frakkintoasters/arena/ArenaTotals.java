@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.fuzz.Endings;
 import xyz.zlatanov.frakkintoasters.fuzz.RunResults;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 
 import java.util.ArrayList;
@@ -37,6 +38,7 @@ final class ArenaTotals {
 
     private final RunResults                         results    = new RunResults();
     private final Map<Integer, Count>                byPlayers  = new TreeMap<>();
+    private final Map<ObjectiveCard, Count>          byObjective = new EnumMap<>(ObjectiveCard.class);
     // the resources lost by their cause (ArenaGame.losses), over all the games
     private final Map<String, Long>                  losses     = new TreeMap<>();
     private       int                                games;
@@ -112,6 +114,8 @@ final class ArenaTotals {
         val game = result.game();
         byPlayers.merge(game.players, new Count(0, 0, 0, 0, 0, 0, 0).plus(game),
                 (kept, ignored) -> kept.plus(game));
+        byObjective.merge(result.playout().objective(), new Count(0, 0, 0, 0, 0, 0, 0).plus(game),
+                (kept, ignored) -> kept.plus(game));
         game.losses.forEach((cause, amount) -> losses.merge(cause, (long) amount, Long::sum));
         game.emptied.forEach(cause -> emptied.merge(cause, 1, Integer::sum));
         game.events.forEach((event, count) -> events.merge(event, (long) count, Long::sum));
@@ -168,6 +172,10 @@ final class ArenaTotals {
 
     synchronized Map<Integer, Count> byPlayers() {
         return Map.copyOf(byPlayers);
+    }
+
+    synchronized Map<ObjectiveCard, Count> byObjective() {
+        return new EnumMap<>(byObjective);
     }
 
     synchronized Map<String, Long> losses() {

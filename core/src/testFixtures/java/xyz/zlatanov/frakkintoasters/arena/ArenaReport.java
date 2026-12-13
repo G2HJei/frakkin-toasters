@@ -80,6 +80,20 @@ final class ArenaReport {
                     .append(" |\n");
         });
 
+        // each objective of the run apart, as "all" plays the three by turns
+        out.append("\n## Objectives\n\n");
+        out.append("| Objective | Games | Humans won | Cylons won | No ending | \"Brig\" stalls | Rounds (mean) | Distance (mean) |\n");
+        out.append("|---|---|---|---|---|---|---|---|\n");
+        totals.byObjective().forEach((objective, count) -> out.append("| ").append(objective)
+                .append(" | ").append(count.games())
+                .append(" | ").append(share(count.humans(), count.games()))
+                .append(" | ").append(share(count.cylons(), count.games()))
+                .append(" | ").append(count.unfinished())
+                .append(" | ").append(count.brigStalls())
+                .append(" | ").append(mean(count.turns(), count.games()))
+                .append(" | ").append(mean(count.distance(), count.games()))
+                .append(" |\n"));
+
         out.append("\n## Endings\n\n");
         val counts = totals.byPlayers().keySet().stream().sorted().toList();
         out.append("| Ending |");

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * '*FuzzJournalExportTest' -DfuzzJournal=4:117} plays seed 117 with 4 players and writes
  * {@code journals/fuzz-4p-117.json}: the journal at the pause before the finding, the input that failed there and what
  * it has to do once the bug is fixed. The finding is the one that stopped the game, else the game's first; add its ID
- * to pick another ({@code 4:117:F-1c2d3e}). An Earth game adds its objective ({@code 4:135:EARTH}, written to
+ * to pick another ({@code 4:117:F-1c2d3e}). An Earth or Ionian game adds its objective ({@code 4:135:EARTH}, written to
  * {@code fuzz-4p-135-earth.json}). It runs only when asked, like {@code -DwriteExampleJournal}.
  */
 @EnabledIfSystemProperty(named = "fuzzJournal", matches = ".+")

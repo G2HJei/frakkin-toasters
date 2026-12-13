@@ -153,5 +153,8 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
 - `GameView.players()` leaves the eliminated players out, `allPlayers()` keeps every seat (the seats of the
   projections, the setup, the player count). `FollowupUtils.playersFrom` goes round the seats and skips them, the turn
   passes over them (`EndTurnEventProcessor`), `EventProcessor.isPlayer` refuses them as a target, and an event of an
-  eliminated player fails its check. `PlayerProjection.eliminated` marks his seat. He has no character, so
+  eliminated player fails its check. A jump in the middle of an effect (an action, a Crisis, a Crossroads result) can
+  begin the phase there, so the rest of that effect may hold events of a player the Trial eliminated: queued, they do
+  nothing (`EventProcessor.prepareQueued`). `AbilityTriggers` offers no ability of his, e.g. Dee's "Emotionally
+  Fragile" for the morale her own elimination cost. `PlayerProjection.eliminated` marks his seat. He has no character, so
   `EndGame.winners()` leaves him out: he has lost (16.4).

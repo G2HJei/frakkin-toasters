@@ -37,10 +37,10 @@ finished games), and the bots of roadmap J (seats a bot holds in a lobby or a ru
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
 humans win about 10%, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending
-(`./gradlew :core:fuzz`, also `-Pobjective=EARTH`; 10,000 seeds per player count leave only `NO_END` games that are a
-valid stall: every human in the "Brig", where nobody draws a Crisis Card), legal-move hints, the table's inputs
-(`playthrough.spec.ts` plays a Kobol and an Earth game to an ending through the answers), and sessions that survive
-real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
+(`./gradlew :core:fuzz`, also `-Pobjective=EARTH` and `IONIAN_NEBULA`; 10,000 seeds per player count leave only `NO_END`
+games that are a valid stall: every human in the "Brig", where nobody draws a Crisis Card), legal-move hints, the
+table's inputs (`playthrough.spec.ts` plays a Kobol and an Earth game to an ending through the answers), and sessions
+that survive real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
 Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`. `choices.md` records the choices made where the cards
 and rules are silent.
 
@@ -54,7 +54,7 @@ and rules are silent.
 ./gradlew :backend:test  # Run tests in the backend module (Testcontainers: Docker has to run)
 ./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7  # Random games played to an ending, writes fuzzer-report.md
 ./gradlew :core:fuzz -Pplayers=4 -Pseed=117     # One game, with a full trace in core/build/fuzz
-./gradlew :core:fuzz -Pobjective=EARTH          # Earth games (all: Earth on the even seeds, Kobol on the odd)
+./gradlew :core:fuzz -Pobjective=EARTH          # Earth games (also IONIAN_NEBULA; all: the three by turns)
 ./gradlew :core:arena -Pgames=200 -Phumans=steady -Pcylons=default  # bots against bots, writes bot-report.md
 ./gradlew :core:arena -Pplayers=4 -Pseed=3      # One bot game, its answers and turns traced in core/build/arena
 ./gradlew :core:arena -PhumanTuning=helpRate=0.5,value.jump=0.5 -Preport=tmp.md  # A side's weights moved for a run
@@ -95,7 +95,7 @@ applies the facts again. The projections cut the game per viewer, the backend se
   rules branching, followups).
 - **`isValid()` is the only rule check.** A client's event and a queued event go through the same check, and a queued
   event that fails it is a bug (`FrakCallTheAdmiralException`; rejected input throws `InvalidActionException` and
-  changes nothing). A rule another processor needs is a public static check on its processor. Only what can happen is
+  changes nothing). A queued event of a player eliminated since skips it and does nothing (`prepareQueued`). A rule another processor needs is a public static check on its processor. Only what can happen is
   offered, and a decision always has a legal answer, or the game waits forever.
 - **Followups chain the events.** `Followup` is `None`, `Single`, `AllOf` or `OneOf`; the engine's `Agenda` runs them
   depth first and pauses at a `PlayerDecisionEvent` (the player submits a concrete event), a `OneOf` (he picks an

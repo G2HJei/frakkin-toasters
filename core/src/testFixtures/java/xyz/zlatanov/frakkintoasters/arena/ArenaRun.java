@@ -76,8 +76,8 @@ public final class ArenaRun {
             if (games < 1 || threads < 1 || rounds < 1) {
                 throw new IllegalArgumentException("--games, --threads and --rounds take 1 or more");
             }
-            if (!List.of("KOBOL", "EARTH", "ALL").contains(objective.toUpperCase())) {
-                throw new IllegalArgumentException("--objective takes KOBOL, EARTH or all: " + objective);
+            if (!List.of("KOBOL", "EARTH", "IONIAN_NEBULA", "ALL").contains(objective.toUpperCase())) {
+                throw new IllegalArgumentException("--objective takes KOBOL, EARTH, IONIAN_NEBULA or all: " + objective);
             }
             ArenaPlayer.parse(humans, humanTuning);
             ArenaPlayer.parse(cylons, cylonTuning);
@@ -89,7 +89,13 @@ public final class ArenaRun {
             return switch (objective.toUpperCase()) {
                 case "KOBOL" -> ObjectiveCard.KOBOL;
                 case "EARTH" -> ObjectiveCard.EARTH;
-                default -> seed % 2 == 0 ? ObjectiveCard.EARTH : ObjectiveCard.KOBOL;
+                case "IONIAN_NEBULA" -> ObjectiveCard.IONIAN_NEBULA;
+                // the three by turns from seed 1, as the fuzzer's "all"
+                default -> switch ((int) Math.floorMod(seed, 3L)) {
+                    case 1 -> ObjectiveCard.KOBOL;
+                    case 2 -> ObjectiveCard.EARTH;
+                    default -> ObjectiveCard.IONIAN_NEBULA;
+                };
             };
         }
 

@@ -160,7 +160,7 @@ last.
 1. **New Caprica**: the New Caprica board and its locations (Detention, Resistance HQ, ...), its Crisis Cards and the
    occupation forces. A new board, new locations, new damage and loss rules: the largest change to `Location` and to
    the board's layout.
-2. **Ionian Nebula** (`ionian-nebula-plan.md`, under way: phases 1 to 5, the objective, the trauma, the allies, the basestar damage and the Crossroads phase with the Trial and elimination, are done): trauma tokens, allies,
+2. **Ionian Nebula** (`ionian-nebula-plan.md`, under way: phases 1 to 6, the objective, the trauma, the allies, the basestar damage, the Crossroads phase with the Trial and elimination, and the fuzzer and the bots, are done): trauma tokens, allies,
    Crossroads Cards and the alternate basestar damage tokens. New state per
    player (trauma), new decks, an "ally" component and new kinds of decision. It touches the projections: a player's
    trauma is hidden.

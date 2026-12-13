@@ -31,7 +31,9 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
 - Input check: the right player (one with a decision left in a set: his first), `decision.action().isInstance(event)`
   (so `ActionEvent` takes any location action), and a submitted `PlayerEvent` names the submitter.
 - Rejected input throws `InvalidActionException` and changes nothing. A queued event that fails validation and a
-  decision with constraints its event can't carry throw `FrakCallTheAdmiralException`. Every concrete event class has to
+  decision with constraints its event can't carry throw `FrakCallTheAdmiralException`. A queued event goes through
+  `EventProcessor.prepareQueued`, which skips the check of one whose player was eliminated since and runs it as
+  nothing (the Ionian Nebula, rule 15.4.1.1). Every concrete event class has to
   have a processor, and `ProcessorRegistry.create` asserts it, also without asserts (`ProcessorRegistryTest`).
 - Rollback: anything thrown after an input was accepted rolls the call back, and the engine rethrows it as a
   `FrakCallTheAdmiralException`. `advance` notes the journal's size, and on failure `rebuild`s the engine from the

@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.CrossroadsFact;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
+import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.CrossroadsPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
@@ -14,12 +15,14 @@ import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndTurnEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.List;
@@ -28,6 +31,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard.*;
@@ -99,6 +103,24 @@ class EliminationTest {
         assertFalse(seats.get(0).eliminated());
     }
 
+    // The Trial can come in the middle of an effect, whose events for him are left (rule 15.4.1.1).
+    @Test
+    void hisQueuedEventsDoNothing() {
+        start(eliminate(2), single(new DrawMutinyCardEvent(2)), CYLONS_WIN);
+
+        assertTrue(game().outcome().isPresent());
+        assertEquals(0, game().player(2).mutinyCards().size());
+    }
+
+    // "Emotionally Fragile" isn't offered for the morale her own elimination cost.
+    @Test
+    void anEliminatedDeesMoraleLossOffersNothing() {
+        start(ANASTASIA_DEE_DUALLA, single(new LoseResourceEvent(MORALE, 7)), eliminate(2), CYLONS_WIN);
+
+        assertEquals(2, game().boards().galactica().morale());
+        assertTrue(game().outcome().isPresent());
+    }
+
     private static Followup eliminate(int playerNumber) {
         return single(new EliminatePlayerEvent(playerNumber));
     }
@@ -108,11 +130,16 @@ class EliminationTest {
     }
 
     private void start(Followup... steps) {
+        start(WILLIAM_ADAMA, steps);
+    }
+
+    // Player 2's character; Gaius Baltar gives way to William Adama when another one is player 2's.
+    private void start(Character second, Followup... steps) {
         val script = all(
                 all(all(new SelectCharacterEvent(1, KARA_STARBUCK_THRACE),
-                        new SelectCharacterEvent(2, WILLIAM_ADAMA),
+                        new SelectCharacterEvent(2, second),
                         new SelectCharacterEvent(3, LAURA_ROSLIN),
-                        new SelectCharacterEvent(4, GAIUS_BALTAR),
+                        new SelectCharacterEvent(4, second == WILLIAM_ADAMA ? GAIUS_BALTAR : WILLIAM_ADAMA),
                         new DetermineNextPresidentEvent(),
                         new DetermineNextAdmiralEvent(),
                         new DetermineNextCagEvent(),

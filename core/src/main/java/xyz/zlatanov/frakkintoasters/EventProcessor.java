@@ -25,14 +25,31 @@ public abstract class EventProcessor<T extends Event> {
     protected CylonFleetBoardView cylonFleetBoard;
 
     private boolean prepared;
+    private boolean skipped;
 
     /**
      * It has no ops, so a rejected event changes nothing.
      */
     public final EventProcessor<T> prepare(GameView game, T event) {
+        return prepare(game, event, false);
+    }
+
+    /**
+     * For an event a processor queued. One of a player eliminated since does nothing: the effect it belongs to goes on
+     * without him (rule 15.4.1.1), e.g. after a Crossroads phase that a jump in the middle of an action began.
+     */
+    public final EventProcessor<T> prepareQueued(GameView game, T event) {
+        return prepare(game, event, true);
+    }
+
+    private EventProcessor<T> prepare(GameView game, T event, boolean queued) {
         setContext(game, event);
         init();
-        validate();
+        if (queued && player != null && player.eliminated()) {
+            skipped = true;
+        } else {
+            validate();
+        }
         prepared = true;
         return this;
     }
@@ -42,7 +59,7 @@ public abstract class EventProcessor<T extends Event> {
             throw new FrakCallTheAdmiralException();
         }
         this.ops = ops;
-        return process();
+        return skipped ? Followup.NONE : process();
     }
 
     public abstract Followup process();

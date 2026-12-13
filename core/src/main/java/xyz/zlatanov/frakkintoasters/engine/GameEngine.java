@@ -522,7 +522,7 @@ public class GameEngine {
     private void runQueued(Event event, int parentScope) {
         val processor = ProcessorRegistry.create(event);
         try {
-            processor.prepare(game, event);
+            processor.prepareQueued(game, event);
         } catch (InvalidActionException e) {
             throw new FrakCallTheAdmiralException("The queued " + event + " is invalid", e);
         }

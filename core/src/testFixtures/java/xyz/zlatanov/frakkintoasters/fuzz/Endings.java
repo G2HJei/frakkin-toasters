@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
+import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -30,7 +31,10 @@ public final class Endings {
         KOBOL_HUMANS("Kobol, the humans win"),
         KOBOL_CYLONS("Kobol, a resource at 0 after the Personal Goals"),
         EARTH_HUMANS("Earth, the humans win"),
-        EARTH_CYLONS("Earth, a resource at 0 after the Personal Goals");
+        EARTH_CYLONS("Earth, a resource at 0 after the Personal Goals"),
+        IONIAN_HUMANS("Ionian Nebula, the humans win"),
+        IONIAN_CYLONS("Ionian Nebula, a resource at 0 after the Personal Goals"),
+        NO_HUMAN_LEFT("No human left after the Trial");
 
         public final String label;
 
@@ -44,21 +48,38 @@ public final class Endings {
     private Endings() {
     }
 
+    private static Ending humansWin(ObjectiveCard objective) {
+        return switch (objective) {
+            case KOBOL -> Ending.KOBOL_HUMANS;
+            case EARTH -> Ending.EARTH_HUMANS;
+            case IONIAN_NEBULA -> Ending.IONIAN_HUMANS;
+        };
+    }
+
+    private static Ending cylonsWin(ObjectiveCard objective) {
+        return switch (objective) {
+            case KOBOL -> Ending.KOBOL_CYLONS;
+            case EARTH -> Ending.EARTH_CYLONS;
+            case IONIAN_NEBULA -> Ending.IONIAN_CYLONS;
+        };
+    }
+
     public static Optional<Ending> classify(GameView game) {
         val winner = game.outcome();
         if (winner.isEmpty()) {
             return Optional.empty();
         }
         val reached = game.distanceTraveled() >= game.objective().finalJumpDistance();
-        val earth = game.objective() == ObjectiveCard.EARTH;
         val depleted = depleted(game);
         if (winner.get() == Team.HUMANS) {
-            return reached && depleted.isEmpty()
-                    ? Optional.of(earth ? Ending.EARTH_HUMANS : Ending.KOBOL_HUMANS)
-                    : Optional.empty();
+            return reached && depleted.isEmpty() ? Optional.of(humansWin(game.objective())) : Optional.empty();
+        }
+        // the Trial eliminated the last human (rule 15.4.1, choices.md)
+        if (game.crossroads() != null && game.players().stream().noneMatch(PlayerView::isHuman)) {
+            return Optional.of(Ending.NO_HUMAN_LEFT);
         }
         if (reached && depleted.isPresent()) {
-            return Optional.of(earth ? Ending.EARTH_CYLONS : Ending.KOBOL_CYLONS);
+            return Optional.of(cylonsWin(game.objective()));
         }
         if (depleted.isPresent()) {
             return depleted;

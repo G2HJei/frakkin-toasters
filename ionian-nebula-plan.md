@@ -1,6 +1,6 @@
 # Ionian Nebula objective plan (roadmap H.2)
 
-Status (2026-12-12): phases 1 to 5 done. This plan brings the Ionian Nebula Objective Card into scope: the
+Status (2026-12-12): phases 1 to 6 done. This plan brings the Ionian Nebula Objective Card into scope: the
 trauma tokens, the Ally Cards and their tokens, the Crossroads phase with its Crossroads Cards and "The Trial",
 eliminated players, and the alternate basestar damage tokens. The Crossroads phase gets a modal of its own over the
 table, with its own board, on which the phase's plays happen. New Caprica and the BSG Campaign (Appendix A5) stay out

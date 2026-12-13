@@ -25,7 +25,9 @@ public final class AbilityTriggers {
         }
         // One offer at a time: it runs next and clears its trigger, and the check after it queues the next one. Queuing
         // them all would queue the ones left again after the first.
+        // an eliminated player's trigger waits unanswered for the turn to clear it, e.g. the morale his elimination cost
         return game.turn().triggeredAbilities().entrySet().stream()
+                .filter(entry -> !game.player(entry.getKey()).eliminated())
                 .flatMap(entry -> entry.getValue().stream().map(ability -> offer(entry.getKey(), ability)))
                 .findFirst()
                 .<Followup>map(Followup::single)

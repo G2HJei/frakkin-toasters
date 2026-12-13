@@ -29,7 +29,8 @@ import java.util.stream.Stream;
  * a change that must leave the games alone can be compared with a run from before it. Such a run plays only legal
  * answers, without probes and mutations: their candidates come from every event class and constant, so a new one would
  * move the run's random draws although no game changed. {@code --objective} takes {@code KOBOL} (the default),
- * {@code EARTH} or {@code all}, which plays Earth on the even seeds and Kobol on the odd ones. With {@code --auto-pass}
+ * {@code EARTH}, {@code IONIAN_NEBULA} or {@code all}, which plays the three by turns (Kobol, Earth, the Ionian Nebula from
+ * seed 1). With {@code --auto-pass}
  * every seat gets random auto-pass toggles, which change now and then, so the engine passes for the players.
  */
 public final class FuzzRun {
@@ -72,19 +73,25 @@ public final class FuzzRun {
             if (games < 1 || threads < 1 || rounds < 1) {
                 throw new IllegalArgumentException("--games, --threads and --rounds take 1 or more");
             }
-            if (!List.of("KOBOL", "EARTH", "ALL").contains(objective.toUpperCase())) {
-                throw new IllegalArgumentException("--objective takes KOBOL, EARTH or all: " + objective);
+            if (!List.of("KOBOL", "EARTH", "IONIAN_NEBULA", "ALL").contains(objective.toUpperCase())) {
+                throw new IllegalArgumentException("--objective takes KOBOL, EARTH, IONIAN_NEBULA or all: " + objective);
             }
             return new Arguments(games, playerCounts(players), players, firstSeed, seed, threads, rounds, report,
                     traces, digests, objective, autoPass);
         }
 
-        // "all" alternates by seed: Earth on the even ones, so the same seed always plays the same objective.
+        // "all" rotates by seed (Kobol, Earth, the Ionian Nebula from seed 1), so the same seed always plays the same
+        // objective.
         ObjectiveCard objective(long seed) {
             return switch (objective.toUpperCase()) {
                 case "KOBOL" -> ObjectiveCard.KOBOL;
                 case "EARTH" -> ObjectiveCard.EARTH;
-                default -> seed % 2 == 0 ? ObjectiveCard.EARTH : ObjectiveCard.KOBOL;
+                case "IONIAN_NEBULA" -> ObjectiveCard.IONIAN_NEBULA;
+                default -> switch ((int) Math.floorMod(seed, 3L)) {
+                    case 1 -> ObjectiveCard.KOBOL;
+                    case 2 -> ObjectiveCard.EARTH;
+                    default -> ObjectiveCard.IONIAN_NEBULA;
+                };
             };
         }
 

@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.bot.BotAnswer.Fallback;
 import xyz.zlatanov.frakkintoasters.bot.policy.AbilityPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.AccusePolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CardsPolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.IonianPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CombatPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.CrisisPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.DefaultPolicy;
@@ -54,7 +55,8 @@ public final class Bot {
     public static Bot standard() {
         return new Bot(List.of(new MotivePolicy(), new SkillCheckPolicy(), new CrisisPolicy(), new InterruptPolicy(),
                 new TargetPolicy(), new AccusePolicy(), new RevealPolicy(), new RevealedCylonPolicy(), new CardsPolicy(),
-                new SetupPolicy(), new CombatPolicy(), new JumpPolicy(), new AbilityPolicy(), new TurnPolicy()));
+                new SetupPolicy(), new CombatPolicy(), new JumpPolicy(), new AbilityPolicy(), new IonianPolicy(),
+                new TurnPolicy()));
     }
 
     /**
