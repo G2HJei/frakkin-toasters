@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArtImg } from '../../art/Art';
 import { Words } from '../../art/Words';
 import { cardArt, characterArt, deckBackArt, traumaArt } from '../../art/images';
@@ -6,13 +6,14 @@ import { anchorOf, useAnswering } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
 import { constantLabel } from '../../labels/describe';
 import type { CrossroadsCard, CrossroadsStep, TraumaToken } from '../../wire/types';
+import { isTextField } from '../hotkey';
 import { usePlayback } from '../playback';
 import { Revealing } from '../reveal';
 import { useTable } from '../tableContext';
 import { seatPlaces } from './crossroads.layout';
 import { revealLines, sideOf, type CrossroadsView, type SeatView, type Side, type Stage, type TokenSlot } from './crossroadsView';
 
-// what is happening, beside the dialog's name
+// what is happening, under the board's name
 export const WHAT: Record<CrossroadsStep, string> = {
   BATTLE: 'A Cylon ambush: the battle is set around Galactica',
   PICKS: 'Each player plays a trauma token beside his card, face down',
@@ -46,16 +47,21 @@ const RESULT_TOKENS: { token: TraumaToken; label: string }[] = [
   { token: 'ANTAGONISTIC', label: 'Lower result' },
 ];
 
-// The keys 1 to 9 press the stage's buttons in order, from anywhere in the dialog.
-export function pressStageKey(event: KeyboardEvent<HTMLElement>) {
-  if (!/^[1-9]$/.test(event.key) || event.altKey || event.ctrlKey || event.metaKey) {
+// The keys 1 to 9 press the stage's buttons in order, from anywhere on the table but a field and a modal over it.
+export function pressStageKey(event: KeyboardEvent) {
+  if (!/^[1-9]$/.test(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTextField(event.target) || modalOpen()) {
     return;
   }
-  const button = event.currentTarget.querySelector<HTMLButtonElement>(`.cr-stage [data-key="${event.key}"]:not(:disabled)`);
+  const button = document.querySelector<HTMLButtonElement>(`.crossroads-board .cr-stage [data-key="${event.key}"]:not(:disabled)`);
   if (button) {
     event.preventDefault();
     button.click();
   }
+}
+
+// the table's modals stay in the page while closed, out of sight
+function modalOpen(): boolean {
+  return [...document.querySelectorAll('[aria-modal="true"]')].some((modal) => modal.getClientRects().length > 0);
 }
 
 /**

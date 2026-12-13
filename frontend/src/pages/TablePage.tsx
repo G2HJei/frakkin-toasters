@@ -13,6 +13,7 @@ import { GameSocket, isDown, type ConnectionState } from '../live/GameSocket';
 import { isChatMessage, useChatStore } from '../live/chatStore';
 import { cardsAheadMessage, chooseMessage, injectMessage, submitMessage, undoMessage, useGameStore } from '../live/gameStore';
 import { isRoomMessage, useRoomStore } from '../live/roomStore';
+import { BoardButtons } from '../table/board/BoardButtons';
 import { BoardSvg } from '../table/board/BoardSvg';
 import { TablePlayback } from '../table/TablePlayback';
 import { ArtPreview } from '../art/Art';
@@ -31,7 +32,7 @@ import { PanelSwitch, useMobilePanel, type MobilePanel } from '../table/MobilePa
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
 import { DecksDialog } from '../table/board/DecksDialog';
-import { CrossroadsDialog } from '../table/crossroads/CrossroadsDialog';
+import { CrossroadsPhase } from '../table/crossroads/CrossroadsPhase';
 import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
 import { isProblemMessage, ProblemDrawer, useProblem } from '../table/problem/ProblemDrawer';
 import { isBotAnswerMessage, useBotAnswer } from '../sandbox/botAnswer';
@@ -432,9 +433,12 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                   ))}
               </div>
               <div className={`board ${yourMove ? 'your-move' : ''}`.trim()} hidden={mobile && panel !== 'board'}>
-                {/* what scrolls in the zoomed board's column, under the glow */}
+                {/* what scrolls in the zoomed board's column, under the glow: the board, or the Crossroads board in its
+                    place, with the buttons over the corner of either */}
                 <div className="board-view">
+                  <BoardButtons />
                   <BoardSvg />
+                  <CrossroadsPhase />
                 </div>
               </div>
               <div className="table-side right" hidden={mobile && panel !== 'players'}>
@@ -457,7 +461,6 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
           {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
           <ArtPreview />
           <DecksDialog />
-          {game && <CrossroadsDialog />}
           {/* outside the table's columns, whose size containment would hold a fixed backdrop in them */}
           {game && <AutoPassDialog />}
           {game && (

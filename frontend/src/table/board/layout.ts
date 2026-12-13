@@ -258,10 +258,13 @@ export const SLOTS = {
   criticalDamage: printedBox(printed.slots.criticalDamage),
   // no printed slot: the free starfield
   inPlay: box(785, 1262, 110, 155),
-  // not printed: the Ionian Nebula's Crossroads button, in the objective's column under the strips of the most
-  // destinations it holds, above the Quorum Chamber
-  crossroads: box(24, 700, 140, 128),
+  // not printed: the Ionian Nebula's Crossroads switch, the decks button's size, right of it in the free starfield
+  crossroads: box(176, 24, 140, 100),
 };
+
+// the board's top left corner the decks button and the Crossroads switch take, with a margin as wide as the gap between
+// them, over either board the column shows (BoardButtons)
+export const BOARD_BUTTONS = { width: 328, height: 136 };
 
 // The supply in the Cylon reserves, a pile per kind side by side: how far into the frame the pile lies and the size of
 // its pieces.

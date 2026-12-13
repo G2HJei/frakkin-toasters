@@ -5,7 +5,8 @@ import type { Move } from '../../input/answers';
 import type { CrossroadsSeat, CrossroadsStep, GameProjection, InputProjection, PlayerProjection, TraumaToken } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
 import { CrossroadsBoard } from './CrossroadsBoard';
-import { CrossroadsDialog } from './CrossroadsDialog';
+import { BoardButtons } from '../board/BoardButtons';
+import { CrossroadsPhase } from './CrossroadsPhase';
 import { useCrossroads } from './crossroadsStore';
 import { crossroadsView } from './crossroadsView';
 
@@ -124,61 +125,76 @@ describe('CrossroadsBoard', () => {
   });
 });
 
-describe('CrossroadsDialog', () => {
-  function renderDialog(projection: GameProjection, lit: string[] = [], onTarget = vi.fn()) {
+describe('CrossroadsPhase', () => {
+  function renderPhase(projection: GameProjection, lit: string[] = [], onTarget = vi.fn()) {
     const tree = (next: GameProjection) => (
       <Table.Provider value={tableContext(next, false, 2)}>
         <AnsweringContext.Provider value={{ offer: offer(lit), onTarget }}>
-          <CrossroadsDialog />
+          <BoardButtons />
+          <CrossroadsPhase />
+          <input aria-label="chat" />
         </AnsweringContext.Provider>
       </Table.Provider>
     );
     const { rerender } = render(tree(projection));
     return (next: GameProjection) => rerender(tree(next));
   }
-  const dialog = () => screen.queryByRole('dialog', { name: 'The Crossroads' });
+  const board = () => screen.queryByRole('region', { name: 'The Crossroads' });
+  const toggle = () => screen.getByRole('button', { name: 'Crossroads' });
 
-  it('opens by itself after the battle as the cards are dealt, steps aside for the main board, and comes back', () => {
+  it("takes the board's place by itself after the battle as the cards are dealt, gives way to the main board, and comes back", () => {
     vi.useFakeTimers();
-    const show = renderDialog(game(null, [], PLAYERS));
-    expect(dialog()).toBeNull();
+    const show = renderPhase(game(null, [], PLAYERS));
+    expect(board()).toBeNull();
 
     show(PICKS);
-    expect(dialog()).toBeNull();
+    expect(board()).toBeNull();
     act(() => vi.advanceTimersByTime(1200));
-    expect(dialog()).not.toBeNull();
+    expect(board()).not.toBeNull();
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(within(board()!).getByRole('heading', { name: 'The Crossroads' })).toBeTruthy();
 
     const reveals = (input: InputProjection | null) => game('REVEALS', [seat(1, { revealed: true, card: 'SCANNED' }), seat(2), seat(3), seat(4)], PLAYERS, input);
     show(reveals(decide('ScanRaidersEvent')));
-    expect(dialog()).toBeNull();
+    expect(board()).toBeNull();
     show(reveals(null));
-    expect(dialog()).not.toBeNull();
+    expect(board()).not.toBeNull();
   });
 
-  it('stays closed once closed, and opens again by itself as the Trial begins', () => {
-    const show = renderDialog(PICKS);
-    expect(dialog()).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(dialog()).toBeNull();
+  it('switches back to the main board on its button, and comes again by itself as the Trial begins', () => {
+    const show = renderPhase(PICKS);
+    expect(board()).not.toBeNull();
+    fireEvent.click(toggle());
+    expect(board()).toBeNull();
+    expect(toggle().getAttribute('aria-pressed')).toBe('false');
 
     show(game('REVEALS', [seat(1, { revealed: true }), seat(2), seat(3), seat(4)], PLAYERS));
-    expect(dialog()).toBeNull();
+    expect(board()).toBeNull();
     show(game('OVER', [seat(1), seat(2), seat(3), seat(4)], PLAYERS));
-    expect(dialog()).not.toBeNull();
+    expect(board()).not.toBeNull();
+    fireEvent.click(toggle());
+    expect(board()).toBeNull();
+    fireEvent.click(toggle());
+    expect(board()).not.toBeNull();
   });
 
-  it("presses the stage's buttons by their keys", () => {
+  it("presses the stage's buttons by their keys while it shows, but not from a field", () => {
     const onTarget = vi.fn();
-    renderDialog(PICKS, ['card:TraumaToken:BENEVOLENT', 'card:TraumaToken:ANTAGONISTIC'], onTarget);
+    renderPhase(PICKS, ['card:TraumaToken:BENEVOLENT', 'card:TraumaToken:ANTAGONISTIC'], onTarget);
 
-    fireEvent.keyDown(dialog()!, { key: '2' });
+    fireEvent.keyDown(window, { key: '2' });
     expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'TraumaToken', card: 'ANTAGONISTIC' }, expect.anything());
-    fireEvent.keyDown(dialog()!, { key: '3' });
+    fireEvent.keyDown(window, { key: '3' });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'chat' }), { key: '1' });
+    expect(onTarget).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(toggle());
+    fireEvent.keyDown(window, { key: '1' });
     expect(onTarget).toHaveBeenCalledTimes(1);
   });
 
-  it('opens nothing by itself for a game joined after the phase', () => {
-    renderDialog(game('OVER', [seat(1), seat(2), seat(3), seat(4)], PLAYERS));
-    expect(dialog()).toBeNull();
+  it('shows nothing by itself for a game joined after the phase', () => {
+    renderPhase(game('OVER', [seat(1), seat(2), seat(3), seat(4)], PLAYERS));
+    expect(board()).toBeNull();
   });
 });

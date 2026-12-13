@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import overlay from './cylon-locations.layout.json';
-import { BOARD_HEIGHT, BOARD_WIDTH, CYLON_SUPPLY, DISTANCE, layoutFor, SLOTS, type Box } from './layout';
+import { BOARD_BUTTONS, BOARD_HEIGHT, BOARD_WIDTH, CYLON_SUPPLY, DISTANCE, layoutFor, SLOTS, type Box } from './layout';
 
 const CYLON_LOCATIONS = Object.keys(overlay.locations);
 
@@ -66,6 +66,22 @@ describe.each(['KOBOL', 'EARTH'])('the board under %s', (objective) => {
     expect(SLOTS.decks.y + SLOTS.decks.height).toBeLessThan(SLOTS.objective.y);
     expect(DISTANCE.y).toBe(SLOTS.objective.y + SLOTS.objective.height);
     expect(DISTANCE.y + DISTANCE.strip * DISTANCE.count).toBeLessThan(720);
+  });
+});
+
+describe("the Ionian Nebula's Crossroads switch", () => {
+  const layout = layoutFor('IONIAN_NEBULA');
+  const corner: Box = { x: 0, y: 0, ...BOARD_BUTTONS };
+
+  it("lies right of the decks button, the two in the corner the buttons take, clear of the board's sections", () => {
+    expect(inside(SLOTS.decks, corner)).toBe(true);
+    expect(inside(SLOTS.crossroads, corner)).toBe(true);
+    expect(SLOTS.crossroads.y).toBe(SLOTS.decks.y);
+    expect(SLOTS.crossroads.x).toBeGreaterThan(SLOTS.decks.x + SLOTS.decks.width);
+    expect(corner.y + corner.height).toBeLessThanOrEqual(SLOTS.objective.y);
+    expect(apart(corner, layout.cylonLocations)).toBe(true);
+    expect(apart(corner, layout.cylonReserves)).toBe(true);
+    expect(Object.entries(layout.locations).filter(([, place]) => !apart(place, corner))).toEqual([]);
   });
 });
 

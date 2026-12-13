@@ -4,11 +4,9 @@ import {
   cardArt,
   characterArt,
   damageArt,
-  deckBackArt,
   locationArt,
   pilotArt,
   shipArt,
-  skillBackArt,
   skillCheckArt,
   tokenArt,
   traumaArt,
@@ -33,8 +31,8 @@ import galacticaUrl from './galactica.webp';
 import jumpTrackUrl from './jump-track.webp';
 import pegasusUrl from './pegasus.webp';
 import pursuitTrackUrl from './pursuit-track.webp';
-import { deckRows, deckSections, useDecks } from './decks';
-import { useCrossroads } from '../crossroads/crossroadsStore';
+import { deckSections } from './decks';
+import { useCrossroadsShown } from '../crossroads/crossroadsStore';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -70,7 +68,8 @@ import { cutBox, notchBox, outsideCut, topCutBox } from './shapes';
 /**
  * The starfield with the board's pieces on it, every component on its slot, and the Cylon locations' overlay where the
  * objective lays it. The card being resolved, its skill check and the die are the turn panel's, the nukes the Admiral's
- * mat's, and the decks the decks dialog's.
+ * mat's, and the decks the decks dialog's, whose button lies over it (BoardButtons). It stays in the page, out of sight,
+ * while the Crossroads board takes its place.
  */
 export function BoardSvg() {
   const table = useTable();
@@ -79,6 +78,7 @@ export function BoardSvg() {
   const svg = useRef<SVGSVGElement>(null);
   useBoardMotion(svg, version);
   const chosenShip = useShipView((state) => state.shown);
+  const aside = useCrossroadsShown();
   const game = table.game;
   if (!game) {
     return null;
@@ -100,7 +100,7 @@ export function BoardSvg() {
   const labels = shipBox && shipView ? { ...layout.labels, [SHIP_LABELS[shipView.shown]]: shipBox.label } : layout.labels;
 
   return (
-    <svg ref={svg} className="board-svg" viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
+    <svg ref={svg} className={aside ? 'board-svg aside' : 'board-svg'} viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
       <BoardFade />
       <ShipModelPiece model="basestar" />
       <ShipModelPiece model="galactica" />
@@ -119,9 +119,7 @@ export function BoardSvg() {
       <Resources game={game} changes={changes} version={version} />
       <Tracks game={game} changes={changes} version={version} />
       <Reserves game={game} cylon={layout.cylonReserves} />
-      <DecksButton game={game} />
       <Objective game={game} />
-      <CrossroadsButton game={game} />
       <FreeSpace game={game} />
       <CriticalDamage game={game} changes={changes} />
 
@@ -865,118 +863,6 @@ function Reserves({ game, cylon }: { game: GameProjection; cylon: Box }) {
 
 function inset(box: Box, dx: number, dy: number): Box {
   return { x: box.x + dx, y: box.y + dy, width: box.width - 2 * dx, height: box.height - dy };
-}
-
-// cut on every corner, like the table's gear
-const BUTTON_CUT = 13;
-// the backs of three decks fanned out about a point under the button, each turned this far from the next: the outer
-// ones' corners stay inside the button's cut outline
-const DECK_BACK: [number, number] = [50, 72];
-const DECK_FAN = 15;
-const DECK_FAN_BACKS = [skillBackArt(), deckBackArt('LOYALTY'), deckBackArt('DESTINATION')];
-
-/**
- * The decks button at the top of the objective's column, which opens the decks dialog: the decks lie only there. It
- * stands in for each deck of the dialog as a card's place, so a card drawn flies out of it and a discarded one into it.
- * It shows the backs of the Skill, Loyalty and Destination Cards.
- */
-function DecksButton({ game }: { game: GameProjection }) {
-  const slot = SLOTS.decks;
-  const open = useDecks((state) => state.open);
-  const toggle = () => useDecks.getState().toggle();
-  return (
-    <g
-      className={open ? 'decks-button open' : 'decks-button'}
-      role="button"
-      tabIndex={0}
-      aria-label="Decks"
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      onClick={toggle}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          toggle();
-        }
-      }}
-    >
-      <title>Decks</title>
-      <polygon points={cutBox(slot.x, slot.y, slot.width, slot.height, BUTTON_CUT)} />
-      <DeckFan slot={slot} />
-      {deckRows(game)
-        .flat()
-        .map((deck) => (
-          <rect key={deck.deck} className="flight-stand-in" data-flight={`draw-${deck.deck}`} x={slot.x} y={slot.y} width={slot.width} height={slot.height} />
-        ))}
-    </g>
-  );
-}
-
-function DeckFan({ slot }: { slot: Box }) {
-  const [width, height] = DECK_BACK;
-  const top = slot.y + 12;
-  const pivot = { x: slot.x + slot.width / 2, y: top + height + 40 };
-  // the middle one last, on top
-  const order = [0, 2, 1];
-  return (
-    <g className="deck-fan" aria-hidden="true">
-      {order.map((index) => {
-        const art = DECK_FAN_BACKS[index];
-        return art ? (
-          <image
-            key={art.key}
-            href={art.url}
-            x={pivot.x - width / 2}
-            y={top}
-            width={width}
-            height={height}
-            preserveAspectRatio="none"
-            transform={`rotate(${(index - 1) * DECK_FAN} ${pivot.x} ${pivot.y})`}
-            data-art={art.key}
-          />
-        ) : null;
-      })}
-    </g>
-  );
-}
-
-// Opens the Crossroads phase's board from the phase's start to the game's end, lit while an answer of the viewer's waits
-// in the phase (frontend-table.md, "The Crossroads").
-function CrossroadsButton({ game }: { game: GameProjection }) {
-  const open = useCrossroads((state) => state.open);
-  const crossroads = game.ionianNebula?.crossroads;
-  if (!crossroads) {
-    return null;
-  }
-  const slot = SLOTS.crossroads;
-  const waiting = crossroads.step !== 'OVER' && (game.input?.kind === 'Decide' || game.input?.kind === 'Choose');
-  const back = deckBackArt('CROSSROADS');
-  const toggle = () => useCrossroads.getState().toggle();
-  const [width, height] = [52, 81];
-  return (
-    <g
-      className={['crossroads-button', open ? 'open' : '', waiting ? 'lit' : ''].filter(Boolean).join(' ')}
-      role="button"
-      tabIndex={0}
-      aria-label="Crossroads"
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      onClick={toggle}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          toggle();
-        }
-      }}
-    >
-      <title>The Crossroads</title>
-      <polygon points={cutBox(slot.x, slot.y, slot.width, slot.height, BUTTON_CUT)} />
-      {back && <SvgArt art={back} x={slot.x + (slot.width - width) / 2} y={slot.y + 12} width={width} height={height} className="card" preview={false} />}
-      <text x={slot.x + slot.width / 2} y={slot.y + slot.height - 14} textAnchor="middle">
-        Crossroads
-      </text>
-    </g>
-  );
 }
 
 function Objective({ game }: { game: GameProjection }) {

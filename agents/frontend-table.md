@@ -312,7 +312,8 @@ below their numbers.
   face-down token at their top left.
 - The decks aren't on the board: the decks button at the top of the objective's column (above the Objective Card and
   the destination strips under it), cut on every corner like the table's gear and showing the backs of the Skill,
-  Loyalty and Destination Cards fanned out, opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
+  Loyalty and Destination Cards fanned out (`BoardButtons`: an SVG at the board's scale over the column's top left
+  corner, `BOARD_BUTTONS`, which stays there while the Crossroads board takes the board's place), opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
   click outside it or its ✕ (at its top left, `.modal-close`). Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
   the Motive deck only with cards in it, the Ally and Crossroads decks only under the Ionian Nebula, the Crossroads deck
   until the phase deals it), wrapping where the screen is narrow, each its back with the draw pile's count
@@ -382,19 +383,29 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
 
 ## The Crossroads
 
-The Ionian Nebula's Crossroads phase plays on a board of its own, in a modal over the table (`table/crossroads/`):
-`CrossroadsDialog` (a `TableDialog`, `crossroads-dialog`), `CrossroadsBoard`, `crossroadsView` (a pure function of the
-projection, the sandbox flag and the asked player, unit-tested) and `crossroads.layout.ts` (the seats' places around the
-oval per player count, 3 to 7). The mockups are `mockups/ionian-*.png`.
+The Ionian Nebula's Crossroads phase plays on a board of its own, in the main board's place in the board's column
+(`table/crossroads/`): `CrossroadsPhase` (a region, "The Crossroads": its name and what is happening, `WHAT`, beside
+the buttons over the column's corner, then `CrossroadsBoard`), `crossroadsView` (a pure function of the projection, the
+sandbox flag and the asked player, unit-tested) and `crossroads.layout.ts` (the seats' places around the oval per
+player count, 3 to 7). The main board stays in the page out of sight (`.board-svg.aside`), so its motion and its places
+keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over the table.
 
-- When it shows (`crossroadsStore.ts`): it opens by itself for every viewer as the cards are dealt (1.2 s after the
-  phase begins, once the battle's ships have glided onto the board; at once with reduced motion or on a table opened
-  during the phase) and as the Trial begins (the step turns to `TRIAL`, or to `OVER` when the Trial didn't pause). A
-  table opened after the phase opens nothing. Between those it stays as the viewer left it. It steps aside while his
-  input needs the main board (`MAIN_BOARD_ACTIONS`: "Scanned"'s raiders, "Miraculous Return"'s basestar and viper) and
-  comes back once he has answered. The board's "Crossroads" button, in the objective's column under the destinations'
-  strips (`SLOTS.crossroads`), opens and closes it from the phase's start to the game's end; it lights while an answer
-  of the viewer's waits in the phase.
+- When it shows (`crossroadsStore.ts`, `useCrossroadsShown`): it takes the board's place by itself for every viewer as
+  the cards are dealt (1.2 s after the phase begins, once the battle's ships have glided onto the board; at once with
+  reduced motion or on a table opened during the phase) and as the Trial begins (the step turns to `TRIAL`, or to
+  `OVER` when the Trial didn't pause). A table opened after the phase shows the main board. Between those it stays as
+  the viewer left it. It gives way to the main board while his input needs it (`MAIN_BOARD_ACTIONS`: "Scanned"'s
+  raiders, "Miraculous Return"'s basestar and viper) and comes back once he has answered. An undo back before the phase
+  shows the main board. The "Crossroads" switch, right of the decks button and its size (`SLOTS.crossroads`, in
+  `BoardButtons`, so it stays in place over either board), swaps the two from the phase's start to the game's end: the
+  Crossroads Card's back, a flip glyph and its name, pressed (`aria-pressed`, lit blue) while the Crossroads board
+  shows, and amber while an answer of the viewer's waits on the board not shown (one of the phase's, or one the main
+  board takes).
+- Its box: the board's own (2003:2317) beside the sides and stacked under nothing, scrolling inside it if it must; in
+  the zoom board and mobile layouts as high as the column and growing with what it holds, the column scrolling; stacked,
+  as high as the screen. Its sizes follow its own width (the container `crossroads`): the seats a quarter of it (184 to
+  232px), each kept inside the table, and the stage clear of the seats on the oval's sides, its card a share of the
+  stage's width (the container `stage`), its words closer on a stage under 420px.
 - The seats lie around an oval in turn order, clockwise from the bottom: the viewer's, or the current player's for an
   observer and a sandbox. A seat shows the portrait (the character's art in a circle), the current player, President
   and "judged as" badges (a Cylon Leader's side from `humanLeaders`/`cylonLeaders`), the Crossroads Card's slot (back,
@@ -403,20 +414,21 @@ oval per player count, 3 to 7). The mockups are `mockups/ionian-*.png`.
   state ("deciding", "ready", "resolving", "done"). From the Trial's second step its count is a numeral, the highest
   ringed. An eliminated seat is greyed and stamped.
 - The step track: "Battle" (its ships in short), "Crossroads", "The Trial", the current one lit and the done ones
-  ticked; the dialog's head says what is happening (`TableDialog`'s `note`).
+  ticked, under the board's head, which says what is happening (`WHAT`).
 - The stage: the picks show the asked player's card large with a button per kind of his tokens (hovering one lights
   the result it picks); a reveal shows the resolving card (the last revealed from the current player on) with its token
   on the band it picks, the other band dimmed, and under it the log's lines of its resolution as the log reaches them
   (`revealLines`); the Trial lists its six steps, the one it waits at lit, with the tie and the President's pick; after
   the phase, the steps done and who was eliminated.
 - Its answers are a second way, the panel keeping them: a token kind and a result without a token are `TraumaToken`
-  card targets, its buttons pressed by the keys 1 to 9 too (`pressStageKey`, the dialog's `onKeyDown`); the players a
-  result names and the President's pick are player targets, a button on the seat.
+  card targets, its buttons pressed by the keys 1 to 9 too while it shows (`pressStageKey` on the window, not from a
+  field nor with a modal open); the players a result names and the President's pick are player targets, a button on
+  the seat.
 - Hidden information: the board shows the viewer's projection. A sandbox shows the seats as their players see them, the
   asked player's faces up, and the others' cards, tokens and stacks on hover (`Revealing`).
 - Motion follows `table.game` as the board does, in CSS: the deal one seat after the other, a face turning up, a token
-  laid down, a step coming, a stamp; with reduced motion each only fades in. A narrow screen gets the stage on top and
-  the seats as rows.
+  laid down, a step coming, a stamp; with reduced motion each only fades in. A board under 700px wide (the 1366×768
+  sides' and a phone's) gets the stage on top and the seats as rows, and a stage under 340px its card over its words.
 
 ## Hover
 

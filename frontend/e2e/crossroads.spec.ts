@@ -4,8 +4,8 @@ import { openGame } from './games';
 
 // The Ionian Nebula's Crossroads phase through its board (frontend-table.md, "The Crossroads"): a seeded sandbox is brought to
 // 7 distance by the setups, the next destination takes it past 8, and the phase plays out with the answers the board
-// offers (the tokens, a result, a player, the President's pick), the others in the turn panel. The board opens by
-// itself as the cards are dealt and as the Trial begins, and its button opens it again.
+// offers (the tokens, a result, a player, the President's pick), the others in the turn panel. The board takes the main
+// board's place by itself as the cards are dealt and as the Trial begins, and its switch swaps the two.
 const SEED = 7;
 const MAX_PAUSES = 400;
 
@@ -36,9 +36,10 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
   await expect(crossroadsButton(page)).toHaveCount(0);
 
   await reach(page, 'DESOLATE_MOON', 10);
-  // the battle's ships land on the board, and the board opens by itself as the cards are dealt
+  // the battle's ships land on the board, and the Crossroads board takes its place by itself as the cards are dealt
   const board = crossroads(page);
   await expect(board).toBeVisible();
+  await expect(page.locator('svg.board-svg')).toBeHidden();
   await expect(board.locator('.cr-seat')).toHaveCount(4);
   await expect(board.locator('.cr-plate[aria-current="step"]')).toContainText('Crossroads');
   await expect(crossroadsButton(page)).toBeVisible();
@@ -52,9 +53,9 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
     if ((await board.isVisible()) && (await own.count()) > 0) {
       const n = await own.count();
       const at = random(n);
-      // a token or a result by its key now and then, as the buttons take them
+      // a token or a result by its key now and then, which the table takes while the board shows
       const key = await own.nth(at).getAttribute('data-key');
-      await step(page, () => (key && random(2) === 0 ? board.press(key) : own.nth(at).click()));
+      await step(page, () => (key && random(2) === 0 ? page.keyboard.press(key) : own.nth(at).click()));
       onTheBoard++;
     } else {
       await step(page, () => answer(page, random));
@@ -62,11 +63,14 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
   }
   expect(onTheBoard).toBeGreaterThan(0);
 
-  // the last picture: the Trial's six steps done, each seat's result, and the board's button opens it again
+  // the last picture: the Trial's six steps done, each seat's result, and the switch swaps it with the main board
   await expect(board.locator('.cr-beats li.done')).toHaveCount(6);
   await expect(board.locator('.cr-summary')).toHaveText(/^(Eliminated: .+\.|Nobody was eliminated\.)$/);
-  await page.keyboard.press('Escape');
+  await expect(crossroadsButton(page)).toHaveAttribute('aria-pressed', 'true');
+  await crossroadsButton(page).click();
   await expect(board).toBeHidden();
+  await expect(page.locator('svg.board-svg')).toBeVisible();
+  await expect(crossroadsButton(page)).toHaveAttribute('aria-pressed', 'false');
   await crossroadsButton(page).click();
   await expect(board).toBeVisible();
 });
@@ -100,9 +104,9 @@ async function reach(page: Page, card: string, distance: number) {
 }
 
 function crossroads(page: Page): Locator {
-  return page.getByRole('dialog', { name: 'The Crossroads' });
+  return page.getByRole('region', { name: 'The Crossroads' });
 }
 
 function crossroadsButton(page: Page): Locator {
-  return page.locator('svg.board-svg').getByRole('button', { name: 'Crossroads' });
+  return page.locator('svg.board-buttons').getByRole('button', { name: 'Crossroads' });
 }

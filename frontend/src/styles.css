@@ -1171,32 +1171,115 @@ details[open] > summary::before {
     stroke-width: 2;
 }
 
+/* the buttons over the board's top left corner, at its scale (BoardButtons), over whichever board the column shows; the
+   rest of their corner lets the pointer through to the board */
+.board-view {
+    position: relative;
+}
+
+.board-buttons {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    height: auto;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.board-buttons [role='button'] {
+    pointer-events: auto;
+}
+
+.board-buttons text {
+    font-family: var(--display);
+    fill: #fff;
+}
+
+/* the board out of sight while the Crossroads board takes its place (CrossroadsPhase) */
+.board-svg.aside {
+    display: none;
+}
+
 /* the decks button, cut on every corner like the table's gear, with three decks' backs fanned out in it */
-.board-svg .decks-button {
+.board-buttons .decks-button {
     cursor: pointer;
     outline: none;
 }
 
-.board-svg .decks-button polygon {
+.board-buttons .decks-button polygon {
     fill: #0d131d;
     stroke: #56606c;
     stroke-width: 2;
 }
 
-.board-svg .deck-fan image {
+.board-buttons .deck-fan image {
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
 }
 
-.board-svg .decks-button:hover polygon,
-.board-svg .decks-button:focus-visible polygon,
-.board-svg .decks-button.open polygon {
+.board-buttons .decks-button:hover polygon,
+.board-buttons .decks-button:focus-visible polygon,
+.board-buttons .decks-button.open polygon {
     fill: #142033;
     stroke: var(--dradis-glow);
 }
 
-.board-svg .flight-stand-in {
+.board-buttons .flight-stand-in {
     fill: none;
     pointer-events: none;
+}
+
+/* the Ionian Nebula's switch between the board and the Crossroads board, right of the decks button and cut like it:
+   pressed while the Crossroads board shows, lit while an answer waits on the board not shown */
+.board-buttons .crossroads-switch {
+    cursor: pointer;
+    outline: none;
+}
+
+.board-buttons .crossroads-switch polygon {
+    fill: #0d131d;
+    stroke: #56606c;
+    stroke-width: 2;
+}
+
+.board-buttons .crossroads-switch text {
+    fill: var(--steel-100);
+    font: 600 17px var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.board-buttons .crossroads-switch image {
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
+.board-buttons .crossroads-switch .glyph {
+    color: #9aa4b0;
+}
+
+.board-buttons .crossroads-switch:hover polygon,
+.board-buttons .crossroads-switch:focus-visible polygon,
+.board-buttons .crossroads-switch.on polygon {
+    fill: #142033;
+    stroke: var(--dradis-glow);
+}
+
+.board-buttons .crossroads-switch:hover .glyph,
+.board-buttons .crossroads-switch:focus-visible .glyph,
+.board-buttons .crossroads-switch.on .glyph {
+    color: var(--dradis-glow);
+}
+
+.board-buttons .crossroads-switch.lit polygon {
+    stroke: var(--amber);
+    stroke-width: 3;
+    filter: drop-shadow(0 0 8px rgba(242, 180, 65, 0.7));
+}
+
+.board-buttons .crossroads-switch.lit text,
+.board-buttons .crossroads-switch.lit .glyph {
+    fill: var(--amber);
+    color: var(--amber);
 }
 
 /* the board the box doesn't show, floating over its top left corner, cut on every corner like the decks button */
@@ -9830,31 +9913,73 @@ a.announcement-name:hover {
     }
 }
 
-/* The Crossroads phase's board (table/crossroads/): seats around an oval, the stage in its middle, the step track above.
-   The seats sit at their places in percent of the table (crossroads.layout.ts). */
-.table-dialog.crossroads-dialog {
-    width: min(1640px, 100%);
-    height: calc(100vh - 40px);
-    height: calc(100dvh - 40px);
-}
-
-.table-dialog.crossroads-dialog .table-dialog-title h2 {
-    font-size: 20px;
-    letter-spacing: 0.1em;
-}
-
 .table-dialog .table-dialog-note {
     margin: 0 0 0 14px;
     color: var(--steel-300);
     font-size: 14px;
 }
 
-.crossroads-board {
-    position: relative;
+/* The Crossroads phase's board (table/crossroads/), in the main board's place: its name and what is happening beside
+   the buttons over the column's corner, the step track, then the seats around an oval with the stage in its middle.
+   The seats sit at their places in percent of the table (crossroads.layout.ts). It keeps the board's box, scrolling in
+   it if it must; where the column scrolls (zoom board, mobile) it fills the column's height and grows with what it
+   holds. Its sizes follow its own width (the container "crossroads"). */
+.crossroads-phase {
     display: flex;
     flex-direction: column;
-    height: 100%;
-    min-height: 660px;
+    aspect-ratio: 2003 / 2317;
+    overflow-y: auto;
+    line-height: 1.4;
+    container: crossroads / inline-size;
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel-500) transparent;
+}
+
+.table-main.zoom-board .crossroads-phase,
+.table-main.mobile .crossroads-phase {
+    aspect-ratio: auto;
+    min-height: 100%;
+    overflow-y: visible;
+}
+
+/* stacked, the board as wide as the screen: as high as the screen, where the board is higher */
+.table-main.stacked .crossroads-phase {
+    aspect-ratio: auto;
+    height: calc(100svh - 24px);
+}
+
+.crossroads-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.crossroads-head .cr-corner {
+    flex: none;
+}
+
+.crossroads-head h2 {
+    margin: 0;
+    font: 600 20px var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.crossroads-head p {
+    margin: 0;
+    color: var(--steel-300);
+    font-size: 14px;
+}
+
+.crossroads-board {
+    /* a seat's width, which the stage keeps clear of */
+    --seat: clamp(184px, 25cqw, 232px);
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 600px;
     font-size: 14px;
 }
 
@@ -9937,13 +10062,15 @@ a.announcement-name:hover {
 
 .crossroads-board .cr-stage {
     position: absolute;
-    left: 26%;
-    right: 24%;
+    /* clear of the seats on the oval's sides, the card sized on what it leaves (the container "stage") */
+    left: max(26%, calc(var(--seat) + 18px));
+    right: max(24%, calc(var(--seat) + 18px));
     top: 26%;
     bottom: 19%;
     display: grid;
     place-items: center;
     min-height: 0;
+    container: stage / inline-size;
 }
 
 .crossroads-board .cr-seats {
@@ -9954,10 +10081,11 @@ a.announcement-name:hover {
 
 .crossroads-board .cr-seat {
     position: absolute;
-    left: var(--x);
+    /* its place on the ring, kept inside the table by half its width */
+    left: clamp(calc(var(--seat) / 2 + 6px), var(--x), calc(100% - var(--seat) / 2 - 6px));
     top: var(--y);
     z-index: 1;
-    width: 232px;
+    width: var(--seat);
     padding: 8px 10px;
     transform: translate(-50%, -50%);
     background: rgba(22, 27, 34, 0.96);
@@ -10254,7 +10382,7 @@ a.announcement-name:hover {
 .crossroads-board .cr-big {
     position: relative;
     flex: none;
-    width: clamp(150px, 15vw, 230px);
+    width: clamp(130px, 40cqw, 230px);
     aspect-ratio: 260 / 408;
     border-radius: 9px;
     overflow: hidden;
@@ -10469,6 +10597,8 @@ a.announcement-name:hover {
     margin-top: 14px !important;
     color: var(--text) !important;
     font-size: 15px;
+    /* under the steps' middle, clear of the seats beside the stage's lower corners */
+    text-align: center;
 }
 
 /* the motion: the cards dealt one seat after the other, a face turning up, a token laid down, a beat coming, a seat
@@ -10545,13 +10675,11 @@ a.announcement-name:hover {
     }
 }
 
-/* A narrow screen: the stage on top, then the seats as rows (portrait, slots, stack). */
-@media (max-width: 900px) {
-    .table-dialog.crossroads-dialog {
-        width: 100%;
-    }
-
+/* A narrow board: the stage on top, then the seats as rows (portrait, slots, stack), as high as they take, scrolling in
+   the board's box. */
+@container crossroads (max-width: 700px) {
     .crossroads-board {
+        flex: none;
         height: auto;
         min-height: 0;
     }
@@ -10576,11 +10704,6 @@ a.announcement-name:hover {
     .crossroads-board .cr-stage {
         position: static;
         display: block;
-    }
-
-    .crossroads-board .cr-focus {
-        flex-direction: column;
-        align-items: center;
     }
 
     .crossroads-board .cr-seats {
@@ -10611,8 +10734,13 @@ a.announcement-name:hover {
         margin-top: 0;
     }
 
-    .table-dialog.crossroads-dialog .table-dialog-title h2 {
+    .crossroads-head h2 {
         font-size: 15px;
+    }
+
+    .crossroads-head p {
+        font-size: 12px;
+        line-height: 1.25;
     }
 
     /* in the portrait's row, after the name */
@@ -10626,42 +10754,27 @@ a.announcement-name:hover {
     }
 }
 
-/* the board's Crossroads button, under the destinations in the objective's column; lit while an answer waits there */
-.board-svg .crossroads-button {
-    cursor: pointer;
-    outline: none;
+/* A narrow stage: its card over its words. */
+@container stage (max-width: 340px) {
+    .crossroads-board .cr-focus {
+        flex-direction: column;
+        align-items: center;
+    }
 }
 
-.board-svg .crossroads-button polygon {
-    fill: #0d131d;
-    stroke: #56606c;
-    stroke-width: 2;
-}
+/* A stage beside the seats of a narrow board: its words closer, so they keep clear of the seats under the oval's sides. */
+@container stage (max-width: 420px) {
+    .crossroads-board .cr-side,
+    .crossroads-board .cr-text {
+        font-size: 13px;
+    }
 
-.board-svg .crossroads-button text {
-    fill: var(--steel-100);
-    font: 600 17px var(--display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
+    .crossroads-board .cr-beats li {
+        padding: 3px 8px;
+        line-height: 1.3;
+    }
 
-.board-svg .crossroads-button image {
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
-}
-
-.board-svg .crossroads-button:hover polygon,
-.board-svg .crossroads-button:focus-visible polygon,
-.board-svg .crossroads-button.open polygon {
-    fill: #142033;
-    stroke: var(--dradis-glow);
-}
-
-.board-svg .crossroads-button.lit polygon {
-    stroke: var(--amber);
-    stroke-width: 3;
-    filter: drop-shadow(0 0 8px rgba(242, 180, 65, 0.7));
-}
-
-.board-svg .crossroads-button.lit text {
-    fill: var(--amber);
+    .crossroads-board .cr-summary {
+        margin-top: 8px !important;
+    }
 }

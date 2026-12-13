@@ -2,6 +2,7 @@ import {fireEvent, render, within} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AnsweringContext, NO_OFFER, type Offer} from '../../input/boardAnswers';
 import type {Move} from '../../input/answers';
+import {BoardButtons} from './BoardButtons';
 import {BoardSvg} from './BoardSvg';
 import {DecksDialog} from './DecksDialog';
 import {useDecks} from './decks';
@@ -85,6 +86,7 @@ afterEach(() => {
     useGameStore.getState().reset();
     useDecks.getState().hide();
     useReveal.getState().hide();
+    useCrossroads.getState().reset();
 });
 
 const inSpace = (id: number, type: string, location: string, extra: object = {}) => ({
@@ -339,7 +341,7 @@ describe('the board', () => {
         const view = render(
             <Table.Provider value={tableContext(game, false, null)}>
                 <AnsweringContext.Provider value={{offer: NO_OFFER, onTarget: vi.fn()}}>
-                    <BoardSvg/>
+                    <BoardButtons/>
                     <DecksDialog/>
                 </AnsweringContext.Provider>
             </Table.Provider>,
@@ -663,18 +665,43 @@ describe("the Ionian Nebula's tokens on the board", () => {
         expect(board.querySelector('[data-location="SICKBAY"] .location-trauma')?.getAttribute('data-art')).toBe('Back/TRAUMA');
     });
 
-    it('has a Crossroads button from the phase on, lit while an answer of the viewer waits in it, that opens its board', () => {
-        const none = renderBoard(NO_OFFER, ionian);
-        expect(within(none).queryByRole('button', {name: 'Crossroads'})).toBeNull();
-        none.remove();
+    it('has a Crossroads switch from the phase on, that puts the board aside, lit while an answer waits on the board not shown', () => {
+        const tree = (projection: GameProjection) => (
+            <Table.Provider value={tableContext(projection, false, null)}>
+                <AnsweringContext.Provider value={{offer: NO_OFFER, onTarget: vi.fn()}}>
+                    <BoardButtons/>
+                    <BoardSvg/>
+                </AnsweringContext.Provider>
+            </Table.Provider>
+        );
+        const none = render(tree(ionian));
+        expect(none.queryByRole('button', {name: 'Crossroads'})).toBeNull();
+        none.unmount();
 
         const crossroads = {step: 'PICKS', humanLeaders: [], cylonLeaders: [], seats: []};
-        const asked = {...ionian, input: {kind: 'Decide', player: 1, action: 'PlayCrossroadsTokenEvent'}, ionianNebula: {...ionian.ionianNebula, crossroads}} as unknown as GameProjection;
-        const button = within(renderBoard(NO_OFFER, asked)).getByRole('button', {name: 'Crossroads'});
+        const asked = (action: string) =>
+            ({...ionian, input: {kind: 'Decide', player: 1, action}, ionianNebula: {...ionian.ionianNebula, crossroads}}) as unknown as GameProjection;
+        const view = render(tree(asked('PlayCrossroadsTokenEvent')));
+        const button = view.getByRole('button', {name: 'Crossroads'});
+        const board = view.container.querySelector('svg.board-svg')!;
+        // right of the decks button, in the same corner over the board
+        expect(button.closest('svg.board-buttons')?.querySelector('[aria-label="Decks"]')).not.toBeNull();
+        expect(button.getAttribute('aria-pressed')).toBe('false');
         expect(button.classList).toContain('lit');
+
         fireEvent.click(button);
-        expect(useCrossroads.getState().open).toBe(true);
-        useCrossroads.getState().reset();
+        expect(useCrossroads.getState().shown).toBe(true);
+        expect(button.getAttribute('aria-pressed')).toBe('true');
+        expect(button.classList).not.toContain('lit');
+        expect(board.classList).toContain('aside');
+
+        // "Scanned"'s raiders are picked on the main board
+        view.rerender(tree(asked('ScanRaidersEvent')));
+        expect(button.classList).toContain('lit');
+        fireEvent.keyDown(button, {key: 'Enter'});
+        expect(useCrossroads.getState().shown).toBe(false);
+        expect(board.classList).not.toContain('aside');
+        expect(button.classList).not.toContain('lit');
     });
 });
 describe("the Ionian Nebula's decks", () => {

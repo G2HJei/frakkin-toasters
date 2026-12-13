@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 // Answers any input through the table's answers, as a player would, at random from a seeded generator: the options,
 // the answers by kind, the counters and the pickers (playthrough.spec.ts, crossroads.spec.ts).
@@ -33,7 +33,6 @@ export function generator(seed: number): (n: number) => number {
 // parts built part by part, a picker filled until it may be sent and cards put back on a deck until they all have
 // their place.
 export async function answer(page: Page, random: (n: number) => number) {
-  await closeCrossroads(page);
   const answers = input(page).getByRole('group', { name: 'answers' });
   const placing = answers.locator('.place-widget');
   if ((await placing.count()) > 0) {
@@ -85,33 +84,6 @@ export async function answer(page: Page, random: (n: number) => number) {
   }
   await candidates.nth(random(count)).click();
   await fillPicker(answers, random);
-}
-
-// The openings of the Crossroads board met, per page: it opens by itself over the panel as the cards are dealt (a moment
-// after the phase begins) and as the Trial begins.
-const crossroadsMet = new WeakMap<Page, Set<string>>();
-
-// The Crossroads board closes before an answer in the panel, once it has opened if its step says it is about to: its
-// button opens it again. Its board stays in the page while closed, with its step. An opening that finds the main board
-// needed steps aside instead, and shows as an answer changes that, before the next one.
-export async function closeCrossroads(page: Page) {
-  const dialog = page.getByRole('dialog', { name: 'The Crossroads' });
-  const met = crossroadsMet.get(page) ?? new Set<string>();
-  crossroadsMet.set(page, met);
-  const openings = [
-    ['deal', '.crossroads-board.step-picks, .crossroads-board.step-reveals'],
-    ['trial', '.crossroads-board.step-trial, .crossroads-board.step-over'],
-  ];
-  for (const [opening, steps] of openings) {
-    if (!met.has(opening) && (await page.locator(steps).count()) > 0) {
-      met.add(opening);
-      await dialog.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
-    }
-  }
-  if (await dialog.isVisible()) {
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-  }
 }
 
 async function fillPicker(answers: Locator, random: (n: number) => number) {
