@@ -346,7 +346,8 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   Communications' civilian ships); and the asked player's cards that start a move (`Playable` on his mat; a sandbox
   shows the asked player's own cards face up).
 - An ally a move names (an `AllyCard` component: the one to encounter, to put a token on, ...) is a target by its token
-  on the board (`BOARD_CARDS` in `answers.ts`).
+  on the board (`BOARD_CARDS` in `answers.ts`), and a trauma token's kind (`TraumaToken`: the token to play, the result
+  of a player without one) one by its button on the Crossroads board.
 - A space area lights as the sector its lines cut out (`SpaceSector`), cut off at the Galactica or basestar
   model (a clip of the board minus `SHIP_OUTLINES`, so a click there reaches the location under it).
 - A stack in a space area (Galactica's or the Cylon fleet board's, `Piles`' `stacks`) with a lit ship is one target
@@ -378,6 +379,44 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   `hint` where its moves don't say it, "Select" on an open picker's ship), over the
   preview of what is under the pointer (see [Hover](#hover)); the innermost lit target's. A group's row in the panel
   picks its kind, so the board lights its targets.
+
+## The Crossroads
+
+The Ionian Nebula's Crossroads phase plays on a board of its own, in a modal over the table (`table/crossroads/`):
+`CrossroadsDialog` (a `TableDialog`, `crossroads-dialog`), `CrossroadsBoard`, `crossroadsView` (a pure function of the
+projection, the sandbox flag and the asked player, unit-tested) and `crossroads.layout.ts` (the seats' places around the
+oval per player count, 3 to 7). The mockups are `mockups/ionian-*.png`.
+
+- When it shows (`crossroadsStore.ts`): it opens by itself for every viewer as the cards are dealt (1.2 s after the
+  phase begins, once the battle's ships have glided onto the board; at once with reduced motion or on a table opened
+  during the phase) and as the Trial begins (the step turns to `TRIAL`, or to `OVER` when the Trial didn't pause). A
+  table opened after the phase opens nothing. Between those it stays as the viewer left it. It steps aside while his
+  input needs the main board (`MAIN_BOARD_ACTIONS`: "Scanned"'s raiders, "Miraculous Return"'s basestar and viper) and
+  comes back once he has answered. The board's "Crossroads" button, in the objective's column under the destinations'
+  strips (`SLOTS.crossroads`), opens and closes it from the phase's start to the game's end; it lights while an answer
+  of the viewer's waits in the phase.
+- The seats lie around an oval in turn order, clockwise from the bottom: the viewer's, or the current player's for an
+  observer and a sandbox. A seat shows the portrait (the character's art in a circle), the current player, President
+  and "judged as" badges (a Cylon Leader's side from `humanLeaders`/`cylonLeaders`), the Crossroads Card's slot (back,
+  then face, its result framed on its band), the token's slot (empty, face down, face up, or "chooses at the reveal"
+  for a player without trauma at the deal), the trauma stack (backs with the count, faces to their owner), and its
+  state ("deciding", "ready", "resolving", "done"). From the Trial's second step its count is a numeral, the highest
+  ringed. An eliminated seat is greyed and stamped.
+- The step track: "Battle" (its ships in short), "Crossroads", "The Trial", the current one lit and the done ones
+  ticked; the dialog's head says what is happening (`TableDialog`'s `note`).
+- The stage: the picks show the asked player's card large with a button per kind of his tokens (hovering one lights
+  the result it picks); a reveal shows the resolving card (the last revealed from the current player on) with its token
+  on the band it picks, the other band dimmed, and under it the log's lines of its resolution as the log reaches them
+  (`revealLines`); the Trial lists its six steps, the one it waits at lit, with the tie and the President's pick; after
+  the phase, the steps done and who was eliminated.
+- Its answers are a second way, the panel keeping them: a token kind and a result without a token are `TraumaToken`
+  card targets, its buttons pressed by the keys 1 to 9 too (`pressStageKey`, the dialog's `onKeyDown`); the players a
+  result names and the President's pick are player targets, a button on the seat.
+- Hidden information: the board shows the viewer's projection. A sandbox shows the seats as their players see them, the
+  asked player's faces up, and the others' cards, tokens and stacks on hover (`Revealing`).
+- Motion follows `table.game` as the board does, in CSS: the deal one seat after the other, a face turning up, a token
+  laid down, a step coming, a stamp; with reduced motion each only fades in. A narrow screen gets the stage on top and
+  the seats as rows.
 
 ## Hover
 

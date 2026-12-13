@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useProblem } from './problem/ProblemDrawer';
 import { useReference } from './reference/ReferenceDrawer';
 import { useResults } from './results/ResultsDialog';
@@ -8,9 +8,13 @@ export interface TableDialogProps {
   // its accessible name, and the name in its head
   label: string;
   title: string;
+  // a line beside the name, e.g. what is happening in it
+  note?: ReactNode;
   className: string;
   // a function that stays the same from render to render
   onClose(): void;
+  // the keys pressed in it, its own included as it takes them when it opens
+  onKeyDown?(event: ReactKeyboardEvent<HTMLElement>): void;
   children: ReactNode;
 }
 
@@ -20,7 +24,7 @@ export interface TableDialogProps {
  * while closed, so that what it holds opens as it was left. Escape, a click outside it, its ✕, or the results or a drawer
  * opening close it.
  */
-export function TableDialog({ open, label, title, className, onClose, children }: TableDialogProps) {
+export function TableDialog({ open, label, title, note, className, onClose, onKeyDown, children }: TableDialogProps) {
   const dialog = useRef<HTMLElement>(null);
 
   // one over the table at a time: the results and the drawers, opened from it or over it, take its place
@@ -64,13 +68,14 @@ export function TableDialog({ open, label, title, className, onClose, children }
 
   return (
     <div className="table-dialog-backdrop" hidden={!open} onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <section ref={dialog} className={`table-dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+      <section ref={dialog} className={`table-dialog ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}>
         {/* the head stays in place, its ✕ in reach, while what is under it scrolls */}
         <header className="table-dialog-title">
           <button type="button" className="modal-close" aria-label="Close" title="Close" onClick={onClose}>
             ✕
           </button>
           <h2>{title}</h2>
+          {note && <p className="table-dialog-note">{note}</p>}
         </header>
         <div className="table-dialog-body">{children}</div>
       </section>

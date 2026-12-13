@@ -1,0 +1,184 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AnsweringContext, NO_OFFER, type Offer } from '../../input/boardAnswers';
+import type { Move } from '../../input/answers';
+import type { CrossroadsSeat, CrossroadsStep, GameProjection, InputProjection, PlayerProjection, TraumaToken } from '../../wire/types';
+import { Table, tableContext } from '../tableContext';
+import { CrossroadsBoard } from './CrossroadsBoard';
+import { CrossroadsDialog } from './CrossroadsDialog';
+import { useCrossroads } from './crossroadsStore';
+import { crossroadsView } from './crossroadsView';
+
+const CHARACTERS = ['WILLIAM_ADAMA', 'LAURA_ROSLIN', 'GAIUS_BALTAR', 'SAUL_TIGH'];
+
+function player(number: number, trauma: TraumaToken[] | null, count = trauma?.length ?? 0, eliminated = false): PlayerProjection {
+  return { number, character: CHARACTERS[number - 1], trauma: { count, revealed: null, cards: trauma }, eliminated } as unknown as PlayerProjection;
+}
+
+function seat(playerNumber: number, fields: Partial<CrossroadsSeat> = {}): CrossroadsSeat {
+  return { playerNumber, hasCard: true, card: null, playedToken: false, token: null, revealed: false, result: null, shown: [], discarded: [], ...fields };
+}
+
+function decide(action: string, player = 2): InputProjection {
+  return { kind: 'Decide', player, action, constraints: null, answers: null, topic: null, passToggles: null, pass: null };
+}
+
+function game(step: CrossroadsStep | null, seats: CrossroadsSeat[], players: PlayerProjection[], input: InputProjection | null = null): GameProjection {
+  return {
+    viewer: { kind: 'PlayerViewer', playerNumber: 2 },
+    objective: 'IONIAN_NEBULA',
+    titles: { president: 'LAURA_ROSLIN', admiral: 'WILLIAM_ADAMA', cag: null },
+    turn: { currentPlayer: 1, actingPlayer: 1 },
+    players,
+    input,
+    ionianNebula: {
+      traumaPool: 20,
+      locationTrauma: [],
+      allies: [],
+      alliesOut: [],
+      crossroads: step ? { step, humanLeaders: [], cylonLeaders: [], seats } : null,
+    },
+  } as unknown as GameProjection;
+}
+
+const PLAYERS = [player(1, null, 2), player(2, ['BENEVOLENT', 'ANTAGONISTIC', 'BENEVOLENT']), player(3, null, 0), player(4, null, 1)];
+const PICKS = game('PICKS', [seat(1), seat(2, { card: 'TESTIMONY' }), seat(3), seat(4, { playedToken: true })], PLAYERS, decide('PlayCrossroadsTokenEvent'));
+const MOVE = {} as Move;
+
+function offer(keys: string[]): Offer {
+  return { ...NO_OFFER, targets: new Map(keys.map((key) => [key, [MOVE]])) };
+}
+
+function renderBoard(projection: GameProjection, lit: string[] = [], onTarget = vi.fn()) {
+  const view = crossroadsView(projection, false, 2)!;
+  render(
+    <Table.Provider value={tableContext(projection, false, 2)}>
+      <AnsweringContext.Provider value={{ offer: offer(lit), onTarget }}>
+        <CrossroadsBoard view={view} />
+      </AnsweringContext.Provider>
+    </Table.Provider>,
+  );
+  return onTarget;
+}
+
+afterEach(() => {
+  useCrossroads.getState().reset();
+  vi.useRealTimers();
+});
+
+describe('CrossroadsBoard', () => {
+  it("plays the viewer's token from its kind's button, and lights the result it picks", () => {
+    const onTarget = renderBoard(PICKS, ['card:TraumaToken:BENEVOLENT', 'card:TraumaToken:ANTAGONISTIC']);
+
+    const benevolent = screen.getByRole('button', { name: /Benevolent ×2/ });
+    fireEvent.mouseEnter(benevolent);
+    expect(document.querySelector('.cr-band.lit.upper')).not.toBeNull();
+    fireEvent.click(benevolent);
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'TraumaToken', card: 'BENEVOLENT' }, expect.anything());
+  });
+
+  it('shows each seat in turn order from the viewer, with its state, its card and its token', () => {
+    renderBoard(PICKS);
+
+    const seats = [...document.querySelectorAll<HTMLElement>('.cr-seat')];
+    expect(seats.map((one) => one.dataset.player)).toEqual(['2', '3', '4', '1']);
+    expect(within(seats[0]).getByText('you')).toBeTruthy();
+    expect(within(seats[0]).getByText('President')).toBeTruthy();
+    expect(seats[0].querySelector('.cr-card-face')?.getAttribute('data-art')).toBe('CrossroadsCard/TESTIMONY');
+    expect(within(seats[1]).getByText('chooses at the reveal')).toBeTruthy();
+    expect(within(seats[2]).getByText('ready')).toBeTruthy();
+    expect(seats[2].querySelector('.cr-token.down')).not.toBeNull();
+    expect(within(seats[3]).getByText('deciding')).toBeTruthy();
+    // its buttons answer only what the offer holds
+    expect(screen.getByRole('button', { name: /Benevolent ×2/ }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it("asks the President to pick among the tied at the Trial's fifth step, on their seats", () => {
+    const trial = game(
+      'TRIAL',
+      [seat(1, { shown: ['ANTAGONISTIC', 'ANTAGONISTIC', 'ANTAGONISTIC'] }), seat(2), seat(3), seat(4, { shown: ['BENEVOLENT', 'BENEVOLENT', 'BENEVOLENT'] })],
+      [player(1, null, 3), player(2, []), player(3, []), player(4, null, 3)],
+      decide('ChooseTrialEliminationEvent'),
+    );
+    const onTarget = renderBoard(trial, ['player:1', 'player:4']);
+
+    expect(screen.getByRole('status').textContent).toMatch(/^Tied at 3Saul Tigh and William Adama hold 3 each/);
+    expect(document.querySelector('.cr-beats li.now')?.textContent).toMatch(/most tokens left/);
+    const pick = within(document.querySelector<HTMLElement>('[data-player="4"]')!).getByRole('button', { name: 'Eliminate' });
+    fireEvent.click(pick);
+    expect(onTarget).toHaveBeenCalledWith({ type: 'player', playerNumber: 4 }, expect.anything());
+    expect(document.querySelectorAll('.cr-count.high')).toHaveLength(2);
+  });
+
+  it('stamps the eliminated after the phase and names them', () => {
+    const over = game(
+      'OVER',
+      [seat(1, { card: 'SCANNED', revealed: true, result: 'ANTAGONISTIC', shown: ['ANTAGONISTIC', 'ANTAGONISTIC', 'ANTAGONISTIC'] }), seat(2), seat(3), seat(4)],
+      [player(1, [], 0, true), player(2, []), player(3, []), player(4, [])],
+    );
+    renderBoard(over);
+
+    expect(within(document.querySelector<HTMLElement>('[data-player="1"]')!).getByText('eliminated')).toBeTruthy();
+    expect(document.querySelector('[data-player="1"] .cr-mark.lower')).not.toBeNull();
+    expect(screen.getByText('Eliminated: William Adama.')).toBeTruthy();
+  });
+});
+
+describe('CrossroadsDialog', () => {
+  function renderDialog(projection: GameProjection, lit: string[] = [], onTarget = vi.fn()) {
+    const tree = (next: GameProjection) => (
+      <Table.Provider value={tableContext(next, false, 2)}>
+        <AnsweringContext.Provider value={{ offer: offer(lit), onTarget }}>
+          <CrossroadsDialog />
+        </AnsweringContext.Provider>
+      </Table.Provider>
+    );
+    const { rerender } = render(tree(projection));
+    return (next: GameProjection) => rerender(tree(next));
+  }
+  const dialog = () => screen.queryByRole('dialog', { name: 'The Crossroads' });
+
+  it('opens by itself after the battle as the cards are dealt, steps aside for the main board, and comes back', () => {
+    vi.useFakeTimers();
+    const show = renderDialog(game(null, [], PLAYERS));
+    expect(dialog()).toBeNull();
+
+    show(PICKS);
+    expect(dialog()).toBeNull();
+    act(() => vi.advanceTimersByTime(1200));
+    expect(dialog()).not.toBeNull();
+
+    const reveals = (input: InputProjection | null) => game('REVEALS', [seat(1, { revealed: true, card: 'SCANNED' }), seat(2), seat(3), seat(4)], PLAYERS, input);
+    show(reveals(decide('ScanRaidersEvent')));
+    expect(dialog()).toBeNull();
+    show(reveals(null));
+    expect(dialog()).not.toBeNull();
+  });
+
+  it('stays closed once closed, and opens again by itself as the Trial begins', () => {
+    const show = renderDialog(PICKS);
+    expect(dialog()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(dialog()).toBeNull();
+
+    show(game('REVEALS', [seat(1, { revealed: true }), seat(2), seat(3), seat(4)], PLAYERS));
+    expect(dialog()).toBeNull();
+    show(game('OVER', [seat(1), seat(2), seat(3), seat(4)], PLAYERS));
+    expect(dialog()).not.toBeNull();
+  });
+
+  it("presses the stage's buttons by their keys", () => {
+    const onTarget = vi.fn();
+    renderDialog(PICKS, ['card:TraumaToken:BENEVOLENT', 'card:TraumaToken:ANTAGONISTIC'], onTarget);
+
+    fireEvent.keyDown(dialog()!, { key: '2' });
+    expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'TraumaToken', card: 'ANTAGONISTIC' }, expect.anything());
+    fireEvent.keyDown(dialog()!, { key: '3' });
+    expect(onTarget).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens nothing by itself for a game joined after the phase', () => {
+    renderDialog(game('OVER', [seat(1), seat(2), seat(3), seat(4)], PLAYERS));
+    expect(dialog()).toBeNull();
+  });
+});

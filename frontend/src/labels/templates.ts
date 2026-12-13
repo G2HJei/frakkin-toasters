@@ -498,6 +498,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
 
   PutCrisisCardOnTopEvent: 'Setup: {card} on top of the Crisis deck',
   PutDestinationCardOnTopEvent: 'Setup: {card} on top of the Destination deck',
+  AddReachedDestinationEvent: 'Setup: {card} among the destinations reached',
   PutMissionCardOnTopEvent: 'Setup: {card} on top of the Mission deck',
   PutSkillCardOnTopEvent: 'Setup: {card} on top of its deck',
   PutDestinyCardOnTopEvent: 'Setup: {card} on top of the Destiny deck',

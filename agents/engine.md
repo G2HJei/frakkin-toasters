@@ -123,7 +123,9 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   change a resource, set the jump preparation track, damage a location, assign a title, turn the Cylon Locations
   overlay to "Hub Destroyed" (`DestroyHubEvent`, Earth only), place the Rebel Basestar on either side
   (`SetRebelBasestarEvent`, Earth only; placing it again turns the marker), put a Mission Card on top of its deck
-  (`PutMissionCardOnTopEvent`, Earth only). Their processors use the
+  (`PutMissionCardOnTopEvent`, Earth only), add a Destination Card to those reached without a jump or its effects
+  (`AddReachedDestinationEvent`: the distance it makes begins the objective's phases as a jump would, the Sleeper Agent
+  and the Ionian Nebula's Crossroads). Their processors use the
   rules' ops where one fits, and `SandboxOps` (`GameOps.sandbox()`) for the rest. `DeckFact.CardsPulled` takes a
   stacked or given card out of its draw pile, so no copy appears.
 

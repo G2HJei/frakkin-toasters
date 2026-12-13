@@ -119,7 +119,7 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
         </header>
         <p className="where">
           <Glyph name="LOCATION" />
-          {player.location ? constantLabel('Location', player.location) : player.character ? 'off the board' : 'no character yet'}
+          {player.eliminated ? 'out of the game' : player.location ? constantLabel('Location', player.location) : player.character ? 'off the board' : 'no character yet'}
         </p>
         <Hand hand={player.skillCards} owner={player.number} />
         <div className="piles">

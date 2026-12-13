@@ -31,6 +31,7 @@ import { PanelSwitch, useMobilePanel, type MobilePanel } from '../table/MobilePa
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
 import { DecksDialog } from '../table/board/DecksDialog';
+import { CrossroadsDialog } from '../table/crossroads/CrossroadsDialog';
 import { ReferenceDrawer } from '../table/reference/ReferenceDrawer';
 import { isProblemMessage, ProblemDrawer, useProblem } from '../table/problem/ProblemDrawer';
 import { isBotAnswerMessage, useBotAnswer } from '../sandbox/botAnswer';
@@ -456,6 +457,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
           {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
           <ArtPreview />
           <DecksDialog />
+          {game && <CrossroadsDialog />}
           {/* outside the table's columns, whose size containment would hold a fixed backdrop in them */}
           {game && <AutoPassDialog />}
           {game && (

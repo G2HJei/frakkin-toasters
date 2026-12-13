@@ -258,6 +258,9 @@ export const SLOTS = {
   criticalDamage: printedBox(printed.slots.criticalDamage),
   // no printed slot: the free starfield
   inPlay: box(785, 1262, 110, 155),
+  // not printed: the Ionian Nebula's Crossroads button, in the objective's column under the strips of the most
+  // destinations it holds, above the Quorum Chamber
+  crossroads: box(24, 700, 140, 128),
 };
 
 // The supply in the Cylon reserves, a pile per kind side by side: how far into the frame the pile lies and the size of

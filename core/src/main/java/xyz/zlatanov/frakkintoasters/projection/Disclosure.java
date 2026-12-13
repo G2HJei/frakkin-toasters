@@ -190,6 +190,7 @@ public final class Disclosure {
             entry("PlaceAllyEvent.card", true),
             entry("PutCrisisCardOnTopEvent.card", true),
             entry("PutDestinationCardOnTopEvent.card", true),
+            entry("AddReachedDestinationEvent.card", true),
             entry("PutMissionCardOnTopEvent.card", true),
             entry("PutDestinyCardOnTopEvent.card", true),
             entry("PutSkillCardOnTopEvent.card", true));

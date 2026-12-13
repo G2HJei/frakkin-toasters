@@ -34,6 +34,7 @@ import jumpTrackUrl from './jump-track.webp';
 import pegasusUrl from './pegasus.webp';
 import pursuitTrackUrl from './pursuit-track.webp';
 import { deckRows, deckSections, useDecks } from './decks';
+import { useCrossroads } from '../crossroads/crossroadsStore';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -120,6 +121,7 @@ export function BoardSvg() {
       <Reserves game={game} cylon={layout.cylonReserves} />
       <DecksButton game={game} />
       <Objective game={game} />
+      <CrossroadsButton game={game} />
       <FreeSpace game={game} />
       <CriticalDamage game={game} changes={changes} />
 
@@ -934,6 +936,45 @@ function DeckFan({ slot }: { slot: Box }) {
           />
         ) : null;
       })}
+    </g>
+  );
+}
+
+// Opens the Crossroads phase's board from the phase's start to the game's end, lit while an answer of the viewer's waits
+// in the phase (ionian-nebula-plan.md, decision 31).
+function CrossroadsButton({ game }: { game: GameProjection }) {
+  const open = useCrossroads((state) => state.open);
+  const crossroads = game.ionianNebula?.crossroads;
+  if (!crossroads) {
+    return null;
+  }
+  const slot = SLOTS.crossroads;
+  const waiting = crossroads.step !== 'OVER' && (game.input?.kind === 'Decide' || game.input?.kind === 'Choose');
+  const back = deckBackArt('CROSSROADS');
+  const toggle = () => useCrossroads.getState().toggle();
+  const [width, height] = [52, 81];
+  return (
+    <g
+      className={['crossroads-button', open ? 'open' : '', waiting ? 'lit' : ''].filter(Boolean).join(' ')}
+      role="button"
+      tabIndex={0}
+      aria-label="Crossroads"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      onClick={toggle}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggle();
+        }
+      }}
+    >
+      <title>The Crossroads</title>
+      <polygon points={cutBox(slot.x, slot.y, slot.width, slot.height, BUTTON_CUT)} />
+      {back && <SvgArt art={back} x={slot.x + (slot.width - width) / 2} y={slot.y + 12} width={width} height={height} className="card" preview={false} />}
+      <text x={slot.x + slot.width / 2} y={slot.y + slot.height - 14} textAnchor="middle">
+        Crossroads
+      </text>
     </g>
   );
 }

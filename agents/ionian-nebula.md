@@ -130,7 +130,8 @@ by `ionian-nebula-plan.md`, phase by phase; this file describes what is built. T
 - `Crossroads` (`state/crossroads/`, `GameView.crossroads()`) is null until the phase begins and stays after it with
   the step (`CrossroadsStep`), each player's card, token, result, reveal, and the Trial's shown and discarded tokens.
   The facts are `CrossroadsFact`, the ops `CrossroadsOps`. `PutCrossroadsCardOnTopEvent` stacks the deck in a
-  sandbox.
+  sandbox, and `AddReachedDestinationEvent` brings one to the phase without a jump. The table plays the phase on a board
+  of its own ([frontend-table.md](frontend-table.md#the-crossroads)).
 
 ## The Trial
 

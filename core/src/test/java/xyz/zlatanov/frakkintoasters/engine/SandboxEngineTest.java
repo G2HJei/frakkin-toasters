@@ -13,6 +13,9 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.EventInjected;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.event.SecretEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.*;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.CrossroadsFact;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -26,6 +29,8 @@ import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Random;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.IntStream;
@@ -151,6 +156,46 @@ class SandboxEngineTest {
         assertEquals(crisis, engine.view().decks().<CrisisCard>deck(DeckId.CRISIS).cards().getFirst());
         assertEquals(crisisCards, engine.view().decks().crisisCardsLeft()); // no copy appeared
         assertEquals(LAURA_ROSLIN, engine.view().admiral());
+    }
+
+    @Test
+    void aDestinationReachedAddsItsDistanceWithoutAJump() {
+        val engine = afterTheCharacters();
+        val card = engine.view().decks().<DestinationCard>deck(DeckId.DESTINATION).cards().get(5);
+
+        engine.inject(new AddReachedDestinationEvent(card));
+
+        assertEquals(List.of(card), engine.view().destinations());
+        assertEquals(card.distance(), engine.view().distanceTraveled());
+        assertFalse(engine.view().decks().<DestinationCard>deck(DeckId.DESTINATION).cards().contains(card));
+        assertThrows(InvalidActionException.class, () -> engine.inject(new AddReachedDestinationEvent(card)));
+    }
+
+    // A sandbox brought to 8 distance goes into the Ionian Nebula's Crossroads phase, as a jump there would.
+    @Test
+    void reachingTheCrossroadsDistanceBeginsThePhase() {
+        val engine = GameEngine.start(4, 42, ObjectiveCard.IONIAN_NEBULA);
+        val random = new Random(42);
+        while (engine.view().turn().number() == 0) {
+            switch (engine.pendingInput().orElseThrow()) {
+                case AwaitingDecision(var decision) -> engine.submit(decision.playerNumber(),
+                        AnswerFinder.find(engine.view(), decision, random, finding -> {}).orElseThrow());
+                case AwaitingChoice choice -> engine.choose(choice.player(), choice.options().iterator().next());
+                case AwaitingDecisions(var decisions) -> engine.submit(decisions.getFirst().playerNumber(),
+                        AnswerFinder.find(engine.view(), decisions.getFirst(), random, finding -> {}).orElseThrow());
+            }
+        }
+
+        while (engine.view().distanceTraveled() < 8) {
+            assertNull(engine.view().crossroads());
+            val farthest = engine.view().decks().<DestinationCard>deck(DeckId.DESTINATION).cards().stream()
+                    .max(Comparator.comparingInt(DestinationCard::distance))
+                    .orElseThrow();
+            engine.inject(new AddReachedDestinationEvent(farthest));
+        }
+
+        assertNotNull(engine.view().crossroads());
+        assertTrue(engine.journal().facts().stream().anyMatch(CrossroadsFact.CardDealt.class::isInstance));
     }
 
     @Test

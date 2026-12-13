@@ -9838,3 +9838,839 @@ a.announcement-name:hover {
         margin: 0 -5vw;
     }
 }
+
+/* The Crossroads phase's board (table/crossroads/): seats around an oval, the stage in its middle, the step track above.
+   The seats sit at their places in percent of the table (crossroads.layout.ts). */
+.table-dialog.crossroads-dialog {
+    width: min(1640px, 100%);
+    height: calc(100vh - 40px);
+    height: calc(100dvh - 40px);
+}
+
+.table-dialog.crossroads-dialog .table-dialog-title h2 {
+    font-size: 20px;
+    letter-spacing: 0.1em;
+}
+
+.table-dialog .table-dialog-note {
+    margin: 0 0 0 14px;
+    color: var(--steel-300);
+    font-size: 14px;
+}
+
+.crossroads-board {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 660px;
+    font-size: 14px;
+}
+
+.crossroads-board .cr-track {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 60px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crossroads-board .cr-track::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 520px;
+    height: 2px;
+    transform: translateX(-50%);
+    background: var(--line);
+}
+
+.crossroads-board .cr-plate {
+    position: relative;
+    padding: 8px 16px;
+    color: var(--steel-500);
+    background: #11161d;
+    border: 1px solid var(--line);
+    font: 600 13px var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.crossroads-board .cr-plate small {
+    display: block;
+    font: 400 12px system-ui, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.crossroads-board .cr-plate.done {
+    color: var(--steel-300);
+}
+
+.crossroads-board .cr-plate.done b {
+    color: var(--ok);
+}
+
+.crossroads-board .cr-plate.on {
+    color: var(--accent-text);
+    background: var(--amber);
+    border-color: var(--amber);
+}
+
+.crossroads-board .cr-plate.on small {
+    color: #3b2a08;
+}
+
+.crossroads-board .cr-table {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.crossroads-board .cr-oval {
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    top: 20%;
+    bottom: 12%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 40%, #232b35, #151b22 70%);
+    border: 2px solid #3a4452;
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.6), 0 0 0 10px #0f1419, 0 0 0 11px var(--line);
+}
+
+.crossroads-board .cr-stage {
+    position: absolute;
+    left: 26%;
+    right: 24%;
+    top: 26%;
+    bottom: 19%;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+}
+
+.crossroads-board .cr-seats {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crossroads-board .cr-seat {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    z-index: 1;
+    width: 232px;
+    padding: 8px 10px;
+    transform: translate(-50%, -50%);
+    background: rgba(22, 27, 34, 0.96);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.crossroads-board .cr-seat.you {
+    border-color: #4b5563;
+}
+
+.crossroads-board .cr-seat.lit {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 1px var(--amber), 0 0 22px rgba(242, 180, 65, 0.45);
+}
+
+.crossroads-board .cr-seat.target {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 2px var(--amber), 0 0 26px rgba(242, 180, 65, 0.5);
+}
+
+.crossroads-board .cr-seat.out > :not(.cr-stamp) {
+    filter: grayscale(1) brightness(0.55);
+}
+
+.crossroads-board .cr-who {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+}
+
+/* the character's art clipped to a circle */
+.crossroads-board .cr-portrait {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px #3a4452;
+    line-height: 0;
+}
+
+.crossroads-board .cr-avatar {
+    width: 100%;
+    height: 140%;
+    object-fit: cover;
+    object-position: 50% 12%;
+}
+
+.crossroads-board .cr-avatar.empty {
+    display: block;
+    background: #141c29;
+}
+
+.crossroads-board .cr-names {
+    min-width: 0;
+}
+
+.crossroads-board .cr-names strong {
+    display: block;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.crossroads-board .cr-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.crossroads-board .cr-badge {
+    padding: 0 5px;
+    border: 1px solid var(--steel-500);
+    border-radius: 3px;
+    color: var(--steel-300);
+    font: 600 10px var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.crossroads-board .cr-badge.you {
+    border-color: var(--known);
+    color: var(--known);
+}
+
+.crossroads-board .cr-badge.current {
+    border-color: var(--amber);
+    color: var(--amber);
+}
+
+.crossroads-board .cr-badge.president {
+    border-color: var(--politics);
+    color: #e2c45a;
+}
+
+.crossroads-board .cr-badge.judged {
+    border-color: var(--cylon);
+    color: #e8a0a0;
+}
+
+.crossroads-board .cr-slots {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 7px;
+}
+
+.crossroads-board .cr-card {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 60px;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    transition: opacity 600ms;
+}
+
+.crossroads-board .cr-card img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.crossroads-board .cr-card.faded {
+    opacity: 0.3;
+}
+
+/* the result a card resolved, on its band */
+.crossroads-board .cr-mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 19%;
+    border: 2px solid var(--amber);
+    border-radius: 2px;
+}
+
+.crossroads-board .cr-mark.upper {
+    top: 61%;
+}
+
+.crossroads-board .cr-mark.lower {
+    top: 79%;
+}
+
+.crossroads-board .cr-token {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    line-height: 0;
+}
+
+.crossroads-board .cr-token-art {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+
+.crossroads-board .cr-token.empty {
+    border: 2px dashed var(--steel-500);
+}
+
+.crossroads-board .cr-token-none {
+    max-width: 80px;
+    color: var(--steel-300);
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+.crossroads-board .cr-stack {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+}
+
+.crossroads-board .cr-stack-token {
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.crossroads-board .cr-stack-token:first-child {
+    margin-left: 0;
+}
+
+.crossroads-board .cr-stack .n {
+    margin-left: 5px;
+    color: var(--steel-100);
+    font: 700 14px var(--display);
+}
+
+.crossroads-board .cr-stack.none {
+    color: var(--steel-500);
+    font-size: 12px;
+}
+
+.crossroads-board .cr-state {
+    margin: 6px 0 0;
+    color: var(--steel-500);
+    font: 600 11px var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.crossroads-board .cr-state.ready {
+    color: var(--ok);
+}
+
+.crossroads-board .cr-state.deciding,
+.crossroads-board .cr-state.done {
+    color: var(--steel-300);
+}
+
+.crossroads-board .cr-state.resolving {
+    color: var(--amber);
+}
+
+/* the Trial's count, large on the seat's corner, the highest ringed */
+.crossroads-board .cr-count {
+    position: absolute;
+    right: -14px;
+    top: -16px;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--line);
+    color: var(--steel-100);
+    font: 700 24px var(--display);
+}
+
+.crossroads-board .cr-count.high {
+    border-color: var(--amber);
+    color: var(--amber);
+    box-shadow: 0 0 14px rgba(242, 180, 65, 0.6);
+}
+
+.crossroads-board .cr-count.zero {
+    color: var(--steel-500);
+}
+
+.crossroads-board .cr-stamp {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    padding: 1px 10px;
+    transform: translate(-50%, -50%) rotate(-12deg);
+    color: var(--alert);
+    border: 3px solid var(--alert);
+    background: rgba(13, 17, 23, 0.6);
+    font: 700 20px var(--display);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+
+.crossroads-board .cr-pick {
+    width: 100%;
+    margin-top: 7px;
+    padding: 5px;
+    color: var(--amber);
+    background: transparent;
+    border: 1px solid var(--amber);
+    border-radius: 3px;
+    font: 600 12px var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.crossroads-board .cr-pick:hover,
+.crossroads-board .cr-pick:focus-visible {
+    color: var(--accent-text);
+    background: var(--amber);
+}
+
+.crossroads-board .cr-focus {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    width: 100%;
+    max-height: 100%;
+}
+
+.crossroads-board .cr-big {
+    position: relative;
+    flex: none;
+    width: clamp(150px, 15vw, 230px);
+    aspect-ratio: 260 / 408;
+    border-radius: 9px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.8);
+}
+
+.crossroads-board .cr-big-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.crossroads-board .cr-band {
+    position: absolute;
+    left: 3%;
+    right: 3%;
+    height: 18%;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+.crossroads-board .cr-band.upper {
+    top: 61%;
+}
+
+.crossroads-board .cr-band.lower {
+    top: 79%;
+}
+
+.crossroads-board .cr-band.lit {
+    border: 3px solid var(--amber);
+    box-shadow: 0 0 16px var(--amber), inset 0 0 12px rgba(242, 180, 65, 0.35);
+}
+
+.crossroads-board .cr-band.dim {
+    left: 0;
+    right: 0;
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.6);
+}
+
+/* the token played, on the half it picks */
+.crossroads-board .cr-on-token {
+    position: absolute;
+    right: 4%;
+    width: 21%;
+    border-radius: 50%;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+}
+
+.crossroads-board .cr-on-token.upper {
+    top: 62%;
+}
+
+.crossroads-board .cr-on-token.lower {
+    top: 80%;
+}
+
+.crossroads-board .cr-side {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.crossroads-board .cr-side h3,
+.crossroads-board .cr-text h3 {
+    margin: 0 0 4px;
+    font: 600 17px var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.crossroads-board .cr-side p,
+.crossroads-board .cr-text p {
+    margin: 0 0 12px;
+    color: var(--steel-300);
+}
+
+.crossroads-board .cr-text {
+    width: min(100%, 560px);
+}
+
+.crossroads-board .cr-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.crossroads-board .cr-button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 12px 6px 6px;
+    white-space: nowrap;
+    color: var(--text);
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.crossroads-board .cr-button:not(:disabled):hover,
+.crossroads-board .cr-button:not(:disabled):focus-visible {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 1px var(--amber), 0 0 16px rgba(242, 180, 65, 0.4);
+}
+
+.crossroads-board .cr-button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.crossroads-board .cr-button-art {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+}
+
+.crossroads-board .cr-button kbd {
+    margin-left: 4px;
+    padding: 0 5px;
+    color: var(--steel-500);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: 600 11px var(--display);
+}
+
+.crossroads-board .cr-hint {
+    margin-top: 10px;
+    color: var(--amber) !important;
+}
+
+.crossroads-board .cr-effects {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crossroads-board .cr-effects li {
+    padding: 4px 0;
+    border-bottom: 1px solid #222a34;
+}
+
+.crossroads-board .cr-effects li.new {
+    color: var(--amber);
+}
+
+.crossroads-board .cr-actor {
+    margin-right: 6px;
+    color: var(--steel-300);
+    font-weight: 600;
+}
+
+.crossroads-board .cr-beats {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: beat;
+}
+
+.crossroads-board .cr-beats li {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--steel-500);
+    counter-increment: beat;
+}
+
+.crossroads-board .cr-beats li::before {
+    content: counter(beat);
+    flex: none;
+    width: 14px;
+    font: 700 14px var(--display);
+}
+
+.crossroads-board .cr-beats li.done {
+    color: var(--steel-300);
+}
+
+.crossroads-board .cr-beats li.done::after {
+    content: '✓';
+    margin-left: auto;
+    color: var(--ok);
+}
+
+.crossroads-board .cr-beats li.now {
+    color: var(--text);
+    background: rgba(242, 180, 65, 0.12);
+    border-color: rgba(242, 180, 65, 0.5);
+}
+
+.crossroads-board .cr-banner {
+    margin-top: 14px;
+    padding: 9px 13px;
+    color: var(--amber);
+    border: 1px solid var(--amber);
+    border-radius: 4px;
+}
+
+.crossroads-board .cr-banner b {
+    display: block;
+    margin-bottom: 2px;
+    font: 600 12px var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.crossroads-board .cr-summary {
+    margin-top: 14px !important;
+    color: var(--text) !important;
+    font-size: 15px;
+}
+
+/* the motion: the cards dealt one seat after the other, a face turning up, a token laid down, a beat coming, a seat
+   stamped. With reduced motion, each only fades in. */
+@keyframes cr-deal {
+    from {
+        opacity: 0;
+        transform: translateY(-40px) scale(0.6);
+    }
+}
+
+@keyframes cr-flip {
+    from {
+        transform: perspective(400px) rotateY(90deg);
+    }
+}
+
+@keyframes cr-land {
+    from {
+        opacity: 0;
+        transform: scale(1.8);
+    }
+}
+
+@keyframes cr-stamp {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) rotate(-12deg) scale(2.2);
+    }
+}
+
+@keyframes cr-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+.crossroads-board.step-picks .cr-card-back {
+    animation: cr-deal 450ms ease-out both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+.crossroads-board .cr-card-face,
+.crossroads-board .cr-token.face .cr-token-art,
+.crossroads-board .cr-big-art {
+    animation: cr-flip 420ms ease-out;
+}
+
+.crossroads-board .cr-token.down .cr-token-art,
+.crossroads-board .cr-on-token {
+    animation: cr-land 320ms ease-out;
+}
+
+.crossroads-board .cr-beats li.now,
+.crossroads-board .cr-banner,
+.crossroads-board .cr-effects li.new,
+.crossroads-board .cr-count {
+    animation: cr-fade 400ms ease-out both;
+}
+
+.crossroads-board .cr-stamp {
+    animation: cr-stamp 380ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crossroads-board *,
+    .crossroads-board *::before {
+        animation-name: cr-fade !important;
+        animation-delay: 0ms !important;
+    }
+
+    .crossroads-board .cr-stamp {
+        transform: translate(-50%, -50%) rotate(-12deg);
+    }
+}
+
+/* A narrow screen: the stage on top, then the seats as rows (portrait, slots, stack). */
+@media (max-width: 900px) {
+    .table-dialog.crossroads-dialog {
+        width: 100%;
+    }
+
+    .crossroads-board {
+        height: auto;
+        min-height: 0;
+    }
+
+    .crossroads-board .cr-track {
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .crossroads-board .cr-track::before,
+    .crossroads-board .cr-oval {
+        display: none;
+    }
+
+    .crossroads-board .cr-table {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .crossroads-board .cr-stage {
+        position: static;
+        display: block;
+    }
+
+    .crossroads-board .cr-focus {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .crossroads-board .cr-seats {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .crossroads-board .cr-seat {
+        position: relative;
+        left: auto;
+        top: auto;
+        width: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 4px 10px;
+        transform: none;
+    }
+
+    .crossroads-board .cr-slots {
+        margin-top: 0;
+    }
+
+    .crossroads-board .cr-state,
+    .crossroads-board .cr-pick {
+        grid-column: 1 / -1;
+        margin-top: 0;
+    }
+
+    .table-dialog.crossroads-dialog .table-dialog-title h2 {
+        font-size: 15px;
+    }
+
+    /* in the portrait's row, after the name */
+    .crossroads-board .cr-count {
+        position: static;
+        flex: none;
+        width: 34px;
+        height: 34px;
+        margin-left: auto;
+        font-size: 18px;
+    }
+}
+
+/* the board's Crossroads button, under the destinations in the objective's column; lit while an answer waits there */
+.board-svg .crossroads-button {
+    cursor: pointer;
+    outline: none;
+}
+
+.board-svg .crossroads-button polygon {
+    fill: #0d131d;
+    stroke: #56606c;
+    stroke-width: 2;
+}
+
+.board-svg .crossroads-button text {
+    fill: var(--steel-100);
+    font: 600 17px var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.board-svg .crossroads-button image {
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
+.board-svg .crossroads-button:hover polygon,
+.board-svg .crossroads-button:focus-visible polygon,
+.board-svg .crossroads-button.open polygon {
+    fill: #142033;
+    stroke: var(--dradis-glow);
+}
+
+.board-svg .crossroads-button.lit polygon {
+    stroke: var(--amber);
+    stroke-width: 3;
+    filter: drop-shadow(0 0 8px rgba(242, 180, 65, 0.7));
+}
+
+.board-svg .crossroads-button.lit text {
+    fill: var(--amber);
+}

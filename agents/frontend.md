@@ -371,4 +371,9 @@ input and the log are hidden behind the panel switch.
 - `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol and Earth (`PLAYTHROUGH_SEED`, 7 by
   default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator
   (a choice's sections, which start closed, options, cards to choose, answers by kind, counters, parts, pickers, placements), so an input without
-  answers fails it. Each answer waits for the panel to stop being `aria-busy`. It takes minutes.
+  answers fails it. Each answer waits for the panel to stop being `aria-busy`. It takes minutes. Its answerer is
+  `answering.ts`, which closes the Crossroads board first, as its backdrop lies over the panel.
+- `crossroads.spec.ts`: a seeded Ionian Nebula sandbox, brought to 7 distance by the setups (`AddReachedDestinationEvent`),
+  goes past 8 with the next and into the Crossroads phase. Its board opens by itself as the cards are dealt, takes
+  answers by its buttons and their keys (the others go through the panel, `answering.ts`), opens again as the Trial
+  begins, shows the phase's last picture, and its button on the board opens it again.

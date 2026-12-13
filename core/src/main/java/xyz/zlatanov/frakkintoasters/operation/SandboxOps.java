@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.LocationDamage
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.ResourceDecreased;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsPulled;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.DestinationReached;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CardsGained;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CharacterMoved;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TitleFact.PresidentQuorumCardGained;
@@ -16,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
@@ -42,6 +44,12 @@ public class SandboxOps extends AbstractOps {
     public void stackOnTop(DeckId deck, Object card) {
         record(new CardsPulled(deck, List.of(card)));
         record(new CardsAddedOnTop(deck, List.of(card)));
+    }
+
+    // out of its deck and among the destinations reached, which the distance counts
+    public void reachDestination(DestinationCard card) {
+        record(new CardsPulled(DeckId.DESTINATION, List.of(card)));
+        record(new DestinationReached(card));
     }
 
     public void stackDestiny(SkillCard card) {

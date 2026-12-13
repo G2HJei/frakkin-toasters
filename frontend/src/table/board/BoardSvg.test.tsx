@@ -12,6 +12,7 @@ import {useGameStore} from '../../live/gameStore';
 import {usePreview} from '../../art/Art';
 import {layoutFor} from './layout';
 import {useShipView} from './shipView';
+import {useCrossroads} from '../crossroads/crossroadsStore';
 
 const location = (name: string, characters: string[] = [], damaged = false) => ({location: name, damaged, characters});
 
@@ -661,6 +662,20 @@ describe("the Ionian Nebula's tokens on the board", () => {
         const board = renderBoard({targets: new Map(), acts: new Map(), picked: new Set()}, ionian);
         expect(board.querySelector('[data-location="SICKBAY"] .location-trauma')?.getAttribute('data-art')).toBe('Back/TRAUMA');
     });
+
+    it('has a Crossroads button from the phase on, lit while an answer of the viewer waits in it, that opens its board', () => {
+        const none = renderBoard(NO_OFFER, ionian);
+        expect(within(none).queryByRole('button', {name: 'Crossroads'})).toBeNull();
+        none.remove();
+
+        const crossroads = {step: 'PICKS', humanLeaders: [], cylonLeaders: [], seats: []};
+        const asked = {...ionian, input: {kind: 'Decide', player: 1, action: 'PlayCrossroadsTokenEvent'}, ionianNebula: {...ionian.ionianNebula, crossroads}} as unknown as GameProjection;
+        const button = within(renderBoard(NO_OFFER, asked)).getByRole('button', {name: 'Crossroads'});
+        expect(button.classList).toContain('lit');
+        fireEvent.click(button);
+        expect(useCrossroads.getState().open).toBe(true);
+        useCrossroads.getState().reset();
+    });
 });
 describe("the Ionian Nebula's decks", () => {
     afterEach(() => useDecks.getState().hide());
@@ -695,7 +710,7 @@ describe("the Ionian Nebula's decks", () => {
     });
 
     it('leaves the Crossroads deck out once the phase has dealt it', () => {
-        const dialog = dialogOf({step: 'TOKENS', humanLeaders: [], cylonLeaders: [], seats: []});
+        const dialog = dialogOf({step: 'PICKS', humanLeaders: [], cylonLeaders: [], seats: []});
         expect(dialog.querySelector('[data-deck="CROSSROADS"]')).toBeNull();
         expect(dialog.querySelector('[data-deck="TRAUMA"]')).not.toBeNull();
     });

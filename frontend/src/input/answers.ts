@@ -76,8 +76,9 @@ export type Target =
 
 // the cards a player holds that a move can name, by their enum
 const HELD_CARDS = ['QuorumCard', 'MutinyCard', 'LoyaltyCard', 'MotiveCard', 'SuperCrisisCard'];
-// the cards on the board that a move can name: an ally, by its token on its location
-const BOARD_CARDS = ['AllyCard'];
+// the cards on the boards that a move can name: an ally, by its token on its location; a trauma token's kind, on the
+// Crossroads board (the token to play, the result of a player without one)
+const BOARD_CARDS = ['AllyCard', 'TraumaToken'];
 
 export function targetKey(target: Target): string {
   switch (target.type) {
