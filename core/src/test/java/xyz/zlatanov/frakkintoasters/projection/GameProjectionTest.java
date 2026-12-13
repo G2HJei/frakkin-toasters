@@ -28,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCardInPlay;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
+import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
@@ -404,6 +405,15 @@ class GameProjectionTest extends TestHarness {
         ops.galactica().decreaseResource(FOOD, 2);
 
         assertEquals(Map.of(MORALE, 1), projection(OBSERVER).turn().lossReductions());
+    }
+
+    @Test
+    void aLostResourceTokenShowsOutOfTheGameToEveryone() {
+        ops.galactica().resolveDamage(GalacticaDamage.FUEL);
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {
+            assertEquals(List.of(GalacticaDamage.FUEL), projection(viewer).removedDamage());
+        }
     }
 
     // what a roll is for, where its outcome changes and whether one more or less changes it show to everyone

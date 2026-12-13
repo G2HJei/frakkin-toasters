@@ -7032,6 +7032,17 @@
           }
         }
       }, {
+        "name" : "removedDamage",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "GalacticaDamage"
+          }
+        }
+      }, {
         "name" : "input",
         "type" : {
           "nullable" : true,

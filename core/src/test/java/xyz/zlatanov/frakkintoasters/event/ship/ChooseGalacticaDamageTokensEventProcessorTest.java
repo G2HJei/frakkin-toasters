@@ -21,9 +21,10 @@ class ChooseGalacticaDamageTokensEventProcessorTest extends EventTestHarness<Cho
 
         assertTrue(galacticaBoard.isDamaged(Location.ARMORY));
         assertEquals(food - 1, galacticaBoard.food());
-        // The food token goes back once resolved, like the two returned.
-        assertEquals(3, galacticaDamage.size());
-        assertTrue(galacticaDamage.cards().containsAll(List.of(FOOD, COMMAND, HANGAR_DECK)));
+        // The food token leaves the game once resolved (rule 11.7.2.1): only the two returned go back.
+        assertEquals(2, galacticaDamage.size());
+        assertTrue(galacticaDamage.cards().containsAll(List.of(COMMAND, HANGAR_DECK)));
+        assertEquals(List.of(FOOD), game.removedComponents().items());
     }
 
     @Test

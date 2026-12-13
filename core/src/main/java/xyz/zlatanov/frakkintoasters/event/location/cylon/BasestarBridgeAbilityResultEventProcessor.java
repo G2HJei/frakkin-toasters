@@ -6,8 +6,10 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.board.AdvancePursuitTrackEvent;
 import xyz.zlatanov.frakkintoasters.event.board.DecreaseJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ChooseGalacticaDamageEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageGalacticaEvent;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
+import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -55,6 +57,10 @@ public class BasestarBridgeAbilityResultEventProcessor extends EventProcessor<Ba
     private Followup galacticaDamage(int roll) {
         if (!damages(roll, galacticaBoard.shipsInSpace(Raider.class).size())) {
             return NONE;
+        }
+        // The lost resource tokens leave the game, so the pile may hold a single token: that one is the damage.
+        if (game.decks().deck(DeckId.GALACTICA_DAMAGE).size() < 2) {
+            return single(new DamageGalacticaEvent());
         }
         val tokens = ops.galactica().drawDamage(2);
         val playerNumber = player.number();

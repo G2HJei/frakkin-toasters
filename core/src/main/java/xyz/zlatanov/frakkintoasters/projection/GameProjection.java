@@ -31,6 +31,7 @@ import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsStep;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
+import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
@@ -82,6 +83,7 @@ public record GameProjection(
         int distanceTraveled,
         List<Character> removedCharacters,
         List<ShipProjection> destroyedShips,
+        List<GalacticaDamage> removedDamage,
         InputProjection input,
         List<AnytimeAnswers> anytime,
         CardsAheadAnswers cardsAhead,

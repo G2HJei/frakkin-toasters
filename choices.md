@@ -220,6 +220,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   ids first.
 - "Damage Galactica" on an ally is `damageGalactica()`: while Pegasus is in play, the current player may draw a
   Pegasus damage token instead (rule 11.7.2), as for a Crisis Card.
+- A lost resource token leaves the game once resolved (rule 11.7.2.1), so the Galactica damage pile can hold a single
+  token: "Basestar Bridge"'s draw of 2 then resolves that one, as "Damage Galactica" does.
 - The basestar damage deck is built per objective: Kobol and Earth keep the four core tokens in their order, the Ionian
   Nebula has the six.
 - "Collateral Damage" and "Damage to Personnel" resolve as they are attached, before a third damage destroys the

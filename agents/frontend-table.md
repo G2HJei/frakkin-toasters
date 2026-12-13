@@ -477,7 +477,7 @@ portrait only shows its sheet on hover): every card by deck with a search, the c
 schema's `linesOfSuccession`), the rulebook's sections, cheat sheets (the turn, a skill check, the Attack Table from the
 schema, the Crisis Card's icons, the Ionian Nebula in short with the trauma tokens' secrecy, which the table leaves to
 the players (rule 3.2.7), loyalty) and what left the game (the executed characters' sheets, the destroyed ships
-with their cost). `labels/rules.ts` indexes the in-scope articles of the combined rulebook and its Appendix by page (the
+with their cost, Galactica's lost resource tokens). `labels/rules.ts` indexes the in-scope articles of the combined rulebook and its Appendix by page (the
 PDFs ship as Vite assets) and gives each kind of input the article to read (`ruleFor`, the link beside the pause line).
 It names things and points to the article, never repeats the rulebook's text; section names and cheat sheets are in
 our words.

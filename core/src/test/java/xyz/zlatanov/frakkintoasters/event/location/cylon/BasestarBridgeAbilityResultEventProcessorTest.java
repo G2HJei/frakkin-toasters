@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.board.AdvancePursuitTrackEvent;
 import xyz.zlatanov.frakkintoasters.event.board.DecreaseJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ChooseGalacticaDamageEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageGalacticaEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
@@ -58,6 +59,21 @@ class BasestarBridgeAbilityResultEventProcessorTest extends EventTestHarness<Bas
         assertFollowup(one(
                 new ChooseGalacticaDamageEvent(1, ARMORY, COMMAND),
                 new ChooseGalacticaDamageEvent(1, COMMAND, ARMORY)));
+    }
+
+    // The lost resource tokens leave the game (rule 11.7.2.1), so the pile can hold one token.
+    @Test
+    void shouldResolveTheLastDamageTokenWhenOnlyOneIsLeft() {
+        raiderAt(GALACTICA_SPACE_1);
+        raiderAt(GALACTICA_SPACE_1);
+        raiderAt(GALACTICA_SPACE_2);
+        rolled(2);
+        galacticaDamage.clear().nextCard(ARMORY);
+
+        execute(new BasestarBridgeAbilityResultEvent(1, GALACTICA_DAMAGE));
+
+        assertEquals(1, galacticaDamage.size());
+        assertFollowup(new DamageGalacticaEvent());
     }
 
     @Test

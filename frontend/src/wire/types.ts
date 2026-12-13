@@ -2006,6 +2006,7 @@ export interface GameProjection {
   distanceTraveled: number;
   removedCharacters: Array<Character> | null;
   destroyedShips: Array<ShipProjection> | null;
+  removedDamage: Array<GalacticaDamage> | null;
   input: InputProjection | null;
   anytime: Array<AnytimeAnswers> | null;
   cardsAhead: CardsAheadAnswers | null;

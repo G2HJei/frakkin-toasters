@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.*;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedToBottom;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsDiscarded;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsRemovedFromGame;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.CylonOverlayFlipped;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.DestinationReached;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CharacterMoved;
@@ -52,14 +53,10 @@ public class GalacticaOps extends BattlestarOps {
     }
 
     public void resolveDamage(GalacticaDamage galacticaDamage) {
-        if (GalacticaDamage.FUEL == galacticaDamage) {
-            loseResource(Resource.FUEL, 1);
-            record(new CardsAddedOnTop(GALACTICA_DAMAGE, List.of(GalacticaDamage.FUEL)));
-            shuffle(GALACTICA_DAMAGE);
-        } else if (GalacticaDamage.FOOD == galacticaDamage) {
-            loseResource(Resource.FOOD, 1);
-            record(new CardsAddedOnTop(GALACTICA_DAMAGE, List.of(GalacticaDamage.FOOD)));
-            shuffle(GALACTICA_DAMAGE);
+        if (GalacticaDamage.FUEL == galacticaDamage || GalacticaDamage.FOOD == galacticaDamage) {
+            loseResource(Resource.valueOf(galacticaDamage.name()), 1);
+            // "This token is then removed from the game." (rule 11.7.2.1)
+            record(new CardsRemovedFromGame(GALACTICA_DAMAGE, List.of(galacticaDamage)));
         } else {
             damageLocation(Location.valueOf(galacticaDamage.name()));
         }

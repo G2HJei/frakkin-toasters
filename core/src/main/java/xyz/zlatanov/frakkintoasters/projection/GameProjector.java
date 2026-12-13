@@ -27,6 +27,7 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
+import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
@@ -132,6 +133,10 @@ final class GameProjector {
                 game.removedComponents().items().stream()
                         .filter(Ship.class::isInstance)
                         .map(ship -> ship((Ship) ship, null, true))
+                        .toList(),
+                game.removedComponents().items().stream()
+                        .filter(GalacticaDamage.class::isInstance)
+                        .map(GalacticaDamage.class::cast)
                         .toList(),
                 input(),
                 anytime(),

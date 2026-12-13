@@ -18,6 +18,9 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   "Sickbay" and `PegasusDestroyed` takes the board out of the game (`PegasusBoardView.destroyed()`). Its locations are
   then `GameView.isDestroyed`, as a destroyed Colonial One's are: no move, start (Helena Cain starts at "Command"),
   action or repair there, and the board veils them.
+- A FUEL or FOOD damage token costs its resource and leaves the game (rule 11.7.2.1, `CardsRemovedFromGame`, shown in
+  `GameProjection.removedDamage`), so the Galactica damage pile shrinks: "Basestar Bridge"'s draw of 2 resolves the
+  last token when one is left.
 - `DamageVipersEvent(count, area)` damages one fighter at a time: the player taking an action picks it, the current
   player when nobody is (rule 11.3.2.2), from `DamageChosenViperEvent` options, one per kind of fighter in each place. An assault raptor counts as a viper and is destroyed (rule 11.3.2.3).
 - `AttackCylonShipEvent(humanFighterId, cylonShipId)`: a fighter, or Galactica with "Weapons Control" (`byGalactica`),

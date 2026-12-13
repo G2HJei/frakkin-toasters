@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.WEAPONS_CONTROL;
@@ -23,23 +25,25 @@ class DamageGalacticaEventProcessorTest extends EventTestHarness<DamageGalactica
     }
 
     @Test
-    void shouldDamageGalacticaFood() {
+    void shouldDamageGalacticaFoodAndRemoveTheToken() {
         galacticaDamage.nextCard(FOOD);
 
         execute(new DamageGalacticaEvent());
 
         assertEquals(7, galacticaBoard.food());
-        assertEquals(8, galacticaDamage.size());
+        assertEquals(7, galacticaDamage.size());
+        assertEquals(List.of(FOOD), game.removedComponents().items());
     }
 
     @Test
-    void shouldDamageGalacticaFuel() {
+    void shouldDamageGalacticaFuelAndRemoveTheToken() {
         galacticaDamage.nextCard(FUEL);
 
         execute(new DamageGalacticaEvent());
 
         assertEquals(7, galacticaBoard.fuel());
-        assertEquals(8, galacticaDamage.size());
+        assertEquals(7, galacticaDamage.size());
+        assertEquals(List.of(FUEL), game.removedComponents().items());
     }
 
 }

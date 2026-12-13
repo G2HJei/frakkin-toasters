@@ -778,7 +778,7 @@ public class GameSessions {
                 game.ionianNebula(), game.cylonSupply(), game.decks(),
                 game.presidentHand(), game.quorumCardsInPlay(), game.skillCheck(), game.nukes(),
                 game.crisisCardsInPlay(), game.destinations(), game.distanceTraveled(), game.removedCharacters(),
-                game.destroyedShips(), null, List.of(), null, game.outcome());
+                game.destroyedShips(), game.removedDamage(), null, List.of(), null, game.outcome());
     }
 
     // The viewer's connection gets the current game, which every other connection of his has already: so it counts as

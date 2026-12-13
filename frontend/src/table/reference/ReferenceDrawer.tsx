@@ -128,7 +128,7 @@ export function ReferenceDrawer() {
     if (!open) {
         return null;
     }
-    const out = (game?.removedCharacters ?? []).length + (game?.destroyedShips ?? []).length;
+    const out = (game?.removedCharacters ?? []).length + (game?.destroyedShips ?? []).length + (game?.removedDamage ?? []).length;
     return (
         <aside className="reference" role="dialog" aria-label="reference">
             <header className="reference-head">
@@ -273,12 +273,14 @@ function Titles() {
     );
 }
 
-// The executed characters' sheets, and the destroyed ships with what each cost when its player knows it.
+// The executed characters' sheets, the destroyed ships with what each cost when its player knows it, and the lost
+// resource tokens of Galactica's damage, which leave the game once drawn (rule 11.7.2.1).
 function OutOfTheGame() {
     const game = useTable().game;
     const characters = game?.removedCharacters ?? [];
     const ships = game?.destroyedShips ?? [];
-    if (characters.length === 0 && ships.length === 0) {
+    const damage = game?.removedDamage ?? [];
+    if (characters.length === 0 && ships.length === 0 && damage.length === 0) {
         return <p className="muted">Nothing has left the game yet.</p>;
     }
     return (
@@ -305,6 +307,22 @@ function OutOfTheGame() {
                                     {art && <ArtImg art={art}/>}
                                     <span>{constantLabel('ShipType', ship.type)}</span>
                                     {ship.cargo && <CargoIcons cargo={ship.cargo}/>}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            )}
+            {damage.length > 0 && (
+                <section className="reference-deck">
+                    <h3>Damage tokens <small>{damage.length}</small></h3>
+                    <ul className="reference-ships">
+                        {damage.map((token) => {
+                            const art = damageArt('GalacticaDamage', token);
+                            return (
+                                <li key={token}>
+                                    {art && <ArtImg art={art}/>}
+                                    <span>{constantLabel('GalacticaDamage', token)}</span>
                                 </li>
                             );
                         })}
