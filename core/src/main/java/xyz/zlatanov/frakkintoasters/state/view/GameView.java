@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCardInPlay;
+import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsStep;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
@@ -187,4 +188,37 @@ public interface GameView {
      * The Crossroads phase (rule 15): null until it begins, and kept after it.
      */
     CrossroadsView crossroads();
+
+    /**
+     * "As soon as the Crossroads phase begins, the current player's turn is interrupted" until it ends (rule 15.1): it is
+     * nobody's turn then, so nothing "during your turn", "once per turn" or "this turn" applies (choices.md). What his
+     * turn holds waits for it to resume.
+     */
+    default boolean turnInterrupted() {
+        val crossroads = crossroads();
+        return crossroads != null && crossroads.step() != CrossroadsStep.OVER;
+    }
+
+    /**
+     * @return whether it is the player's turn: he is the current player, and the Crossroads phase doesn't interrupt it
+     */
+    default boolean isTurnOf(int playerNumber) {
+        return !turnInterrupted() && turn().currentPlayerNumber() == playerNumber;
+    }
+
+    /**
+     * "Negotiation": no Cylon ship launches or activates for the rest of the turn, which the Crossroads phase interrupts.
+     */
+    default boolean cylonShipsHeld() {
+        return turn().cylonShipsHeld() && !turnInterrupted();
+    }
+
+    /**
+     * The player who makes the choices the rules give the current player, e.g. the order of the raiders' space areas
+     * (rule 11.5): the current player, but while a Crossroads Card resolves the player who revealed it (choices.md).
+     */
+    default int decidingPlayerNumber() {
+        val crossroads = crossroads();
+        return crossroads == null ? turn().currentPlayerNumber() : crossroads.resolving().orElse(turn().currentPlayerNumber());
+    }
 }

@@ -18,7 +18,7 @@ import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.RAIDER;
 public class CylonFleetEventProcessor extends LocationActionProcessor<CylonFleetEvent> {
 
     public static boolean canAct(GameView game) {
-        return !game.turn().cylonShipsHeld();
+        return !game.cylonShipsHeld();
     }
 
     // "Cylon ships of one type" takes the basestars too, which attack Galactica: the designer's ruling (choices.md).

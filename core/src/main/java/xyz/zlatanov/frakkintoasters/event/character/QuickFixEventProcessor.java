@@ -19,7 +19,7 @@ public class QuickFixEventProcessor extends EventProcessor<QuickFixEvent> {
     public static boolean canUse(GameView game, PlayerView player) {
         val skillCheck = game.activeSkillCheck();
         return player.hasAbility(QUICK_FIX)
-                && player.number() == game.turn().currentPlayerNumber()
+                && game.isTurnOf(player.number())
                 && CharacterAbilities.canAffectSkillCheck(game)
                 && skillCheck.totalStrength() == null
                 && !skillCheck.dividedCards().isEmpty();

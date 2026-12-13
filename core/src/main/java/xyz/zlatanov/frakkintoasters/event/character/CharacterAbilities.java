@@ -20,8 +20,9 @@ public final class CharacterAbilities {
         return !(player.isHuman() && game.crisisCardsInPlay().contains(THE_FARM));
     }
 
+    // Not in the Crossroads phase, which interrupts the turn (GameView.turnInterrupted).
     public static boolean canUseOncePerTurn(GameView game, PlayerView player, CharacterAbility ability) {
-        return player.hasAbility(ability) && !game.turn().hasUsed(player.number(), ability);
+        return player.hasAbility(ability) && !game.turnInterrupted() && !game.turn().hasUsed(player.number(), ability);
     }
 
     /**

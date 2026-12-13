@@ -33,8 +33,9 @@
   limit of 1 a turn, read from `playedSkillCards()` (`CriticalSituationEventProcessor.criticalSituationOrExecutiveOrderPlayed`).
 - "Preventative Policy" records `LossReductionAdded`. Every loss goes through `AbstractOps.loseResource` (the
   `GalacticaOps` losses, the FUEL and FOOD damage tokens, destroyed civilian ships), which uses the reduction up on the
-  next loss of that resource (`LossReduced`). The sandbox's `ChangeResourceEvent` uses `SandboxOps.decreaseResource`,
-  which isn't a loss.
+  next loss of that resource (`LossReduced`), but not in the Crossroads phase, which interrupts the turn
+  (`GameView.turnInterrupted()`). The sandbox's `ChangeResourceEvent` uses `SandboxOps.decreaseResource`, which isn't a
+  loss.
 - `GrantEvent(playerNumber, grant, grantedBy)` lets a player act later: `ACTION`, `MOVE` (a plain `MoveEvent`, no
   Movement abilities outside your own Movement step, rule 8.3.5) or `MOVE_OR_ACTION`. It is queued, never submitted,
   makes the player the acting player when it runs (so grants nest), and offers through `Actions`. `grantedBy` brings
@@ -85,7 +86,8 @@
   starts a Mission Card, "Tactical Plot" looks at the top one, "Captain's Cabin" deals a card of a colour to everyone
   (see [Demetrius and the missions](jump-and-endgame.md#demetrius-and-the-missions)).
 - "Negotiation" places a basestar (`PlaceShipsEvent`: placing isn't launching), draws a Politics card and records
-  `CylonShipsHeld` (`TurnView.cylonShipsHeld()`, until the next `TurnStarted`). Every processor that launches or
+  `CylonShipsHeld` (`TurnView.cylonShipsHeld()`, until the next `TurnStarted`; `GameView.cylonShipsHeld()` leaves out
+  the Crossroads phase, which interrupts the turn). Every processor that launches or
   activates Cylon ships (`ActivateRaidersEvent`, `ActivateRaiderEvent`, `LaunchRaidersEvent`,
   `ActivateHeavyRaidersAndCenturionsEvent`, `ActivateCylonBasestarsEvent`, `ActivateCylonBasestarEvent`) does nothing
   while they are held, so a Crisis Card's activation stops too, and the "Cylon Fleet" location has no action then.

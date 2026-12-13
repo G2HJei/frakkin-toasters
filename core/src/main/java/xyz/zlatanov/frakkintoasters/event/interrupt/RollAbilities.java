@@ -38,7 +38,7 @@ public final class RollAbilities {
         if (roll == null || ability == null) {
             return false;
         }
-        val onHisTurn = player.number() == game.turn().currentPlayerNumber();
+        val onHisTurn = game.isTurnOf(player.number()); // not in the Crossroads phase, which interrupts the turn
         return switch (ability) {
             // Helo, during his turn, once a turn: reroll the die just rolled.
             case ECO_OFFICER -> window.followsDieRoll() && canReroll(roll) && onHisTurn

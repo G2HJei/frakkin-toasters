@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public class Crossroads implements CrossroadsView {
@@ -23,6 +24,7 @@ public class Crossroads implements CrossroadsView {
     private final Map<Integer, List<TraumaToken>>  shown          = new LinkedHashMap<>();
     private final Map<Integer, List<TraumaToken>>  trialDiscarded = new LinkedHashMap<>();
     private       CrossroadsStep                   step           = CrossroadsStep.BATTLE;
+    private       Integer                          resolving;
 
     public Crossroads(List<Integer> humanLeaders, List<Integer> cylonLeaders) {
         this.humanLeaders = List.copyOf(humanLeaders);
@@ -60,6 +62,11 @@ public class Crossroads implements CrossroadsView {
     }
 
     @Override
+    public Optional<Integer> resolving() {
+        return Optional.ofNullable(resolving);
+    }
+
+    @Override
     public Map<Integer, TraumaToken> results() {
         return Map.copyOf(results);
     }
@@ -88,6 +95,7 @@ public class Crossroads implements CrossroadsView {
     @Mutates
     public void reveal(int playerNumber) {
         revealed.add(playerNumber);
+        resolving = playerNumber;
         step = CrossroadsStep.REVEALS;
         if (tokens.containsKey(playerNumber)) {
             results.put(playerNumber, tokens.get(playerNumber));
@@ -103,6 +111,7 @@ public class Crossroads implements CrossroadsView {
     @Mutates
     public void startTrial() {
         step = CrossroadsStep.TRIAL;
+        resolving = null;
     }
 
     @Mutates

@@ -14,6 +14,9 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaiderAreaEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.KeepCrisisCardInPlayEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.ChooseCrossroadsResultEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.CrossroadsTargetEvent;
+import xyz.zlatanov.frakkintoasters.event.crossroads.DamageChosenBasestarEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.ChangeResourceEvent;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.event.crossroads.PlayCrossroadsTokenEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
@@ -50,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
+import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
@@ -131,7 +135,7 @@ class CrossroadsPhaseTest {
         play(engine -> engine.choose(2, single(new CrossroadsTargetEvent(2, THE_OPERA_HOUSE, BENEVOLENT, 3))));
         assertTrue(facts().contains(new CrossroadsFact.CardRevealed(3, SCANNED, null)));
         play(engine -> engine.choose(3, single(new ChooseCrossroadsResultEvent(3, ANTAGONISTIC))));
-        activateRaiders();
+        activateRaiders(3);
 
         val reveals = facts(CrossroadsFact.CardRevealed.class).stream().map(CrossroadsFact.CardRevealed::playerNumber).toList();
         assertEquals(List.of(1, 2, 3), reveals);
@@ -175,16 +179,58 @@ class CrossroadsPhaseTest {
         assertTrue(facts.indexOf(new CrossroadsFact.PhaseEnded()) < facts.indexOf(new BoardFact.JumpPreparationIncreased()));
     }
 
-    // The current player picks the order of the raiders' areas (rule 11.3).
-    private void activateRaiders() {
-        while (engine.pendingInput().orElse(null) instanceof PendingInput.AwaitingChoice(var player, var options)
-                && options.stream().allMatch(option -> option instanceof Followup.Single(var event) && event instanceof ActivateRaiderAreaEvent)) {
+    // Anastasia "Dee" Dualla, the current player, brings morale to 2 with her own "Miraculous Return" ("Deep Space" took
+    // it to 3): "Emotionally Fragile" executes her at once, her new character resolves the rest of her card, and her turn
+    // ends once the phase is over (ruling 9, rule 15.4.1's step 6).
+    @Test
+    void deeIsExecutedAtOnceAndHerTurnEndsAfterThePhase() {
+        start(ANASTASIA_DEE_DUALLA, all(single(new ChangeResourceEvent(MORALE, -6)), single(new FillTraumaPoolEvent(13, 2, 0)),
+                give(1, ANTAGONISTIC), give(2, ANTAGONISTIC), stack(MIRACULOUS_RETURN, THE_OPERA_HOUSE, DISTURBING_VISION)), DEEP_SPACE);
+        play(engine -> engine.choose(ADMIRAL, destination(DEEP_SPACE)));
+        play(engine -> engine.submit(1, new PlayCrossroadsTokenEvent(1, ANTAGONISTIC)));
+        play(engine -> engine.submit(2, new PlayCrossroadsTokenEvent(2, ANTAGONISTIC)));
+
+        // "-1 morale" leaves 2, and she is executed before the civilian ship and the basestar of her card
+        assertEquals(2, game().boards().galactica().morale());
+        assertTrue(facts().contains(new PlayerFact.CharacterRemoved(1, ANASTASIA_DEE_DUALLA)));
+        assertTrue(game().turn().endedEarly());
+        assertFalse(facts().stream().anyMatch(fact -> fact instanceof CrossroadsFact.CardRevealed revealed && revealed.playerNumber() == 2));
+        play(engine -> engine.submit(1, new SelectCharacterEvent(1, CHIEF_GALEN_TYROL)));
+
+        // Galen Tyrol picks the basestar her card damages, and the player whose card resolves decides on the way
+        var basestarPicked = false;
+        while (engine.pendingInput().orElse(null) instanceof PendingInput.AwaitingChoice(var player, var options) && player == 1) {
+            basestarPicked |= options.stream().anyMatch(option -> option instanceof Followup.Single(var event) && event instanceof DamageChosenBasestarEvent);
             play(engine -> engine.choose(player, options.iterator().next()));
         }
+        assertTrue(basestarPicked);
+        play(engine -> engine.choose(3, single(new ChooseCrossroadsResultEvent(3, BENEVOLENT))));
+
+        assertEquals(List.of(1, 2, 3), facts(CrossroadsFact.CardRevealed.class).stream().map(CrossroadsFact.CardRevealed::playerNumber).toList());
+        assertEquals(CrossroadsStep.OVER, game().crossroads().step());
+        assertEquals(CHIEF_GALEN_TYROL, game().player(1).character());
+        assertTrue(game().turn().endedEarly());
+    }
+
+    // The current player picks the order of the raiders' areas (rule 11.5): in the phase, which interrupts his turn, the
+    // player whose card resolves (ruling 1, choices.md).
+    private void activateRaiders(int decider) {
+        var asked = false;
+        while (engine.pendingInput().orElse(null) instanceof PendingInput.AwaitingChoice(var player, var options)
+                && options.stream().allMatch(option -> option instanceof Followup.Single(var event) && event instanceof ActivateRaiderAreaEvent)) {
+            assertEquals(decider, player);
+            asked = true;
+            play(engine -> engine.choose(player, options.iterator().next()));
+        }
+        assertTrue(asked);
     }
 
     private void start(Followup beforeTheJump, DestinationCard offered) {
-        val script = all(setUp(),
+        start(KARA_STARBUCK_THRACE, beforeTheJump, offered);
+    }
+
+    private void start(Character first, Followup beforeTheJump, DestinationCard offered) {
+        val script = all(setUp(first),
                 // each jump draws two cards and the one not chosen goes to the bottom
                 single(new StackDeckEvent(DESTINATION, List.of(offered, ICY_MOON))),
                 beforeTheJump,
@@ -195,8 +241,12 @@ class CrossroadsPhaseTest {
     }
 
     private static Followup setUp() {
+        return setUp(KARA_STARBUCK_THRACE);
+    }
+
+    private static Followup setUp(Character first) {
         return all(
-                all(new SelectCharacterEvent(1, KARA_STARBUCK_THRACE),
+                all(new SelectCharacterEvent(1, first),
                         new SelectCharacterEvent(2, WILLIAM_ADAMA),
                         new SelectCharacterEvent(3, LAURA_ROSLIN),
                         new DetermineNextPresidentEvent(),

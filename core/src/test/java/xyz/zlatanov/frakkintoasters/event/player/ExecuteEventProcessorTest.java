@@ -268,6 +268,23 @@ class ExecuteEventProcessorTest extends EventTestHarness<ExecuteEvent> {
                 new FinishExecutionEvent(2, KARA_STARBUCK_THRACE)));
     }
 
+    // "He discards his hand of Skill Cards": Sharon "Athena" Agathon's "For Love" keeps none of it (choices.md).
+    @Test
+    void forLoveKeepsNoCardOfTheHand() {
+        setUpGame(4);
+        player(1).character(HELENA_CAIN);
+        player(2).character(KARA_STARBUCK_THRACE);
+        player(3).character(GAIUS_BALTAR);
+        player(4).character(SHARON_ATHENA_AGATHON);
+        player(2).gainSkillCards(LAUNCH_SCOUT_3);
+        player(2).loyaltyCards().addOnTop(NOT_CYLON);
+
+        execute(new ExecuteEvent(2));
+
+        assertNoSkillCards(2);
+        assertFollowupSelection();
+    }
+
     // An execution that costs no morale, as Anastasia "Dee" Dualla's "Emotionally Fragile" makes hers.
     @Test
     void anExecutionWithoutTheMoraleLoss() {

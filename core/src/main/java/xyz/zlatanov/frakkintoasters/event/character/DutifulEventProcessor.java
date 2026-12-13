@@ -40,7 +40,7 @@ public class DutifulEventProcessor extends EventProcessor<DutifulEvent> {
     // Inside "Organized" too: its "not the same location more than once" limits only its own 3 locations.
     public static boolean canUse(GameView game, PlayerView player, Location location) {
         return locationAction(location).isPresent()
-                && player.number() == game.turn().currentPlayerNumber()
+                && game.isTurnOf(player.number())
                 && CharacterAbilities.canUseOncePerTurn(game, player, DUTIFUL)
                 && !player.skillCards().isEmpty()
                 && LocationEvent.canAct(game, player, location);
@@ -52,7 +52,7 @@ public class DutifulEventProcessor extends EventProcessor<DutifulEvent> {
      */
     public static Followup after(GameView game, PlayerView player, Location location) {
         return player.hasAbility(DUTIFUL)
-                && player.number() == game.turn().currentPlayerNumber()
+                && game.isTurnOf(player.number())
                 && !game.turn().hasUsed(player.number(), DUTIFUL)
                 ? single(new OfferDutifulEvent(player.number(), location))
                 : NONE;

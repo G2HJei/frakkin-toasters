@@ -115,7 +115,8 @@ Nebula").
 - `CrossroadsPhaseEventProcessor` records `CrossroadsFact.PhaseStarted`: the Cylon Leaders judged as humans (those
   Infiltrating) and as Cylons (rule 15.3.2). It queues, in order: `SetUpIonianBattleEvent` (a basestar and 4 raiders
   in `GALACTICA_SPACE_5_6` and `GALACTICA_SPACE_3` through the ops, which handle a short supply as rule 11.4.2 does;
-  4 vipers from the Reserves alternating between the launch areas; then the reset), `DealCrossroadsCardsEvent`, a
+  4 vipers from the Reserves alternating between the launch areas, then `OfferAlertViperPilotEvent` for them in a game
+  with Lee "Apollo" Adama, whose action comes at once; then the reset), `DealCrossroadsCardsEvent`, a
   `RevealCrossroadsCardEvent` per player from the current one, `TrialEvent` and `EndCrossroadsPhaseEvent`.
 - The deal takes the top card for each player from the current one (the deck was shuffled at setup), then asks each
   player with trauma for a `PlayCrossroadsTokenEvent` through one `SimultaneousDecisionsEvent` (a `SecretEvent`
@@ -127,6 +128,16 @@ Nebula").
   and token, and his new character resolves them (rule 15.3.5).
 - `CrossroadsSides.onHumanSide(game, player)`: a Cylon Leader's side from `PhaseStarted` until the phase ends,
   `isHuman()` for everyone else, so an unrevealed Cylon is a human and one revealed during the phase a Cylon.
+- The phase interrupts the turn (rule 15.1): `GameView.turnInterrupted()` from `PhaseStarted` until `PhaseEnded`.
+  `GameView.isTurnOf(n)` is then false for everyone ("ECO Officer", "Longshot", "Hotshot", "Quick Fix", "Dutiful",
+  "Maintenance Engineer"), and so is `CharacterAbilities.canUseOncePerTurn` ("Memento", which isn't even triggered,
+  and "For Love"). "Preventative Policy" (`AbstractOps.loseResource`, and the turn panel's `lossReductions`) and
+  "Negotiation" (`GameView.cylonShipsHeld()`) wait for the turn to resume.
+- The reveal makes its player the acting one, and `CrossroadsView.resolving()` names him until the Trial, which gives
+  the acting back to the current player: `GameView.decidingPlayerNumber()` is the resolving player then, otherwise the
+  current one. The engine's chooser of a `OneOf` of plain events and the ally replacement (`ReplaceAllyEvent`,
+  `ChooseAllyDrawerEvent`) ask it, so the order of the raiders' areas is his choice; what reads `actingPlayer()` (the
+  vipers to damage, "Collateral Damage") is his too. The turn's end on an execution still reads the current player.
 - `Crossroads` (`state/crossroads/`, `GameView.crossroads()`) is null until the phase begins and stays after it with
   the step (`CrossroadsStep`), each player's card, token, result, reveal, and the Trial's shown and discarded tokens.
   The facts are `CrossroadsFact`, the ops `CrossroadsOps`. `PutCrossroadsCardOnTopEvent` stacks the deck in a

@@ -79,6 +79,28 @@ class RevealCylonEventProcessorTest extends EventTestHarness<RevealCylonEvent> {
                 single(new FinishCylonRevealEvent(1, true))));
     }
 
+    // Down to three, whoever else is at the table: Sharon "Athena" Agathon's "For Love" lets him keep no fourth card
+    // (choices.md).
+    @Test
+    void forLoveKeepsNoFourthCard() {
+        setUpGame(4);
+        player(1).character(KARA_STARBUCK_THRACE);
+        moveTo(HANGAR_DECK, KARA_STARBUCK_THRACE);
+        player(2).character(WILLIAM_ADAMA);
+        player(3).character(LAURA_ROSLIN);
+        player(4).character(SHARON_ATHENA_AGATHON);
+        player(1).loyaltyCards().addOnTop(CYLON_REDUCE_MORALE);
+        player(1).gainSkillCards(new SkillCard(1, EVASIVE_MANOEUVRES), new SkillCard(2, EVASIVE_MANOEUVRES),
+                new SkillCard(3, LAUNCH_SCOUT), new SkillCard(4, LAUNCH_SCOUT));
+
+        execute(new RevealCylonEvent(1, CYLON_REDUCE_MORALE));
+
+        assertFollowup(all(
+                single(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, DISCARD_DOWN_TO_3)),
+                one(new CylonPowerReduceMoraleEvent(1), new NoOpEvent(1)),
+                single(new FinishCylonRevealEvent(1, true))));
+    }
+
     // "If a Cylon reveals while in the "Brig", he may not use the reveal actions on his Loyalty Card."
     @Test
     void shouldNotUseThePowerInTheBrig() {

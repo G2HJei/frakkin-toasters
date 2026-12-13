@@ -27,7 +27,7 @@ public class ActivateRaiderEventProcessor extends EventProcessor<ActivateRaiderE
 
     @Override
     public Followup process() {
-        if (game.turn().cylonShipsHeld()) {
+        if (game.cylonShipsHeld()) {
             return NONE; // "Negotiation": no Cylon ship launches or activates for the rest of the turn
         }
         val raider = galacticaBoard.shipInSpace(event.raiderShipId(), Raider.class);

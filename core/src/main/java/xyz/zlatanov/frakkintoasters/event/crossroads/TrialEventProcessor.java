@@ -33,6 +33,9 @@ public class TrialEventProcessor extends EventProcessor<TrialEvent> {
     public Followup process() {
         val crossroads = ops.crossroads();
         crossroads.clearForTrial();
+        if (game.turn().actingPlayerNumber() != game.turn().currentPlayerNumber()) {
+            ops.resetActingPlayer(); // the last revealed player is done
+        }
         val order = playersFrom(game, game.turn().currentPlayerNumber());
         order.stream().filter(player -> !player.trauma().isEmpty()).forEach(player -> crossroads.showTokens(player.number()));
         // the humans, unrevealed Cylons among them, discard their benevolent tokens, the Cylons their antagonistic ones

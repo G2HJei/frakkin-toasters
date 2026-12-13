@@ -172,10 +172,10 @@ public abstract class AbstractOps {
 
     /**
      * Every loss goes through here (rule 13.2): "Preventative Policy" makes the next loss of a resource this turn 1
-     * smaller.
+     * smaller, not one in the Crossroads phase, which interrupts the turn: the reduction waits for the turn to resume.
      */
     protected int loseResource(Resource resource, int amount) {
-        if (amount > 0 && game.turn().lossReductions().contains(resource)) {
+        if (amount > 0 && !game.turnInterrupted() && game.turn().lossReductions().contains(resource)) {
             record(new LossReduced(resource));
             amount--;
         }
@@ -191,10 +191,12 @@ public abstract class AbstractOps {
         return Math.max(amount, 0);
     }
 
-    // Brendan "Hot Dog" Costanza's "Memento" answers a population loss right after the event that lost it, once a turn.
+    // Brendan "Hot Dog" Costanza's "Memento" answers a population loss right after the event that lost it, once a turn:
+    // not in the Crossroads phase, which interrupts the turn.
     private void triggerMemento() {
         for (val player : game.players()) {
             if (player.hasAbility(MEMENTO)
+                    && !game.turnInterrupted()
                     && !game.turn().hasUsed(player.number(), MEMENTO)
                     && !game.turn().triggeredAbilities().getOrDefault(player.number(), Set.of()).contains(MEMENTO)) {
                 record(new AbilityTriggered(player.number(), MEMENTO));

@@ -172,7 +172,8 @@ final class GameProjector {
                 turn.windowAbilities().stream().filter(used -> sees(used.playerNumber())).toList(),
                 turn.resolvedInterruptCards(),
                 turn.raidersToMiss(),
-                lossReductions(turn.lossReductions()),
+                // they wait while the Crossroads phase interrupts the turn
+                game.turnInterrupted() ? Map.of() : lossReductions(turn.lossReductions()),
                 turn.allyEncounter().orElse(null));
     }
 

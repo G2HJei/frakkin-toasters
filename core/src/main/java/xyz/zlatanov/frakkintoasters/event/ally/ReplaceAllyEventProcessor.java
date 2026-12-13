@@ -34,10 +34,11 @@ public class ReplaceAllyEventProcessor extends EventProcessor<ReplaceAllyEvent> 
     }
 
     // The Cylon with the most trauma draws it and puts a token of his on it, the current player picking among tied
-    // ones; with none, the current player draws it with an unseen pool token (rule 7.5.1).
+    // ones; with none, the current player draws it with an unseen pool token (rule 7.5.1). In the Crossroads phase, the
+    // player whose card resolves is the current player here (choices.md).
     @Override
     public Followup process() {
-        val current = game.turn().currentPlayerNumber();
+        val current = game.decidingPlayerNumber();
         val drawers = mostTraumaCylons(game);
         if (drawers.isEmpty()) {
             return single(new DrawAllyEvent(current, false));

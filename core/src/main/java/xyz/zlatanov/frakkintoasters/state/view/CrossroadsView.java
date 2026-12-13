@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -37,6 +38,11 @@ public interface CrossroadsView {
     Map<Integer, TraumaToken> tokens();
 
     Set<Integer> revealed();
+
+    /**
+     * The player whose card resolves now: the last one revealed, until the Trial begins.
+     */
+    Optional<Integer> resolving();
 
     /**
      * The result each revealed player resolves: his token's kind, or his pick.

@@ -28,7 +28,7 @@ public class ActivateHeavyRaidersAndCenturionsEventProcessor extends EventProces
 
     @Override
     public Followup process() {
-        if (game.turn().cylonShipsHeld()) {
+        if (game.cylonShipsHeld()) {
             return NONE; // "Negotiation": no Cylon ship launches or activates for the rest of the turn
         }
         val heavyRaiders = galacticaBoard.shipsInSpace(HeavyRaider.class);

@@ -17,7 +17,7 @@ import static xyz.zlatanov.frakkintoasters.event.action.GrantEvent.GrantedBy.MAI
 public class MaintenanceEngineerEventProcessor extends EventProcessor<MaintenanceEngineerEvent> {
 
     public static boolean canUse(GameView game, PlayerView player) {
-        return player.number() == game.turn().currentPlayerNumber()
+        return game.isTurnOf(player.number())
                 && CharacterAbilities.canUseOncePerTurn(game, player, CharacterAbility.MAINTENANCE_ENGINEER);
     }
 

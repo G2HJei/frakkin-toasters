@@ -11,7 +11,8 @@ A `PlayerEvent` is for events whose player can differ from the current player (a
 in a
 skill check, targets of an effect). An event that always involves the current player is a plain `Event` and reads
 `GameView.currentPlayer()`. `GameView.actingPlayer()` is the player taking an action or moving right now: the current
-player, unless another one acts during that turn (set it through `GameOps.actingPlayer(n)` and `resetActingPlayer()`).
+player, unless another one acts during that turn (set it through `GameOps.actingPlayer(n)` and `resetActingPlayer()`),
+or the player whose Crossroads Card resolves.
 It never changes who the "current player" is for game effects such as skill checks.
 
 Each `XxxEvent` has an `XxxEventProcessor extends EventProcessor<XxxEvent>` in the same package. Keep that naming:

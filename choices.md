@@ -235,8 +235,19 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The token pick is one secret decision per player with trauma, all at once, so nobody sees who was asked or how fast
   an only answer came. A player with no trauma picks his result as his card is revealed.
 - The cards are revealed clockwise from the current player.
+- The phase interrupts the current player's turn (rule 15.1), so from its start to its end it is nobody's turn: no
+  ability "during your turn" or "once per turn" can be used ("ECO Officer", "Longshot", "Hotshot", "Quick Fix",
+  "Dutiful", "Maintenance Engineer", "Memento", "For Love"), not even by the current player resolving his own card, and
+  "Preventative Policy" and "Negotiation", which last "this turn", don't apply in it: they wait for the turn to resume.
+  Once-per-game abilities, such as "Escort", can be used.
+- The player whose card resolves makes the choices the rules give the current player, e.g. the order of the raiders'
+  areas, and is the acting player, e.g. for "Collateral Damage". From the Trial on, the current player makes them
+  again. A current player executed in the phase still loses his turn, once the phase is over (rule 15.4.1's step 6).
 - The battle's vipers come from the "Reserves" one at a time, alternating between the two launch areas, so that a
-  short "Reserves" spreads them.
+  short "Reserves" spreads them. Lee "Apollo" Adama's "Alert Viper Pilot" may put him in one of them, and his action
+  comes at once, before the fleet marker goes back to the start.
+- "Detector Sabotage" stops every player's look at Loyalty Cards, a revealed Cylon's too ("Strange Music"); without it,
+  a revealed Cylon looks at a human's cards as anyone does.
 - In the Trial, the President picks among the tied humans, also when he is one of them; with no President, the
   current player picks. Several eliminated players go in turn order from the current player. Nobody is eliminated
   when nobody holds a token after step 3.

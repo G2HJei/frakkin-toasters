@@ -106,6 +106,7 @@ public record GameSnapshot(Map<String, Object> values) {
             s.put("crossroads.cards", new TreeMap<>(crossroads.cards()));
             s.put("crossroads.tokens", new TreeMap<>(crossroads.tokens()));
             s.put("crossroads.revealed", new TreeSet<>(crossroads.revealed()));
+            s.put("crossroads.resolving", crossroads.resolving());
             s.put("crossroads.results", new TreeMap<>(crossroads.results()));
             s.put("crossroads.shown", new TreeMap<>(crossroads.shown()));
             s.put("crossroads.trialDiscarded", new TreeMap<>(crossroads.trialDiscarded()));

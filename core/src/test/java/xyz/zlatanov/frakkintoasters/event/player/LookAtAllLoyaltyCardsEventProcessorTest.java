@@ -81,4 +81,27 @@ class LookAtAllLoyaltyCardsEventProcessorTest extends EventTestHarness<LookAtAll
 
         assertEquals(List.of(), player(1).seenLoyaltyCards());
     }
+
+    // A revealed Cylon looks at a human's cards as anyone does, e.g. by "Strange Music".
+    @Test
+    void shouldLetARevealedCylonLook() {
+        player(1).loyaltyCards().addOnTop(CYLON_SEND_TO_BRIG).reveal(CYLON_SEND_TO_BRIG);
+        player(2).loyaltyCards().addOnTop(NOT_CYLON);
+
+        execute(new LookAtAllLoyaltyCardsEvent(1, 2));
+
+        assertEquals(List.of(new SeenLoyaltyCard(2, NOT_CYLON)), player(1).seenLoyaltyCards());
+    }
+
+    // "Detector Sabotage" stops every player, a revealed Cylon too.
+    @Test
+    void shouldNotLetARevealedCylonLookWhileDetectorSabotageIsInPlay() {
+        player(1).loyaltyCards().addOnTop(CYLON_SEND_TO_BRIG).reveal(CYLON_SEND_TO_BRIG);
+        player(2).loyaltyCards().addOnTop(NOT_CYLON);
+        ops.keepCrisisCardInPlay(DETECTOR_SABOTAGE);
+
+        execute(new LookAtAllLoyaltyCardsEvent(1, 2));
+
+        assertEquals(List.of(), player(1).seenLoyaltyCards());
+    }
 }

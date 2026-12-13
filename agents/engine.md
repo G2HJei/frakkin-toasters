@@ -25,7 +25,9 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   its own player's, and what the answers settle between them waits for the event after the set. `pendingInput()` is
   `AwaitingDecisions` (the decisions left), `pendingInput(player)` and `PendingInput.asks(player)` what one player
   answers now, and `status(player)` his own decision, or a plain `Waiting` for the others, answered or not.
-- The chooser of a `OneOf` is the player of the `PlayerEvent`s in its options, otherwise the current player. That
+- The chooser of a `OneOf` is the player of the `PlayerEvent`s in its options, otherwise the current player
+  (`GameView.decidingPlayerNumber()`: while a Crossroads Card resolves, its player, see
+  [The Crossroads phase](ionian-nebula.md#the-crossroads-phase)). That
   works because `PlayerEvent.playerNumber()` is always the acting player: an event that names a target, such as
   `SendToBrigEvent`, is a plain `Event`. Options that name different players are a bug.
 - Input check: the right player (one with a decision left in a set: his first), `decision.action().isInstance(event)`

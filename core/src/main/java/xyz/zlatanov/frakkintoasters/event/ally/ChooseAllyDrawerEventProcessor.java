@@ -7,7 +7,7 @@ public class ChooseAllyDrawerEventProcessor extends EventProcessor<ChooseAllyDra
 
     @Override
     protected boolean isValid() {
-        return player.number() == game.turn().currentPlayerNumber()
+        return player.number() == game.decidingPlayerNumber()
                 && ReplaceAllyEventProcessor.mostTraumaCylons(game).contains(event.drawerNumber());
     }
 

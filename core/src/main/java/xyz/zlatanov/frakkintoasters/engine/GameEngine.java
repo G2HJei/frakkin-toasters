@@ -715,13 +715,14 @@ public class GameEngine {
         return pendingInput().flatMap(input -> input.asks(player));
     }
 
-    // A PlayerEvent names the acting player, so the options name the chooser, if anyone.
+    // A PlayerEvent names the acting player, so the options name the chooser, if anyone; otherwise it is the current
+    // player's choice.
     private int chooser(OneOf oneOf) {
         val players = playersIn(oneOf).distinct().toList();
         if (players.size() > 1) {
             throw new FrakCallTheAdmiralException("The options of " + oneOf + " name players " + players);
         }
-        return players.isEmpty() ? game.turn().currentPlayerNumber() : players.getFirst();
+        return players.isEmpty() ? game.decidingPlayerNumber() : players.getFirst();
     }
 
     private static Stream<Integer> playersIn(Followup followup) {

@@ -3,6 +3,8 @@ package xyz.zlatanov.frakkintoasters.event.crossroads;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.character.AlertViperPilotEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.character.OfferAlertViperPilotEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ResetJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
@@ -10,9 +12,11 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_3;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_5_6;
@@ -36,6 +40,7 @@ public class SetUpIonianBattleEventProcessor extends EventProcessor<SetUpIonianB
         }
         // 2 vipers from the "Reserves" into each launch area, one at a time and alternating, so that a short
         // "Reserves" spreads them (choices.md)
+        val viperIds = new ArrayList<Integer>();
         for (int i = 0; i < VIPERS * VIPER_LAUNCH_SPACES.size(); i++) {
             val viper = galacticaBoard.reserves().stream()
                     .filter(Viper.class::isInstance)
@@ -44,8 +49,13 @@ public class SetUpIonianBattleEventProcessor extends EventProcessor<SetUpIonianB
                 break;
             }
             val type = viper.get() instanceof ViperMarkVII ? ShipType.VIPER_MARK_VII : ShipType.VIPER;
-            ops.galactica().launchHumanFighter(type, VIPER_LAUNCH_SPACES.get(i % VIPER_LAUNCH_SPACES.size()), null);
+            viperIds.add(ops.galactica().launchHumanFighter(type, VIPER_LAUNCH_SPACES.get(i % VIPER_LAUNCH_SPACES.size()), null));
         }
-        return single(new ResetJumpPreparationEvent()); // the fleet marker back to the start
+        val reset = new ResetJumpPreparationEvent(); // the fleet marker back to the start
+        // Lee "Apollo" Adama's "Alert Viper Pilot": the vipers come from the "Reserves", so he may pilot one and take his
+        // action at once, before the reset (choices.md)
+        return AlertViperPilotEventProcessor.mayBeOffered(game) && !viperIds.isEmpty()
+                ? all(new OfferAlertViperPilotEvent(viperIds), reset)
+                : single(reset);
     }
 }

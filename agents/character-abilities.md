@@ -9,7 +9,8 @@ character pauses where it did.
 - `PlayerView.hasAbility(ability)`: the character prints it and it is in effect. A revealed Cylon's are ignored (rule
   6.1.2.2), a Cylon Leader's always apply (rule 6.2.1.2). E.g. "Reckless" (`handLimit()`) and "Starts on the Bench".
 - `CharacterAbilities` (`event/character/`): `canUseMiracle` (the ability, its tokens, and no "The Farm" in play for
-  a human), `canUseOncePerTurn`, and `canAffectSkillCheck` (false for a Super Crisis Card's check, rule 6.1.2.5, and a
+  a human), `canUseOncePerTurn` (never in the Crossroads phase, which interrupts the turn; "on his turn" is
+  `GameView.isTurnOf`, false then too), and `canAffectSkillCheck` (false for a Super Crisis Card's check, rule 6.1.2.5, and a
   Mission Card's, rule 9.9.3.1). `limitContributions` keeps the card-count limits on a Mission Card's check (rule 9.9.3).
 - `PlayerOps.useAbility(ability)` records `PlayerFact.AbilityUsed` (public, for the log and the turn's
   `usedAbilities()`) and a `MiracleTokenLost` per token a miracle spends.
@@ -115,7 +116,8 @@ character pauses where it did.
     "Command", "Communications" and "Weapons Control", wherever he activated them from, a remote action again from
     elsewhere, inside "Organized" too; `DutifulAgainEvent` offers the action once the discard is done, which may
     have sent him to the "Brig", where "Organized" stops), "Alert Viper Pilot" (after an unmanned launch from the
-    "Reserves", and when "Launch Reserves" or "Raider Bay" places its vipers, before it activates them, `GrantEvent(ACTION, ALERT_VIPER_PILOT)`), "Forward Thinker"
+    "Reserves", when "Launch Reserves" or "Raider Bay" places its vipers, before it activates them, and when the Ionian
+    Nebula's battle is set up, before the fleet marker's reset, `GrantEvent(ACTION, ALERT_VIPER_PILOT)`), "Forward Thinker"
     (`OfferForwardThinkerEvent` after an "Executive Order", a decision on any `LocationEvent`), "Maintenance Engineer"
     (after "Repair", `GrantEvent(ACTION, MAINTENANCE_ENGINEER)`), "Raptor Pilot" (`RaptorPilotEvent` instead of "Launch
     Scout"'s look), "Adaptable" (`OfferAdaptableEvent` after any Quorum Card), "No One Gets Left Behind" (in the jump,
