@@ -13,6 +13,7 @@
 //                    ship alone of its type keeps its name: "2 vipers and Viper Mk VII #71"
 //   {field|a}        the value with "a" or "an" in front: "an Assault Raptor"
 //   {field|self}     a character as the object of his own deed: "himself", "herself"
+//   {field|signed}   a change of a number with its sign, a rise too: "+1", "−3"
 //   {field|area}     the space area a ship was in when the words happened, where the log knows it; in [ ] a
 //                    segment that has no value without it: "[ in {raiderId|area}]"
 //   {$card}          the Quorum or Mutiny Card the record plays
@@ -178,7 +179,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ResolveSkillCheckResultEvent: 'The result of the skill check takes effect',
   OfferCommandAuthorityEvent: 'The cards of the skill check may be taken',
   EndSkillCheckEvent: 'The skill check ends',
-  UseArbitratorEvent: '{playerNumber} uses {QuorumCard:ASSIGN_ARBITRATOR} to change the difficulty by {adjustment}',
+  UseArbitratorEvent: '{playerNumber} uses {QuorumCard:ASSIGN_ARBITRATOR} to change the difficulty by {adjustment|signed}',
   UseChiefOfStaffEvent: '{playerNumber} uses {QuorumCard:ASSIGN_CHIEF_OF_STAFF}',
   UseProbationEvent: '{playerNumber} uses {QuorumCard:PROBATION} on the cards of {holderPlayerNumber}',
   DrawAndResolveRecklessCardsEvent: '{SkillCardColor:TREACHERY} cards are added to the skill check',
@@ -410,7 +411,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CylonPowerSendToSickbayEvent: '{playerNumber} sends {targetPlayerNumber} to {Location:SICKBAY}',
 
   OpenInterruptWindowEvent: 'Interrupt cards may be played',
-  PlayInterruptCardEvent: '{playerNumber} plays [{cards}|no interrupt card]',
+  PlayInterruptCardEvent: '{playerNumber} plays [{cards}|no interrupt card][, changing the roll by {calculationsModifier|signed}]',
   UseRollAbilityEvent: '{playerNumber} picks [{ability}|no ability] for the roll',
   CloseInterruptWindowEvent: 'The interrupt cards are revealed',
   TiebreakInterruptCardsEvent: 'The current player keeps {keptCards}',
@@ -464,7 +465,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   LogicBoundEvent: '{playerNumber} shows {card} in the skill check',
   CommandAuthorityEvent: '{playerNumber} takes the cards of the skill check',
   CylonHatredEvent: '{playerNumber} makes the skill check 3 easier',
-  FriendsInLowPlacesEvent: '{playerNumber} changes the difficulty by {adjustment}',
+  FriendsInLowPlacesEvent: '{playerNumber} changes the difficulty by {adjustment|signed}',
   IntolerantEvent: '{playerNumber} has {targetPlayerNumber} executed instead',
   ModificationsEvent: '{playerNumber} picks the {activation} icon instead',
   DeceitfulEvent: '{playerNumber} discards 1 card fewer',
@@ -509,7 +510,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   GiveSuperCrisisCardToPlayerEvent: 'Setup: {targetPlayerNumber} gets {card}',
   MoveCharacterEvent: 'Setup: {character} goes to {destination}',
   PlaceShipEvent: 'Setup: a {shipType} at {location}',
-  ChangeResourceEvent: 'Setup: {resource|lower} changes by {amount}',
+  ChangeResourceEvent: 'Setup: {resource|lower} changes by {amount|signed}',
   SetJumpPreparationEvent: 'Setup: the jump preparation track at {position}',
   DestroyHubEvent: 'Setup: the Cylon locations turn to {Location:HUB_DESTROYED}',
   SetRebelBasestarEvent: "Setup: the Rebel Basestar on the {allegiance=HUMAN:humans'|*:Cylons'} side",
@@ -700,7 +701,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'ShipFact.PilotChanged': '[{pilot} pilots {shipId}|Nobody pilots {shipId}]',
   'ShipFact.BasestarDamageAttached': '{shipId} <+suffers> {card}',
   'GameFact.DieRolled': 'The die shows {value|die}[ for {$roll}]',
-  'GameFact.DieRollCardPlayed': '{card} changes the roll by {modifier}',
+  'GameFact.DieRollCardPlayed': '{card} changes the roll by {modifier|signed}',
   'GameFact.DieRollAbilityUsed': '{ability} acts on the roll',
   'GameFact.DieRollReplaced': 'The roll[ for {$roll}] counts as {value|die}',
   'GameFact.CrisisCardPlayed': 'The Crisis Card is {card}',
@@ -741,7 +742,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'SkillCheckFact.PlayedBy': '{playerNumber} played the Super Crisis Card',
   'SkillCheckFact.TotalStrengthDetermined': 'The cards total {totalStrength}',
   'SkillCheckFact.ResultDetermined': 'The skill check {result=PASS:<+passes>|PARTIAL_PASS:<+partially passes>|FAIL:<-fails>}',
-  'SkillCheckFact.DifficultyAdjusted': 'The difficulty changes by {delta}',
+  'SkillCheckFact.DifficultyAdjusted': 'The difficulty changes by {delta|signed}',
   'SkillCheckFact.PoliticsCountPositive': '{SkillCardColor:POLITICS} counts positive in this skill check',
   'SkillCheckFact.StrengthZeroed': '{color} counts 0 in this skill check',
   'SkillCheckFact.CardsLookedAt': '{playerNumber} looks at the cards {targetPlayerNumber} put in: {cards}',

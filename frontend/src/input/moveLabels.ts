@@ -1,7 +1,8 @@
 // The words of a move: a group's title (the action, the card, the location), what tells its moves apart, and what a
 // shape asks to pick. Names only, never a card's printed text.
-import { constantLabel, optionEventParts, optionLabel, partsText, typeLabel, valueLabel, type LabelContext } from '../labels/describe';
+import { componentValueLabel, constantLabel, optionEventParts, optionLabel, partsText, typeLabel, type LabelContext } from '../labels/describe';
 import { humanizeType } from '../labels/humanize';
+import { PART_LABELS } from '../labels/overrides';
 import { recordNamed, type TypeRef } from '../wire/schema';
 import type { Pick } from '../wire/types';
 import { isServerFilled } from './eventModel';
@@ -49,7 +50,7 @@ export function moveDetail(move: Move, components: string[], context: LabelConte
       if (value === null || value === undefined || (Array.isArray(value) && value.length === 0)) {
         return null;
       }
-      return valueLabel(value, component?.type, context);
+      return componentValueLabel(name, value, component?.type, context);
     })
     .filter((part): part is string => part !== null);
   const pick = move.pick ? pickHint(move.pick) : null;
@@ -104,6 +105,10 @@ export function pickName(pick: Pick): string {
 }
 
 export function partName(part: Part): string {
+  const named = PART_LABELS[part.key];
+  if (named) {
+    return named.name;
+  }
   const name = humanizeType(part.key.replace(/(Number|Ids?)$/, ''));
   return name.charAt(0).toUpperCase() + name.substring(1);
 }

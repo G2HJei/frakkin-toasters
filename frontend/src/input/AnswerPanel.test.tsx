@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import { useSelection } from './selection';
@@ -460,9 +460,40 @@ describe('the answers', () => {
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[3] }), events[3]);
     fireEvent.click(screen.getByRole('button', { name: /^Calculations/ }));
     expect(send).toBeDisabled();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Calculations modifier' })).getByRole('button', { name: /^\+?1$/ }));
+    const change = within(screen.getByRole('group', { name: 'Calculations' }));
+    expect(change.getAllByRole('button').map((button) => button.textContent)).toEqual(['−1 to the roll', '+1 to the roll', 'not played']);
+    fireEvent.click(change.getByRole('button', { name: '+1 to the roll' }));
     fireEvent.click(send);
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ event: events[5] }), events[5]);
+  });
+
+  it('word a change with its sign and what it changes', () => {
+    const calculations = card('CALCULATIONS', 1);
+    renderPanel(interrupts([interrupt([]), interrupt([calculations], -1), interrupt([calculations], 1)]));
+    expect(screen.getByRole('button', { name: 'Calculations 1 · +1 to the roll' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Calculations 1 · −1 to the roll' })).toBeInTheDocument();
+    cleanup();
+
+    const friends = (adjustment: number) => ({ kind: 'FriendsInLowPlacesEvent', playerNumber: 1, adjustment });
+    renderPanel(game({ kind: 'Decide', player: 1, action: 'FriendsInLowPlacesEvent', constraints: [], answers: { events: [friends(2), friends(-2)], shapes: [] } }));
+    expect(screen.getByRole('button', { name: '+2 to the difficulty' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '−2 to the difficulty' })).toBeInTheDocument();
+    cleanup();
+
+    const arbitrator = (adjustment: number) => ({ kind: 'Single', event: { kind: 'UseArbitratorEvent', playerNumber: 1, adjustment } });
+    renderPanel(game({ kind: 'Choose', player: 1, options: [arbitrator(3), arbitrator(-3)], answers: [] }));
+    expect(screen.getByRole('button', { name: 'Use Assign Arbitrator to change the difficulty by +3' })).toBeInTheDocument();
+  });
+
+  // two "Calculations" revealed in a window may change the roll each its own way
+  it('name the change of the "Calculations" a tiebreak keeps', () => {
+    const kept = (playerNumber: number, calculationsModifier: number) => ({
+      kind: 'Single',
+      event: { kind: 'TiebreakInterruptCardsEvent', keptCards: [{ playerNumber, card: card('CALCULATIONS', 1), calculationsModifier }] },
+    });
+    renderPanel(game({ kind: 'Choose', player: 1, options: [kept(1, 1), kept(2, -1)], answers: [] }));
+    expect(screen.getByRole('button', { name: "Keep William Adama's Calculations 1 (+1 to the roll)" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "Keep Laura Roslin's Calculations 1 (−1 to the roll)" })).toBeInTheDocument();
   });
 
   // two "Strategic Planning" revealed in a window: the current player keeps one (rule 13.3)

@@ -17,6 +17,7 @@ import {
   shipMove,
   shipMovesParts,
   countedShips,
+  signed,
   SKILL_COLORS,
   withoutSubject,
   type LabelContext,
@@ -667,7 +668,7 @@ function cardsParts(cards: Cards, context: LabelContext): Part[] {
 // ", changing the roll for Food Rationing by +2": a card played before the roll comes before the die's own line
 function changingTheRoll(modifier: number, context: FactContext): Part[] {
   const roll = rollParts(context.rollFor?.(), context);
-  return [{ text: ', changing the roll' }, ...(roll ? [{ text: ' for ' }, ...roll] : []), { text: ` by ${modifier > 0 ? '+' : ''}${modifier}` }];
+  return [{ text: ', changing the roll' }, ...(roll ? [{ text: ' for ' }, ...roll] : []), { text: ` by ${signed(modifier)}` }];
 }
 
 function sentence(one: Draft, context: FactContext): Sentence {

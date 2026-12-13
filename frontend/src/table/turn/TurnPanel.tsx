@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { Room } from '../../api/queries';
 import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt, traumaArt, type ArtRef } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
-import { constantLabel, rollParts, skillCardLabel, windowLabel } from '../../labels/describe';
+import { constantLabel, rollParts, signed, skillCardLabel, windowLabel } from '../../labels/describe';
 import { partArt, Words } from '../../art/Words';
 import { DOWN_NOTICE } from '../../labels/connection';
 import { isDown, type ConnectionState } from '../../live/GameSocket';
@@ -208,10 +208,7 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
               {die ? <ArtImg art={die} className="die-face" /> : <span className="die">{roll.value}</span>}
             </span>
             {roll.modifier !== 0 && (
-              <span className="modifier">
-                {roll.modifier > 0 ? '+' : '−'}
-                {Math.abs(roll.modifier)}
-              </span>
+              <span className="modifier">{signed(roll.modifier)}</span>
             )}
             <span className="arrow">→</span>
             <span className="die result" title="the result">

@@ -4,8 +4,8 @@ import {type ArtRef, CARD_ENUMS, dieArt, skillCardArt} from '../art/images';
 import {choiceArt, unique} from '../art/refs';
 import {actionArt, isNoOp, moveArt, partValueArt, staysOnEachAnswer} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
-import {cardChoiceWords, constantLabel, optionEventParts, skillCardLabel, typeLabel, valueLabel} from '../labels/describe';
-import {CHECK_STAGE_WORDS} from '../labels/overrides';
+import {cardChoiceWords, componentValueLabel, constantLabel, optionEventParts, skillCardLabel, typeLabel} from '../labels/describe';
+import {CHECK_STAGE_WORDS, PART_LABELS} from '../labels/overrides';
 import {partArt, Words} from '../art/Words';
 import {sandboxUser, Table, useTable} from '../table/tableContext';
 import {sortedPositions} from '../table/skillCards';
@@ -1198,7 +1198,7 @@ function valueTile(value: unknown, type: TypeRef, table: ReturnType<typeof useTa
     label: string
 } {
     if (value === null || value === undefined) {
-        return {arts: [], label: 'none'};
+        return {arts: [], label: PART_LABELS[name]?.none ?? 'none'};
     }
     if (isSkillCard(type)) {
         const art = skillCardArt(value as SkillCard);
@@ -1208,5 +1208,5 @@ function valueTile(value: unknown, type: TypeRef, table: ReturnType<typeof useTa
     if (type.t === 'enum' && typeof value === 'string') {
         return {arts, label: constantLabel(type.name ?? '', value)};
     }
-    return {arts, label: valueLabel(value, type, table)};
+    return {arts, label: componentValueLabel(name, value, type, table)};
 }

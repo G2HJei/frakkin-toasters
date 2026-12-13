@@ -266,6 +266,21 @@ export function valueLabel(value: unknown, type: TypeRef | undefined, context: L
   return partsText(valueParts(value, type, context, {}));
 }
 
+// A change of a number keeps its sign: "+1", "−1" (a minus sign, as the turn panel shows a die roll's).
+export function signed(value: number): string {
+  return value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0';
+}
+
+// What an answer's change applies to, by its component: "Calculations" a die roll, "Assign Arbitrator" and "Friends in
+// Low Places" a skill check's difficulty.
+const CHANGES: Record<string, string> = { calculationsModifier: 'the roll', adjustment: 'the difficulty' };
+
+/** A component's value: a change with its sign and what it changes ("+1 to the roll"), anything else as its type says. */
+export function componentValueLabel(name: string, value: unknown, type: TypeRef | undefined, context: LabelContext): string {
+  const changed = CHANGES[name];
+  return changed && typeof value === 'number' ? `${signed(value)} to ${changed}` : valueLabel(value, type, context);
+}
+
 // The cards a deck or a pile holds, by the enum that names them; Skill Cards are records.
 const DECK_CARDS: Record<string, string> = {
   CRISIS: 'CrisisCard',
@@ -460,7 +475,9 @@ function refParts(value: Record<string, unknown>, name: string, context: LabelCo
     case 'PlayedInterruptCard':
     case 'UsedRollAbility': {
       const own = name === 'UsedRollAbility' ? valueParts(value.ability, { t: 'enum', nullable: false, name: 'CharacterAbility' }, context, {}) : cardParts(value.skillCard ?? value.card, { t: 'ref', nullable: false, name: 'SkillCard' }, context);
-      return [playerPart(value.playerNumber as number, context), { text: "'s " }, ...own];
+      // two "Calculations" in a tiebreak may change the roll each its own way
+      const change = typeof value.calculationsModifier === 'number' ? [{ text: ` (${componentValueLabel('calculationsModifier', value.calculationsModifier, undefined, context)})` }] : [];
+      return [playerPart(value.playerNumber as number, context), { text: "'s " }, ...own, ...change];
     }
     default:
       return [{ text: recordLabel(value, name, context) }];
@@ -537,7 +554,7 @@ const WITH_ARTICLE = new Set([
   'BASESTAR_BRIDGE',
 ]);
 
-const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|self|a|area)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
+const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|self|a|area|signed)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
 
 // The characters a sentence calls "she"; the others are "he".
 const FEMALE_CHARACTERS = new Set([
@@ -641,6 +658,9 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
   if (modifier === 'die') {
     // the die's face in front of the number it shows
     return [withIcon({ text: String(value) }, fill.context.iconOf?.('Die', value))];
+  }
+  if (modifier === 'signed' && typeof value === 'number') {
+    return [{ text: signed(value) }];
   }
   if (modifier === 'damage') {
     return galacticaDamageParts(Array.isArray(value) ? value : [value], fill.context);

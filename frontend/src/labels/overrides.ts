@@ -204,6 +204,12 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
   },
 };
 
+// A part of an answer picked apart (`input/parts.ts`) whose component's name says too little: its name, and the words of
+// its value none, which an answer without the card has.
+export const PART_LABELS: Record<string, { name: string; none: string }> = {
+  calculationsModifier: { name: 'Calculations', none: 'not played' },
+};
+
 // the word of its label that tells a skill check's two plays of cards apart, which the answers show in its own color
 export const CHECK_STAGE_WORDS: Record<string, 'before' | 'into'> = {
   PlayCardsBeforeSkillCheckEvent: 'before',

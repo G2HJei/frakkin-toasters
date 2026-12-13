@@ -715,6 +715,14 @@ describe('logStory', () => {
       'The die shows 2',
     ]);
   });
+
+  it('signs a change of the roll or the difficulty, a rise too', () => {
+    const words = (fact: FactProjection) => factSentences([fact], CONTEXT).map((one) => partsText(one.parts));
+    expect(words(shown({ kind: 'GameFact.DieRollCardPlayed', card: 'CALCULATIONS', modifier: 1 }))).toEqual(['Calculations changes the roll by +1']);
+    expect(words(shown({ kind: 'GameFact.DieRollCardPlayed', card: 'CALCULATIONS', modifier: -1 }))).toEqual(['Calculations changes the roll by −1']);
+    expect(words(shown({ kind: 'SkillCheckFact.DifficultyAdjusted', delta: 3 }))).toEqual(['The difficulty changes by +3']);
+  });
+
   describe("the Ionian Nebula's trauma, allies and Trial", () => {
     const words = (...facts: FactProjection[]) => factSentences(facts, CONTEXT).map((one) => partsText(one.parts));
     const hidden = (fact: string, extra: Record<string, unknown>) =>

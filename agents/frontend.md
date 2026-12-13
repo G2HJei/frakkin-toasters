@@ -106,6 +106,10 @@ the player it names ("Choose the top option of Riots").
     (`reflexivePronoun`, by the female characters of `describe.ts`), `{field|area}` the space area a ship was in where
     the log knows it (the context's `shipArea`), in an optional part that goes without it: "[ in {raiderId|area}]".
   - A ship is its type, never its id (`shipPart`, the context's `shipName`): "Raider", "a ship" when its type is unknown.
+  - `{field|signed}` and `signed()` write a change with its sign, a rise too ("by +1", "by −3", the turn panel's
+    modifier). An answer's change says what it changes (`componentValueLabel`: "+1 to the roll" of "Calculations",
+    "+2 to the difficulty"), and a part whose component's name says too little has its own name and words for none
+    (`PART_LABELS`: "Calculations", "not played").
   - `{Holder:PRESIDENT}` names a title by the player who held it then (the title's card on hover: `holderPart`, the
     log's `titleHolder`); a line about a change of the title names the title itself, `{Title:PRESIDENT}`.
   - `{$roll}` is what the die roll under way is for (`rollParts`, the context's `rollFor`: the turn's roll at the
