@@ -331,8 +331,8 @@ export const TYPE_LABELS: Record<string, string> = {
   PresidentTitleActionEvent: 'Draw a Quorum Card',
   LaunchNukeEvent: 'Launch a nuke',
   NukeBasestarEvent: 'Choose the basestar the nuke hits',
-  PassCagTitleEvent: 'Pass the CAG title',
-  CagPilotActionEvent: 'Activate an unmanned viper and act again',
+  PassCagTitleEvent: 'Pass the CAG title to activate 1 unmanned viper',
+  CagPilotActionEvent: 'CAG: Activate 1 unmanned viper and act again',
   'DeckFact.CardsDrawn': 'Cards drawn',
   'SkillCheckFact.CardsDrawn': 'Skill check cards drawn',
 };
