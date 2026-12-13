@@ -32,6 +32,9 @@ const CHOICES: Record<string, string> = {
   ActivateRaiderEvent: "Choose the raider's target",
 };
 
+// the topics whose pause shows where its player stands: the Movement step moves him from there
+const PLACED_TOPICS = new Set(['MovementStepEvent']);
+
 // what a secret input is about: the event that asked everyone it asks
 const SECRET_TOPICS: Record<string, string> = {
   OpenInterruptWindowEvent: 'Someone may play an interrupt card or use an ability',
@@ -91,27 +94,44 @@ export interface Pause {
   player: number | null;
   // what for, its names with their images; null when nothing more is known
   line: Part[] | null;
+  // the Location the player stands on, beside the line where the pause is about leaving it; null elsewhere
+  location: string | null;
 }
 
 export function pauseOf(input: InputProjection | null | undefined, context: LabelContext): Pause {
   switch (input?.kind) {
     case 'Decide':
-      return { heading: `${context.playerName(input.player)} decides`, player: input.player, line: decisionLine(input.action, input.topic, context) };
+      return {
+        heading: `${context.playerName(input.player)} decides`,
+        player: input.player,
+        line: decisionLine(input.action, input.topic, context),
+        location: locationIn(input.topic, input.player, context),
+      };
     case 'Choose':
-      return { heading: `${context.playerName(input.player)} chooses`, player: input.player, line: topicParts(input.topic, context) };
+      return {
+        heading: `${context.playerName(input.player)} chooses`,
+        player: input.player,
+        line: topicParts(input.topic, context),
+        location: locationIn(input.topic, input.player, context),
+      };
     case 'WaitingFor': {
       const name = context.playerName(input.player);
+      const location = locationIn(input.topic, input.player, context);
       // a choice has no action
       return input.action
-        ? { heading: `Waiting for ${name}`, player: input.player, line: decisionLine(input.action, input.topic, context) }
-        : { heading: `Waiting for ${name} to choose`, player: input.player, line: choiceLine(input.topic, context) };
+        ? { heading: `Waiting for ${name}`, player: input.player, line: decisionLine(input.action, input.topic, context), location }
+        : { heading: `Waiting for ${name} to choose`, player: input.player, line: choiceLine(input.topic, context), location };
     }
     case 'Waiting':
       // who holds a card stays unknown: the topic is the same for everyone asked
-      return { heading: 'Waiting', player: null, line: secretTopic(input.topic, context) };
+      return { heading: 'Waiting', player: null, line: secretTopic(input.topic, context), location: null };
     default:
-      return { heading: 'The game is over', player: null, line: null };
+      return { heading: 'The game is over', player: null, line: null, location: null };
   }
+}
+
+function locationIn(topic: Topic | null | undefined, player: number, context: LabelContext): string | null {
+  return topic?.event && PLACED_TOPICS.has(topic.event) ? (context.locationOf?.(player) ?? null) : null;
 }
 
 // "Draw Skill Cards · Receive Skills step", the same for the player asked and whoever waits for him

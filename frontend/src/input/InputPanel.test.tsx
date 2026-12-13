@@ -574,3 +574,86 @@ describe('Auto-play cards into the skill check', () => {
     expect(open()).toBeNull();
   });
 });
+
+describe('The pause line', () => {
+  const moving = (topic: string) =>
+    ({
+      viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+      players: [
+        { number: 1, character: 'KARA_STARBUCK_THRACE', location: 'HANGAR_DECK', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
+        { number: 2, character: 'LAURA_ROSLIN', location: 'PRESIDENTS_OFFICE', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
+      ],
+      input: { kind: 'WaitingFor', player: 2, action: null, topic: { event: topic, details: { kind: topic } } },
+    }) as unknown as GameProjection;
+  const renderPause = (projection: GameProjection) =>
+    render(
+      <Table.Provider value={tableContext(projection, false, 1)}>
+        <InputPanel onMove={vi.fn()} />
+      </Table.Provider>,
+    );
+  const line = () => document.querySelector('.pause-line');
+
+  it("names where the player stands in his Movement step, at a pin, and nowhere else", () => {
+    const movement = renderPause(moving('MovementStepEvent'));
+
+    expect(line()).toHaveTextContent(/^Move or pass · President's Office/);
+    expect(line()!.querySelector('.pause-location .glyph')).toBeInTheDocument();
+    movement.unmount();
+
+    renderPause(moving('ActionStepEvent'));
+    expect(line()!.querySelector('.pause-location')).toBeNull();
+  });
+});
+
+describe("The heading's user", () => {
+  const players = [
+    { number: 1, character: 'KARA_STARBUCK_THRACE', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
+    { number: 2, character: 'LAURA_ROSLIN', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
+  ];
+  const waitingFor2 = {
+    viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+    players,
+    input: { kind: 'WaitingFor', player: 2, action: 'DrawSkillCardsEvent', topic: null },
+  } as unknown as GameProjection;
+  const renderHeading = (projection: GameProjection, seat: 'online' | 'away' | 'bot') =>
+    render(
+      <Table.Provider value={tableContext(projection, false, null, { 1: 'boyan', 2: seat === 'bot' ? 'Steady Bot 1' : 'dana' }, { 1: 'online', 2: seat })}>
+        <InputPanel onMove={vi.fn()} />
+      </Table.Provider>,
+    );
+  const user = () => document.querySelector('.input-who .user');
+  const note = () => screen.queryByRole('status');
+
+  it('names who holds the seat the game waits for, after the heading', () => {
+    renderHeading(waitingFor2, 'online');
+
+    expect(screen.getByRole('heading')).toHaveTextContent('Waiting for Laura Roslin');
+    expect(user()).toHaveTextContent('dana');
+    expect(note()).toBeNull();
+  });
+
+  it('and in the note while he is disconnected', () => {
+    renderHeading(waitingFor2, 'away');
+
+    expect(user()).toHaveTextContent('dana');
+    expect(note()).toHaveTextContent('dana (Laura Roslin) is disconnected: the game waits for them.');
+  });
+
+  it("leaves a bot's seat to its note", () => {
+    renderHeading(waitingFor2, 'bot');
+
+    expect(user()).toBeNull();
+    expect(note()).toHaveTextContent('Steady Bot 1 decides for Laura Roslin.');
+  });
+
+  it('is not there while the viewer is asked', () => {
+    const asked = {
+      ...waitingFor2,
+      input: { kind: 'Decide', player: 1, action: 'DrawSkillCardsEvent', constraints: [], answers: null, topic: null, passToggles: [], pass: null },
+    } as unknown as GameProjection;
+    renderHeading(asked, 'online');
+
+    expect(screen.getByRole('heading')).toHaveTextContent('Kara "Starbuck" Thrace decides');
+    expect(user()).toBeNull();
+  });
+});

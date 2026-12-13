@@ -4279,12 +4279,28 @@ button.playable.picked .art {
     gap: 8px;
 }
 
-/* the player the heading names, his portrait in front of it in the check piles' circle */
+/* the player the heading names, his portrait in front of it in the check piles' circle, his seat's user after it on its
+   line */
 .input-panel .input-who {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 8px;
     min-width: 0;
+}
+
+.input-panel .input-who > [aria-hidden] {
+    align-self: center;
+}
+
+/* as on the mats (.mat .who .user); it gives way before the heading wraps */
+.input-panel .input-who .user {
+    flex: 0 1000 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--steel-300);
+    font-size: 13px;
 }
 
 .table-page .input-who .pile-player {
@@ -5096,6 +5112,19 @@ button.playable.picked .art {
 .input-panel .pause-line {
     margin: 2px 0 0;
     color: var(--steel-300, var(--muted));
+}
+
+/* where the Movement step's player stands, at the mats' pin (.mat .where) */
+.input-panel .pause-location {
+    white-space: nowrap;
+}
+
+.input-panel .pause-location .glyph {
+    width: 1.1em;
+    height: 1.1em;
+    margin-right: 0.2em;
+    vertical-align: -0.2em;
+    color: var(--dradis);
 }
 
 /* the log's story (table/log/LogPanel.tsx): the steps of a turn, the names to hover */

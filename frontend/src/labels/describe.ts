@@ -16,6 +16,8 @@ export interface LabelContext {
   // the character a player plays, where his name shows its portrait and sheet (the log)
   characterOf?(playerNumber: number): string | null;
   playerOf?(character: string): number | null;
+  // the location a player stands on now, where the table knows it: the Movement step's pause shows it
+  locationOf?(playerNumber: number): string | null;
   // the player who held a title (PRESIDENT, ADMIRAL, CAG) when the words happened, where the log knows him
   titleHolder?(title: string): number | null;
   // the space area a ship was in when the words happened, where the log knows it

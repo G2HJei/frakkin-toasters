@@ -124,7 +124,9 @@ the player it names ("Choose the top option of Riots").
   Riots"), the same for the player asked and whoever waits for him, led by the card or ability the topic comes from when
   its words don't name it (`unnamedSource`: "Forward Thinker: Lee Adama may activate his location"). Only the chooser
   sees a choice's options, which may tell what he holds, so whoever waits for it reads its topic, or what it asks where
-  the topic doesn't say (`CHOICES`: "Move or pass" for the Movement step's). A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
+  the topic doesn't say (`CHOICES`: "Move or pass" for the Movement step's). The Movement step's pauses also show where
+  their player stands (`PLACED_TOPICS`, `Pause.location` from the context's `locationOf`), which the input panel draws
+  after the line as the mats do, at the map pin, its card on hover. A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
   an interrupt card or an ability, the cards before a skill check; `SECRET_WINDOWS`: the windows of a skill check,
   "Political Prowess", "Declare Emergency", "Change of Plans"). An interrupt window says which it is, and one before or
   after a die roll what the roll is for (`windowParts`: "Interrupt cards may be played before the die roll for Food

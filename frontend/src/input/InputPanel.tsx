@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { CardTile } from '../art/Art';
+import { CardTile, previewHandlers } from '../art/Art';
+import { Glyph } from '../art/Glyph';
+import { locationArt } from '../art/images';
 import { choiceArt } from '../art/refs';
 import { partArt, Words } from '../art/Words';
+import { constantLabel } from '../labels/describe';
 import { pauseOf } from '../labels/pause';
 import { ruleFor } from '../labels/rules';
 import { RuleLink } from '../table/reference/ReferenceDrawer';
@@ -44,6 +47,8 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   // the game waits for a seat whose user isn't there, or that nobody holds
   const waitingFor = input?.kind === 'WaitingFor' ? input.player : null;
   const seat = waitingFor !== null ? table.seatState(waitingFor) : null;
+  // who holds that seat: a Choose or a Decide asks the viewer himself, and a bot's seat names its bot under the heading
+  const user = waitingFor !== null && seat !== 'bot' ? table.userName(waitingFor) : null;
   const bodyRef = useRef<HTMLDivElement>(null);
   // a new input starts at its top, not where the last one was scrolled to
   useEffect(() => {
@@ -64,12 +69,14 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
               </span>
             )}
             <h2>{pause.heading}</h2>
+            {user && <span className="user">{user}</span>}
           </div>
           {answersFor && !outcome && <AutoPassButton />}
         </div>
-        {(pause.line || ruleFor(input)) && (
+        {(pause.line || pause.location || ruleFor(input)) && (
           <p className="pause-line">
             {pause.line && <Words parts={pause.line} />}
+            {pause.location && <PauseLocation location={pause.location} after={pause.line !== null} />}
             {ruleFor(input) && <RuleLink article={ruleFor(input)!.article} found={ruleFor(input)} />}
           </p>
         )}
@@ -77,7 +84,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         {answersFor && !outcome && !yourMove && <SkipCheckCards />}
         {waitingFor !== null && seat === 'away' && (
           <p className="presence-note" role="status">
-            {table.playerName(waitingFor)} is disconnected: the game waits for them.
+            {user ? `${user} (${table.playerName(waitingFor)})` : table.playerName(waitingFor)} is disconnected: the game waits for them.
           </p>
         )}
         {waitingFor !== null && seat === 'bot' && (
@@ -121,5 +128,19 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         </p>
       )}
     </section>
+  );
+}
+
+// where the player stands, at the pin of the board's answers, its card on hover
+function PauseLocation({ location, after }: { location: string; after: boolean }) {
+  const card = locationArt(location);
+  return (
+    <>
+      {after && ' · '}
+      <span className="pause-location named" {...(card ? previewHandlers(card) : {})}>
+        <Glyph name="LOCATION" />
+        {constantLabel('Location', location)}
+      </span>
+    </>
   );
 }

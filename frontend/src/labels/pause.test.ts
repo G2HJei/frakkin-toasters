@@ -57,4 +57,25 @@ describe('pauseOf', () => {
     expect(said(waitingFor(null, topic('DamageBattlestarEvent')))).toEqual(['Waiting for Player 2 to choose', 'A hit on the battlestars']);
     expect(said(waitingFor(null, null))).toEqual(['Waiting for Player 2 to choose', null]);
   });
+
+  it("shows where the player stands in his Movement step, to him and to whoever waits, and nowhere else", () => {
+    const standing = { ...CONTEXT, locationOf: (playerNumber: number) => (playerNumber === 2 ? 'HANGAR_DECK' : 'BRIG') };
+    const located = (input: InputProjection) => pauseOf(input, standing).location;
+    const choose = (about: Topic): InputProjection => ({ kind: 'Choose', player: 2, options: [], topic: about, passOption: null }) as unknown as InputProjection;
+    const decide = (action: string, about: Topic): InputProjection => ({ kind: 'Decide', player: 2, action, constraints: [], answers: null, topic: about, passToggles: [], pass: null });
+
+    expect(located(choose(topic('MovementStepEvent')))).toBe('HANGAR_DECK');
+    expect(located(waitingFor(null, topic('MovementStepEvent')))).toBe('HANGAR_DECK');
+    // the move the choice led to leaves it too
+    expect(located(decide('MoveEvent', topic('MovementStepEvent')))).toBe('HANGAR_DECK');
+    expect(located(waitingFor('MoveEvent', topic('MovementStepEvent')))).toBe('HANGAR_DECK');
+    // the line keeps its words
+    expect(pauseLineText(pauseOf(choose(topic('MovementStepEvent')), standing))).toBe('Movement step');
+
+    expect(located(choose(topic('ActionStepEvent')))).toBeNull();
+    expect(located(waitingFor('MoveEvent', null))).toBeNull();
+    expect(located({ kind: 'Waiting', topic: topic('MovementStepEvent') } as InputProjection)).toBeNull();
+    // a context without the players' locations shows none
+    expect(pauseOf(choose(topic('MovementStepEvent')), CONTEXT).location).toBeNull();
+  });
 });

@@ -82,9 +82,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   Under the Ionian Nebula a mat holds its player's trauma tokens (`TraumaPile`): their back with the count, face up to
   him as his cards are. A seat the Trial eliminated stays, dimmed, with an "Eliminated" badge.
 - A player is named by his character everywhere (`playerName`), "Player n" before he has one; the user in the seat shows
-  only on his mat (`userName`, from the room's seats), with whether he is connected, away, a bot (a red light sweeping a dark slot, `.bot-visor`, never
-  away) or the seat vacant (`seatState`, `SeatPresence`). The input panel says so under the pause when the game waits
-  for such a seat, and names the bot it waits for ("Steady Bot 1 decides for …").
+  on his mat (`userName`, from the room's seats), with whether he is connected, away, a bot (a red light sweeping a dark slot, `.bot-visor`, never
+  away) or the seat vacant (`seatState`, `SeatPresence`), and after the input panel's heading while the game waits for
+  his seat (`.input-who .user`, small and muted, giving way before the heading wraps). The input panel says so under the
+  pause when the game waits for a seat that is away ("dana (Laura Roslin) is disconnected …"), vacant or a bot's,
+  and names the bot it waits for ("Steady Bot 1 decides for …") instead of the user after the heading.
 
 ## The log
 
