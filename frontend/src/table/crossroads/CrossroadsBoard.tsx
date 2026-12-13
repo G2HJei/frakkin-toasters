@@ -2,15 +2,17 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArtImg } from '../../art/Art';
 import { Words } from '../../art/Words';
 import { cardArt, characterArt, deckBackArt, traumaArt } from '../../art/images';
+import { ArtSlot } from '../../input/ArtSlot';
 import { anchorOf, useAnswering } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
 import { constantLabel } from '../../labels/describe';
 import type { CrossroadsCard, CrossroadsStep, TraumaToken } from '../../wire/types';
-import { isTextField } from '../hotkey';
+import { Badge, TitleBadge } from '../players/Badge';
 import { usePlayback } from '../playback';
 import { Revealing } from '../reveal';
 import { useTable } from '../tableContext';
 import { seatPlaces } from './crossroads.layout';
+import { useCrossroads } from './crossroadsStore';
 import { revealLines, sideOf, type CrossroadsView, type SeatView, type Side, type Stage, type TokenSlot } from './crossroadsView';
 
 // what is happening, under the board's name
@@ -24,9 +26,9 @@ export const WHAT: Record<CrossroadsStep, string> = {
 
 const PLATES: { name: string; steps: CrossroadsStep[]; note?: string }[] = [
   // the battle always sets up the same ships, with as many vipers as the Reserves hold (rule 15.2)
-  { name: 'Battle', steps: ['BATTLE'], note: '2 basestars · 8 raiders · vipers launched' },
+  { name: 'Battle of the Ionian Nebula', steps: ['BATTLE'], note: '2 basestars · 8 raiders · vipers launched' },
   { name: 'Crossroads', steps: ['PICKS', 'REVEALS'] },
-  { name: 'The Trial', steps: ['TRIAL'] },
+  { name: 'Trial', steps: ['TRIAL'] },
 ];
 const ORDER: CrossroadsStep[] = ['BATTLE', 'PICKS', 'REVEALS', 'TRIAL', 'OVER'];
 
@@ -46,23 +48,6 @@ const RESULT_TOKENS: { token: TraumaToken; label: string }[] = [
   { token: 'BENEVOLENT', label: 'Upper result' },
   { token: 'ANTAGONISTIC', label: 'Lower result' },
 ];
-
-// The keys 1 to 9 press the stage's buttons in order, from anywhere on the table but a field and a modal over it.
-export function pressStageKey(event: KeyboardEvent) {
-  if (!/^[1-9]$/.test(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTextField(event.target) || modalOpen()) {
-    return;
-  }
-  const button = document.querySelector<HTMLButtonElement>(`.crossroads-board .cr-stage [data-key="${event.key}"]:not(:disabled)`);
-  if (button) {
-    event.preventDefault();
-    button.click();
-  }
-}
-
-// the table's modals stay in the page while closed, out of sight
-function modalOpen(): boolean {
-  return [...document.querySelectorAll('[aria-modal="true"]')].some((modal) => modal.getClientRects().length > 0);
-}
 
 /**
  * The Crossroads board: the seats around an oval in turn order, clockwise from the viewer at the bottom (an observer has
@@ -94,16 +79,13 @@ function StepTrack({ step }: { step: CrossroadsStep }) {
   const at = ORDER.indexOf(step);
   return (
     <ol className="cr-track" aria-label="steps">
-      {PLATES.map((plate, index) => {
+      {PLATES.map((plate) => {
         const first = ORDER.indexOf(plate.steps[0]);
         const last = ORDER.indexOf(plate.steps[plate.steps.length - 1]);
         const state = at > last ? 'done' : at >= first ? 'on' : '';
         return (
-          <li key={plate.name} className={`cr-plate ${state}`} aria-current={state === 'on' ? 'step' : undefined}>
-            <span className="cr-plate-name">
-              {index + 1} {plate.name}
-              {state === 'done' && <b aria-label="done"> ✓</b>}
-            </span>
+          <li key={plate.name} className={`cr-plate ${state}`.trim()} aria-current={state === 'on' ? 'step' : undefined}>
+            <span className="cr-plate-name">{plate.name}</span>
             {plate.note && <small>{plate.note}</small>}
           </li>
         );
@@ -119,9 +101,8 @@ function Seat({ seat, view, index, style }: { seat: SeatView; view: CrossroadsVi
   const lit = offer.targets.has(targetKey(target));
   const name = table.playerName(seat.playerNumber);
   const portrait = characterArt(seat.character);
-  const classes = ['cr-seat', seat.you ? 'you' : '', seat.state === 'resolving' ? 'lit' : '', lit ? 'target' : '', seat.eliminated ? 'out' : '', seat.trial?.highest ? 'highest' : '']
-    .filter(Boolean)
-    .join(' ');
+  // cut like the mats; "you" would take the table's chip style (.table-page .you), so the viewer's seat is "mine"
+  const classes = ['cr-seat', 'cf', seat.you ? 'mine' : '', seat.state === 'resolving' ? 'lit' : '', lit ? 'target' : '', seat.eliminated ? 'out' : ''].filter(Boolean).join(' ');
   return (
     <li className={classes} style={style} data-player={seat.playerNumber} data-seat={index} aria-label={name}>
       <div className="cr-who">
@@ -129,13 +110,14 @@ function Seat({ seat, view, index, style }: { seat: SeatView; view: CrossroadsVi
         <span className="cr-names">
           <strong>{name}</strong>
           <span className="cr-badges">
-            {seat.you && <span className="cr-badge you">you</span>}
-            {seat.current && <span className="cr-badge current">current</span>}
-            {seat.president && <span className="cr-badge president">President</span>}
-            {seat.judged && <span className="cr-badge judged">judged as {seat.judged === 'human' ? 'a human' : 'a Cylon'}</span>}
+            {seat.you && <em className="you">you</em>}
+            {seat.current && <Badge className="current" art={null} label="Current" />}
+            {seat.president && <TitleBadge title="PRESIDENT" />}
+            {seat.judged && <Badge className={`judged ${seat.judged.toLowerCase()}`} art={null} label={seat.judged === 'human' ? 'Judged human' : 'Judged Cylon'} />}
+            {/* the Trial put him out of the game, as his mat says (rule 15.4.1.1) */}
+            {seat.eliminated && <Badge className="eliminated" art={null} label="Eliminated" />}
           </span>
         </span>
-        {seat.trial && <span className={['cr-count', seat.trial.highest ? 'high' : '', seat.trial.count === 0 ? 'zero' : ''].filter(Boolean).join(' ')}>{seat.trial.count}</span>}
       </div>
       <div className="cr-slots">
         {seat.card && <CardSlot seat={seat} faded={view.step === 'TRIAL'} />}
@@ -144,11 +126,10 @@ function Seat({ seat, view, index, style }: { seat: SeatView; view: CrossroadsVi
       </div>
       {seat.state && <p className={`cr-state ${seat.state}`}>{STATES[seat.state]}</p>}
       {lit && (
-        <button type="button" className="cr-pick" onClick={(event) => onTarget(target, anchorOf(event))}>
+        <button type="button" className="option cr-pick" onClick={(event) => onTarget(target, anchorOf(event))}>
           {view.asks === 'ChooseTrialEliminationEvent' ? 'Eliminate' : 'Choose'}
         </button>
       )}
-      {seat.eliminated && <span className="cr-stamp">eliminated</span>}
     </li>
   );
 }
@@ -218,20 +199,31 @@ function Stack({ seat }: { seat: SeatView }) {
   const shown: (TraumaToken | null)[] = stack.faces ?? Array.from({ length: Math.min(stack.count, 5) }, () => null);
   const body = (
     <>
-      {shown.slice(0, 6).map((token, index) => {
-        const art = traumaArt(token);
-        return art && <ArtImg key={index} art={art} className="cr-stack-token" preview={false} />;
-      })}
+      {/* each chip in a slot that narrows where the seat is tight, the chip overlapping the next one */}
+      <span className="cr-chips">
+        {shown.slice(0, 6).map((token, index) => {
+          const art = traumaArt(token);
+          return (
+            art && (
+              <span key={index} className="cr-chip">
+                <ArtImg art={art} className="cr-stack-token" preview={false} />
+              </span>
+            )
+          );
+        })}
+      </span>
       <span className="n">×{stack.count}</span>
     </>
   );
+  // the Trial's count is the stack's, the highest lit
+  const className = seat.trial?.highest ? 'cr-stack high' : 'cr-stack';
   if (stack.secret) {
     return (
       <Revealing
         id={`crossroads-stack-${seat.playerNumber}`}
         title="Trauma"
         sections={[{ title: 'Face down', cards: stack.secret.map((token) => ({ art: traumaArt(token), label: constantLabel('TraumaToken', token) })), hidden: true }]}
-        className="cr-stack"
+        className={className}
         label={`${stack.count} trauma`}
       >
         {body}
@@ -239,7 +231,7 @@ function Stack({ seat }: { seat: SeatView }) {
     );
   }
   return (
-    <span className="cr-stack" aria-label={`${stack.count} trauma`}>
+    <span className={className} aria-label={`${stack.count} trauma`}>
       {body}
     </span>
   );
@@ -348,12 +340,13 @@ function RevealStage({ stage, view }: { stage: Extract<Stage, { kind: 'reveal' }
   );
 }
 
-// a trauma token's kind as an answer: the token to play, or the result of a player without one
+// a trauma token's kind as an answer: the token to play, or the result of a player without one. Rows like the turn
+// panel's answers, each as wide as the others.
 function TokenButtons({ options, onHover }: { options: { token: TraumaToken; label: string }[]; onHover(token: TraumaToken | null): void }) {
   const { offer, onTarget } = useAnswering();
   return (
     <div className="cr-buttons">
-      {options.map(({ token, label }, index) => {
+      {options.map(({ token, label }) => {
         const target: Target = { type: 'card', deck: 'TraumaToken', card: token };
         const on = offer.targets.has(targetKey(target));
         const art = traumaArt(token);
@@ -361,18 +354,17 @@ function TokenButtons({ options, onHover }: { options: { token: TraumaToken; lab
           <button
             key={token}
             type="button"
-            className="cr-button"
+            className="option answer-row cr-button"
             disabled={!on}
-            data-key={index + 1}
             onMouseEnter={() => onHover(token)}
             onMouseLeave={() => onHover(null)}
             onFocus={() => onHover(token)}
             onBlur={() => onHover(null)}
             onClick={(event) => onTarget(target, anchorOf(event))}
           >
-            {art && <ArtImg art={art} className="cr-button-art" preview={false} />}
-            {label}
-            <kbd>{index + 1}</kbd>
+            {/* hovering lights the band it picks on the card beside, so no preview over it */}
+            <ArtSlot refs={art ? [art] : []} preview={false} />
+            <span>{label}</span>
           </button>
         );
       })}
@@ -405,6 +397,10 @@ function OverStage({ stage }: { stage: Extract<Stage, { kind: 'over' }> }) {
     <div className="cr-text">
       <Beats beat={BEATS.length + 1} />
       <p className="cr-summary">{stage.eliminated.length > 0 ? `Eliminated: ${listed(stage.eliminated.map((number) => table.playerName(number)))}.` : 'Nobody was eliminated.'}</p>
+      {/* the board stays after the phase, for the players to look it over, until one of them leaves it */}
+      <button type="button" className="option cr-main-board" onClick={() => useCrossroads.getState().hide()}>
+        Go to main board
+      </button>
     </div>
   );
 }

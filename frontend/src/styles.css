@@ -1201,6 +1201,21 @@ details[open] > summary::before {
     display: none;
 }
 
+/* A board fades in as it takes its place: the Crossroads board or the main board back in the column, and Earth's other
+   ship board in the ship box with its locations (keyed by the board shown, ShipBox). Not the main board nor the ship box
+   as the table opens. */
+@keyframes board-swap {
+    from {
+        opacity: 0;
+    }
+}
+
+.crossroads-phase,
+.board-svg.back,
+.board-svg.ship-swapped :is(.ship-box, .location.on-ship) {
+    animation: board-swap 320ms ease-out;
+}
+
 /* the decks button, cut on every corner like the table's gear, with three decks' backs fanned out in it */
 .board-buttons .decks-button {
     cursor: pointer;
@@ -2532,8 +2547,8 @@ details[open] > summary::before {
     font-size: 13px;
 }
 
-/* filled in the edge's color, notched like the badges */
-.table-page .mat .you {
+/* filled in the edge's color, notched like the badges; the Crossroads seats' too */
+.table-page :is(.mat, .cr-seat) .you {
     --c: 4px;
     --edge: var(--dradis);
     --fill: var(--dradis);
@@ -3833,10 +3848,10 @@ details[open] > summary::before {
     margin-right: auto;
 }
 
-/* the input's buttons, the reference's and the sandbox's tools, cut like the log's arrow: steel at rest, lit like the
-   dradis under the pointer or the keyboard. The edge is the background and the fill a layer inset by --bw, as in .cf.
-   Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
-.table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
+/* the input's buttons (the Crossroads board's answers too), the reference's and the sandbox's tools, cut like the log's
+   arrow: steel at rest, lit like the dradis under the pointer or the keyboard. The edge is the background and the fill
+   a layer inset by --bw, as in .cf. Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
 .table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button) {
     --c: 6px;
     --edge: var(--steel-500);
@@ -3851,7 +3866,7 @@ details[open] > summary::before {
     color: var(--steel-100);
 }
 
-.table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
 .table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button)::before {
     content: '';
     position: absolute;
@@ -3861,7 +3876,7 @@ details[open] > summary::before {
     clip-path: var(--chamfer);
 }
 
-.table-page :is(.input-panel, .anytime-panel, .answer-pop) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
 .table-page :is(.reference-tabs, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     --fill: #16263a;
@@ -9983,13 +9998,16 @@ a.announcement-name:hover {
     font-size: 14px;
 }
 
+/* as wide as its plates, the line between them running behind them */
 .crossroads-board .cr-track {
     position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 60px;
-    margin: 6px 0 0;
+    gap: 48px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 6px auto 0;
     padding: 0;
     list-style: none;
 }
@@ -9997,24 +10015,37 @@ a.announcement-name:hover {
 .crossroads-board .cr-track::before {
     content: '';
     position: absolute;
-    left: 50%;
+    left: 0;
+    right: 0;
     top: 50%;
-    width: 520px;
     height: 2px;
-    transform: translateX(-50%);
     background: var(--line);
 }
 
+/* notched like the board's section labels, the edge along the cuts as in .cf (a border would be cut off there) */
 .crossroads-board .cr-plate {
+    --c: 10px;
+    --edge: var(--line);
+    --fill: #11161d;
+    --bw: 1px;
     position: relative;
+    isolation: isolate;
     padding: 8px 16px;
     color: var(--steel-500);
-    background: #11161d;
-    border: 1px solid var(--line);
+    background: var(--edge);
     font: 600 13px var(--display);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    clip-path: var(--notch);
+}
+
+.crossroads-board .cr-plate::before {
+    content: '';
+    position: absolute;
+    inset: var(--bw);
+    z-index: -1;
+    background: var(--fill);
+    clip-path: var(--notch);
 }
 
 .crossroads-board .cr-plate small {
@@ -10025,17 +10056,14 @@ a.announcement-name:hover {
 }
 
 .crossroads-board .cr-plate.done {
+    --edge: var(--steel-500);
     color: var(--steel-300);
 }
 
-.crossroads-board .cr-plate.done b {
-    color: var(--ok);
-}
-
 .crossroads-board .cr-plate.on {
+    --edge: var(--amber);
+    --fill: var(--amber);
     color: var(--accent-text);
-    background: var(--amber);
-    border-color: var(--amber);
 }
 
 .crossroads-board .cr-plate.on small {
@@ -10079,7 +10107,12 @@ a.announcement-name:hover {
     list-style: none;
 }
 
+/* cut on every corner like a mat (.cf), whose edge and fill it takes */
 .crossroads-board .cr-seat {
+    --c: 10px;
+    --edge: var(--steel-500);
+    --fill: #161b22;
+    --bw: 1.5px;
     position: absolute;
     /* its place on the ring, kept inside the table by half its width */
     left: clamp(calc(var(--seat) / 2 + 6px), var(--x), calc(100% - var(--seat) / 2 - 6px));
@@ -10088,27 +10121,31 @@ a.announcement-name:hover {
     width: var(--seat);
     padding: 8px 10px;
     transform: translate(-50%, -50%);
-    background: rgba(22, 27, 34, 0.96);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
 }
 
-.crossroads-board .cr-seat.you {
-    border-color: #4b5563;
+.crossroads-board .cr-seat.mine {
+    --edge: var(--steel-300);
 }
 
+/* the card resolving, and a seat to pick: amber, as a mat to pick (a glow would be cut off with the corners) */
 .crossroads-board .cr-seat.lit {
-    border-color: var(--amber);
-    box-shadow: 0 0 0 1px var(--amber), 0 0 22px rgba(242, 180, 65, 0.45);
+    --edge: var(--amber);
+    --bw: 2px;
+    --fill: linear-gradient(rgba(242, 180, 65, 0.16), transparent 55%), #161b22;
 }
 
 .crossroads-board .cr-seat.target {
-    border-color: var(--amber);
-    box-shadow: 0 0 0 2px var(--amber), 0 0 26px rgba(242, 180, 65, 0.5);
+    --edge: var(--amber);
+    --bw: 2px;
 }
 
-.crossroads-board .cr-seat.out > :not(.cr-stamp) {
+/* greyed out but his name and the "Eliminated" badge, as his mat */
+.crossroads-board .cr-seat.out :is(.cr-portrait, .cr-badges > :not(.eliminated), .cr-slots, .cr-state) {
     filter: grayscale(1) brightness(0.55);
+}
+
+.crossroads-board .cr-seat.out .cr-names strong {
+    color: var(--steel-300);
 }
 
 .crossroads-board .cr-who {
@@ -10152,41 +10189,39 @@ a.announcement-name:hover {
     text-overflow: ellipsis;
 }
 
+/* the mats' badges (Badge), a little smaller as a seat is narrower than a mat */
 .crossroads-board .cr-badges {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 4px;
-    margin-top: 2px;
+    margin-top: 3px;
 }
 
-.crossroads-board .cr-badge {
-    padding: 0 5px;
-    border: 1px solid var(--steel-500);
-    border-radius: 3px;
-    color: var(--steel-300);
-    font: 600 10px var(--display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+.crossroads-board .cr-badges .badge {
+    height: 20px;
+    padding-right: 8px;
+    font-size: 10px;
+    letter-spacing: 0.05em;
 }
 
-.crossroads-board .cr-badge.you {
-    border-color: var(--known);
-    color: var(--known);
+.crossroads-board .cr-badges .badge:not(:has(.icon, .art)) {
+    padding-left: 8px;
 }
 
-.crossroads-board .cr-badge.current {
-    border-color: var(--amber);
+.crossroads-board .cr-badges .badge .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.crossroads-board .badge.current {
+    --edge: var(--amber);
     color: var(--amber);
 }
 
-.crossroads-board .cr-badge.president {
-    border-color: var(--politics);
-    color: #e2c45a;
-}
-
-.crossroads-board .cr-badge.judged {
-    border-color: var(--cylon);
-    color: #e8a0a0;
+.crossroads-board .badge.judged.cylon {
+    --edge: #c0503f;
+    color: #f0a090;
 }
 
 .crossroads-board .cr-slots {
@@ -10260,28 +10295,55 @@ a.announcement-name:hover {
     line-height: 1.2;
 }
 
+/* after the token, a line between them */
 .crossroads-board .cr-stack {
+    flex: 0 1 auto;
     display: flex;
     align-items: center;
-    margin-left: auto;
+    min-width: 0;
+}
+
+.crossroads-board :is(.cr-token, .cr-token-none) + .cr-stack {
+    padding: 4px 0 4px 9px;
+    border-left: 1px solid var(--steel-500);
+}
+
+/* each chip's slot shows half of it and narrows where the seat is tight, the chip running on under the next one; the
+   last shows whole */
+.crossroads-board .cr-chips {
+    display: flex;
+    min-width: 0;
+}
+
+.crossroads-board .cr-chip {
+    flex: 0 1 15px;
+    min-width: 5px;
+    line-height: 0;
+}
+
+.crossroads-board .cr-chip:last-child {
+    flex: none;
+    width: 30px;
 }
 
 .crossroads-board .cr-stack-token {
-    width: 22px;
-    height: 22px;
-    margin-left: -11px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 
-.crossroads-board .cr-stack-token:first-child {
-    margin-left: 0;
+.crossroads-board .cr-stack .n {
+    flex: none;
+    margin-left: 6px;
+    color: var(--steel-100);
+    font: 700 19px/1 var(--display);
 }
 
-.crossroads-board .cr-stack .n {
-    margin-left: 5px;
-    color: var(--steel-100);
-    font: 700 14px var(--display);
+/* the Trial's highest count */
+.crossroads-board .cr-stack.high .n {
+    color: var(--amber);
+    text-shadow: 0 0 10px rgba(242, 180, 65, 0.6);
 }
 
 .crossroads-board .cr-stack.none {
@@ -10310,65 +10372,14 @@ a.announcement-name:hover {
     color: var(--amber);
 }
 
-/* the Trial's count, large on the seat's corner, the highest ringed */
-.crossroads-board .cr-count {
-    position: absolute;
-    right: -14px;
-    top: -16px;
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: var(--bg);
-    border: 2px solid var(--line);
-    color: var(--steel-100);
-    font: 700 24px var(--display);
-}
-
-.crossroads-board .cr-count.high {
-    border-color: var(--amber);
-    color: var(--amber);
-    box-shadow: 0 0 14px rgba(242, 180, 65, 0.6);
-}
-
-.crossroads-board .cr-count.zero {
-    color: var(--steel-500);
-}
-
-.crossroads-board .cr-stamp {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    padding: 1px 10px;
-    transform: translate(-50%, -50%) rotate(-12deg);
-    color: var(--alert);
-    border: 3px solid var(--alert);
-    background: rgba(13, 17, 23, 0.6);
-    font: 700 20px var(--display);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    pointer-events: none;
-}
-
+/* a player to pick, the seat's width: cut and lit as the turn panel's answers (.option) */
 .crossroads-board .cr-pick {
+    justify-content: center;
     width: 100%;
     margin-top: 7px;
-    padding: 5px;
-    color: var(--amber);
-    background: transparent;
-    border: 1px solid var(--amber);
-    border-radius: 3px;
-    font: 600 12px var(--display);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    padding: 7px;
+    font-size: 14px;
     cursor: pointer;
-}
-
-.crossroads-board .cr-pick:hover,
-.crossroads-board .cr-pick:focus-visible {
-    color: var(--accent-text);
-    background: var(--amber);
 }
 
 .crossroads-board .cr-focus {
@@ -10464,30 +10475,16 @@ a.announcement-name:hover {
     width: min(100%, 560px);
 }
 
+/* the turn panel's answer rows (.answer-row), one under the other and all as wide */
 .crossroads-board .cr-buttons {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 340px;
 }
 
 .crossroads-board .cr-button {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 6px 12px 6px 6px;
-    white-space: nowrap;
-    color: var(--text);
-    background: var(--panel-raised);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    font-size: 14px;
     cursor: pointer;
-}
-
-.crossroads-board .cr-button:not(:disabled):hover,
-.crossroads-board .cr-button:not(:disabled):focus-visible {
-    border-color: var(--amber);
-    box-shadow: 0 0 0 1px var(--amber), 0 0 16px rgba(242, 180, 65, 0.4);
 }
 
 .crossroads-board .cr-button:disabled {
@@ -10495,19 +10492,17 @@ a.announcement-name:hover {
     opacity: 0.55;
 }
 
-.crossroads-board .cr-button-art {
-    width: 34px;
-    height: 34px;
+.crossroads-board .cr-button .art-slot .art {
     border-radius: 50%;
 }
 
-.crossroads-board .cr-button kbd {
-    margin-left: 4px;
-    padding: 0 5px;
-    color: var(--steel-500);
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    font: 600 11px var(--display);
+/* after the phase, under its summary */
+.crossroads-board .cr-main-board {
+    justify-content: center;
+    margin: 14px auto 0;
+    padding: 9px 22px;
+    font-size: 14px;
+    cursor: pointer;
 }
 
 .crossroads-board .cr-hint {
@@ -10601,8 +10596,8 @@ a.announcement-name:hover {
     text-align: center;
 }
 
-/* the motion: the cards dealt one seat after the other, a face turning up, a token laid down, a beat coming, a seat
-   stamped. With reduced motion, each only fades in. */
+/* the motion: the cards dealt one seat after the other, a face turning up, a token laid down, a beat coming, a seat's
+   "Eliminated" coming down on it. With reduced motion, each only fades in. */
 @keyframes cr-deal {
     from {
         opacity: 0;
@@ -10620,13 +10615,6 @@ a.announcement-name:hover {
     from {
         opacity: 0;
         transform: scale(1.8);
-    }
-}
-
-@keyframes cr-stamp {
-    from {
-        opacity: 0;
-        transform: translate(-50%, -50%) rotate(-12deg) scale(2.2);
     }
 }
 
@@ -10648,19 +10636,15 @@ a.announcement-name:hover {
 }
 
 .crossroads-board .cr-token.down .cr-token-art,
-.crossroads-board .cr-on-token {
+.crossroads-board .cr-on-token,
+.crossroads-board .cr-badges .badge.eliminated {
     animation: cr-land 320ms ease-out;
 }
 
 .crossroads-board .cr-beats li.now,
 .crossroads-board .cr-banner,
-.crossroads-board .cr-effects li.new,
-.crossroads-board .cr-count {
+.crossroads-board .cr-effects li.new {
     animation: cr-fade 400ms ease-out both;
-}
-
-.crossroads-board .cr-stamp {
-    animation: cr-stamp 380ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -10668,10 +10652,6 @@ a.announcement-name:hover {
     .crossroads-board *::before {
         animation-name: cr-fade !important;
         animation-delay: 0ms !important;
-    }
-
-    .crossroads-board .cr-stamp {
-        transform: translate(-50%, -50%) rotate(-12deg);
     }
 }
 
@@ -10741,16 +10721,6 @@ a.announcement-name:hover {
     .crossroads-head p {
         font-size: 12px;
         line-height: 1.25;
-    }
-
-    /* in the portrait's row, after the name */
-    .crossroads-board .cr-count {
-        position: static;
-        flex: none;
-        width: 34px;
-        height: 34px;
-        margin-left: auto;
-        font-size: 18px;
     }
 }
 

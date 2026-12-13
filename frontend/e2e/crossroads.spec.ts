@@ -51,11 +51,8 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
     await expect(input(page)).toHaveAttribute('aria-busy', 'false');
     const own = board.locator('.cr-button:enabled, .cr-pick');
     if ((await board.isVisible()) && (await own.count()) > 0) {
-      const n = await own.count();
-      const at = random(n);
-      // a token or a result by its key now and then, which the table takes while the board shows
-      const key = await own.nth(at).getAttribute('data-key');
-      await step(page, () => (key && random(2) === 0 ? page.keyboard.press(key) : own.nth(at).click()));
+      const at = random(await own.count());
+      await step(page, () => own.nth(at).click());
       onTheBoard++;
     } else {
       await step(page, () => answer(page, random));
@@ -63,7 +60,8 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
   }
   expect(onTheBoard).toBeGreaterThan(0);
 
-  // the last picture: the Trial's six steps done, each seat's result, and the switch swaps it with the main board
+  // the last picture: the Trial's six steps done, each seat's result, the switch swapping it with the main board, and
+  // its button after the phase going to the main board
   await expect(board.locator('.cr-beats li.done')).toHaveCount(6);
   await expect(board.locator('.cr-summary')).toHaveText(/^(Eliminated: .+\.|Nobody was eliminated\.)$/);
   await expect(crossroadsButton(page)).toHaveAttribute('aria-pressed', 'true');
@@ -73,6 +71,9 @@ test('a sandbox at 7 distance goes into the Crossroads phase and plays it throug
   await expect(crossroadsButton(page)).toHaveAttribute('aria-pressed', 'false');
   await crossroadsButton(page).click();
   await expect(board).toBeVisible();
+  await board.getByRole('button', { name: 'Go to main board' }).click();
+  await expect(board).toBeHidden();
+  await expect(page.locator('svg.board-svg')).toBeVisible();
 });
 
 // one answer, and the game's next pause: the panel busy until the answer's game comes, then changed

@@ -292,7 +292,8 @@ render (`materials-unsorted/`), whole; the Rebel Basestar shows `rebel-basestar-
 while it is on the Cylon side. Once the Rebel Basestar is in play, the other board is a button at the box's top left
 (`slots.shipButton`), cut on every corner like the decks button: its name, a flip glyph, the Bridge's plate, and
 round portraits of everyone aboard, two to a row, the button growing with them, which carry `data-character` so a
-standee glides to and from them. A click swaps the two; the choice is the viewer's, kept per game in the browser
+standee glides to and from them. A click swaps the two, the board that comes fading in with its locations (keyed by the
+board shown, `.ship-swapped`, not as the table opens); the choice is the viewer's, kept per game in the browser
 (`shipView.ts`, Demetrius by default), and the table never swaps by itself: the button lights while an answer names a
 location on the hidden board. "Hub Destroyed" lays its card over the "Resurrection Ship" the overlay prints.
 Section names are labels: `labels/board.ts` names them, drawn where the layout's `labels` say (the Cylon reserves' on
@@ -396,38 +397,41 @@ keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over 
   `OVER` when the Trial didn't pause). A table opened after the phase shows the main board. Between those it stays as
   the viewer left it. It gives way to the main board while his input needs it (`MAIN_BOARD_ACTIONS`: "Scanned"'s
   raiders, "Miraculous Return"'s basestar and viper) and comes back once he has answered. An undo back before the phase
-  shows the main board. The "Crossroads" switch, right of the decks button and its size (`SLOTS.crossroads`, in
-  `BoardButtons`, so it stays in place over either board), swaps the two from the phase's start to the game's end: the
-  Crossroads Card's back, a flip glyph and its name, pressed (`aria-pressed`, lit blue) while the Crossroads board
-  shows, and amber while an answer of the viewer's waits on the board not shown (one of the phase's, or one the main
-  board takes).
+  shows the main board. After the phase it stays until the viewer leaves it: the stage's "Go to main board" or the
+  switch. The "Crossroads" switch, right of the decks button and its size (`SLOTS.crossroads`, in `BoardButtons`, so
+  it stays in place over either board), swaps the two from the phase's start to the game's end: the Crossroads Card's
+  back, a flip glyph and its name, pressed (`aria-pressed`, lit blue) while the Crossroads board shows, and amber while
+  an answer of the viewer's waits on the board not shown (one of the phase's, or one the main board takes). Either
+  board fades in as it takes the column (the main board only coming back, `.board-svg.back`).
 - Its box: the board's own (2003:2317) beside the sides and stacked under nothing, scrolling inside it if it must; in
   the zoom board and mobile layouts as high as the column and growing with what it holds, the column scrolling; stacked,
   as high as the screen. Its sizes follow its own width (the container `crossroads`): the seats a quarter of it (184 to
   232px), each kept inside the table, and the stage clear of the seats on the oval's sides, its card a share of the
   stage's width (the container `stage`), its words closer on a stage under 420px.
 - The seats lie around an oval in turn order, clockwise from the bottom: the viewer's, or the current player's for an
-  observer and a sandbox. A seat shows the portrait (the character's art in a circle), the current player, President
-  and "judged as" badges (a Cylon Leader's side from `humanLeaders`/`cylonLeaders`), the Crossroads Card's slot (back,
-  then face, its result framed on its band), the token's slot (empty, face down, face up, or "chooses at the reveal"
-  for a player without trauma at the deal), the trauma stack (backs with the count, faces to their owner), and its
-  state ("deciding", "ready", "resolving", "done"). From the Trial's second step its count is a numeral, the highest
-  ringed. An eliminated seat is greyed and stamped.
-- The step track: "Battle" (its ships in short), "Crossroads", "The Trial", the current one lit and the done ones
-  ticked, under the board's head, which says what is happening (`WHAT`).
+  observer and a sandbox. A seat is cut on every corner like a mat (`cf`; the viewer's is `.mine`, as `.you` is the
+  table's chip). It shows the portrait (the character's art in a circle), the mats' badges (`players/Badge.tsx`: the
+  "you" chip, "Current", the President's title, "Judged human"/"Judged Cylon" for a Cylon Leader's side from
+  `humanLeaders`/`cylonLeaders`), the Crossroads Card's slot (back, then face, its result framed on its band), the
+  token's slot (empty, face down, face up, or "chooses at the reveal" for a player without trauma at the deal), a line,
+  the trauma stack (backs with the count, faces to their owner, the chips closing up where the seat is tight), and its
+  state ("deciding", "ready", "resolving", "done"). From the Trial's second step the stack is what is left of it, the
+  highest count lit. An eliminated seat is greyed but for its name and its "Eliminated" badge, as his mat.
+- The step track: "Battle of the Ionian Nebula" (its ships in short), "Crossroads", "Trial", notched plates with their
+  edge along the cuts, the current one lit amber and the done ones brighter, under the board's head, which says what is
+  happening (`WHAT`).
 - The stage: the picks show the asked player's card large with a button per kind of his tokens (hovering one lights
   the result it picks); a reveal shows the resolving card (the last revealed from the current player on) with its token
   on the band it picks, the other band dimmed, and under it the log's lines of its resolution as the log reaches them
   (`revealLines`); the Trial lists its six steps, the one it waits at lit, with the tie and the President's pick; after
-  the phase, the steps done and who was eliminated.
+  the phase, the steps done, who was eliminated, and "Go to main board".
 - Its answers are a second way, the panel keeping them: a token kind and a result without a token are `TraumaToken`
-  card targets, its buttons pressed by the keys 1 to 9 too while it shows (`pressStageKey` on the window, not from a
-  field nor with a modal open); the players a result names and the President's pick are player targets, a button on
-  the seat.
+  card targets, rows like the panel's answers (`.option.answer-row`, one under the other, as wide); the players a
+  result names and the President's pick are player targets, a button on the seat cut and lit like them.
 - Hidden information: the board shows the viewer's projection. A sandbox shows the seats as their players see them, the
   asked player's faces up, and the others' cards, tokens and stacks on hover (`Revealing`).
 - Motion follows `table.game` as the board does, in CSS: the deal one seat after the other, a face turning up, a token
-  laid down, a step coming, a stamp; with reduced motion each only fades in. A board under 700px wide (the 1366×768
+  laid down, a step coming, the "Eliminated" badge coming down; with reduced motion each only fades in. A board under 700px wide (the 1366×768
   sides' and a phone's) gets the stage on top and the seats as rows, and a stage under 340px its card over its words.
 
 ## Hover

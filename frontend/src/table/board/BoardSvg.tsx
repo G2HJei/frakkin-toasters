@@ -78,7 +78,11 @@ export function BoardSvg() {
   const svg = useRef<SVGSVGElement>(null);
   useBoardMotion(svg, version);
   const chosenShip = useShipView((state) => state.shown);
+  const shipSwapped = useShipView((state) => state.swapped);
   const aside = useCrossroadsShown();
+  // the board fades in as it comes back from the Crossroads board, not as the table opens
+  const wasAside = useRef(false);
+  wasAside.current ||= aside;
   const game = table.game;
   if (!game) {
     return null;
@@ -86,6 +90,7 @@ export function BoardSvg() {
   const layout = layoutFor(game.objective);
   const shipBox = layout.shipBox;
   const shipView = shipBox ? shipBoards(game, chosenShip) : null;
+  const onShip = new Set(shipView ? boardLocations(game, shipView.shown).map((location) => location.location) : []);
   const galactica = game.galactica;
   // of Earth's two ship boards, only the shown one's locations: the other is a button
   const locations = [
@@ -100,7 +105,13 @@ export function BoardSvg() {
   const labels = shipBox && shipView ? { ...layout.labels, [SHIP_LABELS[shipView.shown]]: shipBox.label } : layout.labels;
 
   return (
-    <svg ref={svg} className={aside ? 'board-svg aside' : 'board-svg'} viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} role="img" aria-label="the board">
+    <svg
+      ref={svg}
+      className={['board-svg', aside ? 'aside' : wasAside.current ? 'back' : '', shipSwapped ? 'ship-swapped' : ''].filter(Boolean).join(' ')}
+      viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
+      role="img"
+      aria-label="the board"
+    >
       <BoardFade />
       <ShipModelPiece model="basestar" />
       <ShipModelPiece model="galactica" />
@@ -109,7 +120,8 @@ export function BoardSvg() {
       <Piece name="jump-track" />
       <Piece name="pursuit-track" />
       <image href={cylonLocationsUrl} {...layout.cylonLocations} className="board-piece cylon-locations" />
-      {shipBox && shipView && <ShipBoxImage shipBox={shipBox} shown={shipView.shown} allegiance={game.rebelBasestar?.allegiance ?? null} />}
+      {/* by the board shown, so the other one fades in as it comes */}
+      {shipBox && shipView && <ShipBoxImage key={shipView.shown} shipBox={shipBox} shown={shipView.shown} allegiance={game.rebelBasestar?.allegiance ?? null} />}
       <SpaceSectorDefs />
       <StandeeLiftDef />
       <ReservesFrame frame={SLOTS.damagedVipers} />
@@ -147,6 +159,7 @@ export function BoardSvg() {
             className={[
               'location',
               place.area,
+              onShip.has(name) ? 'on-ship' : '',
               location.damaged ? 'damaged' : '',
               destroyed ? 'destroyed' : '',
               isTarget ? 'target' : '',

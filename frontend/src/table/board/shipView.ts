@@ -5,6 +5,8 @@ interface ShipViewState {
   // the game the choice is kept for
   gameId: string | null;
   shown: ShipBoard;
+  // the viewer swapped them since the table opened, so a board that comes fades in, but not the first
+  swapped: boolean;
   load(gameId: string): void;
   swap(): void;
 }
@@ -19,10 +21,11 @@ const DEFAULT: ShipBoard = 'DEMETRIUS';
 export const useShipView = create<ShipViewState>((set, get) => ({
   gameId: null,
   shown: DEFAULT,
-  load: (gameId) => set({ gameId, shown: read(gameId) }),
+  swapped: false,
+  load: (gameId) => set({ gameId, shown: read(gameId), swapped: false }),
   swap: () => {
     const shown: ShipBoard = get().shown === 'DEMETRIUS' ? 'REBEL_BASESTAR' : 'DEMETRIUS';
-    set({ shown });
+    set({ shown, swapped: true });
     write(get().gameId, shown);
   },
 }));

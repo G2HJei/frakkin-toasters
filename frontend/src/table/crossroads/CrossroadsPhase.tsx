@@ -3,7 +3,7 @@ import type { CrossroadsStep } from '../../wire/types';
 import { BOARD_BUTTONS, BOARD_WIDTH } from '../board/layout';
 import { reducedMotion } from '../board/motion';
 import { useTable } from '../tableContext';
-import { CrossroadsBoard, pressStageKey, WHAT } from './CrossroadsBoard';
+import { CrossroadsBoard, WHAT } from './CrossroadsBoard';
 import { useCrossroads, useCrossroadsShown } from './crossroadsStore';
 import { crossroadsView, needsMainBoard } from './crossroadsView';
 
@@ -28,7 +28,6 @@ export function CrossroadsPhase() {
   const shown = useCrossroadsShown();
   const view = useMemo(() => (game ? crossroadsView(game, sandbox, askedPlayer) : null), [game, sandbox, askedPlayer]);
   useOpenings(view?.step ?? null, needsMainBoard(game?.input));
-  useStageKeys(shown);
   // the next table starts afresh
   useEffect(() => () => useCrossroads.getState().reset(), []);
   if (!shown || !view) {
@@ -97,15 +96,4 @@ function useOpenings(step: CrossroadsStep | null, needsBoard: boolean) {
       store.show();
     }
   }, [needsBoard]);
-}
-
-// the keys 1 to 9 press the stage's buttons while the board shows
-function useStageKeys(shown: boolean) {
-  useEffect(() => {
-    if (!shown) {
-      return;
-    }
-    window.addEventListener('keydown', pressStageKey);
-    return () => window.removeEventListener('keydown', pressStageKey);
-  }, [shown]);
 }

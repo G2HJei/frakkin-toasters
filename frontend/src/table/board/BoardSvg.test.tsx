@@ -495,7 +495,7 @@ describe('the board under Earth', () => {
     const portraits = (button: Element) => [...button.querySelectorAll('[data-character]')].map((portrait) => portrait.getAttribute('data-character'));
 
     afterEach(() => {
-        useShipView.setState({gameId: null, shown: 'DEMETRIUS'});
+        useShipView.setState({gameId: null, shown: 'DEMETRIUS', swapped: false});
         usePreview.setState({art: null, extra: null});
         window.localStorage.clear();
     });
@@ -528,9 +528,13 @@ describe('the board under Earth', () => {
         expect(portraits(button())).toEqual(['GAIUS_BALTAR', 'TORY_FOSTER']);
         expect(board.querySelector('[data-location="HYBRID_TANK"]')).toBeNull();
         expect(shown().getAttribute('data-allegiance')).toBeNull();
+        expect(board.querySelector('svg.board-svg')!.classList).not.toContain('ship-swapped');
 
         fireEvent.click(button());
         expect(shown().getAttribute('data-ship-board')).toBe('REBEL_BASESTAR');
+        // the board that comes fades in, with its locations
+        expect(board.querySelector('svg.board-svg')!.classList).toContain('ship-swapped');
+        expect(board.querySelector('[data-location="HYBRID_TANK"]')!.classList).toContain('on-ship');
         expect(shown().getAttribute('data-allegiance')).toBe('CYLON');
         expect(shown().querySelector('image')!.getAttribute('href')).toContain('rebel-basestar-cylon');
         expect(board.querySelector('[data-label="rebelBasestar"]')).not.toBeNull();
@@ -688,6 +692,7 @@ describe("the Ionian Nebula's tokens on the board", () => {
         expect(button.closest('svg.board-buttons')?.querySelector('[aria-label="Decks"]')).not.toBeNull();
         expect(button.getAttribute('aria-pressed')).toBe('false');
         expect(button.classList).toContain('lit');
+        expect(board.classList).not.toContain('back');
 
         fireEvent.click(button);
         expect(useCrossroads.getState().shown).toBe(true);
@@ -701,6 +706,8 @@ describe("the Ionian Nebula's tokens on the board", () => {
         fireEvent.keyDown(button, {key: 'Enter'});
         expect(useCrossroads.getState().shown).toBe(false);
         expect(board.classList).not.toContain('aside');
+        // it fades in as it comes back
+        expect(board.classList).toContain('back');
         expect(button.classList).not.toContain('lit');
     });
 });

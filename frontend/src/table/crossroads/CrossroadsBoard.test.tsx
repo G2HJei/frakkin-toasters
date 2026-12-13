@@ -83,8 +83,10 @@ describe('CrossroadsBoard', () => {
 
     const seats = [...document.querySelectorAll<HTMLElement>('.cr-seat')];
     expect(seats.map((one) => one.dataset.player)).toEqual(['2', '3', '4', '1']);
-    expect(within(seats[0]).getByText('you')).toBeTruthy();
-    expect(within(seats[0]).getByText('President')).toBeTruthy();
+    // the mats' badges
+    expect(seats[0].querySelector('.you')?.textContent).toBe('you');
+    expect(seats[0].querySelector('.badge.title')?.textContent).toBe('President');
+    expect(seats[3].querySelector('.badge.current')?.textContent).toBe('Current');
     expect(seats[0].querySelector('.cr-card-face')?.getAttribute('data-art')).toBe('CrossroadsCard/TESTIMONY');
     expect(within(seats[1]).getByText('chooses at the reveal')).toBeTruthy();
     expect(within(seats[2]).getByText('ready')).toBeTruthy();
@@ -108,10 +110,11 @@ describe('CrossroadsBoard', () => {
     const pick = within(document.querySelector<HTMLElement>('[data-player="4"]')!).getByRole('button', { name: 'Eliminate' });
     fireEvent.click(pick);
     expect(onTarget).toHaveBeenCalledWith({ type: 'player', playerNumber: 4 }, expect.anything());
-    expect(document.querySelectorAll('.cr-count.high')).toHaveLength(2);
+    // the stacks' counts are the Trial's, the highest lit
+    expect(document.querySelectorAll('.cr-stack.high')).toHaveLength(2);
   });
 
-  it('stamps the eliminated after the phase and names them', () => {
+  it('badges the eliminated after the phase and names them', () => {
     const over = game(
       'OVER',
       [seat(1, { card: 'SCANNED', revealed: true, result: 'ANTAGONISTIC', shown: ['ANTAGONISTIC', 'ANTAGONISTIC', 'ANTAGONISTIC'] }), seat(2), seat(3), seat(4)],
@@ -119,7 +122,7 @@ describe('CrossroadsBoard', () => {
     );
     renderBoard(over);
 
-    expect(within(document.querySelector<HTMLElement>('[data-player="1"]')!).getByText('eliminated')).toBeTruthy();
+    expect(document.querySelector('[data-player="1"] .badge.eliminated')?.textContent).toBe('Eliminated');
     expect(document.querySelector('[data-player="1"] .cr-mark.lower')).not.toBeNull();
     expect(screen.getByText('Eliminated: William Adama.')).toBeTruthy();
   });
@@ -132,7 +135,6 @@ describe('CrossroadsPhase', () => {
         <AnsweringContext.Provider value={{ offer: offer(lit), onTarget }}>
           <BoardButtons />
           <CrossroadsPhase />
-          <input aria-label="chat" />
         </AnsweringContext.Provider>
       </Table.Provider>
     );
@@ -178,19 +180,16 @@ describe('CrossroadsPhase', () => {
     expect(board()).not.toBeNull();
   });
 
-  it("presses the stage's buttons by their keys while it shows, but not from a field", () => {
-    const onTarget = vi.fn();
-    renderPhase(PICKS, ['card:TraumaToken:BENEVOLENT', 'card:TraumaToken:ANTAGONISTIC'], onTarget);
+  it('stays after the phase, until its button goes to the main board', () => {
+    const show = renderPhase(PICKS);
+    show(game('OVER', [seat(1), seat(2), seat(3), seat(4)], PLAYERS));
+    expect(board()).not.toBeNull();
+    show(game('OVER', [seat(1), seat(2), seat(3), seat(4)], PLAYERS, decide('SomeLaterEvent')));
+    expect(board()).not.toBeNull();
 
-    fireEvent.keyDown(window, { key: '2' });
-    expect(onTarget).toHaveBeenLastCalledWith({ type: 'card', deck: 'TraumaToken', card: 'ANTAGONISTIC' }, expect.anything());
-    fireEvent.keyDown(window, { key: '3' });
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'chat' }), { key: '1' });
-    expect(onTarget).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(toggle());
-    fireEvent.keyDown(window, { key: '1' });
-    expect(onTarget).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(board()!).getByRole('button', { name: 'Go to main board' }));
+    expect(board()).toBeNull();
+    expect(toggle().getAttribute('aria-pressed')).toBe('false');
   });
 
   it('shows nothing by itself for a game joined after the phase', () => {

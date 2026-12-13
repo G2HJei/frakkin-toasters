@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { cardArt, characterArt, skillCardArt, titleArt, titleIcon, tokenArt, traumaArt, type ArtRef, type CardEnum, type TitleName, type TokenName } from '../../art/images';
-import { ArtImg, CardBack, CardTile, previewHandlers, SkillCardBack, TargetHint } from '../../art/Art';
+import { cardArt, characterArt, skillCardArt, tokenArt, traumaArt, type CardEnum, type TokenName } from '../../art/images';
+import { ArtImg, CardBack, CardTile, SkillCardBack, TargetHint } from '../../art/Art';
 import { Glyph } from '../../art/Glyph';
 import { constantLabel, skillCardLabel } from '../../labels/describe';
 import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillCard, SkillHand } from '../../wire/types';
@@ -13,6 +13,7 @@ import { anchorOf, hintOf, useAnswering } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
 import { characterSkillSet, characterType } from '../../wire/schema';
 import { BotVisor } from '../session/BotMenu';
+import { Badge, TitleBadge } from './Badge';
 
 /**
  * A sandbox shows the backs too, like a live game, and what they hide on hover.
@@ -199,23 +200,8 @@ function viewerIs(game: { viewer?: { kind?: string; playerNumber?: number } | nu
   return game?.viewer?.kind === 'PlayerViewer' && game.viewer.playerNumber === playerNumber;
 }
 
-function TitleBadge({ title }: { title: TitleName }) {
-  const art = titleArt(title);
-  return <Badge className="title" art={art} icon={titleIcon(title)} label={art?.label ?? constantLabel('Title', title)} />;
-}
-
 function TokenBadge({ token, label }: { token: TokenName; label: string }) {
   return <Badge className="token" art={tokenArt(token)} label={label} round />;
-}
-
-// The whole badge shows the preview, not just its icon. An icon stands in for the art's image, which still previews.
-function Badge({ className, art, icon, label, round = false }: { className: string; art: ArtRef | null; icon?: string; label: string; round?: boolean }) {
-  return (
-    <span className={`badge ${className}`} {...(art ? previewHandlers(art) : {})}>
-      {icon ? <img className="icon" src={icon} alt={label} draggable={false} /> : art && <ArtImg art={art} className={round ? 'round' : ''} preview={false} />}
-      {label}
-    </span>
-  );
 }
 
 // Face up only in a live game, for the viewer whose cards they are; a sandbox shows backs like an observer sees them,
