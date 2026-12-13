@@ -770,6 +770,71 @@ details[open] > summary::before {
     clip-path: var(--chamfer);
 }
 
+/* the panels and the mats beside the board, and the Crossroads seats: lifted off the space by a shadow, higher under
+   the pointer with a brighter edge and a faint blue glow, but for the mats, which stay put. Cut as a .cf, but with the
+   edge a layer of its own (::after) instead of the box's background, so that the box isn't clipped: its clip would cut
+   the shadow off with it. --pop-shape cuts it other than on every corner (the turn and the decision), --pop-glow lights
+   it from around in place of the blue (a mat or a seat to pick). The turn and the decision are one panel, so they lift
+   together */
+.table-main:not(.mobile) > .table-side :is(.turn, .input-panel, .anytime-panel, .log).panel.cf,
+.table-main:not(.mobile) > .table-side .mat.cf,
+.table-page .crossroads-board .cr-seat.cf {
+    background: none;
+    clip-path: none;
+    filter: var(--pop-glow,) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.7));
+    transition: filter 0.15s ease, translate 0.15s ease;
+}
+
+.table-main:not(.mobile) > .table-side :is(.turn, .input-panel, .anytime-panel, .log).panel.cf::after,
+.table-main:not(.mobile) > .table-side .mat.cf::after,
+.table-page .crossroads-board .cr-seat.cf::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: var(--edge);
+    clip-path: var(--pop-shape, var(--chamfer));
+    transition: background-color 0.15s ease;
+}
+
+/* the turn and the decision cast their shadow as one panel, neither onto the other: each is cut where they meet. No
+   blue glow: on a fraction of a pixel, the decision's showed through its cut as a line over the turn */
+.table-side.left > .turn-input > .cf {
+    --pop-glow: drop-shadow(0 0 0 transparent);
+}
+
+.table-main:not(.mobile) > .table-side.left > .turn-input > .turn.panel.cf {
+    clip-path: inset(-40px -40px 0);
+}
+
+.table-main:not(.mobile) > .table-side.left > .turn-input > .input-panel.panel.cf {
+    clip-path: inset(0 -40px -40px);
+}
+
+@media (hover: hover) {
+    .table-main:not(.mobile) > .table-side :is(.anytime-panel, .log).panel.cf:hover,
+    .table-main:not(.mobile) > .table-side.left > .turn-input:has(> .cf:hover) > .cf,
+    .table-page .crossroads-board .cr-seat.cf:hover {
+        filter: var(--pop-glow, drop-shadow(0 0 6px rgba(143, 208, 255, 0.3))) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.75));
+    }
+
+    .table-main:not(.mobile) > .table-side :is(.anytime-panel, .log).panel.cf:hover::after,
+    .table-main:not(.mobile) > .table-side.left > .turn-input:has(> .cf:hover) > .cf::after,
+    .table-page .crossroads-board .cr-seat.cf:hover::after {
+        /* lighter, not filtered: a filtered layer lies a fraction of a pixel off on its own, and its edge showed where
+           the turn and the decision meet */
+        background: color-mix(in srgb, var(--edge), #fff 35%);
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .table-main:not(.mobile) > .table-side :is(.anytime-panel, .log).panel.cf:hover,
+    .table-main:not(.mobile) > .table-side.left > .turn-input:has(> .cf:hover) > .cf,
+    .table-page .crossroads-board .cr-seat.cf:hover {
+        translate: 0 -2px;
+    }
+}
+
 /* the mats' badges, the turn's lines and the seats' "you" and presence chips: notched, with the edge along the cuts as
    in .cf (a border would be cut off there). The fill has to be opaque, or the edge shows through it */
 .table-page :is(.badge, .turn-line, .you, .presence-chip, .check-chip) {
@@ -927,6 +992,13 @@ details[open] > summary::before {
     padding: 12px 0 16px;
     scrollbar-width: thin;
     scrollbar-color: var(--steel-500) transparent;
+}
+
+/* room beside the panels for their shadows, which the scrolling side would cut off at its edges; half the gap, so the
+   sides don't overlap */
+.table-main:not(.mobile, .stacked) > .table-side {
+    margin-inline: -6px;
+    padding-inline: 6px;
 }
 
 .table-main > .board {
@@ -2203,26 +2275,28 @@ details[open] > summary::before {
 }
 
 .table-side.left > .turn-input > .turn {
+    --pop-shape: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%, 0 var(--c));
     padding-bottom: 2px;
-    clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%, 0 var(--c));
+    clip-path: var(--pop-shape);
 }
 
 .table-side.left > .turn-input > .turn::before {
     inset: var(--bw) var(--bw) 0;
-    clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%, 0 var(--c));
+    clip-path: var(--pop-shape);
 }
 
 /* the column's gap taken back, and 1px more: where the boxes met on a fraction of a pixel, the space behind showed
    through their smoothed edges as a line */
 .table-side.left > .turn-input > .input-panel {
+    --pop-shape: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
     margin-top: -13px;
     padding-top: 5px;
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+    clip-path: var(--pop-shape);
 }
 
 .table-side.left > .turn-input > .input-panel::before {
     inset: 0 var(--bw) var(--bw);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+    clip-path: var(--pop-shape);
 }
 
 /* the left column doesn't scroll as a whole: the decision takes what its answers need while the log keeps 15vh, and
@@ -4113,8 +4187,9 @@ details[open] > summary::before {
 .table-page .mat.target {
     --edge: var(--amber);
     --bw: 2px;
+    --pop-glow: drop-shadow(0 0 8px rgba(242, 180, 65, 0.6));
     cursor: pointer;
-    filter: drop-shadow(0 0 8px rgba(242, 180, 65, 0.6));
+    filter: var(--pop-glow);
 }
 
 .table-page .mat.picked {
@@ -10076,16 +10151,26 @@ a.announcement-name:hover {
     min-height: 0;
 }
 
+/* deep space under the stage: near black, the page's starfield faint through it, only a few stars of its own, fading
+   at its rim into the starfield. The stars keep to the rim, clear of the stage's words */
 .crossroads-board .cr-oval {
     position: absolute;
-    left: 16%;
-    right: 16%;
-    top: 20%;
-    bottom: 12%;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 40%, #232b35, #151b22 70%);
-    border: 2px solid #3a4452;
-    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.6), 0 0 0 10px #0f1419, 0 0 0 11px var(--line);
+    left: 8%;
+    right: 8%;
+    top: 13%;
+    bottom: 5%;
+    background:
+        radial-gradient(circle at 13% 44%, rgba(220, 232, 255, 0.8) 0 0.9px, transparent 1.5px),
+        radial-gradient(circle at 21% 71%, rgba(200, 220, 255, 0.55) 0 0.7px, transparent 1.3px),
+        radial-gradient(circle at 30% 17%, #fff 0 1.1px, rgba(143, 180, 255, 0.22) 1.6px, transparent 4px),
+        radial-gradient(circle at 58% 88%, rgba(220, 232, 255, 0.6) 0 0.8px, transparent 1.4px),
+        radial-gradient(circle at 74% 14%, rgba(200, 220, 255, 0.5) 0 0.7px, transparent 1.3px),
+        radial-gradient(circle at 86% 58%, #fff 0 1px, rgba(143, 180, 255, 0.2) 1.5px, transparent 3.5px),
+        radial-gradient(circle at 81% 79%, rgba(220, 232, 255, 0.45) 0 0.7px, transparent 1.3px),
+        radial-gradient(closest-side, rgba(28, 48, 84, 0.12), transparent 70%),
+        radial-gradient(closest-side, rgba(0, 0, 0, 0.82) 45%, rgba(0, 0, 0, 0.55) 72%, transparent);
+    mask-image: radial-gradient(closest-side, #000 60%, transparent);
+    pointer-events: none;
 }
 
 .crossroads-board .cr-stage {
@@ -10127,16 +10212,18 @@ a.announcement-name:hover {
     --edge: var(--steel-300);
 }
 
-/* the card resolving, and a seat to pick: amber, as a mat to pick (a glow would be cut off with the corners) */
+/* the card resolving, and a seat to pick: amber, glowing as a mat to pick */
 .crossroads-board .cr-seat.lit {
     --edge: var(--amber);
     --bw: 2px;
     --fill: linear-gradient(rgba(242, 180, 65, 0.16), transparent 55%), #161b22;
+    --pop-glow: drop-shadow(0 0 8px rgba(242, 180, 65, 0.5));
 }
 
 .crossroads-board .cr-seat.target {
     --edge: var(--amber);
     --bw: 2px;
+    --pop-glow: drop-shadow(0 0 8px rgba(242, 180, 65, 0.5));
 }
 
 /* greyed out but his name and the "Eliminated" badge, as his mat */

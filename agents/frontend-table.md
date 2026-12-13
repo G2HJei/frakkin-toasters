@@ -28,6 +28,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   board's, which no media query can say) can't be picked, and one picked earlier gives way to Auto's until the room
   comes back. The styles are the "table" section of `styles.css`. Without a mouse (`any-pointer: fine` doesn't match),
   a long press opens no menu on the table (`TablePage`'s `noMenuWithoutMouse`, and `-webkit-touch-callout` for iOS).
+- The turn, the decision, "At any time", the log, the chat, the mats and the Crossroads seats lift off the space by a
+  shadow, all but the mats higher under a mouse with a brighter edge and a faint blue glow (the turn and the decision
+  together, as one panel, and without the glow, which showed as a line where they meet). Their edge is a layer of its
+  own (`::after`) rather than the box's background, as a clipped box would cut its shadow off; a mat or a seat to pick
+  glows amber instead (`--pop-glow`). The sides leave room beside the panels for it. Not in `mobile`.
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
   do, then the log. The panel's top is `TurnPanel`: the "←" and the logo, a link back to `/play`, the game's name, the
   turn's number, the current character and the acting one, the
@@ -409,10 +414,11 @@ keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over 
   232px), each kept inside the table, and the stage clear of the seats on the oval's sides, its card a share of the
   stage's width (the container `stage`), its words closer on a stage under 420px.
 - The seats lie around an oval in turn order, clockwise from the bottom: the viewer's, or the current player's for an
-  observer and a sandbox. A seat is cut on every corner like a mat (`cf`; the viewer's is `.mine`, as `.you` is the
-  table's chip). It shows the portrait (the character's art in a circle), the mats' badges (`players/Badge.tsx`: the
-  "you" chip, "Current", the President's title, "Judged human"/"Judged Cylon" for a Cylon Leader's side from
-  `humanLeaders`/`cylonLeaders`), the Crossroads Card's slot (back, then face, its result framed on its band), the
+  observer and a sandbox. The oval is deep space with a few stars at its rim, fading into the page's starfield. A seat
+  is cut on every corner like a mat (`cf`; the viewer's is `.mine`, as `.you` is the table's chip). It shows the
+  portrait (the character's art in a circle), the mats' badges (`players/Badge.tsx`: the "you" chip, "Current", the
+  President's title, "Judged human"/"Judged Cylon" for a Cylon Leader's side from `humanLeaders`/`cylonLeaders`), the
+  Crossroads Card's slot (back, then face, its result framed on its band), the
   token's slot (empty, face down, face up, or "chooses at the reveal" for a player without trauma at the deal), a line,
   the trauma stack (backs with the count, faces to their owner, the chips closing up where the seat is tight), and its
   state ("deciding", "ready", "resolving", "done"). From the Trial's second step the stack is what is left of it, the
