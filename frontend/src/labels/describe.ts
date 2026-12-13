@@ -910,8 +910,8 @@ export interface HiddenCounts {
 export function hiddenEventParts(kind: string, actor: number | null, context: LabelContext, counts: Partial<HiddenCounts> = {}): Part[] {
   const template = HIDDEN_TEMPLATES[kind];
   if (template && actor !== null) {
-    // none put back on a place is no value, so the words of that place fall away
-    const fill = { kind, playerNumber: actor, $count: counts.count ?? 0, $onTop: counts.onTop || null, $toBottom: counts.toBottom || null };
+    // none moved or put back on a place is no value, so the words of that place fall away: "puts no cards"
+    const fill = { kind, playerNumber: actor, $count: counts.count || null, $onTop: counts.onTop || null, $toBottom: counts.toBottom || null };
     return fillTemplate(template, fill, kind, context);
   }
   return [{ text: typeLabel(kind) }];

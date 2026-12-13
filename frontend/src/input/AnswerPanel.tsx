@@ -118,7 +118,8 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
                 <PickWidget move={picking} onSend={(event) => send(picking, event)}/>
             ) : checkPlay ? (
                 <PickWidget move={checkPlay.shape} onSend={(event) => send(checkPlay.shape, event)}
-                            below={checkPlay.passes.length > 0 && checkPlay.passes.map((move, index) => <PassButton key={index} move={move} onMove={send}/>)}/>
+                            below={checkPlay.passes.length > 0 ? (anyPicked) => checkPlay.passes.map((move, index) =>
+                                <PassButton key={index} move={move} disabled={anyPicked} onMove={send}/>) : undefined}/>
             ) : placing ? (
                 <PlaceWidget key="choice" title={groupTitle(groupMoves(all)[0], table)} placing={placing} onSend={(placed) => {
                     const option = placingOption(all, placing, placed);
@@ -169,7 +170,7 @@ function usePassSender(onMove: (move: Move) => void): (move: Move) => void {
  * A Pass, with "Auto-pass in the future" inside its frame on the input's own: a box beside the button, not in it, so
  * checking it never sends the Pass.
  */
-function PassRow({children}: { children: ReactNode }) {
+function PassRow({children, disabled = false}: { children: ReactNode; disabled?: boolean }) {
     const future = useContext(FuturePass);
     if (!future) {
         return children;
@@ -178,21 +179,24 @@ function PassRow({children}: { children: ReactNode }) {
         <div className="pass-row">
             {children}
             <label className="auto-pass-future" title={futurePassTitle(future.toggles)}>
-                <input type="checkbox" checked={future.checked} onChange={(event) => future.setChecked(event.target.checked)}/>
+                <input type="checkbox" checked={future.checked} disabled={disabled} onChange={(event) => future.setChecked(event.target.checked)}/>
                 <span>Auto-pass<br/>in the future</span>
             </label>
         </div>
     );
 }
 
-/** A Pass among the answers, with what it passes beside it where the answers have several. */
-function PassButton({move, detail, onMove}: { move: Move; detail?: string; onMove(move: Move): void }) {
+/**
+ * A Pass among the answers, with what it passes beside it where the answers have several. Disabled, with its
+ * "Auto-pass in the future", while the picker above it holds cards to play.
+ */
+function PassButton({move, detail, disabled = false, onMove}: { move: Move; detail?: string; disabled?: boolean; onMove(move: Move): void }) {
     const table = useTable();
     const sendPass = usePassSender(onMove);
     const label = detail ? `Pass: ${detail}` : 'Pass';
     return (
-        <PassRow>
-            <button type="button" className="option answer-row pass" aria-label={label}
+        <PassRow disabled={disabled}>
+            <button type="button" className="option answer-row pass" aria-label={label} disabled={disabled}
                     title={moveSentence(move, table)} onClick={() => sendPass(move)}>
                 <ArtSlot refs={[]} pass/>
                 <span>
@@ -1051,8 +1055,8 @@ export interface PickWidgetProps {
     note?: ReactNode;
     // after Send and Clear
     actions?: ReactNode;
-    // under the row of Send, Clear and Full size, e.g. a skill check's Pass
-    below?: ReactNode;
+    // under the row of Send, Clear and Full size, by whether anything is picked, e.g. a skill check's Pass
+    below?: (anyPicked: boolean) => ReactNode;
     // the positions the server holds for the player, each marked on its tile with markLabel; Send takes other picks only
     marked?: number[];
     markLabel?: string;
@@ -1167,7 +1171,7 @@ export function PickWidget({move, onSend, initial = [], sendLabel = 'Send', note
                               sections={[{cards: fullCards}]}/>
                 )}
             </div>
-            {below && <div className="pick-below">{below}</div>}
+            {below && <div className="pick-below">{below(picked.length > 0)}</div>}
         </div>
     );
 }

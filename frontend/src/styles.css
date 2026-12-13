@@ -4489,6 +4489,12 @@ button.playable.picked .art {
     color: var(--amber);
 }
 
+/* with its Pass, while the picker above holds cards to play: dimmed as the button is, and not lit by the pointer */
+.table-page .input-panel .auto-pass-future:has(input:disabled) {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
 /* "Don't play cards into this skill check", under the input's heading while the check asks the others for cards: a
    button like "Auto-play cards into the skill check", its checkbox inside, amber while checked as "Auto-pass" is */
 .table-page .input-panel .skip-check-cards {

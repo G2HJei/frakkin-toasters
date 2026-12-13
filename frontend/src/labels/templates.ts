@@ -18,7 +18,7 @@
 //   {$card}          the Quorum or Mutiny Card the record plays
 //   {$roll}          what the die roll under way is for (its source, or the attack): "Food Rationing", nothing where unknown
 //   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
-//                    {$toBottom} how many they put on top of a deck and at its bottom, none being no value
+//                    {$toBottom} how many they put on top of a deck and at its bottom; none of any being no value
 //   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}
 //   {Holder:TITLE}   a title (PRESIDENT, ADMIRAL, CAG) as the player who held it: his portrait, the title's card on hover.
 //                    A change of the title names it with its insignia instead: {Title:PRESIDENT}
@@ -638,14 +638,14 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   ChooseGalacticaDamageTokensEvent: '{playerNumber} chooses the <-damage> to Galactica',
   DiscardDownTo1MutinyCardEvent: '{playerNumber} keeps 1 Mutiny Card',
   DiscardFromDestinyDeckEvent: '{playerNumber} discards cards from the Destiny deck',
-  FastLearnerIntoCheckEvent: '{playerNumber} puts {$count} {$count#card} into the skill check',
+  FastLearnerIntoCheckEvent: '{playerNumber} puts [{$count} {$count#card}|no cards] into the skill check',
   GlimpseTheFaceOfGodPlaceEvent: '{playerNumber} puts cards on the Destiny deck',
   NecessaryStepsEvent: '{playerNumber} picks a Mutiny Card',
   PlaceCrisisCardsEvent: '{playerNumber} puts [{$onTop} {$onTop#card} back on top|{$toBottom} {$toBottom#card} at the bottom] of the Crisis deck[{!$onTop}, and {$toBottom} at the bottom]',
   PlaceDestinationCardsEvent: '{playerNumber} puts [{$onTop} {$onTop#card} back on top|{$toBottom} {$toBottom#card} at the bottom] of the Destination deck[{!$onTop}, and {$toBottom} at the bottom]',
   PlaceMissionCardsEvent: '{playerNumber} puts [{$onTop} {$onTop#card} back on top|{$toBottom} {$toBottom#card} at the bottom] of the Mission deck[{!$onTop}, and {$toBottom} at the bottom]',
   PlayCardsBeforeSkillCheckEvent: '{playerNumber} plays cards before the skill check',
-  PlayCardsIntoSkillCheckEvent: '{playerNumber} puts {$count} {$count#card} into the skill check',
+  PlayCardsIntoSkillCheckEvent: '{playerNumber} puts [{$count} {$count#card}|no cards] into the skill check',
   PoliticallyAdroitEvent: '{playerNumber} gives a Skill Card away',
   PopularInfluenceChoiceEvent: '{playerNumber} gives the {Holder:PRESIDENT} a Quorum Card',
   ReligiousVisionsEvent: '{playerNumber} picks a Crisis Card',

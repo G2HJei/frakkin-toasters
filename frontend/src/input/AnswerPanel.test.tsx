@@ -869,6 +869,24 @@ describe("a skill check's plays of cards", () => {
     expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ pick: expect.anything() }), { kind: action, playerNumber: 1, skillCards: [cards[1]] });
   });
 
+  it.each(['PlayCardsBeforeSkillCheckEvent', 'PlayCardsIntoSkillCheckEvent'])('%s disables its Pass while a card is picked', (action) => {
+    const { container, onMove } = renderPanel(asked(action));
+    const picker = within(container.querySelector<HTMLElement>('.pick-widget')!);
+    const pass = () => picker.getByRole('button', { name: 'Pass' });
+
+    fireEvent.click(picker.getByRole('button', { name: 'Executive Order 2' }));
+    expect(pass()).toBeDisabled();
+    fireEvent.click(pass());
+    expect(onMove).not.toHaveBeenCalled();
+
+    fireEvent.click(picker.getByRole('button', { name: 'Clear' }));
+    expect(pass()).toBeEnabled();
+
+    fireEvent.click(picker.getByRole('button', { name: 'Launch Scout 3' }));
+    fireEvent.click(picker.getByRole('button', { name: 'Launch Scout 3' }));
+    expect(pass()).toBeEnabled();
+  });
+
   it('leaves every other answer plain', () => {
     const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'DrawSkillCardsEvent', constraints: [], answers: { events: [{ kind: 'DrawSkillCardsEvent', playerNumber: 1, selection: { POLITICS: 1 }, drawLimit: 'DRAW_EXACTLY_1' }], shapes: [] } }));
 

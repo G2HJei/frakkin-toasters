@@ -439,7 +439,8 @@ const CHECK_STEPS = new Set([
   // "Played before", as a tiebreak left them
   'RevealCardsBeforeSkillCheckEvent',
   'TiebreakCardsBeforeSkillCheckEvent',
-  // the piles
+  // the piles, and who put no card in: a line among all the check's lines, as the cards a player put in
+  'PlayCardsIntoSkillCheckEvent',
   'PlayFromDestinyDeckEvent',
   'ShuffleAndDivideCardsEvent',
   // "Dradis Contact takes effect", "resolves All Hands on Deck"
@@ -929,13 +930,6 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   // an empty hand has no card to lose at random
   if (kind === 'DiscardRandomSkillCardsEvent' && !facts.some((fact) => factKind(fact) === 'PlayerFact.CardsLost')) {
     return [];
-  }
-  if (kind === 'PlayCardsIntoSkillCheckEvent') {
-    // nobody needs to read that a player put no card in
-    const cards = details ? ((details.skillCards as unknown[] | null) ?? []).length : cardsIntoSkillCheck(facts);
-    if (cards === 0) {
-      return [];
-    }
   }
   // a reveal of no card: nobody played one before the check
   if (kind === 'RevealCardsBeforeSkillCheckEvent' && !facts.some((fact) => fact.kind === 'Shown' && (fact.revealed ?? []).some((one) => (one.cards ?? []).length > 0))) {

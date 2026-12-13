@@ -469,6 +469,16 @@ describe('the board', () => {
         expect(onTarget).toHaveBeenLastCalledWith({type: 'location', location: 'GALACTICA_SPACE_7_8'}, expect.anything());
     });
 
+    it('lays the Boarding Party track over the hull with nobody aboard too, its centurions on their spaces', () => {
+        const aboard = renderBoard(NO_OFFER);
+        expect(aboard.querySelector('[data-track="BoardingParty"] image')).toBeInTheDocument();
+        expect(aboard.querySelector('[data-track="BoardingParty"] .centurions')?.getAttribute('data-position')).toBe('POSITION_1');
+
+        const nobody = renderBoard(NO_OFFER, {...game, galactica: {...game.galactica!, boardingParty: []}});
+        expect(nobody.querySelector('[data-track="BoardingParty"] image')).toBeInTheDocument();
+        expect(nobody.querySelector('[data-track="BoardingParty"] .centurions')).toBeNull();
+    });
+
     it('lays "Legendary Discovery" kept in play under the objective after the destinations, the other kept cards in the free space', () => {
         const board = renderBoard(NO_OFFER, {...game, crisisCardsInPlay: ['DETECTOR_SABOTAGE', 'LEGENDARY_DISCOVERY']} as GameProjection);
         const arts = (selector: string) => [...board.querySelector(selector)!.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'));

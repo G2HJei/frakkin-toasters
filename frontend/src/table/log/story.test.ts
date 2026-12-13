@@ -336,6 +336,25 @@ describe('logStory', () => {
       ]);
       expect(lineText(effects[1])).toBe('2 Treachery cards are shuffled into the Destiny deck');
     });
+
+    it('has a line for a player who puts no cards in, to whoever sees his answer or not, among the lines of how it ran', () => {
+      const pass = (scopeId: number, playerNumber: number, seen: boolean) =>
+        ({ ...scope(scopeId, 'PlayCardsIntoSkillCheckEvent', null), actor: playerNumber, details: seen ? { kind: 'PlayCardsIntoSkillCheckEvent', playerNumber, skillCards: [] } : null }) as LogEntry;
+      const lines = linesOf([
+        scope(60, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),
+        pass(61, 1, true),
+        pass(62, 2, false),
+        scope(63, 'PlayCardsIntoSkillCheckEvent', null, shown({ kind: 'PlayerFact.CardsLost', playerNumber: 1, cards: [LAUNCH_SCOUT_2] }), placed('CARDS', LAUNCH_SCOUT_2)),
+      ]);
+      const played = lines.filter((line) => line.entry.kind === 'ScopeLog' && line.entry.event === 'PlayCardsIntoSkillCheckEvent');
+
+      expect(played.map((line) => [line.actor, lineText(line)])).toEqual([
+        [1, 'puts no cards into the skill check'],
+        [2, 'puts no cards into the skill check'],
+        [1, 'puts 1 card into the skill check'],
+      ]);
+      expect(played.every((line) => line.check !== undefined && line.checkPart === undefined)).toBe(true);
+    });
   });
 
   describe('the Destiny deck rebuilt once a draw empties it', () => {

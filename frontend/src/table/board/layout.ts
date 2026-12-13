@@ -251,7 +251,7 @@ export const SLOTS = {
   // the reserves' frames, which the board draws
   damagedVipers: printedBox(printed.slots.damagedVipers),
   shipReserves: printedBox(printed.slots.shipReserves),
-  // not printed: the Boarding Party track lies over Galactica's hull while a centurion is on it
+  // not printed: the Boarding Party track lies over Galactica's hull
   boardingParty: printedBox(printed.slots.boardingParty),
   // not printed: the "Critical damage" plate lies on the hull plating above the Armory, between the Research Lab and
   // the Brig, while Galactica is critically damaged

@@ -142,10 +142,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   "uses FTL Operator", also when it waits for the next roll), a card a tiebreak sends back on its own line. Cards put
   into a skill check face down are counted for whoever doesn't see them ("puts 2 cards into the skill check": the
   `{$count}` of a hidden template, from the facts' `SkillCheckFact.CardsPlaced`, `cardsIntoSkillCheck`), and a play of
-  none has no line. Cards put back on a deck are counted by place ("puts 2 cards back on top of the Crisis deck, and 1
-  at the bottom": `{$onTop}` and `{$toBottom}`, `cardsPutBack`). The draws in a row are one sentence with where their
-  cards went, also across the reshuffle of a pile they emptied, which is told after them (`factSentences`' `pair`). The
-  Destiny deck built anew once a draw empties it is
+  none says so ("puts no cards into the skill check"), among the check's lines, never under its folded overview. Cards
+  put back on a deck are counted by place ("puts 2 cards back on top of the Crisis deck, and 1 at the bottom":
+  `{$onTop}` and `{$toBottom}`, `cardsPutBack`). The draws in a row are one sentence with where their cards went, also
+  across the reshuffle of a pile they emptied, which is told after them (`factSentences`' `pair`). The Destiny deck
+  built anew once a draw empties it is
   one sentence, "The Destiny deck is rebuilt" (`factSentences`, `rebuildLength`: its shuffle holds only the cards just
   put on it, unlike Treachery cards shuffled in), told after the draws it comes between, which still say where their
   cards went ("2 Destiny cards go into the skill check"). A Skill Card deck reshuffled to build it says so, and the
@@ -309,7 +310,7 @@ below their numbers.
   6 destroy Galactica.
 - Resources (`RESOURCES`, `resources.tsx`) mark their red zone. While "Preventive Policy" makes a resource's next loss
   this turn smaller (`TurnProjection.lossReductions`) it shows, explained in the popover.
-- The Boarding Party track isn't printed: `boarding-party.png` lies over the hull while a centurion is on it.
+- The Boarding Party track isn't printed: `boarding-party.png` lies over the hull.
 - The Engine Room shows "activated" (`pegasus.engineRoomActivated`) from its action until the next Crisis Card takes
   its icon, or the turn ends.
 - Under the Ionian Nebula each ally's round token lies at its location card's top right corner, fanned when there are
