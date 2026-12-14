@@ -113,9 +113,13 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
                 ))}
               </ul>
             )}
+            {/* a row of its own, as wide and as high as an answer's */}
             {hasReport && (
-              <button type="button" className="link" onClick={() => useResults.getState().show()}>
-                Results
+              <button type="button" className="option answer-row results-row" onClick={() => useResults.getState().show()}>
+                <span className="art-slot">
+                  <Glyph name="WINNER" />
+                </span>
+                <span>Results</span>
               </button>
             )}
           </div>

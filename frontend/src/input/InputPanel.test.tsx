@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useResults } from '../table/results/ResultsDialog';
 import { InputPanel } from './InputPanel';
 import { CARDS_INTO_CHECK, cardToggle, contextToggle, RECOMMENDED, useAutoPass } from './autoPass';
 import { useGameStore } from '../live/gameStore';
@@ -655,5 +656,38 @@ describe("The heading's user", () => {
 
     expect(screen.getByRole('heading')).toHaveTextContent('Kara "Starbuck" Thrace decides');
     expect(user()).toBeNull();
+  });
+});
+
+describe('the input panel of a game over', () => {
+  const over = {
+    viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+    players: [
+      { number: 1, character: 'WILLIAM_ADAMA' },
+      { number: 2, character: 'SHARON_BOOMER_VALERII' },
+    ],
+    outcome: { winner: 'CYLONS', winners: [2] },
+    input: { kind: 'Over' },
+  } as unknown as GameProjection;
+
+  afterEach(() => {
+    useGameStore.setState({ report: null });
+    useResults.getState().hide();
+  });
+
+  it('lists the winners, then "Results" as a row of its own that opens them', () => {
+    useGameStore.setState({ report: {} as never });
+    render(
+      <Table.Provider value={tableContext(over, false, null, { 1: 'boyan', 2: 'Bold Bot 1' })}>
+        <InputPanel onMove={vi.fn()} />
+      </Table.Provider>,
+    );
+
+    expect(screen.getByRole('heading')).toHaveTextContent('The game is over');
+    expect([...document.querySelectorAll('.game-over .won')].map((seat) => seat.textContent)).toEqual(['Bold Bot 1Sharon "Boomer" Valerii']);
+    const results = screen.getByRole('button', { name: 'Results' });
+    expect(results).toHaveClass('answer-row');
+    fireEvent.click(results);
+    expect(useResults.getState().open).toBe(true);
   });
 });

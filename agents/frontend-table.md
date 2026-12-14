@@ -250,13 +250,15 @@ game's socket (`reportProblem`), which answers `problemReported` or `problemRefu
 
 ## Results
 
-Once the game has an `outcome`, the input panel's heading "The game is over" has the winning team beside it in an
-amber badge (`.badge.outcome`, "The Cylons win"), and under it the winners as the play page's last game lists its seats:
-the character's token (`CharacterToken`, a Cylon's ringed in red), the player's name in amber with the trophy, the
-character.
+Once the game has an `outcome`, the turn panel shows only its tab and the turn's row (no cards, roll or check under
+it), and the input panel's heading "The game is over" has the winning team beside it in an amber badge
+(`.badge.outcome`, "The Cylons win"), and under it the winners as the play page's last game lists its seats: the
+character's token (`CharacterToken`, a Cylon's ringed in red, with room for the ring inside the scrolling body), the
+player's name in amber with the trophy, the character; then "Results", a row as wide as the panel and cut like an
+answer's (`.results-row`, the trophy in its slot).
 
 `table/results/ResultsDialog.tsx` lies over the table once the game has ended (the `report` in `gameStore`) or was
-abandoned, until its ✕ at the top left, and opens again from "Results" under the winners in the input panel (or in the settings' seats): the ending
+abandoned, until its ✕ at the top left, and opens again from the input panel's "Results" row (or the settings' seats): the ending
 and its summary, the winners by every user who held their seat (`seatHistory`: "Gaius, then Dee"), a row per player
 (his character and the ones before, a winner's in amber with a trophy (`WinnerMark`), the users, Cylon or human and
 when revealed, "eliminated" when the Trial put him out, which loses whatever his side (`PlayerReport.eliminated`, rule

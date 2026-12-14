@@ -4333,8 +4333,27 @@ button.playable.picked .art {
     gap: 12px;
 }
 
+/* room for a Cylon's red ring (.history-portrait.cylon), which the body's scroll would cut off at its edges */
 .input-panel .game-over .announcement-seats {
     margin: 0;
+    padding: 2px;
+}
+
+/* "Results": a row as wide as the panel and as high as an answer's, in printed letters as the Pass, its trophy amber */
+.table-page .input-panel .game-over .results-row {
+    align-self: stretch;
+    font: 600 14px/1.2 var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.input-panel .results-row .art-slot {
+    color: var(--amber);
+}
+
+.input-panel .results-row .glyph {
+    width: 22px;
+    height: 22px;
 }
 
 .input-panel .game-over .announcement-player {

@@ -50,6 +50,8 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
   // the turn's last roll stays shown, so a window about no roll gets a frame of its own
   const rollWindow = !!interruptWindow && !!turn?.dieRoll && ROLL_WINDOWS.includes(interruptWindow.kind);
   const side = turnCards.length > 0 || inPlay.length > 0 || !!turn?.dieRoll || !!interruptWindow || resolvedInterrupts.length > 0;
+  // a game over shows the turn it ended in, then only its results (InputPanel)
+  const over = !!game.outcome;
   return (
     <section className="panel cf turn" aria-label="turn">
       <div className="tab">
@@ -95,7 +97,7 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
           <Steps step={turn.step} />
         </div>
       )}
-      {turn && (turn.endedEarly || turn.returnsToCrisisStep) && (
+      {!over && turn && (turn.endedEarly || turn.returnsToCrisisStep) && (
         <p className="note">
           {turn.endedEarly ? 'The turn ended early. ' : ''}
           {turn.returnsToCrisisStep ? 'The turn returns to the Crisis step.' : ''}
@@ -103,56 +105,58 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
       )}
       {/* the cards at full size, stacked left to right with the active one whole on top, each card naming itself, and
           under them the turn's other cards, each group in a frame named on its edge; the skill check beside them */}
-      <div className="turn-body">
-        {side && (
-          <div className="turn-side">
-            {turnCards.length > 0 && (
-              <div className="turn-cards" role="group" aria-label="cards of the turn" data-flight="crisis" style={{ '--cards': turnCards.length } as CSSProperties}>
-                {turnCards.map((card, index) => (
-                  <div
-                    key={index}
-                    className={`stack-card ${index === active ? 'active' : ''}`.trim()}
-                    // the further from the active card, the lower
-                    style={{ '--at': index, '--z': turnCards.length - Math.abs(index - active) } as CSSProperties}
-                  >
-                    <CardTile art={card.art} label={card.label} size="full" />
-                    {card.encounter && <EncounterMarks encounter={card.encounter} />}
-                  </div>
-                ))}
-              </div>
-            )}
-            {inPlay.length > 0 && (
-              <Frame label="Crisis Cards in play">
-                <RevealingTiles
-                  id="crisis-cards-in-play"
-                  title="Crisis Cards in play"
-                  cards={inPlay.map((type) => ({ art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) }))}
-                />
-              </Frame>
-            )}
-            {turn?.dieRoll && <DieRoll withWindow={rollWindow} />}
-            {interruptWindow && !rollWindow && (
-              <Frame label={`Interrupt cards ${windowLabel(interruptWindow.kind)}`}>
-                <WindowCards />
-              </Frame>
-            )}
-            {resolvedInterrupts.length > 0 && (
-              <Frame label="Interrupt cards played this turn">
-                <ByPlayer
-                  id="interrupts-resolved"
-                  what="Interrupt cards played this turn"
-                  cards={resolvedInterrupts.map((played) => ({ player: played.playerNumber, card: played.card }))}
-                />
-              </Frame>
-            )}
-          </div>
-        )}
-        {check && (
-          <div className="turn-details">
-            <SkillCheck />
-          </div>
-        )}
-      </div>
+      {!over && (
+        <div className="turn-body">
+          {side && (
+            <div className="turn-side">
+              {turnCards.length > 0 && (
+                <div className="turn-cards" role="group" aria-label="cards of the turn" data-flight="crisis" style={{ '--cards': turnCards.length } as CSSProperties}>
+                  {turnCards.map((card, index) => (
+                    <div
+                      key={index}
+                      className={`stack-card ${index === active ? 'active' : ''}`.trim()}
+                      // the further from the active card, the lower
+                      style={{ '--at': index, '--z': turnCards.length - Math.abs(index - active) } as CSSProperties}
+                    >
+                      <CardTile art={card.art} label={card.label} size="full" />
+                      {card.encounter && <EncounterMarks encounter={card.encounter} />}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {inPlay.length > 0 && (
+                <Frame label="Crisis Cards in play">
+                  <RevealingTiles
+                    id="crisis-cards-in-play"
+                    title="Crisis Cards in play"
+                    cards={inPlay.map((type) => ({ art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) }))}
+                  />
+                </Frame>
+              )}
+              {turn?.dieRoll && <DieRoll withWindow={rollWindow} />}
+              {interruptWindow && !rollWindow && (
+                <Frame label={`Interrupt cards ${windowLabel(interruptWindow.kind)}`}>
+                  <WindowCards />
+                </Frame>
+              )}
+              {resolvedInterrupts.length > 0 && (
+                <Frame label="Interrupt cards played this turn">
+                  <ByPlayer
+                    id="interrupts-resolved"
+                    what="Interrupt cards played this turn"
+                    cards={resolvedInterrupts.map((played) => ({ player: played.playerNumber, card: played.card }))}
+                  />
+                </Frame>
+              )}
+            </div>
+          )}
+          {check && (
+            <div className="turn-details">
+              <SkillCheck />
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

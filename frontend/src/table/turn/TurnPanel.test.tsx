@@ -148,3 +148,27 @@ describe("the turn panel's encounter", () => {
     expect(panel.querySelector('.encounter-token')?.getAttribute('alt')).toBe('Disaster trauma token');
   });
 });
+
+describe('the turn panel of a game over', () => {
+  it('shows the turn it ended in and nothing under it: the input panel shows the results', () => {
+    const game = {
+      viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+      turn: { number: 23, currentPlayer: 1, actingPlayer: 1, step: 'CRISIS', crisisCards: ['WATER_SABOTAGED'], endedEarly: true },
+      players: [{ number: 1, character: 'WILLIAM_ADAMA' }],
+      skillCheck: CHECK,
+      outcome: { winner: 'CYLONS', winners: [] },
+      input: { kind: 'Over' },
+    } as unknown as GameProjection;
+    const panel = render(
+      <MemoryRouter>
+        <Table.Provider value={tableContext(game, false, 1)}>
+          <TurnPanel name="Game" connection="open" room={null} />
+        </Table.Provider>
+      </MemoryRouter>,
+    ).container;
+
+    expect(screen.getByRole('heading', { name: 'Turn 23: William Adama' })).toBeTruthy();
+    expect(panel.querySelector('.turn-body')).toBeNull();
+    expect(panel.querySelector('.note')).toBeNull();
+  });
+});
