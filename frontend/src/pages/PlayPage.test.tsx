@@ -42,7 +42,7 @@ const lastGame: LastGame = {
   ],
 };
 
-function stubServer(games: Games) {
+function stubServer(games: Games, name = 'Starbuck') {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) => {
@@ -50,7 +50,7 @@ function stubServer(games: Games) {
         return new Response(JSON.stringify(games), { status: 200 });
       }
       if (path === '/api/me') {
-        return new Response(JSON.stringify({ id: 'u1', name: 'Starbuck', settings: {} }), { status: 200 });
+        return new Response(JSON.stringify({ id: 'u1', name, settings: {} }), { status: 200 });
       }
       return new Response('[]', { status: 200 });
     }),
@@ -80,6 +80,34 @@ function renderPage() {
 }
 
 describe('the play page', () => {
+  it('asks a user still named "Pilot …", in any case, to change his name in the settings, its ✕ first', async () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null }, 'pILOT 4821');
+    renderPage();
+
+    const tip = await screen.findByRole('dialog', { name: 'Choose your name' });
+    expect(tip).toHaveTextContent('You fly as pILOT 4821');
+    // the keys go into it, not onto its ✕
+    expect(tip).toHaveFocus();
+    const close = within(tip).getAllByRole('button')[0];
+    expect(close).toHaveAccessibleName('Close');
+    expect(close).toHaveClass('modal-close');
+    expect(close.compareDocumentPosition(within(tip).getByRole('heading')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(tip).getByRole('link', { name: 'Go to settings' })).toHaveAttribute('href', '/settings');
+
+    fireEvent.click(close);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('gives no tip to a user who has a name of his own', async () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null }, 'Starbuck the pilot');
+    renderPage();
+    await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([path]) => path === '/api/me')).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('hosts a game only by a name of 8 characters, the spaces around it not counted', () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
     renderPage();

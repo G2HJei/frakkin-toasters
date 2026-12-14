@@ -6,6 +6,7 @@ import { practiceName } from '../labels/practiceName';
 import { LastGameAnnouncement } from './FinishedGames';
 import { useInfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
+import { NameTip } from './NameTip';
 import { DISCORD_URL } from './Site';
 
 // to tell the open lobbies apart: only the form asks for it, the server takes any name
@@ -98,6 +99,7 @@ export function PlayPage() {
           </GamePanel>
         </div>
       </div>
+      <NameTip />
     </main>
   );
 }

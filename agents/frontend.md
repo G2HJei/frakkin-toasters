@@ -306,7 +306,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   `LoginPage` (each provider's button with its mark from its brand kit, `public/icons/<provider>.svg`; then the email
   login: the address, then the code mailed to it; a provider login that came back says why,
   `?error=unverified-email`; a login lands on `/play`).
-- Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: under the
+- Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: each time
+  it opens while the user's name starts with "Pilot", in any case (a new user's, `SecurityConfiguration.defaultName`),
+  a modal tip asks him to change it, with "Go to settings" (`NameTip`, closed until the page opens again); under the
   title the notices, a carousel of one at a time (`NoticeCarousel`) in one notched label of one fill, the tallest one's
   height, the next every 7 seconds but not under the pointer or with the focus in a notice, and under it "Announcements"
   and a dot for each notice, a dash for the one shown, to show it. The colour is only in their kickers: the beta's
