@@ -36,8 +36,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
   do, then the log. The panel's top is `TurnPanel`: the "←" and the logo, a link back to `/play`, the game's name, the
   turn's number, the current character and the acting one, the
-  steps, the ally the current player encountered this turn leading the turn's cards (`TurnProjection.allyEncounter`,
-  Ionian Nebula: its token flips over on the portrait and the result it picked is lit, `EncounterMarks`), and the skill
+  steps, the ally the current player encountered this turn leading the turn's cards until his Movement step ends
+  (`TurnProjection.allyEncounter`, Ionian Nebula: its token flips over, with a shadow, on the icon of the result it
+  picked, which is lit, at the same place on every Ally Card, a disaster between the two, `EncounterMarks`), in its
+  place and on top the ally a player drew while he puts his token on it (`allyToPlaceOn`: the last ally in play without
+  a token, in any step), and the skill
   check beside the turn's Crisis Card: the colors that count and what changed how they count (the
   engine's `effects`), the strength against the partial pass and the difficulty with the engine's other marks (Iron
   Will's "no fail" and "−1 morale", A Second Chance's "miracle"), shown in the engine's `standing` ("?" before the
@@ -178,7 +181,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   back in its supply or a civilian ship back in the deck, which it doesn't list, is named by the type a typed field
   of the log or its move gave it (`learnedShips`: `centurionId`, a `civilian` field), and "a ship" without one.
   A pilot who launches is the object of his line ("launches herself in an Assault Raptor from the Reserves to Space 2"), and a pilot is
-  pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A pilot taken off his ship has no line: the ship
+  pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A draw of allies pictures only each ally that joins
+  the board and its location, not the Ally deck nor the allies set aside (`ALLY_DRAWS`). A pilot taken off his ship has no line: the ship
   leaves space with him, which its move tells ("Assault Raptor returns from Space 2 to the Reserves", then "is sent to the Brig"; `isQuiet`).
   A Cylon's trauma draw that a disaster continues says what it adds to the draw before it, "draws 3 trauma tokens",
   "draws a disaster", then "draws the 2 trauma tokens left and 2 more" (`continuedTraumaDrawParts`, rule 4.5.3), not
@@ -344,10 +348,13 @@ below their numbers.
 - The Boarding Party track isn't printed: `boarding-party.png` lies over the hull.
 - The Engine Room shows "activated" (`pegasus.engineRoomActivated`) from its action until the next Crisis Card takes
   its icon, or the turn ends.
-- Under the Ionian Nebula each ally's round token lies at its location card's top right corner, fanned when there are
-  several (`IonianTokens`), with a small trauma token on it, face up to a viewer who knows it; hovering one shows its
-  Ally Card, and the token on it to who knows it ("You placed: benevolent"). "Sickbay" and the "Brig" show their
-  face-down token at their top left.
+- Under the Ionian Nebula a location's tokens lie over its name, lifted like the standees and right of them
+  (`IonianTokens`, `overName`: two rows centered together, reaching up to 12 past the location's sides, then each item
+  over part of the next, never mixing): the face-down token of "Sickbay" or the "Brig", then each ally's round token
+  with a small trauma token on its bottom right, face up to a viewer who knows it. Hovering one, or the location, shows
+  the location's card with its allies' cards beside it at full size (`LocationBeside`), each with its trauma token under it, face
+  up or down as on the board, and "ally token: benevolent" ("unknown" face down), then "location token: ..." for the
+  location's own.
 - The decks aren't on the board: the decks button at the top of the objective's column (above the Objective Card and
   the destination strips under it), cut on every corner like the table's gear and showing the backs of the Skill,
   Loyalty and Destination Cards fanned out (`BoardButtons`: an SVG at the board's scale over the column's top left

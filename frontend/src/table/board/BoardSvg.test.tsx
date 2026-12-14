@@ -662,21 +662,113 @@ describe("the Ionian Nebula's tokens on the board", () => {
     } as unknown as GameProjection;
     const move = {option: null, followup: null, event: {kind: 'EncounterAllyEvent', playerNumber: 1, card: 'TOM_ZAREK'}, submits: true, pick: null} as unknown as Move;
 
-    it('lays the allies on their location, each with its face-down token, and lights the one an answer names', () => {
+    const left = (image: Element) => Number(image.getAttribute('x'));
+    const right = (image: Element) => left(image) + Number(image.getAttribute('width'));
+    const top = (image: Element) => Number(image.getAttribute('y'));
+    const bottom = (image: Element) => top(image) + Number(image.getAttribute('height'));
+
+    it("lays the allies over their location's name right of its standees, each with its face-down token, and lights the one an answer names", () => {
         const onTarget = vi.fn();
         const board = renderBoard({targets: new Map([['card:AllyCard:TOM_ZAREK', [move]]]), acts: new Map(), picked: new Set()}, ionian, onTarget);
 
+        // each lies over the next, so it is painted after it
         const allies = board.querySelectorAll('[data-location="RESEARCH_LAB"] .ally-token');
-        expect([...allies].map((ally) => ally.getAttribute('data-ally'))).toEqual(['SAUL_TIGH', 'TOM_ZAREK']);
+        expect([...allies].map((ally) => ally.getAttribute('data-ally'))).toEqual(['TOM_ZAREK', 'SAUL_TIGH']);
         expect([...allies].map((ally) => ally.querySelectorAll('image').length)).toEqual([2, 2]);
-        expect(allies[0].classList).not.toContain('target');
-        fireEvent.click(allies[1]);
+        const saul = board.querySelector('[data-ally="SAUL_TIGH"] image')!;
+        const tom = board.querySelector('[data-ally="TOM_ZAREK"] image')!;
+        const standee = board.querySelector('[data-location="RESEARCH_LAB"] [data-character="WILLIAM_ADAMA"] image')!;
+        expect(right(standee)).toBeLessThan(left(saul));
+        // too many side by side for the location: Tom Zarek's token lies under part of Saul Tigh's
+        expect(left(tom)).toBeGreaterThan(left(saul));
+        expect(left(tom)).toBeLessThan(right(saul));
+        const title = layoutFor('IONIAN_NEBULA').titles.RESEARCH_LAB!;
+        for (const token of [saul, tom]) {
+            expect(top(token)).toBeGreaterThan(title.y);
+            expect(bottom(token)).toBeLessThan(title.y + title.height);
+        }
+
+        expect(allies[1].classList).not.toContain('target');
+        fireEvent.click(allies[0]);
         expect(onTarget).toHaveBeenLastCalledWith({type: 'card', deck: 'AllyCard', card: 'TOM_ZAREK'}, expect.anything());
     });
 
-    it('shows the face-down token of Sickbay', () => {
-        const board = renderBoard({targets: new Map(), acts: new Map(), picked: new Set()}, ionian);
-        expect(board.querySelector('[data-location="SICKBAY"] .location-trauma')?.getAttribute('data-art')).toBe('Back/TRAUMA');
+    it("shows the location's card with its allies' beside on hover of either, each ally's token under its card face up or down as on the board", () => {
+        const known = {
+            ...ionian,
+            ionianNebula: {
+                ...ionian.ionianNebula,
+                allies: [{...ionian.ionianNebula!.allies![0], token: 'BENEVOLENT'}, ionian.ionianNebula!.allies![1]],
+            },
+        } as unknown as GameProjection;
+        const board = renderBoard(NO_OFFER, known);
+        const beside = (location: string) => {
+            const shown = usePreview.getState();
+            expect(shown.art?.key).toBe(`Location/${location}`);
+            const extra = render(<>{shown.extra}</>).container;
+            return [...extra.querySelectorAll('.preview-ally, .preview-beside > .preview-token')].map((part) => [
+                ...[...part.querySelectorAll('img')].map((image) => image.getAttribute('data-art')),
+                ...[...part.querySelectorAll('.preview-token')].map((line) => line.textContent),
+                ...(part.classList.contains('preview-token') ? [part.textContent] : []),
+            ]);
+        };
+        const expected = [
+            ['AllyCard/SAUL_TIGH', 'TraumaToken/BENEVOLENT', 'ally token: benevolent'],
+            ['AllyCard/TOM_ZAREK', 'Back/TRAUMA', 'ally token: unknown'],
+        ];
+
+        fireEvent.pointerEnter(board.querySelector('[data-location="RESEARCH_LAB"] .location-hotspot')!);
+        expect(beside('RESEARCH_LAB')).toEqual(expected);
+        fireEvent.pointerLeave(board.querySelector('[data-location="RESEARCH_LAB"] .location-hotspot')!);
+        expect(usePreview.getState().art).toBeNull();
+
+        fireEvent.pointerEnter(board.querySelector('[data-ally="TOM_ZAREK"] image')!);
+        expect(beside('RESEARCH_LAB')).toEqual(expected);
+
+        // Sickbay's own token, on hover of it too
+        fireEvent.pointerEnter(board.querySelector('[data-location="SICKBAY"] .location-trauma')!);
+        expect(beside('SICKBAY')).toEqual([['Back/TRAUMA', 'location token: unknown']]);
+
+        // a location without allies or a token shows its card alone
+        fireEvent.pointerEnter(board.querySelector('[data-location="ARMORY"] .location-hotspot')!);
+        expect(usePreview.getState().extra).toBeNull();
+    });
+
+    it("lists a location's token after its allies' on hover", () => {
+        const both = {
+            ...ionian,
+            ionianNebula: {
+                ...ionian.ionianNebula,
+                locationTrauma: [{location: 'SICKBAY', token: 'DISASTER'}],
+                allies: [{card: 'SAUL_TIGH', location: 'SICKBAY', hasToken: true, token: 'ANTAGONISTIC', placedBy: 1}],
+            },
+        } as unknown as GameProjection;
+        const board = renderBoard(NO_OFFER, both);
+        fireEvent.pointerEnter(board.querySelector('[data-location="SICKBAY"] .location-hotspot')!);
+        const extra = render(<>{usePreview.getState().extra}</>).container;
+        expect([...extra.querySelectorAll('.preview-token')].map((line) => line.textContent)).toEqual(['ally token: antagonistic', 'location token: disaster']);
+        expect([...extra.querySelectorAll('.preview-token img')].map((image) => image.getAttribute('data-art'))).toEqual([
+            'TraumaToken/ANTAGONISTIC',
+            'TraumaToken/DISASTER',
+        ]);
+    });
+
+    it('lays the face-down token of Sickbay over its name, right of its standees', () => {
+        const crowded = {
+            ...ionian,
+            galactica: {...ionian.galactica, locations: [...game.galactica!.locations!, location('SICKBAY', ['SAUL_TIGH', 'TOM_ZAREK'])]},
+        } as unknown as GameProjection;
+        const board = renderBoard(NO_OFFER, crowded);
+        const token = board.querySelector('[data-location="SICKBAY"] .location-trauma')!;
+        expect(token.getAttribute('data-art')).toBe('Back/TRAUMA');
+        const title = layoutFor('IONIAN_NEBULA').titles.SICKBAY!;
+        expect(top(token)).toBeGreaterThan(title.y);
+        expect(bottom(token)).toBeLessThan(title.y + title.height);
+        const standees = [...board.querySelectorAll('[data-location="SICKBAY"] [data-character] image')];
+        expect(standees).toHaveLength(2);
+        for (const standee of standees) {
+            expect(right(standee)).toBeLessThan(left(token));
+        }
     });
 
     it('has a Crossroads switch from the phase on, that puts the board aside, lit while an answer waits on the board not shown', () => {

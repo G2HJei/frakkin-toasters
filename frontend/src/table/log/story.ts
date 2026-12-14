@@ -629,6 +629,10 @@ function takeCard(cards: SkillCard[], card: unknown): boolean {
 // The damage tokens a player chooses among: his words say what they damage, so no token is pictured after them.
 const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDamageTokensEvent']);
 
+// A draw of allies pictures each ally that joins the board, with its location: not the Ally deck it draws from, nor the
+// allies set aside on the way (rule 8.3.6.1).
+const ALLY_DRAWS = new Set(['DrawAllyEvent', 'DealStartingAlliesEvent']);
+
 export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const learned = withLearnedShips(table, learnedShips(entries));
   // the character each player played when each line happened, by the facts that gave and took it: the log holds the
@@ -1052,7 +1056,8 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const loyaltyBack = ownLines.some(revealsLoyaltyCards) ? deckBackArt('LOYALTY') : null;
   const apartArt = new Set([...ownLines.flatMap((one) => one.facts.flatMap(lineArt)), ...(loyaltyBack ? [loyaltyBack] : [])].map((ref) => ref.key));
   const kept = facts.filter((fact) => !apart.has(fact));
-  const keptArt = unique([...recordArt(details, undefined, LOG_VALUE_ART), ...kept.flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/')));
+  const pictured = ALLY_DRAWS.has(kind) ? kept.filter((fact) => factKind(fact) === 'AllyFact.AllyPlaced') : kept;
+  const keptArt = unique([...recordArt(details, undefined, LOG_VALUE_ART), ...pictured.flatMap(lineArt).filter((ref) => !apartArt.has(ref.key))]).filter((ref) => !(DAMAGE_CHOSEN.has(kind) && ref.key.startsWith('GalacticaDamage/')));
   return [
     {
       ...base,

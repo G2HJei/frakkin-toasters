@@ -117,13 +117,14 @@ describe('the turn panel during a skill check', () => {
   });
 });
 describe("the turn panel's encounter", () => {
-  function renderEncounter(token: string | null) {
+  function renderEncounter(token: string | null, extra: Record<string, unknown> = {}, step = 'MOVEMENT', crisisCards: string[] = []) {
     const game = {
       viewer: { kind: 'PlayerViewer', playerNumber: 2 },
-      turn: { currentPlayer: 1, actingPlayer: 1, crisisCards: ['WATER_SABOTAGED'], allyEncounter: { card: 'SAUL_TIGH', token } },
+      turn: { currentPlayer: 1, actingPlayer: 1, step, crisisCards, allyEncounter: { card: 'SAUL_TIGH', token } },
       players: [{ number: 1, character: 'WILLIAM_ADAMA' }],
       skillCheck: null,
       input: null,
+      ...extra,
     } as unknown as GameProjection;
     return render(
       <MemoryRouter>
@@ -133,19 +134,47 @@ describe("the turn panel's encounter", () => {
       </MemoryRouter>,
     ).container;
   }
+  const shown = (panel: HTMLElement) => [...panel.querySelectorAll('.turn-cards .stack-card')].map((card) => card.querySelector('.art')?.getAttribute('data-art'));
 
-  it('lays the Ally Card before the Crisis Cards, with its token and the result it picked', () => {
+  it('lays the Ally Card in the Movement step, with its token and the result it picked', () => {
     const panel = renderEncounter('ANTAGONISTIC');
-    const cards = [...panel.querySelectorAll('.turn-cards .stack-card')];
-    expect(cards.map((card) => card.querySelector('.art')?.getAttribute('data-art'))).toEqual(['AllyCard/SAUL_TIGH', 'CrisisCard/WATER_SABOTAGED']);
-    expect(cards[0].querySelector('.ally-result')?.getAttribute('data-result')).toBe('lower');
-    expect(cards[0].querySelector('.encounter-token')?.getAttribute('alt')).toBe('Antagonistic trauma token');
+    expect(shown(panel)).toEqual(['AllyCard/SAUL_TIGH']);
+    const card = panel.querySelector('.turn-cards .stack-card')!;
+    expect(card.querySelector('.ally-result')?.getAttribute('data-result')).toBe('lower');
+    expect(card.querySelector('.encounter-token')?.getAttribute('alt')).toBe('Antagonistic trauma token');
+    // on the lower result's icon
+    expect(card.querySelector('.encounter-token')?.classList).toContain('lower');
   });
 
   it('lights no result for a disaster', () => {
     const panel = renderEncounter('DISASTER');
     expect(panel.querySelector('.ally-result')).toBeNull();
     expect(panel.querySelector('.encounter-token')?.getAttribute('alt')).toBe('Disaster trauma token');
+    expect(panel.querySelector('.encounter-token')?.classList).toContain('between');
+  });
+
+  it('leaves the Ally Card out once the Movement step is over', () => {
+    expect(shown(renderEncounter('ANTAGONISTIC', {}, 'ACTION'))).toEqual([]);
+    expect(shown(renderEncounter('ANTAGONISTIC', {}, 'CRISIS', ['WATER_SABOTAGED']))).toEqual(['CrisisCard/WATER_SABOTAGED']);
+  });
+
+  it('shows the ally drawn in place of the one met while a player puts his token on it, on top in any step', () => {
+    const ionianNebula = {
+      allies: [
+        { card: 'AARON_DORAL', location: 'ADMINISTRATION', hasToken: true, token: null, placedBy: null },
+        { card: 'TOM_ZAREK', location: 'ADMINISTRATION', hasToken: false, token: null, placedBy: null },
+      ],
+    };
+    const input = { kind: 'WaitingFor', player: 1, action: 'PlaceTraumaOnAllyEvent', topic: null };
+    const panel = renderEncounter('BENEVOLENT', { ionianNebula, input });
+    expect(shown(panel)).toEqual(['AllyCard/TOM_ZAREK']);
+    expect(panel.querySelector('.encounter-token')).toBeNull();
+    expect(panel.querySelector('.ally-result')).toBeNull();
+
+    // a replacement in the Crisis step lies on top of the Crisis Card
+    const crisis = renderEncounter(null, { ionianNebula, input }, 'CRISIS', ['WATER_SABOTAGED']);
+    expect(shown(crisis)).toEqual(['AllyCard/TOM_ZAREK', 'CrisisCard/WATER_SABOTAGED']);
+    expect(crisis.querySelector('.turn-cards .stack-card')!.classList).toContain('active');
   });
 });
 

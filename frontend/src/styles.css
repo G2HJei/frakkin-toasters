@@ -737,6 +737,46 @@ details[open] > summary::before {
     border-radius: 8px;
 }
 
+/* beside a location's card: a completed mission's card, then the allies on it, one under the other */
+.art-preview-extra .preview-beside {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* an ally on the location, its trauma token under its card */
+.art-preview-extra .preview-ally {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+}
+
+/* the Ally Card as large as its image, like the location's card beside it, smaller only where the window is narrower */
+.art-preview-extra .preview-ally .art-card {
+    max-width: calc(100vw - 4rem);
+    border-radius: 8px;
+}
+
+.art-preview.with-extra:has(.preview-ally) .art-preview-images {
+    max-width: calc(100vw - 3rem - 432px);
+}
+
+/* a trauma token face up or down as the board shows it, and what it is: "ally token: benevolent" */
+.art-preview-extra .preview-token {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--steel-100);
+    font-size: 14px;
+}
+
+.art-preview-extra .preview-token .art {
+    width: 30px;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
 .table-page {
     --c: 14px;
     padding: 0;
@@ -1740,7 +1780,8 @@ details[open] > summary::before {
     }
 }
 
-.board-svg .character .token-ring {
+.board-svg .character .token-ring,
+.board-svg .ally-token .token-ring {
     fill: none;
 }
 
@@ -2133,12 +2174,29 @@ details[open] > summary::before {
     top: 62%;
 }
 
+/* the result's icons lie at the same places on every Ally Card; a shadow lifts the token off the card */
 .turn .turn-cards .encounter-token {
     position: absolute;
-    left: 7%;
-    top: 12%;
-    width: 22%;
+    width: 13%;
+    translate: -50% -50%;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.8));
     animation: token-flip 0.6s ease-out;
+}
+
+.turn .turn-cards .encounter-token.upper {
+    left: 84.3%;
+    top: 35.5%;
+}
+
+.turn .turn-cards .encounter-token.lower {
+    left: 84.3%;
+    top: 87.3%;
+}
+
+/* a disaster picks neither result: between their icons */
+.turn .turn-cards .encounter-token.between {
+    left: 84.3%;
+    top: 61.4%;
 }
 
 @keyframes token-flip {
@@ -4145,7 +4203,8 @@ details[open] > summary::before {
 .board-svg .ship-stack.unpick,
 .board-svg .centurions.target,
 .board-svg .centurions.unpick,
-.board-svg .character.target {
+.board-svg .character.target,
+.board-svg .ally-token.target {
     cursor: pointer;
 }
 
@@ -4187,7 +4246,8 @@ details[open] > summary::before {
     outline: none;
 }
 
-.board-svg .character.target .token-ring {
+.board-svg .character.target .token-ring,
+.board-svg .ally-token.target .token-ring {
     stroke: var(--amber);
     stroke-opacity: 0.85;
     stroke-width: 4;
@@ -4195,6 +4255,7 @@ details[open] > summary::before {
 }
 
 .board-svg .character.picked .token-ring,
+.board-svg .ally-token.picked .token-ring,
 .board-svg .ship.picked .target-ring {
     stroke: var(--dradis-glow);
 }

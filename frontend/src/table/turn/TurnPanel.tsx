@@ -8,7 +8,7 @@ import { partArt, Words } from '../../art/Words';
 import { DOWN_NOTICE } from '../../labels/connection';
 import { isDown, type ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
-import type { AllyEncounter, InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
+import type { AllyCard, AllyEncounter, AllyProjection, InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
 import { RevealingTiles, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
@@ -34,14 +34,17 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
   const check = game.skillCheck;
   const checkCard =
     check && !crisisCards.some((card) => card === check.type) ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) } : null;
-  // the ally the current player met at the end of his Movement step comes before the turn's Crisis Cards
-  const encounter = turn?.allyEncounter?.card ? turn.allyEncounter : null;
+  // the ally a player drew and puts his token on, on top, in place of the one met; else the ally the current player met
+  // at the end of his Movement step, until the step ends
+  const placing = allyToPlaceOn(game.input, game.ionianNebula?.allies ?? []);
+  const encounter = !placing && turn?.step === 'MOVEMENT' && turn.allyEncounter?.card ? turn.allyEncounter : null;
+  const ally = placing ?? encounter?.card ?? null;
   const turnCards: { art: ArtRef | null; label: string; checked: boolean; encounter?: AllyEncounter }[] = [
-    ...(encounter ? [{ art: cardArt('AllyCard', encounter.card), label: constantLabel('AllyCard', encounter.card), checked: false, encounter }] : []),
-    ...crisisCards.map((card) => ({ art: cardArt('CrisisCard', card), label: constantLabel('CrisisCard', card), checked: card === check?.type })),
-    ...(checkCard ? [{ ...checkCard, checked: true }] : []),
+    ...(ally ? [{ art: cardArt('AllyCard', ally), label: constantLabel('AllyCard', ally), checked: !!placing, encounter: encounter ?? undefined }] : []),
+    ...crisisCards.map((card) => ({ art: cardArt('CrisisCard', card), label: constantLabel('CrisisCard', card), checked: !placing && card === check?.type })),
+    ...(checkCard ? [{ ...checkCard, checked: !placing }] : []),
   ];
-  // the card being resolved: the skill check's, otherwise the turn's last, the one just drawn
+  // the card being resolved: the ally being given a token, the skill check's, otherwise the turn's last, the one just drawn
   const checked = turnCards.findIndex((card) => card.checked);
   const active = checked >= 0 ? checked : turnCards.length - 1;
   const inPlay = game.crisisCardsInPlay ?? [];
@@ -161,15 +164,22 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
   );
 }
 
-// The token the encounter revealed, flipping over on the Ally Card's portrait, and the result it picked lit: the upper
-// for a benevolent token, the lower for an antagonistic one, neither for a disaster (rule 8.3.6).
+// The ally a player puts one of his trauma tokens on (PlaceTraumaOnAllyEvent), while he is asked: the one he just drew,
+// which lies last among the allies in play, still without a token.
+function allyToPlaceOn(input: InputProjection | null, allies: AllyProjection[]): AllyCard | null {
+  const asked = (input?.kind === 'Decide' || input?.kind === 'WaitingFor') && input.action === 'PlaceTraumaOnAllyEvent';
+  return asked ? (allies.filter((ally) => !ally.hasToken).at(-1)?.card ?? null) : null;
+}
+
+// The token the encounter revealed, flipping over on the icon of the result it picked, which is lit: the upper for a
+// benevolent token, the lower for an antagonistic one; neither for a disaster, which lies between them (rule 8.3.6).
 function EncounterMarks({ encounter }: { encounter: AllyEncounter }) {
   const art = encounter.token ? traumaArt(encounter.token) : null;
   const result = encounter.token === 'BENEVOLENT' ? 'upper' : encounter.token === 'ANTAGONISTIC' ? 'lower' : null;
   return (
     <>
       {result && <span className={`ally-result ${result}`} data-result={result} aria-hidden="true" />}
-      {art && <ArtImg art={art} className="round encounter-token" />}
+      {art && <ArtImg art={art} className={`encounter-token ${result ?? 'between'}`} />}
     </>
   );
 }

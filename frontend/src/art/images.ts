@@ -155,9 +155,9 @@ export function traumaArt(token: Constant): ArtRef | null {
   return token ? art(`TraumaToken/${token}`, `${constantLabel('TraumaToken', token)} trauma token`, 'token', []) : art('Back/TRAUMA', 'Trauma token', 'token', []);
 }
 
-// The round token that marks an ally on its location, with the ally's card as its preview.
+// The round token that marks an ally on its location, which previews its location's card with the allies' beside it.
 export function allyTokenArt(card: Constant): ArtRef | null {
-  return card ? art(`AllyToken/${card}`, constantLabel('AllyCard', card), 'token', [`AllyCard/${card}`]) : null;
+  return card ? art(`AllyToken/${card}`, constantLabel('AllyCard', card), 'token', []) : null;
 }
 
 export function dieArt(value: number | null | undefined): ArtRef | null {

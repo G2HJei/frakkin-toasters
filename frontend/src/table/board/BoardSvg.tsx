@@ -16,7 +16,7 @@ import {
 import { ArtImg, InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
 import { BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
 import { constantLabel, shortName } from '../../labels/describe';
-import type { Character, DeckProjection, GameProjection, Location, MissionOutcome, ShipProjection, SkillCheckType } from '../../wire/types';
+import type { AllyProjection, Character, DeckProjection, GameProjection, Location, LocationTrauma, MissionOutcome, ShipProjection, SkillCheckType } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
@@ -142,10 +142,17 @@ export function BoardSvg() {
         const space = place.area === 'galacticaSpace' || place.area === 'cylonFleetSpace';
         const destroyed = (place.area === 'colonialOne' && (galactica?.colonialOneDestroyed ?? false))
           || (place.area === 'pegasus' && (game.pegasus?.destroyed ?? false));
-        // the location's card, large enough to read, on hover; the space areas have none. The Bridge shows a completed
-        // mission's card beside it.
+        // the location's card, large enough to read, on hover of it or of an ally on it; the space areas have none.
+        // Beside it the Bridge shows a completed mission's card, and a location the cards of its allies.
         const card = locationArt(name);
         const mission = name === 'BRIDGE' && plate === 'PASSED' ? cardArt('MissionCard', game.missions?.active) : null;
+        const allies = space ? [] : alliesOn(game, name);
+        const spot = space ? undefined : game.ionianNebula?.locationTrauma?.find((trauma) => trauma.location === name);
+        const beside = mission || allies.length > 0 || spot ? <LocationBeside mission={mission} allies={allies} spot={spot} /> : undefined;
+        const hover = card ? previewHandlers(card, beside) : {};
+        const characters = (location.characters ?? []) as Character[];
+        const band = nameBand(place, layout.titles[name]);
+        const [standeeXs, tokenXs] = overName(place, [characters.map(() => band.standee), ionianWidths(spot, allies)]);
         return (
           <g
             key={name}
@@ -190,11 +197,11 @@ export function BoardSvg() {
                   y={place.y}
                   width={place.width}
                   height={place.height}
-                  {...previewHandlers(card, mission ? <MissionBeside art={mission} /> : undefined)}
+                  {...hover}
                 />
               )}
-              <Standees place={place} title={layout.titles[name]} characters={(location.characters ?? []) as Character[]} acting={actingCharacter} nameOf={table.playerName} game={game} />
-              {!space && <IonianTokens place={place} name={name} game={game} />}
+              <Standees place={place} band={band} xs={standeeXs} characters={characters} acting={actingCharacter} nameOf={table.playerName} game={game} />
+              <IonianTokens band={band} xs={tokenXs} spot={spot} allies={allies} hover={hover} />
               {!space && location.damaged && <DamagedLabel place={place} title={layout.titles[name]} />}
               {act && (
                 <g
@@ -225,75 +232,171 @@ export function BoardSvg() {
   );
 }
 
-// The Ionian Nebula's tokens on a location card: its allies at the top right corner, fanned when there are several, each
-// with its trauma token (face up to a viewer who knows it), and the face-down token of "Sickbay" or the "Brig" at the top
-// left. A hover over an ally shows its card; where a player picks among allies, they are board answers.
-const ALLY_TOKEN = 54;
-const ALLY_TRAUMA = 24;
-const LOCATION_TRAUMA = 30;
+// Over a location's name stand its characters, and right of them its Ionian Nebula tokens, both rows centered together.
+// Where the location is too narrow for them they reach up to NAME_REACH past its sides, and closer still each item
+// lies over part of the one before it in its row; the two rows never mix.
+const NAME_GAP = 4;
+const NAME_GROUP_GAP = 10;
+const NAME_REACH = 12;
 
-function IonianTokens({ place, name, game }: { place: Place; name: Location; game: GameProjection }) {
+interface NameBand {
+  top: number;
+  height: number;
+  // a standee's width, in its portrait's proportions
+  standee: number;
+}
+
+// the standees as high as the name's panel and a little more, standing on its bottom
+function nameBand(place: Place, title: Box | undefined): NameBand {
+  const height = title ? title.height + 12 : 109;
+  const top = title ? title.y + title.height - height - 2 : place.y + place.height - height - 8;
+  return { top, height, standee: (height * 74) / 109 };
+}
+
+// the left of each item of each group, from the items' widths
+function overName(place: Place, groups: number[][]): number[][] {
+  const kept = groups.filter((widths) => widths.length > 0);
+  const lasts = kept.reduce((sum, widths) => sum + widths[widths.length - 1], 0) + NAME_GROUP_GAP * Math.max(0, kept.length - 1);
+  const steps = kept.reduce((sum, widths) => sum + widths.slice(0, -1).reduce((all, width) => all + width + NAME_GAP, 0), 0);
+  const fan = steps === 0 ? 1 : Math.max(0, Math.min(1, (place.width + 2 * NAME_REACH - lasts) / steps));
+  let x = place.x + (place.width - lasts - steps * fan) / 2;
+  return groups.map((widths) =>
+    widths.map((width, index) => {
+      const at = x;
+      x += index < widths.length - 1 ? (width + NAME_GAP) * fan : width + NAME_GROUP_GAP;
+      return at;
+    }),
+  );
+}
+
+// The Ionian Nebula's tokens over a location's name: the token of "Sickbay" or the "Brig", then its allies, each with
+// its trauma token on its bottom right (face up to a viewer who knows it). Each lies over the next, so the trauma tokens
+// show where they fan. A hover over one shows what one over the location does; where a player picks among allies, they
+// are board answers.
+const ALLY_TOKEN = 66;
+const ALLY_TRAUMA = 30;
+const LOCATION_TRAUMA = 56;
+// the trauma tokens' images are higher than wide
+const TRAUMA_HEIGHT = 113 / 100;
+
+function alliesOn(game: GameProjection, name: Location): AllyProjection[] {
+  return (game.ionianNebula?.allies ?? []).filter((ally) => ally.location === name && ally.card);
+}
+
+function ionianWidths(spot: LocationTrauma | undefined, allies: AllyProjection[]): number[] {
+  return [...(spot ? [LOCATION_TRAUMA] : []), ...allies.map(() => ALLY_TOKEN)];
+}
+
+function IonianTokens({ band, xs, spot, allies, hover }: {
+  band: NameBand;
+  xs: number[];
+  spot: LocationTrauma | undefined;
+  allies: AllyProjection[];
+  hover: ReturnType<typeof previewHandlers>;
+}) {
   const table = useTable();
   const { offer, onTarget } = useAnswering();
-  const ionian = game.ionianNebula;
-  if (!ionian) {
-    return null;
-  }
-  const allies = (ionian.allies ?? []).filter((ally) => ally.location === name && ally.card);
-  const trauma = (ionian.locationTrauma ?? []).find((spot) => spot.location === name);
-  const spotArt = trauma ? traumaArt(trauma.token) : null;
+  const middle = band.top + band.height / 2;
+  const spotArt = spot ? traumaArt(spot.token) : null;
+  const tokens = allies.map((ally, index) => {
+    const card = ally.card as string;
+    const art = allyTokenArt(card);
+    if (!art) {
+      return null;
+    }
+    const x = xs[index + (spot ? 1 : 0)];
+    const y = middle - ALLY_TOKEN / 2;
+    const target: Target = { type: 'card', deck: 'AllyCard', card };
+    const lit = offer.targets.get(targetKey(target));
+    const token = ally.hasToken ? traumaArt(ally.token) : null;
+    return (
+      <g
+        key={card}
+        className={['ally-token', lit ? 'target' : '', offer.picked.has(targetKey(target)) ? 'picked' : ''].join(' ')}
+        data-ally={card}
+        role={lit ? 'button' : undefined}
+        aria-label={lit ? constantLabel('AllyCard', card) : undefined}
+        onClick={
+          lit
+            ? (event) => {
+                event.stopPropagation();
+                onTarget(target, anchorOf(event));
+              }
+            : undefined
+        }
+      >
+        {lit && <TargetHint text={hintOf(lit, table)} />}
+        <circle className="token-ring" cx={x + ALLY_TOKEN / 2} cy={middle} r={ALLY_TOKEN / 2 + TOKEN_RING_OUT} />
+        <g className="standee">
+          <image href={art.url} x={x} y={y} width={ALLY_TOKEN} height={ALLY_TOKEN} data-art={art.key} {...hover} />
+          {token && (
+            <image
+              href={token.url}
+              x={x + ALLY_TOKEN - ALLY_TRAUMA * 0.7}
+              y={y + ALLY_TOKEN - ALLY_TRAUMA * TRAUMA_HEIGHT * 0.8}
+              width={ALLY_TRAUMA}
+              height={ALLY_TRAUMA * TRAUMA_HEIGHT}
+              data-art={token.key}
+              {...hover}
+            />
+          )}
+        </g>
+      </g>
+    );
+  });
   return (
     <g className="ionian-tokens">
+      {tokens.reverse()}
       {spotArt && (
-        <image className="location-trauma" href={spotArt.url} x={place.x + 8} y={place.y + 8} width={LOCATION_TRAUMA} height={LOCATION_TRAUMA} data-art={spotArt.key} />
+        <g className="standee">
+          <image
+            className="location-trauma"
+            href={spotArt.url}
+            x={xs[0]}
+            y={middle - (LOCATION_TRAUMA * TRAUMA_HEIGHT) / 2}
+            width={LOCATION_TRAUMA}
+            height={LOCATION_TRAUMA * TRAUMA_HEIGHT}
+            data-art={spotArt.key}
+            {...hover}
+          />
+        </g>
       )}
-      {allies.map((ally, index) => {
-        const card = ally.card as string;
-        const art = allyTokenArt(card);
-        if (!art) {
-          return null;
-        }
-        const x = place.x + place.width - ALLY_TOKEN * 0.8 - index * ALLY_TOKEN * 0.55;
-        const y = place.y - ALLY_TOKEN * 0.2 + index * 6;
-        const target: Target = { type: 'card', deck: 'AllyCard', card };
-        const lit = offer.targets.get(targetKey(target));
-        const token = ally.hasToken ? traumaArt(ally.token) : null;
-        const known = ally.token ? <AllyKnown token={ally.token} placedBy={ally.placedBy} viewer={table.game} /> : undefined;
-        return (
-          <g
-            key={card}
-            className={['ally-token', lit ? 'target' : '', offer.picked.has(targetKey(target)) ? 'picked' : ''].join(' ')}
-            data-ally={card}
-            role={lit ? 'button' : undefined}
-            aria-label={lit ? constantLabel('AllyCard', card) : undefined}
-            onClick={
-              lit
-                ? (event) => {
-                    event.stopPropagation();
-                    onTarget(target, anchorOf(event));
-                  }
-                : undefined
-            }
-          >
-            {lit && <TargetHint text={hintOf(lit, table)} />}
-            <image href={art.url} x={x} y={y} width={ALLY_TOKEN} height={ALLY_TOKEN} data-art={art.key} {...previewHandlers(art, known)} />
-            {token && <image href={token.url} x={x + ALLY_TOKEN - ALLY_TRAUMA * 0.7} y={y + ALLY_TOKEN - ALLY_TRAUMA * 0.7} width={ALLY_TRAUMA} height={ALLY_TRAUMA} data-art={token.key} />}
-          </g>
-        );
-      })}
     </g>
   );
 }
 
-// beside an ally's card on hover: the token on it, for a viewer who knows it (he placed it, or sees everything)
-function AllyKnown({ token, placedBy, viewer }: { token: string; placedBy: number | null; viewer: GameProjection | null }) {
-  const own = placedBy !== null && viewer?.viewer?.kind === 'PlayerViewer' && viewer.viewer.playerNumber === placedBy;
+// "ally token: benevolent", "location token: unknown"
+function TokenLine({ what, token, art }: { what: string; token: string | null; art: ArtRef }) {
   return (
-    <figure className="preview-mission preview-ally-token">
-      <figcaption>
-        {own ? 'You placed' : 'On it'}: {constantLabel('TraumaToken', token).toLowerCase()}
-      </figcaption>
-    </figure>
+    <p className="preview-token">
+      <ArtImg art={art} preview={false} />
+      {what} token: {token ? constantLabel('TraumaToken', token).toLowerCase() : 'unknown'}
+    </p>
+  );
+}
+
+// beside a location's card on hover: a completed mission's card, each ally on it with its trauma token under its card,
+// and the token of "Sickbay" or the "Brig", each token face up or down as the board shows it
+function LocationBeside({ mission, allies, spot }: { mission: ArtRef | null; allies: AllyProjection[]; spot: LocationTrauma | undefined }) {
+  const spotArt = spot ? traumaArt(spot.token) : null;
+  return (
+    <div className="preview-beside">
+      {mission && <MissionBeside art={mission} />}
+      {allies.map((ally) => {
+        const card = cardArt('AllyCard', ally.card);
+        if (!card) {
+          return null;
+        }
+        const token = ally.hasToken ? traumaArt(ally.token) : null;
+        return (
+          <figure key={card.key} className="preview-ally" data-ally={ally.card}>
+            <ArtImg art={card} preview={false} />
+            {token && <TokenLine what="ally" token={ally.token} art={token} />}
+          </figure>
+        );
+      })}
+      {spot && spotArt && <TokenLine what="location" token={spot.token} art={spotArt} />}
+    </div>
   );
 }
 
@@ -1062,12 +1165,13 @@ function DamagedLabel({ place, title }: { place: Place; title: Box | undefined }
 }
 
 // The standees stand on the printed name of their location, a little taller than its panel, so they reach up into the
-// picture, side by side while they fit and overlapping when they don't. In a space area, where nothing is printed,
+// picture, side by side while they fit and overlapping when they don't (overName). In a space area, where nothing is printed,
 // they stand at the bottom. Hovering one shows the character sheet with the player's mat beside it. The acting
 // player's standee has a red ring.
-function Standees({ place, title, characters, acting, nameOf, game }: {
+function Standees({ place, band, xs, characters, acting, nameOf, game }: {
   place: Place;
-  title: Box | undefined;
+  band: NameBand;
+  xs: number[];
   characters: Character[];
   acting: Character | null;
   nameOf(playerNumber: number): string;
@@ -1079,18 +1183,14 @@ function Standees({ place, title, characters, acting, nameOf, game }: {
   if (characters.length === 0) {
     return null;
   }
-  const height = title ? title.height + 12 : 109;
-  const width = (height * 74) / 109;
-  const step = characters.length <= 1 ? 0 : Math.min(width + 4, (place.width - 8 - width) / (characters.length - 1));
-  const left = place.x + (place.width - (width + step * (characters.length - 1))) / 2;
-  const top = title ? title.y + title.height - height - 2 : place.y + place.height - height - 8;
+  const { top, height, standee: width } = band;
   return (
     <>
       {characters.map((character, index) => {
         const art = characterArt(character);
         const player = game.players?.find((candidate) => candidate.character === character);
         const name = player ? nameOf(player.number) : constantLabel('Character', character);
-        const x = left + index * step;
+        const x = xs[index];
         const key = player ? `player:${player.number}` : '';
         const lit = player ? offer.targets.get(key) : undefined;
         const classes = ['character', character === acting ? 'acting' : '', lit ? 'target' : '', offer.picked.has(key) ? 'picked' : '']
