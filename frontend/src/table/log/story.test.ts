@@ -682,6 +682,70 @@ describe('logStory', () => {
       expect(lineText(launch('VIPER', null))).toBe('launches a Viper from the Reserves to Space 2');
     });
 
+    describe('queued by what says it', () => {
+      const launched = { kind: 'ShipFact.ShipMoved', shipId: 7, from: 'RESERVES', to: 'GALACTICA_SPACE', location: 'GALACTICA_SPACE_2' };
+      const launch = (scopeId: number, parentId: number, pilot: string | null, shipType = 'VIPER') =>
+        ({
+          ...event(
+            scopeId,
+            { kind: 'LaunchViperEvent', playerNumber: 1, shipType, location: 'GALACTICA_SPACE_2', pilot, unmannedViperId: null, mustLaunchInViper: pilot !== null },
+            shown(launched),
+            ...(pilot ? [shown({ kind: 'ShipFact.PilotChanged', shipId: 7, pilot })] : []),
+          ),
+          parentId,
+        }) as LogEntry;
+      const queued = (scopeId: number, parentId: number, details: Record<string, unknown>, ...facts: FactProjection[]) => ({ ...event(scopeId, details, ...facts), parentId }) as LogEntry;
+      const activation = { launchShipType: 'VIPER', launchLocation: 'GALACTICA_SPACE_2', humanFighterId: null, moveLocation: null, attackCylonShipId: null, escortCivilianShipId: null };
+      const grant = (scopeId: number, grantedBy: string) => queued(scopeId, 2, { kind: 'GrantEvent', playerNumber: 1, grant: 'ACTION', grantedBy });
+      const told = (...entries: LogEntry[]) => after(linesOf(selected(1, 1, 'SAMUEL_T_ANDERS'), ...entries), 2);
+
+      it("takes the place of the Hangar Deck's line, which says less", () => {
+        const lines = told(event(2, { kind: 'HangarDeckEvent', playerNumber: 1 }), launch(3, 2, 'SAMUEL_T_ANDERS', 'ASSAULT_RAPTOR'), grant(4, 'HANGAR_DECK'));
+
+        expect(lines.map(lineText)).toEqual(['launches himself in an Assault Raptor from the Reserves to Space 2', 'may take an action']);
+        // a click lights the ship launched
+        expect((lines[0].entry as { scopeId?: number }).scopeId).toBe(3);
+        expect(lines[0].told.map((fact) => (fact.kind === 'Shown' ? fact.fact : null))).toContainEqual(launched);
+      });
+
+      it("takes the place of an activation's line, the CAG's pilot action's too, whose action granted says he acts again", () => {
+        const cag = told(
+          event(2, { kind: 'CagPilotActionEvent', playerNumber: 1, activation }, shown({ kind: 'GameFact.TurnLimitUsed', playerNumber: 1, limit: 'CAG_PILOT_ACTION' })),
+          launch(3, 2, null),
+          grant(4, 'CAG_TITLE'),
+        );
+        expect(cag.map(lineText)).toEqual(['launches a Viper from the Reserves to Space 2', 'may take an action']);
+        expect(cag[1].source && partsText([cag[1].source])).toBe('CAG');
+
+        for (const kind of ['ActivateViperEvent', 'ActivateUnmannedViperEvent', 'GrantedViperActivationEvent']) {
+          expect(told(event(2, { kind, playerNumber: 1, activation }), launch(3, 2, null)).map(lineText)).toEqual(['launches a Viper from the Reserves to Space 2']);
+        }
+      });
+
+      it('joins the line of a card or of the CAG title passed, which says it with them', () => {
+        const veteran = { kind: 'CombatVeteranEvent', playerNumber: 1, card: { type: 'COMBAT_VETERAN', value: 3 }, first: activation };
+        expect(told(event(2, veteran), launch(3, 2, null)).map(lineText)).toEqual(['plays Combat Veteran 3 and launches a Viper from the Reserves to Space 2']);
+        expect(told(event(2, { kind: 'ProtectTheFleetEvent', playerNumber: 1, activation }), launch(3, 2, null)).map(lineText)).toEqual([
+          'launches a Viper from the Reserves to Space 2 with Protect the Fleet',
+        ]);
+
+        const passed = told(
+          event(2, { kind: 'PassCagTitleEvent', playerNumber: 1, activation, targetPlayerNumber: 2 }),
+          queued(3, 2, { kind: 'MakeCagEvent', character: 'KARA_STARBUCK_THRACE' }, shown({ kind: 'TitleFact.CagAssigned', character: 'KARA_STARBUCK_THRACE' })),
+          launch(4, 2, null),
+        );
+        expect(passed.map(lineText)).toEqual(['launches a Viper from the Reserves to Space 2 and passes the CAG title to Player 2', 'Kara "Starbuck" Thrace becomes CAG']);
+        expect(passed[0].told.map((fact) => (fact.kind === 'Shown' ? fact.fact : null))).toContainEqual(launched);
+      });
+
+      it('has a line of its own after what came between', () => {
+        const lines = told(event(2, { kind: 'HangarDeckEvent', playerNumber: 1 }), event(3, { kind: 'GainResourceEvent', resource: 'FUEL', amount: 1 }, shown({ kind: 'BoardFact.ResourceIncreased', resource: 'FUEL', amount: 1 })), launch(4, 2, 'SAMUEL_T_ANDERS'));
+
+        expect(lines.map(lineText)).toContain('launches in a viper from the Hangar Deck');
+        expect(lines.map(lineText)).toContain('launches himself in a Viper from the Reserves to Space 2');
+      });
+    });
+
     describe('on a location', () => {
       const drawn = shown({ kind: 'DeckFact.CardsDrawn', deck: 'GALACTICA_DAMAGE', cards: ['ENGINE_ROOM'] });
       const hit = shown({ kind: 'BoardFact.LocationDamaged', location: 'ENGINE_ROOM' });

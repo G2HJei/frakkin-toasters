@@ -886,9 +886,41 @@ function addLine(turns: TurnStory[], line: LogLine) {
     lines[lines.length - 1] = { ...previous, ships, words: shipMovesParts(ships.names, ships.move), told: [...previous.told, ...line.told], art: [...previous.art, ...line.art] };
   } else if (previous && saysTheLook(previous, line)) {
     lines[lines.length - 1] = { ...previous, told: [...previous.told, ...line.told], art: unique([...previous.art, ...line.art]) };
-  } else {
+  } else if (!launchSaid(lines, line)) {
     lines.push(line);
   }
+}
+
+// The events that launch a viper by queuing the launch, whose line says it already. The Hangar Deck's says less
+// ("launches in a viper"), an activation's the same, the CAG's pilot action's also that he acts again, which the action it
+// grants says next: the launch's line, which names the ship, its pilot and where it goes from, takes their place.
+const SAY_LESS_THAN_THE_LAUNCH = new Set(['HangarDeckEvent', 'ActivateViperEvent', 'ActivateUnmannedViperEvent', 'GrantedViperActivationEvent', 'CagPilotActionEvent']);
+// The cards' and the CAG title's, which say it with the card played or the title passed: the launch joins their line.
+const SAY_THE_LAUNCH = new Set(['CombatVeteranEvent', 'ProtectTheFleetEvent', 'PassCagTitleEvent']);
+
+// Tells a launch on the line of the event that queued it, which said it: false where it is a line of its own.
+function launchSaid(lines: LogLine[], line: LogLine): boolean {
+  const launch = line.entry;
+  if (launch.kind !== 'ScopeLog' || launch.event !== 'LaunchViperEvent') {
+    return false;
+  }
+  // the CAG title passes first, on a line of its own ("Kara Thrace becomes CAG")
+  const at = lines.findLastIndex((said) => said.entry.kind === 'ScopeLog' && said.entry.scopeId === launch.parentId);
+  const said = lines[at];
+  const kind = said?.entry.kind === 'ScopeLog' ? (said.entry.event ?? '') : '';
+  if (!said || said.actor !== line.actor || said.toldByFacts) {
+    return false;
+  }
+  if (SAY_LESS_THAN_THE_LAUNCH.has(kind) && at === lines.length - 1) {
+    const automatic = said.automatic || line.automatic;
+    lines[at] = { ...line, source: said.source ?? line.source, told: [...said.told, ...line.told], art: unique([...said.art, ...line.art]), automatic };
+    return true;
+  }
+  if (SAY_THE_LAUNCH.has(kind)) {
+    lines[at] = { ...said, told: [...said.told, ...line.told], art: unique([...said.art, ...line.art]) };
+    return true;
+  }
+  return false;
 }
 
 // The abilities and actions whose words say already that the player looks at the top card ("looks at the top Crisis

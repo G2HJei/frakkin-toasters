@@ -166,7 +166,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   setup's "The Destiny deck is built" says it already.
 - An only answer the server took is marked "automatic"; a tag names the card or ability a line comes from when its
   words don't. A look at the top card joins the line of what queued it where that line says it already (Recon's
-  "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and pictures its card. A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
+  "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and pictures its card. A launch
+  (`LaunchViperEvent`) is told once (`launchSaid`): its line takes the place of the one before it of what queued it
+  where that one says no more (`SAY_LESS_THAN_THE_LAUNCH`: the Hangar Deck's "launches in a viper", an activation, the
+  CAG's pilot action, whose "acts again" the action it grants says), and joins the line of a card's or the CAG title's
+  that says it with them (`SAY_THE_LAUNCH`: Combat Veteran, Protect the Fleet, the title passed). A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
   are counted ("2 raiders move to Space 4", `countedShipParts`); Ragnar Anchorage's line counts the ships its repairs put
   back into the "Reserves" ("2 vipers and Raptor are repaired at Ragnar Anchorage", `ragnarAnchorageParts`). The table knows the type of a ship that left the
   board too: the projection lists the Cylon supply's ships (`CylonSupply.ships`) and the destroyed ones. A centurion
