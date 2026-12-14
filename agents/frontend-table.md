@@ -318,7 +318,8 @@ in the board's pixels (2003×2317). The starfield is three tiles of coprime side
 `stars-far.webp` 283) as SVG patterns, so no stretch of it repeats, under a few hazes that don't repeat at all; it fades
 out at the board's edges (`BoardFade`). The pieces are transparent images cut from the board's old picture (`PIECES`, the assets' `Board/`):
 Galactica with its launch tubes, the basestar, Colonial One, Pegasus, and the jump and pursuit tracks. The pursuit
-track's picture ends at the arrow to its last space: "Auto attack" is red text on the starfield (`PursuitEnd`). What lies around
+track's picture ends at the arrow to its last space: "Auto attack" is red text on the starfield (`PursuitEnd`), lettered
+like the jump track's printed "Jump". What lies around
 the two ship models is drawn under each (`ShipModelPiece`, `SPACE_MARKS`): its two halos, its sector lines and its
 space areas' numbers (`AREA_NUMBERS`, by the lines' ends and halfway down the sides). `board.layout.json`, measured on
 the old picture, holds where everything lies; `layout.ts` reads it (a place for every `Location`, which a test checks,

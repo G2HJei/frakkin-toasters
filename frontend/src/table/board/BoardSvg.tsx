@@ -530,8 +530,8 @@ function Piece({ name }: { name: PieceName }) {
 }
 
 // The pursuit track's last space has no tile: its name stands on the starfield, a word a line within the space's width,
-// where the track's last arrow points
-const PURSUIT_END_FONT = 22;
+// where the track's last arrow points. Its capitals are as tall as the jump track's printed "Jump", 20 pixels.
+const PURSUIT_END_FONT = 28;
 const PURSUIT_END_LINE = 1.1;
 
 function PursuitEnd() {
