@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RESOURCE_NAMES } from '../../labels/results';
 import type { TurnResources } from '../../wire/types';
 
@@ -7,10 +7,14 @@ type Resource = keyof typeof RESOURCE_NAMES;
 // in the order of the categorical slots, validated on the table's surface (dataviz validator, dark mode)
 const SERIES: Resource[] = ['fuel', 'food', 'morale', 'population'];
 
+// the most: a wider frame scales the chart up, a narrower one (a phone's) draws it at its own width, so its text keeps
+// its size
 const WIDTH = 640;
 const HEIGHT = 220;
 const PAD = { top: 12, right: 92, bottom: 26, left: 28 };
 const LABEL_GAP = 13;
+// the least room a turn's label on the axis takes
+const AXIS_LABEL = 30;
 
 /**
  * The fleet's resources at the start of every turn and at the end, as lines on one axis (they share a scale). A legend
@@ -19,19 +23,27 @@ const LABEL_GAP = 13;
  */
 export function ResourcesChart({ resources }: { resources: TurnResources[] }) {
   const [hover, setHover] = useState<number | null>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const width = useWidthUpTo(frame, WIDTH);
   if (resources.length < 2) {
     return null;
   }
   const max = Math.max(15, ...resources.flatMap((point) => SERIES.map((series) => point[series])));
-  const innerWidth = WIDTH - PAD.left - PAD.right;
+  const innerWidth = width - PAD.left - PAD.right;
   const innerHeight = HEIGHT - PAD.top - PAD.bottom;
   const x = (index: number) => PAD.left + (index / (resources.length - 1)) * innerWidth;
   const y = (value: number) => PAD.top + innerHeight - (value / max) * innerHeight;
   const ticks = [0, 5, 10, 15].filter((tick) => tick <= max);
-  const every = Math.max(1, Math.ceil(resources.length / 12));
+  const every = Math.max(1, Math.ceil(resources.length / Math.min(12, Math.floor(innerWidth / AXIS_LABEL))));
   const turnName = (point: TurnResources) => (point.end ? 'End' : `${point.turn}`);
   const last = resources[resources.length - 1];
   const ends = endLabels(SERIES.map((series) => ({ series, y: y(last[series]) })));
+  const pointAt = (event: React.PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const at = ((event.clientX - box.left) / box.width) * width;
+    const index = Math.round(((at - PAD.left) / innerWidth) * (resources.length - 1));
+    setHover(Math.max(0, Math.min(resources.length - 1, index)));
+  };
 
   return (
     <figure className="resources-chart">
@@ -46,18 +58,15 @@ export function ResourcesChart({ resources }: { resources: TurnResources[] }) {
           ))}
         </span>
       </figcaption>
-      <div className="chart-frame">
+      <div className="chart-frame" ref={frame}>
         <svg
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          viewBox={`0 0 ${width} ${HEIGHT}`}
           role="img"
           aria-label="The resources over the turns; the table below has the numbers"
-          onPointerMove={(event) => {
-            const box = event.currentTarget.getBoundingClientRect();
-            const at = ((event.clientX - box.left) / box.width) * WIDTH;
-            const index = Math.round(((at - PAD.left) / innerWidth) * (resources.length - 1));
-            setHover(Math.max(0, Math.min(resources.length - 1, index)));
-          }}
-          onPointerLeave={() => setHover(null)}
+          onPointerDown={pointAt}
+          onPointerMove={pointAt}
+          // a finger leaves as it lifts: its turn stays shown until the next touch
+          onPointerLeave={(event) => event.pointerType === 'mouse' && setHover(null)}
         >
           {ticks.map((tick) => (
             <g key={tick} className="grid">
@@ -92,7 +101,8 @@ export function ResourcesChart({ resources }: { resources: TurnResources[] }) {
           )}
         </svg>
         {hover !== null && (
-          <div className="chart-tooltip" style={{ left: `${(x(hover) / WIDTH) * 100}%` }} role="status">
+          // beside the crosshair, on the side with more room, so it stays in the frame at either end
+          <div className={`chart-tooltip ${x(hover) < width / 2 ? 'right' : 'left'}`} style={{ left: `${(x(hover) / width) * 100}%` }} role="status">
             <strong>{resources[hover].end ? 'At the end' : `Turn ${resources[hover].turn}`}</strong>
             {SERIES.map((series) => (
               <span key={series} className="tooltip-row">
@@ -132,6 +142,22 @@ export function ResourcesChart({ resources }: { resources: TurnResources[] }) {
       </details>
     </figure>
   );
+}
+
+// The element's width, up to the most; the most until it is measured.
+function useWidthUpTo(element: React.RefObject<HTMLElement | null>, most: number): number {
+  const [width, setWidth] = useState(most);
+  useEffect(() => {
+    const target = element.current;
+    if (!target || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      const measured = target.clientWidth;
+      setWidth(measured > 0 ? Math.min(most, measured) : most);
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [element, most]);
+  return width;
 }
 
 // The names at the lines' ends, moved apart where the lines end close together.

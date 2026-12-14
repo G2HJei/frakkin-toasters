@@ -271,7 +271,11 @@ when revealed, "eliminated" when the Trial put him out, which loses whatever his
 16.4), his Loyalty and Motive Cards, turns and statistics), the game's statistics, the resources over the turns (`ResourcesChart`) and the story. An abandoned game
 names only who held each seat. Its actions: copy the link (the table's URL: anyone logged in watches a finished game),
 the host's "Rematch with the same seats" (a room command: the host goes to the rematch once the room names it) and
-everyone's "Go to the rematch". The words are in `labels/results.ts`.
+everyone's "Go to the rematch". The words are in `labels/results.ts`. It is never wider than the window (the backdrop's
+column): the players' table scrolls across, and on a phone (720px and under) each row lies as a card, the player, then
+his cards, then his numbers four in a row, each under its column's name (`data-label`). A window under 500px high
+scrolls the whole dialog in its backdrop. The chart draws at its frame's width under 640px, so its text keeps its
+size; a finger sliding across it picks the turns, one sliding up or down scrolls, and a tap shows a turn.
 
 ## Animations
 

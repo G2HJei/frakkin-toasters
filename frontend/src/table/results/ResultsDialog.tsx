@@ -181,7 +181,8 @@ function PlayerRow({ player, users, won }: { player: PlayerReport; users: string
           </span>
         </span>
       </th>
-      <td>
+      {/* data-label names a cell where a narrow window lays the row out as a card, without the table's head */}
+      <td data-label="Loyalty">
         <RevealingTiles
           id={`results-loyalty-${player.number}`}
           title={`${constantLabel('Character', player.character)}: Loyalty Cards`}
@@ -189,7 +190,7 @@ function PlayerRow({ player, users, won }: { player: PlayerReport; users: string
           className="cards"
         />
       </td>
-      <td>
+      <td data-label="Motive">
         {(player.motiveCards ?? []).length === 0 ? (
           <span className="muted">—</span>
         ) : (
@@ -201,9 +202,11 @@ function PlayerRow({ player, users, won }: { player: PlayerReport; users: string
           />
         )}
       </td>
-      <td>{player.turns}</td>
+      <td data-label="Turns">{player.turns}</td>
       {PLAYER_STATISTICS.map((statistic) => (
-        <td key={statistic.key}>{player.statistics?.[statistic.key] ?? 0}</td>
+        <td key={statistic.key} data-label={statistic.label}>
+          {player.statistics?.[statistic.key] ?? 0}
+        </td>
       ))}
     </tr>
   );

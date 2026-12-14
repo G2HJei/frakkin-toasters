@@ -6554,11 +6554,13 @@ button.playable.picked .art {
     outline: 2px solid rgba(143, 208, 255, 0.55);
 }
 
+/* a column as wide as the window, not as the players' table: that scrolls, or lies as cards on a phone */
 .results-backdrop {
     position: fixed;
     inset: 0;
     z-index: 60;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
     padding: 24px 16px;
     background: #050a10c4;
@@ -6567,6 +6569,7 @@ button.playable.picked .art {
 .table-page .results {
     width: min(1100px, 100%);
     max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -6756,6 +6759,100 @@ button.playable.picked .art {
     padding-top: 10px;
 }
 
+/* a phone: less margin around the results, and a player's row as a card: who, his cards, then his numbers four in a
+   row, each under its column's name (data-label), as the table's head is gone */
+@media (max-width: 720px) {
+    .results-backdrop {
+        padding: 8px;
+    }
+
+    .table-page .results {
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+
+    .table-page .results-head h2 {
+        font-size: 22px;
+    }
+
+    .table-page .results-players thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .table-page .results-players :is(tbody, tr, th, td) {
+        display: block;
+    }
+
+    .table-page .results-players tr {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px 6px;
+        padding: 10px 0;
+        border-bottom: 1px solid #ffffff14;
+    }
+
+    .table-page .results-players :is(th, td) {
+        padding: 0;
+        border: 0;
+    }
+
+    .table-page .results-players th[scope='row'] {
+        grid-column: 1 / -1;
+    }
+
+    .table-page .results-players td {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2px;
+    }
+
+    .table-page .results-players td:nth-child(n + 4) {
+        text-align: left;
+    }
+
+    .table-page .results-players td:is(:nth-child(2), :nth-child(3)) {
+        grid-column: span 2;
+        justify-content: flex-start;
+    }
+
+    .table-page .results-players td::before {
+        content: attr(data-label);
+        font: 600 10px var(--display);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--steel-300);
+    }
+
+    .table-page .results-story .moment-turn {
+        width: 3.5rem;
+    }
+}
+
+/* a phone on its side: too low for a head and actions that stay, so the results lie at their full height and the
+   backdrop scrolls them (not the panel: its fill, a layer of the .cf, would scroll away) */
+@media (max-height: 500px) {
+    .results-backdrop {
+        padding: 8px;
+        align-items: start;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--steel-500) transparent;
+    }
+
+    .table-page .results {
+        max-height: none;
+    }
+
+    .table-page .results-head h2 {
+        font-size: 22px;
+    }
+}
+
 /* the resources over the turns: four lines on one axis, in the validated slots for this dark surface */
 
 .resources-chart {
@@ -6823,11 +6920,12 @@ button.playable.picked .art {
     position: relative;
 }
 
+/* a finger that slides across picks the turns, one that slides up or down scrolls the results */
 .resources-chart svg {
     display: block;
     width: 100%;
     height: auto;
-    touch-action: none;
+    touch-action: pan-y;
 }
 
 .resources-chart .grid line {
@@ -6898,7 +6996,6 @@ button.playable.picked .art {
 .resources-chart .chart-tooltip {
     position: absolute;
     top: 4px;
-    transform: translateX(-50%);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -6909,6 +7006,14 @@ button.playable.picked .art {
     color: var(--steel-100);
     pointer-events: none;
     white-space: nowrap;
+}
+
+.resources-chart .chart-tooltip.right {
+    transform: translateX(8px);
+}
+
+.resources-chart .chart-tooltip.left {
+    transform: translateX(calc(-100% - 8px));
 }
 
 .resources-chart .chart-table summary {
