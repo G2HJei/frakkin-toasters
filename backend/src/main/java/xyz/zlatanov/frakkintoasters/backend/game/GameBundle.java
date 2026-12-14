@@ -17,6 +17,7 @@ import java.util.UUID;
  * @param startedAt              when it left its lobby, none before
  * @param endedAt                none while it runs
  * @param objective              the host's choice in the lobby, which the game starts with
+ * @param practice               hosted with "Practice vs bots", or a rematch of such a game
  */
 public record GameBundle(UUID id,
                          String name,
@@ -35,7 +36,8 @@ public record GameBundle(UUID id,
                          Integer playerCount,
                          Instant startedAt,
                          Instant endedAt,
-                         ObjectiveCard objective) {
+                         ObjectiveCard objective,
+                         boolean practice) {
 
     public enum GameMode {
         STANDARD,

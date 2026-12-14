@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameSummary, Games, LastGame } from '../api/queries';
@@ -22,6 +22,7 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   vacantSeats: 0,
   createdAt: '2026-11-26T11:00:00Z',
   startedAt: '2026-11-26T12:00:00Z',
+  practice: false,
   ...changes,
 });
 
@@ -236,6 +237,42 @@ describe('the play page', () => {
     // the active sandboxes are all sandboxes
     const active = within(screen.getByRole('region', { name: 'Active sandboxes' }));
     expect(within((await active.findByRole('link', { name: 'Scenario' })).closest('li')!).queryByText('sandbox')).toBeNull();
+  });
+
+  it('shows the practice games among all games while no other game is open or running, each with a chip that says so', async () => {
+    const drill = game('p1', 'Toaster drill', 'STANDARD', true, { practice: true });
+    stubServer({ mine: [drill], open: [{ ...lobby('p2', 'Bot lobby', '2026-11-26T14:00:00Z'), practice: true }], running: [drill], sandboxes: [], lastGame: null });
+    renderPage();
+    const all = within(screen.getByRole('region', { name: 'All games' }));
+
+    const running = within(all.getByRole('region', { name: 'Running games' }));
+    expect(within((await running.findByRole('link', { name: 'Toaster drill' })).closest('li')!).getByText('practice')).toHaveClass('status-chip', 'practice');
+    expect(within(all.getByRole('region', { name: 'Open lobbies' })).getByRole('link', { name: 'Bot lobby' })).toBeVisible();
+    expect(all.getByRole('checkbox', { name: 'Show practice games' })).toBeChecked();
+    const mine = within(screen.getByRole('region', { name: 'My games' }));
+    expect(within(mine.getByRole('link', { name: 'Toaster drill' }).closest('li')!).getByText('practice')).toBeVisible();
+  });
+
+  it('hides the practice games among all games while another game is open or running, never among mine, until asked', async () => {
+    const drill = game('p1', 'Toaster drill', 'STANDARD', true, { practice: true });
+    for (const others of [{ open: [lobby('l1', 'Caprica', '2026-11-26T14:00:00Z')], running: [drill] }, { open: [], running: [drill, game('g2', 'Pegasus', 'STANDARD', false)] }]) {
+      stubServer({ mine: [drill], ...others, sandboxes: [], lastGame: null });
+      renderPage();
+      const all = within(screen.getByRole('region', { name: 'All games' }));
+      const mine = within(screen.getByRole('region', { name: 'My games' }));
+
+      expect(await mine.findByRole('link', { name: 'Toaster drill' })).toBeVisible();
+      const filter = all.getByRole('checkbox', { name: 'Show practice games' });
+      expect(filter).not.toBeChecked();
+      expect(all.queryByRole('link', { name: 'Toaster drill' })).toBeNull();
+
+      fireEvent.click(filter);
+
+      expect(filter).toBeChecked();
+      expect(within(all.getByRole('region', { name: 'Running games' })).getByRole('link', { name: 'Toaster drill' })).toBeVisible();
+      cleanup();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("links each game by its name, in this tab: a lobby makes the visitor an observer there, someone else's running game is watched", async () => {

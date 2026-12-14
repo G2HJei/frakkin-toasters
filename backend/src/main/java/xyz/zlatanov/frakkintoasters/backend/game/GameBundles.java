@@ -24,15 +24,20 @@ public class GameBundles {
     private final JdbcClient jdbc;
 
     public UUID create(String name, UUID hostUserId) {
+        return create(name, hostUserId, false);
+    }
+
+    public UUID create(String name, UUID hostUserId, boolean practice) {
         var id = UUID.randomUUID();
         var now = Timestamp.from(Instant.now());
         jdbc.sql("""
-                        INSERT INTO game_bundle (id, name, status, turn, host_user_id, created_at, updated_at)
-                        VALUES (:id, :name, 'LOBBY', 0, :host, :now, :now)""")
+                        INSERT INTO game_bundle (id, name, status, turn, host_user_id, created_at, updated_at, practice)
+                        VALUES (:id, :name, 'LOBBY', 0, :host, :now, :now, :practice)""")
                 .param("id", id)
                 .param("name", name)
                 .param("host", hostUserId)
                 .param("now", now)
+                .param("practice", practice)
                 .update();
         return id;
     }
@@ -183,7 +188,8 @@ public class GameBundles {
                 (Integer) row.getObject("player_count"),
                 instant(row.getTimestamp("started_at")),
                 instant(row.getTimestamp("ended_at")),
-                ObjectiveCard.valueOf(row.getString("objective")));
+                ObjectiveCard.valueOf(row.getString("objective")),
+                row.getBoolean("practice"));
     }
 
     private static Instant instant(Timestamp timestamp) {

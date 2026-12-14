@@ -48,6 +48,8 @@ export interface GameSummary {
   createdAt: string;
   // when it left its lobby, none before
   startedAt: string | null;
+  // hosted with "Practice vs bots", or a rematch of one
+  practice: boolean;
 }
 
 export interface Games {

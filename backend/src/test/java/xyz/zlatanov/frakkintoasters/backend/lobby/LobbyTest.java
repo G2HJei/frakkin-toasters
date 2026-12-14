@@ -273,6 +273,25 @@ class LobbyTest extends BackendTest {
         assertEquals(won, lobby.games(createUser("Dualla")).lastGame().id(), "the same for everyone");
     }
 
+    // "Practice vs bots" marks its game, whatever its name, and the rematch of one is one too; a hosted game isn't.
+    @Test
+    void aPracticeGameIsListedAsOneAndSoIsItsRematch() {
+        val me = createUser("Kara");
+        val practice = lobby.practice(me, "Toaster drill", null).id();
+        val hosted = lobby.host(me, "Practice round").id();
+
+        val games = lobby.games(me);
+
+        for (val list : List.of(games.open(), games.mine())) {
+            assertTrue(summary(list, practice).practice());
+            assertFalse(summary(list, hosted).practice(), "its name says nothing");
+        }
+        lobby.start(practice, me);
+        lobby.vote(practice, me, VoteKind.ABANDON, 0);
+        val rematch = lobby.rematch(practice, me).id();
+        assertTrue(bundles.find(rematch).orElseThrow().practice());
+    }
+
     // A set of decisions asks several players at once: each of them is told the game waits for him.
     @Test
     void aGameWaitsForEveryPlayerItAsks() {
@@ -321,6 +340,10 @@ class LobbyTest extends BackendTest {
 
     private static List<UUID> ids(List<Lobby.GameSummary> games) {
         return games.stream().map(Lobby.GameSummary::id).toList();
+    }
+
+    private static Lobby.GameSummary summary(List<Lobby.GameSummary> games, UUID id) {
+        return games.stream().filter(game -> game.id().equals(id)).findFirst().orElseThrow();
     }
 
     private static void assertConflict(Runnable call) {

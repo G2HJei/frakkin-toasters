@@ -99,7 +99,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   his sandboxes, not one he only observes; each with when it was created and started; no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host;
   `POST /api/practice {name, preset}` (`PracticeController`, `Lobby.practice`) hosts a lobby of the name the user
-  gave it (taken as hosting takes it) with bots of the preset in seats 2 and 3, which the host fills further and starts, a game like any other. Everything
+  gave it (taken as hosting takes it) with bots of the preset in seats 2 and 3, which the host fills further and starts, a game like any other
+  but for `game_bundle.practice` (`V32`; a rematch of one is one too, and `V32` marked the standard games then whose name
+  says "practice"), which each listed game carries for the play page's filter. Everything
   else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
   seat, 7 at most) or an observer, `leave` (a player leaves his seat and observes, an observer leaves the game; the
   host can't), and `start` by the host with 3 to 7 players, a person among them (the seats close up to 1..n). The

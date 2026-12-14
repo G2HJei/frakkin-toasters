@@ -634,4 +634,5 @@ What the bots plan decided (the plan is done and deleted; roadmap J keeps what i
 13. Bots don't chat.
 14. A bot's name carries its preset ("Steady Bot 1"), so the table sees how each one plays.
 15. Practice games are games like any other: they count toward the user's 8 games, show in the players' pages and
-    results, and can be the site's last game.
+    results, and can be the site's last game. Only the play page tells them apart (`game_bundle.practice`): a chip, and
+    its all games hide them unless asked.

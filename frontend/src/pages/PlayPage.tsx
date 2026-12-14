@@ -21,6 +21,12 @@ export function PlayPage() {
   const runningId = useId();
   const sandboxesId = useId();
   const mine = games.data?.mine ?? [];
+  const open = games.data?.open ?? [];
+  const running = games.data?.running ?? [];
+  // until the user sets it, the practice games show only while no other game is open or running
+  const [practiceChosen, setPracticeChosen] = useState<boolean | null>(null);
+  const showPractice = practiceChosen ?? [...open, ...running].every((game) => game.practice);
+  const shown = (list: GameSummary[]) => (showPractice ? list : list.filter((game) => !game.practice));
 
   return (
     <main className="page wide play">
@@ -72,18 +78,29 @@ export function PlayPage() {
           </GamePanel>
         </div>
         <div className="play-column">
-          <GamePanel title="All games" tools={<HostButton />}>
+          <GamePanel
+            title="All games"
+            tools={
+              <>
+                <label className="practice-filter cf">
+                  <input type="checkbox" checked={showPractice} onChange={(event) => setPracticeChosen(event.target.checked)} />
+                  Show practice games
+                </label>
+                <HostButton />
+              </>
+            }
+          >
             <section aria-labelledby={lobbiesId}>
               <h3 className="games-divider" id={lobbiesId}>
                 Open lobbies
               </h3>
-              <GameRows games={games.data?.open ?? []} now={now} empty="No lobby is open right now." />
+              <GameRows games={shown(open)} now={now} empty="No lobby is open right now." />
             </section>
             <section aria-labelledby={runningId}>
               <h3 className="games-divider" id={runningId}>
                 Running games
               </h3>
-              <GameRows games={games.data?.running ?? []} now={now} empty="No game is running right now." />
+              <GameRows games={shown(running)} now={now} empty="No game is running right now." />
             </section>
             <section aria-labelledby={sandboxesId}>
               <h3 className="games-divider" id={sandboxesId}>
@@ -286,7 +303,8 @@ function GamePanel({ title, tools, children }: GamePanelProps) {
 }
 
 // A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
-// else's sandbox he watches without joining it. Where the sandboxes lie among the games, a chip marks them.
+// else's sandbox he watches without joining it. Where the sandboxes lie among the games, a chip marks them; a chip
+// marks a practice game wherever it is.
 function GameRows({ games, now, empty, markSandboxes = false }: { games: GameSummary[]; now: number; empty: string; markSandboxes?: boolean }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
@@ -300,6 +318,7 @@ function GameRows({ games, now, empty, markSandboxes = false }: { games: GameSum
               {game.name}
             </Link>
             {markSandboxes && game.mode === 'SANDBOX' && <span className="status-chip sandbox">sandbox</span>}
+            {game.practice && <span className="status-chip practice">practice</span>}
           </div>
           <div className="game-facts muted">
             {game.players} players · host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>

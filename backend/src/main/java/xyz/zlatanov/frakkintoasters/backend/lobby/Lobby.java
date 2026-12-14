@@ -96,7 +96,7 @@ public class Lobby {
     public record GameSummary(UUID id, String name, GameStatus status, GameMode mode, int turn, UUID hostUserId,
                               String hostName, int players, boolean participant, Integer myPlayerNumber,
                               boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats,
-                              Instant createdAt, Instant startedAt) {
+                              Instant createdAt, Instant startedAt, boolean practice) {
     }
 
     /**
@@ -150,27 +150,30 @@ public class Lobby {
     }
 
     public Room host(UUID userId, String name) {
+        return room(host(userId, name, false));
+    }
+
+    private UUID host(UUID userId, String name, boolean practice) {
         val gameName = name == null || name.isBlank() ? "A new game" : name.strip();
         if (gameName.length() > MAX_NAME) {
             throw refused(HttpStatus.BAD_REQUEST, "A name has at most " + MAX_NAME + " characters");
         }
-        val id = transaction.execute(ignored -> {
+        return transaction.execute(ignored -> {
             limit.requireRoom(userId);
-            val created = bundles.create(gameName, userId);
+            val created = bundles.create(gameName, userId, practice);
             participants.add(created, userId, 1);
             return created;
         });
-        return room(id);
     }
 
     /**
      * A practice game: the user hosts a lobby of the name he gives it, as hosting takes it, with bots of the preset (the
      * default one when none) in the next seats, enough for the 3 players a game needs. He adds more bots and picks the
      * objective there, and starts it. A game like any other: it counts toward his games, and the table's tools work on
-     * it.
+     * it. Only the play page's all games tell it apart, which hide it unless asked.
      */
     public Room practice(UUID userId, String name, BotPreset preset) {
-        val id = host(userId, name).id();
+        val id = host(userId, name, true);
         for (int seat = 2; seat <= MIN_PLAYERS; seat++) {
             addBot(id, userId, preset, seat);
         }
@@ -490,7 +493,8 @@ public class Lobby {
                 throw refused(HttpStatus.CONFLICT, "The rematch is open already");
             }
             val name = bundle.name().startsWith("Rematch: ") ? bundle.name() : "Rematch: " + bundle.name();
-            val created = bundles.create(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, hostId);
+            val created = bundles.create(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, hostId,
+                    bundle.practice());
             bundles.objective(created, bundle.objective());
             // A holder who plays as many games as there may be is left out, and can join once he has room; a bot plays
             // any number. The users' rows are locked in one order, so two rematches at once don't wait for each other.
@@ -592,7 +596,7 @@ public class Lobby {
                     return new GameSummary(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.turn(),
                             bundle.hostUserId(), row.getString("host_name"), players, participant, seat, waitingForMe,
                             bundle.updatedAt(), bundle.openable(), vacant,
-                            bundle.createdAt(), bundle.startedAt());
+                            bundle.createdAt(), bundle.startedAt(), bundle.practice());
                 })
                 .list();
         val standard = summaries.stream().filter(game -> game.mode() == GameMode.STANDARD).toList();
