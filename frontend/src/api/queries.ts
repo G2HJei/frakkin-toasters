@@ -39,11 +39,14 @@ export interface GameSummary {
   hostUserId: string;
   hostName: string;
   players: number;
+  // a lobby's open seats, the closed ones left out; a running game's, vacant ones too
+  seats: number;
   participant: boolean;
   myPlayerNumber: number | null;
   waitingForMe: boolean;
   updatedAt: string;
   openable: boolean;
+  // of a lobby or a running standard game, never a closed one
   vacantSeats: number;
   createdAt: string;
   // when it left its lobby, none before
@@ -147,6 +150,8 @@ export interface Room {
   hostUserId: string;
   // the host's pick in the lobby, which the game starts with
   objective: ObjectiveCard;
+  // the lobby's seats the host closed, its highest free ones; none once the game started
+  closedSeats: number;
   players: Participant[];
   observers: Participant[];
   winnerTeam: string | null;

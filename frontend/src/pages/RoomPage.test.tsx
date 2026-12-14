@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Participant, Room } from '../api/queries';
@@ -17,6 +17,7 @@ const room = (changes: Partial<Room> = {}): Room => ({
   mode: 'STANDARD',
   hostUserId: 'host',
   objective: 'KOBOL',
+  closedSeats: 0,
   players: [host],
   observers: [],
   winnerTeam: null,
@@ -164,6 +165,46 @@ describe('the room', () => {
 
     await screen.findByRole('button', { name: 'Leave' });
     expect(screen.queryByLabelText('Add a bot')).toBeNull();
+  });
+
+  it('lets the host close the last open seat and open the first closed one, the highest free seats', async () => {
+    const sender = vi.fn(() => true);
+    useRoomStore.getState().setSender(sender);
+    const tigh: Participant = { userId: 'tigh', name: 'Tigh', playerNumber: 7 };
+    renderRoom('host', room({ players: [host, tigh], closedSeats: 2 }));
+
+    const seats = screen.getByRole('region', { name: 'seats' });
+    await screen.findByRole('button', { name: 'Start with 2 players' });
+    const rows = within(seats).getAllByRole('listitem');
+    expect(rows.map((row) => row.className)).toEqual(['taken', 'free', 'free', 'free', 'closed', 'closed', 'taken']);
+    expect(within(rows[4]).getByText('closed')).toBeVisible();
+    // one of each, at the edge between the open seats and the closed ones
+    expect(within(seats).getAllByRole('button', { name: /^Close seat/ })).toHaveLength(1);
+    expect(within(seats).getAllByRole('button', { name: /^Open seat/ })).toHaveLength(1);
+
+    fireEvent.click(within(rows[3]).getByRole('button', { name: 'Close seat 4' }));
+    fireEvent.click(within(rows[4]).getByRole('button', { name: 'Open seat 5' }));
+    fireEvent.change(within(seats).getByLabelText('Add a bot'), { target: { value: 'STEADY' } });
+
+    expect(sender).toHaveBeenCalledWith({ type: 'closeSeats', count: 3 });
+    expect(sender).toHaveBeenCalledWith({ type: 'closeSeats', count: 1 });
+    expect(sender).toHaveBeenCalledWith({ type: 'addBot', preset: 'STEADY', playerNumber: 2 });
+  });
+
+  it('closes no seat past 3 seats, and a full lobby offers neither a bot nor a seat', async () => {
+    const players: Participant[] = [host, { userId: 'tigh', name: 'Tigh', playerNumber: 2 }, { userId: 'b3', name: 'Wary Bot 3', playerNumber: 3, bot: 'WARY' }];
+    renderRoom('host', room({ players, closedSeats: 4 }));
+
+    await screen.findByRole('button', { name: 'Start with 3 players (1 bot)' });
+    expect(screen.queryByRole('button', { name: /^Close seat/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open seat 4' })).toBeVisible();
+    expect(screen.queryByLabelText('Add a bot')).toBeNull();
+    cleanup();
+
+    renderRoom('dee', room({ players, closedSeats: 4, observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
+    expect(await screen.findByRole('button', { name: 'Take a seat' })).toBeDisabled();
+    expect(screen.getAllByText('closed')).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: /^(Open|Close) seat/ })).toBeNull();
   });
 
   it('offers no bot once every seat is taken', async () => {

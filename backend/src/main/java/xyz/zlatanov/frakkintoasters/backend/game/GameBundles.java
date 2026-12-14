@@ -125,6 +125,13 @@ public class GameBundles {
                 .update();
     }
 
+    public void closedSeats(UUID id, int closedSeats) {
+        jdbc.sql("UPDATE game_bundle SET closed_seats = :closed WHERE id = :id")
+                .param("id", id)
+                .param("closed", closedSeats)
+                .update();
+    }
+
     public void rematch(UUID id, UUID rematchId) {
         jdbc.sql("UPDATE game_bundle SET rematch_id = :rematch WHERE id = :id")
                 .param("id", id)
@@ -189,7 +196,8 @@ public class GameBundles {
                 instant(row.getTimestamp("started_at")),
                 instant(row.getTimestamp("ended_at")),
                 ObjectiveCard.valueOf(row.getString("objective")),
-                row.getBoolean("practice"));
+                row.getBoolean("practice"),
+                row.getInt("closed_seats"));
     }
 
     private static Instant instant(Timestamp timestamp) {

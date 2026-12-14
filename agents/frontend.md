@@ -79,8 +79,8 @@ needs it), any other record is a civilian ship.
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
   (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol, Earth or the Ionian Nebula; New
-  Caprica an empty card, out of scope; everyone else sees the pick alone), `takeSeat`, `vote`, `withdrawVote`, `rematch`)
-  over the socket, whose answer is the room everyone gets.
+  Caprica an empty card, out of scope; everyone else sees the pick alone), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
+  `rematch`) over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
   moves (`anytimeMoves`) in the answers' `Groups` (e.g. the Motive Cards whose requirement is met), shown only while a
@@ -334,8 +334,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   bots" ask for the game's name first, in a modal (`GameNameDialog`, the name tip's frame, `.site-modal`), which suggests
   none: a name of 8 characters at least, the spaces around it not counted (only the dialog asks, the server takes any);
   the server's refusal shows in it, and Escape, its ✕ or a click outside (one that started there) close it. A game is a row: its
-  host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
-  seats and its status, last. Its name links to the game, and the rest of the row with it (lit under the pointer,
+  players (a lobby's of its seats, the closed ones left out: "3/6 players"), its host's name, its turn, how long ago it
+  was created (a lobby) or started, and at its right "your move", its vacant seats (a lobby's too, never a closed one)
+  and its status, last. The facts are 13.5px. Its name links to the game, and the rest of the row with it (lit under the pointer,
   but the host's name, which opens his page); someone else's sandbox too, which a visitor watches without joining it,
   seeing every card as its user does.
   Opening a game that isn't over makes a visitor its observer, a lobby until he takes a seat: the tab joins over its
@@ -357,8 +358,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, a bot with a "bot" chip instead, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
   opening it made the visitor an observer; "Start with n players (k bots)", never with bots alone); the host removes or
-  bans a user, seats a bot of a preset in a free seat ("Add a bot…", `table/session/BotMenu`) and removes one, and
-  cancels the game; beside the seats, half and half, the game's chat, the
+  bans a user, seats a bot of a preset in the first open seat ("Add a bot…", `table/session/BotMenu`) and removes one,
+  closes seats to cap the game ("Close" on the last open seat, "Open" on the first closed one: the closed seats are the
+  highest free ones, hatched, 3 seats at least; "Take a seat" is disabled while none is open), and cancels the game; beside the seats, half and half, the game's chat, the
   table's `ChatPanel`, where a line names only its writer: anyone with the lobby open reads it, its players and observers
   write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`). A seat line
   shows as the site's own, as an admin line does, worded by `labels/seatChange.ts`: a running game's by the seat's

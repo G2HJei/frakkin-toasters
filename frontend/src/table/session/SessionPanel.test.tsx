@@ -24,6 +24,7 @@ const room: Room = {
   mode: 'STANDARD',
   hostUserId: 'adama',
   objective: 'KOBOL',
+  closedSeats: 0,
   players: [
     { userId: 'adama', name: 'Bill', playerNumber: 1 },
     { userId: 'roslin', name: 'Laura', playerNumber: 2 },

@@ -172,6 +172,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
                     command(connection, () -> lobby.withdraw(game, user, voteKind(message), message.path("playerNumber").asInt(0)));
             case "rematch" -> command(connection, () -> lobby.rematch(game, user));
             case "objective" -> command(connection, () -> lobby.objective(game, user, objective(message)));
+            case "closeSeats" -> command(connection, () -> lobby.closeSeats(game, user, closedCount(message)));
             // the game's
             case "status" -> atTable(connection, viewer -> connection.send(messages.game(sessions.status(game, viewer))));
             case "history" -> atTable(connection, viewer -> messages.of(sessions.history(game, viewer)).forEach(connection::send));
@@ -282,6 +283,14 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private static ObjectiveCard objective(JsonNode message) {
         return constant(ObjectiveCard.class, message.path("objective").asString(""), "Which objective?");
+    }
+
+    private static int closedCount(JsonNode message) {
+        val count = message.path("count");
+        if (!count.isInt()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "How many seats?");
+        }
+        return count.intValue();
     }
 
     // the default preset when none is given

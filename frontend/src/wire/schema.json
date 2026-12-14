@@ -3016,7 +3016,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -3037,6 +3037,19 @@
       "tagged" : true,
       "interfaces" : [ "Event" ],
       "components" : [ ]
+    },
+    "CloseSeatsMessage" : {
+      "kind" : "record",
+      "type" : "closeSeats",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "count",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
     },
     "CollateralDamageEvent" : {
       "kind" : "record",
@@ -13431,6 +13444,13 @@
           "name" : "ObjectiveCard"
         }
       }, {
+        "name" : "closedSeats",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
         "name" : "players",
         "type" : {
           "nullable" : true,
@@ -16995,6 +17015,7 @@
     "chatLog" : "ChatLogMessage",
     "chatRejected" : "ChatRejectedMessage",
     "choose" : "ChooseMessage",
+    "closeSeats" : "CloseSeatsMessage",
     "game" : "GameMessage",
     "history" : "HistoryMessage",
     "inject" : "InjectMessage",

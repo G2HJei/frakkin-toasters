@@ -144,6 +144,85 @@ class LobbyTest extends BackendTest {
         assertEquals(ObjectiveCard.EARTH, bundles.find(rematch.id()).orElseThrow().objective());
     }
 
+    // The closed seats are the lobby's highest free ones: a join or a bot takes the lowest open one, and none is left once
+    // the lobby seats as many as it has.
+    @Test
+    void theHostClosesSeatsToCapTheGame() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Four").id();
+        val roslin = createUser("Roslin");
+        lobby.join(game, roslin, Role.PLAYER);
+
+        assertConflict(() -> lobby.closeSeats(game, roslin, 3)); // not the host
+        assertConflict(() -> lobby.closeSeats(game, host, 5)); // 2 seats
+        assertConflict(() -> lobby.closeSeats(game, host, -1));
+        assertEquals(3, lobby.closeSeats(game, host, 3).closedSeats());
+        lobby.join(game, createUser("Starbuck"), Role.PLAYER);
+        assertConflict(() -> lobby.addBot(game, host, null, 5)); // a closed seat
+        assertEquals(List.of(1, 2, 3, 4), seats(lobby.addBot(game, host, null, null)));
+        assertConflict(() -> lobby.join(game, createUser("Apollo"), Role.PLAYER));
+        assertConflict(() -> lobby.addBot(game, host, null, null));
+        assertConflict(() -> lobby.closeSeats(game, host, 4)); // 4 hold a seat
+
+        // the seat she leaves is the open one
+        lobby.leave(game, roslin);
+        assertEquals(List.of(1, 2, 3, 4), seats(lobby.join(game, createUser("Helo"), Role.PLAYER)));
+        lobby.closeSeats(game, host, 2);
+        assertEquals(List.of(1, 2, 3, 4, 5), seats(lobby.join(game, roslin, Role.PLAYER)));
+        lobby.start(game, host);
+
+        assertEquals(0, lobby.room(game).closedSeats(), "the game's seats are its players'");
+        assertConflict(() -> lobby.closeSeats(game, host, 0));
+    }
+
+    @Test
+    void aClosedSeatOpensAgainAndTheRematchHasAsManySeats() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Three").id();
+        lobby.closeSeats(game, host, 4);
+        lobby.join(game, createUser("Roslin"), Role.PLAYER);
+        lobby.join(game, createUser("Tigh"), Role.PLAYER);
+        val gaeta = createUser("Gaeta");
+        assertConflict(() -> lobby.join(game, gaeta, Role.PLAYER));
+
+        lobby.closeSeats(game, host, 0);
+        assertEquals(List.of(1, 2, 3, 4), seats(lobby.join(game, gaeta, Role.PLAYER)));
+        lobby.leave(game, gaeta);
+        lobby.closeSeats(game, host, 4);
+        lobby.start(game, host);
+        lobby.vote(game, host, VoteKind.ABANDON, 0);
+
+        val rematch = lobby.rematch(game, host);
+        assertEquals(4, rematch.closedSeats());
+        assertConflict(() -> lobby.join(rematch.id(), createUser("Dualla"), Role.PLAYER));
+    }
+
+    // A lobby has its 7 seats less the closed ones, and as many vacant as nobody holds; a running game the seats it
+    // started with.
+    @Test
+    void theListTellsALobbysSeatsWithoutTheClosedOnesAndTheVacantOnes() {
+        val me = createUser("Gaeta");
+        val open = lobby.host(me, "Open").id();
+        lobby.join(open, createUser("Roslin"), Role.PLAYER);
+        lobby.join(open, createUser("Tigh"), Role.PLAYER);
+        lobby.closeSeats(open, me, 1);
+        val full = lobby.host(createUser("Cain"), "Full").id();
+        lobby.join(full, createUser("Fisk"), Role.PLAYER);
+        lobby.join(full, createUser("Shaw"), Role.PLAYER);
+        lobby.closeSeats(full, lobby.room(full).hostUserId(), 4);
+        val running = started(createUser("Helo"), "Running");
+        lobby.leave(running, lobby.room(running).players().getLast().userId());
+
+        val games = lobby.games(me);
+
+        val listedOpen = summary(games.open(), open);
+        assertEquals(List.of(3, 6, 3), List.of(listedOpen.players(), listedOpen.seats(), listedOpen.vacantSeats()));
+        val listedFull = summary(games.open(), full);
+        assertEquals(List.of(3, 3, 0), List.of(listedFull.players(), listedFull.seats(), listedFull.vacantSeats()));
+        val listedRunning = summary(games.running(), running);
+        assertEquals(List.of(3, 4, 1), List.of(listedRunning.players(), listedRunning.seats(), listedRunning.vacantSeats()));
+    }
+
     @Test
     void twoUsersRaceForTheLastSeat() throws Exception {
         val room = lobby.host(createUser("Adama"), "Galactica");

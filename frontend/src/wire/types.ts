@@ -780,7 +780,7 @@ export interface CivilianShip {
   populationCost: number;
 }
 
-export type ClientMessage = AddBotMessage | AutoPassMessage | BotAnswerMessage | CancelMessage | CardsAheadMessage | ChooseMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
+export type ClientMessage = AddBotMessage | AutoPassMessage | BotAnswerMessage | CancelMessage | CardsAheadMessage | ChooseMessage | CloseSeatsMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
 
 export interface ClippedWingsEvent {
   kind: 'ClippedWingsEvent';
@@ -789,6 +789,11 @@ export interface ClippedWingsEvent {
 
 export interface CloseInterruptWindowEvent {
   kind: 'CloseInterruptWindowEvent';
+}
+
+export interface CloseSeatsMessage {
+  type: 'closeSeats';
+  count: number;
 }
 
 export interface CollateralDamageEvent {
@@ -3836,6 +3841,7 @@ export interface Room {
   mode: GameMode | null;
   hostUserId: string | null;
   objective: ObjectiveCard | null;
+  closedSeats: number;
   players: Array<Participant> | null;
   observers: Array<Participant> | null;
   winnerTeam: Team | null;

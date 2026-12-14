@@ -14,6 +14,7 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   hostUserId: 'adama',
   hostName: 'Adama',
   players: 4,
+  seats: 4,
   participant,
   myPlayerNumber: participant ? 1 : null,
   waitingForMe: false,
@@ -26,7 +27,8 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   ...changes,
 });
 
-const lobby = (id: string, name: string, createdAt: string) => game(id, name, 'STANDARD', false, { status: 'LOBBY', turn: 0, players: 2, createdAt, startedAt: null });
+const lobby = (id: string, name: string, createdAt: string, changes: Partial<GameSummary> = {}) =>
+  game(id, name, 'STANDARD', false, { status: 'LOBBY', turn: 0, players: 2, seats: 7, vacantSeats: 5, createdAt, startedAt: null, ...changes });
 
 const lastGame: LastGame = {
   id: 'g0',
@@ -356,6 +358,29 @@ describe('the play page', () => {
     const badges = [...(pegasus.querySelector('.game-actions')?.children ?? [])].map((badge) => badge.textContent);
     expect(badges).toEqual(['vacant seat', 'running']);
     expect(within(await row('Kobol')).getByText('2 vacant seats')).toBeVisible();
+  });
+
+  it("shows a lobby's players of its seats, the closed ones left out, and its vacant seats, a running game's players alone", async () => {
+    stubServer({
+      mine: [],
+      open: [
+        lobby('l1', 'Caprica', '2026-11-26T14:55:00Z', { players: 3, seats: 6, vacantSeats: 3 }),
+        lobby('l2', 'Picon', '2026-11-26T14:50:00Z', { players: 4, seats: 4, vacantSeats: 0 }),
+      ],
+      running: [game('g2', 'Pegasus', 'STANDARD', false)],
+      sandboxes: [],
+      lastGame: null,
+    });
+    renderPage();
+
+    const row = async (name: string) => (await screen.findByRole('link', { name })).closest('li') as HTMLElement;
+    const caprica = await row('Caprica');
+    expect(caprica.querySelector('.game-facts')).toHaveTextContent(/^3\/6 players · host Adama/);
+    expect(within(caprica).getByText('3 vacant seats')).toBeVisible();
+    const picon = await row('Picon');
+    expect(picon.querySelector('.game-facts')).toHaveTextContent(/^4\/4 players/);
+    expect(within(picon).queryByText(/vacant seat/)).toBeNull();
+    expect((await row('Pegasus')).querySelector('.game-facts')).toHaveTextContent(/^4 players · host Adama/);
   });
 
   it('shows one notice at a time under the title, the beta first, then the Discord and the last game, a dot for each', async () => {

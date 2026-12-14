@@ -7769,7 +7769,7 @@ select:not([multiple]),
 
 .game-facts {
     grid-area: facts;
-    font-size: 12.5px;
+    font-size: 13.5px;
 }
 
 .game-actions {
@@ -8342,6 +8342,16 @@ a.announcement-name:hover {
 
 .site .seats li.taken {
     border-left-color: var(--dradis);
+}
+
+/* a seat the host closed: hatched, no seat to take */
+.site .seats li.closed {
+    border-left-color: #ffffff14;
+    background: repeating-linear-gradient(135deg, #0b122059 0 6px, #0b122026 6px 12px);
+}
+
+.site .seats li.closed::before {
+    opacity: 0.5;
 }
 
 .site .observers li {

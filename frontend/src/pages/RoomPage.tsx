@@ -18,6 +18,9 @@ const OBJECTIVES = ['KOBOL', 'EARTH', 'IONIAN_NEBULA', 'NEW_CAPRICA'];
 
 const SEATS = [1, 2, 3, 4, 5, 6, 7];
 
+// the server's Lobby.MIN_PLAYERS: the host closes no seat past it
+const MIN_SEATS = 3;
+
 export interface RoomPageProps {
   room: Room;
   connection: ConnectionState;
@@ -38,7 +41,13 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
   const observing = room.observers.some((observer) => observer.userId === myId);
   const isHost = room.hostUserId === myId;
   const bots = room.players.filter((player) => player.bot).length;
-  const freeSeat = SEATS.find((seat) => !room.players.some((player) => player.playerNumber === seat));
+  // The closed seats are the highest free ones, so the host closes the last open seat and opens the first closed one;
+  // a player or a bot takes the first open one.
+  const free = SEATS.filter((seat) => !room.players.some((player) => player.playerNumber === seat));
+  const open = free.slice(0, free.length - room.closedSeats);
+  const closed = free.slice(open.length);
+  const freeSeat = open.at(0);
+  const closable = SEATS.length - room.closedSeats > MIN_SEATS ? open.at(-1) : undefined;
   // whoever has the game open is there; a bot always is, its visor sweeping as on the mats
   const presence = (participant: Participant) => {
     if (participant.bot) {
@@ -86,8 +95,8 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
       <header className="page-head">
         <h1 className="label">{room.name}</h1>
         <p className="muted">
-          The lobby: you observe it until you take a seat. The host may seat bots in the free seats, and starts the game with 3
-          to 7 players, a person among them.
+          The lobby: you observe it until you take a seat. The host may seat bots in the free seats or close them, and starts
+          the game with 3 to 7 players, a person among them.
         </p>
       </header>
       <ObjectivePicker
@@ -100,7 +109,7 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
           <div className="seats-head">
             <h2>Seats</h2>
             {!seated && (
-              <button type="button" className="primary" onClick={() => act({ type: 'join', as: 'PLAYER' })}>
+              <button type="button" className="primary" disabled={freeSeat === undefined} onClick={() => act({ type: 'join', as: 'PLAYER' })}>
                 Take a seat
               </button>
             )}
@@ -112,11 +121,26 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
           <ol className="seats">
             {SEATS.map((seat) => {
               const player = room.players.find((candidate) => candidate.playerNumber === seat);
+              const isClosed = closed.includes(seat);
               return (
-                <li key={seat} className={player ? 'taken' : 'free'}>
-                  {player && presence(player)} {player ? name(player) : <span className="muted">free</span>}
+                <li key={seat} className={player ? 'taken' : isClosed ? 'closed' : 'free'}>
+                  {player && presence(player)} {player ? name(player) : <span className="muted">{isClosed ? 'closed' : 'free'}</span>}
                   {player?.userId === room.hostUserId ? <span className="badge">host</span> : null}
                   {player && hostTools(player)}
+                  {isHost && seat === closable && (
+                    <span className="host-tools">
+                      <button type="button" className="link" aria-label={`Close seat ${seat}`} onClick={() => act({ type: 'closeSeats', count: room.closedSeats + 1 })}>
+                        Close
+                      </button>
+                    </span>
+                  )}
+                  {isHost && seat === closed.at(0) && (
+                    <span className="host-tools">
+                      <button type="button" className="link" aria-label={`Open seat ${seat}`} onClick={() => act({ type: 'closeSeats', count: room.closedSeats - 1 })}>
+                        Open
+                      </button>
+                    </span>
+                  )}
                 </li>
               );
             })}

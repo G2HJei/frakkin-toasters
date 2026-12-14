@@ -163,6 +163,10 @@ public final class WireMessages {
     public record ObjectiveMessage(ObjectiveCard objective) implements ClientMessage {
     }
 
+    // how many of the lobby's seats the host closes, its highest free ones: 0 opens them all
+    public record CloseSeatsMessage(int count) implements ClientMessage {
+    }
+
     // "Report a problem" at the table
     public record ReportProblemMessage(String text) implements ClientMessage {
     }
@@ -205,6 +209,7 @@ public final class WireMessages {
             java.util.Map.entry(WithdrawVoteMessage.class, "withdrawVote"),
             java.util.Map.entry(RematchMessage.class, "rematch"),
             java.util.Map.entry(ObjectiveMessage.class, "objective"),
+            java.util.Map.entry(CloseSeatsMessage.class, "closeSeats"),
             java.util.Map.entry(ReportProblemMessage.class, "reportProblem"));
 
 }

@@ -39,6 +39,7 @@ const room = {
   mode: 'STANDARD',
   hostUserId: 'adama',
   objective: 'KOBOL',
+  closedSeats: 0,
   players: [],
   observers: [],
   endReason: 'WON',

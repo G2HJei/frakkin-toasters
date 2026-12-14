@@ -96,22 +96,27 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   plain dev login too (Chrome's incognito windows share one cookie jar between them).
 - `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
   last started first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
-  his sandboxes, not one he only observes; each with when it was created and started; no finished game,
+  his sandboxes, not one he only observes; each with when it was created and started, its players of its seats (a lobby's 7 less the closed
+  ones, a running game's its player count) and its vacant ones, a lobby's too; no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host;
   `POST /api/practice {name, preset}` (`PracticeController`, `Lobby.practice`) hosts a lobby of the name the user
   gave it (taken as hosting takes it) with bots of the preset in seats 2 and 3, which the host fills further and starts, a game like any other
   but for `game_bundle.practice` (`V32`; a rematch of one is one too, and `V32` marked the standard games then whose name
   says "practice"), which each listed game carries for the play page's filter. Everything
-  else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (next free
-  seat, 7 at most) or an observer, `leave` (a player leaves his seat and observes, an observer leaves the game; the
+  else goes over the game's socket from its lobby on (`live/` below), each a `Lobby` method: `join` as a player (the next
+  open seat, 7 at most less the closed ones) or an observer, `leave` (a player leaves his seat and observes, an observer leaves the game; the
   host can't), and `start` by the host with 3 to 7 players, a person among them (the seats close up to 1..n). The
   host's tools: `addBot {preset, playerNumber}` (a free bot of the preset, the default one when none, `BotUsers.free`:
-  in the lobby, in the seat given or the next free one, at most 6; in a running game, in a vacant seat) and `removeBot
+  in the lobby, in the open seat given or the next one, at most 6; in a running game, in a vacant seat) and `removeBot
   {playerNumber}` (in a running game the seat turns vacant, `REMOVED`), both only in a standard game; `kick`
   (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban` keeps him out; never
   a bot, whom the host removes), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `objective` (`{objective}`: the Objective
-  Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `rematch` a
-  finished game (a new lobby named "Rematch: …" with the final holders in the same seats and the same objective,
+  Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `closeSeats`
+  (`{count}`: how many of the lobby's seats the host closes, to cap the game, `game_bundle.closed_seats` (`V33`), read
+  with the row each change locks, so it needs no cache: the closed ones are the highest free seats, so the count says
+  which, and a join or a bot takes the lowest open one; 3 seats at least, never fewer than it seats; only in the lobby,
+  whose start makes the players the game's seats), `rematch` a finished game (a new lobby named "Rematch: …" with the
+  final holders in the same seats, the same objective and as many closed seats,
   `rematch_id` on the old one), and `undo` at the table
   (see `sandbox/` below). A refusal is a `ResponseStatusException`, whose reason the socket sends back. A finished
   game keeps who was in it (`requireNotOver`): `join`, `leave`, `kick`, `takeSeat`, `vote` and `withdrawVote` are
@@ -165,7 +170,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.socket-silence`, 60 s, so its user shows as away, and with `4009` (`IDLE`) one whose user didn't touch the
   game for `frakkin.socket-idle`, 30 minutes: any message but a ping is his, and a ping with `active` (he used the page
   since the last one)); the room's commands (`join {as}`, `leave`, `start`,
-  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`: a change reaches everyone as the room, a refusal
+  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`, `closeSeats`: a change reaches everyone as the room, a refusal
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,

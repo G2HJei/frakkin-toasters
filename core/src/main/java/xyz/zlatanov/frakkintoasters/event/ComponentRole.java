@@ -30,7 +30,9 @@ public enum ComponentRole {
             "steps", "outcome",
             // the report of a finished game (GameReport)
             "distance", "crisisCards", "jumps", "vipersDamaged", "locationsDamaged", "nukesUsed", "revealedOnTurn",
-            "skillCardsGained", "cardsIntoChecks", "strengthIntoChecks", "skillCardsPlayed", "abilitiesUsed", "sentToBrig", "needed");
+            "skillCardsGained", "cardsIntoChecks", "strengthIntoChecks", "skillCardsPlayed", "abilitiesUsed", "sentToBrig", "needed",
+            // the seats the host closed in a lobby (the backend's Room)
+            "closedSeats");
 
     public static Optional<ComponentRole> of(String name) {
         if (PLAYER_NAMES.contains(name)) {

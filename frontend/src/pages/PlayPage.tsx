@@ -320,7 +320,9 @@ function GameRows({ games, now, empty, markSandboxes = false }: { games: GameSum
             {game.practice && <span className="status-chip practice">practice</span>}
           </div>
           <div className="game-facts muted">
-            {game.players} players · host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>
+            {/* a lobby's seats, the closed ones left out, which its vacant seats' badge counts too */}
+            {game.status === 'LOBBY' && game.mode === 'STANDARD' ? `${game.players}/${game.seats}` : game.players} players · host{' '}
+            <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>
             {game.status !== 'LOBBY' ? ` · turn ${game.turn}` : ''}
             {' · '}
             <Since game={game} now={now} />
