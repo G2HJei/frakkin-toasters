@@ -578,7 +578,77 @@ describe('logStory', () => {
       expect(lines.map(lineText)).toEqual(['Raptor is destroyed', 'Viper is damaged', 'Civilian ship is destroyed', 'Civilian ship goes back into the deck']);
     });
 
-    it('tells the ship of a pilot sent away as it lands, not that nobody pilots it', () => {
+    it('tells where a ship moves from: the area it leaves, or the Reserves', () => {
+      const moved = (scopeId: number, shipId: number, from: string, to: string, location: string | null = null) =>
+        scope(scopeId, 'ActivateRaidersEvent', null, shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location }));
+      // the table as it stands after: the viper back in the Reserves, the raider on the Cylon Fleet board, the civilian
+      // ship in the deck, which the table doesn't show
+      const at = (id: number, type: string, location: string | null) => ({ id, type, location, pilot: null, damage: [], cargo: null });
+      const table = {
+        ...tableContext({ galactica: { reserves: [at(7, 'VIPER', null)] }, cylonFleet: { ships: [at(1016, 'RAIDER', 'CYLON_FLEET_SPACE_2')] } } as unknown as GameProjection, false, null),
+        ...CONTEXT,
+      };
+      const lines = logStory(
+        [
+          moved(1, 7, 'RESERVES', 'GALACTICA_SPACE', 'GALACTICA_SPACE_5_6'),
+          moved(2, 7, 'GALACTICA_SPACE', 'GALACTICA_SPACE', 'GALACTICA_SPACE_4'),
+          moved(3, 7, 'GALACTICA_SPACE', 'RESERVES'),
+          moved(4, 1016, 'CYLON_SUPPLY', 'GALACTICA_SPACE', 'GALACTICA_SPACE_2'),
+          moved(5, 1016, 'GALACTICA_SPACE', 'CYLON_FLEET_SPACE', 'CYLON_FLEET_SPACE_2'),
+          moved(6, 2006, 'CIVILIAN_DECK', 'GALACTICA_SPACE', 'GALACTICA_SPACE_3'),
+          moved(7, 2006, 'GALACTICA_SPACE', 'CIVILIAN_DECK'),
+        ],
+        table,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(lines.map(lineText)).toEqual([
+        'Viper launches from the Reserves to Space 5–6',
+        'Viper moves from Space 5–6 to Space 4',
+        'Viper returns from Space 4 to the Reserves',
+        'Raider launches from the supply to Space 2',
+        'Raider goes from Space 2 to Fleet space 2 of the Cylon Fleet board',
+        'Civilian ship appears at Space 3',
+        'Civilian ship goes from Space 3 back into the deck',
+      ]);
+    });
+
+    it('tells where a ship is destroyed: its area, the Reserves or aboard Galactica', () => {
+      const moved = (shipId: number, from: string, to: string, location: string | null = null) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location });
+      const at = (id: number, type: string) => ({ id, type, location: null, pilot: null, damage: [], cargo: null });
+      const table = {
+        ...tableContext(
+          { galactica: { ships: [at(1016, 'RAIDER'), at(1017, 'RAIDER'), at(1050, 'BASESTAR'), at(2006, 'CIVILIAN'), at(7, 'VIPER'), at(1080, 'CENTURION')] } } as unknown as GameProjection,
+          false,
+          null,
+        ),
+        ...CONTEXT,
+      };
+      const civilian = { kind: 'DestroyCivilianShipEvent', shipId: 2006, escortOffered: false };
+      const lines = logStory(
+        [
+          scope(1, 'ActivateCylonShipsStepEvent', null, moved(1016, 'CYLON_SUPPLY', 'GALACTICA_SPACE', 'GALACTICA_SPACE_4'), moved(1017, 'CYLON_SUPPLY', 'GALACTICA_SPACE', 'GALACTICA_SPACE_4'), moved(1050, 'CYLON_SUPPLY', 'GALACTICA_SPACE', 'GALACTICA_SPACE_2')),
+          scope(2, 'ShuffleCivilianShipIntoDeckEvent', null, moved(2006, 'CIVILIAN_DECK', 'GALACTICA_SPACE', 'GALACTICA_SPACE_3')),
+          scope(3, 'DestroyRaidersEvent', null, moved(1016, 'GALACTICA_SPACE', 'CYLON_SUPPLY'), moved(1017, 'GALACTICA_SPACE', 'CYLON_SUPPLY')),
+          event(4, { kind: 'DestroyBasestarEvent', basestarId: 1050 }, moved(1050, 'GALACTICA_SPACE', 'CYLON_SUPPLY')),
+          { kind: 'ChoiceLog', scopeId: 4, chooser: 2, option: { kind: 'Single', event: civilian }, at: null } as unknown as LogEntry,
+          { ...event(5, civilian, moved(2006, 'GALACTICA_SPACE', 'REMOVED')), parentId: 4 } as LogEntry,
+          scope(6, 'ResolveCrisisSectionEvent', null, moved(7, 'RESERVES', 'REMOVED')),
+          scope(7, 'DestroyCenturionEvent', null, moved(1080, 'BOARDING_PARTY', 'CENTURION_SUPPLY')),
+        ],
+        table,
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+      expect(after(lines, 3).map((line) => [line.actor, lineText(line)])).toEqual([
+        [null, '2 raiders are destroyed in Space 4'],
+        [null, 'Basestar is destroyed in Space 2'],
+        [2, 'destroys Civilian ship in Space 3'],
+        [null, 'Viper is destroyed in the Reserves'],
+        [null, 'Centurion is destroyed aboard Galactica'],
+      ]);
+      expect(lineText(lines[0])).toBe('2 raiders launch from the supply to Space 4');
+    });
+
+    it('tells the ship of a pilot sent away as it returns to the Reserves, not that nobody pilots it', () => {
       const lines = linesOf(
         scope(
           1,
@@ -590,7 +660,7 @@ describe('logStory', () => {
         ),
       );
 
-      expect(lines.map(lineText)).toEqual(['A ship lands', 'Kara "Starbuck" Thrace is sent to the Brig']);
+      expect(lines.map(lineText)).toEqual(['A ship returns to the Reserves', 'Kara "Starbuck" Thrace is sent to the Brig']);
     });
 
     it('tells a pilot who launches himself, followed by his piloting token', () => {
@@ -605,11 +675,11 @@ describe('logStory', () => {
         )[0];
       const boomer = launch('ASSAULT_RAPTOR', 'SHARON_BOOMER_VALERII');
 
-      expect(lineText(boomer)).toBe('launches herself in an Assault Raptor to Space 2');
+      expect(lineText(boomer)).toBe('launches herself in an Assault Raptor from the Reserves to Space 2');
       expect(boomer.art.map((ref) => ref.key)).toContain('Character/piloting-token/SHARON_BOOMER_VALERII');
       expect(boomer.art.map((ref) => ref.key)).not.toContain('Character/player-token/SHARON_BOOMER_VALERII');
-      expect(lineText(launch('VIPER_MARK_VII', 'LEE_APOLLO_ADAMA'))).toBe('launches himself in a Viper Mk VII to Space 2');
-      expect(lineText(launch('VIPER', null))).toBe('launches a Viper to Space 2');
+      expect(lineText(launch('VIPER_MARK_VII', 'LEE_APOLLO_ADAMA'))).toBe('launches himself in a Viper Mk VII from the Reserves to Space 2');
+      expect(lineText(launch('VIPER', null))).toBe('launches a Viper from the Reserves to Space 2');
     });
 
     describe('on a location', () => {
@@ -677,27 +747,34 @@ describe('logStory', () => {
       });
 
       // Anastasia "Dee" Dualla's upper result: each move is picked with the next offer, queued under the first
-      it('says once that a player moves civilian ships, not again after each ship', () => {
+      it('says once that a player moves civilian ships, then each move under him by the area it leaves', () => {
         const arrange = (moved: number[]) => ({ kind: 'ArrangeCivilianShipsEvent', playerNumber: 2, movedShipIds: moved });
         const move = (civilianShipId: number, location: string) => ({ kind: 'MoveCivilianShipEvent', civilianShipId, location });
         const movesThen = (scopeId: number, civilianShipId: number, location: string, moved: number[]) =>
           ({ kind: 'ChoiceLog', scopeId, chooser: 2, option: { kind: 'AllOf', followups: [{ kind: 'Single', event: move(civilianShipId, location) }, { kind: 'Single', event: arrange(moved) }] }, at: null }) as unknown as LogEntry;
         const moved = (scopeId: number, parentId: number, civilianShipId: number, location: string) =>
-          ({ ...event(scopeId, move(civilianShipId, location), shown({ kind: 'ShipFact.ShipMoved', shipId: civilianShipId, from: 'SPACE', to: 'SPACE', location })), parentId }) as LogEntry;
+          ({ ...event(scopeId, move(civilianShipId, location), shown({ kind: 'ShipFact.ShipMoved', shipId: civilianShipId, from: 'GALACTICA_SPACE', to: 'GALACTICA_SPACE', location })), parentId }) as LogEntry;
+        const placed = (scopeId: number, shipId: number, location: string) =>
+          scope(scopeId, 'PlaceCivilianShipEvent', null, shown({ kind: 'ShipFact.ShipMoved', shipId, from: 'CIVILIAN_DECK', to: 'GALACTICA_SPACE', location }));
         const lines = linesOf(
-          { ...event(1, arrange([]), shown({ kind: 'PlayerFact.CivilianShipRevealed', playerNumber: 2, shipId: 2004 })), parentId: 0 } as LogEntry,
-          movesThen(1, 2004, 'GALACTICA_SPACE_1', [2004]),
-          moved(2, 1, 2004, 'GALACTICA_SPACE_1'),
-          queued(3, 1, arrange([2004])),
-          movesThen(3, 2002, 'GALACTICA_SPACE_4', [2004, 2002]),
-          moved(4, 3, 2002, 'GALACTICA_SPACE_4'),
-          queued(5, 3, arrange([2004, 2002])),
-          chose(5, { kind: 'NoOpEvent', playerNumber: 2 }),
-          queued(6, 5, { kind: 'NoOpEvent', playerNumber: 2 }),
+          placed(1, 2004, 'GALACTICA_SPACE_2'),
+          placed(2, 2002, 'GALACTICA_SPACE_3'),
+          { ...event(3, arrange([]), shown({ kind: 'PlayerFact.CivilianShipRevealed', playerNumber: 2, shipId: 2004 })), parentId: 0 } as LogEntry,
+          movesThen(3, 2004, 'GALACTICA_SPACE_1', [2004]),
+          moved(4, 3, 2004, 'GALACTICA_SPACE_1'),
+          queued(5, 3, arrange([2004])),
+          movesThen(5, 2002, 'GALACTICA_SPACE_4', [2004, 2002]),
+          moved(6, 5, 2002, 'GALACTICA_SPACE_4'),
+          queued(7, 5, arrange([2004, 2002])),
+          chose(7, { kind: 'NoOpEvent', playerNumber: 2 }),
+          queued(8, 7, { kind: 'NoOpEvent', playerNumber: 2 }),
         );
 
-        const said = lines.filter((line) => lineText(line) === 'moves civilian ships');
-        expect(said.map((line) => (line.entry as { scopeId?: number }).scopeId)).toEqual([1]);
+        expect(after(lines, 3).map((line) => [line.actor, lineText(line)])).toEqual([
+          [2, 'moves civilian ships'],
+          [2, 'moves Civilian ship from Space 2 to Space 1'],
+          [2, 'moves Civilian ship from Space 3 to Space 4'],
+        ]);
       });
 
       it('says how many civilian ships must be destroyed once', () => {
@@ -852,6 +929,28 @@ describe('logStory', () => {
 
     it('tells who is eliminated', () => {
       expect(words(shown({ kind: 'PlayerFact.Eliminated', playerNumber: 4 }))).toEqual(['Player 4 is out of the game']);
+    });
+
+    // a Cylon's draw goes on after a disaster with the tokens it had left and 2 more (rule 4.5.3): 5 tokens of a draw of 3
+    it("tells a Cylon's draw after a disaster by what it adds to the draw before it", () => {
+      const scoped = (scopeId: number, parentId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
+        ({ ...scope(scopeId, String(details.kind), null, ...facts), parentId, details }) as unknown as LogEntry;
+      const drawn = shown({ kind: 'TraumaFact.TokenDrawn', playerNumber: 2, token: null, from: null });
+      const disaster = shown({ kind: 'TraumaFact.TokenRevealed', playerNumber: 2, token: 'DISASTER' });
+      const story = (left: number) =>
+        logStory(
+          [
+            scoped(1, 0, { kind: 'DrawTraumaEvent', playerNumber: 2, count: 3 }, ...Array<FactProjection>(3 - left).fill(drawn), disaster),
+            scoped(2, 1, { kind: 'TraumaDisasterEvent', playerNumber: 2, left }),
+            scoped(3, 2, { kind: 'DrawTraumaEvent', playerNumber: 2, count: left + 2 }, ...Array<FactProjection>(left + 2).fill(drawn)),
+          ],
+          CONTEXT,
+        )
+          .flatMap((turn) => turn.steps.flatMap((one) => one.lines))
+          .map(lineText);
+
+      expect(story(2)).toEqual(['draws 3 trauma tokens', 'draws a disaster', 'draws the 2 trauma tokens left and 2 more']);
+      expect(story(0)).toEqual(['draws 3 trauma tokens', 'draws a disaster', 'draws 2 more trauma tokens']);
     });
   });
 });

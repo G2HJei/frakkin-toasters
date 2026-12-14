@@ -86,7 +86,7 @@ export function isQuiet(fact: FactProjection): boolean {
       return true;
     }
   }
-  // a pilot leaves his ship only as it leaves space, which its move says: "Viper lands", "Viper is damaged"
+  // a pilot leaves his ship only as it leaves space, which its move says: "Viper returns to the Reserves", "Viper is damaged"
   if (kind === 'ShipFact.PilotChanged' && fact.kind === 'Shown') {
     return (fact.fact as unknown as { pilot: string | null }).pilot === null;
   }

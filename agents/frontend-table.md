@@ -124,8 +124,14 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   sandbox). An undo's trace (`UndoLog`) is a line of its own where the undo went back to: "Host used undo to rollback
   the game", "Host" in the name's place (`namedAs`); the lines of what it undid are gone.
 - The holder of a title is the one at the time of the line: the story follows the `TitleFact.*Assigned` facts
-  (`TITLES_ASSIGNED`), and before the first it takes the table's titles. So is a ship's space area: a move in space
-  names the area the ship leaves ("Raider moves from Space 3 to Space 4", "moves Viper from Space 2 to Space 1"), a
+  (`TITLES_ASSIGNED`), and before the first it takes the table's titles. So is a ship's space area: every move names
+  where the ship leaves, the area it is in ("Raider moves from Space 3 to Space 4", "moves Viper from Space 2 to Space
+  1", "Viper returns from Space 4 to the Reserves", "Civilian ship goes from Space 3 back into the deck", Dee's "moves
+  Civilian ship from Space 2 to Space 1", "brings Assault Raptor back from Space 2 to the Reserves") or the Reserves
+  ("launches a Viper from the Reserves to Space 2", the fact's "Viper launches from the Reserves to Space 5–6") or the
+  supply ("Raider launches from the supply to Space 4"); a ship destroyed says where it was ("2 raiders are destroyed in
+  Space 4", "destroys Civilian ship in Space 3", "Viper is destroyed in the Reserves", "Centurion is destroyed aboard
+  Galactica"; `destroyedAt`), and a
   viper's escort the area its civilian ship leaves ("escorts Civilian ship from Space 4 with Viper"), which the story follows by
   the `ShipMoved` facts (`followShipAreas`, the context's `shipArea`), as the deck it goes back into places it nowhere.
   An attack names the area of the ship attacked, which a ship it destroys no longer shows ("attacks Raider in Space 4
@@ -137,7 +143,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   "Modifications" or "Escort" picks when it isn't used is told as when nobody could use it), the scopes that only ask,
   an event about no player that changed nothing, the rest of an effect on ships taken one at a time, queued under it as
   the same event with one less or with the ships done so far (`ONE_AT_A_TIME`: "2 vipers are damaged" says it, never
-  "1 viper is damaged" after the first, and Dee's "moves civilian ships" isn't said again after each move), a random
+  "1 viper is damaged" after the first, and Dee's "moves civilian ships" isn't said again after each move, whose choice
+  is told by the move it makes first, `firstOfOneAtATime`: "moves Civilian ship from Space 2 to Space 1"), a random
   discard from an empty hand
   (`DiscardRandomSkillCardsEvent` without a `PlayerFact.CardsLost`), the
   secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check), even the actor's own.
@@ -165,9 +172,12 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   board too: the projection lists the Cylon supply's ships (`CylonSupply.ships`) and the destroyed ones. A centurion
   back in its supply or a civilian ship back in the deck, which it doesn't list, is named by the type a typed field
   of the log or its move gave it (`learnedShips`: `centurionId`, a `civilian` field), and "a ship" without one.
-  A pilot who launches is the object of his line ("launches herself in an Assault Raptor to Space 2"), and a pilot is
+  A pilot who launches is the object of his line ("launches herself in an Assault Raptor from the Reserves to Space 2"), and a pilot is
   pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A pilot taken off his ship has no line: the ship
-  leaves space with him, which its move tells ("Assault Raptor lands", then "is sent to the Brig"; `isQuiet`).
+  leaves space with him, which its move tells ("Assault Raptor returns from Space 2 to the Reserves", then "is sent to the Brig"; `isQuiet`).
+  A Cylon's trauma draw that a disaster continues says what it adds to the draw before it, "draws 3 trauma tokens",
+  "draws a disaster", then "draws the 2 trauma tokens left and 2 more" (`continuedTraumaDrawParts`, rule 4.5.3), not
+  a count that would add up to more than he drew.
   A line that spends miracle tokens ends with one per token (`tokensSpent`): a miracle ability's ("Broadcast" 3), the
   tokens an executed player or a revealed Cylon discards, but not where its words show the token ("activates Hybrid
   Tank for the miracle token"). A roll ability's tokens, spent as its window closes, join its line "uses Longshot"
@@ -393,8 +403,12 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   damage; ships still alike are interchangeable, so an answer that reads as an earlier one about them shows once, the
   first (`withoutAlike`), e.g. a viper's attack on either of two raiders of an area. A civilian ship in space is never
   alike: it is its number in its area's pile and the area ("2. Civilian ship · Space 7–8"), with its cargo when
-  the deciding player looked at it; the answers naming one each are listed as the board lays them out
-  (`inBoardOrder`: by area, then number). `input/shipsApart.ts` gives that list's `Table` context these names.
+  the deciding player looked at it, and words that say the area it leaves name it without it (`shipNameWithoutPlace`
+  and the context's `shipArea`: Dee's and Communications' "1. Civilian ship moves from Space 2 to Space 1", "Escort
+  1. Civilian ship from Space 4 with Viper"); the answers naming one each are listed as the board lays them out
+  (`inBoardOrder`: by area, then number). `input/shipsApart.ts` gives that list's `Table` context these names. Dee's
+  option says only its move: the moves left after it (`OPTION_TEMPLATES`' empty `ArrangeCivilianShipsEvent`) are the
+  next offer, and an AllOf part that says nothing gets no ", then".
 - An answer under the pointer or the focus, in the panel or the popover (`hoverProps`, the selection's `hovered`, let go
   of when the pointer comes over anything else, `hoverOutside`), shows what it names on the board as picked, in blue,
   not lit (`withHovered`): the viper and the area it moves to, the viper and the ship it attacks, a player's mat.

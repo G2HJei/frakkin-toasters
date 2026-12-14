@@ -15,7 +15,8 @@
 //   {field|self}     a character as the object of his own deed: "himself", "herself"
 //   {field|signed}   a change of a number with its sign, a rise too: "+1", "−3"
 //   {field|area}     the space area a ship was in when the words happened, where the log knows it; in [ ] a
-//                    segment that has no value without it: "[ in {raiderId|area}]"
+//                    segment that has no value without it: "[ in {raiderId|area}]". Where it has one, {field} names
+//                    the ship without its place: "1. Civilian ship moves from Space 2"
 //   {$card}          the Quorum or Mutiny Card the record plays
 //   {$roll}          what the die roll under way is for (its source, or the attack): "Food Rationing", nothing where unknown
 //   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
@@ -94,7 +95,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   OfferUnmannedViperActivationEvent: '{playerNumber} may activate an unmanned {!ShipType:VIPER}viper',
   OfferPilotLaunchEvent: '{playerNumber} may launch in a {!ShipType:VIPER}viper',
   // the pilot is always the player himself (rule 11.2)
-  LaunchViperEvent: '{playerNumber} launches [{pilot|self} in |]{shipType|a} to {location}',
+  LaunchViperEvent: '{playerNumber} launches [{pilot|self} in |]{shipType|a} from the Reserves to {location}',
   PresidentTitleActionEvent: '{playerNumber} draws a Quorum Card',
   LaunchNukeEvent: '{playerNumber} launches a {!Token:NUKE}nuke at {area}',
   NukeResultEvent: 'The {!Token:NUKE}nuke hits {area}',
@@ -215,7 +216,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   MaximumFirepowerEvent: '{playerNumber} plays {card}',
   CombatVeteranEvent: '{playerNumber} plays {card} and {first}',
   FullThrottleEvent: '{playerNumber} plays {card}[ and flies to {destination}]',
-  LaunchReservesEvent: '{playerNumber} plays {card} and launches {shipTypes|count} to {area}',
+  LaunchReservesEvent: '{playerNumber} plays {card} and launches {shipTypes|count} from the Reserves to {area}',
   RepairEvent: '{playerNumber} plays {card} and <+repairs> [{viperIds|count}|a location]',
   RaptorSpecialistEvent: '{playerNumber} plays {card} to {choice=BUILD_ASSAULT_RAPTOR:build an|*:return a destroyed} {!choice}{choice=BUILD_ASSAULT_RAPTOR:assault raptor|*:raptor}',
   TestTheLimitsEvent: '{playerNumber} plays {card}',
@@ -340,7 +341,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DestroyPegasusEvent: 'Pegasus is <-destroyed>',
   DamageBasestarEvent: '{basestarId} is <+damaged>',
   CollateralDamageEvent: 'Collateral Damage: {playerNumber} <+destroys> {count} {count#raider} at {area}',
-  DestroyBasestarEvent: '{basestarId} is <+destroyed>',
+  DestroyBasestarEvent: '{basestarId} is <+destroyed>[ in {basestarId|area}]',
   DamageVipersEvent: '{count} {!ShipType:VIPER}{count#viper} {count#is/are} <-damaged>',
   DamageChosenViperEvent: '{playerNumber} has {humanFighterId} take the damage',
   DamageHumanFighterEvent: '{shipId} is <-damaged>',
@@ -359,7 +360,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PlaceShipOnCylonFleetBoardEvent: 'A {cylonShipType} joins the Cylon Fleet board',
   PlaceShipOnCylonFleetBoardResultEvent: 'The {cylonShipType} takes its place on the Cylon Fleet board',
   AdvancePursuitTrackEvent: 'The Cylon pursuit <-advances>',
-  MoveCivilianShipEvent: '{civilianShipId} moves to {location}',
+  MoveCivilianShipEvent: '{civilianShipId} moves[ from {civilianShipId|area}] to {location}',
   ShuffleCivilianShipIntoDeckEvent: '{civilianShipId} is shuffled back into the deck',
   DiscardNukeTokenEvent: 'The {Holder:ADMIRAL} discards a {!Token:NUKE}nuke',
   GainResourceEvent: 'The fleet gains <+{amount} {resource|lower}>',
@@ -369,7 +370,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
 
   JumpingTheFleetEvent: 'The fleet <+jumps>{blindJump? blind:}',
   ReturnVipersToReservesEvent: 'The {!ShipType:VIPER}vipers return to the Reserves',
-  ReturnAssaultRaptorEvent: '{playerNumber} brings {shipId} back to the Reserves',
+  ReturnAssaultRaptorEvent: '{playerNumber} brings {shipId} back[ from {shipId|area}] to the Reserves',
   MoveCylonShipsToFleetBoardEvent: 'The Cylon ships move to the Cylon Fleet board',
   DrawDestinationCardsEvent: 'The {Holder:ADMIRAL} draws {blindJump?a Destination Card:Destination Cards}',
   ChooseDestinationEvent: '{playerNumber} chooses {chosen}[ and puts {others} at the bottom]',
@@ -574,6 +575,8 @@ export const EVENT_TEMPLATES: Record<string, string> = {
 /** The words of an event as an answer on a button, where they differ from its sentence. */
 export const OPTION_TEMPLATES: Record<string, string> = {
   NoOpEvent: 'Pass',
+  // the rest of Dee's moves, which the next offer asks: an option says only the move it makes
+  ArrangeCivilianShipsEvent: '',
   GrantEvent: '{grant}',
   ResolveCrisisCardEvent: 'Let {card} resolve',
   TiebreakCardsBeforeSkillCheckEvent: 'Keep {keptCards}',
@@ -612,8 +615,8 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   DamagePegasusEvent: 'has Pegasus take the <-damage>',
   TiebreakCardsBeforeSkillCheckEvent: 'keeps {keptCards}',
   TiebreakInterruptCardsEvent: 'keeps {keptCards}',
-  MoveCivilianShipEvent: 'moves {civilianShipId} to {location}',
-  DestroyCivilianShipEvent: '<-destroys> {shipId}',
+  MoveCivilianShipEvent: 'moves {civilianShipId}[ from {civilianShipId|area}] to {location}',
+  DestroyCivilianShipEvent: '<-destroys> {shipId}[ in {shipId|area}]',
   SendToSickbayEvent: 'sends {targetPlayerNumber} to {Location:SICKBAY}',
   SendToBrigEvent: 'sends {targetPlayerNumber} to {Location:BRIG}',
   MoveFromBrigEvent: 'frees {targetPlayerNumber}, who goes to {destination}',

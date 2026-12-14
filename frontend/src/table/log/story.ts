@@ -6,6 +6,7 @@ import { deckBackArt, pilotArt, tokenArt, type ArtRef } from '../../art/images';
 import {
   chosenParts,
   constantLabel,
+  continuedTraumaDrawParts,
   eventParts,
   hiddenEventParts,
   isPlayerEvent,
@@ -29,7 +30,7 @@ import {
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isMiracle, negativeAbility, recordNamed } from '../../wire/schema';
-import type { FactProjection, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
+import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
 
 export interface LogLine {
   key: string;
@@ -241,6 +242,18 @@ const KEEP_EMPTY = new Set([
 // the ships done so far: the first says what the effect does ("2 vipers are damaged", "moves civilian ships"), the rest
 // would count down to 0 or say it again after each ship.
 const ONE_AT_A_TIME = new Set(['DamageVipersEvent', 'DestroyCivilianShipsEvent', 'ArrangeCivilianShipsEvent']);
+
+// The first event of an option that ends with the rest of the one-at-a-time effect that offers it, e.g. Dee's move of a
+// civilian ship and then the moves left; null for any other option.
+function firstOfOneAtATime(option: Followup | null | undefined, offeredBy: ScopeLog | undefined): Record<string, unknown> | null {
+  const parts = option?.kind === 'AllOf' ? (option.followups ?? []) : [];
+  const [head, last] = [parts[0], parts[parts.length - 1]];
+  const kind = offeredBy?.event ?? '';
+  if (parts.length < 2 || head?.kind !== 'Single' || last?.kind !== 'Single' || !ONE_AT_A_TIME.has(kind) || last.event?.kind !== kind) {
+    return null;
+  }
+  return head.event as unknown as Record<string, unknown> | null;
+}
 
 // Events about a player that only ask him something: the answer is the story, unless they changed something.
 const ASKS = new Set([
@@ -640,8 +653,8 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   let chosenBy: number | null = null;
   // the player who pays the cost of his action, until the discard it costs
   let costOf: number | null = null;
-  // the event of each scope, for what its children continue
-  const scopeEvents = new Map<number, string | null>();
+  // each scope, for what its children continue
+  const scopes = new Map<number, ScopeLog>();
   entries.forEach((entry, index) => {
     if (entry.kind === 'UndoLog') {
       // the lines of what was undone are gone: the log keeps only that it happened
@@ -672,8 +685,10 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         return;
       }
       // a choice the viewer doesn't see is told by the scope it picked all the same, whose facts say what it did ("puts 1
-      // card back on top of the Destination deck")
-      const picked = next?.kind === 'ScopeLog' && next.parentId === entry.scopeId && (event ? next.event === event.kind : !option);
+      // card back on top of the Destination deck"); one that goes on with the rest of a one-at-a-time effect by what it
+      // does first ("moves Civilian ship from Space 2 to Space 1"), as the rest says nothing
+      const first = event ?? firstOfOneAtATime(option, scopes.get(entry.scopeId));
+      const picked = next?.kind === 'ScopeLog' && next.parentId === entry.scopeId && (first ? next.event === first.kind : !option);
       if (picked) {
         chosenBy = entry.chooser;
         return;
@@ -691,7 +706,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       return;
     }
     const facts = entry.facts ?? [];
-    scopeEvents.set(entry.scopeId, entry.event);
+    scopes.set(entry.scopeId, entry);
     // the scope that gives a character names its player by it already ("User123 chooses William Adama"), the one that
     // takes it away still by the one he loses ("Sharon Valerii is executed")
     followCharacters(characters, facts.filter((fact) => factKind(fact) === CHARACTER_SELECTED));
@@ -719,8 +734,9 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     if (rollStarted) {
       roll = (rollStarted.rollFor as RollLabel | null) ?? null;
     }
-    const rest = ONE_AT_A_TIME.has(entry.event ?? '') && scopeEvents.get(entry.parentId) === entry.event;
-    const told = rest ? [] : scopeLines(entry, index, by, context);
+    const parent = scopes.get(entry.parentId);
+    const rest = ONE_AT_A_TIME.has(entry.event ?? '') && parent?.event === entry.event;
+    const told = rest ? [] : scopeLines(entry, index, by, context, parent);
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
     const lines = payer !== null ? withCostSource(told, payer, context) : told;
     const costs = costPaid(facts);
@@ -893,7 +909,7 @@ function saysTheLook(previous: LogLine, line: LogLine): boolean {
   );
 }
 
-function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, context: FactContext): StoryLine[] {
+function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, context: FactContext, parent?: ScopeLog): StoryLine[] {
   const kind = entry.event ?? '';
   const details = entry.details as unknown as Record<string, unknown> | null;
   const facts = entry.facts ?? [];
@@ -970,7 +986,10 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     }
   }
 
-  const told = chosen ?? (details ? eventParts(details, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
+  // the draw a disaster continues says what it adds to the draw before it
+  const disaster = kind === 'DrawTraumaEvent' && parent?.event === 'TraumaDisasterEvent' ? (parent.details as unknown as { left?: number } | null) : null;
+  const continued = details && typeof disaster?.left === 'number' ? continuedTraumaDrawParts(details, disaster.left, context) : null;
+  const told = chosen ?? continued ?? (details ? eventParts(details, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
   // an "Investigative Committee" shows the cards a player puts in
   const shownFaceUp = kind === 'PlayCardsIntoSkillCheckEvent' && facts.some((fact) => factKind(fact) === 'SkillCheckFact.CardsShown');
   const words = shownFaceUp ? [...told, { text: ' face up' }] : told;

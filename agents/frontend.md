@@ -104,7 +104,8 @@ the player it names ("Choose the top option of Riots").
   - `{field|damage}` words Galactica's damage tokens, `{field|count}` counts ships by name ("2 vipers"), `{field|a}`
     puts "a" or "an" in front ("an Assault Raptor"), `{field|self}` is a character's "himself" or "herself"
     (`reflexivePronoun`, by the female characters of `describe.ts`), `{field|area}` the space area a ship was in where
-    the log knows it (the context's `shipArea`), in an optional part that goes without it: "[ in {raiderId|area}]".
+    the log knows it (the context's `shipArea`), in an optional part that goes without it: "[ in {raiderId|area}]";
+    where it has one, `{field}` names the ship without its place (the context's `shipNameWithoutPlace`).
   - A ship is its type, never its id (`shipPart`, the context's `shipName`): "Raider", "a ship" when its type is unknown.
   - `{field|signed}` and `signed()` write a change with its sign, a rise too ("by +1", "by −3", the turn panel's
     modifier). An answer's change says what it changes (`componentValueLabel`: "+1 to the roll" of "Calculations",

@@ -1,9 +1,11 @@
 // The ships of a list of answers by their names, told apart where two would read the same. A ship is its type, as its
 // id means nothing on the table; two of one type in a list are told apart by where they are, then by their pilot and
 // damage, and ships still alike are alike. A civilian ship in space always has its number in its area's pile and the
-// area, as the pile's popover numbers it, and what it holds when the deciding player looked at it.
+// area, as the pile's popover numbers it, and what it holds when the deciding player looked at it. Words that say a
+// civilian ship's area name it without it: "1. Civilian ship moves from Space 2 to Space 1".
+import { constantLabel } from '../labels/describe';
 import { cargoText } from '../table/board/resources';
-import { knowingPlayer, numberedCivilian, shipMarks, type TableContext } from '../table/tableContext';
+import { knowingPlayer, shipMarks, type TableContext } from '../table/tableContext';
 import { enumValues, recordNamed, type TypeRef } from '../wire/schema';
 import { walkRecord } from '../wire/walk';
 import type { Followup, PlayerProjection } from '../wire/types';
@@ -51,37 +53,48 @@ export function shipsApart(table: TableContext, ids: number[], decider: PlayerPr
   }
   const name = (id: number) => table.shipName?.(id) ?? 'a ship';
   const looked = new Set(decider?.knownCivilianShips ?? []);
-  const names = new Map(
+  // each name in its pieces: the ship, the place that tells it apart, then what else does
+  const pieces = new Map(
     ids.map((id) => {
-      const own = numberedCivilian(table, id) ?? name(id);
+      const number = table.civilianNumber(id);
       const cargo = looked.has(id) ? table.ship(id)?.cargo : null;
-      return [id, cargo ? `${own} · ${cargoText(cargo)}` : own];
+      const own = number === null ? name(id) : `${number}. ${constantLabel('ShipType', 'CIVILIAN')}`;
+      return [id, { own, place: number === null ? null : table.shipPlace(id), rest: cargo ? [cargoText(cargo)] : [] }];
     }),
   );
-  const apart = (detail: (id: number) => string | null) => {
+  const nameOf = (id: number, withPlace = true) => {
+    const one = pieces.get(id)!;
+    return [one.own, ...(withPlace && one.place ? [one.place] : []), ...one.rest].join(' · ');
+  };
+  const apart = (tell: (id: number) => void) => {
     const byName = new Map<string, number[]>();
     for (const id of ids) {
-      byName.set(names.get(id)!, [...(byName.get(names.get(id)!) ?? []), id]);
+      byName.set(nameOf(id), [...(byName.get(nameOf(id)) ?? []), id]);
     }
     for (const alike of byName.values()) {
-      if (alike.length < 2) {
-        continue;
-      }
-      for (const id of alike) {
-        const told = detail(id);
-        if (told) {
-          names.set(id, `${names.get(id)} · ${told}`);
-        }
+      if (alike.length > 1) {
+        alike.forEach(tell);
       }
     }
   };
-  apart((id) => table.shipPlace(id));
+  apart((id) => {
+    const one = pieces.get(id)!;
+    one.place ??= table.shipPlace(id);
+  });
   apart((id) => {
     const ship = table.ship(id);
     const marks = ship ? shipMarks(ship) : [];
-    return marks.length > 0 ? marks.join(' · ') : null;
+    if (marks.length > 0) {
+      pieces.get(id)!.rest.push(marks.join(' · '));
+    }
   });
-  return { ...table, shipName: (id) => names.get(id) ?? name(id) };
+  return {
+    ...table,
+    shipName: (id) => (pieces.has(id) ? nameOf(id) : name(id)),
+    shipNameWithoutPlace: (id) => (pieces.has(id) ? nameOf(id, false) : name(id)),
+    // a civilian ship's area, which its name says otherwise: the words of its move say where it leaves
+    shipArea: (id) => (table.civilianNumber(id) !== null ? (table.ship(id)?.location ?? null) : (table.shipArea?.(id) ?? null)),
+  };
 }
 
 /**

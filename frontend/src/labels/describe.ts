@@ -20,8 +20,12 @@ export interface LabelContext {
   locationOf?(playerNumber: number): string | null;
   // the player who held a title (PRESIDENT, ADMIRAL, CAG) when the words happened, where the log knows him
   titleHolder?(title: string): number | null;
-  // the space area a ship was in when the words happened, where the log knows it
+  // the space area a ship was in when the words happened, where the log knows it; in the answers a civilian ship's
+  // area now, which its name says otherwise
   shipArea?(id: number): string | null;
+  // a ship's name without the place that tells it apart, for words that say where it is: "1. Civilian ship moves from
+  // Space 2" (the answers', whose names carry the place)
+  shipNameWithoutPlace?(id: number): string;
   // the die roll under way when the words happened: the table's, or the log's at its line
   rollFor?(): RollLabel | null;
 }
@@ -156,6 +160,16 @@ export function treacheryShuffledParts(count: number, context: LabelContext): Pa
 // Anchorage"
 export function ragnarAnchorageParts(shipIds: number[], context: LabelContext): Part[] {
   return merged([...countedShips(shipIds, context), ...markedParts(` ${shipIds.length === 1 ? 'is' : 'are'} <+repaired> at Ragnar Anchorage`)]);
+}
+
+/**
+ * A Cylon's draw that goes on after a disaster: the tokens his draw had left and the 2 more the disaster adds (rule
+ * 4.5.3), "draws the 2 trauma tokens left and 2 more", where "draws 4 trauma tokens" would add up to more than he drew.
+ */
+export function continuedTraumaDrawParts(draw: Record<string, unknown>, left: number, context: LabelContext): Part[] {
+  const more = Number(draw.count) - left;
+  const template = left > 0 ? '{playerNumber} draws the {left} trauma {left#token} left and {more} more' : '{playerNumber} draws {more} more trauma {more#token}';
+  return fillTemplate(template, { ...draw, left, more }, 'DrawTraumaEvent', context);
 }
 
 export function skillCheckOutcomeParts(result: string, failPrevented: boolean, passReplaced: boolean, context: LabelContext): Part[] {
@@ -512,33 +526,36 @@ export function activationLabel(activation: Record<string, unknown>, context: La
 
 export function activationParts(activation: Record<string, unknown>, context: LabelContext, form: 'order' | 'third' = 'order'): Part[] {
   const verb = (order: string, third: string) => (form === 'order' ? order : third);
-  const ship = (id: unknown, civilian = false) => shipPart(id as number, context, civilian);
+  // a ship whose area the words say goes without its place
+  const ship = (id: unknown, civilian = false, area: string | null = null) => shipPart(id as number, area ? withoutPlaces(context) : context, civilian);
   if (activation.launchShipType) {
     const type = activation.launchShipType as string;
     const label = constantLabel('ShipType', type);
+    // a launch takes the ship from the Reserves (rule 11.1.1), which the log says as where any ship moves from
     return merged([
       { text: `${verb('Launch', 'launches')} ${indefiniteArticle(label)} ` },
       withIcon({ text: label }, context.iconOf?.('ShipType', type)),
-      { text: ` to ${constantLabel('Location', activation.launchLocation as string)}` },
+      { text: `${form === 'third' ? ' from the Reserves' : ''} to ${constantLabel('Location', activation.launchLocation as string)}` },
     ]);
   }
   const fighter = ship(activation.humanFighterId);
   if (activation.moveLocation) {
     // the log names the area it leaves
-    const area = context.shipArea?.(activation.humanFighterId as number);
-    const from = area && area !== activation.moveLocation ? ` from ${constantLabel('Location', area)}` : '';
-    return merged([{ text: `${verb('Move', 'moves')} ` }, fighter, { text: `${from} to ${constantLabel('Location', activation.moveLocation as string)}` }]);
+    const area = context.shipArea?.(activation.humanFighterId as number) ?? null;
+    const left = area && area !== activation.moveLocation ? area : null;
+    const from = left ? ` from ${constantLabel('Location', left)}` : '';
+    return merged([{ text: `${verb('Move', 'moves')} ` }, ship(activation.humanFighterId, false, left), { text: `${from} to ${constantLabel('Location', activation.moveLocation as string)}` }]);
   }
   if (activation.attackCylonShipId !== null && activation.attackCylonShipId !== undefined) {
-    const area = context.shipArea?.(activation.attackCylonShipId as number);
+    const area = context.shipArea?.(activation.attackCylonShipId as number) ?? null;
     const at = area ? ` in ${constantLabel('Location', area)}` : '';
-    return merged([{ text: `${verb('Attack', 'attacks')} ` }, ship(activation.attackCylonShipId), { text: `${at} with ` }, fighter]);
+    return merged([{ text: `${verb('Attack', 'attacks')} ` }, ship(activation.attackCylonShipId, false, area), { text: `${at} with ` }, fighter]);
   }
   if (activation.escortCivilianShipId !== null && activation.escortCivilianShipId !== undefined) {
     // the log names the area it leaves: its move into the deck doesn't
-    const area = context.shipArea?.(activation.escortCivilianShipId as number);
+    const area = context.shipArea?.(activation.escortCivilianShipId as number) ?? null;
     const from = area ? ` from ${constantLabel('Location', area)}` : '';
-    return merged([{ text: `${verb('Escort', 'escorts')} ` }, ship(activation.escortCivilianShipId, true), { text: `${from} with ` }, fighter]);
+    return merged([{ text: `${verb('Escort', 'escorts')} ` }, ship(activation.escortCivilianShipId, true, area), { text: `${from} with ` }, fighter]);
   }
   return merged([{ text: `${verb('Activate', 'activates')} ` }, fighter]);
 }
@@ -801,6 +818,9 @@ export function fillTemplate(template: string, value: Record<string, unknown>, r
   const fill: Fill = { value, recordName, context };
   // the optional segments first, so their placeholders fill like the others
   const chosen = template.replace(/\[([^\]]*)]/g, (_, segment: string) => chooseAlternative(segment, fill));
+  // a ship whose words say its area isn't named by its place too: "1. Civilian ship moves from Space 2 to Space 1"
+  const placed = new Set([...chosen.matchAll(PLACEHOLDER)].filter((match) => match[2] === 'area' && shipAreaOf(fill, match[1]) !== null).map((match) => match[1]));
+  const placeless: Fill = { ...fill, context: withoutPlaces(context) };
   const parts: Part[] = [];
   // the tone of a marker that the words between the fields open, e.g. "<-{amount} {resource}>"
   let tone: Tone | undefined;
@@ -814,13 +834,19 @@ export function fillTemplate(template: string, value: Record<string, unknown>, r
     if (match.index > at) {
       words(chosen.substring(at, match.index));
     }
-    parts.push(...placeholderParts(match, fill, parts).map((part) => toned(part, tone)));
+    const own = match[2] === undefined && placed.has(match[1]) ? placeless : fill;
+    parts.push(...placeholderParts(match, own, parts).map((part) => toned(part, tone)));
     at = match.index + match[0].length;
   }
   if (at < chosen.length) {
     words(chosen.substring(at));
   }
   return merged(parts);
+}
+
+// The context whose ships go by their names without their places, for words that say where a ship is.
+function withoutPlaces(context: LabelContext): LabelContext {
+  return context.shipNameWithoutPlace ? { ...context, shipName: context.shipNameWithoutPlace } : context;
 }
 
 // Neighbouring plain words of a tone as one part; a player's name stays a part of its own, which knows its player.
@@ -886,7 +912,8 @@ function fallbackTemplate(kind: string): string | null {
  */
 export function optionEventParts(event: Record<string, unknown> | null | undefined, context: LabelContext): Part[] {
   const template = event ? OPTION_TEMPLATES[String(event.kind)] : undefined;
-  if (template) {
+  // an empty one says nothing: the next offer asks it
+  if (template !== undefined) {
     return fillTemplate(template, event!, String(event!.kind), context);
   }
   const parts = eventParts(event, context);
@@ -1009,7 +1036,12 @@ export function optionLabel(option: Followup | null | undefined, context: LabelC
       return partsText(optionEventParts(event, context));
     }
     case 'AllOf':
-      return (option.followups ?? []).map((part, index) => (index === 0 ? optionLabel(part, context) : lowerFirst(optionLabel(part, context)))).join(', then ');
+      // a part that says nothing, e.g. the rest of Dee's moves, has no "then"
+      return (option.followups ?? [])
+        .map((part) => optionLabel(part, context))
+        .filter((label) => label !== '')
+        .map((label, index) => (index === 0 ? label : lowerFirst(label)))
+        .join(', then ');
     case 'OneOf':
       return (option.options ?? []).map((part, index) => (index === 0 ? optionLabel(part, context) : lowerFirst(optionLabel(part, context)))).join(' or ');
     default:
@@ -1066,8 +1098,10 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
   const lost = cylon ? '+' : '-';
   const where = (location: unknown) => fillTemplate(' {location}', { location }, 'ShipFact.ShipMoved', context);
   const move = (one: string, many: string, tail: Part[] = []): ShipMove => ({ ship, one, many, tail });
+  // the space area it leaves, where the log knows it: "Viper moves from Space 4 to Space 3"
+  const left = from === 'GALACTICA_SPACE' ? (context.shipArea?.(fact.shipId as number) ?? null) : null;
   if ((IN_SPACE.has(from ?? '') || from === 'RESERVES') && (to === 'REMOVED' || to === 'CYLON_SUPPLY' || to === 'CENTURION_SUPPLY')) {
-    return move(`is <${lost}destroyed>`, `are <${lost}destroyed>`);
+    return move(`is <${lost}destroyed>`, `are <${lost}destroyed>`, destroyedAt(from, left, where));
   }
   if (from === 'CIVILIAN_DECK' && to === 'REMOVED') {
     // rule 13.6
@@ -1078,13 +1112,11 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
       return move(`is <${lost}damaged>`, `are <${lost}damaged>`);
     case 'RESERVES':
       if (IN_SPACE.has(from ?? '')) {
-        return move('lands', 'land');
+        return left ? move('returns from', 'return from', [...where(left), { text: ' to the Reserves' }]) : move('returns to the Reserves', 'return to the Reserves');
       }
       return from === 'HUMAN_SUPPLY' ? move('joins the Reserves', 'join the Reserves') : move('is <+repaired>', 'are <+repaired>');
     case 'GALACTICA_SPACE':
       if (from === 'GALACTICA_SPACE') {
-        // where the log knows the area it left: "Viper moves from Space 4 to Space 3"
-        const left = context.shipArea?.(fact.shipId as number) ?? null;
         return left && left !== fact.location
           ? move('moves from', 'move from', [...where(left), { text: ' to' }, ...where(fact.location)])
           : move('moves to', 'move to', where(fact.location));
@@ -1095,13 +1127,19 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
       if (from === 'CYLON_FLEET_SPACE') {
         return move('comes from the Cylon Fleet board to', 'come from the Cylon Fleet board to', where(fact.location));
       }
+      if (from === 'RESERVES') {
+        return move('launches from the Reserves to', 'launch from the Reserves to', where(fact.location));
+      }
+      if (SUPPLIES.has(from ?? '')) {
+        return move('launches from the supply to', 'launch from the supply to', where(fact.location));
+      }
       return move('launches to', 'launch to', where(fact.location));
     case 'CYLON_FLEET_SPACE':
-      return move('goes to', 'go to', [...where(fact.location), { text: ' of the Cylon Fleet board' }]);
+      return move(left ? 'goes from' : 'goes to', left ? 'go from' : 'go to', [...(left ? [...where(left), { text: ' to' }] : []), ...where(fact.location), { text: ' of the Cylon Fleet board' }]);
     case 'BOARDING_PARTY':
       return move('<-boards Galactica>', '<-board Galactica>');
     case 'CIVILIAN_DECK':
-      return move('goes back into the deck', 'go back into the deck');
+      return left ? move('goes from', 'go from', [...where(left), { text: ' back into the deck' }]) : move('goes back into the deck', 'go back into the deck');
     case 'HUMAN_SUPPLY':
     case 'CYLON_SUPPLY':
     case 'CENTURION_SUPPLY':
@@ -1110,6 +1148,26 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
       return move('leaves the game', 'leave the game');
     default:
       return move('moves', 'move');
+  }
+}
+
+const SUPPLIES = new Set(['HUMAN_SUPPLY', 'CYLON_SUPPLY', 'CENTURION_SUPPLY']);
+
+// Where a ship was destroyed: "in Space 4" where the log knows its area, "in the Reserves", "aboard Galactica" for a
+// centurion of the boarding party; nothing in space where the log doesn't know the area.
+function destroyedAt(from: string | null, area: string | null, where: (location: unknown) => Part[]): Part[] {
+  if (area) {
+    return [{ text: ' in' }, ...where(area)];
+  }
+  switch (from) {
+    case 'RESERVES':
+      return [{ text: ' in the Reserves' }];
+    case 'CYLON_FLEET_SPACE':
+      return [{ text: ' on the Cylon Fleet board' }];
+    case 'BOARDING_PARTY':
+      return [{ text: ' aboard Galactica' }];
+    default:
+      return [];
   }
 }
 
