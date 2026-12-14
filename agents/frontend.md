@@ -2,7 +2,8 @@
 
 `frontend/` is React 19 + TypeScript (strict) + Vite, built by Gradle through node-gradle (its own Node 24, `npm ci`):
 `./gradlew build` type checks, builds and tests it, and the backend's `bootJar` packs `frontend/dist` under `static/`,
-with `AppRoutesController` forwarding the app's routes to `index.html`. `StaticResources` serves them: `assets/` (Vite's
+with `AppRoutesController` forwarding the app's routes to `index.html`. The images and rulebooks aren't in it: the pages
+load them from GitHub Pages ([assets.md](assets.md)). `StaticResources` serves them: `assets/` (Vite's
 hashed names) cached for a year as immutable, the rest (`index.html`, `public/`) `no-cache` with an ETag of the content,
 since a file's modification time is the jar's (fixed in a reproducible image); Tomcat gzips the scripts, styles and
 JSON answers (`server.compression`, `CompressionTest`). The build stamps its id into
@@ -295,7 +296,7 @@ A modal with something to hover (the decks, the results, the settings and the au
 `table/TableDialog`) is a backdrop in the page, not in the top layer (`showModal`, a native popover), so the hover
 popovers lie over it. A page a link opens starts at its top (`ScrollToTop` in `Site`); back and forward are the browser's, and a
 page opened at an anchor scrolls to it itself. The home page and the roadmap show the board's pieces
-(`src/table/board/*.webp`), not a picture of the whole board.
+(the assets' `Board/`), not a picture of the whole board.
 
 - Anyone: `HomePage` (`/`: the way in (register or log in, or Play when logged in) and what the site offers),
   `AboutPage` (`/about`: what the site is, `#terms`, `#privacy` and `#credits`; registering confirms the user owns the game),

@@ -78,9 +78,11 @@ bootJar {
     }
 }
 
-// bootRun runs from the class folders, which don't hold the frontend: it builds the app and serves frontend/dist.
+// bootRun runs from the class folders, which don't hold the frontend: it builds the app and serves frontend/dist, and
+// the repository's assets/ in place of GitHub Pages (agents/assets.md).
 bootRun {
     dependsOn ':frontend:npmBuild'
     def dist = rootProject.file('frontend/dist').toURI().toString()
     systemProperty 'spring.web.resources.static-locations', "${dist.endsWith('/') ? dist : dist + '/'},classpath:/static/"
+    systemProperty 'frakkin.assets-location', rootProject.file('assets').toURI().toString()
 }

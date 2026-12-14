@@ -49,4 +49,12 @@ class StaticResourcesTest extends BackendTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/assets/index-Ab3dE6fG.js")));
     }
+
+    @Test
+    void withoutTheRepositorysAssetsThePagesLoadThemFromGitHubPages() throws Exception {
+        mvc.perform(get("/index.html"))
+                .andExpect(content().string(containsString("<meta name=\"frakkin-assets\" content=\"https://assets.frakkintoasters.com/\">")));
+        mvc.perform(get("/frakkin-toasters-assets/Board/galactica.webp"))
+                .andExpect(status().isNotFound());
+    }
 }

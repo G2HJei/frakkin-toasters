@@ -23,14 +23,7 @@ import { targetKey, type Target } from '../../input/answers';
 import { shipsApart, shipsOf } from '../../input/shipsApart';
 import { useRevealHandlers, type RevealSection } from '../reveal';
 import { knowingPlayer, shipMarks, useTable, type TableContext } from '../tableContext';
-import basestarUrl from './basestar.webp';
-import boardingPartyUrl from './boarding-party.png';
-import colonialOneUrl from './colonial-one.webp';
-import cylonLocationsUrl from './cylon-locations.webp';
-import galacticaUrl from './galactica.webp';
-import jumpTrackUrl from './jump-track.webp';
-import pegasusUrl from './pegasus.webp';
-import pursuitTrackUrl from './pursuit-track.webp';
+import { assetUrl } from '../../art/assets';
 import { deckSections } from './decks';
 import { useCrossroadsShown } from '../crossroads/crossroadsStore';
 import {
@@ -119,7 +112,7 @@ export function BoardSvg() {
       <Piece name="pegasus" />
       <Piece name="jump-track" />
       <Piece name="pursuit-track" />
-      <image href={cylonLocationsUrl} {...layout.cylonLocations} className="board-piece cylon-locations" />
+      <image href={assetUrl('Board/cylon-locations')} {...layout.cylonLocations} className="board-piece cylon-locations" />
       {/* by the board shown, so the other one fades in as it comes */}
       {shipBox && shipView && <ShipBoxImage key={shipView.shown} shipBox={shipBox} shown={shipView.shown} allegiance={game.rebelBasestar?.allegiance ?? null} />}
       <SpaceSectorDefs />
@@ -428,17 +421,8 @@ function BoardFade() {
   );
 }
 
-const PIECE_URLS: Record<PieceName, string> = {
-  galactica: galacticaUrl,
-  basestar: basestarUrl,
-  'colonial-one': colonialOneUrl,
-  pegasus: pegasusUrl,
-  'jump-track': jumpTrackUrl,
-  'pursuit-track': pursuitTrackUrl,
-};
-
 function Piece({ name }: { name: PieceName }) {
-  return <image href={PIECE_URLS[name]} {...PIECES[name]} className="board-piece" data-piece={name} />;
+  return <image href={assetUrl(`Board/${name}`)} {...PIECES[name]} className="board-piece" data-piece={name} />;
 }
 
 const AREA_PREFIX: Record<ShipModel, string> = { galactica: 'GALACTICA_SPACE_', basestar: 'CYLON_FLEET_SPACE_' };
@@ -727,7 +711,7 @@ function Tracks({ game, changes, version }: { game: GameProjection; changes: Cha
       })}
       {/* the track isn't printed: it lies over the hull */}
       <g className="boarding" data-track="BoardingParty">
-        <image href={boardingPartyUrl} x={panel.x} y={panel.y} width={panel.width} height={panel.height} />
+        <image href={assetUrl('Board/boarding-party')} x={panel.x} y={panel.y} width={panel.width} height={panel.height} />
         {[...boarding.entries()].map(([position, ids]) => {
           const at = BOARDING_TRACK[position];
           if (!at) {

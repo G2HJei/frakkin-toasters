@@ -14,17 +14,15 @@ node {
 
 def sources = [file('src'), file('index.html'), file('package.json'), file('package-lock.json'), file('vite.config.ts'),
                file('tsconfig.json')]
-// the images the app shows (src/art), and the rulebooks its references open (src/labels/rules.ts)
-def materials = fileTree(rootProject.file('materials-sorted')) {
-    include '**/*.webp', '**/*.svg', 'bsg-rules/*.pdf'
-}
+// the images and rulebooks the app loads from GitHub Pages, whose names the build lists (src/art/assets.ts)
+def assets = fileTree(rootProject.file('assets'))
 
 tasks.register('npmBuild', NpmTask) {
     description = 'Type checks and builds the app into dist/'
     dependsOn tasks.named('npmInstall')
     args = ['run', 'build']
     inputs.files(sources)
-    inputs.files(materials)
+    inputs.files(assets)
     outputs.dir('dist')
 }
 
@@ -33,7 +31,7 @@ tasks.register('npmTest', NpmTask) {
     dependsOn tasks.named('npmInstall')
     args = ['test']
     inputs.files(sources)
-    inputs.files(materials)
+    inputs.files(assets)
     inputs.dir('scripts')
     outputs.upToDateWhen { false }
 }

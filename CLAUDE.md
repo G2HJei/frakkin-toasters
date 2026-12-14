@@ -9,8 +9,9 @@ topic file wrong fixes that line in the same change.
 
 ## Scope
 
-The rules and card images are in `materials-sorted/` (`bsg-rules/Battlestar_Galactica_CR2-0.pdf` and its Appendix are the
-combined rulebook v2). The game covers the full game with the Kobol, the Earth and the Ionian Nebula objective, which
+The rules and card images are in `assets/` (`Rules/Battlestar_Galactica_CR2-0.pdf` and its Appendix are the combined
+rulebook v2), the mirror of the assets repository that GitHub Pages serves to the pages
+([assets.md](agents/assets.md)). The game covers the full game with the Kobol, the Earth and the Ionian Nebula objective, which
 the host picks (the start parameter `ObjectiveCard`). Earth's rules are the rulebook's orange background: Demetrius,
 the Rebel Basestar, the Mission Cards, the basestar allegiance marker and the Hub Destroyed overlay. The Ionian
 Nebula's are its green background: trauma tokens, allies, the Crossroads phase with its Crossroads Cards and "The
@@ -160,3 +161,4 @@ applies the facts again. The projections cut the game per viewer, the backend se
 | [testing.md](agents/testing.md) | harnesses, fixtures, which engine test covers what, the fuzzer |
 | [bots.md](agents/bots.md) | the bots: what they read, their answers and fallbacks, their memory, the policies, the arena |
 | [ionian-nebula.md](agents/ionian-nebula.md) | the Ionian Nebula: trauma, allies, the Crossroads phase, the Trial, elimination |
+| [assets.md](agents/assets.md) | the images and rulebooks: the assets repository on GitHub Pages, its mirror `assets/`, changing an asset (a new version, both repositories) |

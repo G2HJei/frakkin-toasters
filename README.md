@@ -85,5 +85,5 @@ run (`helpRate=0.5,value.jump=0.5`), and `-Preport` writes the report elsewhere.
 A free, non-commercial fan project, so the people who own the game can play it together when they can't sit at one
 table. You need your own copy of the game and its expansions. The board game was published by
 Fantasy Flight Games. Its names, rules, images and artwork, including those in
-materials-sorted/, belong to their owners, and this project is not affiliated with or endorsed by Fantasy Flight
+assets/ and the frakkin-toasters-assets repository, belong to their owners, and this project is not affiliated with or endorsed by Fantasy Flight
 Games or the owners of Battlestar Galactica. The code is licensed under the GPL-3.0.

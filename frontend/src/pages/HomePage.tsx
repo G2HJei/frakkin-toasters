@@ -1,15 +1,9 @@
 import {type ReactNode, useState} from 'react';
 import {Link} from 'react-router';
 import {useMe} from '../api/queries';
+import {assetUrl} from '../art/assets';
 import {type ArtRef, characterSheetArt, deckBackArt, dieArt, tokenArt} from '../art/images';
-import basestarUrl from '../table/board/basestar.webp';
-import colonialOneUrl from '../table/board/colonial-one.webp';
-import cylonLocationsUrl from '../table/board/cylon-locations.webp';
-import galacticaUrl from '../table/board/galactica.webp';
-import jumpTrackUrl from '../table/board/jump-track.webp';
-import pegasusUrl from '../table/board/pegasus.webp';
 import {REPOSITORY_URL} from './Site';
-import trailerPosterUrl from './trailer-poster.jpg';
 
 export const TRAILER_URL = 'https://www.youtube-nocookie.com/embed/8FTXibxVr8s?autoplay=1&rel=0';
 
@@ -17,7 +11,7 @@ export const TRAILER_URL = 'https://www.youtube-nocookie.com/embed/8FTXibxVr8s?a
 const SHOWCASE: { part: string; url: string; size: [number, number]; label: string; kicker: string; title: string; text: string }[] = [
     {
         part: 'galactica',
-        url: galacticaUrl,
+        url: assetUrl('Board/galactica'),
         size: [1659, 753],
         label: 'Galactica on the board',
         kicker: 'Battlestar Galactica',
@@ -26,7 +20,7 @@ const SHOWCASE: { part: string; url: string; size: [number, number]; label: stri
     },
     {
         part: 'colonialOne',
-        url: colonialOneUrl,
+        url: assetUrl('Board/colonial-one'),
         size: [882, 369],
         label: 'Colonial One on the board',
         kicker: 'Colonial One',
@@ -35,7 +29,7 @@ const SHOWCASE: { part: string; url: string; size: [number, number]; label: stri
     },
     {
         part: 'pegasus',
-        url: pegasusUrl,
+        url: assetUrl('Board/pegasus'),
         size: [950, 459],
         label: 'Pegasus on the board',
         kicker: 'Battlestar Pegasus',
@@ -44,7 +38,7 @@ const SHOWCASE: { part: string; url: string; size: [number, number]; label: stri
     },
     {
         part: 'cylonLocations',
-        url: cylonLocationsUrl,
+        url: assetUrl('Board/cylon-locations'),
         size: [966, 280],
         label: 'The Cylon locations on the board',
         kicker: 'The Cylon locations',
@@ -53,7 +47,7 @@ const SHOWCASE: { part: string; url: string; size: [number, number]; label: stri
     },
     {
         part: 'jumpTrack',
-        url: jumpTrackUrl,
+        url: assetUrl('Board/jump-track'),
         size: [613, 158],
         label: 'The jump preparation track on the board',
         kicker: 'The jump',
@@ -123,7 +117,7 @@ function Trailer() {
                 </div>
             ) : (
                 <button type="button" className="trailer-frame" onClick={() => setPlaying(true)}>
-                    <img src={trailerPosterUrl} alt="" loading="lazy"/>
+                    <img src={assetUrl('Site/trailer-poster')} alt="" loading="lazy"/>
                     <span className="trailer-label">Play the trailer</span>
                 </button>
             )}
@@ -139,7 +133,7 @@ export function HomePage() {
         <main className="home">
             <div className="home-intro">
                 <section className="hero">
-                    <img className="hero-basestar" src={basestarUrl} alt="" width={454} height={234}/>
+                    <img className="hero-basestar" src={assetUrl('Board/basestar')} alt="" width={454} height={234}/>
                     <div className="hero-content">
                         <img className="hero-logo" src="/logo.svg" alt=""/>
                         <h1 className="hero-brand">Frakkin Toasters</h1>

@@ -131,9 +131,9 @@ On that groundwork:
     Card and Exodus' alternate Admiral Title Card come out, as do the vipers Mk VII. There are 8 vipers and 16 raiders,
     no pursuit track, and civilian ships can't be escorted. A nuke aims at a basestar, with a new row in the Attack
     Table. The combined rulebook removed these cards (A2.7.2), so their constants, their followups and their images
-    are all new: `materials-sorted/` holds 136 Crisis and 11 Super Crisis Cards, none of them attack cards. The
+    are all new: `assets/` holds 136 Crisis and 11 Super Crisis Cards, none of them attack cards. The
     base game's Admiral Title Card the variant plays with is `materials/images/Galactica Title - Admiral.png` in the
-    history (before `2feb6f22`): `materials-sorted/` holds Exodus'.
+    history (before `2feb6f22`): `assets/` holds Exodus'.
   - *Fully cooperative* (A4.6): no Loyalty deck and no Cylon player. Five Quorum Cards are removed ("Encourage Mutiny",
     "Release Cylon Mugshots", "Assign Arbitrator", both "Arrest Order"). The fleet starts with 8 fuel, 7 food, 9 morale
     and 10 population, and the Admiral with one nuke. Each player draws one Skill Card fewer and chooses which. A player
@@ -314,8 +314,9 @@ E replays + F launch ──► K statistics ──► L ranked, history, tournam
 
 ## Decisions that stand
 
-- **The artwork and the rulebook** (2026-11-22): `materials-sorted/` holds card images and the rulebook PDFs that are
-  not ours. They are fine for private play, which is the intent of the whole project. The PDFs ship with the app.
+- **The artwork and the rulebook** (2026-11-22): `assets/` holds card images and the rulebook PDFs that are
+  not ours. They are fine for private play, which is the intent of the whole project. The app loads the images and
+  the PDFs from the assets repository on GitHub Pages (2026-12-14, `agents/assets.md`).
 - **Format migration** (2026-11-22): freeze `FORMAT_VERSION` at launch, as late as possible. After that, only
   additions (new facts and events), and a game is never refused.
 - **Defaults** (2026-11-22): the engine answers for a player only when the answer is the only option, and visible to

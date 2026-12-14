@@ -1,5 +1,5 @@
 {
- "image": "rebel-basestar.webp",
+ "image": "assets/Board/rebel-basestar.webp",
  "note": "pixels of the image, whose name panels are grey, and of rebel-basestar-cylon.webp, the same in the Cylons' red for the Cylon side; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; the board lays the image at the bottom of slots.shipBox under Earth",
  "width": 957,
  "height": 350,

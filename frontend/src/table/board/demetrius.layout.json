@@ -1,5 +1,5 @@
 {
- "image": "demetrius.webp",
+ "image": "assets/Board/demetrius.webp",
  "note": "pixels of the image: the ship from its render (materials-unsorted), whole, with the location cards the board drew on it; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; the board lays the image at the bottom of slots.shipBox under Earth",
  "width": 957,
  "height": 420,

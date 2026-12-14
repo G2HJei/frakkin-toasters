@@ -1,9 +1,8 @@
-// Where to read a rule: the combined rulebook and its Appendix ship with the app (the project is for private play),
+// Where to read a rule: the combined rulebook and its Appendix are in the assets (the project is for private play),
 // and a reminder names the article and the page to open, never the rule's text. The pages are the PDFs' own page
 // numbers, which `#page=` opens. Only the sections of the Kobol, the Earth and the Ionian Nebula game are listed
 // (CLAUDE.md "Scope").
-import rulebookUrl from '../../../materials-sorted/bsg-rules/Battlestar_Galactica_CR2-0.pdf?url';
-import appendixUrl from '../../../materials-sorted/bsg-rules/Battlestar_Galactica_CR2-0_Appendix.pdf?url';
+import { assetUrl } from '../art/assets';
 import { recordNamed } from '../wire/schema';
 import type { InputProjection } from '../wire/types';
 
@@ -124,7 +123,7 @@ export function rule(article: string): Rule | null {
 }
 
 export function ruleHref(found: Rule): string {
-  return `${found.appendix ? appendixUrl : rulebookUrl}#page=${found.page}`;
+  return `${assetUrl(found.appendix ? 'Rules/Battlestar_Galactica_CR2-0_Appendix' : 'Rules/Battlestar_Galactica_CR2-0')}#page=${found.page}`;
 }
 
 export function ruleText(found: Rule): string {

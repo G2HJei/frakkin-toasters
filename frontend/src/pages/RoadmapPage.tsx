@@ -1,6 +1,6 @@
 import type {CSSProperties, ReactNode} from 'react';
 import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon, tokenArt} from '../art/images';
-import galacticaUrl from '../table/board/galactica.webp';
+import {assetUrl} from '../art/assets';
 import {REPOSITORY_URL} from './Site';
 
 interface Detail {
@@ -376,7 +376,7 @@ function Envelope() {
 function PhoneScene() {
     return (
         <div className="scene-phone">
-            <div className="phone-screen" style={{backgroundImage: `url(${galacticaUrl})`}}>
+            <div className="phone-screen" style={{backgroundImage: `url(${assetUrl('Board/galactica')})`}}>
                 <div className="phone-toast">
                     <img src="/logo.svg" alt=""/>
                     <div>
@@ -394,7 +394,7 @@ function PhoneScene() {
 function ReplayScene() {
     return (
         <div className="scene-replay cf">
-            <div className="replay-frame" style={{backgroundImage: `url(${galacticaUrl})`}}>
+            <div className="replay-frame" style={{backgroundImage: `url(${assetUrl('Board/galactica')})`}}>
                 <span className="replay-chip">Replay</span>
                 <span className="replay-move">Move 214 / 388</span>
             </div>

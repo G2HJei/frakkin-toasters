@@ -1,4 +1,4 @@
-/* A dark console around the images of materials-sorted (src/art): cards, tokens, dials and tracks, and a text tile
+/* A dark console around the images of the assets (src/art): cards, tokens, dials and tracks, and a text tile
    where a component has no image. */
 :root {
     --bg: #0d1117;

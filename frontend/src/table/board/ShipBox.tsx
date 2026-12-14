@@ -3,10 +3,8 @@ import { SvgGlyph } from '../../art/Glyph';
 import { constantLabel } from '../../labels/describe';
 import type { Offer } from '../../input/boardAnswers';
 import type { Allegiance, Character, GameProjection, LocationProjection, MissionOutcome } from '../../wire/types';
-import demetriusUrl from './demetrius.webp';
+import { assetUrl } from '../../art/assets';
 import type { ShipBoard, ShipBox } from './layout';
-import rebelBasestarCylonUrl from './rebel-basestar-cylon.webp';
-import rebelBasestarUrl from './rebel-basestar.webp';
 import { cutBox, notchBox } from './shapes';
 import { useShipView } from './shipView';
 
@@ -46,7 +44,7 @@ export function boardHoldsTarget(offer: Offer, locations: string[]): boolean {
 /** The shown board in full: the Rebel Basestar's name panels in the Cylons' red while it is on their side. */
 export function ShipBoxImage({ shipBox, shown, allegiance }: { shipBox: ShipBox; shown: ShipBoard; allegiance: Allegiance | null }) {
   const side = shown === 'REBEL_BASESTAR' ? allegiance : null;
-  const url = shown === 'DEMETRIUS' ? demetriusUrl : side === 'CYLON' ? rebelBasestarCylonUrl : rebelBasestarUrl;
+  const url = assetUrl(shown === 'DEMETRIUS' ? 'Board/demetrius' : side === 'CYLON' ? 'Board/rebel-basestar-cylon' : 'Board/rebel-basestar');
   return (
     <g className="ship-box" data-ship-board={shown} data-allegiance={side ?? undefined}>
       <image href={url} {...shipBox.images[shown]} className="board-piece" />

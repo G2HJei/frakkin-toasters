@@ -1,29 +1,11 @@
-// The images of materials-sorted at the repository's root: a folder per enum of the core, a file per constant, named
-// like it. Vite copies them into the build and gives each its URL. A component that has no image falls back to its name.
+// The images of the components, in the assets (./assets.ts): a folder per enum of the core, a file per constant, named
+// like it. A component that has no image falls back to its name.
 import { constantLabel, skillCardLabel, type SkillCardLike } from '../labels/describe';
 import { abilityCharacter } from '../wire/schema';
-import admiralIcon from '../table/players/icons/ADMIRAL.png';
-import cagIcon from '../table/players/icons/CAG.png';
-import presidentIcon from '../table/players/icons/PRESIDENT.png';
 import { RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } from '../table/board/resources';
 import { stepIconSvg, type TurnStep } from '../table/turn/StepIcon';
+import { assetNames, assetUrl, findAssetUrl } from './assets';
 import { glyphSvg, type GlyphName } from './Glyph';
-
-// only the folders: the full-size board scan at the root isn't for the browser (the board is its pieces in
-// src/table/board/, which the site's pages show too)
-const FILES = import.meta.glob<string>('./*/**/*.{webp,svg}', {
-  base: '../../../materials-sorted',
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-
-// "./CrisisCard/WATER_SABOTAGED.webp" -> "CrisisCard/WATER_SABOTAGED"
-const URLS = new Map<string, string>(Object.entries(FILES).map(([path, url]) => [path.replace(/^\.\//, '').replace(/\.\w+$/, ''), url]));
-
-export function artPaths(): string[] {
-  return [...URLS.keys()];
-}
 
 export type ArtShape = 'card' | 'token' | 'pilot' | 'location' | 'ship' | 'damage' | 'dial' | 'track' | 'back' | 'icon';
 
@@ -36,11 +18,11 @@ export interface ArtRef {
 }
 
 function art(path: string, label: string, shape: ArtShape, previewPaths: string[] = [path]): ArtRef | null {
-  const url = URLS.get(path);
+  const url = findAssetUrl(path);
   if (!url) {
     return null;
   }
-  const preview = previewPaths.map((previewPath) => URLS.get(previewPath)).filter((found): found is string => found !== undefined);
+  const preview = previewPaths.map(findAssetUrl).filter((found): found is string => found !== undefined);
   return { key: path, url, label, shape, preview };
 }
 
@@ -78,7 +60,7 @@ export function skillTypeArt(type: Constant): ArtRef | null {
   if (!type) {
     return null;
   }
-  const path = artPaths()
+  const path = assetNames()
     .filter((candidate) => new RegExp(`^SkillCardType/${type}_\\d+$`).test(candidate))
     .sort()[0];
   return path ? art(path, constantLabel('SkillCardType', type), 'card') : null;
@@ -133,7 +115,11 @@ export function titleArt(title: TitleName): ArtRef | null {
 
 // The insignia of the title cards, cut out of their cards: the whole card is too small to read in a badge or a button.
 // The Infiltration Card has none.
-const TITLE_ICONS: Partial<Record<TitleName, string>> = { PRESIDENT: presidentIcon, ADMIRAL: admiralIcon, CAG: cagIcon };
+const TITLE_ICONS: Partial<Record<TitleName, string>> = {
+  PRESIDENT: assetUrl('TitleIcon/PRESIDENT'),
+  ADMIRAL: assetUrl('TitleIcon/ADMIRAL'),
+  CAG: assetUrl('TitleIcon/CAG'),
+};
 
 export function titleIcon(title: TitleName): string | undefined {
   return TITLE_ICONS[title];

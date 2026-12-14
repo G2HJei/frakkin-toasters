@@ -11,7 +11,7 @@ Pegasus, Exodus and Daybreak.
 
 A `CrisisCard` constant lists what is printed on the card: its `SkillCheckType` (`null` for an event crisis), its
 `CrisisChooser`, its `CylonActivation` icon and whether it has the "prepare for jump" icon. The images in
-`materials-sorted/CrisisCard` are the source. An event crisis always has a chooser, and a skill check crisis has one
+`assets/CrisisCard` are the source. An event crisis always has a chooser, and a skill check crisis has one
 (`CURRENT_PLAYER`, `PRESIDENT`, `ADMIRAL` or `CAG`) when it gives an alternate instruction to carry out instead of the
 skill check (rule 8.5.1.1). A skill check crisis without a chooser starts its check straight away.
 

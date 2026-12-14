@@ -1,8 +1,8 @@
 import {type ReactNode, useEffect, useMemo, useRef} from 'react';
 import {create} from 'zustand';
 import {ArtImg} from '../../art/Art';
+import {assetNames} from '../../art/assets';
 import {
-    artPaths,
     type ArtRef,
     CARD_ENUMS,
     cardArt,
@@ -78,7 +78,7 @@ function decks(): Deck[] {
         cards: of(enumValues(enumName).map((card) => cardArt(enumName, card)))
     }));
     const skills = of(
-        artPaths()
+        assetNames()
             .filter((path) => /^SkillCardType\/[A-Z_]+_\d+$/.test(path))
             .sort()
             .map((path) => {

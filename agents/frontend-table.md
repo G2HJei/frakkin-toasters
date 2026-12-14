@@ -73,7 +73,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   browser's font size leaves alone, or the steps through each phone or tablet browser's menus), "Notifications" (not in a sandbox:
   "Sound" and "Browser notifications"), then "Report a problem". The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):
-  title badges (`table/players/icons/`), the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
+  title badges (the assets' `TitleIcon/`), the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
   of any colors). Another player's hand is only a count (`SkillCardBack`), like the face down cards of a skill check.
   When the viewer looked at one of a player's Loyalty Cards, that player's Loyalty pile is marked as known (`--known`;
   `knowingPlayer`: the viewer, the asked player in a sandbox), and hovering it lists "Loyalty Cards looked at": every
@@ -306,7 +306,7 @@ the message on until it lands, also when a later message shows the hand anew.
 `src/table/board/`: the board is a starfield with its pieces on it, and `BoardSvg` lays the components on their slots,
 in the board's pixels (2003×2317). The starfield is three tiles of coprime sides (`space.webp` 512, `stars.webp` 389,
 `stars-far.webp` 283) as SVG patterns, so no stretch of it repeats, under a few hazes that don't repeat at all; it fades
-out at the board's edges (`BoardFade`). The pieces are transparent images cut from the board's old picture (`PIECES`):
+out at the board's edges (`BoardFade`). The pieces are transparent images cut from the board's old picture (`PIECES`, the assets' `Board/`):
 Galactica with its launch tubes, the basestar, Colonial One, Pegasus, and the jump and pursuit tracks. What lies around
 the two ship models is drawn under each (`ShipModelPiece`, `SPACE_MARKS`): its two halos, its sector lines and its
 space areas' numbers (`AREA_NUMBERS`, by the lines' ends and halfway down the sides). `board.layout.json`, measured on
@@ -514,12 +514,11 @@ our words.
 
 ## Art
 
-`src/art/`: the images of `materials-sorted/`, a folder per enum and a file per constant (a Skill Card as `TYPE_value`,
-a dial as `RESOURCE_value`; for what no enum names, `Title/`, `Token/`, `Die/`, `Back/` and `AllyToken/`, an ally's
-round token by its card).
+`src/art/`: the images of the assets ([assets.md](assets.md)), a folder per enum and a file per constant (a Skill Card
+as `TYPE_value`, a dial as `RESOURCE_value`; for what no enum names, `Title/`, `TitleIcon/`, `Token/`, `Die/`, `Back/`
+and `AllyToken/`, an ally's round token by its card).
 
-- `images.ts` loads the folders with `import.meta.glob` (not the full board scan at the root), so Vite copies them into
-  the build, and gives an `ArtRef` per component (`cardArt`, `skillCardArt`, `characterArt` (the standee, the sheet as
+- `images.ts` finds them through `assets.ts` (`findAssetUrl`, the newest version), and gives an `ArtRef` per component (`cardArt`, `skillCardArt`, `characterArt` (the standee, the sheet as
   preview), `locationArt`, `shipArt`, `deckBackArt`, `titleArt`, `titleIconArt`, `tokenArt`, `traumaArt` (a null token is the back), `allyTokenArt`, `dieArt`,
   `skillColorBackArt` (drawn: the Skill decks print no back), ...) or `null` where there is none: the UI then shows the
   name.
