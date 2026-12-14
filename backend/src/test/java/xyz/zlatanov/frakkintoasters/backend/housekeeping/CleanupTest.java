@@ -25,9 +25,9 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// The sweep runs over the whole shared database, but only lobbies two days old and sandboxes finished or a day without
-// a move are its business, and the tests make none they still need. So does the start's cleanup, whose games of an
-// older format only the tests that make them need, and only before it runs.
+// The sweep runs over the whole shared database, but only lobbies two days old, running games two days without a move
+// and sandboxes finished or a day without a move are its business, and the tests make none they still need. So does
+// the start's cleanup, whose games of an older format only the tests that make them need, and only before it runs.
 class CleanupTest extends BackendTest {
 
     @Autowired
@@ -61,6 +61,7 @@ class CleanupTest extends BackendTest {
         for (val game : new UUID[]{old, cancelled, started}) {
             age(game, Duration.ofHours(49));
         }
+        moved(started);
 
         cleanup.sweep();
 
@@ -84,6 +85,7 @@ class CleanupTest extends BackendTest {
         for (val game : new UUID[]{expiring, cancelled, started}) {
             age(game, Duration.ofHours(25));
         }
+        moved(started);
         age(fresh, Duration.ofHours(23));
 
         cleanup.sweep();
@@ -106,13 +108,78 @@ class CleanupTest extends BackendTest {
     @Test
     void theWarningRoundsTheTimeLeftUp() {
         assertEquals("This lobby will be deleted in less than 24 hours if its game hasn't started by then.",
-                Cleanup.deletionWarning(Duration.ofHours(23).plusMinutes(55)));
+                Cleanup.lobbyWarning(Duration.ofHours(23).plusMinutes(55)));
         assertEquals("This lobby will be deleted in less than 24 hours if its game hasn't started by then.",
-                Cleanup.deletionWarning(Duration.ofHours(23).plusSeconds(30)));
+                Cleanup.lobbyWarning(Duration.ofHours(23).plusSeconds(30)));
         assertEquals("This lobby will be deleted in less than 1 hour if its game hasn't started by then.",
-                Cleanup.deletionWarning(Duration.ofMinutes(30)));
+                Cleanup.lobbyWarning(Duration.ofMinutes(30)));
         assertEquals("This lobby will be deleted in less than 1 hour if its game hasn't started by then.",
-                Cleanup.deletionWarning(Duration.ofMinutes(-5)));
+                Cleanup.lobbyWarning(Duration.ofMinutes(-5)));
+        assertEquals("This game will be deleted in less than 24 hours if no move is made by then.",
+                Cleanup.gameWarning(Duration.ofHours(23).plusMinutes(55)));
+        assertEquals("This game will be deleted in less than 1 hour if no move is made by then.",
+                Cleanup.gameWarning(Duration.ofMinutes(30)));
+    }
+
+    @Test
+    void aRunningGameWithoutAMoveForTwoDaysGoesWithEverythingInItAProblemReportToo() {
+        val adama = createUser("Adama");
+        val resting = startedGame(adama);
+        chat.post(resting, adama, "Your move, Madam President");
+        val reported = startedGame(adama);
+        problems.report(reported, adama, "The table froze");
+        val moved = startedGame(adama);
+        val abandoned = startedGame(adama);
+        lobby.vote(abandoned, adama, VoteKind.ABANDON, 0);
+        for (val game : new UUID[]{resting, reported, moved, abandoned}) {
+            age(game, Duration.ofHours(49));
+        }
+        age(moved, Duration.ofHours(49), Duration.ofHours(47));
+
+        cleanup.sweep();
+
+        assertTrue(bundles.find(resting).isEmpty());
+        for (val table : List.of("journal_entry", "participant", "seat_holder", "chat_message", "seat_result")) {
+            assertEquals(0, rows(table, resting), table);
+        }
+        assertTrue(bundles.find(reported).isEmpty());
+        assertEquals(0, rows("problem_report", reported));
+        assertTrue(bundles.find(moved).isPresent());
+        // finished: a history keeps it
+        assertTrue(bundles.find(abandoned).isPresent());
+    }
+
+    @Test
+    void aRunningGameWithLessThanADayLeftIsWarnedInItsChatOnceAndAgainAfterAMove() {
+        val adama = createUser("Adama");
+        val game = lobby.host(adama, "Slow").id();
+        passes(game, Duration.ofHours(25));
+        cleanup.sweep();
+        lobby.join(game, createUser("Roslin"), Role.PLAYER);
+        lobby.join(game, createUser("Starbuck"), Role.PLAYER);
+        lobby.start(game, adama);
+        val fresh = startedGame(adama);
+        passes(fresh, Duration.ofHours(23));
+        // the lobby's warning came before the start
+        passes(game, Duration.ofHours(25));
+
+        cleanup.sweep();
+        cleanup.sweep();
+
+        val lobbyWarning = "This lobby will be deleted in less than 23 hours if its game hasn't started by then.";
+        val gameWarning = "This game will be deleted in less than 23 hours if no move is made by then.";
+        assertEquals(List.of(lobbyWarning, gameWarning), adminLines(game));
+        assertEquals(List.of(), adminLines(fresh));
+
+        moved(game);
+        // a sweep that read the game before the move warns it after the move: not the warning of the time since
+        chat.announce(game, gameWarning);
+        passes(game, Duration.ofHours(25));
+        cleanup.sweep();
+        cleanup.sweep();
+
+        assertEquals(List.of(lobbyWarning, gameWarning, gameWarning, gameWarning), adminLines(game));
+        assertTrue(bundles.find(game).isPresent());
     }
 
     @Test
@@ -199,10 +266,42 @@ class CleanupTest extends BackendTest {
     }
 
     private void age(UUID game, Duration by) {
-        jdbc.sql("UPDATE game_bundle SET created_at = :at, updated_at = :at WHERE id = :id")
-                .param("at", Timestamp.from(Instant.now().minus(by)))
+        age(game, by, by);
+    }
+
+    private void age(UUID game, Duration created, Duration moved) {
+        jdbc.sql("UPDATE game_bundle SET created_at = :created, updated_at = :moved WHERE id = :id")
+                .param("created", Timestamp.from(Instant.now().minus(created)))
+                .param("moved", Timestamp.from(Instant.now().minus(moved)))
                 .param("id", game)
                 .update();
+    }
+
+    // as a move does
+    private void moved(UUID game) {
+        jdbc.sql("UPDATE game_bundle SET updated_at = :now WHERE id = :id")
+                .param("now", Timestamp.from(Instant.now()))
+                .param("id", game)
+                .update();
+    }
+
+    // as if that long went by since: the game's times and its chat's go back
+    private void passes(UUID game, Duration by) {
+        jdbc.sql("""
+                        UPDATE game_bundle SET created_at = created_at - make_interval(secs => :by),
+                                               updated_at = updated_at - make_interval(secs => :by)
+                        WHERE id = :id""")
+                .param("by", by.toSeconds())
+                .param("id", game)
+                .update();
+        jdbc.sql("UPDATE chat_message SET created_at = created_at - make_interval(secs => :by) WHERE game_bundle_id = :id")
+                .param("by", by.toSeconds())
+                .param("id", game)
+                .update();
+    }
+
+    private List<String> adminLines(UUID game) {
+        return chat.history(game).messages().stream().filter(ChatLine::admin).map(ChatLine::text).toList();
     }
 
     private long rows(String table, UUID game) {

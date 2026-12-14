@@ -6124,7 +6124,7 @@ button.playable.picked .art {
     display: none;
 }
 
-/* the site's own line (the warning that a lobby is deleted soon): its mark and name in dradis blue, as on the play page */
+/* the site's own line (the warning that a lobby or a game is deleted soon): its mark and name in dradis blue, as on the play page */
 :is(.table-page, .room) .chat-line.admin .line-token {
     display: grid;
     place-items: center;

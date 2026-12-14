@@ -22,13 +22,16 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
- * Deletes the games nobody will play: a lobby that didn't start within two days (a cancelled one too), and a sandbox
- * that is finished or had no move for a day. A sandbox goes only while nobody has it open, so its user can look at its
- * end, and never once someone reported a problem from it: the report needs its journal. A lobby's chat says so once,
- * an admin line, when it has less than a day left. Each sweep also drops from memory the ended games and sandboxes
- * nobody has open (GameSessions.release), which a closing connection doesn't: one ended or was read meanwhile.
+ * Deletes the games nobody will play: a lobby that didn't start within two days (a cancelled one too), a running game
+ * that had no move for two days (a problem reported from it goes with it), and a sandbox that is finished or had no
+ * move for a day. A sandbox goes only while nobody has it open, so its user can look at its end, and never once someone
+ * reported a problem from it: the report needs its journal. A lobby's and a running game's chat say so once, an admin
+ * line, when they have less than a day left; a move gives the game two days again, and a warning again after the first.
+ * Each sweep also drops from memory the ended games and sandboxes nobody has open (GameSessions.release), which a
+ * closing connection doesn't: one ended or was read meanwhile.
  * <p>
  * Once the app has started, so after each deploy, it abandons the running games of an older journal format, which this
  * version can't play, so their seats are free. A lobby has no format until its start writes the journal, so it stays.
@@ -48,7 +51,14 @@ public class Cleanup {
             mode = 'STANDARD' AND player_count IS NULL AND status = 'LOBBY' AND created_at < :before
             AND NOT EXISTS (SELECT 1 FROM chat_message c WHERE c.game_bundle_id = game_bundle.id AND c.user_id IS NULL)""";
     static final Duration       WARN_BEFORE    = Duration.ofHours(24);
-    // every move updates the summary, and with it updated_at
+    // every move updates the summary, and with it updated_at; so does a seat that changes hands, which gives its new
+    // player the time too
+    private static final String RESTING_GAME   = "mode = 'STANDARD' AND status = 'RUNNING' AND updated_at < :before";
+    // Warned once since its last move. A warning that came before it was due came with a move at the same time, as the
+    // lobby's came before the start: it doesn't count.
+    private static final String EXPIRING_GAME  = RESTING_GAME + "\n" + """
+            AND NOT EXISTS (SELECT 1 FROM chat_message c WHERE c.game_bundle_id = game_bundle.id AND c.user_id IS NULL
+                            AND c.created_at >= game_bundle.updated_at + make_interval(secs => :quiet))""";
     private static final String DONE_SANDBOX  = """
             mode = 'SANDBOX' AND (status = 'FINISHED' OR updated_at < :before)
             AND NOT EXISTS (SELECT 1 FROM problem_report r WHERE r.game_bundle_id = game_bundle.id)""";
@@ -61,12 +71,14 @@ public class Cleanup {
     private final Chat                      chat;
     private final ApplicationEventPublisher events;
     private final Duration                  lobbyAge;
+    private final Duration                  gameRest;
     private final Duration                  sandboxRest;
     private final boolean                   onStart;
 
     public Cleanup(JdbcClient jdbc, GameBundles bundles, GameSessions sessions, Presence presence, Chat chat,
                    ApplicationEventPublisher events,
                    @Value("${frakkin.lobby-age:48h}") Duration lobbyAge,
+                   @Value("${frakkin.game-rest:48h}") Duration gameRest,
                    @Value("${frakkin.sandbox-rest:24h}") Duration sandboxRest,
                    @Value("${frakkin.cleanup-on-start:true}") boolean onStart) {
         this.jdbc = jdbc;
@@ -76,6 +88,7 @@ public class Cleanup {
         this.chat = chat;
         this.events = events;
         this.lobbyAge = lobbyAge;
+        this.gameRest = gameRest;
         this.sandboxRest = sandboxRest;
         this.onStart = onStart;
     }
@@ -84,42 +97,60 @@ public class Cleanup {
     public void sweep() {
         val now = Instant.now();
         val lobbies = delete(EXPIRED_LOBBY, before(now.minus(lobbyAge)), false);
+        val games = delete(RESTING_GAME, before(now.minus(gameRest)), false);
         val sandboxes = delete(DONE_SANDBOX, before(now.minus(sandboxRest)), true);
-        if (lobbies + sandboxes > 0) {
-            log.info("Deleted {} lobbies that didn't start and {} sandboxes that were done with", lobbies, sandboxes);
+        if (lobbies + games + sandboxes > 0) {
+            log.info("Deleted {} lobbies that didn't start, {} games without a move for {} and {} sandboxes that were done "
+                    + "with", lobbies, games, gameRest, sandboxes);
         }
-        // after the deletes, so a lobby that goes now isn't warned first
-        val warned = warnOfDeletion(now);
-        if (warned > 0) {
-            log.info("Warned {} lobbies that they are deleted within {}", warned, WARN_BEFORE);
+        // after the deletes, so a game that goes now isn't warned first
+        val warnedLobbies = warn(EXPIRING_LOBBY, before(now.minus(lobbyAge.minus(WARN_BEFORE))), "created_at", lobbyAge,
+                Cleanup::lobbyWarning, now);
+        val quiet = gameRest.minus(WARN_BEFORE);
+        val warnedGames = warn(EXPIRING_GAME, Map.of("before", Timestamp.from(now.minus(quiet)), "quiet", quiet.toSeconds()),
+                "updated_at", gameRest, Cleanup::gameWarning, now);
+        if (warnedLobbies + warnedGames > 0) {
+            log.info("Warned {} lobbies and {} games that they are deleted within {}", warnedLobbies, warnedGames,
+                    WARN_BEFORE);
         }
         sessions.releaseAll();
     }
 
-    private int warnOfDeletion(Instant now) {
+    /**
+     * @param since the column the game's time runs from
+     * @param after how long after it the game goes
+     */
+    private int warn(String condition, Map<String, Object> params, String since, Duration after,
+                     Function<Duration, String> warning, Instant now) {
         int warned = 0;
-        val lobbies = jdbc.sql("SELECT id, created_at FROM game_bundle WHERE " + EXPIRING_LOBBY)
-                .params(before(now.minus(lobbyAge.minus(WARN_BEFORE))))
-                .query((row, ignored) -> Map.entry(row.getObject("id", UUID.class),
-                        row.getTimestamp("created_at").toInstant()))
+        val games = jdbc.sql("SELECT id, " + since + " FROM game_bundle WHERE " + condition)
+                .params(params)
+                .query((row, ignored) -> Map.entry(row.getObject("id", UUID.class), row.getTimestamp(since).toInstant()))
                 .list();
-        for (val lobby : lobbies) {
+        for (val game : games) {
             try {
-                val line = chat.announce(lobby.getKey(), deletionWarning(Duration.between(now, lobby.getValue().plus(lobbyAge))));
-                events.publishEvent(new Chat.Posted(lobby.getKey(), line));
+                val line = chat.announce(game.getKey(), warning.apply(Duration.between(now, game.getValue().plus(after))));
+                events.publishEvent(new Chat.Posted(game.getKey(), line));
                 warned++;
             } catch (RuntimeException e) {
-                log.warn("Lobby {} couldn't be warned of its deletion", lobby.getKey(), e);
+                log.warn("Game {} couldn't be warned of its deletion", game.getKey(), e);
             }
         }
         return warned;
     }
 
+    static String lobbyWarning(Duration left) {
+        return "This lobby will be deleted in less than " + hours(left) + " if its game hasn't started by then.";
+    }
+
+    static String gameWarning(Duration left) {
+        return "This game will be deleted in less than " + hours(left) + " if no move is made by then.";
+    }
+
     // "less than" the next whole hour, as the sweep runs every few minutes
-    static String deletionWarning(Duration left) {
+    private static String hours(Duration left) {
         val hours = Math.max(1, left.toHours() + 1);
-        return "This lobby will be deleted in less than " + hours + (hours == 1 ? " hour" : " hours")
-                + " if its game hasn't started by then.";
+        return hours + (hours == 1 ? " hour" : " hours");
     }
 
     // A failure here mustn't stop the app: each game is on its own, and the next start tries again.

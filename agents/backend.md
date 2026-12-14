@@ -209,8 +209,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. A
   line names its writer by `userId` only: `chatLog` (`Chat.ChatLog`) carries the name of each user who wrote one of its
   lines once (`names`), and a `chat`'s writer is in the game, which the room names. Both go through the wire codec. An
-  `admin` line is the site's own, without a user or a seat (`V14__chat_admin.sql`), which the page names "Frakkin
-  Toasters" as the play page's are: `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler`
+  `admin` line is the site's own, without a user or a seat (`V14__chat_admin.sql`; the warning that a lobby or a
+  running game is deleted soon, see `housekeeping/`), which the page names "Frakkin Toasters" as the play page's are:
+  `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler`
   broadcast it as a `chat`. A seat line (`seatChange`, `V25__chat_seat_change.sql`) is the site's too: who took a seat
   of the running game or left it, and how (`TOOK`, `LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`), a bot too,
   never an observer's coming and going; a lobby's seats change in its room alone. `Lobby` writes it with each seat
@@ -274,7 +275,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - `housekeeping/` - `Cleanup` (`frakkin.cleanup-cron`, every 5 minutes) deletes a lobby that didn't start within
   `frakkin.lobby-age` (48 h, from its creation; a cancelled one too; an open one's chat gets an `admin` line when it has
   less than 24 h left, "This lobby will be deleted in less than 23 hours if its game hasn't started by then.", and only
-  one: the sweep skips a lobby whose chat has an admin line already) and a sandbox that is finished or had no move for
+  one: the sweep skips a lobby whose chat has an admin line already), a running standard game that had no move for
+  `frakkin.game-rest` (48 h, `updated_at`, which every command's summary sets: a seat that changes hands too, which
+  gives its new player the time; a problem reported from it goes with it; its chat gets an `admin` line when it has
+  less than 24 h left, "This game will be deleted in less than 23 hours if no move is made by then.", once per stretch
+  without a move: a warning posted 24 h or more after its last move counts, so a move gets the next one, and the
+  lobby's from before the start doesn't count) and a sandbox that is finished or had no move for
   `frakkin.sandbox-rest` (24 h, `updated_at`), the latter only while nobody has it open and never once a problem was
   reported from it (the report needs its journal). `GameSessions.delete` checks again and deletes under the game's
   lock (`GameBundles.delete`: every row of the game; a finished game whose rematch it was offers a new one), drops the
@@ -290,7 +296,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
   `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, one that goes back past the bots' answers to his own, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
-  cleanup deletes and what the start's cleanup retires and records, and `CleanupLiveTest` the connections it closes (the
+  cleanup deletes and warns and what the start's cleanup retires and records, and `CleanupLiveTest` the warnings a
+  lobby's and a running game's connections read and the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is
   online, the silent and the idle close and the two connections per user, `SeatsLiveTest` the reconnect on a seat change, the

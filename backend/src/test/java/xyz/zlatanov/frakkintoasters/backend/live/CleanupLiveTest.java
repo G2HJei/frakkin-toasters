@@ -75,6 +75,30 @@ class CleanupLiveTest {
         assertTrue(line.get("text").stringValue().startsWith("This lobby will be deleted in less than"));
     }
 
+    @Test
+    void whoeverHasARunningGameOpenReadsTheWarningAndIsToldWhyOnceItIsDeleted() {
+        val adama = client("Adama");
+        val players = List.of(adama, client("Roslin"), client("Starbuck"));
+        val game = TestClient.lobby("Resting", players, List.of("PLAYER", "PLAYER"));
+        TestClient.start(players);
+        adama.connect(game);
+        adama.nextChat("chatLog");
+        age(game, Duration.ofHours(25));
+
+        cleanup.sweep();
+
+        val line = adama.nextChat("chat").get("message");
+        assertTrue(line.get("admin").booleanValue());
+        assertFalse(line.hasNonNull("userId"));
+        assertTrue(line.get("text").stringValue().startsWith("This game will be deleted in less than"));
+        age(game, Duration.ofHours(49));
+
+        cleanup.sweep();
+
+        assertEquals(ConnectionPool.DELETED.getCode(), adama.awaitClose());
+        assertTrue(bundles.find(game).isEmpty());
+    }
+
     // so its user can look at its end
     @Test
     void aFinishedSandboxStaysWhileItsUserHasItOpen() {
