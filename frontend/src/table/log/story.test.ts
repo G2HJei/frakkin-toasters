@@ -676,6 +676,30 @@ describe('logStory', () => {
         ]);
       });
 
+      // Anastasia "Dee" Dualla's upper result: each move is picked with the next offer, queued under the first
+      it('says once that a player moves civilian ships, not again after each ship', () => {
+        const arrange = (moved: number[]) => ({ kind: 'ArrangeCivilianShipsEvent', playerNumber: 2, movedShipIds: moved });
+        const move = (civilianShipId: number, location: string) => ({ kind: 'MoveCivilianShipEvent', civilianShipId, location });
+        const movesThen = (scopeId: number, civilianShipId: number, location: string, moved: number[]) =>
+          ({ kind: 'ChoiceLog', scopeId, chooser: 2, option: { kind: 'AllOf', followups: [{ kind: 'Single', event: move(civilianShipId, location) }, { kind: 'Single', event: arrange(moved) }] }, at: null }) as unknown as LogEntry;
+        const moved = (scopeId: number, parentId: number, civilianShipId: number, location: string) =>
+          ({ ...event(scopeId, move(civilianShipId, location), shown({ kind: 'ShipFact.ShipMoved', shipId: civilianShipId, from: 'SPACE', to: 'SPACE', location })), parentId }) as LogEntry;
+        const lines = linesOf(
+          { ...event(1, arrange([]), shown({ kind: 'PlayerFact.CivilianShipRevealed', playerNumber: 2, shipId: 2004 })), parentId: 0 } as LogEntry,
+          movesThen(1, 2004, 'GALACTICA_SPACE_1', [2004]),
+          moved(2, 1, 2004, 'GALACTICA_SPACE_1'),
+          queued(3, 1, arrange([2004])),
+          movesThen(3, 2002, 'GALACTICA_SPACE_4', [2004, 2002]),
+          moved(4, 3, 2002, 'GALACTICA_SPACE_4'),
+          queued(5, 3, arrange([2004, 2002])),
+          chose(5, { kind: 'NoOpEvent', playerNumber: 2 }),
+          queued(6, 5, { kind: 'NoOpEvent', playerNumber: 2 }),
+        );
+
+        const said = lines.filter((line) => lineText(line) === 'moves civilian ships');
+        expect(said.map((line) => (line.entry as { scopeId?: number }).scopeId)).toEqual([1]);
+      });
+
       it('says how many civilian ships must be destroyed once', () => {
         const destroy = (count: number) => ({ kind: 'DestroyCivilianShipsEvent', count });
         const lines = linesOf(queued(1, 0, destroy(2)), queued(2, 1, destroy(1)));

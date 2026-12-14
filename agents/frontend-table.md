@@ -136,8 +136,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   header, a miracle ability left unused (`leavesMiracleUnused`: what "Secret Destiny", "Moral Compass",
   "Modifications" or "Escort" picks when it isn't used is told as when nobody could use it), the scopes that only ask,
   an event about no player that changed nothing, the rest of an effect on ships taken one at a time, queued under it as
-  the same event with one less (`ONE_AT_A_TIME`: "2 vipers are damaged" says it, never "1 viper is damaged" after the
-  first), a random discard from an empty hand
+  the same event with one less or with the ships done so far (`ONE_AT_A_TIME`: "2 vipers are damaged" says it, never
+  "1 viper is damaged" after the first, and Dee's "moves civilian ships" isn't said again after each move), a random
+  discard from an empty hand
   (`DiscardRandomSkillCardsEvent` without a `PlayerFact.CardsLost`), the
   secret answers (`SECRET_ANSWERS`: to an interrupt window, the cards played before a skill check), even the actor's own.
   An event whose facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them, each

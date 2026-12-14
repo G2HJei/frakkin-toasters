@@ -237,9 +237,10 @@ const KEEP_EMPTY = new Set([
   'DestroyPegasusEvent',
 ]);
 
-// Effects on several ships that take them one at a time, each queuing the rest as the same event with one less: the
-// first says what the effect does ("2 vipers are damaged"), the rest would count down to 0.
-const ONE_AT_A_TIME = new Set(['DamageVipersEvent', 'DestroyCivilianShipsEvent']);
+// Effects on several ships that take them one at a time, each queuing the rest as the same event with one less or with
+// the ships done so far: the first says what the effect does ("2 vipers are damaged", "moves civilian ships"), the rest
+// would count down to 0 or say it again after each ship.
+const ONE_AT_A_TIME = new Set(['DamageVipersEvent', 'DestroyCivilianShipsEvent', 'ArrangeCivilianShipsEvent']);
 
 // Events about a player that only ask him something: the answer is the story, unless they changed something.
 const ASKS = new Set([
