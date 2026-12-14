@@ -82,10 +82,9 @@ export function PlayPage() {
             title="All games"
             tools={
               <>
-                <label className="practice-filter cf">
-                  <input type="checkbox" checked={showPractice} onChange={(event) => setPracticeChosen(event.target.checked)} />
-                  Show practice games
-                </label>
+                <button type="button" className="link practice-filter" onClick={() => setPracticeChosen(!showPractice)}>
+                  {showPractice ? 'Hide practice games' : 'Show practice games'}
+                </button>
                 <HostButton />
               </>
             }

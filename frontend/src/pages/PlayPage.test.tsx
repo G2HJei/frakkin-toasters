@@ -248,7 +248,7 @@ describe('the play page', () => {
     const running = within(all.getByRole('region', { name: 'Running games' }));
     expect(within((await running.findByRole('link', { name: 'Toaster drill' })).closest('li')!).getByText('practice')).toHaveClass('status-chip', 'practice');
     expect(within(all.getByRole('region', { name: 'Open lobbies' })).getByRole('link', { name: 'Bot lobby' })).toBeVisible();
-    expect(all.getByRole('checkbox', { name: 'Show practice games' })).toBeChecked();
+    expect(all.getByRole('button', { name: 'Hide practice games' })).toBeVisible();
     const mine = within(screen.getByRole('region', { name: 'My games' }));
     expect(within(mine.getByRole('link', { name: 'Toaster drill' }).closest('li')!).getByText('practice')).toBeVisible();
   });
@@ -262,14 +262,16 @@ describe('the play page', () => {
       const mine = within(screen.getByRole('region', { name: 'My games' }));
 
       expect(await mine.findByRole('link', { name: 'Toaster drill' })).toBeVisible();
-      const filter = all.getByRole('checkbox', { name: 'Show practice games' });
-      expect(filter).not.toBeChecked();
       expect(all.queryByRole('link', { name: 'Toaster drill' })).toBeNull();
 
-      fireEvent.click(filter);
+      fireEvent.click(all.getByRole('button', { name: 'Show practice games' }));
 
-      expect(filter).toBeChecked();
       expect(within(all.getByRole('region', { name: 'Running games' })).getByRole('link', { name: 'Toaster drill' })).toBeVisible();
+
+      fireEvent.click(all.getByRole('button', { name: 'Hide practice games' }));
+
+      expect(all.queryByRole('link', { name: 'Toaster drill' })).toBeNull();
+      expect(all.getByRole('button', { name: 'Show practice games' })).toBeVisible();
       cleanup();
       vi.unstubAllGlobals();
     }

@@ -7757,34 +7757,17 @@ select:not([multiple]),
     --edge: var(--steel-300);
 }
 
-/* "Show practice games" beside "Host a game": a steel button with its checkbox inside, the dradis blue under the pointer,
-   so that hosting stays the one amber action */
-.site .practice-filter {
-    --c: 7px;
-    --edge: var(--steel-500);
-    --fill: #1a2129;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px 8px 10px;
-    color: var(--steel-100);
-    font: 600 12px/1 var(--display);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+/* "Show practice games" beside "Host a game": small grey text, so that hosting stays the one button there */
+.site button.link.practice-filter {
+    padding: 0;
+    color: var(--steel-300);
+    font-size: 12px;
     white-space: nowrap;
-    cursor: pointer;
-    user-select: none;
 }
 
-.site .practice-filter input {
-    margin: 0;
-    cursor: pointer;
-}
-
-.site .practice-filter:is(:hover, :has(input:focus-visible)) {
-    --edge: var(--dradis-glow);
-    --fill: #16263a;
-    color: var(--dradis-glow);
+.site button.link.practice-filter:is(:hover, :focus-visible) {
+    color: var(--amber);
+    outline: none;
 }
 
 /* a name that opens the user's page: in the games' facts, the chats, the users and a game's lobby */
