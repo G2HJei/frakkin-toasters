@@ -18,6 +18,7 @@ import type { Answer, Move } from './answers';
 import { AutoPassButton } from './AutoPassButton';
 import { CardsAhead } from './CardsAhead';
 import { SkipCheckCards } from './SkipCheckCards';
+import { WaitingTip } from './WaitingTip';
 
 export interface InputPanelProps {
   onMove(move: Move, event: Answer | null): void;
@@ -42,6 +43,8 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
 
   // the viewer is asked: a Choose or a Decide only reaches the one who answers
   const yourMove = input?.kind === 'Choose' || input?.kind === 'Decide';
+  // the game waits for someone else: a seat it names, or a secret input that may be anyone's
+  const waiting = input?.kind === 'WaitingFor' || input?.kind === 'Waiting';
   // a player has the toggles, an observer is never asked
   const answersFor = sandboxUser(table) || table.game?.viewer?.kind === 'PlayerViewer';
   const pause = pauseOf(input, { ...table, artOf: partArt });
@@ -134,6 +137,8 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         {yourMove && <AnswerPanel key={version} onMove={onMove} />}
         {/* a player who waits for the others to put their cards into the check picks his now */}
         {!yourMove && onCardsAhead && <CardsAhead onSend={onCardsAhead} />}
+        {/* a sandbox's user is always asked, and its observers watch a test */}
+        {waiting && !table.sandbox && <WaitingTip />}
       </div>
       {rejected && (
         <p className="rejected" role="alert">

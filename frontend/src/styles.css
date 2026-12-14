@@ -6087,6 +6087,24 @@ button.playable.picked .art {
     font-size: 13px;
 }
 
+/* WaitingTip: quieter than what the game waits for, its label in the settings' headings' letters */
+.table-page .waiting-tip {
+    margin: 8px 0 0;
+    padding: 4px 8px;
+    border-left: 3px solid var(--steel-500);
+    color: var(--steel-300);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.table-page .waiting-tip-label {
+    margin-right: 8px;
+    font: 600 11px var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dradis-glow);
+}
+
 /* the chat's switch counts what came since it was last open, the settings' gear the vacant seats and open votes */
 .table-page :is(.log-toggle, .settings-open) .unread {
     margin-left: 6px;
