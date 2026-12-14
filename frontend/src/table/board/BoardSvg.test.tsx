@@ -436,14 +436,14 @@ describe('the board', () => {
         const live = open(false);
         // nothing of the Destination deck shows to a player: neither pile reveals anything
         expect(live.dialog.querySelector('[data-deck="DESTINATION"] [data-reveal]')).toBeNull();
-        fireEvent.mouseEnter(live.dialog.querySelector('[data-reveal="deck-CRISIS"]')!);
+        fireEvent.pointerEnter(live.dialog.querySelector('[data-reveal="deck-CRISIS"]')!);
         expect(titles()).toEqual(['Crisis: top of discard pile']);
         // the dialog closed under the pointer takes the popover with it
         live.unmount();
         expect(useReveal.getState().open).toBeNull();
 
         const {dialog: sandbox} = open(true);
-        fireEvent.mouseEnter(sandbox.querySelector('[data-reveal="deck-CRISIS"]')!);
+        fireEvent.pointerEnter(sandbox.querySelector('[data-reveal="deck-CRISIS"]')!);
         expect(titles()).toEqual(['Crisis: draw pile, top first', 'Crisis: top of discard pile']);
         expect(sandbox.querySelector('[data-reveal="deck-DESTINATION"]')).not.toBeNull();
     });
@@ -606,7 +606,7 @@ describe('the board under Earth', () => {
     it("shows a completed mission's card beside the Bridge's on hover, and only the Bridge's after a failed one", () => {
         const hover = (outcome: string) => {
             const board = renderBoard(NO_OFFER, earth(mission('RESCUE_HERA', outcome)));
-            fireEvent.mouseEnter(board.querySelector('[data-location="BRIDGE"] .location-hotspot')!);
+            fireEvent.pointerEnter(board.querySelector('[data-location="BRIDGE"] .location-hotspot')!);
             return usePreview.getState();
         };
         const passed = hover('PASSED');

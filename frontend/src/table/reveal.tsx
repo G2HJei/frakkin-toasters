@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ArtImg, CardTile, type CardSize } from '../art/Art';
 import type { ArtRef } from '../art/images';
-import { closesOnClick } from '../art/closeOnClick';
+import { closesOnClick, isTap, tapOpener } from '../art/closeOnClick';
 import { roomBeside, usePlaceNear, type Point } from '../art/nearPointer';
 import { useTable } from './tableContext';
 
@@ -35,6 +35,8 @@ interface Open {
   id: string;
   // the element that opened it, which alone knows its piles: another element can show the same id
   owner: string;
+  // its DOM element, a click on which is one on what the popover shows
+  element: Element;
   title: string;
   sections: RevealSection[];
   // where the pointer entered the element; the popover stays there, so the pointer can move onto it
@@ -129,20 +131,38 @@ export function useRevealHandlers(id: string, title: string, sections: RevealSec
   if (shown.length === 0) {
     return {};
   }
+  const show = (event: React.PointerEvent<Element>) =>
+    useReveal.getState().show({
+      id,
+      owner,
+      title,
+      sections: shown,
+      pointer: { x: event.clientX, y: event.clientY },
+      element: event.currentTarget,
+      overDialog: event.currentTarget.closest('[role="dialog"]') !== null,
+    });
+  // shown while a mouse hovers it, or once a tap on it, which a click closes
   return {
-    onMouseEnter: (event: React.MouseEvent<Element>) =>
-      useReveal.getState().show({
-        id,
-        owner,
-        title,
-        sections: shown,
-        pointer: { x: event.clientX, y: event.clientY },
-        overDialog: event.currentTarget.closest('[role="dialog"]') !== null,
-      }),
-    onMouseLeave: () => useReveal.getState().hideSoon(id),
+    onPointerEnter: (event: React.PointerEvent<Element>) => {
+      if (!isTap(event)) {
+        show(event);
+      }
+    },
+    onPointerLeave: (event: React.PointerEvent<Element>) => {
+      if (!isTap(event)) {
+        useReveal.getState().hideSoon(id);
+      }
+    },
+    onPointerUp: (event: React.PointerEvent<Element>) => {
+      if (tapOpens(event)) {
+        show(event);
+      }
+    },
     'data-reveal': id,
   };
 }
+
+const tapOpens = tapOpener();
 
 export function Revealing({ id, title, sections, className, flight, label, children }: {
   id: string;
@@ -202,7 +222,7 @@ export function RevealLayer() {
   const open = useReveal((state) => state.open);
   const ref = useRef<HTMLDivElement>(null);
   usePlaceNear(ref, open?.pointer ?? null);
-  useEffect(() => closesOnClick({ shown: () => ref.current, close: () => useReveal.getState().hide() }), []);
+  useEffect(() => closesOnClick({ shown: () => ref.current, showing: () => useReveal.getState().open?.element ?? null, close: () => useReveal.getState().hide() }), []);
   if (!open) {
     return null;
   }
@@ -215,8 +235,8 @@ export function RevealLayer() {
       className={open.overDialog ? 'reveal-pop over-dialog' : 'reveal-pop'}
       role="tooltip"
       style={{ maxWidth: room >= ONE_CARD ? room : undefined }}
-      onMouseEnter={() => useReveal.getState().keep()}
-      onMouseLeave={() => useReveal.getState().hide()}
+      onPointerEnter={(event) => !isTap(event) && useReveal.getState().keep()}
+      onPointerLeave={(event) => !isTap(event) && useReveal.getState().hide()}
     >
       <div className="reveal-title">{open.title}</div>
       <div className="reveal-body">

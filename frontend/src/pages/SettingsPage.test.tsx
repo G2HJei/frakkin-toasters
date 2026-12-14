@@ -92,7 +92,7 @@ describe('the auto-pass defaults in the settings', () => {
     const defaults = await screen.findByRole('region', { name: 'Auto-pass defaults' });
     await within(defaults).findByRole('radiogroup', { name: 'Strategic Planning' });
     const hover = (name: string) => {
-      fireEvent.mouseEnter(within(defaults).getByText(name, { selector: '.named' }));
+      fireEvent.pointerEnter(within(defaults).getByText(name, { selector: '.named' }));
       return usePreview.getState().art?.key;
     };
 

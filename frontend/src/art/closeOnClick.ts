@@ -3,23 +3,61 @@
 // else to tap. A click on one does nothing else, as the popover lies over what is under it: the preview lets the
 // pointer through, so the click would land on what it hides.
 
+/**
+ * A touch's or a pen's tap, which opens a popover as a mouse's hover does. The tap opens it itself, on its pointerup (a
+ * touch that scrolls ends without one), not the mouseenter the browser sends after it: that comes only when the tap
+ * lands on another element than the last tap did, as the hover stays where a tap leaves it, and React drops it when
+ * that element went away meanwhile (e.g. an answer's button). A mouse's pointer events open them on hover, so the
+ * emulated mouse events of a tap leave them alone.
+ */
+export function isTap(event: { pointerType: string }): boolean {
+  return event.pointerType === 'touch' || event.pointerType === 'pen';
+}
+
+/**
+ * The opener of a layer that one element at a time shows: whether a tap opens it here. Of elements in one another the
+ * innermost does, as a mouse's hover enters it last, while the tap's pointerup reaches it first.
+ */
+export function tapOpener(): (event: { pointerType: string; nativeEvent: Event }) => boolean {
+  let last: Event | null = null;
+  return (event) => {
+    if (!isTap(event) || event.nativeEvent === last) {
+      return false;
+    }
+    last = event.nativeEvent;
+    return true;
+  };
+}
+
 export interface HoverLayer {
   // its element while it shows, else null
   shown(): Element | null;
+  // the element it shows for, in a layer that shows for one element at a time (else its own element): a click on it
+  // is one on what it shows
+  showing?(): Element | null;
   close(): void;
 }
 
+interface Pressed {
+  layer: HoverLayer;
+  box: DOMRect;
+  showing: Element | null;
+}
+
 const layers = new Set<HoverLayer>();
-// the boxes of the layers that showed when the press began, null when none did: the tap that opens one doesn't close it,
-// as its mouseenter comes after its pointerdown
-let pressed: DOMRect[] | null = null;
+// the layers that showed when the press began, null when none did
+let pressed: Pressed[] | null = null;
+
+function showing(layer: HoverLayer, element: Element): Element | null {
+  return layer.showing ? layer.showing() : element;
+}
 
 function press() {
-  const boxes = [...layers].flatMap((layer) => {
+  const shown = [...layers].flatMap((layer) => {
     const element = layer.shown();
-    return element ? [element.getBoundingClientRect()] : [];
+    return element ? [{ layer, box: element.getBoundingClientRect(), showing: showing(layer, element) }] : [];
   });
-  pressed = boxes.length > 0 ? boxes : null;
+  pressed = shown.length > 0 ? shown : null;
 }
 
 // a touch that scrolls, e.g. a pile's cards, ends without a click
@@ -28,17 +66,40 @@ function release() {
 }
 
 function click(event: MouseEvent) {
-  const boxes = pressed;
+  const before = pressed;
   pressed = null;
   // a key's click (detail 0) began with no press
-  if (!boxes || event.detail === 0) {
+  if (!before || event.detail === 0) {
     return;
   }
-  if (boxes.some((box) => event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom)) {
+  // a tap on a popover closes them all, also what it opened under the preview, which lets the pointer through
+  if (before.some(({ box }) => event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom)) {
     event.preventDefault();
     event.stopPropagation();
+    layers.forEach((layer) => layer.close());
+    return;
   }
-  layers.forEach((layer) => layer.close());
+  const showingNow = (layer: HoverLayer) => {
+    const element = layer.shown();
+    return element && showing(layer, element);
+  };
+  const showingThen = (layer: HoverLayer) => before.find((one) => one.layer === layer)?.showing;
+  // the layers that show for what the click is on, which its tap opened on its pointerup or a mouse hovers: several
+  // together, e.g. an Objective Card's preview and the pile of the destinations that it lies in
+  const target = event.target instanceof Node ? event.target : null;
+  const on = [...layers].filter((layer) => target !== null && (showingNow(layer)?.contains(target) ?? false));
+  // a click on what they all showed for already closes them and the rest
+  if (on.length > 0 && on.every((layer) => showingThen(layer) === showingNow(layer))) {
+    layers.forEach((layer) => layer.close());
+    return;
+  }
+  // one that opens anything keeps what it opened and closes the others: not one opened since the press for another
+  // element, e.g. a tip on the mouseenter a tap sends after its pointerdown
+  before.forEach(({ layer, showing: was }) => {
+    if (!on.includes(layer) && showingNow(layer) === was) {
+      layer.close();
+    }
+  });
 }
 
 /** Closes the layer on the next click; returns the way to stop, for an effect's cleanup. */

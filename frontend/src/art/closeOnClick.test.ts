@@ -51,6 +51,64 @@ describe('closesOnClick', () => {
     expect(clicked).toHaveBeenCalledOnce();
   });
 
+  // a layer that shows for one element at a time, over the window's top left 100 by 100
+  function showingFor(element: () => Element | null) {
+    const popover = document.createElement('div');
+    popover.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
+    document.body.append(popover);
+    const close = vi.fn();
+    stops.push(closesOnClick({ shown: () => (element() ? popover : null), showing: element, close }));
+    return { popover, close };
+  }
+
+  // a tap whose pointerup shows what `opens` makes it show, between its press and its click
+  function tapOpening(target: Element, opens: () => void, x = 150, y = 50) {
+    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: x, clientY: y }));
+    opens();
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
+  }
+
+  it('stays open when a tap shows it for another element, and closes on a tap on the element it shows for', () => {
+    const [first, second] = [document.createElement('button'), document.createElement('button')];
+    document.body.append(first, second);
+    let shownFor: Element | null = first;
+    const { close } = showingFor(() => shownFor);
+    tapOpening(second, () => (shownFor = second));
+    expect(close).not.toHaveBeenCalled();
+    tapOpening(second, () => (shownFor = second));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('closes on a tap on the popover even when the tap showed what lies under it', () => {
+    const under = document.createElement('button');
+    let shownFor: Element | null = document.body;
+    const { popover, close } = showingFor(() => shownFor);
+    popover.append(under);
+    tapOpening(under, () => (shownFor = under), 50, 50);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('opens the layers of one element together: a tap on it closes them only when they all showed for it', () => {
+    // an Objective Card's preview, in the pile of the destinations
+    const pile = document.createElement('div');
+    const card = document.createElement('img');
+    pile.append(card);
+    document.body.append(pile);
+    let preview: Element | null = card;
+    let destinations: Element | null = null;
+    const previewLayer = showingFor(() => preview);
+    const pileLayer = showingFor(() => destinations);
+    tapOpening(card, () => {
+      preview = card;
+      destinations = pile;
+    });
+    expect(previewLayer.close).not.toHaveBeenCalled();
+    expect(pileLayer.close).not.toHaveBeenCalled();
+    tapOpening(card, () => {});
+    expect(previewLayer.close).toHaveBeenCalledOnce();
+    expect(pileLayer.close).toHaveBeenCalledOnce();
+  });
+
   it("ignores a key's click and a touch that scrolled", () => {
     const { button, close } = setUp(() => true);
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
