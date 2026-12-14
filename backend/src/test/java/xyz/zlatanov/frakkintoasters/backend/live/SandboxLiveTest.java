@@ -11,10 +11,13 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants;
+import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.GiveSkillCardEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
@@ -61,6 +64,8 @@ class SandboxLiveTest {
     GameBundles  bundles;
     @Autowired
     Participants participants;
+    @Autowired
+    ProblemReports problems;
 
     private final List<TestClient> clients = new ArrayList<>();
 
@@ -239,6 +244,56 @@ class SandboxLiveTest {
         assertEquals("Nobody else can join a sandbox", watcher.next("refused").get("message").stringValue());
         assertEquals(owner.token(), watcher.token());
         assertTrue(participants.find(sandbox, watcherId).isEmpty(), "a watcher isn't a participant");
+    }
+
+    @Test
+    void itsUserDeletesASandboxAndWhoeverHasItOpenIsClosedOut() {
+        val owner = client();
+        val ownerId = owner.login("Sandboxer " + UUID.randomUUID().toString().substring(0, 6));
+        val sandbox = startSandbox(owner, 13);
+        val watcher = client();
+        watcher.login("Watcher " + UUID.randomUUID().toString().substring(0, 6));
+        watcher.connect(sandbox);
+        watcher.next("game");
+        watcher.next("log");
+
+        val refused = assertThrows(AssertionError.class, () -> watcher.delete("/api/sandbox/" + sandbox));
+        assertTrue(refused.getMessage().startsWith("403"), refused.getMessage());
+        owner.delete("/api/sandbox/" + sandbox);
+
+        assertEquals(ConnectionPool.DELETED.getCode(), owner.awaitClose());
+        assertEquals(ConnectionPool.DELETED.getCode(), watcher.awaitClose());
+        assertTrue(bundles.find(sandbox).isEmpty());
+        assertTrue(participants.find(sandbox, ownerId).isEmpty());
+    }
+
+    // the report needs its journal, as the cleanup knows: it stays, out of the lists and the limit of games
+    @Test
+    void aSandboxAProblemWasReportedFromIsOnlyAbandoned() {
+        val owner = client();
+        val ownerId = owner.login("Sandboxer " + UUID.randomUUID().toString().substring(0, 6));
+        val sandbox = startSandbox(owner, 17);
+        problems.report(sandbox, ownerId, "The table froze");
+
+        owner.delete("/api/sandbox/" + sandbox);
+
+        assertEquals(ConnectionPool.DELETED.getCode(), owner.awaitClose());
+        val kept = bundles.find(sandbox).orElseThrow();
+        assertEquals(GameStatus.FINISHED, kept.status());
+        assertEquals(EndReason.ABANDONED, kept.endReason());
+        assertTrue(problems.reported(sandbox));
+    }
+
+    @Test
+    void aStandardGameIsNoSandboxToDelete() {
+        val host = client();
+        host.login("Host " + UUID.randomUUID().toString().substring(0, 6));
+        val game = host.host("Not a sandbox");
+
+        val refused = assertThrows(AssertionError.class, () -> host.delete("/api/sandbox/" + game));
+
+        assertTrue(refused.getMessage().startsWith("403"), refused.getMessage());
+        assertTrue(bundles.find(game).isPresent());
     }
 
     @Test

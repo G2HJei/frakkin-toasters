@@ -63,8 +63,9 @@ needs it), any other record is a civilian ship.
   says why (`labels/connection.ts`), its backdrop greys out the page, which stands still meanwhile, and it offers
   "Reconnect" (`connect()`, which tries 3 times again) and the way back to the games. After `4003`,
   `4004`, `4005`, `4006` or `4007` the user is out of the game (`left`, `removed`, `banned`, `cancelled`, `deleted`: a
-  lobby that didn't start within two days, a running game two days without a move, a sandbox done with; the notice
-  words it by the room's last mode and status), and the page gives way to one that says why. Its
+  lobby that didn't start within two days, a running game two days without a move, a sandbox its user deleted; the
+  notice words it by the room's last mode and status, and a sandbox's by whether the viewer is its user), and the page
+  gives way to one that says why. Its
   handshake names the
   page's build, and a `4002` (the server serves another one, e.g. after a redeploy) reloads the page, once per tab and
   build (`mayReloadFrom`, in sessionStorage): should the reload bring the same build again (a cache in between), it
@@ -85,7 +86,9 @@ needs it), any other record is a civilian ship.
   moves (`anytimeMoves`) in the answers' `Groups` (e.g. the Motive Cards whose requirement is met), shown only while a
   player the viewer acts for has one, sent as listed.
 - `src/table/`: the board and the panels around it ([frontend-table.md](frontend-table.md)).
-- `src/sandbox/`: undo, export, restart with the seed and the objective, setup by injecting a `SandboxEvent` that `SetupForm` builds from
+- `src/sandbox/`: undo, export, restart with the seed and the objective, "Abandon and delete" (after the browser's
+  `confirm`, `DELETE /api/sandbox/{id}`: the server closes the tab with `4007`, so the page says "You deleted this
+  sandbox."; a refusal shows under the tools), setup by injecting a `SandboxEvent` that `SetupForm` builds from
   the schema (exactly the codec's JSON), the inspector; once the game has an `outcome`, no undo and no setup, as a
   finished game takes no command. The host of a standard game has the same undo (`table/session/HostToolbar`).
 - `src/art/`: the images ([Art](frontend-table.md#art)). `src/pages/`: the website.

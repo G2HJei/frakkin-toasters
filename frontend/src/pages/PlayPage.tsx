@@ -224,7 +224,7 @@ function NewSandboxLink() {
     <>
       A game of your own to try things out: you play every seat and see every card, and you can undo moves, set up
       scenarios and export the journal. Anyone logged in can watch it, seeing every card as you do. A sandbox is deleted
-      once it is finished and nobody has it open, or after 24 hours without a move.
+      when you abandon it, once it is finished and nobody has it open, or after 24 hours without a move.
     </>,
   );
   return (

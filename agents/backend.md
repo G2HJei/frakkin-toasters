@@ -137,7 +137,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     ended, which anyone watches), after which the client reconnects at once, getting the viewer of his seat and the
     room; `4003` (`LEFT`, an observer who left), `4004` (`REMOVED`) and `4005`
     (`BANNED`) by the host, `4006` (`CANCELLED`, everyone's, once the host cancelled the lobby) and `4007` (`DELETED`,
-    everyone's, see `housekeeping/`), after which it stays
+    everyone's, see `housekeeping/`, or a sandbox its user deleted, see `sandbox/`), after which it stays
     closed and says why (a room without him would only tell the page he isn't in the game). Leaving a lobby closes
     nothing: the connection stays, with the room.
   - `Presence`: who is there, in memory: a user with a connection to the game, in its lobby or at its table
@@ -239,6 +239,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   view, with the user's token (`BotDriver.answerOnce`), and the connection gets `botAnswered {policy, reason}`.
   `GET /api/games/{id}/journal` exports a sandbox (`formatVersion`, `seed`,
   `playerCount`, `entries`) and `POST /api/sandbox/import` stores one as a new sandbox once the engine restores it.
+  `DELETE /api/sandbox/{id}` (`Sandboxes.delete`, its user alone, finished or not) abandons it and deletes every row of
+  it through `GameSessions.delete`, which closes everyone's connections with `4007`; one a problem was reported from
+  (checked under the row's lock) is only abandoned (`GameSessions.abandon`, out of the lists and `GameLimit`), as the
+  cleanup keeps it for the report, and its connections close the same.
 - Regression journals: `src/test/resources/journals/*.json` are sandbox exports, and `RegressionJournalsTest` checks
   that each restores. A bug found in the sandbox becomes a test: export the journal, drop it there, load it with
   `RegressionJournals.engine(name)` and assert. A fuzzer finding becomes one with `./gradlew :backend:test --tests
@@ -295,7 +299,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`BotDriver.activity`: their seats and tasks, the answers dropped as stale and those the game refused).
 - Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
   Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
-  `SandboxLiveTest` plays, undoes, exports and imports a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, one that goes back past the bots' answers to his own, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
+  `SandboxLiveTest` plays, undoes, exports, imports and deletes a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, one that goes back past the bots' answers to his own, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
   cleanup deletes and warns and what the start's cleanup retires and records, and `CleanupLiveTest` the warnings a
   lobby's and a running game's connections read and the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and

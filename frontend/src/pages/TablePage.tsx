@@ -69,7 +69,7 @@ export function TablePage() {
     }
     return states;
   }, [seats, online, playerCount]);
-  const out = connection === 'deleted' ? deletedNotice(room) : OUT_OF_THE_GAME[connection];
+  const out = connection === 'deleted' ? deletedNotice(room, myId) : OUT_OF_THE_GAME[connection];
   if (out) {
     return <Unavailable reason={out} />;
   }

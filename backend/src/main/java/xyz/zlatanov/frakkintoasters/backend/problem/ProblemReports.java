@@ -66,4 +66,11 @@ public class ProblemReports {
                 .query(Long.class)
                 .single();
     }
+
+    public boolean reported(UUID id) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM problem_report WHERE game_bundle_id = :game)")
+                .param("game", id)
+                .query(Boolean.class)
+                .single();
+    }
 }

@@ -314,6 +314,15 @@ export function useImportSandbox() {
   });
 }
 
+// Its user abandons the sandbox and the server deletes it: every tab that has it open is closed out of it, his own too.
+export function useDeleteSandbox() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<null>('DELETE', `/api/sandbox/${id}`),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['games'] }),
+  });
+}
+
 // The game opens in a tab of its own, whose socket does everything from the lobby on.
 export function useHostGame() {
   const client = useQueryClient();

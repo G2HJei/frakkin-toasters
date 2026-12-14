@@ -205,6 +205,35 @@ describe('SettingsButton', () => {
     expect(sandbox.queryByText('Setup')).toBeNull();
     expect(sandbox.getByRole('link', { name: 'Export', hidden: true })).toBeInTheDocument();
     expect(sandbox.getByRole('button', { name: 'Restart with this seed', hidden: true })).toBeInTheDocument();
+    expect(sandbox.getByRole('button', { name: 'Abandon and delete', hidden: true })).toBeInTheDocument();
+  });
+
+  // the server closes the table's socket once it deleted the sandbox: the page says so
+  it("deletes the sandbox once its user confirms, and says why the server didn't", async () => {
+    const fetch = vi.fn(async (path: string, init?: RequestInit) =>
+      path === '/api/sandbox/g1' && init?.method === 'DELETE'
+        ? new Response(JSON.stringify({ message: 'Not your sandbox' }), { status: 403 })
+        : new Response('null', { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    renderButton({ sandbox: true });
+    const deletes = () => fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE');
+    const button = within(settings().getByRole('region', { name: 'sandbox', hidden: true })).getByRole('button', {
+      name: 'Abandon and delete',
+      hidden: true,
+    });
+
+    fireEvent.click(button);
+    expect(confirm).toHaveBeenCalledWith('Abandon this sandbox and delete it? Export its journal first to keep it.');
+    expect(deletes()).toHaveLength(0);
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(button);
+
+    expect(await settings().findByRole('alert', { hidden: true })).toHaveTextContent('Not your sandbox');
+    expect(deletes()).toHaveLength(1);
   });
 
   it('shows how long the game has run, ticking while it is open', () => {

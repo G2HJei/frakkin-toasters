@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openGame } from './games';
 
-// A seeded sandbox from the start: the characters for every seat, a full turn with a stacked Crisis Card, undo, export
-// and import.
-test('a seeded sandbox is played through a turn, undone, exported and imported', async ({ page: lobby }) => {
+// A seeded sandbox from the start: the characters for every seat, a full turn with a stacked Crisis Card, undo, export,
+// import, and the deletion of the imported one.
+test('a seeded sandbox is played through a turn, undone, exported, imported and deleted', async ({ page: lobby }) => {
   await lobby.goto('/login');
   await lobby.getByLabel('name').fill(`E2E ${Date.now()}`);
   await lobby.getByRole('button', { name: 'Log in (dev)' }).click();
@@ -85,6 +85,14 @@ test('a seeded sandbox is played through a turn, undone, exported and imported',
   await expectTurn(page, 'T2 · Laura Roslin', 'Movement');
   await expect(resource(page, 'Food')).toHaveAttribute('aria-label', 'Food: 7');
   await expect(input(page).getByRole('heading')).toHaveText('Laura Roslin chooses');
+
+  // abandoned and deleted, after the browser's confirm: the server closes the table, and the page says so
+  await openSettings(page);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('region', { name: 'sandbox' }).getByRole('button', { name: 'Abandon and delete' }).click();
+  await expect(page.getByText('You deleted this sandbox.')).toBeVisible();
+  const imported = page.url().split('/').pop();
+  expect((await page.request.get(`/api/games/${imported}/journal`)).status()).toBe(404);
 });
 
 // the sandbox's tools are in the settings, behind the gear on the board

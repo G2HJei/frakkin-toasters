@@ -114,6 +114,15 @@ final class TestClient implements AutoCloseable {
         return check(response);
     }
 
+    @SneakyThrows
+    JsonNode delete(String path) {
+        val response = http.send(HttpRequest.newBuilder(uri("http", path))
+                .header("X-XSRF-TOKEN", cookie("XSRF-TOKEN"))
+                .DELETE()
+                .build(), HttpResponse.BodyHandlers.ofString());
+        return check(response);
+    }
+
     void connect(UUID game, int serverPort) {
         open("/ws/games/" + game, serverPort);
     }

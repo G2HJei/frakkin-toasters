@@ -73,7 +73,7 @@ const SEAT_CHANGED = 4001;
 // the server serves another build than the page's, e.g. after a redeploy: the page reloads to get it
 const NEW_BUILD = 4002;
 // the user is out of the game: he left as an observer, the host removed or banned him or cancelled the lobby, or the
-// server deleted the game (a lobby that didn't start, a sandbox done with)
+// server deleted the game (a lobby that didn't start, a sandbox done with or that its user deleted)
 const OUT: Partial<Record<number, ConnectionState>> = { 4003: 'left', 4004: 'removed', 4005: 'banned', 4006: 'cancelled', 4007: 'deleted' };
 // down until the user connects again: he opened a game elsewhere, or didn't use the page for long
 const DOWN: Partial<Record<number, ConnectionState>> = { 4008: 'replaced', 4009: 'idle' };

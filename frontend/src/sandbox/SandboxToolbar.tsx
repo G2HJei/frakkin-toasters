@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useCreateSandbox, useMe } from '../api/queries';
+import { useCreateSandbox, useDeleteSandbox, useMe } from '../api/queries';
 import { typeLabel } from '../labels/describe';
 import { sandboxName } from '../labels/sandboxName';
 import { useGameStore } from '../live/gameStore';
@@ -18,13 +18,15 @@ export interface SandboxToolbarProps {
   onBotAnswer(): void;
 }
 
-// A sandbox that ended takes no command, as any finished game: it keeps the export, the restart and the inspector.
+// A sandbox that ended takes no command, as any finished game: it keeps the export, the restart, the deletion and the
+// inspector.
 export function SandboxToolbar({ gameId, seed, onUndo, onInject, onBotAnswer }: SandboxToolbarProps) {
   const game = useGameStore((state) => state.game);
   const version = useGameStore((state) => state.version);
   const said = useBotAnswer((state) => state.said);
   const navigate = useNavigate();
   const restart = useCreateSandbox();
+  const discard = useDeleteSandbox();
   const me = useMe().data;
   const [setup, setSetup] = useState<string>(schema.lists.sandboxEvents[0] ?? '');
   const over = !!game?.outcome;
@@ -65,7 +67,23 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject, onBotAnswer }: 
         >
           Restart with this seed
         </button>
+        {/* the server closes every tab out of it, this one too, and the page says so */}
+        <button
+          type="button"
+          className="danger"
+          disabled={discard.isPending}
+          onClick={() =>
+            window.confirm('Abandon this sandbox and delete it? Export its journal first to keep it.') && discard.mutate(gameId)
+          }
+        >
+          Abandon and delete
+        </button>
       </div>
+      {discard.error && (
+        <p className="error" role="alert">
+          {discard.error.message}
+        </p>
+      )}
       {said && (
         <p className="muted bot-said" role="status">
           The bot ({said.policy}): {said.reason}
