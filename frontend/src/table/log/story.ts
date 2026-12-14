@@ -237,6 +237,10 @@ const KEEP_EMPTY = new Set([
   'DestroyPegasusEvent',
 ]);
 
+// Effects on several ships that take them one at a time, each queuing the rest as the same event with one less: the
+// first says what the effect does ("2 vipers are damaged"), the rest would count down to 0.
+const ONE_AT_A_TIME = new Set(['DamageVipersEvent', 'DestroyCivilianShipsEvent']);
+
 // Events about a player that only ask him something: the answer is the story, unless they changed something.
 const ASKS = new Set([
   'DetermineSkillCheckAbilitiesOrderEvent',
@@ -635,6 +639,8 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   let chosenBy: number | null = null;
   // the player who pays the cost of his action, until the discard it costs
   let costOf: number | null = null;
+  // the event of each scope, for what its children continue
+  const scopeEvents = new Map<number, string | null>();
   entries.forEach((entry, index) => {
     if (entry.kind === 'UndoLog') {
       // the lines of what was undone are gone: the log keeps only that it happened
@@ -684,6 +690,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       return;
     }
     const facts = entry.facts ?? [];
+    scopeEvents.set(entry.scopeId, entry.event);
     // the scope that gives a character names its player by it already ("User123 chooses William Adama"), the one that
     // takes it away still by the one he loses ("Sharon Valerii is executed")
     followCharacters(characters, facts.filter((fact) => factKind(fact) === CHARACTER_SELECTED));
@@ -711,7 +718,8 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     if (rollStarted) {
       roll = (rollStarted.rollFor as RollLabel | null) ?? null;
     }
-    const told = scopeLines(entry, index, by, context);
+    const rest = ONE_AT_A_TIME.has(entry.event ?? '') && scopeEvents.get(entry.parentId) === entry.event;
+    const told = rest ? [] : scopeLines(entry, index, by, context);
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
     const lines = payer !== null ? withCostSource(told, payer, context) : told;
     const costs = costPaid(facts);

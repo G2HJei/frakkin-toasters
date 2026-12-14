@@ -644,6 +644,45 @@ describe('logStory', () => {
         expect(sacrifice.map(lineText)).toEqual(['goes to Sickbay to destroy a ship']);
       });
     });
+
+    describe('on ships one at a time', () => {
+      const queued = (scopeId: number, parentId: number, details: Record<string, unknown>) => ({ ...event(scopeId, details), parentId }) as LogEntry;
+      const chose = (scopeId: number, picked: Record<string, unknown>) => ({ kind: 'ChoiceLog', scopeId, chooser: 2, option: { kind: 'Single', event: picked }, at: null }) as unknown as LogEntry;
+
+      it('says what the effect does once, not what is left of it after each ship', () => {
+        const removed = (id: number) => ({ id, type: 'VIPER', location: null, pilot: null, damage: [], cargo: null });
+        const table = { ...tableContext({ galactica: { damagedVipers: [removed(3), removed(4)] } } as unknown as GameProjection, false, null), ...CONTEXT };
+        const damage = (count: number) => ({ kind: 'DamageVipersEvent', count, area: 'RESERVES' });
+        const viper = (shipId: number) => ({ kind: 'DamageChosenViperEvent', playerNumber: 2, humanFighterId: shipId });
+        const damaged = (scopeId: number, parentId: number, shipId: number) =>
+          ({ ...event(scopeId, viper(shipId), shown({ kind: 'ShipFact.ShipMoved', shipId, from: 'RESERVES', to: 'DAMAGED', location: null })), parentId }) as LogEntry;
+        const lines = logStory(
+          [
+            queued(1, 0, damage(2)),
+            chose(1, viper(3)),
+            damaged(2, 1, 3),
+            queued(3, 1, damage(1)),
+            chose(3, viper(4)),
+            damaged(4, 3, 4),
+            queued(5, 3, damage(0)),
+          ],
+          table,
+        ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+        expect(lines.map((line) => [line.actor, lineText(line)])).toEqual([
+          [null, '2 vipers are damaged'],
+          [2, 'has Viper take the damage'],
+          [2, 'has Viper take the damage'],
+        ]);
+      });
+
+      it('says how many civilian ships must be destroyed once', () => {
+        const destroy = (count: number) => ({ kind: 'DestroyCivilianShipsEvent', count });
+        const lines = linesOf(queued(1, 0, destroy(2)), queued(2, 1, destroy(1)));
+
+        expect(lines.map(lineText)).toEqual(['2 civilian ships must be destroyed']);
+      });
+    });
   });
 
   describe('a miracle ability left unused', () => {
