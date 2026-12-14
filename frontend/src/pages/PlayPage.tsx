@@ -1,16 +1,14 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useGames, useHostGame, useMe, usePractice, type GameSummary } from '../api/queries';
 import { timeAgo } from '../labels/clock';
 import { practiceName } from '../labels/practiceName';
 import { LastGameAnnouncement } from './FinishedGames';
+import { GameNameDialog } from './GameNameDialog';
 import { useInfoTip } from './InfoTip';
 import { LobbyChat } from './LobbyChat';
 import { NameTip } from './NameTip';
 import { DISCORD_URL } from './Site';
-
-// to tell the open lobbies apart: only the form asks for it, the server takes any name
-const MIN_GAME_NAME = 8;
 
 // the lists poll, but an unchanged list doesn't render again: "5 minutes ago" moves on by itself
 const TICK = 30_000;
@@ -19,7 +17,6 @@ const NOTICE_ROTATION = 7_000;
 
 export function PlayPage() {
   const games = useGames();
-  const host = useHostGame();
   const now = useNow();
   const lobbiesId = useId();
   const runningId = useId();
@@ -60,7 +57,6 @@ export function PlayPage() {
           ...(games.data?.lastGame ? [{ name: 'Last game', kind: 'announcement', content: <LastGameAnnouncement game={games.data.lastGame} /> }] : []),
         ]}
       />
-      {host.error && <p className="error">{host.error.message}</p>}
       <div className="play-grid">
         <div className="play-column">
           <LobbyChat />
@@ -68,7 +64,7 @@ export function PlayPage() {
             title="My games"
             tools={
               <>
-                <PracticeForm />
+                <PracticeButton />
                 <NewSandboxLink />
               </>
             }
@@ -77,7 +73,7 @@ export function PlayPage() {
           </GamePanel>
         </div>
         <div className="play-column">
-          <GamePanel title="All games" tools={<HostForm host={host} />}>
+          <GamePanel title="All games" tools={<HostButton />}>
             <section aria-labelledby={lobbiesId}>
               <h3 className="games-divider" id={lobbiesId}>
                 Open lobbies
@@ -186,10 +182,12 @@ function useNow(): number {
 }
 
 // a lobby of the user and two bots, named for a character of the series: the host adds bots and picks the objective there
-function PracticeForm() {
+function PracticeButton() {
   const navigate = useNavigate();
   const practice = usePractice();
   const me = useMe().data;
+  // the dialog is open while it holds the name it suggests
+  const [suggestion, setSuggestion] = useState<string | null>(null);
   const { anchor, tip } = useInfoTip<HTMLButtonElement>(
     <>
       A lobby of yours with two bots: add more bots or pick the objective there, and start it. It is a game like any
@@ -197,19 +195,31 @@ function PracticeForm() {
     </>,
   );
   return (
-    <form
-      className="practice-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        practice.mutate({ name: me ? practiceName(me.name) : undefined }, { onSuccess: (room) => navigate(`/games/${room.id}`) });
-      }}
-    >
-      <button type="submit" className="primary" disabled={practice.isPending} {...anchor}>
+    <>
+      <button
+        type="button"
+        className="primary"
+        {...anchor}
+        onClick={() => {
+          practice.reset();
+          setSuggestion(me ? practiceName(me.name) : '');
+        }}
+      >
         Practice vs bots
       </button>
       {tip}
-      {practice.error && <p className="error">{practice.error.message}</p>}
-    </form>
+      {suggestion !== null && (
+        <GameNameDialog
+          title="Practice vs bots"
+          action="Practice"
+          suggestion={suggestion}
+          pending={practice.isPending}
+          error={practice.error}
+          onSubmit={(name) => practice.mutate({ name }, { onSuccess: (room) => navigate(`/games/${room.id}`) })}
+          onClose={() => setSuggestion(null)}
+        />
+      )}
+    </>
   );
 }
 
@@ -231,37 +241,34 @@ function NewSandboxLink() {
   );
 }
 
-function HostForm({ host }: { host: ReturnType<typeof useHostGame> }) {
+function HostButton() {
   const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const nameField = useRef<HTMLInputElement>(null);
-  // the spaces around it don't count, as the server strips them; the browser says why it doesn't send the form
-  useEffect(() => {
-    nameField.current?.setCustomValidity(name.trim().length < MIN_GAME_NAME ? `A game name has at least ${MIN_GAME_NAME} characters` : '');
-  }, [name]);
+  const host = useHostGame();
+  const [open, setOpen] = useState(false);
   return (
-    <form
-      className="host-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!event.currentTarget.reportValidity()) {
-          return;
-        }
-        host.mutate({ name }, { onSuccess: (room) => navigate(`/games/${room.id}`) });
-      }}
-    >
-      <input
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        placeholder="Game name"
-        aria-label="game name"
-        minLength={MIN_GAME_NAME}
-        ref={nameField}
-      />
-      <button type="submit" className="primary">
+    <>
+      <button
+        type="button"
+        className="primary"
+        onClick={() => {
+          host.reset();
+          setOpen(true);
+        }}
+      >
         Host a game
       </button>
-    </form>
+      {open && (
+        <GameNameDialog
+          title="Host a game"
+          action="Host"
+          suggestion=""
+          pending={host.isPending}
+          error={host.error}
+          onSubmit={(name) => host.mutate({ name }, { onSuccess: (room) => navigate(`/games/${room.id}`) })}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
   );
 }
 

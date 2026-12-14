@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { openGame } from './games';
+import { hostGame } from './games';
 
 // Logs a new browser in through the dev login and opens the games. Its page shows the game once it opens one.
 async function user(browser: Browser, name: string): Promise<{ context: BrowserContext; page: Page }> {
@@ -41,8 +41,7 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   const starbuck = await user(browser, `Starbuck ${suffix}`);
   const dualla = await user(browser, `Dualla ${suffix}`);
 
-  await host.page.getByLabel('game name').fill(game);
-  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  host.page = await hostGame(host.page, game);
   const url = host.page.url();
   for (const joiner of [roslin, starbuck]) {
     await joiner.page.goto(url);
@@ -139,8 +138,7 @@ test('a banned player is told so, and the others see the seat vacant', async ({ 
   const roslin = await user(browser, `Roslin ${suffix}`);
   const starbuck = await user(browser, `Starbuck ${suffix}`);
 
-  await host.page.getByLabel('game name').fill(`Ban ${suffix}`);
-  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  host.page = await hostGame(host.page, `Ban ${suffix}`);
   for (const joiner of [roslin, starbuck]) {
     await joiner.page.goto(host.page.url());
     await joiner.page.getByRole('button', { name: 'Take a seat' }).click();

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { openGame } from './games';
+import { hostGame, openGame } from './games';
 
 // Logs a new browser in through the dev login, as the login page does, and opens the games. Its page shows the game
 // once it opens one.
@@ -26,8 +26,7 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   const observer = await user(browser, `Dualla ${suffix}`);
   const watcher = await user(browser, `Gaeta ${suffix}`);
 
-  await host.page.getByLabel('game name').fill(game);
-  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  host.page = await hostGame(host.page, game);
   await expect(host.page.getByRole('heading', { name: game })).toBeVisible();
 
   // the others find it among the open lobbies, which poll, and open it by its name: the game's page makes them observers
@@ -107,8 +106,7 @@ test('the host seats bots in the free seats, removes one, and starts an Ionian N
   const suffix = `${Date.now()}`;
   const game = `Bots ${suffix}`;
   const host = await user(browser, `Cain ${suffix}`);
-  await host.page.getByLabel('game name').fill(game);
-  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  host.page = await hostGame(host.page, game);
   const seats = host.page.getByRole('region', { name: 'seats' });
 
   // the first free seat each time: 2, then 2 again once the bot left it, then 3
@@ -135,8 +133,7 @@ test('two users race for the last seat, and one of them gets it', async ({ brows
   const suffix = `${Date.now()}`;
   const game = `Race ${suffix}`;
   const host = await user(browser, `Host ${suffix}`);
-  await host.page.getByLabel('game name').fill(game);
-  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  host.page = await hostGame(host.page, game);
   await expect(host.page.getByRole('heading', { name: game })).toBeVisible();
   const gameUrl = host.page.url();
   for (let seat = 2; seat <= 6; seat++) {

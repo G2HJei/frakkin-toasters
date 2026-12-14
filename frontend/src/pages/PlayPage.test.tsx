@@ -42,10 +42,14 @@ const lastGame: LastGame = {
   ],
 };
 
-function stubServer(games: Games, name = 'Starbuck') {
+// refusal: the server's answer to hosting
+function stubServer(games: Games, name = 'Starbuck', refusal?: string) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (path: string) => {
+    vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/games' && init?.method === 'POST' && refusal) {
+        return new Response(JSON.stringify({ message: refusal }), { status: 400 });
+      }
       if (path === '/api/games') {
         return new Response(JSON.stringify(games), { status: 200 });
       }
@@ -61,6 +65,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
+
+// the names the page sent to a path
+function posted(path: string): string[] {
+  return vi
+    .mocked(fetch)
+    .mock.calls.filter(([to, init]) => to === path && (init as RequestInit | undefined)?.method === 'POST')
+    .map(([, init]) => JSON.parse(String((init as RequestInit).body)).name);
+}
 
 // the notices of the carousel that aren't hidden
 function shownNotices() {
@@ -108,22 +120,72 @@ describe('the play page', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('hosts a game only by a name of 8 characters, the spaces around it not counted', () => {
+  it('asks for the name of a game to host in a modal, its ✕ first, and hosts it only by a name of 8 characters, the spaces around it not counted', async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
     renderPage();
-    const field = screen.getByLabelText('game name') as HTMLInputElement;
+    const lobbies = within(screen.getByRole('region', { name: 'All games' }));
+    // no field beside the button
+    expect(lobbies.queryByRole('textbox')).toBeNull();
 
+    fireEvent.click(lobbies.getByRole('button', { name: 'Host a game' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Host a game' });
+    const close = within(dialog).getAllByRole('button')[0];
+    expect(close).toHaveAccessibleName('Close');
+    expect(close).toHaveClass('modal-close');
+    const field = within(dialog).getByLabelText('Game name') as HTMLInputElement;
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('');
     fireEvent.change(field, { target: { value: '  Short   ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Host a game' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
 
     expect(field.validity.valid).toBe(false);
     expect(field.validationMessage).toBe('A game name has at least 8 characters');
-    expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false);
+    expect(posted('/api/games')).toEqual([]);
     fireEvent.change(field, { target: { value: 'Galactica' } });
     expect(field.validity.valid).toBe(true);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
+
+    await vi.waitFor(() => expect(posted('/api/games')).toEqual(['Galactica']));
   });
 
-  it("opens a practice lobby named for the user and a character of the series", async () => {
+  it('closes the name of a game to host by its ✕ or a click outside, but not by a press in its field let go outside, and hosts nothing', () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
+    renderPage();
+    const host = screen.getByRole('button', { name: 'Host a game' });
+
+    fireEvent.click(host);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Host a game' })).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(host);
+    const dialog = screen.getByRole('dialog', { name: 'Host a game' });
+    fireEvent.pointerDown(within(dialog).getByLabelText('Game name'));
+    fireEvent.click(dialog);
+    expect(screen.getByRole('dialog', { name: 'Host a game' })).toBe(dialog);
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(posted('/api/games')).toEqual([]);
+  });
+
+  it("shows the server's refusal to host in the modal, and not once it opens again", async () => {
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null }, 'Starbuck', 'A name has at most 60 characters');
+    renderPage();
+    const host = screen.getByRole('button', { name: 'Host a game' });
+
+    fireEvent.click(host);
+    const dialog = screen.getByRole('dialog', { name: 'Host a game' });
+    fireEvent.change(within(dialog).getByLabelText('Game name'), { target: { value: 'Galactica' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Host' }));
+
+    expect(await within(dialog).findByText('A name has at most 60 characters')).toHaveClass('error');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    fireEvent.click(host);
+    expect(within(screen.getByRole('dialog', { name: 'Host a game' })).queryByText('A name has at most 60 characters')).toBeNull();
+  });
+
+  it('asks for the name of a practice game, suggesting one for the user and a character of the series, and opens its lobby', async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
     renderPage();
     const myGames = within(screen.getByRole('region', { name: 'My games' }));
@@ -133,10 +195,17 @@ describe('the play page', () => {
 
     fireEvent.click(myGames.getByRole('button', { name: 'Practice vs bots' }));
 
-    await vi.waitFor(() => {
-      const post = vi.mocked(fetch).mock.calls.find(([path]) => path === '/api/practice');
-      expect(JSON.parse(String((post?.[1] as RequestInit).body)).name).toMatch(/^Starbuck's practice with \S/);
-    });
+    const dialog = screen.getByRole('dialog', { name: 'Practice vs bots' });
+    const field = within(dialog).getByLabelText('Game name') as HTMLInputElement;
+    expect(field.value).toMatch(/^Starbuck's practice with \S/);
+    // selected, so that typing replaces it
+    expect(field).toHaveFocus();
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
+    expect(posted('/api/practice')).toEqual([]);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Practice' }));
+
+    await vi.waitFor(() => expect(posted('/api/practice')).toEqual([field.value]));
   });
 
   it('offers practice vs bots and a new sandbox side by side, each explained by its tip', () => {

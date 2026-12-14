@@ -42,10 +42,10 @@ function NameTipDialog({name, onClose}: { name: string; onClose(): void }) {
     // a click outside the panel lands on the dialog itself, which only the backdrop shows
     const outside = (event: MouseEvent) => event.target === event.currentTarget && close();
     return (
-        <dialog ref={ref} className="name-tip" aria-labelledby={heading} tabIndex={-1} onClose={onClose}
+        <dialog ref={ref} className="site-modal" aria-labelledby={heading} tabIndex={-1} onClose={onClose}
                 onClick={outside}>
-            <div className="name-tip-body">
-                <header className="name-tip-head">
+            <div className="site-modal-body">
+                <header className="site-modal-head">
                     <button type="button" className="modal-close" aria-label="Close" title="Close" onClick={close}>
                         ✕
                     </button>

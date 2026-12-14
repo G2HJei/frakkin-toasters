@@ -912,9 +912,9 @@ details[open] > summary::before {
     margin-top: 14px;
 }
 
-/* the play page's tip to a user still named "Pilot …" (pages/NameTip.tsx): a modal dialog edged as the table's (the
-   settings), the popovers' edge, its ✕ in the cut corner */
-.name-tip {
+/* the play page's modals (pages/NameTip.tsx, the tip to a user still named "Pilot …", and pages/GameNameDialog.tsx):
+   a modal dialog edged as the table's (the settings), the popovers' edge, its ✕ in the cut corner */
+.site-modal {
     width: min(440px, calc(100vw - 32px));
     padding: 0;
     border: 0;
@@ -924,17 +924,17 @@ details[open] > summary::before {
     outline: none;
 }
 
-.name-tip::backdrop {
+.site-modal::backdrop {
     background: #050a10c4;
 }
 
-.name-tip .name-tip-body {
+.site-modal .site-modal-body {
     --pop-edge: rgba(143, 208, 255, 0.55);
     padding: 10px 16px 16px 12px;
     color: var(--steel-100);
 }
 
-.name-tip-head {
+.site-modal-head {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -942,16 +942,26 @@ details[open] > summary::before {
 }
 
 /* the site's h2, but without its margin below, which the head would center and so lift the name above the ✕ */
-.name-tip .name-tip-head h2 {
+.site-modal .site-modal-head h2 {
     margin: 0;
 }
 
-.name-tip p {
+.site-modal p {
     margin: 0 0 8px;
 }
 
-.name-tip .actions {
+.site-modal .actions {
     margin-top: 14px;
+}
+
+/* the field takes what its name leaves */
+.game-name-form .field input {
+    flex: 1;
+    min-width: 0;
+}
+
+.game-name-form .error {
+    margin: 10px 0 0;
 }
 
 .table-page .connecting {
@@ -3213,7 +3223,7 @@ details[open] > summary::before {
 .reveal-pop,
 .answer-pop,
 .table-dialog,
-.name-tip-body,
+.site-modal-body,
 .panel-switch-pop,
 .panel-switch-hint,
 .target-hint,
@@ -6310,7 +6320,7 @@ button.playable.picked .art {
     color: var(--steel-100);
 }
 
-/* the website cuts and edges its buttons: a modal's ✕ there (the play page's name tip) stays the glyph alone, as over
+/* the website cuts and edges its buttons: a modal's ✕ there (the play page's modals) stays the glyph alone, as over
    the table, with the browser's ring for the keys. Its glyph lies 2px above its box's middle, level with the capitals
    of the site's h2 beside it, which sit above the middle of theirs */
 .site button.modal-close:not(.link) {
@@ -7429,12 +7439,6 @@ select:not([multiple]),
     margin: 0;
 }
 
-.host-form,
-.practice-form {
-    display: flex;
-    gap: 8px;
-}
-
 /* the play page's chat (pages/LobbyChat.tsx): the last messages, scrolling on their own, and the box to write in */
 .lobby-chat-body {
     max-height: 22rem;
@@ -7567,12 +7571,6 @@ select:not([multiple]),
 
 .site :is(.lobby-chat-compose, .chat-compose) textarea::placeholder {
     color: var(--steel-500);
-}
-
-/* no taller than its button, which sets the row's height for both, as high as the page's other buttons */
-.site .host-form input {
-    width: 12rem;
-    padding-block: 0;
 }
 
 .empty {
@@ -10071,21 +10069,6 @@ a.announcement-name:hover {
     .trailer {
         min-height: 0;
         padding: 40px 16px 0;
-    }
-
-    /* the host form on a line of its own, its field taking what the button leaves */
-    .panel-tools:has(> .host-form) {
-        flex: 1 1 100%;
-    }
-
-    .host-form {
-        width: 100%;
-    }
-
-    .site .host-form input {
-        flex: 1;
-        width: 0;
-        min-width: 0;
     }
 }
 

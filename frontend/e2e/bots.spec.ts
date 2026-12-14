@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { openGame } from './games';
+import { hostGame, openGame } from './games';
 
 // Logs a new browser in through the dev login and opens the games. Every confirmation is accepted, and kept to be read.
 async function user(browser: Browser, name: string): Promise<{ context: BrowserContext; page: Page; asked: string[] }> {
@@ -37,7 +37,11 @@ test('a practice game: the bots answer by themselves, and its last person who le
   const suffix = `${Date.now()}`;
   const kara = await user(browser, `Kara ${suffix}`);
   const myGames = kara.page.getByRole('region', { name: 'My games' });
-  kara.page = await openGame(kara.page, () => myGames.getByRole('button', { name: 'Practice vs bots' }).click());
+  await myGames.getByRole('button', { name: 'Practice vs bots' }).click();
+  // the name it asks for comes suggested
+  const practice = kara.page.getByRole('dialog', { name: 'Practice vs bots' });
+  await expect(practice.getByLabel('Game name')).toHaveValue(new RegExp(`^Kara ${suffix}'s practice with `));
+  kara.page = await openGame(kara.page, () => practice.getByRole('button', { name: 'Practice', exact: true }).click());
   // a lobby of hers and two bots, which she starts
   await expect(kara.page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^Kara ${suffix}'s practice with `));
   await kara.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
@@ -67,8 +71,7 @@ test('a player leaves his seat to a bot, the host removes the bot, and the playe
   const game = `Hand-over ${suffix}`;
   const host = await user(browser, `Adama ${suffix}`);
   const roslin = await user(browser, `Roslin ${suffix}`);
-  await host.page.getByLabel('game name').fill(game);
-  host.page = await openGame(host.page, (lobby) => lobby.getByRole('button', { name: 'Host a game' }).click());
+  host.page = await hostGame(host.page, game);
   await roslin.page.goto(host.page.url());
   await roslin.page.getByRole('button', { name: 'Take a seat' }).click();
   // the bot takes the first free seat the host sees: seat 3, once Roslin's is taken

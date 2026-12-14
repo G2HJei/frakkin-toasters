@@ -317,12 +317,14 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   test, and last the site's last game played to its end in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
   (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name) with
-  "Practice vs bots" (`PracticeForm`: `POST /api/practice` opens a lobby of the user and two bots named "Boyan's
-  practice with Caprica Six", `labels/practiceName.ts`) and "New sandbox" beside it, each explained by a tip under it
-  while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all games, mine too: the
-  open lobbies, the newest first, with hosting (a name of 8 characters at least, the spaces around it not counted: only the
-  form asks, the server takes any), under a rule the running games, the last started first, and under another the
-  active sandboxes, everyone's. A game is a row: its
+  "Practice vs bots" (`PracticeButton`: `POST /api/practice` opens a lobby of the user and two bots) and "New sandbox"
+  beside it, each explained by a tip under it while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all
+  games, mine too: the open lobbies, the newest first, with "Host a game" (`HostButton`), under a rule the running
+  games, the last started first, and under another the active sandboxes, everyone's. "Host a game" and "Practice vs
+  bots" ask for the game's name first, in a modal (`GameNameDialog`, the name tip's frame, `.site-modal`): a name of 8
+  characters at least, the spaces around it not counted (only the dialog asks, the server takes any), a practice's
+  suggested and selected, so that typing replaces it ("Boyan's practice with Caprica Six", `labels/practiceName.ts`);
+  the server's refusal shows in it, and Escape, its ✕ or a click outside (one that started there) close it. A game is a row: its
   host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
   seats and its status, last. Its name links to the game, and the rest of the row with it (lit under the pointer,
   but the host's name, which opens his page); someone else's sandbox too, which a visitor watches without joining it,
