@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { CrossroadsStep } from '../../wire/types';
 import { BOARD_BUTTONS, BOARD_WIDTH } from '../board/layout';
-import { reducedMotion } from '../board/motion';
+import { GLIDE_DURATION, reducedMotion } from '../board/motion';
 import { useTable } from '../tableContext';
 import { CrossroadsBoard, WHAT } from './CrossroadsBoard';
 import { useCrossroads, useCrossroadsShown } from './crossroadsStore';
 import { crossroadsView, needsMainBoard } from './crossroadsView';
 
-// as the cards are dealt, after the battle's ships have landed on the main board (they glide for 650 ms)
-const AFTER_THE_BATTLE = 1200;
+// as the cards are dealt, a moment after the battle's ships have landed on the main board
+export const AFTER_THE_BATTLE = GLIDE_DURATION + 550;
 
 // the room the buttons over the column's corner take (BoardButtons), at the board's scale
 const CORNER: CSSProperties = {

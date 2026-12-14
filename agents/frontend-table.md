@@ -272,7 +272,8 @@ the game, keyed by the version). A snapshot (a reconnect, an undo: `expectSnapsh
 animates nothing.
 
 The board's pieces follow the game (`board/motion.ts`): a ship or a standee that changed its place glides from where it
-was, at the size it had there (between space areas, the reserves, the damaged vipers and the locations).
+was, at the size it had there (between space areas, the reserves, the damaged vipers and the locations), in 1600 ms
+(`GLIDE_DURATION`), so a move across the board can be followed.
 
 The log and the cards play the messages one line at a time (`table/TablePlayback.tsx`, mounted with the table, since
 the log panel isn't while the chat takes its place): a new line shows with the cards it moves flying, and the next one

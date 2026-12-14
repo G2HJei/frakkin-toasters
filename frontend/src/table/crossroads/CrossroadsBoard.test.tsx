@@ -6,7 +6,7 @@ import type { CrossroadsSeat, CrossroadsStep, GameProjection, InputProjection, P
 import { Table, tableContext } from '../tableContext';
 import { CrossroadsBoard } from './CrossroadsBoard';
 import { BoardButtons } from '../board/BoardButtons';
-import { CrossroadsPhase } from './CrossroadsPhase';
+import { AFTER_THE_BATTLE, CrossroadsPhase } from './CrossroadsPhase';
 import { useCrossroads } from './crossroadsStore';
 import { crossroadsView } from './crossroadsView';
 
@@ -151,7 +151,9 @@ describe('CrossroadsPhase', () => {
 
     show(PICKS);
     expect(board()).toBeNull();
-    act(() => vi.advanceTimersByTime(1200));
+    act(() => vi.advanceTimersByTime(AFTER_THE_BATTLE - 1));
+    expect(board()).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
     expect(board()).not.toBeNull();
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
     expect(within(board()!).getByRole('heading', { name: 'The Crossroads' })).toBeTruthy();

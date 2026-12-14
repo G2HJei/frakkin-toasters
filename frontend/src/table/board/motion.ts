@@ -13,7 +13,9 @@ interface Box {
 }
 
 const PIECES = '[data-ship], [data-character]';
-const GLIDE: KeyframeAnimationOptions = { duration: 650, easing: 'ease-in-out' };
+// slow enough that a move across the board can be followed
+export const GLIDE_DURATION = 1600;
+const GLIDE: KeyframeAnimationOptions = { duration: GLIDE_DURATION, easing: 'ease-in-out' };
 
 export function useBoardMotion(svg: RefObject<SVGSVGElement | null>, version: number) {
   const seen = useRef(new Map<string, Box>());
