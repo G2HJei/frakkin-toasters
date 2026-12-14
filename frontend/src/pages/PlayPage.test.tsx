@@ -185,27 +185,28 @@ describe('the play page', () => {
     expect(within(screen.getByRole('dialog', { name: 'Host a game' })).queryByText('A name has at most 60 characters')).toBeNull();
   });
 
-  it('asks for the name of a practice game, suggesting one for the user and a character of the series, and opens its lobby', async () => {
+  it('asks for the name of a practice game, suggesting none, and opens its lobby only by a name of 8 characters', async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
     renderPage();
     const myGames = within(screen.getByRole('region', { name: 'My games' }));
     await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([path]) => path === '/api/me')).toBe(true));
-    // the user's name has come in
+    // the user's name has come in, and still names nothing
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
 
     fireEvent.click(myGames.getByRole('button', { name: 'Practice vs bots' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Practice vs bots' });
     const field = within(dialog).getByLabelText('Game name') as HTMLInputElement;
-    expect(field.value).toMatch(/^Starbuck's practice with \S/);
-    // selected, so that typing replaces it
+    expect(field).toHaveValue('');
     expect(field).toHaveFocus();
-    expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Practice' }));
+    expect(field.validationMessage).toBe('A game name has at least 8 characters');
     expect(posted('/api/practice')).toEqual([]);
 
+    fireEvent.change(field, { target: { value: 'Toaster drill' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Practice' }));
 
-    await vi.waitFor(() => expect(posted('/api/practice')).toEqual([field.value]));
+    await vi.waitFor(() => expect(posted('/api/practice')).toEqual(['Toaster drill']));
   });
 
   it('offers practice vs bots and a new sandbox side by side, each explained by its tip', () => {

@@ -1,8 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useGames, useHostGame, useMe, usePractice, type GameSummary } from '../api/queries';
+import { useGames, useHostGame, usePractice, type GameSummary } from '../api/queries';
 import { timeAgo } from '../labels/clock';
-import { practiceName } from '../labels/practiceName';
 import { LastGameAnnouncement } from './FinishedGames';
 import { GameNameDialog } from './GameNameDialog';
 import { useInfoTip } from './InfoTip';
@@ -181,13 +180,11 @@ function useNow(): number {
   return now;
 }
 
-// a lobby of the user and two bots, named for a character of the series: the host adds bots and picks the objective there
+// a lobby of the user and two bots, of the name he gives it: the host adds bots and picks the objective there
 function PracticeButton() {
   const navigate = useNavigate();
   const practice = usePractice();
-  const me = useMe().data;
-  // the dialog is open while it holds the name it suggests
-  const [suggestion, setSuggestion] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const { anchor, tip } = useInfoTip<HTMLButtonElement>(
     <>
       A lobby of yours with two bots: add more bots or pick the objective there, and start it. It is a game like any
@@ -202,21 +199,20 @@ function PracticeButton() {
         {...anchor}
         onClick={() => {
           practice.reset();
-          setSuggestion(me ? practiceName(me.name) : '');
+          setOpen(true);
         }}
       >
         Practice vs bots
       </button>
       {tip}
-      {suggestion !== null && (
+      {open && (
         <GameNameDialog
           title="Practice vs bots"
           action="Practice"
-          suggestion={suggestion}
           pending={practice.isPending}
           error={practice.error}
           onSubmit={(name) => practice.mutate({ name }, { onSuccess: (room) => navigate(`/games/${room.id}`) })}
-          onClose={() => setSuggestion(null)}
+          onClose={() => setOpen(false)}
         />
       )}
     </>
@@ -261,7 +257,6 @@ function HostButton() {
         <GameNameDialog
           title="Host a game"
           action="Host"
-          suggestion=""
           pending={host.isPending}
           error={host.error}
           onSubmit={(name) => host.mutate({ name }, { onSuccess: (room) => navigate(`/games/${room.id}`) })}

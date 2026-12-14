@@ -237,14 +237,13 @@ class BotDriverTest extends BackendTest {
     void aPracticeGameIsALobbyWithTwoBots() {
         val user = createUser("Kara");
 
-        val practice = lobby.practice(user, "Kara's practice with Starbuck", BotPreset.ROOKIE);
+        val practice = lobby.practice(user, "Toaster drill", BotPreset.ROOKIE);
 
         assertEquals(GameStatus.LOBBY, practice.status());
-        assertEquals("Kara's practice with Starbuck", practice.name());
+        assertEquals("Toaster drill", practice.name());
         assertEquals(user, practice.players().getFirst().userId());
         assertEquals(List.of(BotPreset.ROOKIE, BotPreset.ROOKIE),
                 practice.players().stream().skip(1).map(player -> player.bot()).toList());
-        assertEquals("Practice", lobby.practice(createUser("Lee"), null, null).name());
 
         lobby.objective(practice.id(), user, ObjectiveCard.EARTH);
         val started = lobby.start(practice.id(), user);

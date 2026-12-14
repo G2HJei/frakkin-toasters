@@ -327,7 +327,7 @@ export function useHostGame() {
 export function usePractice() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (practice: { name?: string }) => api<Room>('POST', '/api/practice', practice),
+    mutationFn: (practice: { name: string }) => api<Room>('POST', '/api/practice', practice),
     onSuccess: () => client.invalidateQueries({ queryKey: ['games'] }),
   });
 }

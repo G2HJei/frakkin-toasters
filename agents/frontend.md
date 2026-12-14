@@ -321,9 +321,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   beside it, each explained by a tip under it while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all
   games, mine too: the open lobbies, the newest first, with "Host a game" (`HostButton`), under a rule the running
   games, the last started first, and under another the active sandboxes, everyone's. "Host a game" and "Practice vs
-  bots" ask for the game's name first, in a modal (`GameNameDialog`, the name tip's frame, `.site-modal`): a name of 8
-  characters at least, the spaces around it not counted (only the dialog asks, the server takes any), a practice's
-  suggested and selected, so that typing replaces it ("Boyan's practice with Caprica Six", `labels/practiceName.ts`);
+  bots" ask for the game's name first, in a modal (`GameNameDialog`, the name tip's frame, `.site-modal`), which suggests
+  none: a name of 8 characters at least, the spaces around it not counted (only the dialog asks, the server takes any);
   the server's refusal shows in it, and Escape, its ✕ or a click outside (one that started there) close it. A game is a row: its
   host's name, its turn, how long ago it was created (a lobby) or started, and at its right "your move", its vacant
   seats and its status, last. Its name links to the game, and the rest of the row with it (lit under the pointer,

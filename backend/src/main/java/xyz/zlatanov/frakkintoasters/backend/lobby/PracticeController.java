@@ -20,7 +20,7 @@ public class PracticeController {
 
     private final Lobby lobby;
 
-    // a name or a preset left out is the default one
+    // the name the user gave it, taken as hosting takes it; a preset left out is the default one
     public record Practice(String name, BotPreset preset) {
     }
 
