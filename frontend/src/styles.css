@@ -762,14 +762,17 @@ details[open] > summary::before {
     max-width: calc(100vw - 3rem - 432px);
 }
 
-/* a trauma token face up or down as the board shows it, and what it is: "ally token: benevolent" */
+/* a trauma token face up or down as the board shows it, and what it is: "ally token: benevolent", in the lettering of
+   the table's badges */
 .art-preview-extra .preview-token {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     margin: 0;
     color: var(--steel-100);
-    font-size: 14px;
+    font: 600 13px/1 var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 .art-preview-extra .preview-token .art {

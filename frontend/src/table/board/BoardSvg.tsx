@@ -274,7 +274,7 @@ function overName(place: Place, groups: number[][]): number[][] {
 // show where they fan. A hover over one shows what one over the location does; where a player picks among allies, they
 // are board answers.
 const ALLY_TOKEN = 66;
-const ALLY_TRAUMA = 30;
+const ALLY_TRAUMA = 38;
 const LOCATION_TRAUMA = 56;
 // the trauma tokens' images are higher than wide
 const TRAUMA_HEIGHT = 113 / 100;
