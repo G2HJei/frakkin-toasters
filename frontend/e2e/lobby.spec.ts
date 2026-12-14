@@ -144,11 +144,23 @@ test('two users race for the last seat, and one of them gets it', async ({ brows
     await player.context.close();
   }
   const racers = [await user(browser, `Kat ${suffix}`), await user(browser, `Hotdog ${suffix}`)];
+  // While they click, their pages hear nothing from the server: a page that learned of the other's seat would disable
+  // its button, and its join would never reach the server.
+  let holding = false;
+  const held: (() => void)[] = [];
   for (const racer of racers) {
+    await racer.page.routeWebSocket(/\/ws\/games\//, (page) => {
+      const server = page.connectToServer();
+      server.onMessage((message) => (holding ? held.push(() => page.send(message)) : page.send(message)));
+    });
     await racer.page.goto(gameUrl);
+    await expect(racer.page.getByRole('button', { name: 'Take a seat' })).toBeEnabled();
   }
 
+  holding = true;
   await Promise.all(racers.map((racer) => racer.page.getByRole('button', { name: 'Take a seat' }).click()));
+  holding = false;
+  held.splice(0).forEach((send) => send());
 
   await expect(host.page.locator('.seats li.taken')).toHaveCount(7);
   // the other racer is told why
