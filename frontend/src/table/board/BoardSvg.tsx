@@ -112,6 +112,7 @@ export function BoardSvg() {
       <Piece name="pegasus" />
       <Piece name="jump-track" />
       <Piece name="pursuit-track" />
+      <PursuitEnd />
       <image href={assetUrl('Board/cylon-locations')} {...layout.cylonLocations} className="board-piece cylon-locations" />
       {/* by the board shown, so the other one fades in as it comes */}
       {shipBox && shipView && <ShipBoxImage key={shipView.shown} shipBox={shipBox} shown={shipView.shown} allegiance={game.rebelBasestar?.allegiance ?? null} />}
@@ -526,6 +527,27 @@ function BoardFade() {
 
 function Piece({ name }: { name: PieceName }) {
   return <image href={assetUrl(`Board/${name}`)} {...PIECES[name]} className="board-piece" data-piece={name} />;
+}
+
+// The pursuit track's last space has no tile: its name stands on the starfield, a word a line within the space's width,
+// where the track's last arrow points
+const PURSUIT_END_FONT = 22;
+const PURSUIT_END_LINE = 1.1;
+
+function PursuitEnd() {
+  const at = PURSUIT_TRACK.AUTO_ATTACK;
+  const words = constantLabel('Pursuit', 'AUTO_ATTACK').toUpperCase().split(' ');
+  const line = PURSUIT_END_FONT * PURSUIT_END_LINE;
+  const first = at.y - ((words.length - 1) * line) / 2 + PURSUIT_END_FONT * 0.36;
+  return (
+    <text className="pursuit-end" textAnchor="middle" fontSize={PURSUIT_END_FONT}>
+      {words.map((word, index) => (
+        <tspan key={index} x={at.x} y={first + index * line}>
+          {word}
+        </tspan>
+      ))}
+    </text>
+  );
 }
 
 const AREA_PREFIX: Record<ShipModel, string> = { galactica: 'GALACTICA_SPACE_', basestar: 'CYLON_FLEET_SPACE_' };

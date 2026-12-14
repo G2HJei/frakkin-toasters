@@ -1257,6 +1257,14 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 4px #ff3b2f) drop-shadow(0 0 14px rgba(255, 50, 35, 0.85)) drop-shadow(0 6px 5px rgba(0, 0, 0, 0.8));
 }
 
+/* the pursuit track's last space, a name without a tile: the track's red, brightened and glowing to carry on the dark */
+.board-svg .pursuit-end {
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    fill: #ff4f43;
+    filter: drop-shadow(0 0 3px rgba(255, 59, 47, 0.85)) drop-shadow(0 0 10px rgba(255, 50, 35, 0.5)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.9));
+}
+
 .board-svg .count polygon {
     fill: rgba(6, 12, 24, 0.9);
     stroke: rgba(143, 208, 255, 0.65);

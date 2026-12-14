@@ -479,6 +479,11 @@ describe('the board', () => {
         expect(nobody.querySelector('[data-track="BoardingParty"] .centurions')).toBeNull();
     });
 
+    it('names the pursuit track\'s last space on the starfield, a word a line, as its picture has no tile for it', () => {
+        const board = renderBoard(NO_OFFER);
+        expect([...board.querySelectorAll('.pursuit-end tspan')].map((line) => line.textContent)).toEqual(['AUTO', 'ATTACK']);
+    });
+
     it('lays "Legendary Discovery" kept in play under the objective after the destinations, the other kept cards in the free space', () => {
         const board = renderBoard(NO_OFFER, {...game, crisisCardsInPlay: ['DETECTOR_SABOTAGE', 'LEGENDARY_DISCOVERY']} as GameProjection);
         const arts = (selector: string) => [...board.querySelector(selector)!.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'));
