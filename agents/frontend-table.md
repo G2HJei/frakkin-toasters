@@ -117,7 +117,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   deck refilled, Trust Instincts' cards), the interrupt cards of its windows with the pass Change of Plans replaces, and
   a choice the viewer doesn't see. A title that changes hands and a character sent to the Brig always show. A Better
   Machine's line says how many Treachery cards it shuffles into the Destiny deck (`treacheryShuffledParts`), which its
-  facts alone tell as cards on top of the deck. A log that came whole shows a finished check folded. A click on the title switches between the overview and all the
+  facts alone tell as cards on top of the deck. The Treachery cards a Reckless card draws into the check are tagged
+  "Reckless", the word of the turn panel's chip (`TOLD_SOURCES`), as their facts tell only the draw. A log that came whole shows a finished check folded. A click on the title switches between the overview and all the
   lines, holding the title in place (`useFollowBottom`'s `keep`). While it is folded, the chat said during the check
   shows after it, and the red line above it.
 - The choice of a character names the user in the seat ("User123 chooses William Adama", `namesUser`, "Player n" in a

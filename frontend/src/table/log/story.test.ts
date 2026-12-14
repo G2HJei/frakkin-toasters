@@ -337,6 +337,20 @@ describe('logStory', () => {
       expect(lineText(effects[1])).toBe('2 Treachery cards are shuffled into the Destiny deck');
     });
 
+    it('says the Treachery cards a Reckless card draws into it are drawn for Reckless', () => {
+      const drawn = { kind: 'Hidden', fact: 'DeckFact.CardsDrawn', playerNumber: null, otherPlayerNumber: null, deck: 'TREACHERY', pile: null, skillCheckPile: null, count: 1 } as unknown as FactProjection;
+      const discarded = (card: SkillCard) => shown({ kind: 'DeckFact.CardsDiscarded', deck: 'TREACHERY', cards: [card] });
+      const lines = linesOf([
+        scope(70, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),
+        scope(71, 'DrawAndResolveRecklessCardsEvent', null, drawn, discarded(RED_TAPE_0), drawn, discarded({ type: 'BAIT', value: 1 } as unknown as SkillCard)),
+      ]).filter((line) => line.entry.kind === 'ScopeLog' && line.entry.event === 'DrawAndResolveRecklessCardsEvent');
+
+      expect(lines.map((line) => [lineText(line), line.source?.text])).toEqual([
+        ['Red Tape 0 is drawn from the Treachery deck and discarded', 'Reckless'],
+        ['Bait 1 is drawn from the Treachery deck and discarded', 'Reckless'],
+      ]);
+    });
+
     it('has a line for a player who puts no cards in, to whoever sees his answer or not, among the lines of how it ran', () => {
       const pass = (scopeId: number, playerNumber: number, seen: boolean) =>
         ({ ...scope(scopeId, 'PlayCardsIntoSkillCheckEvent', null), actor: playerNumber, details: seen ? { kind: 'PlayCardsIntoSkillCheckEvent', playerNumber, skillCards: [] } : null }) as LogEntry;

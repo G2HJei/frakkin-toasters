@@ -29,7 +29,7 @@ import {
   type RollLabel,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
-import { isMiracle, negativeAbility, recordNamed } from '../../wire/schema';
+import { isMiracle, negativeAbility, recordNamed, type SourceRef } from '../../wire/schema';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
 
 export interface LogLine {
@@ -203,6 +203,12 @@ const TOLD = new Set([
 
 // What a card's or a die's result did, a Crisis Card's pass or fail
 const TOLD_NAME = /(Result|Pass|Fail|FailResult)Event$/;
+
+// Why an event told by its facts happens, where they don't say: the Treachery cards drawn into a skill check because a
+// Reckless card was played before it, by the word of the turn panel's chip for it
+const TOLD_SOURCES: Record<string, SourceRef> = {
+  DrawAndResolveRecklessCardsEvent: { enum: 'SkillCheckEffect', constant: 'RECKLESS' },
+};
 
 // The option of a miracle ability's offer that doesn't use it, where it isn't a pass: what happens anyway, which a
 // choice picks only there. "Secret Destiny" lets the Crisis Card resolve, "Moral Compass" the option stand,
@@ -1001,7 +1007,9 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
 
   const chosen = chosenBy !== null && !player && details ? chosenParts(details, context) : null;
   if (!chosen && (TOLD.has(kind) || TOLD_NAME.test(kind))) {
-    return storyFirst(withTokensSpent(sentences)).map((one, at) => toldLine(one, `${key}-${at}`, base, context));
+    const told = storyFirst(withTokensSpent(sentences)).map((one, at) => toldLine(one, `${key}-${at}`, base, context));
+    const why = TOLD_SOURCES[kind];
+    return why ? told.map((line) => ({ ...line, source: sourcePart(why, context) })) : told;
   }
 
   // a pass changes nothing, so it has no line, and a step where nobody did anything has no header either
