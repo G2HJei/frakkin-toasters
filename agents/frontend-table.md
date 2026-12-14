@@ -29,10 +29,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   comes back. The styles are the "table" section of `styles.css`. Without a mouse (`any-pointer: fine` doesn't match),
   a long press opens no menu on the table (`TablePage`'s `noMenuWithoutMouse`, and `-webkit-touch-callout` for iOS).
 - The turn, the decision, "At any time", the log, the chat, the mats and the Crossroads seats lift off the space by a
-  shadow, all but the mats higher under a mouse with a brighter edge and a faint blue glow (the turn and the decision
-  together, as one panel, and without the glow, which showed as a line where they meet). Their edge is a layer of its
-  own (`::after`) rather than the box's background, as a clipped box would cut its shadow off; a mat or a seat to pick
-  glows amber instead (`--pop-glow`). The sides leave room beside the panels for it. Not in `mobile`.
+  shadow, which stays the same under the pointer (the turn and the decision cast it as one panel). Their edge is a
+  layer of its own (`::after`) rather than the box's background, as a clipped box would cut its shadow off; a mat or a
+  seat to pick glows amber (`--pop-glow`). The sides leave room beside the panels for it. Not in `mobile`. The
+  website's panels (`.site .panel.cf`) share the rule.
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
   do, then the log. The panel's top is `TurnPanel`: the "←" and the logo, a link back to `/play`, the game's name, the
   turn's number, the current character and the acting one, the

@@ -770,24 +770,24 @@ details[open] > summary::before {
     clip-path: var(--chamfer);
 }
 
-/* the panels and the mats beside the board, and the Crossroads seats: lifted off the space by a shadow, higher under
-   the pointer with a brighter edge and a faint blue glow, but for the mats, which stay put. Cut as a .cf, but with the
-   edge a layer of its own (::after) instead of the box's background, so that the box isn't clipped: its clip would cut
-   the shadow off with it. --pop-shape cuts it other than on every corner (the turn and the decision), --pop-glow lights
-   it from around in place of the blue (a mat or a seat to pick). The turn and the decision are one panel, so they lift
-   together */
+/* the panels and the mats beside the board, the Crossroads seats and the website's panels: lifted off the space by a
+   shadow, the same under the pointer. Cut as a .cf, but with the edge a layer of its own (::after) instead of the
+   box's background, so that the box isn't clipped: its clip would cut the shadow off with it. --pop-shape cuts it
+   other than on every corner (the turn and the decision), --pop-glow lights it from around (a mat or a seat to pick) */
 .table-main:not(.mobile) > .table-side :is(.turn, .input-panel, .anytime-panel, .log).panel.cf,
 .table-main:not(.mobile) > .table-side .mat.cf,
-.table-page .crossroads-board .cr-seat.cf {
+.table-page .crossroads-board .cr-seat.cf,
+.site .panel.cf {
     background: none;
     clip-path: none;
     filter: var(--pop-glow,) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.7));
-    transition: filter 0.15s ease, translate 0.15s ease;
+    transition: filter 0.15s ease;
 }
 
 .table-main:not(.mobile) > .table-side :is(.turn, .input-panel, .anytime-panel, .log).panel.cf::after,
 .table-main:not(.mobile) > .table-side .mat.cf::after,
-.table-page .crossroads-board .cr-seat.cf::after {
+.table-page .crossroads-board .cr-seat.cf::after,
+.site .panel.cf::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -797,42 +797,13 @@ details[open] > summary::before {
     transition: background-color 0.15s ease;
 }
 
-/* the turn and the decision cast their shadow as one panel, neither onto the other: each is cut where they meet. No
-   blue glow: on a fraction of a pixel, the decision's showed through its cut as a line over the turn */
-.table-side.left > .turn-input > .cf {
-    --pop-glow: drop-shadow(0 0 0 transparent);
-}
-
+/* the turn and the decision cast their shadow as one panel, neither onto the other: each is cut where they meet */
 .table-main:not(.mobile) > .table-side.left > .turn-input > .turn.panel.cf {
     clip-path: inset(-40px -40px 0);
 }
 
 .table-main:not(.mobile) > .table-side.left > .turn-input > .input-panel.panel.cf {
     clip-path: inset(0 -40px -40px);
-}
-
-@media (hover: hover) {
-    .table-main:not(.mobile) > .table-side :is(.anytime-panel, .log).panel.cf:hover,
-    .table-main:not(.mobile) > .table-side.left > .turn-input:has(> .cf:hover) > .cf,
-    .table-page .crossroads-board .cr-seat.cf:hover {
-        filter: var(--pop-glow, drop-shadow(0 0 6px rgba(143, 208, 255, 0.3))) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.75));
-    }
-
-    .table-main:not(.mobile) > .table-side :is(.anytime-panel, .log).panel.cf:hover::after,
-    .table-main:not(.mobile) > .table-side.left > .turn-input:has(> .cf:hover) > .cf::after,
-    .table-page .crossroads-board .cr-seat.cf:hover::after {
-        /* lighter, not filtered: a filtered layer lies a fraction of a pixel off on its own, and its edge showed where
-           the turn and the decision meet */
-        background: color-mix(in srgb, var(--edge), #fff 35%);
-    }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .table-main:not(.mobile) > .table-side :is(.anytime-panel, .log).panel.cf:hover,
-    .table-main:not(.mobile) > .table-side.left > .turn-input:has(> .cf:hover) > .cf,
-    .table-page .crossroads-board .cr-seat.cf:hover {
-        translate: 0 -2px;
-    }
 }
 
 /* the mats' badges, the turn's lines and the seats' "you" and presence chips: notched, with the edge along the cuts as
