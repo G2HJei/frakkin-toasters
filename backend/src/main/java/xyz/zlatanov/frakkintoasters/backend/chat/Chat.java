@@ -42,7 +42,8 @@ public class Chat {
     /**
      * Its writer only by id: the room names the users in the game, the {@link ChatLog} the writers of its lines. An admin
      * line is the site's own: no user wrote it, so it has no {@code userId} and no seat. A seat line is the site's too,
-     * with {@code seatChange}: its user took the seat or left it, and the page words it from that, without text.
+     * with {@code seatChange}: its user took the seat or left it (a lobby's line names no seat), and the page words it
+     * from that, without text.
      */
     public record ChatLine(long id, String userId, Integer playerNumber, String text, String at, boolean admin,
                            SeatChange seatChange) {
@@ -152,10 +153,11 @@ public class Chat {
     }
 
     /**
-     * Posts a seat line of a running game, in the transaction of the change it tells; its caller tells the tables once
-     * that is committed.
+     * Posts a seat line, in the transaction of the change it tells; its caller tells the tables once that is committed.
+     *
+     * @param playerNumber the running game's seat; none in a lobby, whose seats the start closes up
      */
-    public ChatLine seatChanged(UUID gameBundleId, UUID userId, int playerNumber, SeatChange change) {
+    public ChatLine seatChanged(UUID gameBundleId, UUID userId, Integer playerNumber, SeatChange change) {
         val at = clock.instant();
         val id = jdbc.sql("""
                         INSERT INTO chat_message (game_bundle_id, user_id, player_number, text, seat_change, created_at)

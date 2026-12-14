@@ -243,8 +243,8 @@ class SeatsTest extends BackendTest {
         assertRefused(() -> lobby.rematch(game.id(), host));
     }
 
-    // The chat tells who took a seat of the running game or left it, and how, a bot too, but never an observer's coming
-    // and going; a lobby's seats change in its room alone.
+    // The chat tells who took a seat or left it, and how, in the lobby and in the running game, a bot too, but never an
+    // observer's coming and going. A lobby's line names no seat, before the start or after it, which closes the seats up.
     @Test
     void theChatTellsWhoTookASeatOrLeftIt() {
         val host = createUser("Adama");
@@ -252,17 +252,37 @@ class SeatsTest extends BackendTest {
         val roslin = createUser("Roslin");
         val baltar = createUser("Baltar");
         val dualla = createUser("Dualla");
+        val gaeta = createUser("Gaeta");
         lobby.join(room.id(), roslin, Role.PLAYER);
         lobby.join(room.id(), baltar, Role.PLAYER);
         lobby.join(room.id(), baltar, Role.OBSERVER);
         lobby.join(room.id(), dualla, Role.OBSERVER);
         lobby.leave(room.id(), dualla);
         val steady = holder(lobby.addBot(room.id(), host, BotPreset.STEADY, 5), 5);
+        val rookie = holder(lobby.addBot(room.id(), host, BotPreset.ROOKIE, 6), 6);
+        lobby.removeBot(room.id(), host, 6);
         lobby.join(room.id(), dualla, Role.PLAYER);
         lobby.kick(room.id(), host, dualla, false);
+        lobby.join(room.id(), gaeta, Role.PLAYER);
+        lobby.kick(room.id(), host, gaeta, true);
+        lobby.leave(room.id(), roslin);
+        lobby.join(room.id(), roslin, Role.PLAYER);
         lobby.start(room.id(), host);
 
-        assertEquals(List.of(), told(room.id()));
+        val inLobby = List.of(
+                new Told(roslin, null, SeatChange.TOOK),
+                new Told(baltar, null, SeatChange.TOOK),
+                new Told(baltar, null, SeatChange.LEFT),
+                new Told(steady, null, SeatChange.TOOK),
+                new Told(rookie, null, SeatChange.TOOK),
+                new Told(rookie, null, SeatChange.REMOVED),
+                new Told(dualla, null, SeatChange.TOOK),
+                new Told(dualla, null, SeatChange.KICKED),
+                new Told(gaeta, null, SeatChange.TOOK),
+                new Told(gaeta, null, SeatChange.BANNED),
+                new Told(roslin, null, SeatChange.LEFT),
+                new Told(roslin, null, SeatChange.TOOK));
+        assertEquals(inLobby, told(room.id()));
 
         // Adama 1, Roslin 2, the bot 3; Baltar observes
         lobby.leave(room.id(), roslin);
@@ -288,8 +308,8 @@ class SeatsTest extends BackendTest {
                 new Told(roslin, 2, SeatChange.BANNED),
                 new Told(tigh, 2, SeatChange.TOOK),
                 new Told(tigh, 2, SeatChange.LEFT),
-                new Told(wary, 2, SeatChange.TOOK)), told(room.id()));
-        assertTrue(chat.history(room.id()).names().keySet().containsAll(List.of(steady.toString(), wary.toString())),
+                new Told(wary, 2, SeatChange.TOOK)), told(room.id()).subList(inLobby.size(), told(room.id()).size()));
+        assertTrue(chat.history(room.id()).names().keySet().containsAll(List.of(steady.toString(), rookie.toString(), wary.toString())),
                 "the log names the users its seat lines tell of");
     }
 

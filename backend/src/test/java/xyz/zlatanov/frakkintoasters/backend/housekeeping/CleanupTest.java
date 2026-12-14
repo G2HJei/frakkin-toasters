@@ -101,7 +101,7 @@ class CleanupTest extends BackendTest {
         assertEquals(java.util.Set.of(lines.getFirst().userId()), log.names().keySet());
         assertEquals("This lobby will be deleted in less than 23 hours if its game hasn't started by then.", warning.text());
         for (val game : new UUID[]{cancelled, fresh, started}) {
-            assertEquals(List.of(), chat.history(game).messages());
+            assertEquals(List.of(), adminLines(game));
         }
     }
 

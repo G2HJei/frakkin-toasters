@@ -121,15 +121,16 @@ class ChatLiveTest {
         val starbuck = client("Starbuck");
         client("Gaeta");
         val game = TestClient.lobby("Lobby chat", clients, List.of("PLAYER", "PLAYER", "PLAYER"));
-        clients.forEach(client -> client.nextChat("chatLog"));
+        // Gaeta sat down last
+        clients.forEach(client -> client.awaitChat(line -> tookSeat(line, users.get(3))));
         // two sockets race to the server: the second is sent once the first reached everyone
         starbuck.say("Seat 3 is mine");
         for (val client : clients) {
-            assertEquals(3, client.nextChat("chat").get("message").get("playerNumber").intValue());
+            assertEquals(3, client.awaitChat(line -> said(line, "Seat 3 is mine")).get("playerNumber").intValue());
         }
         roslin.say("I'll sit this one out");
         for (val client : clients) {
-            assertEquals(2, client.nextChat("chat").get("message").get("playerNumber").intValue());
+            assertEquals(2, client.awaitChat(line -> said(line, "I'll sit this one out")).get("playerNumber").intValue());
         }
         // her seat, which makes her an observer, then the game
         roslin.leave();
@@ -144,9 +145,11 @@ class ChatLiveTest {
         starbuck.next("log");
 
         val chatLog = starbuck.nextChat("chatLog");
-        // a lobby's seats change in its room alone: the chat tells none of it
         assertEquals(List.of("Seat 3 is mine", "I'll sit this one out"), texts(chatLog));
-        val lines = chatLog.get("messages");
+        // the lobby's seat lines keep no seat: the lobby's 3 is no seat of the game
+        assertEquals(List.of("TOOK " + users.get(1), "TOOK " + users.get(2), "TOOK " + users.get(3), "LEFT " + users.get(1)),
+                seatLines(chatLog));
+        val lines = written(chatLog);
         assertEquals(2, lines.get(0).get("playerNumber").intValue());
         assertFalse(lines.get(1).hasNonNull("playerNumber"), "Roslin left the game");
         // a line names its writer by id, and the log names its writers: she is in no room now
@@ -195,10 +198,82 @@ class ChatLiveTest {
         adama.assertNoChat();
     }
 
+    // The lobby's chat tells who sat down or got up, a bot too, and how, without the lobby's seat, which the start closes
+    // up; an observer's coming and going isn't told.
+    @Test
+    void theLobbyHearsWhoTookOrLeftASeat() {
+        val adama = client("Adama");
+        val roslin = client("Roslin");
+        val gaeta = client("Gaeta");
+        val game = adama.host("Lobby seats");
+        adama.connect(game);
+        assertEquals(0, adama.nextChat("chatLog").path("messages").size());
+        roslin.connect(game);
+
+        roslin.join("PLAYER");
+        assertLobbySeatLine(adama, "TOOK", users.get(1));
+        roslin.leave();
+        assertLobbySeatLine(adama, "LEFT", users.get(1));
+        // in seat 2, which Roslin left
+        adama.addBot("STEADY");
+        val bot = UUID.fromString(adama.nextChat("chat").get("message").get("userId").stringValue());
+        adama.removeBot(2);
+        assertLobbySeatLine(adama, "REMOVED", bot);
+        roslin.join("PLAYER");
+        assertLobbySeatLine(adama, "TOOK", users.get(1));
+        adama.kick(users.get(1), true);
+        assertLobbySeatLine(adama, "BANNED", users.get(1));
+
+        gaeta.connect(game);
+        gaeta.join("OBSERVER");
+        // the rooms before had Roslin observing
+        adama.awaitRoom(room -> room.get("observers").size() == 1
+                && room.get("observers").get(0).get("userId").stringValue().equals(users.get(2).toString()));
+        gaeta.leave();
+        adama.awaitRoom(room -> room.get("observers").isEmpty());
+        adama.assertNoChat();
+    }
+
+    private static void assertLobbySeatLine(TestClient client, String change, UUID userId) {
+        val line = client.nextChat("chat").get("message");
+        assertEquals(change, line.get("seatChange").stringValue());
+        assertEquals(userId.toString(), line.get("userId").stringValue());
+        assertFalse(line.hasNonNull("playerNumber"), "a lobby's seat is no seat of the game");
+    }
+
+    private static boolean tookSeat(JsonNode line, UUID userId) {
+        return line.path("seatChange").asString("").equals("TOOK") && line.path("userId").asString("").equals(userId.toString());
+    }
+
+    private static boolean said(JsonNode line, String text) {
+        return line.path("text").asString("").equals(text);
+    }
+
+    // what the users wrote, past the seat lines
     private static List<String> texts(JsonNode chatLog) {
-        val texts = new ArrayList<String>();
-        chatLog.get("messages").forEach(line -> texts.add(line.get("text").stringValue()));
-        return texts;
+        return written(chatLog).stream().map(line -> line.get("text").stringValue()).toList();
+    }
+
+    private static List<JsonNode> written(JsonNode chatLog) {
+        val lines = new ArrayList<JsonNode>();
+        chatLog.get("messages").forEach(line -> {
+            if (!line.hasNonNull("seatChange")) {
+                lines.add(line);
+            }
+        });
+        return lines;
+    }
+
+    // each seat line's change, its user and its seat, which a lobby's has none of
+    private static List<String> seatLines(JsonNode chatLog) {
+        val lines = new ArrayList<String>();
+        chatLog.get("messages").forEach(line -> {
+            if (line.hasNonNull("seatChange")) {
+                lines.add(line.get("seatChange").stringValue() + " " + line.get("userId").stringValue()
+                        + (line.hasNonNull("playerNumber") ? " " + line.get("playerNumber").intValue() : ""));
+            }
+        });
+        return lines;
     }
 
     private TestClient client(String name) {
@@ -213,14 +288,14 @@ class ChatLiveTest {
             client(name);
         }
         val game = TestClient.lobby("Chat", clients, List.of("PLAYER", "PLAYER", "OBSERVER"));
-        // the lobby's connections read the chat too
-        clients.forEach(client -> client.nextChat("chatLog"));
+        // the lobby's connections read the chat too: each hears Starbuck sit down
+        clients.forEach(client -> client.awaitChat(line -> tookSeat(line, users.get(2))));
         TestClient.start(clients);
         for (val client : clients) {
             client.connect(game);
             client.next("game");
             client.next("log");
-            assertEquals(0, client.nextChat("chatLog").path("messages").size());
+            assertEquals(List.of("TOOK " + users.get(1), "TOOK " + users.get(2)), seatLines(client.nextChat("chatLog")));
         }
         return game;
     }

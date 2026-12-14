@@ -221,11 +221,12 @@ public class Lobby {
                 throw refused(HttpStatus.CONFLICT, "You can't switch once the game has started");
             }
             if (role == Role.OBSERVER) {
+                // only a lobby's player switches: he gets up to watch
                 if (me.isPresent()) {
                     participants.seat(gameBundleId, userId, null);
-                } else {
-                    participants.add(gameBundleId, userId, null);
+                    return Change.none().telling(tell(bundle, userId, me.get().playerNumber(), SeatChange.LEFT));
                 }
+                participants.add(gameBundleId, userId, null);
                 return bundle.status() == GameStatus.LOBBY ? Change.none() : Change.disconnect(userId, Disconnect.SEAT_CHANGED);
             }
             if (bundle.status() != GameStatus.LOBBY) {
@@ -240,7 +241,7 @@ public class Lobby {
             } else {
                 participants.add(gameBundleId, userId, seat);
             }
-            return Change.none();
+            return Change.none().telling(tell(bundle, userId, seat, SeatChange.TOOK));
         });
     }
 
@@ -269,16 +270,16 @@ public class Lobby {
                 // a player leaves his seat and observes, as in a running game; an observer leaves the game
                 if (me.isPlayer()) {
                     participants.seat(gameBundleId, userId, null);
-                } else {
-                    participants.remove(gameBundleId, userId);
+                    return Change.none().telling(tell(bundle, userId, me.playerNumber(), SeatChange.LEFT));
                 }
+                participants.remove(gameBundleId, userId);
                 return Change.none();
             }
             if (me.isPlayer()) {
                 val seat = me.playerNumber();
                 vacate(gameBundleId, me, LeaveReason.LEFT);
-                val left = Change.disconnect(userId, Disconnect.SEAT_CHANGED).telling(tell(gameBundleId, userId, seat, SeatChange.LEFT));
-                return (toBot ? left.telling(tell(gameBundleId, seatBot(gameBundleId, seat, preset, true), seat, SeatChange.TOOK)) : left)
+                val left = Change.disconnect(userId, Disconnect.SEAT_CHANGED).telling(tell(bundle, userId, seat, SeatChange.LEFT));
+                return (toBot ? left.telling(tell(bundle, seatBot(gameBundleId, seat, preset, true), seat, SeatChange.TOOK)) : left)
                         .abandonedIf(nobodySeated(gameBundleId));
             }
             if (host) {
@@ -315,8 +316,8 @@ public class Lobby {
             }
             val removed = Change.disconnect(userId, ban ? Disconnect.BANNED : Disconnect.REMOVED)
                     .abandonedIf(seated && nobodySeated(gameBundleId));
-            return seated
-                    ? removed.telling(tell(gameBundleId, userId, target.playerNumber(), ban ? SeatChange.BANNED : SeatChange.KICKED))
+            return target.isPlayer()
+                    ? removed.telling(tell(bundle, userId, target.playerNumber(), ban ? SeatChange.BANNED : SeatChange.KICKED))
                     : removed;
         });
     }
@@ -352,7 +353,7 @@ public class Lobby {
                 val taken = seat.orElseThrow(() -> refused(HttpStatus.CONFLICT, playerNumber == null
                         ? "No seat is vacant"
                         : "Seat " + playerNumber + " isn't vacant"));
-                return Change.seatChanged().telling(tell(gameBundleId, seatBot(gameBundleId, taken, preset, true), taken, SeatChange.TOOK));
+                return Change.seatChanged().telling(tell(bundle, seatBot(gameBundleId, taken, preset, true), taken, SeatChange.TOOK));
             }
             // a game needs a person
             if (players.stream().filter(player -> !player.isPerson()).count() >= MAX_PLAYERS - 1) {
@@ -366,8 +367,7 @@ public class Lobby {
                     ? playerNumber
                     : IntStream.rangeClosed(1, MAX_PLAYERS).filter(n -> !taken.contains(n)).findFirst()
                     .orElseThrow(() -> refused(HttpStatus.CONFLICT, "The game is full"));
-            seatBot(gameBundleId, seat, preset, false);
-            return Change.none();
+            return Change.none().telling(tell(bundle, seatBot(gameBundleId, seat, preset, false), seat, SeatChange.TOOK));
         });
     }
 
@@ -386,11 +386,12 @@ public class Lobby {
                     .findFirst()
                     .orElseThrow(() -> refused(HttpStatus.CONFLICT, "No bot holds seat " + playerNumber));
             participants.remove(gameBundleId, bot.userId());
+            val told = tell(bundle, bot.userId(), playerNumber, SeatChange.REMOVED);
             if (bundle.status() == GameStatus.RUNNING) {
                 seats.leave(gameBundleId, playerNumber, LeaveReason.REMOVED);
-                return Change.seatChanged().telling(tell(gameBundleId, bot.userId(), playerNumber, SeatChange.REMOVED));
+                return Change.seatChanged().telling(told);
             }
-            return Change.none();
+            return Change.none().telling(told);
         });
     }
 
@@ -427,7 +428,7 @@ public class Lobby {
                 participants.add(gameBundleId, userId, playerNumber);
             }
             seats.take(gameBundleId, playerNumber, userId);
-            return Change.disconnect(userId, Disconnect.SEAT_CHANGED).telling(tell(gameBundleId, userId, playerNumber, SeatChange.TOOK));
+            return Change.disconnect(userId, Disconnect.SEAT_CHANGED).telling(tell(bundle, userId, playerNumber, SeatChange.TOOK));
         });
     }
 
@@ -462,7 +463,7 @@ public class Lobby {
             if (host || passes(gameBundleId, kind, playerNumber, players)) {
                 vacate(gameBundleId, holder, LeaveReason.VOTED_OUT);
                 return Change.disconnect(holder.userId(), Disconnect.SEAT_CHANGED)
-                        .telling(tell(gameBundleId, holder.userId(), playerNumber, SeatChange.VOTED_OUT))
+                        .telling(tell(bundle, holder.userId(), playerNumber, SeatChange.VOTED_OUT))
                         .abandonedIf(nobodySeated(gameBundleId));
             }
             return Change.none();
@@ -548,12 +549,12 @@ public class Lobby {
                 seats.take(gameBundleId, i + 1, players.get(i).userId());
             }
             // the lobby's chat goes on at the table: a line names the seat its writer plays from now on, none for an
-            // observer or a user who left, as a lobby's seat names no player of the game
+            // observer or a user who left, as a lobby's seat names no player of the game; a seat line keeps its none
             jdbc.sql("""
                             UPDATE chat_message c SET player_number = (
                                 SELECT p.player_number FROM participant p
                                 WHERE p.game_bundle_id = c.game_bundle_id AND p.user_id = c.user_id)
-                            WHERE c.game_bundle_id = :game""")
+                            WHERE c.game_bundle_id = :game AND c.seat_change IS NULL""")
                     .param("game", gameBundleId)
                     .update();
             bundles.playerCount(gameBundleId, players.size());
@@ -645,10 +646,10 @@ public class Lobby {
         return bot;
     }
 
-    // The chat tells the table who took a seat of the running game or left it, a bot too, never an observer's coming and
-    // going. A lobby's seats change before everyone's eyes, in its room.
-    private ChatLine tell(UUID gameBundleId, UUID userId, int seat, SeatChange change) {
-        return chat.seatChanged(gameBundleId, userId, seat, change);
+    // The chat tells who took a seat or left it, in the lobby and at the table, a bot too, never an observer's coming and
+    // going. A lobby's line names no seat: the start closes the seats up, so a lobby's seat is no seat of the game.
+    private ChatLine tell(GameBundle bundle, UUID userId, int seat, SeatChange change) {
+        return chat.seatChanged(bundle.id(), userId, bundle.status() == GameStatus.LOBBY ? null : seat, change);
     }
 
     private boolean nobodySeated(UUID gameBundleId) {

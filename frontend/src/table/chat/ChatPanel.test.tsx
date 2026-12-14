@@ -187,6 +187,28 @@ describe('ChatPanel', () => {
     expect(document.querySelector('.actor')).toBeNull();
   });
 
+  it("tells a lobby's seat line by the table, as its seat is no seat of the game", () => {
+    const lobbyLine = (id: number, userId: string, seatChange: ChatLine['seatChange']): ChatLine => ({
+      ...said(id, userId, '2026-11-25T12:00:00Z', null),
+      text: '',
+      seatChange,
+    });
+    useChatStore.setState({
+      messages: [lobbyLine(1, 'u1', 'TOOK'), lobbyLine(2, 'u1', 'LEFT'), lobbyLine(3, 'bot', 'TOOK'), lobbyLine(4, 'bot', 'REMOVED'), lobbyLine(5, 'u2', 'KICKED'), lobbyLine(6, 'u3', 'BANNED')],
+      names: { u1: 'Dee', bot: 'Steady Bot 1', u2: 'Gaeta', u3: 'Zarek' },
+    });
+    renderPanel();
+
+    expect(screen.getByText('Dee sat down at the table.').closest('li')).toHaveClass('admin');
+    expect(screen.getByText('Dee left the table.')).toBeVisible();
+    expect(screen.getByText('Steady Bot 1 sat down at the table.')).toBeVisible();
+    expect(screen.getByText('The host removed Steady Bot 1 from the table.')).toBeVisible();
+    expect(screen.getByText('The host removed Gaeta from the table.')).toBeVisible();
+    expect(screen.getByText('The host banned Zarek from the game.')).toBeVisible();
+    // the site's own, not an observer's
+    expect(document.querySelector('.chat-line')).not.toHaveTextContent('observer');
+  });
+
   it('lets whoever only watches a finished game read', () => {
     useChatStore.setState({ messages: [line(1, 'at the table')] });
     renderPanel({ writes: false });

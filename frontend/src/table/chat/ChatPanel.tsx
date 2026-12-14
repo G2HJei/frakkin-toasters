@@ -161,8 +161,8 @@ export function continues(before: ChatLine | undefined, line: ChatLine): boolean
 /**
  * A message: the character of the seat its writer held in amber, then his name (only the name in the lobby, where nobody
  * plays one yet) or his name and "observer", the time and the words. The site's own line is as on the play page: its
- * mark, its name and "admin"; a seat line's words tell who took or left which seat. One that continues the message
- * before it (`continues`) is its words alone, its time on hover.
+ * mark, its name and "admin"; a seat line's words tell who took or left which seat (in the lobby, the table). One that
+ * continues the message before it (`continues`) is its words alone, its time on hover.
  */
 export function ChatLineItem({ line, continued = false }: { line: ChatLine; continued?: boolean }) {
   const table = useTable();
@@ -172,8 +172,8 @@ export function ChatLineItem({ line, continued = false }: { line: ChatLine; cont
   const name = site ? 'Frakkin Toasters' : (writer ?? '');
   const character = !site && line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
   const portrait = character ? characterArt(character) : null;
-  // a seat line is a running game's, so it has its seat
-  const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', table.playerName(line.playerNumber ?? 0)) : line.text;
+  // a lobby's seat line has no seat: the start closes them up
+  const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', line.playerNumber === null ? null : table.playerName(line.playerNumber)) : line.text;
   if (continued) {
     return (
       <li className={site ? 'chat-line continued admin' : 'chat-line continued'} title={line.at ? dateAndTime(line.at) : undefined}>

@@ -228,6 +228,14 @@ final class TestClient implements AutoCloseable {
         send(command("takeSeat").put("playerNumber", playerNumber));
     }
 
+    void addBot(String preset) {
+        send(command("addBot").put("preset", preset));
+    }
+
+    void removeBot(int playerNumber) {
+        send(command("removeBot").put("playerNumber", playerNumber));
+    }
+
     void vote(String kind, int playerNumber) {
         send(command("vote").put("kind", kind).put("playerNumber", playerNumber));
     }
@@ -266,6 +274,33 @@ final class TestClient implements AutoCloseable {
             throw new AssertionError("Expected a " + type + " message, got " + message);
         }
         return message;
+    }
+
+    /**
+     * The first chat line that meets the condition, said in a {@code chat} or among a {@code chatLog}'s, past the others:
+     * a line written while the connection opened comes in both, and the lobby's seat lines race its {@code chatLog}.
+     */
+    @SneakyThrows
+    JsonNode awaitChat(Predicate<JsonNode> condition) {
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (true) {
+            val message = chats.poll(Math.max(0, until - System.nanoTime()), TimeUnit.NANOSECONDS);
+            if (message == null) {
+                throw new AssertionError("No such chat line came");
+            }
+            val lines = new ArrayList<JsonNode>();
+            switch (message.get("type").stringValue()) {
+                case "chatLog" -> message.path("messages").forEach(lines::add);
+                case "chat" -> lines.add(message.get("message"));
+                default -> {
+                }
+            }
+            for (val line : lines) {
+                if (condition.test(line)) {
+                    return line;
+                }
+            }
+        }
     }
 
     @SneakyThrows

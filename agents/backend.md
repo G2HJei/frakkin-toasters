@@ -202,7 +202,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   One chat for everyone at the table: the players and observers write and read it, whoever watches a finished game
   without being in it only reads. It starts in the lobby, where anyone with it open reads and its players and
   observers write. A message carries the seat its writer held then (none for an observer); the start closes the seats
-  up and gives the lobby's lines the seat each writer plays (none for an observer or a user who left). At most 500
+  up and gives the lobby's lines the seat each writer plays (none for an observer or a user who left), but not its seat
+  lines. At most 500
   characters, 5 messages per 10 s per user and game (in memory). The socket's `say` (`text`) posts one and
   `ConnectionPool.broadcast`s `chat` to every connection of the game that reads it (`GameSocketHandler.readsChat`); a
   refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300) after the log (in a lobby, after
@@ -213,8 +214,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   running game is deleted soon, see `housekeeping/`), which the page names "Frakkin Toasters" as the play page's are:
   `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler`
   broadcast it as a `chat`. A seat line (`seatChange`, `V25__chat_seat_change.sql`) is the site's too: who took a seat
-  of the running game or left it, and how (`TOOK`, `LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`), a bot too,
-  never an observer's coming and going; a lobby's seats change in its room alone. `Lobby` writes it with each seat
+  or left it, and how (`TOOK`, `LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`), a bot too, never an observer's
+  coming and going. It has the running game's seat. A lobby's has none, before the start or after it: the start closes
+  the seats up, so a lobby's seat is no seat of the game. `Lobby` writes it with each seat
   change (`Chat.seatChanged`, in the change's transaction) and publishes its `Chat.Posted` once committed, after the
   room. Its user is the one who moved, so `chatLog` names him, and its text is empty: the page words it. A sandbox
   has no chat. `LobbyChat`: the play page's chat, for everyone
