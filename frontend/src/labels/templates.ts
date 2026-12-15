@@ -21,9 +21,8 @@
 //   {$roll}          what the die roll under way is for (its source, or the attack): "Food Rationing", nothing where unknown
 //   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
 //                    {$toBottom} how many they put on top of a deck and at its bottom; none of any being no value
-//   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}
-//   {Holder:TITLE}   a title (PRESIDENT, ADMIRAL, CAG) as the player who held it: his portrait, the title's card on hover.
-//                    A change of the title names it with its insignia instead: {Title:PRESIDENT}
+//   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}; a title
+//                    ({Title:PRESIDENT}) with its insignia, never its holder's portrait, and its card on hover
 //   {!field}         only the icon of the value (a ship type, a resource), in front of the template's own words:
 //                    {!ShipType:RAIDER}raiders; {!Token:MIRACLE}, {!Token:NUKE} and {!Token:CENTURION} for the tokens
 //   [a|b]            a when every field it names has a value (a list: an element), otherwise b, or nothing; a
@@ -82,7 +81,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DiscardDownTo1MutinyCardEvent: '{playerNumber} keeps {cardToKeep} and discards the other Mutiny Cards',
   DiscardQuorumCardsEvent: '{playerNumber} discards {cards}',
   DiscardHeldQuorumCardEvent: '{playerNumber} discards {card}',
-  DrawQuorumCardEvent: 'The {Holder:PRESIDENT} draws a Quorum Card',
+  DrawQuorumCardEvent: 'The {Title:PRESIDENT} draws a Quorum Card',
   DealLoyaltyCardsEvent: '{playerNumber} is dealt {count} Loyalty {count#Card}',
   ExecuteEvent: '{playerNumber} is <-executed>',
   FinishExecutionEvent: '{playerNumber} replaces the executed {executedCharacter}',
@@ -226,7 +225,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ShuffleTreacheryIntoDestinyDeckEvent: '{count} {SkillCardColor:TREACHERY} {count#card} {count#is/are} shuffled into the Destiny deck',
   ReplaceDestinyDeckEvent: 'The Destiny deck is rebuilt from {count} {color} {count#card}',
   DiscardFromDestinyDeckEvent: '{playerNumber} discards {cards} from the Destiny deck',
-  PopularInfluenceChoiceEvent: '{playerNumber} gives {given} to the {Holder:PRESIDENT} and keeps {other}',
+  PopularInfluenceChoiceEvent: '{playerNumber} gives {given} to the {Title:PRESIDENT} and keeps {other}',
 
   AcceptProphecyEvent: '{playerNumber} plays {$card}',
   ArrestOrderEvent: '{playerNumber} plays {$card} on {targetPlayerNumber}',
@@ -258,7 +257,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ResourcesForGalacticaEvent: '{playerNumber} plays {$card}[ to <+repair> {location}][ and {viperIds|count}]',
   UnsavoryConnectionsEvent: '{playerNumber} plays {$card} for {resource|lower}',
   DiscardPlayedQuorumCardEvent: '{card} goes to the discard pile',
-  SetTheAgendaLookEvent: "{playerNumber} looks at the {Holder:PRESIDENT}'s Quorum Cards",
+  SetTheAgendaLookEvent: "{playerNumber} looks at the {Title:PRESIDENT}'s Quorum Cards",
   SetTheAgendaChoiceEvent: '{playerNumber} puts {cards} at the bottom of the Quorum deck',
 
   ArmedResistanceEvent: '{playerNumber} plays {$card}',
@@ -363,7 +362,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   AdvancePursuitTrackEvent: 'The Cylon pursuit <-advances>',
   MoveCivilianShipEvent: '{civilianShipId} moves[ from {civilianShipId|area}] to {location}',
   ShuffleCivilianShipIntoDeckEvent: '{civilianShipId} is shuffled back into the deck',
-  DiscardNukeTokenEvent: 'The {Holder:ADMIRAL} discards a {!Token:NUKE}nuke',
+  DiscardNukeTokenEvent: 'The {Title:ADMIRAL} discards a {!Token:NUKE}nuke',
   GainResourceEvent: 'The fleet gains <+{amount} {resource|lower}>',
   LoseResourceEvent: 'The fleet loses <-{amount} {resource|lower}>',
   IncreaseJumpPreparationEvent: 'The jump preparation track <+advances>',
@@ -373,7 +372,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ReturnVipersToReservesEvent: 'The {!ShipType:VIPER}vipers return to the Reserves',
   ReturnAssaultRaptorEvent: '{playerNumber} brings {shipId} back[ from {shipId|area}] to the Reserves',
   MoveCylonShipsToFleetBoardEvent: 'The Cylon ships move to the Cylon Fleet board',
-  DrawDestinationCardsEvent: 'The {Holder:ADMIRAL} draws {blindJump?a Destination Card:Destination Cards}',
+  DrawDestinationCardsEvent: 'The {Title:ADMIRAL} draws {blindJump?a Destination Card:Destination Cards}',
   ChooseDestinationEvent: '{playerNumber} chooses {chosen}[ and puts {others} at the bottom]',
   ResolveDestinationCardEvent: 'The fleet arrives at {card}',
   ObjectiveInstructionsEvent: 'The Objective Card is checked',
@@ -442,7 +441,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   OrganizedLocationEvent: '{playerNumber} acts at {location}',
   OrganizedNextEvent: '{playerNumber} chooses the next location',
   AttorneyEvent: '{playerNumber} frees {targetPlayerNumber}, who goes to {destination}',
-  DeclareMartialLawEvent: '{playerNumber} makes the {Holder:ADMIRAL} {Title:PRESIDENT}',
+  DeclareMartialLawEvent: '{playerNumber} makes the {Title:ADMIRAL} {Title:PRESIDENT}',
   ResoluteEvent: '{playerNumber} acts at {location}',
   QuarantineEvent: '{playerNumber} looks at every civilian ship',
   QuarantineChoiceEvent: '{playerNumber} replaces {civilianShipId}',
@@ -511,7 +510,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PutSkillCardOnTopEvent: 'Setup: {card} on top of its deck',
   PutDestinyCardOnTopEvent: 'Setup: {card} on top of the Destiny deck',
   GiveSkillCardToPlayerEvent: 'Setup: {targetPlayerNumber} gets {card}',
-  GiveQuorumCardToPresidentEvent: 'Setup: the {Holder:PRESIDENT} gets {card}',
+  GiveQuorumCardToPresidentEvent: 'Setup: the {Title:PRESIDENT} gets {card}',
   GiveMutinyCardToPlayerEvent: 'Setup: {targetPlayerNumber} gets {card}',
   GiveLoyaltyCardToPlayerEvent: 'Setup: {targetPlayerNumber} gets {card}',
   GiveSuperCrisisCardToPlayerEvent: 'Setup: {targetPlayerNumber} gets {card}',
@@ -662,7 +661,7 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   PlayCardsBeforeSkillCheckEvent: '{playerNumber} plays cards before the skill check',
   PlayCardsIntoSkillCheckEvent: '{playerNumber} puts [{$count} {$count#card}|no cards] into the skill check',
   PoliticallyAdroitEvent: '{playerNumber} gives a Skill Card away',
-  PopularInfluenceChoiceEvent: '{playerNumber} gives the {Holder:PRESIDENT} a Quorum Card',
+  PopularInfluenceChoiceEvent: '{playerNumber} gives the {Title:PRESIDENT} a Quorum Card',
   ReligiousVisionsEvent: '{playerNumber} picks a Crisis Card',
   ResolveCapricaCrisisCardEvent: '{playerNumber} picks a Crisis Card',
   SetTheAgendaChoiceEvent: '{playerNumber} puts 2 Quorum Cards at the bottom',
@@ -732,8 +731,8 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'GameFact.TitleBorrowed': 'The {title} title is taken from {previousHolder} for the turn',
   'GameFact.LossReductionAdded': 'The next {resource|lower} loss this turn is 1 smaller',
   'GameFact.LossReduced': '{SkillCardType:PREVENTIVE_POLICY} saves <+1 {resource|lower}>',
-  'GameFact.NukeDiscarded': 'The {Holder:ADMIRAL} uses up a {!Token:NUKE}nuke',
-  'GameFact.NukeGained': 'The {Holder:ADMIRAL} gains a {!Token:NUKE}nuke',
+  'GameFact.NukeDiscarded': 'The {Title:ADMIRAL} uses up a {!Token:NUKE}nuke',
+  'GameFact.NukeGained': 'The {Title:ADMIRAL} gains a {!Token:NUKE}nuke',
   'GameFact.CylonShipsHeld': 'The Cylon ships hold still this turn',
   'GameFact.CrisisDrawSkipped': 'No Crisis Card this turn',
   'GameFact.JumpIconGiven': '{Location:ENGINE_ROOM} gives {card} the prepare for jump icon',
@@ -749,8 +748,8 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'TitleFact.CagAssigned': '{character} becomes {Title:CAG}',
   'TitleFact.QuorumCardPutInPlay': '{card} stays in play[ with {holderPlayerNumber}]',
   'TitleFact.QuorumCardLeftPlay': '{card} leaves play',
-  'TitleFact.PresidentQuorumCardGained': 'The {Holder:PRESIDENT} gets {card}',
-  'TitleFact.PresidentQuorumCardsLost': 'The {Holder:PRESIDENT} loses {cards}',
+  'TitleFact.PresidentQuorumCardGained': 'The {Title:PRESIDENT} gets {card}',
+  'TitleFact.PresidentQuorumCardsLost': 'The {Title:PRESIDENT} loses {cards}',
   'SkillCheckFact.SkillCheckStarted': 'The skill check of {type} begins',
   'SkillCheckFact.TargetChosen': 'The skill check is about {playerNumber}',
   'SkillCheckFact.PlayedBy': '{playerNumber} played the Super Crisis Card',

@@ -116,8 +116,8 @@ the player it names ("Choose the top option of Riots").
     modifier). An answer's change says what it changes (`componentValueLabel`: "+1 to the roll" of "Calculations",
     "+2 to the difficulty"), and a part whose component's name says too little has its own name and words for none
     (`PART_LABELS`: "Calculations", "not played").
-  - `{Holder:PRESIDENT}` names a title by the player who held it then (the title's card on hover: `holderPart`, the
-    log's `titleHolder`); a line about a change of the title names the title itself, `{Title:PRESIDENT}`.
+  - `{Title:PRESIDENT}` names a title with its insignia (`titlePart`, the title's card on hover), never by its holder's
+    portrait; so do the words of a label that say "the President", "the Admiral" or "the CAG" (`titlesNamed`).
   - `{$roll}` is what the die roll under way is for (`rollParts`, the context's `rollFor`: the turn's roll at the
     table, in the log the last `DieRollStarted` before the line): what rolls it with its card on hover ("Food
     Rationing", "the Armory", `RollSource`'s source in the wire schema, `CONSTANT_LABELS.RollSource` where the card

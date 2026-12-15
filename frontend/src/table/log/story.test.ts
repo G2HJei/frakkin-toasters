@@ -47,6 +47,22 @@ describe('logStory', () => {
     expect(lines[0].art).toEqual([]);
   });
 
+  it("names a title by its insignia, never its holder's portrait", () => {
+    const lines = logStory(
+      [
+        scope(1, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber: 1, character: 'WILLIAM_ADAMA' })),
+        scope(2, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber: 2, character: 'LAURA_ROSLIN' })),
+        scope(3, 'AssignTitlesEvent', null, shown({ kind: 'TitleFact.AdmiralAssigned', character: 'WILLIAM_ADAMA' }), shown({ kind: 'TitleFact.PresidentAssigned', character: 'LAURA_ROSLIN' })),
+        { ...scope(4, 'DeclareMartialLawEvent', null), details: { kind: 'DeclareMartialLawEvent', playerNumber: 1 } } as LogEntry,
+      ],
+      { ...CONTEXT, iconOf: partIcon },
+    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const martialLaw = lines[lines.length - 1];
+
+    expect(lineText(martialLaw)).toBe('makes the Admiral President');
+    expect(martialLaw.words.flatMap((part) => (part.icon ? [part.icon.key] : []))).toEqual(['TitleIcon/ADMIRAL', 'TitleIcon/PRESIDENT']);
+  });
+
   describe('cards put back on a deck', () => {
     const hidden = (fact: string, count: number) =>
       ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: 'CRISIS', pile: null, skillCheckPile: null, count }) as unknown as FactProjection;

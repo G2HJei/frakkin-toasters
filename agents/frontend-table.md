@@ -127,8 +127,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - The choice of a character names the user in the seat ("User123 chooses William Adama", `namesUser`, "Player n" in a
   sandbox). An undo's trace (`UndoLog`) is a line of its own where the undo went back to: "Host used undo to rollback
   the game", "Host" in the name's place (`namedAs`); the lines of what it undid are gone.
-- The holder of a title is the one at the time of the line: the story follows the `TitleFact.*Assigned` facts
-  (`TITLES_ASSIGNED`), and before the first it takes the table's titles. So is a ship's space area: every move names
+- A title shows its insignia in front of its name, never its holder's portrait ("The [insignia] President draws a
+  Quorum Card", `titlePart`). A ship's space area is the one at the time of the line: every move names
   where the ship leaves, the area it is in ("Raider moves from Space 3 to Space 4", "moves Viper from Space 2 to Space
   1", "Viper returns from Space 4 to the Reserves", "Civilian ship goes from Space 3 back into the deck", Dee's "moves
   Civilian ship from Space 2 to Space 1", "brings Assault Raptor back from Space 2 to the Reserves") or the Reserves

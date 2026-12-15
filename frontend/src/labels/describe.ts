@@ -18,8 +18,6 @@ export interface LabelContext {
   playerOf?(character: string): number | null;
   // the location a player stands on now, where the table knows it: the Movement step's pause shows it
   locationOf?(playerNumber: number): string | null;
-  // the player who held a title (PRESIDENT, ADMIRAL, CAG) when the words happened, where the log knows him
-  titleHolder?(title: string): number | null;
   // the space area a ship was in when the words happened, where the log knows it; in the answers a civilian ship's
   // area now, which its name says otherwise
   shipArea?(id: number): string | null;
@@ -60,8 +58,6 @@ export interface Part {
   tone?: Tone;
   // the player a name stands for, so a line of the log can leave its own player without his portrait
   player?: number | null;
-  // the title it names by its holder: his portrait stays on his own line too, as its words don't name him
-  title?: string;
   // the Skill Card color it names, a type of cards or its deck, which the log shows in that color
   skillColor?: string | null;
   // the type of the ship it names, which counts ships of one name: "2 raiders"
@@ -356,7 +352,7 @@ export function valueParts(value: unknown, type: TypeRef | undefined, context: L
       if ((type.name === 'SkillCardColor' || type.name === 'DeckId') && SKILL_COLORS.has(value as string)) {
         return [{ ...part, skillColor: value as string }];
       }
-      return type.name === 'Title' ? [part] : holdersNamed(part, context);
+      return type.name === 'Title' ? [part] : titlesNamed(part, context);
     }
     case 'list':
     case 'set': {
@@ -397,34 +393,25 @@ export function playerPart(playerNumber: number, context: LabelContext): Part {
   return withIcon({ ...part, art: context.artOf?.(character, type) ?? null }, context.iconOf?.('Character', character));
 }
 
-/**
- * A title as the player who held it: where the log knows him, his portrait in front of the title's name and the title's
- * card on hover ("the [portrait] President draws …"). A line about a change of the title shows its insignia instead
- * (`{Title:PRESIDENT}`).
- */
-export function holderPart(title: string, context: LabelContext): Part {
-  const text = constantLabel('Title', title);
-  const holder = context.titleHolder?.(title) ?? null;
-  const character = holder !== null ? context.characterOf?.(holder) : null;
-  if (!character) {
-    return { text };
-  }
-  const type: TypeRef = { t: 'enum', nullable: false, name: 'Title' };
-  return withIcon({ text, art: context.artOf?.(title, type) ?? null, player: holder, title }, context.iconOf?.('Character', character));
+const TITLE: TypeRef = { t: 'enum', nullable: false, name: 'Title' };
+
+/** A title (PRESIDENT, ADMIRAL, CAG) as `{Title:PRESIDENT}` names it: its insignia, never its holder's portrait. */
+export function titlePart(title: string, context: LabelContext): Part {
+  return withIcon({ text: constantLabel('Title', title), art: context.artOf?.(title, TITLE) ?? null }, context.iconOf?.('Title', title));
 }
 
-const HOLDER_TITLES: Record<string, string> = { President: 'PRESIDENT', Admiral: 'ADMIRAL', CAG: 'CAG' };
+const NAMED_TITLES: Record<string, string> = { President: 'PRESIDENT', Admiral: 'ADMIRAL', CAG: 'CAG' };
 
-// A label that names a title's holder, "A civilian ship for the CAG", shows him where the log knows him.
-function holdersNamed(part: Part, context: LabelContext): Part[] {
-  if (!context.titleHolder || part.art || part.icon) {
+// A label that names a title, "A civilian ship for the CAG", shows its insignia where the context pictures them.
+function titlesNamed(part: Part, context: LabelContext): Part[] {
+  if (!context.iconOf || part.art || part.icon) {
     return [part];
   }
   const pieces = part.text.split(/\b(?<=the )(President|Admiral|CAG)\b(?!')/);
   if (pieces.length === 1) {
     return [part];
   }
-  return merged(pieces.map((piece, index) => (index % 2 === 1 ? holderPart(HOLDER_TITLES[piece], context) : { ...part, text: piece })));
+  return merged(pieces.map((piece, index) => (index % 2 === 1 ? titlePart(NAMED_TITLES[piece], context) : { ...part, text: piece })));
 }
 
 // a ship of no type the words know
@@ -653,10 +640,6 @@ function countOf(value: unknown): number {
 // The words of one placeholder, after the parts so far, which decide "the" or "The" in front of a location.
 function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): Part[] {
   const [, name, modifier, forms, yes, no, cases] = match;
-  const holder = /^Holder:(\w+)$/.exec(name);
-  if (holder) {
-    return [holderPart(holder[1], fill.context)];
-  }
   if (name === '$roll') {
     return rollParts(fill.context.rollFor?.(), fill.context) ?? [];
   }
@@ -1278,9 +1261,9 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
     case 'SkillCheckFact.CardsLookedAt':
       return [who, { text: ' looks at the cards ' }, other, { text: ' put in' }];
     case 'TitleFact.PresidentQuorumCardGained':
-      return [{ text: 'The ' }, holderPart('PRESIDENT', context), { text: ` gets ${hiddenCardsLabel(fact.count, 'QUORUM', null, null)}` }];
+      return [{ text: 'The ' }, titlePart('PRESIDENT', context), { text: ` gets ${hiddenCardsLabel(fact.count, 'QUORUM', null, null)}` }];
     case 'TitleFact.PresidentQuorumCardsLost':
-      return [{ text: 'The ' }, holderPart('PRESIDENT', context), { text: ` loses ${hiddenCardsLabel(fact.count, 'QUORUM', null, null)}` }];
+      return [{ text: 'The ' }, titlePart('PRESIDENT', context), { text: ` loses ${hiddenCardsLabel(fact.count, 'QUORUM', null, null)}` }];
     case 'InterruptFact.InterruptCardPlayed':
       return [who, { text: ' plays an interrupt card' }];
     case 'InterruptFact.RollAbilityUsed':

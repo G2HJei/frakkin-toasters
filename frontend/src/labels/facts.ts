@@ -9,7 +9,6 @@ import {
   deckParts,
   factParts,
   hiddenCardsParts,
-  holderPart,
   joinParts,
   partsText,
   playerPart,
@@ -19,6 +18,7 @@ import {
   countedShips,
   signed,
   SKILL_COLORS,
+  titlePart,
   withoutSubject,
   type LabelContext,
   type Part,
@@ -742,13 +742,13 @@ function sentence(one: Draft, context: FactContext): Sentence {
     case 'toNotMatching':
       return make(words(cards, ` ${many ? 'move' : 'moves'} to the non-matching pile`), null);
     case 'presidentDraws':
-      return make(words('The ', [holderPart('PRESIDENT', context)], ' draws ', cards), null);
+      return make(words('The ', [titlePart('PRESIDENT', context)], ' draws ', cards), null);
     case 'presidentGets':
-      return make(words('The ', [holderPart('PRESIDENT', context)], ' gets ', cards), null);
+      return make(words('The ', [titlePart('PRESIDENT', context)], ' gets ', cards), null);
     case 'presidentLoses':
-      return make(words('The ', [holderPart('PRESIDENT', context)], ' loses ', cards), null);
+      return make(words('The ', [titlePart('PRESIDENT', context)], ' loses ', cards), null);
     case 'presidentDiscards':
-      return make(words('The ', [holderPart('PRESIDENT', context)], ' discards ', cards), null);
+      return make(words('The ', [titlePart('PRESIDENT', context)], ' discards ', cards), null);
     case 'crisis':
       return make(words('The Crisis Card is ', cards), null);
     case 'rebuilt':

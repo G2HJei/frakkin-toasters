@@ -642,8 +642,6 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   // journal from the setup, and the table's characters would name an executed player by the one he chose next
   const characters = new Map<number, string>();
   const characterOf = (playerNumber: number) => characters.get(playerNumber) ?? null;
-  // who held each title when each line happened, by the facts that gave it; before the first, the table's holder
-  const holders = new Map<string, number | null>();
   // the space area of each ship in space when each line happened, by its moves: an escorted civilian ship is back in
   // the deck, which the table doesn't place
   const areas = new Map<number, string>();
@@ -654,7 +652,6 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     playerName: (playerNumber) => playerLabel(playerNumber, characterOf(playerNumber)),
     characterOf,
     playerOf: (character) => [...characters].find(([, played]) => played === character)?.[0] ?? null,
-    titleHolder: (title) => (holders.has(title) ? (holders.get(title) ?? null) : (learned.titleHolder?.(title) ?? null)),
     shipArea: (id) => areas.get(id) ?? null,
     rollFor: () => roll,
   };
@@ -774,13 +771,6 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
         check = null;
       }
     }
-    for (const fact of facts) {
-      const title = fact.kind === 'Shown' ? TITLES_ASSIGNED[factKind(fact)] : undefined;
-      if (title) {
-        const character = (fact.fact as unknown as { character?: string | null }).character ?? null;
-        holders.set(title, character ? (context.playerOf?.(character) ?? null) : null);
-      }
-    }
     followShipAreas(areas, facts);
     chosenBy = null;
   });
@@ -806,13 +796,12 @@ function followShipAreas(areas: Map<number, string>, facts: FactProjection[]) {
   }
 }
 
-// The portrait of the line's own player leads it already: where its words name him again, they do without it. A title
-// he holds keeps it ("makes the [Saul Tigh] Admiral President"), as its words don't say it is him.
+// The portrait of the line's own player leads it already: where its words name him again, they do without it.
 function withoutOwnPortrait(line: LogLine): LogLine {
   if (line.actor === null) {
     return line;
   }
-  const own = (parts: Part[]) => parts.map((part) => (part.icon && part.player === line.actor && !part.title ? { ...part, icon: null } : part));
+  const own = (parts: Part[]) => parts.map((part) => (part.icon && part.player === line.actor ? { ...part, icon: null } : part));
   return { ...line, words: own(line.words) };
 }
 
