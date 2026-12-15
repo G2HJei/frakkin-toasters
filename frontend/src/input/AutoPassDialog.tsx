@@ -3,8 +3,23 @@ import {fetchAutoPassDefaults} from '../api/queries';
 import {TableDialog} from '../table/TableDialog';
 import {sandboxUser, useTable} from '../table/tableContext';
 import {characterType} from '../wire/schema';
-import {BEFORE_CHECK_CARDS, INTERRUPT_CARDS, RECOMMENDED, RECOMMENDED_TITLE, skippableAbilities, skippableQuorumCards, useAutoPass} from './autoPass';
-import {abilityToggleOf, AutoPassToggles, cardsIntoCheckToggle, cardToggles, quorumToggleOf, type Section} from './AutoPassToggles';
+import {
+    BEFORE_CHECK_CARDS,
+    INTERRUPT_CARDS,
+    RECOMMENDED,
+    RECOMMENDED_TITLE,
+    skippableAbilities,
+    skippableQuorumCards,
+    useAutoPass
+} from './autoPass';
+import {
+    abilityToggleOf,
+    AutoPassToggles,
+    cardsIntoCheckToggle,
+    cardToggles,
+    quorumToggleOf,
+    type Section
+} from './AutoPassToggles';
 
 const hide = () => useAutoPass.getState().hide();
 
@@ -94,13 +109,15 @@ export function AutoPassDialog() {
         <TableDialog open={open && !none} label="Auto-pass" title="Auto-pass"
                      className={`auto-pass-dialog${columns.length > 1 ? ' two-columns' : ''}`} onClose={hide}>
             <div>
-                <p className="auto-pass-hint"> Automatically pass on playing some cards and abilities, also while you are
-                    away. Your settings set what a new game starts with. </p>
+                <p className="auto-pass-hint"> Automatically pass on playing some cards and abilities, even while you
+                    are away.</p>
                 <div className="auto-pass-presets">
-                    <button type="button" className="auto-pass-preset cf" title="What your settings set for a new game" onClick={yourDefaults}>
+                    <button type="button" className="auto-pass-preset cf" title="What your settings set for a new game"
+                            onClick={yourDefaults}>
                         Your defaults
                     </button>
-                    <button type="button" className="auto-pass-preset cf" title={RECOMMENDED_TITLE} onClick={recommended}>
+                    <button type="button" className="auto-pass-preset cf" title={RECOMMENDED_TITLE}
+                            onClick={recommended}>
                         Recommended defaults
                     </button>
                 </div>

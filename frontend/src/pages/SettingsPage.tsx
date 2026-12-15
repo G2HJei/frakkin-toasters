@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { useAutoPassDefaults, useMe, useUpdateAutoPassDefaults, useUpdateMe } from '../api/queries';
-import { ArtPreview } from '../art/Art';
-import { characterSheetArt } from '../art/images';
+import {useState} from 'react';
+import {useAutoPassDefaults, useMe, useUpdateAutoPassDefaults, useUpdateMe} from '../api/queries';
+import {ArtPreview} from '../art/Art';
+import {characterSheetArt} from '../art/images';
 import {
   BEFORE_CHECK_CARDS,
   DEFAULT_MODES,
@@ -13,77 +13,79 @@ import {
   skippableAbilities,
   withModes,
 } from '../input/autoPass';
-import { abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section } from '../input/AutoPassToggles';
-import { constantLabel } from '../labels/describe';
-import { enumValues } from '../wire/schema';
+import {abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section} from '../input/AutoPassToggles';
+import {constantLabel} from '../labels/describe';
+import {enumValues} from '../wire/schema';
 
 export function SettingsPage() {
-  const me = useMe();
-  const update = useUpdateMe();
-  const [name, setName] = useState<string | null>(null);
-  const shown = name ?? me.data?.name ?? '';
+    const me = useMe();
+    const update = useUpdateMe();
+    const [name, setName] = useState<string | null>(null);
+    const shown = name ?? me.data?.name ?? '';
 
-  return (
-    <main className="page">
-      <header className="page-head">
-        <h1 className="label">Settings</h1>
-        <p className="muted">Your name is what the other users see: in the user list, the lobbies, the games and their chat.</p>
-      </header>
-      <div className="settings-columns">
-        <form
-          className="panel cf form-panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            update.mutate({ name: shown, settings: me.data?.settings ?? {} });
-          }}
-        >
-          <label className="field">
-            <span className="field-name">Name</span>
-            <input value={shown} maxLength={40} onChange={(event) => setName(event.target.value)} aria-label="name" />
-          </label>
-          {me.data?.email && (
-            <div className="field">
-              <span className="field-name">Email</span>
-              <span>
+    return (
+        <main className="page">
+            <header className="page-head">
+                <h1 className="label">Settings</h1>
+                <p className="muted">Your name is what the other users see: in the user list, the lobbies, the games and
+                    their chat.</p>
+            </header>
+            <div className="settings-columns">
+                <form
+                    className="panel cf form-panel"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        update.mutate({name: shown, settings: me.data?.settings ?? {}});
+                    }}
+                >
+                    <label className="field">
+                        <span className="field-name">Name</span>
+                        <input value={shown} maxLength={40} onChange={(event) => setName(event.target.value)}
+                               aria-label="name"/>
+                    </label>
+                    {me.data?.email && (
+                        <div className="field">
+                            <span className="field-name">Email</span>
+                            <span>
                 {me.data.email} <span className="muted small">· you log in with it, and nobody else sees it</span>
               </span>
+                        </div>
+                    )}
+                    <div className="form-actions">
+                        <button type="submit" className="primary" disabled={update.isPending || !shown.trim()}>
+                            Save
+                        </button>
+                        {update.isSuccess && <span className="muted">Saved.</span>}
+                    </div>
+                    {update.error && <p className="error">{update.error.message}</p>}
+                </form>
+                <AutoPassDefaults/>
             </div>
-          )}
-          <div className="form-actions">
-            <button type="submit" className="primary" disabled={update.isPending || !shown.trim()}>
-              Save
-            </button>
-            {update.isSuccess && <span className="muted">Saved.</span>}
-          </div>
-          {update.error && <p className="error">{update.error.message}</p>}
-        </form>
-        <AutoPassDefaults />
-      </div>
-      {/* the site has no hover layer of its own: the toggles' names show their cards and sheets */}
-      <ArtPreview />
-    </main>
-  );
+            {/* the site has no hover layer of its own: the toggles' names show their cards and sheets */}
+            <ArtPreview/>
+        </main>
+    );
 }
 
 // every toggle the engine knows that can pass for good, not the cards into a skill check (a check at a time): the
 // abilities of each character with any, by the character's name; the long lists closed until clicked
 const SECTIONS: Section[] = [
-  { title: 'Interrupt cards', toggles: cardToggles(INTERRUPT_CARDS) },
-  { title: 'Before a skill check', toggles: cardToggles(BEFORE_CHECK_CARDS) },
-  {
-    title: 'Character abilities',
-    toggles: [],
-    groups: enumValues('Character')
-      .map((character) => ({
-        title: constantLabel('Character', character),
-        art: characterSheetArt(character),
-        toggles: skippableAbilities(character).map((ability) => abilityToggleOf(ability, false)),
-      }))
-      .filter((group) => group.toggles.length > 0)
-      .sort((one, other) => one.title.localeCompare(other.title)),
-    collapsed: true,
-  },
-  { title: 'Quorum Cards in play', toggles: QUORUM_CARDS.map(quorumToggleOf), collapsed: true },
+    {title: 'Interrupt cards', toggles: cardToggles(INTERRUPT_CARDS)},
+    {title: 'Before a skill check', toggles: cardToggles(BEFORE_CHECK_CARDS)},
+    {
+        title: 'Character abilities',
+        toggles: [],
+        groups: enumValues('Character')
+            .map((character) => ({
+                title: constantLabel('Character', character),
+                art: characterSheetArt(character),
+                toggles: skippableAbilities(character).map((ability) => abilityToggleOf(ability, false)),
+            }))
+            .filter((group) => group.toggles.length > 0)
+            .sort((one, other) => one.title.localeCompare(other.title)),
+        collapsed: true,
+    },
+    {title: 'Quorum Cards in play', toggles: QUORUM_CARDS.map(quorumToggleOf), collapsed: true},
 ];
 
 /**
@@ -92,34 +94,35 @@ const SECTIONS: Section[] = [
  * saved at once, and never reaches a game he is in.
  */
 function AutoPassDefaults() {
-  const defaults = useAutoPassDefaults();
-  const update = useUpdateAutoPassDefaults();
-  // shown at once, until the saved ones come back
-  const [changed, setChanged] = useState<PassModes | null>(null);
-  const modes = changed ?? defaults.data ?? {};
-  const save = (next: PassModes) => {
-    setChanged(next);
-    update.mutate(next, { onSettled: () => setChanged(null) });
-  };
-  return (
-    <section className="panel cf form-panel auto-pass-defaults" aria-label="Auto-pass defaults">
-      <h2 className="label">Auto-pass defaults</h2>
-      <p className="muted">
-        What each game you join from now on passes for you without asking: a card you may play, an ability you may use. At the table, Auto-pass changes them for that game only.
-      </p>
-      {defaults.data && (
-        <>
-          <button
-            type="button"
-            title={RECOMMENDED_TITLE}
-            onClick={() => window.confirm('Replace your auto-pass defaults with the recommended ones?') && save(RECOMMENDED)}
-          >
-            Recommended defaults
-          </button>
-          <AutoPassToggles sections={SECTIONS} modes={modes} offered={DEFAULT_MODES} onChange={(toggles, mode) => save(withModes(modes, toggles, mode))} />
-        </>
-      )}
-      {(defaults.error ?? update.error) && <p className="error">{(defaults.error ?? update.error)?.message}</p>}
-    </section>
-  );
+    const defaults = useAutoPassDefaults();
+    const update = useUpdateAutoPassDefaults();
+    // shown at once, until the saved ones come back
+    const [changed, setChanged] = useState<PassModes | null>(null);
+    const modes = changed ?? defaults.data ?? {};
+    const save = (next: PassModes) => {
+        setChanged(next);
+        update.mutate(next, {onSettled: () => setChanged(null)});
+    };
+    return (
+        <section className="panel cf form-panel auto-pass-defaults" aria-label="Auto-pass defaults">
+            <h2 className="label">Auto-pass defaults</h2>
+            <p className="muted">
+                This is your default auto-pass setup. It is applied to every new game you join.
+            </p>
+            {defaults.data && (
+                <>
+                    <button
+                        type="button"
+                        title={RECOMMENDED_TITLE}
+                        onClick={() => window.confirm('Replace your auto-pass defaults with the recommended ones?') && save(RECOMMENDED)}
+                    >
+                        Recommended defaults
+                    </button>
+                    <AutoPassToggles sections={SECTIONS} modes={modes} offered={DEFAULT_MODES}
+                                     onChange={(toggles, mode) => save(withModes(modes, toggles, mode))}/>
+                </>
+            )}
+            {(defaults.error ?? update.error) && <p className="error">{(defaults.error ?? update.error)?.message}</p>}
+        </section>
+    );
 }
