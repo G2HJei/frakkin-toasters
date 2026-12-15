@@ -606,6 +606,44 @@ describe('The pause line', () => {
   });
 });
 
+describe("The choice's subject", () => {
+  const target = (player: number) => ({ kind: 'Single', event: { kind: 'AllyTargetEvent', playerNumber: 1, card: 'SAUL_TIGH', targetPlayerNumber: player } });
+  const choosing = (turn: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    ({
+      viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+      players: [
+        { number: 1, character: 'WILLIAM_ADAMA', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
+        { number: 2, character: 'LAURA_ROSLIN', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },
+      ],
+      turn: { number: 3, currentPlayer: 1, actingPlayer: 1, crisisCards: [], ...turn },
+      skillCheck: null,
+      input: { kind: 'Choose', player: 1, options: [target(1), target(2)], answers: [] },
+      ...extra,
+    }) as unknown as GameProjection;
+  const subject = (projection: GameProjection) => {
+    const { container, unmount } = render(
+      <Table.Provider value={tableContext(projection, false, 1)}>
+        <InputPanel onMove={vi.fn()} />
+      </Table.Provider>,
+    );
+    const shown = [...container.querySelectorAll('.choice-subject .art')].map((art) => art.getAttribute('data-art'));
+    unmount();
+    return shown;
+  };
+  const encounter = { step: 'MOVEMENT', allyEncounter: { card: 'SAUL_TIGH', token: 'ANTAGONISTIC' } };
+
+  it('leaves out the ally the turn panel shows as the card being resolved', () => {
+    expect(subject(choosing(encounter))).toEqual([]);
+  });
+
+  it('shows the ally where the turn panel does not, or shows it under another card being resolved', () => {
+    expect(subject(choosing({ step: 'ACTION', allyEncounter: null }))).toEqual(['AllyCard/SAUL_TIGH']);
+    // a skill check about a location lies on top of the ally
+    const check = { type: 'ADMIRALS_QUARTERS' };
+    expect(subject(choosing(encounter, { skillCheck: check }))).toEqual(['AllyCard/SAUL_TIGH']);
+  });
+});
+
 describe("The heading's user", () => {
   const players = [
     { number: 1, character: 'KARA_STARBUCK_THRACE', miracleTokens: 1, human: true, revealedCylon: false, infiltrating: false },

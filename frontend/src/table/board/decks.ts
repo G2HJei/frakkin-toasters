@@ -43,7 +43,7 @@ export function deckRows(game: GameProjection): DeckProjection[][] {
 function pileCards(cards: unknown[], kind: string | null): RevealCard[] {
   return cards.map((card) => ({
     art: deckCardArt(card, kind),
-    label: kind === 'CivilianShip' ? `${cardLabel(card)}: ${cargoText(card as CivilianShip)}` : cardLabel(card),
+    label: kind === 'CivilianShip' ? `${cardLabel(card)}: ${cargoText(card as CivilianShip)}` : cardLabel(card, kind),
   }));
 }
 

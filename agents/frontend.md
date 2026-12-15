@@ -182,7 +182,8 @@ option of a choice, and an option that asks a decision first into one per answer
   (`CardChoice`): tiles across the panel in equal columns, a click sending its answer, under what the click does and
   what happens to the others (`CARD_CHOICE_TEMPLATES`, `cardChoiceWords`: "The other goes to the bottom of the Crisis
   deck"; the group's name for a kind without them), and full size with the same words. The strip of what every option
-  names above a choice (`choiceArt`) leaves those cards out (`choiceCardKeys`). Answers that differ in more than cards
+  names above a choice (`choiceArt`) leaves those cards out (`choiceCardKeys`), and the ally the turn panel shows as
+  the card being resolved (`activeAllyArt`): there alone. Answers that differ in more than cards
   (a target too) stay rows.
 - "Full size" (`input/FullHand.tsx`) opens the cards of a picker in a modal `<dialog>` (the top layer, which the
   panel's chamfer doesn't cut), each as wide as lets the most cards of a section lie in one row and every section fit

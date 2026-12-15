@@ -448,9 +448,10 @@ function mapParts(value: Record<string, unknown>, type: TypeRef, context: LabelC
     : [{ text: 'none' }];
 }
 
-export function cardLabel(card: unknown): string {
+// kind: the enum a constant card belongs to (deckCards), whose overrides name it
+export function cardLabel(card: unknown, kind?: string | null): string {
   if (typeof card === 'string') {
-    return humanizeConstant(card);
+    return kind ? constantLabel(kind, card) : humanizeConstant(card);
   }
   if (card && typeof card === 'object' && 'type' in card && 'value' in card) {
     return skillCardLabel(card as SkillCardLike);

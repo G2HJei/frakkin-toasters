@@ -8,7 +8,7 @@ import { partArt, Words } from '../../art/Words';
 import { DOWN_NOTICE } from '../../labels/connection';
 import { isDown, type ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
-import type { AllyCard, AllyEncounter, AllyProjection, InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
+import type { AllyCard, AllyEncounter, AllyProjection, GameProjection, InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
 import { RevealingTiles, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
@@ -29,24 +29,8 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
   const turn = game.turn;
   const otherActs = !!turn && turn.actingPlayer !== turn.currentPlayer;
   const turnName = (playerNumber: number) => table.playerName(playerNumber);
-  const crisisCards = turn?.crisisCards ?? [];
-  // a skill check about none of the turn's Crisis Cards lies beside them with its own card: its location, a Super Crisis Card
   const check = game.skillCheck;
-  const checkCard =
-    check && !crisisCards.some((card) => card === check.type) ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) } : null;
-  // the ally a player drew and puts his token on, on top, in place of the one met; else the ally the current player met
-  // at the end of his Movement step, until the step ends
-  const placing = allyToPlaceOn(game.input, game.ionianNebula?.allies ?? []);
-  const encounter = !placing && turn?.step === 'MOVEMENT' && turn.allyEncounter?.card ? turn.allyEncounter : null;
-  const ally = placing ?? encounter?.card ?? null;
-  const turnCards: { art: ArtRef | null; label: string; checked: boolean; encounter?: AllyEncounter }[] = [
-    ...(ally ? [{ art: cardArt('AllyCard', ally), label: constantLabel('AllyCard', ally), checked: !!placing, encounter: encounter ?? undefined }] : []),
-    ...crisisCards.map((card) => ({ art: cardArt('CrisisCard', card), label: constantLabel('CrisisCard', card), checked: !placing && card === check?.type })),
-    ...(checkCard ? [{ ...checkCard, checked: !placing }] : []),
-  ];
-  // the card being resolved: the ally being given a token, the skill check's, otherwise the turn's last, the one just drawn
-  const checked = turnCards.findIndex((card) => card.checked);
-  const active = checked >= 0 ? checked : turnCards.length - 1;
+  const { cards: turnCards, active } = turnStack(game);
   const inPlay = game.crisisCardsInPlay ?? [];
   const resolvedInterrupts = turn?.resolvedInterruptCards ?? [];
   const interruptWindow = turn?.interruptWindow ?? null;
@@ -162,6 +146,48 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
       )}
     </section>
   );
+}
+
+interface TurnCard {
+  art: ArtRef | null;
+  label: string;
+  checked: boolean;
+  ally?: boolean;
+  encounter?: AllyEncounter;
+}
+
+// The turn's cards stacked left to right, and the one being resolved, which lies whole on top.
+function turnStack(game: GameProjection): { cards: TurnCard[]; active: number } {
+  const turn = game.turn;
+  const crisisCards = turn?.crisisCards ?? [];
+  // a skill check about none of the turn's Crisis Cards lies beside them with its own card: its location, a Super Crisis Card
+  const check = game.skillCheck;
+  const checkCard =
+    check && !crisisCards.some((card) => card === check.type) ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) } : null;
+  // the ally a player drew and puts his token on, on top, in place of the one met; else the ally the current player met
+  // at the end of his Movement step, until the step ends
+  const placing = allyToPlaceOn(game.input, game.ionianNebula?.allies ?? []);
+  const encounter = !placing && turn?.step === 'MOVEMENT' && turn.allyEncounter?.card ? turn.allyEncounter : null;
+  const ally = placing ?? encounter?.card ?? null;
+  const cards: TurnCard[] = [
+    ...(ally
+      ? [{ art: cardArt('AllyCard', ally), label: constantLabel('AllyCard', ally), checked: !!placing, ally: true, encounter: encounter ?? undefined }]
+      : []),
+    ...crisisCards.map((card) => ({ art: cardArt('CrisisCard', card), label: constantLabel('CrisisCard', card), checked: !placing && card === check?.type })),
+    ...(checkCard ? [{ ...checkCard, checked: !placing }] : []),
+  ];
+  // the card being resolved: the ally being given a token, the skill check's, otherwise the turn's last, the one just drawn
+  const checked = cards.findIndex((card) => card.checked);
+  return { cards, active: checked >= 0 ? checked : cards.length - 1 };
+}
+
+/** The ally the turn panel shows as the card being resolved, which the choice about it then doesn't show again (InputPanel). */
+export function activeAllyArt(game: GameProjection | null | undefined): ArtRef | null {
+  if (!game || game.outcome) {
+    return null;
+  }
+  const { cards, active } = turnStack(game);
+  return cards[active]?.ally ? cards[active].art : null;
 }
 
 // The ally a player puts one of his trauma tokens on (PlaceTraumaOnAllyEvent), while he is asked: the one he just drew,

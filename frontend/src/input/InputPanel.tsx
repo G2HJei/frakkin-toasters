@@ -12,7 +12,7 @@ import { RuleLink } from '../table/reference/ReferenceDrawer';
 import { useGameStore } from '../live/gameStore';
 import { useResults } from '../table/results/ResultsDialog';
 import { sandboxUser, useTable } from '../table/tableContext';
-import { PlayerPortrait } from '../table/turn/TurnPanel';
+import { activeAllyArt, PlayerPortrait } from '../table/turn/TurnPanel';
 import { AnswerPanel, choiceCardKeys } from './AnswerPanel';
 import type { Answer, Move } from './answers';
 import { AutoPassButton } from './AutoPassButton';
@@ -37,9 +37,10 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   const input = table.game?.input ?? null;
   const outcome = table.game?.outcome ?? null;
   const hasReport = useGameStore((state) => state.report !== null);
-  // what every option names, but the cards the options lie as
+  // what every option names, but the cards the options lie as and the ally the turn panel shows as the card being resolved
   const tiled = choiceCardKeys(input, table);
-  const art = input?.kind === 'Choose' ? choiceArt(input.options ?? []).filter((ref) => !tiled.has(ref.key)) : [];
+  const ally = activeAllyArt(table.game)?.key;
+  const art = input?.kind === 'Choose' ? choiceArt(input.options ?? []).filter((ref) => !tiled.has(ref.key) && ref.key !== ally) : [];
 
   // the viewer is asked: a Choose or a Decide only reaches the one who answers
   const yourMove = input?.kind === 'Choose' || input?.kind === 'Decide';

@@ -7,6 +7,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     ANASTASIA_DEE_DUALLA: 'Anastasia "Dee" Dualla',
     BRENDAN_HOTDOG_COSTANZA: 'Brendan "Hot Dog" Costanza',
     CALLANDRA_CALLY_TYROL: 'Callandra "Cally" Tyrol',
+    DANNA_BIERS: "D'Anna Biers",
     GAIUS_BALTAR_ALT: 'Gaius Baltar',
     KARA_STARBUCK_THRACE: 'Kara "Starbuck" Thrace',
     KARL_HELO_AGATHON: 'Karl "Helo" Agathon',

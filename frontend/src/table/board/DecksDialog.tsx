@@ -91,7 +91,7 @@ function DeckCell({ deck, out }: { deck: DeckProjection; out: string[] }) {
             ) : top ? (
               <ArtImg art={top} preview={false} />
             ) : (
-              <span className="deck-empty">{deck.discardTop === null ? name : cardLabel(deck.discardTop)}</span>
+              <span className="deck-empty">{deck.discardTop === null ? name : cardLabel(deck.discardTop, deckCards(id))}</span>
             )}
             {/* only a sandbox counts a discard pile: players may not (FAQ) */}
             {deck.discardSize !== null && (
