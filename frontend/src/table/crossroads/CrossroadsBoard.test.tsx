@@ -126,6 +126,14 @@ describe('CrossroadsBoard', () => {
     expect(document.querySelector('[data-player="1"] .cr-mark.lower')).not.toBeNull();
     expect(screen.getByText('Eliminated: William Adama.')).toBeTruthy();
   });
+
+  it('badges a revealed Cylon, as his mat does', () => {
+    const picks = game('PICKS', [seat(1), seat(2), seat(3), seat(4)], [player(1, []), player(2, []), { ...player(3, []), revealedCylon: true }, player(4, [])]);
+    renderBoard(picks);
+
+    expect(document.querySelector('[data-player="3"] .badge.cylon')?.textContent).toBe('Cylon');
+    expect(document.querySelectorAll('.cr-seat .badge.cylon')).toHaveLength(1);
+  });
 });
 
 describe('CrossroadsPhase', () => {

@@ -21,6 +21,8 @@ export interface SeatView {
   you: boolean;
   current: boolean;
   president: boolean;
+  // a revealed Cylon, as his mat says
+  cylon: boolean;
   // a Cylon Leader's side for the phase, from its start (rule 15.3.2)
   judged: 'human' | 'Cylon' | null;
   eliminated: boolean;
@@ -94,6 +96,7 @@ export function crossroadsView(game: GameProjection, sandbox: boolean, askedPlay
       you: viewer === number,
       current: current === number,
       president: !!player.character && game.titles?.president === player.character,
+      cylon: player.revealedCylon,
       judged: (crossroads.humanLeaders ?? []).includes(number) ? 'human' : (crossroads.cylonLeaders ?? []).includes(number) ? 'Cylon' : null,
       eliminated: player.eliminated,
       stack,

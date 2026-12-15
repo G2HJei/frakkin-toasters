@@ -471,7 +471,7 @@ keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over 
   fading into the page's starfield. A seat is cut on every corner like a mat (`cf`; the viewer's is `.mine`, as `.you`
   is the table's chip). It shows the
   portrait (the character's art in a circle), the mats' badges (`players/Badge.tsx`: the "you" chip, "Current", the
-  President's title, "Judged human"/"Judged Cylon" for a Cylon Leader's side from `humanLeaders`/`cylonLeaders`), the
+  President's title, "Cylon" for a revealed Cylon, "Judged human"/"Judged Cylon" for a Cylon Leader's side from `humanLeaders`/`cylonLeaders`), the
   Crossroads Card's slot (back, then face, its result framed on its band), the
   token's slot (empty, face down, face up, or "chooses at the reveal" for a player without trauma at the deal), a line,
   the trauma stack (backs with the count, faces to their owner, the chips closing up where the seat is tight), and its

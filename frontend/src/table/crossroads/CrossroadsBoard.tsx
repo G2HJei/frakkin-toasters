@@ -113,6 +113,7 @@ function Seat({ seat, view, index, style }: { seat: SeatView; view: CrossroadsVi
             {seat.you && <em className="you">you</em>}
             {seat.current && <Badge className="current" art={null} label="Current" />}
             {seat.president && <TitleBadge title="PRESIDENT" />}
+            {seat.cylon && <Badge className="cylon" art={null} label="Cylon" />}
             {seat.judged && <Badge className={`judged ${seat.judged.toLowerCase()}`} art={null} label={seat.judged === 'human' ? 'Judged human' : 'Judged Cylon'} />}
             {/* the Trial put him out of the game, as his mat says (rule 15.4.1.1) */}
             {seat.eliminated && <Badge className="eliminated" art={null} label="Eliminated" />}
