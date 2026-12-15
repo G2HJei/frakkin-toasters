@@ -74,8 +74,8 @@ export function FinishedGameItem({ game }: { game: FinishedGame }) {
 }
 
 /**
- * The site's last game played to its end, announced to everyone as the last of the play page's notices: its players by
- * their characters, the winners' names in amber with a trophy. The notice around it is the carousel's.
+ * The site's last game played to its end, announced to everyone in a box under the play page's announcements: its
+ * players by their characters, the winners' names in amber with a trophy. The box around it is the play page's.
  */
 export function LastGameAnnouncement({ game }: { game: LastGame }) {
   return (

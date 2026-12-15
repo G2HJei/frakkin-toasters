@@ -77,13 +77,6 @@ function posted(path: string): string[] {
     .map(([, init]) => JSON.parse(String((init as RequestInit).body)).name);
 }
 
-// the notices of the carousel that aren't hidden
-function shownNotices() {
-  return within(screen.getByRole('region', { name: 'Announcements' }))
-    .getAllByRole('region')
-    .map((notice) => notice.getAttribute('aria-label'));
-}
-
 function renderPage() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -307,8 +300,8 @@ describe('the play page', () => {
     expect(screen.queryByRole('link', { name: /^(Open|Join|Observe|Watch)$/ })).toBeNull();
     const pegasus = within(screen.getByRole('region', { name: 'Running games' })).getByRole('link', { name: 'Pegasus' }).closest('li')!;
     expect(within(pegasus).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
-    // neither its notice nor its dot
-    expect(screen.queryByLabelText('Last game')).toBeNull();
+    // no box for a last game when there is none
+    expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
   });
 
   it("lists everyone's sandboxes, and links someone else's to watch it", async () => {
@@ -383,66 +376,27 @@ describe('the play page', () => {
     expect((await row('Pegasus')).querySelector('.game-facts')).toHaveTextContent(/^4 players · host Adama/);
   });
 
-  it('shows one notice at a time under the title, the beta first, then the Discord and the last game, a dot for each', async () => {
+  it('shows the beta and the Discord together in one box under the title, and the last game in its own box under it', async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame });
     renderPage();
 
-    await screen.findByRole('button', { name: 'Last game' });
-    const carousel = screen.getByRole('region', { name: 'Announcements' });
-    expect(carousel.compareDocumentPosition(screen.getByRole('region', { name: 'My games' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const dots = within(carousel).getAllByRole('button');
-    expect(dots.map((dot) => dot.getAttribute('aria-label'))).toEqual(['Beta', 'Discord', 'Last game']);
-    expect(dots.map((dot) => dot.getAttribute('aria-current'))).toEqual(['true', 'false', 'false']);
-    expect(shownNotices()).toEqual(['Beta']);
-    expect(screen.getByRole('region', { name: 'Beta' })).toHaveTextContent('a game may need to be deleted, even if it is unfinished');
-    expect(screen.getByLabelText('Discord', { selector: 'section' })).toHaveAttribute('inert');
-
-    fireEvent.click(dots[1]);
-
-    expect(shownNotices()).toEqual(['Discord']);
-    expect(dots[1]).toHaveAttribute('aria-current', 'true');
-    const discord = screen.getByRole('region', { name: 'Discord' });
-    expect(within(discord).getByRole('link', { name: 'Join the Discord' })).toHaveAttribute('href', 'https://discord.gg/Uen76Q3rN');
-    expect(screen.getByLabelText('Beta', { selector: 'section' })).toHaveAttribute('inert');
-  });
-
-  it('moves on to the next notice every 7 seconds, around to the first, but not under the pointer or with the focus in a notice', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null });
-    renderPage();
-    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
-
-    expect(shownNotices()).toEqual(['Beta']);
-    wait(6_999);
-    expect(shownNotices()).toEqual(['Beta']);
-    wait(1);
-    expect(shownNotices()).toEqual(['Discord']);
-    wait(7_000);
-    expect(shownNotices()).toEqual(['Beta']);
-
-    const carousel = screen.getByRole('region', { name: 'Announcements' });
-    fireEvent.mouseEnter(carousel);
-    wait(10_000);
-    expect(shownNotices()).toEqual(['Beta']);
-    fireEvent.mouseLeave(carousel);
-    wait(7_000);
-    expect(shownNotices()).toEqual(['Discord']);
-
-    const link = screen.getByRole('link', { name: 'Join the Discord' });
-    act(() => link.focus());
-    wait(10_000);
-    expect(shownNotices()).toEqual(['Discord']);
-    act(() => link.blur());
-    wait(7_000);
-    expect(shownNotices()).toEqual(['Beta']);
+    const last = await screen.findByRole('region', { name: 'Last game' });
+    const announcements = screen.getByRole('region', { name: 'Announcements' });
+    expect(announcements.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(announcements.contains(last)).toBe(false);
+    expect([...announcements.querySelectorAll('.notice-kicker')].map((kicker) => kicker.textContent)).toEqual(['Beta', 'Discord']);
+    expect(announcements).toHaveTextContent('a game may need to be deleted, even if it is unfinished');
+    expect(within(announcements).getByRole('link', { name: 'Join the Discord' })).toHaveAttribute('href', 'https://discord.gg/Uen76Q3rN');
+    // nothing rotates or is hidden any more
+    expect(within(announcements).queryByRole('button')).toBeNull();
+    expect(document.querySelector('[inert]')).toBeNull();
   });
 
   it("announces the site's last game above the panels, its winners and its Cylons marked", async () => {
     stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame });
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Last game' }));
-    const last = screen.getByRole('region', { name: 'Last game' });
+    const last = await screen.findByRole('region', { name: 'Last game' });
     expect(last.compareDocumentPosition(screen.getByRole('region', { name: 'My games' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(last).getByRole('link', { name: 'Kobol' })).toHaveAttribute('href', '/games/g0');
     expect(within(last).getByText('The Cylons won')).toBeVisible();

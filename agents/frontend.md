@@ -317,11 +317,10 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
 - Logged in (a 401 goes to the login page): `PlayPage` (`/play`, the lobby, of the games still to play only: each time
   it opens while the user's name starts with "Pilot", in any case (a new user's, `SecurityConfiguration.defaultName`),
   a modal tip asks him to change it, with "Go to settings" (`NameTip`, closed until the page opens again); under the
-  title the notices, a carousel of one at a time (`NoticeCarousel`) in one notched label of one fill, the tallest one's
-  height, the next every 7 seconds but not under the pointer or with the focus in a notice, and under it "Announcements"
-  and a dot for each notice, a dash for the one shown, to show it. The colour is only in their kickers: the beta's
-  warning in red that a game may be deleted unfinished, the invitation to the Discord in blue to find games or help
-  test, and last the site's last game played to its end in amber (`LastGameAnnouncement`: its ending and its players by their character
+  title the notices in notched labels of one fill: the announcements together in one, a rule between them, the beta's
+  warning that a game may be deleted unfinished and the invitation to the Discord to find games or help test, and under
+  it in its own the site's last game played to its end. The colour is only in their kickers: the beta in red, the
+  Discord in blue, the last game in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
   (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name) with
   "Practice vs bots" (`PracticeButton`: `POST /api/practice` opens a lobby of the user and two bots) and "New sandbox"
