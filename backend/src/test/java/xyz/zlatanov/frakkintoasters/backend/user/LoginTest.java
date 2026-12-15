@@ -160,7 +160,8 @@ class LoginTest extends BackendTest {
                 .andExpect(jsonPath("$.name").value(athena.toUpperCase()));
     }
 
-    // A new user starts with the recommended defaults. They hold only the catalog's toggles; one that asks is no entry.
+    // A new user starts with the recommended defaults. They hold only the catalog's toggles, each passing for good; one
+    // that asks is no entry.
     @Test
     void aUserSetsHisAutoPassDefaults() throws Exception {
         val session = login("Gaeta " + UUID.randomUUID().toString().substring(0, 6));
@@ -179,14 +180,18 @@ class LoginTest extends BackendTest {
         mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
                         .content("{\"SkillCardType:STRATEGIC_PLANNING\":\"ALWAYS\"}"))
                 .andExpect(status().isBadRequest());
-        // the cards into a skill check pass for one check at a time, never for good
+        // a "Pass once" is for a game, and the cards into a skill check pass for one check at a time, never for good
+        mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
+                        .content("{\"SkillCardType:STRATEGIC_PLANNING\":\"PASS_ONCE\"}"))
+                .andExpect(status().isBadRequest());
         mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
                         .content("{\"CardsIntoSkillCheck\":\"PASS\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(put("/api/me/auto-pass").cookie(session).with(csrf()).contentType(APPLICATION_JSON)
                         .content("{\"CardsIntoSkillCheck\":\"PASS_ONCE\"}"))
-                .andExpect(status().isOk())
-                .andExpect(content().json("{\"CardsIntoSkillCheck\":\"PASS_ONCE\"}", true));
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/me/auto-pass").cookie(session))
+                .andExpect(content().json("{\"SkillCardType:STRATEGIC_PLANNING\":\"PASS\"}", true));
     }
 
     @Test

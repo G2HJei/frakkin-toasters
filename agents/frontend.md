@@ -277,7 +277,8 @@ option of a choice, and an option that asks a decision first into one per answer
   starts unchecked with each input (the panel is keyed by the game's version). The settings' "Auto-pass defaults" (`SettingsPage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for
   every card, every character's abilities by character (the name showing his sheet) and every Quorum Card that asks,
   the abilities and the Quorum Cards closed until their name is clicked (`collapsed`), their switch for all at hand
-  meanwhile; a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
+  meanwhile, each with Ask and Pass only (`AutoPassToggles`' `offered`, `DEFAULT_MODES`: a "Pass once" is a game's, so
+  "Cards into a skill check" isn't there); a change is saved at once, and only the games joined later start with it. Their "Recommended defaults"
   replaces every default with `RECOMMENDED` after the browser's `confirm`.
 - Cards ahead (`input/CardsAhead.tsx`): while the game has `cardsAhead` (the viewer's player waits for others to put
   their cards into the skill check, [Projections](projections.md)) and the viewer isn't asked, the input's body shows

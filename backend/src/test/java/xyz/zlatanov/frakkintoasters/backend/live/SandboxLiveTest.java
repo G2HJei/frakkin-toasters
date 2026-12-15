@@ -315,7 +315,7 @@ class SandboxLiveTest {
     void theAutoPassTogglesComeAtTheTableAndAfterAChange() {
         val client = client();
         client.login("Passer " + UUID.randomUUID().toString().substring(0, 6));
-        val defaults = NODES.objectNode().put("CharacterAbility:RECON", "PASS_ONCE");
+        val defaults = NODES.objectNode().put("CharacterAbility:RECON", "PASS");
         client.put("/api/me/auto-pass", JournalCodec.stringify(defaults));
         val game = startSandbox(client, 42);
         assertEquals(defaults, client.nextAutoPass());

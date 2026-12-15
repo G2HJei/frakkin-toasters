@@ -44,7 +44,7 @@ public class MeController {
     public JsonNode autoPass(@AuthenticationPrincipal AppUserPrincipal principal, @RequestBody JsonNode modes) {
         final PassModes validated;
         try {
-            validated = PassSettings.validated(modes);
+            validated = PassSettings.validatedDefaults(modes);
         } catch (CodecException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }

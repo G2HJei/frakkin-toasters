@@ -55,7 +55,7 @@ describe('the auto-pass defaults in the settings', () => {
     const defaults = await screen.findByRole('region', { name: 'Auto-pass defaults' });
     await within(defaults).findByRole('radiogroup', { name: 'Strategic Planning' });
     const sections = () => within(defaults).getAllByRole('region').map((region) => region.getAttribute('aria-label'));
-    expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Into a skill check', 'Character abilities', 'Quorum Cards in play']);
+    expect(sections()).toEqual(['Interrupt cards', 'Before a skill check', 'Character abilities', 'Quorum Cards in play']);
     const checked = within(within(defaults).getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { checked: true });
     expect(checked.closest('label')?.textContent).toBe('Pass');
     expect(within(defaults).queryByRole('radiogroup', { name: 'Secret Destiny' })).toBeNull();
@@ -70,6 +70,21 @@ describe('the auto-pass defaults in the settings', () => {
     fireEvent.click(within(defaults).getByRole('button', { name: 'Quorum Cards in play', expanded: false }));
 
     expect(within(defaults).getByRole('radiogroup', { name: 'Assign Arbitrator' })).toBeTruthy();
+  });
+
+  it('offer Ask and Pass only, as a "Pass once" is for a game', async () => {
+    stubServer({});
+    renderPage();
+    const defaults = await screen.findByRole('region', { name: 'Auto-pass defaults' });
+    await within(defaults).findByRole('radiogroup', { name: 'Strategic Planning' });
+    fireEvent.click(within(defaults).getByRole('button', { name: 'Character abilities' }));
+    fireEvent.click(within(defaults).getByRole('button', { name: 'Quorum Cards in play' }));
+
+    const switches = within(defaults).getAllByRole('radiogroup');
+    const options = new Set(switches.flatMap((modes) => within(modes).getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)));
+    expect(options).toEqual(new Set(['Ask', 'Pass']));
+    expect(within(defaults).queryByRole('radiogroup', { name: 'Cards into a skill check' })).toBeNull();
+    expect(within(within(defaults).getByRole('group', { name: 'Strategic Planning: pass only…' })).getAllByRole('radiogroup').length).toBeGreaterThan(0);
   });
 
   it("set every character's abilities at once while they are closed", async () => {
@@ -104,7 +119,7 @@ describe('the auto-pass defaults in the settings', () => {
   });
 
   it('replace every toggle with the recommended ones once the user confirms', async () => {
-    const saved = stubServer({ [strategic]: 'PASS', 'SkillCardType:CALCULATIONS': 'PASS_ONCE' });
+    const saved = stubServer({ [strategic]: 'PASS', 'SkillCardType:CALCULATIONS': 'PASS' });
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     renderPage();
@@ -134,11 +149,11 @@ describe('the auto-pass defaults in the settings', () => {
     renderPage();
     const calculations = await screen.findByRole('radiogroup', { name: 'Calculations' });
 
-    fireEvent.click(within(calculations).getByRole('radio', { name: 'Pass once' }));
+    fireEvent.click(within(calculations).getByRole('radio', { name: 'Pass' }));
 
-    await waitFor(() => expect(saved).toEqual([{ [strategic]: 'PASS', 'SkillCardType:CALCULATIONS': 'PASS_ONCE' }]));
+    await waitFor(() => expect(saved).toEqual([{ [strategic]: 'PASS', 'SkillCardType:CALCULATIONS': 'PASS' }]));
     await waitFor(() =>
-      expect(within(screen.getByRole('radiogroup', { name: 'Calculations' })).getByRole('radio', { checked: true }).closest('label')?.textContent).toBe('Pass once'),
+      expect(within(screen.getByRole('radiogroup', { name: 'Calculations' })).getByRole('radio', { checked: true }).closest('label')?.textContent).toBe('Pass'),
     );
   });
 });

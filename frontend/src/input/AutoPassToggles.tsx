@@ -84,6 +84,8 @@ export function quorumToggleOf(card: string): Toggle {
 
 interface ToggleProps {
     modes: PassModes;
+    // the modes the switches offer, of those each toggle takes
+    offered: PassMode[];
     onChange(toggles: string[], mode: PassMode): void;
 }
 
@@ -91,19 +93,23 @@ interface ToggleProps {
  * The auto-pass toggles by section, each with a switch for all of its options: the table's dialog (AutoPassDialog)
  * and the settings' defaults (SettingsPage). The switches lie in one column at the right.
  *
+ * @param offered all modes by default; the settings' leave out "Pass once" (DEFAULT_MODES)
  * @param onChange the toggles to set to the mode, at once
  */
-export function AutoPassToggles({sections, modes, onChange}: ToggleProps & { sections: Section[] }) {
+export function AutoPassToggles({sections, modes, offered = PASS_MODES, onChange}: Omit<ToggleProps, 'offered'> & {
+    sections: Section[];
+    offered?: PassMode[]
+}) {
     return (
         <>
             {sections.map((section) => (
-                <ToggleSection key={section.title} section={section} modes={modes} onChange={onChange}/>
+                <ToggleSection key={section.title} section={section} modes={modes} offered={offered} onChange={onChange}/>
             ))}
         </>
     );
 }
 
-function ToggleSection({section, modes, onChange}: ToggleProps & { section: Section }) {
+function ToggleSection({section, modes, offered, onChange}: ToggleProps & { section: Section }) {
     const [open, setOpen] = useState(!section.collapsed);
     const body = useId();
     const groups = section.groups ?? [];
@@ -113,17 +119,18 @@ function ToggleSection({section, modes, onChange}: ToggleProps & { section: Sect
     return (
         <section className="auto-pass-section" aria-label={section.title}>
             <SectionHead heading={<h3>{title}</h3>} label={section.title}
-                         toggles={[...section.toggles, ...groups.flatMap((group) => group.toggles)]} modes={modes} onChange={onChange}/>
+                         toggles={[...section.toggles, ...groups.flatMap((group) => group.toggles)]} modes={modes} offered={offered}
+                         onChange={onChange}/>
             <div id={body} hidden={!open}>
                 {section.toggles.map((toggle) => (
-                    <ModeRow key={toggle.toggle} {...toggle} modes={modes} onChange={onChange}/>
+                    <ModeRow key={toggle.toggle} {...toggle} modes={modes} offered={offered} onChange={onChange}/>
                 ))}
                 {groups.map((group) => (
                     <section key={group.title} className="auto-pass-group" aria-label={group.title}>
                         <SectionHead heading={<h4><Words parts={[{text: group.title, art: group.art}]}/></h4>} label={group.title}
-                                     toggles={group.toggles} modes={modes} onChange={onChange}/>
+                                     toggles={group.toggles} modes={modes} offered={offered} onChange={onChange}/>
                         {group.toggles.map((toggle) => (
-                            <ModeRow key={toggle.toggle} {...toggle} modes={modes} onChange={onChange}/>
+                            <ModeRow key={toggle.toggle} {...toggle} modes={modes} offered={offered} onChange={onChange}/>
                         ))}
                     </section>
                 ))}
@@ -133,7 +140,7 @@ function ToggleSection({section, modes, onChange}: ToggleProps & { section: Sect
 }
 
 // a section's or a group's name with the switch for all its options
-function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
+function SectionHead({heading, label, toggles, modes, offered, onChange}: ToggleProps & {
     heading: ReactNode;
     label: string;
     toggles: Toggle[];
@@ -146,7 +153,7 @@ function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
     const [only] = modesOf;
     const shared = modesOf.size === 1 && !(only === 'ASK' && contexts.some((context) => modeOf(modes, context) !== 'ASK')) ? only : null;
     // the modes every option takes
-    const options = PASS_MODES.filter((mode) => keys.every((toggle) => modesFor(toggle).includes(mode)));
+    const options = offered.filter((mode) => keys.every((toggle) => modesFor(toggle).includes(mode)));
     return (
         <div className="auto-pass-row auto-pass-section-head">
             {heading}
@@ -157,15 +164,16 @@ function SectionHead({heading, label, toggles, modes, onChange}: ToggleProps & {
 }
 
 // a card or an ability with its narrower toggles under it
-function ModeRow({toggle, parts, label, contexts, modes, onChange}: Toggle & ToggleProps) {
+function ModeRow({toggle, parts, label, contexts, modes, offered, onChange}: Toggle & ToggleProps) {
     const mode = modeOf(modes, toggle);
+    const optionsOf = (key: string) => modesFor(key).filter((option) => offered.includes(option));
     return (
         <div className="auto-pass-card">
             <div className="auto-pass-row">
                 <span className="auto-pass-name">
                     <Words parts={parts}/>
                 </span>
-                <ModeSwitch label={label} mode={mode} options={modesFor(toggle)} onChange={(option) => onChange([toggle], option)}/>
+                <ModeSwitch label={label} mode={mode} options={optionsOf(toggle)} onChange={(option) => onChange([toggle], option)}/>
             </div>
             {contexts.length > 0 && (
                 <div className="auto-pass-contexts" role="group" aria-label={`${label}: pass only…`}>
@@ -175,7 +183,7 @@ function ModeRow({toggle, parts, label, contexts, modes, onChange}: Toggle & Tog
                              title={mode !== 'ASK' ? `${label} is passed whenever it is offered` : undefined}>
                             {/* a narrower toggle under its card's, which covers it while it doesn't ask */}
                             <span className="auto-pass-name">{contextLabel(context.split('|')[1])}</span>
-                            <ModeSwitch label={toggleLabel(context)} mode={modeOf(modes, context)} options={modesFor(context)}
+                            <ModeSwitch label={toggleLabel(context)} mode={modeOf(modes, context)} options={optionsOf(context)}
                                         onChange={(option) => onChange([context], option)}/>
                         </div>
                     ))}
@@ -185,7 +193,8 @@ function ModeRow({toggle, parts, label, contexts, modes, onChange}: Toggle & Tog
     );
 }
 
-// Ask, Pass once, Pass, those the toggles take, as one control; none of them chosen for a section whose options differ
+// Ask, Pass once, Pass, those offered that the toggles take, as one control; none of them chosen for a section whose
+// options differ
 function ModeSwitch({label, mode, options, onChange}: {
     label: string;
     mode: PassMode | null;

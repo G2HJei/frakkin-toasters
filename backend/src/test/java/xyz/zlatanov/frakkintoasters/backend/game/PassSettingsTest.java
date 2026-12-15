@@ -75,12 +75,12 @@ class PassSettingsTest extends BackendTest {
         users.passDefaults(second, PASS);
         participants.add(game, second, 2);
 
-        users.passDefaults(second, ONCE);
+        users.passDefaults(second, PassModes.NONE);
 
         assertEquals(Optional.of(PASS), settings.of(game, second));
         val later = bundles.create("later", host);
         participants.add(later, second, null);
-        assertEquals(Optional.of(ONCE), settings.of(later, second));
+        assertEquals(Optional.of(PassModes.NONE), settings.of(later, second));
     }
 
     // The session gives the engine the seats' toggles at the start and at a restore, and the engine passes for them.
@@ -155,9 +155,9 @@ class PassSettingsTest extends BackendTest {
     // A sandbox's one row is every seat's, and loses what any seat used up.
     @Test
     void aSandboxsTogglesAreEverySeats() {
-        users.passDefaults(host, ONCE);
         val sandbox = bundles.createSandbox("sandbox", host);
         participants.add(sandbox, host, null);
+        settings.save(sandbox, host, ONCE);
         sessions.start(sandbox, script());
         val engine = sessions.cached(sandbox).orElseThrow().engine();
         assertEquals(List.of(ONCE, ONCE, ONCE), List.of(engine.passModes(1), engine.passModes(2), engine.passModes(3)));
@@ -171,12 +171,12 @@ class PassSettingsTest extends BackendTest {
         assertEquals(Optional.of(PassModes.NONE), settings.of(sandbox, host));
     }
 
-    // The host at seat 1, the second user at seat 2 with these toggles, a third at seat 3.
+    // The host at seat 1, the second user at seat 2 with these toggles of the game's, a third at seat 3.
     private void seat(PassModes second) {
-        users.passDefaults(this.second, second);
         participants.add(game, host, 1);
         participants.add(game, this.second, 2);
         participants.add(game, createUser("third"), 3);
+        settings.save(game, this.second, second);
         sessions.start(game, script());
     }
 

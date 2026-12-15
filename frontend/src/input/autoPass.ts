@@ -12,6 +12,9 @@ export type { PassMode };
 
 export const PASS_MODES: PassMode[] = ['ASK', 'PASS_ONCE', 'PASS'];
 
+// the settings' defaults: a "Pass once" is for one game's toggles, and the server refuses it there
+export const DEFAULT_MODES: PassMode[] = ['ASK', 'PASS'];
+
 // by toggle (cardToggle, abilityToggle, quorumToggle, contextToggle); a missing one asks
 export type PassModes = Partial<Record<string, PassMode>>;
 

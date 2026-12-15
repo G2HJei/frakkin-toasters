@@ -134,6 +134,19 @@ public class PassSettings {
         return new PassModes(modes);
     }
 
+    /**
+     * A user's defaults, as {@link #validated}: each asks or passes for good, as a "Pass once" is for one game's toggles.
+     */
+    public static PassModes validatedDefaults(JsonNode node) {
+        val modes = validated(node);
+        for (val entry : modes.modes().entrySet()) {
+            if (entry.getValue() == PassMode.PASS_ONCE) {
+                throw new CodecException("The default of " + entry.getKey() + " needs ASK or PASS: PASS_ONCE is for a game");
+            }
+        }
+        return modes;
+    }
+
     public static String write(PassModes modes) {
         return JournalCodec.stringify(json(modes));
     }

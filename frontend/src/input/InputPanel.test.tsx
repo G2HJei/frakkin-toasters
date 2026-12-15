@@ -119,7 +119,7 @@ describe('the auto-pass toggles', () => {
 
   describe('replaced at once, once the user confirms', () => {
     const confirm = vi.fn(() => false);
-    const profile = { [cardToggle('CALCULATIONS')]: 'PASS', [CARDS_INTO_CHECK]: 'PASS_ONCE' };
+    const profile = { [cardToggle('CALCULATIONS')]: 'PASS', [contextToggle(cardToggle('EVASIVE_MANOEUVRES'), 'MISSED')]: 'PASS' };
 
     beforeEach(() => {
       confirm.mockReset().mockReturnValue(false);

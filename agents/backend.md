@@ -34,7 +34,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (a lobby's join, a rematch, a seat taken by someone new, a sandbox), so a change of the defaults never reaches a game
   he is in. `V19` set every user's defaults then to `PassModes.RECOMMENDED` (`AutoPassMigrationTest` holds its JSON to
   it), leaving the participants' rows, and `Users` inserts each new user with them (the column's `{}` default is no
-  user's). A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
+  user's). The defaults ask or pass for good: a "Pass once" is a game's, and `V35` took out those the settings had
+  saved. A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
   (`GameSession.sharedPassModes`). Loading writes nothing (`withPassModes`). The engine passes for them whether the
   player is connected or not. `run` compares every seat's toggles before and after the engine call and stores the
   changed ones (a change, a "Pass once" a pass used up) in the transaction of the journal's rows, then pushes them to
@@ -85,7 +86,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
   the cookie's settings, so `LoginCookieTest` checks them on a real server; a provider's login lands on `/play`),
   `GET`/`PUT /api/me`, `GET`/`PUT /api/me/auto-pass` (the defaults of the games joined from then on, only toggles of
-  `PassToggles`' catalog, each with a mode it takes: `400` otherwise), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
+  `PassToggles`' catalog, each with a mode it takes, never `PASS_ONCE` (`PassSettings.validatedDefaults`): `400` otherwise), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
 - Dev simulation (`dev` profile only, refused with a real provider like the dev login): `DevTabLogin` makes a request
   with `X-Dev-User: <name>` (or `?devUser=<name>`, for the socket's handshake) that dev user's for itself alone,

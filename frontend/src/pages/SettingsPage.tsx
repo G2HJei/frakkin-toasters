@@ -4,6 +4,7 @@ import { ArtPreview } from '../art/Art';
 import { characterSheetArt } from '../art/images';
 import {
   BEFORE_CHECK_CARDS,
+  DEFAULT_MODES,
   INTERRUPT_CARDS,
   type PassModes,
   QUORUM_CARDS,
@@ -12,7 +13,7 @@ import {
   skippableAbilities,
   withModes,
 } from '../input/autoPass';
-import { abilityToggleOf, AutoPassToggles, cardsIntoCheckToggle, cardToggles, quorumToggleOf, type Section } from '../input/AutoPassToggles';
+import { abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section } from '../input/AutoPassToggles';
 import { constantLabel } from '../labels/describe';
 import { enumValues } from '../wire/schema';
 
@@ -64,12 +65,11 @@ export function SettingsPage() {
   );
 }
 
-// every toggle the engine knows: the abilities of each character with any, by the character's name; the long lists
-// closed until clicked
+// every toggle the engine knows that can pass for good, not the cards into a skill check (a check at a time): the
+// abilities of each character with any, by the character's name; the long lists closed until clicked
 const SECTIONS: Section[] = [
   { title: 'Interrupt cards', toggles: cardToggles(INTERRUPT_CARDS) },
   { title: 'Before a skill check', toggles: cardToggles(BEFORE_CHECK_CARDS) },
-  { title: 'Into a skill check', toggles: [cardsIntoCheckToggle()] },
   {
     title: 'Character abilities',
     toggles: [],
@@ -88,7 +88,8 @@ const SECTIONS: Section[] = [
 
 /**
  * The auto-pass toggles a game starts with: each game the user joins from now on copies them, and keeps its own after
- * (the table's Auto-pass changes those). A change is saved at once, and never reaches a game he is in.
+ * (the table's Auto-pass changes those). Each asks or passes for good, as a "Pass once" is for a game. A change is
+ * saved at once, and never reaches a game he is in.
  */
 function AutoPassDefaults() {
   const defaults = useAutoPassDefaults();
@@ -115,7 +116,7 @@ function AutoPassDefaults() {
           >
             Recommended defaults
           </button>
-          <AutoPassToggles sections={SECTIONS} modes={modes} onChange={(toggles, mode) => save(withModes(modes, toggles, mode))} />
+          <AutoPassToggles sections={SECTIONS} modes={modes} offered={DEFAULT_MODES} onChange={(toggles, mode) => save(withModes(modes, toggles, mode))} />
         </>
       )}
       {(defaults.error ?? update.error) && <p className="error">{(defaults.error ?? update.error)?.message}</p>}
