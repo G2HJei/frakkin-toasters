@@ -127,7 +127,7 @@ class SuspicionTest extends TestHarness {
 
         assertTrue(suspicion().exposure() > before);
 
-        scope(new Hidden(PlayerFact.LoyaltyCardSeen.class, 3, SEAT, null, null, null, 1));
+        scope(new Shown(new PlayerFact.LoyaltyCardSeen(3, SEAT, CYLON_REDUCE_MORALE)));
         assertTrue(suspicion().exposure() > 0.99);
     }
 

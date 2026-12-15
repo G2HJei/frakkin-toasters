@@ -35,6 +35,7 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor.pilotedFighterArea;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.hotshotResult;
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.rerolls;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.HOTSHOT;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
@@ -65,13 +66,22 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
                     one(tiebreaks(conflicts).stream().map(TiebreakInterruptCardsEvent::new).toArray(Event[]::new)),
                     single(new CloseInterruptWindowEvent()));
         }
+        val rerolls = FirstRerollEventProcessor.rerollsInWindow(game);
+        if (rerolls.size() > 1) {
+            // "If both wish to, the current player ... decides who has the first opportunity to reroll the die" (FAQ).
+            return all(
+                    one(rerolls.stream().map(used -> new FirstRerollEvent(used.ability())).toArray(Event[]::new)),
+                    single(new CloseInterruptWindowEvent()));
+        }
         val window = game.turn().interruptWindow().orElseThrow();
-        val longshot = game.turn().windowAbilities().stream().anyMatch(used -> used.ability() == LONGSHOT);
+        val fixedFace = game.turn().windowAbilities().stream()
+                .anyMatch(used -> used.ability() == LONGSHOT || used.ability() == HOTSHOT);
         val effects = new ArrayList<Followup>();
         var rerolled = false;
         for (val card : game.turn().windowCards()) { // in the order they were played, clockwise from the current player
-            if (longshot && card.card().type() == STRATEGIC_PLANNING) {
-                ops.interrupts().returnToHand(card); // nothing modifies the result "Longshot" chose, so it isn't played
+            if (fixedFace && card.card().type() == STRATEGIC_PLANNING) {
+                // Nothing modifies the result "Longshot" chose or "Hotshot" set (rule A2.1.1.13), so it isn't played.
+                ops.interrupts().returnToHand(card);
                 continue;
             }
             ops.interrupts().resolve(card);
@@ -155,7 +165,7 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
             }
             case HOTSHOT -> {
                 ops.player(used.playerNumber()).discard(used.card());
-                ops.replaceDieRoll(hotshotResult(used.card()), false);
+                ops.replaceDieRoll(hotshotResult(used.card()), true);
                 yield TreacheryDiscards.mutinyCardFor(game, ops, used.playerNumber(), List.of(used.card()));
             }
             default -> throw new FrakCallTheAdmiralException("Not a die roll ability: " + used);

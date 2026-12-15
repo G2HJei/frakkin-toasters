@@ -24,7 +24,8 @@ public class ReceiveStartingSkillsEventProcessor extends EventProcessor<ReceiveS
     }
 
     private static int startingCards(PlayerView player) {
-        // A Cylon Leader draws 2, unless Infiltrating like Sharon "Athena" Agathon (rule 6.2.1.1).
+        // A Cylon Leader draws 2, no more than his skill set allows (FAQ), but 3 when he starts Infiltrating, as Sharon
+        // "Athena" Agathon does (rules 6.2.1.1, A3.9), and D'Anna Biers at the "Press Room".
         return player.character().type() == CYLON_LEADER && !player.isInfiltrating() ? 2 : 3;
     }
 }

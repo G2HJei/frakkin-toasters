@@ -3,10 +3,14 @@ package xyz.zlatanov.frakkintoasters.event.character;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_DOWN_TO_4;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.DOWN_TO;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.RANDOM;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SAUL_TIGH;
@@ -42,6 +46,17 @@ class ForLoveEventProcessorTest extends EventTestHarness<ForLoveEvent> {
     @Test
     void aDiscardOfOneBecomesNone() {
         execute(new ForLoveEvent(2, 1, RANDOM, 1));
+    }
+
+    // A discard down to 3, e.g. the reveal's (FAQ), becomes one down to 4.
+    @Test
+    void aDiscardDownToThreeBecomesDownToFour() {
+        player(1).gainSkillCards(new SkillCard(4, CONSOLIDATE_POWER), new SkillCard(5, CONSOLIDATE_POWER));
+        treacheryDeck.nextCard(TREACHERY);
+
+        execute(new ForLoveEvent(2, 1, DOWN_TO, 3));
+
+        assertFollowup(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, DISCARD_DOWN_TO_4));
     }
 
     @Test

@@ -33,6 +33,7 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.ECO_OFFICER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FTL_OPERATOR;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.HOTSHOT;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
@@ -80,6 +81,21 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         assertEquals(3, game.turn().dieRoll().result());
     }
 
+
+    // "If both wish to, the current player ... decides who has the first opportunity to reroll the die" (FAQ).
+    @Test
+    void shouldLetTheCurrentPlayerPickWhoRerollsFirst() {
+        rolled(3);
+        ops.interrupts().openWindow(new AfterFtlControlRoll());
+        ops.interrupts().useAbility(new UsedRollAbility(1, ECO_OFFICER, null, null));
+        ops.interrupts().useAbility(new UsedRollAbility(2, FTL_OPERATOR, null, null));
+
+        execute(new CloseInterruptWindowEvent());
+
+        assertFollowup(all(
+                one(new FirstRerollEvent(ECO_OFFICER), new FirstRerollEvent(FTL_OPERATOR)),
+                single(new CloseInterruptWindowEvent())));
+    }
     @Test
     void shouldLetTheCurrentPlayerSettleConflictingCards() {
         ops.startDieRoll(RollFor.OTHER);
@@ -238,21 +254,23 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
         assertEquals(List.of(), game.turn().resolvedInterruptCards());
     }
 
-    // "Hotshot": the discarded card's strength +2 instead of the roll, which the cards still modify.
+    // "Hotshot": the discarded card's strength +2 instead of the roll, which nothing modifies (rule A2.1.1.13), so a
+    // "Strategic Planning" played with it goes back unused.
     @Test
     void shouldUseTheStrengthOfTheCardDiscardedForHotshot() {
         ops.startDieRoll(RollFor.OTHER);
         val discarded = new SkillCard(4, CONSOLIDATE_POWER);
         player(2).skillCards().addOnTop(discarded);
-        open(new BeforeDieRoll(), 3, STRATEGIC_PLANNING, null);
+        val card = open(new BeforeDieRoll(), 3, STRATEGIC_PLANNING, null);
         ops.interrupts().useAbility(new UsedRollAbility(2, HOTSHOT, discarded, null));
 
         execute(new CloseInterruptWindowEvent());
 
-        assertEquals(6, game.turn().dieRoll().value());
-        assertEquals(8, game.turn().dieRoll().result());
+        assertEquals(6, game.turn().dieRoll().result());
         assertTrue(game.turn().dieRoll().replaced());
-        assertFalse(game.turn().dieRoll().fixed());
+        assertTrue(game.turn().dieRoll().fixed());
+        assertEquals(List.of(), game.turn().dieRoll().cards());
+        assertEquals(List.of(card.card()), player(3).skillCards().cards());
         assertEquals(List.of(), player(2).skillCards().cards());
         assertEquals(List.of(discarded), politicsDeck.discardedCards());
     }

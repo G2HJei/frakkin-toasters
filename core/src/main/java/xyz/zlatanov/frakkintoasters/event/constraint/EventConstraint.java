@@ -20,6 +20,7 @@ public enum EventConstraint {
     DISCARD_DOWN_TO_HAND_LIMIT,
     DISCARD_DOWN_TO_1, // "Deceitful": Romo Lampkin keeps 1 card of the hand a Crisis Card makes him discard
     DISCARD_DOWN_TO_3, // a Cylon who reveals keeps 3 Skill Cards (rule 6.1.1)
+    DISCARD_DOWN_TO_4, // "For Love" on a discard down to 3
     MUST_LAUNCH_IN_VIPER,
     ANYWHERE_EVEN_IF_DAMAGED, // "Unorthodox Plan": a location's action from elsewhere, even when it is damaged
     DESTINATION_GALACTICA,
@@ -84,6 +85,7 @@ public enum EventConstraint {
         return switch (count) {
             case 1 -> DISCARD_DOWN_TO_1;
             case 3 -> DISCARD_DOWN_TO_3;
+            case 4 -> DISCARD_DOWN_TO_4;
             default -> throw new FrakCallTheAdmiralException("No constraint to discard down to " + count);
         };
     }

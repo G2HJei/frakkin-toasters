@@ -8,7 +8,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.character.MeticulousEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.MeticulousEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.character.CharacterAbilities;
-import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -19,7 +19,6 @@ import java.util.stream.Stream;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.discardDownTo;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.METICULOUS;
@@ -36,14 +35,14 @@ public class ReturnToResurrectionShipEventProcessor extends EventProcessor<Retur
     }
 
     /**
-     * "If you were in the "Brig", you must then discard down to 3 cards."
+     * The return action, "Meticulous"'s too: "When using this action in the "Brig" [...], he must discard all but three
+     * Skill Cards" (rule 6.2.3.5). Another end of the Infiltration, e.g. "Visions", discards none (FAQ).
      */
-    public static Followup endInfiltration(GameView game, GameOps ops, PlayerView player, Location destination) {
+    public static Followup returnAsAction(GameView game, GameOps ops, PlayerView player, Location destination) {
         val inBrig = game.locate(player.character()).filter(BRIG::equals).isPresent();
         ops.player(player.number()).endInfiltration(destination);
         return inBrig && player.skillCards().size() > SKILL_CARDS_KEPT_IN_BRIG
-                ? single(new PlayerDecisionEvent<>(player.number(), DiscardSkillCardsEvent.class,
-                discardDownTo(SKILL_CARDS_KEPT_IN_BRIG)))
+                ? single(ForcedDiscards.downTo(game, player.number(), SKILL_CARDS_KEPT_IN_BRIG)) // "For Love" too (FAQ)
                 : NONE;
     }
 
@@ -60,6 +59,6 @@ public class ReturnToResurrectionShipEventProcessor extends EventProcessor<Retur
                     .map(location -> new MeticulousEvent(player.number(), location))
                     .toArray(Event[]::new));
         }
-        return endInfiltration(game, ops, player, game.resurrectionLocation()); // or "Hub Destroyed" (rule 9.5.1)
+        return returnAsAction(game, ops, player, game.resurrectionLocation()); // or "Hub Destroyed" (rule 9.5.1)
     }
 }

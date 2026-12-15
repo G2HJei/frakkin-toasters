@@ -16,14 +16,14 @@ public enum ComponentRole {
             "chooser", "actor", "player", "currentPlayer", "actingPlayer", "winnerPlayerNumbers", "winners",
             "waitingForPlayerNumber", "targetPlayers", "holderPlayerNumber", "administrationPlayerNumber",
             "drawerPlayerNumber", "lookerPlayerNumber", "discarderPlayerNumber", "vacantSeats", "drawnBy", "placedBy",
-            "drawerNumber", "eliminatedPlayerNumber", "humanLeaders", "cylonLeaders");
+            "drawerNumber", "eliminatedPlayerNumber", "humanLeaders", "cylonLeaders", "revealerPlayerNumber");
     private static final Set<String> SCOPE_NAMES = Set.of("scopeId", "parentId");
     private static final Set<String> COUNT_NAMES = Set.of("count", "amount", "value", "modifier", "distanceBefore",
             "number", "turn", "turns", "size", "discardSize", "basestars", "raiders", "heavyRaiders", "centurions",
             "civilianShips", "strength", "totalStrength", "difficulty", "partialPass", "failPreventedFrom", "moraleLostAtOrBelow", "miracleFrom", "fuel", "food", "morale", "population", "nukes",
             "distanceTraveled", "playerCount", "calculationsModifier", "handLimit", "option", "passOption", "fuelCost", "moraleCost",
             "populationCost", "result", "formatVersion", "activationsLeft", "delta", "adjustment", "raidersPerBasestar",
-            "miracleTokens", "min", "max", "minStrength",
+            "miracleTokens", "min", "max", "minStrength", "pegasusTokens",
             // the Ionian Nebula's trauma: the pool, its kinds, and what a disaster leaves of a draw
             "traumaPool", "benevolent", "antagonistic", "disaster", "left",
             // a die roll's label (RollFor) and where its result stands among the steps

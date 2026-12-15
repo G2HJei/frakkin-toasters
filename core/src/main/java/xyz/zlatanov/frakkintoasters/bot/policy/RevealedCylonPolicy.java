@@ -195,6 +195,6 @@ public final class RevealedCylonPolicy implements Policy {
     private static boolean superCrisisLeft(Situation situation) {
         return situation.projection().decks().stream()
                 .filter(deck -> deck.deck() == DeckId.SUPER_CRISIS)
-                .anyMatch(deck -> deck.size() + deck.discardSize() > 0);
+                .anyMatch(deck -> deck.size() > 0 || deck.discarded());
     }
 }

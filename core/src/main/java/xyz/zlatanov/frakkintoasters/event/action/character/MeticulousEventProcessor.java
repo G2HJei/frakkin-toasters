@@ -46,7 +46,7 @@ public class MeticulousEventProcessor extends EventProcessor<MeticulousEvent> {
         if (meticulous) {
             ops.player(event.playerNumber()).useAbility(CharacterAbility.METICULOUS);
         }
-        val discard = ReturnToResurrectionShipEventProcessor.endInfiltration(game, ops, player, event.location());
+        val discard = ReturnToResurrectionShipEventProcessor.returnAsAction(game, ops, player, event.location());
         return allOf(discard, meticulous ? single(new GrantEvent(event.playerNumber(), ACTION, METICULOUS)) : NONE);
     }
 }

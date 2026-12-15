@@ -10,7 +10,8 @@ topic file wrong fixes that line in the same change.
 ## Scope
 
 The rules and card images are in `assets/` (`Rules/Battlestar_Galactica_CR2-0.pdf` and its Appendix are the combined
-rulebook v2), the mirror of the assets repository that GitHub Pages serves to the pages
+rulebook v2, `Rules/bsg_faq_2-1_hi-res.pdf` the FAQ whose rulings the code cites as "FAQ"), the mirror of the assets
+repository that GitHub Pages serves to the pages
 ([assets.md](agents/assets.md)). The game covers the full game with the Kobol, the Earth and the Ionian Nebula objective, which
 the host picks (the start parameter `ObjectiveCard`). Earth's rules are the rulebook's orange background: Demetrius,
 the Rebel Basestar, the Mission Cards, the basestar allegiance marker and the Hub Destroyed overlay. The Ionian

@@ -107,9 +107,8 @@ public final class BotMemory {
     }
 
     /**
-     * A look at a player's Loyalty Card: one the seat took, or another player's at the seat's own.
-     *
-     * @param card {@code null} where the seat doesn't see which card it was
+     * A look at a player's Loyalty Card: one the seat took, or another player's at the seat's own, whose owner knows
+     * which card was looked at (FAQ).
      */
     public record Look(int looker, int player, LoyaltyCard card, int turn) {
     }
@@ -413,11 +412,6 @@ public final class BotMemory {
     private From hidden(Hidden hidden, From source) {
         if (hidden.fact() == PlayerFact.CardsLost.class && hidden.pile() == PlayerPile.SKILL) {
             return new From(hidden.playerNumber(), List.of());
-        }
-        if (hidden.fact() == PlayerFact.LoyaltyCardSeen.class && hidden.playerNumber() != null
-                && Objects.equals(hidden.otherPlayerNumber(), seat)) {
-            looksAtMe.add(new Look(hidden.playerNumber(), seat, null, turn));
-            return source;
         }
         if (hidden.fact() == DeckFact.CardsDrawn.class && color(hidden.deck()) != null) {
             drawnFrom = hidden.deck();

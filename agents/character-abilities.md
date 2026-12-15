@@ -54,9 +54,10 @@ character pauses where it did.
   `GlimpseTheFaceOfGodPlaceEvent` (`PlayerOps.placeOnDestinyDeck`, the first card on top).
 - The die-roll abilities are answers in the interrupt windows (`RollAbilities`, `UseRollAbilityEvent`, see [Interrupt
   Cards](interrupts.md)): "ECO Officer" (Helo on his turn, once a turn) and "FTL Operator" (Gaeta, once on each "FTL Control" roll)
-  reroll in a window after the roll; "Longshot" (Anders on his turn, a miracle) chooses the result and "Hotshot" (Kat
-  in her own Action step) discards a card for its strength +2, in a window before it. "Longshot" sends a "Strategic
-  Planning" played with it back to the hand; "Hotshot"'s face takes the cards; neither face can be rerolled.
+  reroll in a window after the roll, the current player picking who goes first when both would (`FirstRerollEvent`,
+  FAQ); "Longshot" (Anders on his turn, a miracle) chooses the result and "Hotshot" (Kat in her own Action step)
+  discards a card for its strength +2, in a window before it. Both faces are fixed: a "Strategic Planning" played with
+  them goes back to the hand, and nothing modifies or rerolls them (rule A2.1.1.13).
 - Moving (`CharacterMoves`): "Clouded" refuses a destination with another character for every move Leoben chooses
   (`MoveEvent`, the "Human Fleet" infiltration, `LeaveBrigEvent`, the return to the "Resurrection Ship"); "Heretic" makes D'Anna pay a Super Crisis Card to
   leave the "Resurrection Ship" but not "Hub Destroyed", as her sheet says (`HereticDiscardEvent` options after the
@@ -76,7 +77,8 @@ character pauses where it did.
     while William Adama is the current and the acting player (`GameView.oneStrengthCountsPositive()`): they go on the
     matching pile, and the turn panel names it ("1 strength positive").
   - Choosing: "Amoral", "Choose a Different Path" and "Deceitful" in `CrisisCardFollowups` (see [Crisis Cards](crisis-cards.md#crisis-cards)),
-    "Moral Compass" after a section choice (`MoralCompassEvent`, only on another player's choice).
+    "Moral Compass" after a section choice (`MoralCompassEvent`, only on another player's choice), and after "Choose a
+    Different Path", to either section (`ResolveDifferentPathEvent` lets the path stand; FAQ).
   - "Mysterious Intuition" (`MysteriousIntuitionEvent`, a pass, a fail or nothing) before a Crisis Card's check;
     "Modifications" (`ModificationsEvent`, one per `CylonActivation`) instead of the card's icon at the start of an
     Activate Cylon Ships step, also one without a Crisis Card (`offerWithoutCard`); "Recon" (`ReconEvent`, then `LookAtTopCardEvent`) last in the Discard step.
@@ -106,10 +108,15 @@ character pauses where it did.
     next trigger, so no offer is queued twice. `AbstractOps.loseResource` notes "Memento" on a population loss
     (`OfferMementoEvent` offers `MementoEvent`: 3 Piloting cards drawn, one discarded) and "Emotionally Fragile" when
     morale ends at 2 or less (`EmotionallyFragileEvent` queues `ExecuteEvent(n, withoutMoraleLoss = true)`).
-  - "For Love": the discards a player is made to do go through `ForcedDiscards` (`DiscardKind`: chosen, random, the
-    whole hand), which in a game with Sharon "Athena" Agathon queues a `ForcedDiscardEvent` that asks her
-    (`ForLoveEvent`) before the discard happens. `DeceitfulDiscards`, the reveal powers and the Final Five discards use
-    it; a cost a player chooses, the hand limit and a Super Crisis Card don't.
+  - "For Love": every Skill Card discard goes through `ForcedDiscards` (`DiscardKind`: chosen, random, the whole hand,
+    down to a count), which in a game with Sharon "Athena" Agathon queues a `ForcedDiscardEvent` that asks her
+    (`ForLoveEvent`) before the discard happens. A cost in cards the player named is a `PaidDiscardEvent`
+    (`ForcedDiscards.cost`, or `pay` from a processor that discards itself, e.g. the move to another ship), which asks
+    her with `ForLoveOnPaidDiscardEvent`: he keeps 1 of the cards he named, picked among `DiscardSkillCardsEvent`s; an
+    execution's hand is asked about before the execution goes on (`ExecuteEvent.handDiscarded`). The FAQ's exceptions
+    don't: the hand limit, a Super Crisis Card, and a discard that resolves the discarder's own sheet
+    (`ForcedDiscards.ownSheet`: "Kleptomania", "Alcoholic", "Moral Dilemma", "Lies and Secrets"; the costs of
+    `ActionCosts`, "Hotshot", "Dutiful", "Star Player").
   - Where they happen: "Escort" (`EscortEventProcessor.offer` in `DestroyCivilianShipEvent`, unless `escortOffered`),
     "Necessary Steps" (`NecessaryStepsEventProcessor.drawFor` in `DrawMutinyCardEvent` and the "Press Room";
     `DrawMutinyCardEventProcessor.afterDrawing` then applies the "Brig" rules), "Dutiful" (`OfferDutifulEvent` after
@@ -133,7 +140,7 @@ character pauses where it did.
   "Spiritual Crisis" in `RevealCylonEventProcessor.canReveal`. "Nothing But Trouble"'s note bans nothing that exists:
   no Treachery Card has an action, their text resolves in skill checks (`CharacterBansTest` pins it).
 - The costs (`ActionCosts`): "Terminal Illness" (2 cards before any location), "Conflicted Loyalties" (1 for the
-  "Cylon Fleet") and "Reluctant" (1 more for a Skill Card's "Action:"). The player pays first: the processor records
+  "Cylon Fleet") and "Reluctant" (1 more for a Skill Card's "Action:" or "Movement:", FAQ). The player pays first: the processor records
   `GameFact.ActionCostPaid(n)` and queues the discard and the same event again, which then acts and settles it
   (`ActionCostPaid(null)`), or does nothing when the discard took away what it needed. The location cost is a
   `discardExactly(n)` decision, "Reluctant"'s a choice of the other cards, so the card played stays in the hand. An

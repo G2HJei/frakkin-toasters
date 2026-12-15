@@ -63,8 +63,8 @@ const game = {
         centurions: 3,
     },
     decks: [
-        {deck: 'CRISIS', size: 70, discardSize: 2, discardTop: 'WATER_SABOTAGED', drawPile: null},
-        {deck: 'POLITICS', size: 12, discardSize: 1, discardTop: {type: 'RED_TAPE', value: 0}, drawPile: null},
+        {deck: 'CRISIS', size: 70, discarded: true, discardSize: 2, discardTop: 'WATER_SABOTAGED', drawPile: null},
+        {deck: 'POLITICS', size: 12, discarded: true, discardSize: 1, discardTop: {type: 'RED_TAPE', value: 0}, drawPile: null},
     ],
     skillCheck: null,
     destinations: ['ALGAE_PLANET'],
@@ -374,7 +374,7 @@ describe('the board', () => {
 
     it("shows each deck's draw pile and the top of its discard pile, face down or empty, in the dialog's rows", () => {
         const deck = (id: string, size: number, discardSize: number, discardTop: unknown = null) =>
-            ({deck: id, size, discardSize, discardTop, drawPile: null});
+            ({deck: id, size, discarded: discardSize > 0, discardSize, discardTop, drawPile: null});
         const projection = {
             ...game,
             decks: [
@@ -418,8 +418,8 @@ describe('the board', () => {
         const projection = {
             ...game,
             decks: [
-                {deck: 'CRISIS', size: 2, discardSize: 1, discardTop: 'WATER_SABOTAGED', drawPile: ['WATER_SABOTAGED', 'RIOTS_NO_JUMP']},
-                {deck: 'DESTINATION', size: 1, discardSize: 3, discardTop: null, drawPile: ['ALGAE_PLANET']},
+                {deck: 'CRISIS', size: 2, discarded: true, discardSize: 1, discardTop: 'WATER_SABOTAGED', drawPile: ['WATER_SABOTAGED', 'RIOTS_NO_JUMP']},
+                {deck: 'DESTINATION', size: 1, discarded: true, discardSize: 3, discardTop: null, drawPile: ['ALGAE_PLANET']},
             ],
         } as unknown as GameProjection;
         const open = (sandbox: boolean) => {
@@ -639,7 +639,7 @@ describe('the board under Earth', () => {
         ]);
 
         useDecks.getState().toggle();
-        const withMissions = {...reached, decks: [...game.decks!, {deck: 'MISSION', size: 7, discardSize: 0, discardTop: null, drawPile: null}]} as GameProjection;
+        const withMissions = {...reached, decks: [...game.decks!, {deck: 'MISSION', size: 7, discarded: false, discardSize: 0, discardTop: null, drawPile: null}]} as GameProjection;
         const dialog = render(
             <Table.Provider value={tableContext(withMissions, false, null)}>
                 <DecksDialog/>
@@ -821,7 +821,7 @@ describe("the Ionian Nebula's tokens on the board", () => {
 describe("the Ionian Nebula's decks", () => {
     afterEach(() => useDecks.getState().hide());
 
-    const deck = (id: string, size: number) => ({deck: id, size, discardSize: 0, discardTop: null, drawPile: null});
+    const deck = (id: string, size: number) => ({deck: id, size, discarded: false, discardSize: 0, discardTop: null, drawPile: null});
     const dialogOf = (crossroads: unknown) => {
         const projection = {
             ...game,

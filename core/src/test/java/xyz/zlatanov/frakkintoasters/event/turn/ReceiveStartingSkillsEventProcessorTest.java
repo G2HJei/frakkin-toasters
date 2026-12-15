@@ -43,6 +43,30 @@ class ReceiveStartingSkillsEventProcessorTest extends EventTestHarness<ReceiveSt
                 draw(5, DRAW_EXACTLY_3)));
     }
 
+    // Athena draws 3 because she starts Infiltrating (rule 6.2.1.1): so does D'Anna Biers at the "Press Room".
+    @Test
+    void dAnnaStartingInfiltratingDrawsThree() {
+        player(1).character(LAURA_ROSLIN);
+        player(2).character(DANNA_BIERS).infiltrateGalactica();
+        player(3).character(KARA_STARBUCK_THRACE);
+
+        execute(new ReceiveStartingSkillsEvent());
+
+        assertFollowup(all(draw(2, DRAW_EXACTLY_3), draw(3, DRAW_EXACTLY_3)));
+    }
+
+    // "Two, as they may not draw more cards than their skill set allows" (FAQ)
+    @Test
+    void dAnnaInTheHumanFleetDrawsTwo() {
+        player(1).character(LAURA_ROSLIN);
+        player(2).character(DANNA_BIERS);
+        player(3).character(KARA_STARBUCK_THRACE);
+
+        execute(new ReceiveStartingSkillsEvent());
+
+        assertFollowup(all(draw(2, DRAW_EXACTLY_2), draw(3, DRAW_EXACTLY_3)));
+    }
+
     private static PlayerDecisionEvent<DrawSkillCardsEvent> draw(int player, EventConstraint count) {
         return new PlayerDecisionEvent<>(player, DrawSkillCardsEvent.class, count);
     }

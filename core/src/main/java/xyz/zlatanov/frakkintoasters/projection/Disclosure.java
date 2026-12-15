@@ -69,6 +69,10 @@ public final class Disclosure {
             entry("ChooseGalacticaDamageEvent.returned", false),
             entry("ChooseGalacticaDamageTokensEvent.resolved", true),
             entry("ChooseGalacticaDamageTokensEvent.returned", false), // back in the pile, only the chooser saw them
+            entry("ChooseBattlestarDamageTokensEvent.galacticaResolved", true),
+            entry("ChooseBattlestarDamageTokensEvent.pegasusResolved", true),
+            entry("ChooseBattlestarDamageTokensEvent.galacticaReturned", false), // back in the piles, only he saw them
+            entry("ChooseBattlestarDamageTokensEvent.pegasusReturned", false),
             entry("ChooseSuperCrisisSectionEvent.card", true),
             entry("CombatVeteranEvent.card", true),
             entry("ConsolidatePowerEvent.card", true),
@@ -90,6 +94,7 @@ public final class Disclosure {
             entry("EngineRoomEvent.discardCard1", true),
             entry("EngineRoomEvent.discardCard2", true),
             entry("ExecutiveOrderEvent.card", true),
+            entry("ForLoveOnPaidDiscardEvent.cards", true), // the cost he named, as PaidDiscardEvent's
             entry("ForceTheirHandEvent.skillCard", true),
             entry("FullThrottleEvent.card", true),
             entry("GlimpseTheFaceOfGodPlaceEvent.cards", false), // they go on the Destiny deck, only he knows them
@@ -102,6 +107,7 @@ public final class Disclosure {
             entry("NegotiationEvent.card", true),
             entry("MoralCompassEvent.card", true),
             entry("MoveEvent.discardCard", true),
+            entry("PaidDiscardEvent.cards", true), // the cards he named to pay, e.g. MoveEvent's
             entry("PlaceCrisisCardsEvent.bottom", false), // back in the deck, only he saw them
             entry("PlaceCrisisCardsEvent.top", false),
             entry("PlaceDestinationCardsEvent.bottom", false),
@@ -138,6 +144,7 @@ public final class Disclosure {
             entry("ResolveCrisisCardEvent.card", true),
             entry("ResolveSuperCrisisCardEvent.card", true),
             entry("ResolveCrisisSectionEvent.card", true),
+            entry("ResolveDifferentPathEvent.card", true),
             entry("ResolveCrisisRollEvent.card", true),
             entry("ResolveCrisisSectionThenEvent.card", true),
             entry("ResolveDestinationCardEvent.card", true),

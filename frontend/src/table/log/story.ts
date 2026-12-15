@@ -189,6 +189,7 @@ const TOLD = new Set([
   'SendToSickbayEvent',
   'ResolveCrisisCardEvent',
   'ResolveCrisisSectionEvent',
+  'ResolveDifferentPathEvent',
   'ResolveCrisisSectionThenEvent',
   'ResolveCrisisRollEvent',
   'DiscardPlayedQuorumCardEvent',
@@ -211,11 +212,12 @@ const TOLD_SOURCES: Record<string, SourceRef> = {
 };
 
 // The option of a miracle ability's offer that doesn't use it, where it isn't a pass: what happens anyway, which a
-// choice picks only there. "Secret Destiny" lets the Crisis Card resolve, "Moral Compass" the option stand,
-// "Modifications" the card's activation icon (`CrisisCardFollowups.activation`).
+// choice picks only there. "Secret Destiny" lets the Crisis Card resolve, "Moral Compass" the option or the different
+// path stand, "Modifications" the card's activation icon (`CrisisCardFollowups.activation`).
 const MIRACLE_UNUSED = new Set([
   'ResolveCrisisCardEvent',
   'ResolveCrisisSectionEvent',
+  'ResolveDifferentPathEvent',
   'ActivateRaidersEvent',
   'LaunchRaidersEvent',
   'ActivateHeavyRaidersAndCenturionsEvent',
@@ -271,6 +273,7 @@ const ASKS = new Set([
   'OrganizedNextEvent',
   'ResolveFinalFiveCardsEvent',
   'ForcedDiscardEvent',
+  'PaidDiscardEvent',
 ]);
 
 // The facts that change the table, told before the rest, which is mechanics (cards drawn and discarded, decks
@@ -398,8 +401,8 @@ function shownFact(entry: LogEntry, kind: string): Record<string, unknown> | nul
 }
 
 // The tiebreaks of the current player: the cards he keeps when two conflict, before a skill check or in an interrupt
-// window, told under his name whether he chose or not.
-const KEPT_BY_CURRENT_PLAYER = new Set(['TiebreakCardsBeforeSkillCheckEvent', 'TiebreakInterruptCardsEvent']);
+// window, and who rerolls first, told under his name whether he chose or not.
+const KEPT_BY_CURRENT_PLAYER = new Set(['TiebreakCardsBeforeSkillCheckEvent', 'TiebreakInterruptCardsEvent', 'FirstRerollEvent']);
 
 // The facts that give a title, borrowed for a turn ("Manipulative") and given back too.
 const TITLES_ASSIGNED: Record<string, string> = { 'TitleFact.PresidentAssigned': 'PRESIDENT', 'TitleFact.AdmiralAssigned': 'ADMIRAL', 'TitleFact.CagAssigned': 'CAG' };
@@ -627,7 +630,7 @@ function takeCard(cards: SkillCard[], card: unknown): boolean {
 }
 
 // The damage tokens a player chooses among: his words say what they damage, so no token is pictured after them.
-const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDamageTokensEvent']);
+const DAMAGE_CHOSEN = new Set(['ChooseGalacticaDamageEvent', 'ChooseGalacticaDamageTokensEvent', 'ChooseBattlestarDamageTokensEvent']);
 
 // A draw of allies pictures each ally that joins the board, with its location: not the Ally deck it draws from, nor the
 // allies set aside on the way (rule 8.3.6.1).

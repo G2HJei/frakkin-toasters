@@ -2,8 +2,8 @@ package xyz.zlatanov.frakkintoasters.event.action.mutiny;
 
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -35,7 +35,7 @@ public class ImpeachmentEventProcessor extends MutinyCardEventProcessor<Impeachm
 
     @Override
     protected Followup resolve() {
-        return all(new DiscardSkillCardsEvent(event.playerNumber(), event.discards()),
+        return all(ForcedDiscards.cost(game, event.playerNumber(), event.discards()),
                 new MakePresidentEvent(player.character()),
                 thenDiscard());
     }

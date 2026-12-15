@@ -283,11 +283,15 @@ public record GameProjection(
     }
 
     /**
-     * @param discardTop the top card of the discard pile, {@code null} while it is empty and for a viewer who may not
-     *                   see it. The cards under it show to no one
-     * @param drawPile   the draw pile top first, only to a sandbox
+     * @param discarded   whether the discard pile holds a card: its top card is open information
+     * @param discardSize the cards in the discard pile, {@code null} but for a viewer who sees everything: "players are
+     *                    not allowed to count the number of cards in it" (FAQ)
+     * @param discardTop  the top card of the discard pile, {@code null} while it is empty and for a viewer who may not
+     *                    see it. The cards under it show to no one
+     * @param drawPile    the draw pile top first, only to a sandbox
      */
-    public record DeckProjection(DeckId deck, int size, int discardSize, Object discardTop, List<?> drawPile) {
+    public record DeckProjection(DeckId deck, int size, boolean discarded, Integer discardSize, Object discardTop,
+                                 List<?> drawPile) {
     }
 
     /**

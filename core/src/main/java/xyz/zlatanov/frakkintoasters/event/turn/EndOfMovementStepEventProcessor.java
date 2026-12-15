@@ -19,6 +19,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.KLEPTOMANIA;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.POLITICALLY_ADROIT;
 
@@ -48,8 +49,8 @@ public class EndOfMovementStepEventProcessor extends EventProcessor<EndOfMovemen
         if (current.hasAbility(KLEPTOMANIA) && withAnotherPlayer(game, current)) {
             ops.player(current.number()).useAbility(KLEPTOMANIA);
             if (current.skillCards().size() >= KLEPTOMANIA_DISCARDS) {
-                // a forced discard: "For Love" may make it smaller
-                followups.add(single(ForcedDiscards.discard(game, current.number(), KLEPTOMANIA_DISCARDS)));
+                // his own sheet's ability, which "For Love" can't make smaller (FAQ)
+                followups.add(single(ForcedDiscards.ownSheet(game, current.number(), CHOSEN, KLEPTOMANIA_DISCARDS)));
             } else {
                 ops.sendToBrigAtEndOfTurn(current.number()); // he can't discard 2
             }

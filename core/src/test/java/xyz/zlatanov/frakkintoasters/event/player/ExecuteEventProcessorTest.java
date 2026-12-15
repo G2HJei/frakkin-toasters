@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
 import java.util.Optional;
 import java.util.Set;
 
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HAND;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.WEAPONS_ARMED;
@@ -268,9 +270,10 @@ class ExecuteEventProcessorTest extends EventTestHarness<ExecuteEvent> {
                 new FinishExecutionEvent(2, KARA_STARBUCK_THRACE)));
     }
 
-    // "He discards his hand of Skill Cards": Sharon "Athena" Agathon's "For Love" keeps none of it (choices.md).
+    // "He discards his hand of Skill Cards", a discard Sharon "Athena" Agathon's "For Love" may make smaller (FAQ): she
+    // is asked first, then the execution goes on.
     @Test
-    void forLoveKeepsNoCardOfTheHand() {
+    void forLoveIsAskedAboutTheHand() {
         setUpGame(4);
         player(1).character(HELENA_CAIN);
         player(2).character(KARA_STARBUCK_THRACE);
@@ -281,7 +284,24 @@ class ExecuteEventProcessorTest extends EventTestHarness<ExecuteEvent> {
 
         execute(new ExecuteEvent(2));
 
-        assertNoSkillCards(2);
+        assertEquals(List.of(LAUNCH_SCOUT_3), player(2).skillCards().cards());
+        assertFollowup(all(new ForcedDiscardEvent(2, HAND, 0, false), new ExecuteEvent(2, false, true)));
+    }
+
+    // The card "For Love" kept stays with him.
+    @Test
+    void theHandDiscardedBeforeStaysAsItIs() {
+        setUpGame(4);
+        player(1).character(HELENA_CAIN);
+        player(2).character(KARA_STARBUCK_THRACE);
+        player(3).character(GAIUS_BALTAR);
+        player(4).character(SHARON_ATHENA_AGATHON);
+        player(2).gainSkillCards(LAUNCH_SCOUT_3);
+        player(2).loyaltyCards().addOnTop(NOT_CYLON);
+
+        execute(new ExecuteEvent(2, false, true));
+
+        assertEquals(List.of(LAUNCH_SCOUT_3), player(2).skillCards().cards());
         assertFollowupSelection();
     }
 

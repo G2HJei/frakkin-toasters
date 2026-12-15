@@ -53,13 +53,14 @@ class ManipulativeEventProcessorTest extends EventTestHarness<ManipulativeEvent>
         assertEquals(LAURA_ROSLIN, game.president());
     }
 
-    // Saul Tigh in the "Brig" can't be Admiral: the title goes to the next in line but her.
+    // Saul Tigh in the "Brig" can't be Admiral: the title goes to the highest in line, who may be Ellen Tigh herself
+    // (rule A2.1.1.4).
     @Test
-    void toTheNextInLineWhenThePreviousHolderCantTakeIt() {
+    void toTheHighestInLineWhenThePreviousHolderCantTakeIt() {
         execute(new ManipulativeEvent(1, ADMIRAL));
         moveTo(BRIG, SAUL_TIGH);
 
-        assertEquals(single(new DetermineNextAdmiralEvent(1)), ManipulativeEventProcessor.giveTitlesBack(game, ops));
+        assertEquals(single(new DetermineNextAdmiralEvent()), ManipulativeEventProcessor.giveTitlesBack(game, ops));
     }
 
     @Test

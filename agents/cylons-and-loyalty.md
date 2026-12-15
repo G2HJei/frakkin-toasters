@@ -6,7 +6,8 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
 
 - The voluntary reveal (rule 6.1) is an action: `RevealCylonEvent(n, card)`, for a hidden Cylon who isn't a Cylon
   Leader. It records `LoyaltyCardRevealed`, then follows rule 6.1.1 in this order: step 1 (all Mutiny Cards, the miracle
-  token, the Quorum Cards given to him, and down to 3 Skill Cards through a `DISCARD_DOWN_TO_3` decision), the card's
+  token, the Quorum Cards given to him, "Accept Prophecy" if he is President, and down to 3 Skill Cards through a
+  `DISCARD_DOWN_TO_3` decision, `ForcedDiscards.downTo`), the card's
   power (none in the "Brig"), then `FinishCylonRevealEvent(n, true)`: the titles first (`GiveTitlesToNextInLineEvent`),
   the "Resurrection Ship" (`GameView.resurrectionLocation()`, which is "Hub Destroyed" once the overlay is flipped; a
   piloted viper goes back to the "Reserves"), a Super Crisis Card, the other Loyalty Cards
@@ -15,7 +16,9 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
 - `CylonRevealPowers.power` gives each card's power as concrete `CylonPower...Event`s that name the revealer, in a
   `one(..., NoOpEvent)` for the "may" ones (all but "Draw Treachery Cards"). "Send to Brig" and "Send to Sickbay" target a
   character on a Galactica location (`CylonRevealPowers.isOnGalactica`). "Damage Galactica" draws up to 5 tokens and
-  offers every pair as a `ChooseGalacticaDamageTokensEvent` (resolved, returned).
+  offers every pair as a `ChooseGalacticaDamageTokensEvent` (resolved, returned). While Pegasus is in play the current
+  player first picks how many come from Pegasus' pile (`CylonPowerDamagePilesEvent`, FAQ), and a pair holding a
+  Pegasus token is a `ChooseBattlestarDamageTokensEvent`, which destroys a wrecked Pegasus.
 - Every look at another player's Loyalty Cards goes through `LookAtLoyaltyCardEvent` (1 random card) or
   `LookAtAllLoyaltyCardsEvent` (all of them, e.g. "Cylon Detector"), whose processors call `PlayerOps.lookAtLoyaltyCard`
   and `lookAtAllLoyaltyCards` (they return what was seen, `LoyaltyCardSeen` each) and stop while "Detector Sabotage" is
@@ -40,8 +43,10 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   He keeps his miracle
   token (rule 4.3.2). `ReturnToResurrectionShipEvent` (`event/player/`) is the Infiltration Card's action, which
   `Actions.canTakeOtherAction` offers; from the "Brig" it then asks for a discard down to 3 Skill Cards
-  (`DISCARD_DOWN_TO_3`). A Cylon Leader who starts on a location of the humans starts Infiltrating there
-  (`PlaceInSetupLocationEventProcessor.startAt`): Sharon "Athena" Agathon, and D'Anna Biers at the "Press Room".
+  (`DISCARD_DOWN_TO_3`, `ReturnToResurrectionShipEventProcessor.returnAsAction`, "Meticulous" too). An end that isn't
+  this action ("Visions", "Hub Destroyed") discards none. A Cylon Leader who starts on a location of the humans starts
+  Infiltrating there (`PlaceInSetupLocationEventProcessor.startAt`): Sharon "Athena" Agathon, and D'Anna Biers at the
+  "Press Room". Such a Leader draws 3 starting Skill Cards, any other 2 (`ReceiveStartingSkillsEventProcessor`).
 - During the game a Cylon Leader reveals a Motive Card with `RevealMotiveCardEvent(playerNumber, card)`, an
   `AnytimeEvent` (see [Engine](engine.md#engine)), while its requirement is met (`MotiveCards.canReveal`: the cards that say "if the game
   is over" wait for the end, rule 6.2.2.1). A revealed card stays revealed, and `EndGame.end` reveals at the end what
@@ -53,7 +58,8 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
 `ExecuteEventProcessor.canBeExecuted` allows humans only: a revealed Cylon ignores it (rule 6.1.2.1).
 
 - The player discards his Skill and Mutiny Cards, his miracle tokens, and the Quorum Cards given to him
-  (`TitleOps.discardQuorumCardsGivenTo`, also for an Infiltrating Cylon Leader, rule 6.2.3.5). Under the Ionian Nebula a
+  (`TitleOps.discardQuorumCardsGivenTo`, also for an Infiltrating Cylon Leader, rule 6.2.3.5); a Cylon revealed
+  as President also discards "Accept Prophecy" (`RevealCylonEventProcessor.discardKeptQuorumCards`). Under the Ionian Nebula a
   proven human discards his trauma tokens with his Loyalty Cards, a Cylon keeps them, and the new character draws 3
   right after he is chosen (`FinishExecutionEvent` queues `DrawStartingTraumaEvent`, rule 7.6); then his ally, if one
   is on the board, leaves and is replaced (`RemoveChosenAllyEvent`, rule 7.5).

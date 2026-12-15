@@ -23,10 +23,12 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerReduceMoraleEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.ChooseBattlestarDamageTokensEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ChooseGalacticaDamageTokensEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.DeckProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
@@ -95,7 +97,8 @@ public final class RevealPolicy implements Policy {
     @Override
     public Optional<Proposal> propose(Situation situation) {
         val events = singleEvents(situation);
-        if (!events.isEmpty() && events.stream().allMatch(ChooseGalacticaDamageTokensEvent.class::isInstance)) {
+        if (!events.isEmpty() && events.stream().allMatch(event -> event instanceof ChooseGalacticaDamageTokensEvent
+                || event instanceof ChooseBattlestarDamageTokensEvent)) {
             return damageTokens(situation, events);
         }
         if (!events.isEmpty() && events.stream().allMatch(RevealCylonOnExecutionEvent.class::isInstance)) {
@@ -392,13 +395,13 @@ public final class RevealPolicy implements Policy {
     // A player who isn't his partner saw his "You Are a Cylon" card.
     private static boolean seen(Situation situation, Outcomes outcomes) {
         return situation.memory().looksAtMe().stream()
-                .anyMatch(look -> look.card() != null && look.card().isCylon() && !outcomes.knownCylon(look.looker()));
+                .anyMatch(look -> look.card().isCylon() && !outcomes.knownCylon(look.looker()));
     }
 
     private static boolean superCrisisLeft(Situation situation) {
         return situation.projection().decks().stream()
                 .filter(deck -> deck.deck() == DeckId.SUPER_CRISIS)
-                .anyMatch(deck -> deck.size() + deck.discardSize() > 0);
+                .anyMatch(deck -> deck.size() > 0 || deck.discarded());
     }
 
     // The next player is a hidden Cylon he knows of, who can reveal right after him.
@@ -472,7 +475,7 @@ public final class RevealPolicy implements Policy {
                 : Optional.of(new Proposal(new BotMove.Choose(weakest, null), "the weakest power"));
     }
 
-    // "Damage Galactica": the 2 tokens that hurt the humans most.
+    // "Damage Galactica": the 2 tokens that hurt the humans most, Pegasus' too.
     private static Optional<Proposal> damageTokens(Situation situation, List<Event> events) {
         val outcomes = new Outcomes(situation);
         Integer worst = null;
@@ -482,13 +485,17 @@ public final class RevealPolicy implements Policy {
                 continue;
             }
             val deltas = new EnumMap<Measure, Integer>(Measure.class);
-            for (val token : ((ChooseGalacticaDamageTokensEvent) events.get(option)).resolved()) {
+            for (val token : galacticaResolved(events.get(option))) {
                 val measure = switch (token) {
                     case FUEL -> Measure.FUEL;
                     case FOOD -> Measure.FOOD;
                     default -> Measure.GALACTICA_DAMAGE;
                 };
                 deltas.merge(measure, measure == Measure.GALACTICA_DAMAGE ? 1 : -1, Integer::sum);
+            }
+            if (events.get(option) instanceof ChooseBattlestarDamageTokensEvent battlestar
+                    && !battlestar.pegasusResolved().isEmpty()) {
+                deltas.merge(Measure.PEGASUS_DAMAGE, battlestar.pegasusResolved().size(), Integer::sum);
             }
             val value = outcomes.value(Effect.of(deltas), null);
             if (value < lowest) {
@@ -498,5 +505,13 @@ public final class RevealPolicy implements Policy {
         }
         return worst == null ? Optional.empty()
                 : Optional.of(new Proposal(new BotMove.Choose(worst, null), "the worst tokens"));
+    }
+
+    private static List<GalacticaDamage> galacticaResolved(Event event) {
+        return switch (event) {
+            case ChooseGalacticaDamageTokensEvent galactica -> galactica.resolved();
+            case ChooseBattlestarDamageTokensEvent battlestar -> battlestar.galacticaResolved();
+            default -> List.of();
+        };
     }
 }

@@ -42,7 +42,7 @@ public interface DieRollView {
     boolean replaced();
 
     /**
-     * @return whether the face is the result, which nothing modifies or rerolls ("Longshot")
+     * @return whether the face is the result, which nothing modifies or rerolls ("Longshot", "Hotshot")
      */
     boolean fixed();
 

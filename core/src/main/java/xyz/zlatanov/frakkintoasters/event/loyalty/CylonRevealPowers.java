@@ -7,7 +7,6 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
-import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -33,7 +32,7 @@ public final class CylonRevealPowers {
     public static Followup power(GameView game, int revealer, LoyaltyCard card) {
         return switch (card) {
             case CYLON_CAN_PLACE_CENTURION -> optional(revealer, new CylonPowerPlaceCenturionEvent(revealer));
-            case CYLON_DAMAGE_GALACTICA -> game.decks().deck(DeckId.GALACTICA_DAMAGE).isEmpty()
+            case CYLON_DAMAGE_GALACTICA -> !CylonPowerDamageGalacticaEventProcessor.canDraw(game)
                     ? NONE
                     : optional(revealer, new CylonPowerDamageGalacticaEvent(revealer));
             case CYLON_DECREASE_JUMP_TRACK -> optional(revealer, new CylonPowerDecreaseJumpTrackEvent(revealer));

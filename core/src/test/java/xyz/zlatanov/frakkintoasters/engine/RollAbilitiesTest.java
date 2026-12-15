@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.RollDieEvent;
+import xyz.zlatanov.frakkintoasters.event.interrupt.FirstRerollEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.UseRollAbilityEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
@@ -32,6 +33,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
@@ -174,6 +176,36 @@ class RollAbilitiesTest {
         assertEquals(List.of(FTL_OPERATOR), engine.view().turn().dieRoll().abilities());
     }
 
+    // "FTL Control" on Helo's turn, and both he and Gaeta (player 4) reroll: the current player, Helo, lets Gaeta reroll
+    // first, and
+    // still rerolls the new roll (FAQ).
+    @Test
+    void theCurrentPlayerDecidesWhoRerollsFirst() {
+        start(4, all(all(new SelectCharacterEvent(1, KARL_HELO_AGATHON), new SelectCharacterEvent(2, LAURA_ROSLIN),
+                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new SelectCharacterEvent(4, FELIX_GAETA),
+                        new CreateDestinyDeckEvent()),
+                all(new OpenInterruptWindowEvent(new BeforeDieRoll()), new RollDieEvent(),
+                        new OpenInterruptWindowEvent(new AfterFtlControlRoll())),
+                CYLONS_WIN));
+        val heloAbility = new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class);
+        val gaetaAbility = new PlayerDecisionEvent<>(4, UseRollAbilityEvent.class);
+
+        assertEquals(Optional.of(new AwaitingDecisions(List.of(heloAbility, gaetaAbility))), engine.pendingInput());
+        play(engine -> engine.submit(1, UseRollAbilityEvent.use(1, ECO_OFFICER)));
+        play(engine -> engine.submit(4, UseRollAbilityEvent.use(4, FTL_OPERATOR)));
+        val gaetaFirst = single(new FirstRerollEvent(FTL_OPERATOR));
+        assertEquals(Optional.of(new AwaitingChoice(1, Set.of(single(new FirstRerollEvent(ECO_OFFICER)), gaetaFirst))),
+                engine.pendingInput());
+        play(engine -> engine.choose(1, gaetaFirst));
+        assertWaitingFor(new AwaitingDecision(heloAbility));
+        play(engine -> engine.submit(1, UseRollAbilityEvent.use(1, ECO_OFFICER)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(3, engine.journal().facts().stream().filter(DieRolled.class::isInstance).count());
+        assertEquals(List.of(FTL_OPERATOR, ECO_OFFICER), engine.view().turn().dieRoll().abilities());
+        assertTrue(engine.view().turn().hasUsed(1, ECO_OFFICER));
+    }
+
     // In her Action step, Kat uses a discarded card's strength +2 instead of the roll: 2 + 2 is 4, so -2 population.
     @Test
     void hotshotUsesACardsStrengthInHerActionStep() {
@@ -209,6 +241,11 @@ class RollAbilitiesTest {
 
     private void start(Followup script) {
         start(script, 42);
+    }
+
+    private void start(int players, Followup script) {
+        engine = new GameEngine(players, Randomness.seeded(42), new ScriptEvent(script));
+        assertRestoresTheSameGame();
     }
 
     private void start(Followup script, long seed) {
@@ -254,6 +291,6 @@ class RollAbilitiesTest {
     }
 
     private static List<EngineStatus> statuses(GameEngine engine) {
-        return IntStream.rangeClosed(1, 3).mapToObj(engine::status).toList();
+        return IntStream.rangeClosed(1, engine.view().players().size()).mapToObj(engine::status).toList();
     }
 }

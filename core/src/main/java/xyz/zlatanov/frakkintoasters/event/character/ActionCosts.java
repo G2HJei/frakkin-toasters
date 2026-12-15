@@ -30,7 +30,7 @@ public final class ActionCosts {
     static final int TERMINAL_ILLNESS_CARDS     = 2;
     // Caprica Six's "Conflicted Loyalties": 1 to activate the "Cylon Fleet".
     static final int CONFLICTED_LOYALTIES_CARDS = 1;
-    // Louis Hoshi's "Reluctant": 1 to use a Skill Card's "Action:".
+    // Louis Hoshi's "Reluctant": 1 to use a Skill Card's "Action:", or its "Movement:" ("Critical Situation", FAQ).
     static final int RELUCTANT_CARDS            = 1;
 
     public static int locationCost(PlayerView player, Location location) {
@@ -47,7 +47,7 @@ public final class ActionCosts {
     }
 
     public static int skillCardCost(PlayerView player, SkillCardType type) {
-        return type.isAction() && player.hasAbility(RELUCTANT) ? RELUCTANT_CARDS : 0;
+        return (type.isAction() || type.isMovementAbility()) && player.hasAbility(RELUCTANT) ? RELUCTANT_CARDS : 0;
     }
 
     public static boolean canPaySkillCardCost(GameView game, PlayerView player, SkillCardType type) {

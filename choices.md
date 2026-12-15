@@ -31,7 +31,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   fewer are on the board. "Resources for Galactica" repairs a Galactica or a Pegasus location.
 - "Consult the Oracle" takes the card decks but Loyalty and Motive, and not an empty one.
 - "Presidential Pardon" is discarded like the others. "Accept Prophecy" has no holder and stays in play when the
-  presidency changes.
+  presidency changes, but for a President who reveals himself as a Cylon, whose "keep in play" Quorum Cards go
+  (rule 6.1.1).
 - Role holders are human players, Infiltrating Cylon Leaders included but not as Vice President. "Probation" may go to
   the President himself. "Encourage Mutiny" and "Presidential Order" don't target a character in the "Brig".
 - The Arbitrator is asked before "Political Prowess", the Chief of Staff before any card goes into the check.
@@ -62,8 +63,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - The reveal does rule 6.1.1's step 1 (the discards) before the card's power, because "Draw Treachery Cards" makes its
   player discard down to 3 first; steps 2 to 7 follow the power. The titles pass before the Loyalty Cards and the
   Mutineer card, in the rule's order, on an execution too.
-- "Damage Galactica" draws as many tokens as are left, up to 5. "Send to Brig" and "Send to Sickbay" target characters
-  on a Galactica location.
+- "Damage Galactica" draws as many tokens as are left, up to 5. While Pegasus is in play the current player chooses the
+  pile of each (FAQ): as he doesn't see what the revealer draws, he chooses how many of them come from Pegasus' pile,
+  before any is drawn. The revealer resolves Galactica's tokens before Pegasus'. "Send to Brig" and "Send to Sickbay"
+  target characters on a Galactica location.
 - A Cylon Leader who starts on a location of the humans starts Infiltrating, D'Anna Biers at the "Press Room" too, and
   draws 3 starting Skill Cards as Athena does (A3.9 gives the reason: she starts Infiltrating).
 - Motive Cards are revealed at a pause: a requirement met only between two pauses can't be caught. Four cards can be
@@ -142,8 +145,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 
 - An ability that answers something is offered only to a player who can use it, so a game without its character
   pauses where it did. The negative abilities don't bind a Super Crisis Card's check either.
-- Die rolls: one reroll a window; "Longshot" fixes the result (a "Strategic Planning" played with it goes back to the
-  hand); "Hotshot"'s face takes the cards but can't be rerolled.
+- Die rolls: one reroll a window; "Longshot" and "Hotshot" fix the result (a "Strategic Planning" played with them goes
+  back to the hand).
 - "Resolute" takes any undamaged location with an action, Cylon locations included; "Organized" 3 different ones, no
   Cylon location, never the "Brig". "Treatment" gives its 2 cards as fixed pairs, of colors in the target's skill set.
 - "Blind Jump": the Admiral draws 1 Destination Card and the Mission Specialist keeps his card.
@@ -155,23 +158,31 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Human Delusion"'s cards count for the strength, but their abilities don't resolve. "Logic-Bound" isn't optional.
   "Vanity", "Impulsive", "Misguided" and "Headstrong" don't bind a Super Crisis Card's check (rule 6.1.2.5).
 - "Moral Compass" and "Choose a Different Path" act on the choice of a section, not on the targets a card asks for.
+  "Moral Compass" may follow "Choose a Different Path" (FAQ), to the section Helo picks of the two.
   "Inspirational Leader" is for the player who drew the Crisis Card in his Crisis step; "Delusional Intuition" follows
   every Crisis Card Baltar draws, the Gas Cloud's too, once for the draw.
 - "Deceitful" reduces Romo Lampkin's first discard of a card's effects, "Choose a Different Path"'s discard included
   (it is the card's result); a whole hand becomes "keep 1".
-- "For Love" doesn't reduce costs a player chooses, the hand limit, an execution's hand, the reveal's discard down to
-  3 or a Super Crisis Card; it does reduce "Kleptomania". "Escort" doesn't act on a nuke's 8, but does on Kat's
-  "Sacrifice". "Headstrong" applies at the hand limit too.
+- "For Love" reduces any Skill Card discard but the FAQ's three: the hand limit, a Super Crisis Card, and a discard that
+  resolves the discarder's own sheet ("Hotshot", "Dutiful", "Star Player", the costs of "Terminal Illness",
+  "Conflicted Loyalties" and "Reluctant", "Kleptomania", "Alcoholic", "Moral Dilemma", "Lies and Secrets"). Costs a
+  player chooses are reduced too (moving to another ship, the "Engine Room", "Hub Destroyed", "Assume Command",
+  "Impeachment", "Selfish"): he then keeps 1 of the cards he named, of his choice, so a cost of any size, e.g. 9 cards
+  for "Selfish"'s 20 strength, stays a choice among those cards. A discard down to 3 becomes one down to 4, an
+  execution's hand "keep 1". An eliminated player's hand leaves the game with him: no discard to reduce. "Escort"
+  doesn't act on a nuke's 8, but does on Kat's "Sacrifice". "Headstrong" applies at the hand limit too, but not to a
+  cost or a discard down to 3.
 - "Resolute" can't take the "Hangar Deck" from the "Brig", nor Infiltrate again (errata A2.1.1.1). "Visions" waits while
-  "Detector Sabotage" is in play, and from the "Brig" ends with the discard down to 3. "Primacy" places its basestar from
+  "Detector Sabotage" is in play, and from the "Brig" ends without the discard down to 3 (FAQ), as Athena's "Hub
+  Destroyed" does: only the return action discards (rule 6.2.3.5). "Primacy" places its basestar from
   the Cylon Fleet board when the supply is out (rule 11.4.2), and may take one off the main board only then.
 - "Dutiful" follows an activation from anywhere, inside "Organized" too: "Organized"'s "same location more than once"
   limits only its own 3 locations. "Organized" stops once he is in the "Brig", e.g. after a Treachery Card he discarded
   for "Dutiful" drew him a Mutiny Card. "Modifications" is asked in every Activate Cylon Ships step, one without a
   Crisis Card too. "Alert Viper Pilot" is offered when "Launch Reserves" places its vipers, before it activates them.
   "Clouded" forbids the return to an occupied "Resurrection Ship". "Efficient" always shows every civilian ship.
-- "Kleptomania"'s "Brig" comes at the end of the turn, after the discards. "Manipulative" gives the title back to the
-  next in line when its previous holder can't hold it.
+- "Kleptomania"'s "Brig" comes at the end of the turn, after the discards. "Manipulative" gives a title its previous
+  holder can't hold to the highest in line, who may be Ellen Tigh herself (rule A2.1.1.4).
 - "Nothing But Trouble"'s note bans nothing: no Treachery Card has an action.
 - A cost ("Terminal Illness", "Conflicted Loyalties", "Reluctant") is paid before the action, which then runs; the log
   shows the event twice.

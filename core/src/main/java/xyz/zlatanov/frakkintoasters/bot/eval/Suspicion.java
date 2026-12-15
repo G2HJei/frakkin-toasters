@@ -219,7 +219,7 @@ public final class Suspicion {
         private double exposure() {
             val me = player(seat);
             val cylon = cards(me).stream().anyMatch(LoyaltyCard::isCylon);
-            if (cylon && memory.looksAtMe().stream().anyMatch(look -> look.card() == null || look.card().isCylon())) {
+            if (cylon && memory.looksAtMe().stream().anyMatch(look -> look.card().isCylon())) {
                 return CERTAIN;
             }
             return chance(me, true);

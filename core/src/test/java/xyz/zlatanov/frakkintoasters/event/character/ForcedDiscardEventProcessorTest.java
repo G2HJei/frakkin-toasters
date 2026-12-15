@@ -3,13 +3,17 @@ package xyz.zlatanov.frakkintoasters.event.character;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardAllSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardRandomSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_DOWN_TO_3;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.DOWN_TO;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HAND;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.RANDOM;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
@@ -76,5 +80,32 @@ class ForcedDiscardEventProcessorTest extends EventTestHarness<ForcedDiscardEven
         execute(new ForcedDiscardEvent(1, CHOSEN, 2, false));
 
         assertFollowup(FollowupUtils.discard(1, 2));
+    }
+
+    // "For Love" may reduce any discard (FAQ): a discard down to 3 and a cost too, but not one that resolves the
+    // discarder's own sheet's ability.
+    @Test
+    void theFaqsDiscardsWithAthena() {
+        player(1).character(LAURA_ROSLIN);
+        player(2).character(SHARON_ATHENA_AGATHON);
+        player(1).gainSkillCards(new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(2, CONSOLIDATE_POWER),
+                new SkillCard(3, CONSOLIDATE_POWER), new SkillCard(4, CONSOLIDATE_POWER));
+
+        assertEquals(new ForcedDiscardEvent(1, DOWN_TO, 3, false), ForcedDiscards.downTo(game, 1, 3));
+        assertEquals(new ForcedDiscardEvent(1, CHOSEN, 3, false), ForcedDiscards.cost(game, 1, 3));
+        assertEquals(FollowupUtils.discard(1, 2), ForcedDiscards.ownSheet(game, 1, CHOSEN, 2));
+        execute(new ForcedDiscardEvent(1, DOWN_TO, 3, false));
+        assertFollowup(one(new ForLoveEvent(2, 1, DOWN_TO, 3), new ForcedDiscardEvent(1, DOWN_TO, 3, true)));
+    }
+
+    @Test
+    void aDiscardDownToWithoutAthena() {
+        player(1).character(LAURA_ROSLIN);
+        player(2).character(SAUL_TIGH);
+
+        assertEquals(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, DISCARD_DOWN_TO_3),
+                ForcedDiscards.downTo(game, 1, 3));
+        execute(new ForcedDiscardEvent(1, DOWN_TO, 3, true));
+        assertFollowup(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, DISCARD_DOWN_TO_3));
     }
 }

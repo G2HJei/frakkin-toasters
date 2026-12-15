@@ -2,8 +2,8 @@ package xyz.zlatanov.frakkintoasters.event.action.mutiny;
 
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -37,10 +37,11 @@ public class AssumeCommandEventProcessor extends MutinyCardEventProcessor<Assume
                 && holdsSkillCards(event.discards());
     }
 
-    // The discard is a choice, so a "Bait" or a "Dradis Contact" among the cards draws a Mutiny Card.
+    // The discard is a choice, so a "Bait" or a "Dradis Contact" among the cards draws a Mutiny Card. "For Love" may
+    // reduce it (FAQ).
     @Override
     protected Followup resolve() {
-        return all(new DiscardSkillCardsEvent(event.playerNumber(), event.discards()),
+        return all(ForcedDiscards.cost(game, event.playerNumber(), event.discards()),
                 new MakeAdmiralEvent(player.character()),
                 thenDiscard());
     }

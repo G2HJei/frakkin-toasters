@@ -43,7 +43,8 @@ class ActionCostsTest extends TestHarness {
         assertEquals(0, ActionCosts.locationCost(player(1), COMMAND));
     }
 
-    // "Reluctant": 1 more card for an "Action:", none for a "Movement:"; the card he plays isn't one he can discard.
+    // "Reluctant": 1 more card for an "Action:" or a "Movement:" (FAQ), none for a card played in a check or a window;
+    // the card he plays isn't one he can discard.
     @Test
     void hoshiPays1ForASkillCardAction() {
         player(1).character(LOUIS_HOSHI);
@@ -51,6 +52,8 @@ class ActionCostsTest extends TestHarness {
         val other = new SkillCard(2, LAUNCH_SCOUT);
 
         assertEquals(1, ActionCosts.skillCardCost(player(1), CONSOLIDATE_POWER));
+        assertEquals(1, ActionCosts.skillCardCost(player(1), CRITICAL_SITUATION));
+        assertEquals(1, ActionCosts.skillCardCost(player(1), FULL_THROTTLE));
         assertEquals(0, ActionCosts.skillCardCost(player(1), RUN_INTERFERENCE));
 
         player(1).gainSkillCards(played);

@@ -1,12 +1,12 @@
 package xyz.zlatanov.frakkintoasters.event.location.cylon;
 
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import xyz.zlatanov.frakkintoasters.event.location.LocationActionProcessor;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.discard;
 
 public class HubDestroyedEventProcessor extends LocationActionProcessor<HubDestroyedEvent> {
 
@@ -20,6 +20,7 @@ public class HubDestroyedEventProcessor extends LocationActionProcessor<HubDestr
 
     @Override
     protected Followup act() {
-        return all(single(discard(player.number(), DISCARDS)), single(new HubDestroyedDrawEvent(player.number())));
+        return all(single(ForcedDiscards.cost(game, player.number(), DISCARDS)),
+                single(new HubDestroyedDrawEvent(player.number())));
     }
 }

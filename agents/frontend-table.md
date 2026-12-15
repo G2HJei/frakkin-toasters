@@ -368,8 +368,9 @@ below their numbers.
   click outside it or its ✕ (at its top left, `.modal-close`). Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
   the Motive deck only with cards in it, the Ally and Crossroads decks only under the Ionian Nebula, the Crossroads deck
   until the phase deals it), wrapping where the screen is narrow, each its back with the draw pile's count
-  and the top of its discard pile over it with that pile's count: a face-down pile (`FACEDOWN_DISCARDS`) shows its back
-  marked "face down", an empty one isn't drawn. Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
+  and the top of its discard pile over it, with that pile's count only to a sandbox (`DeckProjection.discardSize`:
+  players may not count it, FAQ): a face-down pile (`FACEDOWN_DISCARDS`) shows its back marked "face down", an empty
+  one isn't drawn (`discarded`). Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
   The allies out of the game lie face up where the Ally deck's discard pile would (`AlliesOut`), and the trauma pool
   beside it shows a token's back with the count, never its make-up (`TraumaPool`).
 - Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance (the Mission

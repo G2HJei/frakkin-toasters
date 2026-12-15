@@ -4,5 +4,6 @@ package xyz.zlatanov.frakkintoasters.event.player;
 public enum DiscardKind {
     CHOSEN,
     RANDOM,
-    HAND // his whole hand, the count isn't used
+    HAND, // his whole hand, the count isn't used
+    DOWN_TO // all but the count: he keeps that many
 }

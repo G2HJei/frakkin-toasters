@@ -81,7 +81,7 @@ function DeckCell({ deck, out }: { deck: DeckProjection; out: string[] }) {
           </span>
         </div>
         {out.length > 0 && <AlliesOut cards={out} />}
-        {deck.discardSize > 0 && (
+        {deck.discarded && (
           <div className={`deck-pile discard${faceDown ? ' face-down' : ''}`} data-pile="discard" {...discard}>
             {faceDown ? (
               <>
@@ -93,9 +93,12 @@ function DeckCell({ deck, out }: { deck: DeckProjection; out: string[] }) {
             ) : (
               <span className="deck-empty">{deck.discardTop === null ? name : cardLabel(deck.discardTop)}</span>
             )}
-            <span className="deck-count" aria-label={`${deck.discardSize} in the discard pile`}>
-              {deck.discardSize}
-            </span>
+            {/* only a sandbox counts a discard pile: players may not (FAQ) */}
+            {deck.discardSize !== null && (
+              <span className="deck-count" aria-label={`${deck.discardSize} in the discard pile`}>
+                {deck.discardSize}
+              </span>
+            )}
           </div>
         )}
       </div>

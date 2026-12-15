@@ -35,6 +35,7 @@ public class DiscardSkillCardsEventProcessor extends EventProcessor<DiscardSkill
             case DISCARD_DOWN_TO_HAND_LIMIT -> player.skillCards().size() - event.cards().size() == player.handLimit();
             case DISCARD_DOWN_TO_1 -> player.skillCards().size() - event.cards().size() == 1;
             case DISCARD_DOWN_TO_3 -> player.skillCards().size() - event.cards().size() == 3;
+            case DISCARD_DOWN_TO_4 -> player.skillCards().size() - event.cards().size() == 4;
             default -> throw new FrakCallTheAdmiralException();
         };
     }

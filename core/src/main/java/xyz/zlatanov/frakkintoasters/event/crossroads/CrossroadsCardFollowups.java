@@ -6,8 +6,8 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.ShuffleNotACylonInEvent;
 import xyz.zlatanov.frakkintoasters.event.board.IncreaseJumpPreparationEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DiscardRandomSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsOfColorEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEventProcessor;
@@ -56,12 +56,12 @@ public class CrossroadsCardFollowups {
         return switch (card) {
             // you discard 2 trauma tokens and 2 random Skill Cards
             case DISTURBING_VISION -> allOf(DiscardTraumaEventProcessor.offer(game, you, 2),
-                    single(new DiscardRandomSkillCardsEvent(you, 2)));
+                    single(ForcedDiscards.discardRandom(game, you, 2)));
             // +1 morale, a destroyed viper back to the "Reserves", then the raiders activate twice
             case MIRACULOUS_RETURN -> all(gain(MORALE, 1), new ReturnDestroyedViperEvent(), new ActivateRaidersEvent(),
                     new ActivateRaidersEvent());
             // you discard 2 random Skill Cards, then may discard 2 trauma tokens
-            case PERJURY -> allOf(single(new DiscardRandomSkillCardsEvent(you, 2)), mayDiscardTrauma(you, 2));
+            case PERJURY -> allOf(single(ForcedDiscards.discardRandom(game, you, 2)), mayDiscardTrauma(you, 2));
             // you take 4 raiders of your choice off the main board, then -1 morale
             case SCANNED -> allOf(ScanRaidersEventProcessor.offer(game, you, SCANNED_RAIDERS), single(lose(MORALE, 1)));
             // you look at every Loyalty Card of a player of your choice, then discard a trauma token

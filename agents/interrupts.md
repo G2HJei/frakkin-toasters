@@ -32,8 +32,9 @@ windows, in `event/interrupt/`.
   into the discard pile),
   then each ability (`RollAbilityResolved`, which records its use), and the window closes. One reroll a window: a
   reroll ability after an "Evasive Maneuvers" or another reroll is withdrawn (`RollAbilityWithdrawn`) and can be used
-  in the window that opens again on the new roll. Windows never nest: a window closes before what its cards queue
-  runs.
+  in the window that opens again on the new roll. When "ECO Officer" and "FTL Operator" both reroll, the current player
+  first picks who rerolls first (`FirstRerollEvent`, FAQ), which withdraws the other. Windows never nest: a window
+  closes before what its cards queue runs.
 - Die rolls: `FollowupUtils.rollDie(rollFor, result)` returns `all(window before, RollDieEvent, window after,
   result)`, and the result event reads `TurnView.dieRoll()`. The window before a roll starts a new `DieRoll`
   (`DieRollStarted(rollFor)`): the `RollFor` the window carries says what the roll is for and what it decides, a
@@ -54,8 +55,8 @@ windows, in `event/interrupt/`.
   `DieRollCardPlayed(card, modifier)` records each card that takes effect on it. A reroll is another `DieRolled` and
   keeps the cards (rule A2.1.1.10). The result is clamped to 1-8 after all of them (rule 13.1). An `ArchitectureTest`
   rule lets only `RollDieEventProcessor` call `GameOps.rollDie()`. An ability that sets the face instead of the die
-  (`DieRollReplaced`: "Hotshot", "Longshot") makes `RollDieEvent` roll nothing, and a fixed face ("Longshot") is the
-  result as it is: no window opens after it. `DieRollAbilityUsed` records each ability on the roll
+  (`DieRollReplaced`: "Hotshot", "Longshot") makes `RollDieEvent` roll nothing, and its face is fixed: the result as it
+  is, and no window opens after it (rule A2.1.1.13). `DieRollAbilityUsed` records each ability on the roll
   (`DieRollView.abilities()`).
 - A processor that rolls queues the roll, and a `XxxResultEvent` in its package does what the roll decides, e.g.
   `ArmoryEvent` and `ArmoryResultEvent`.

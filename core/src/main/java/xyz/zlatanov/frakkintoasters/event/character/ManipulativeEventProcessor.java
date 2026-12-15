@@ -53,7 +53,8 @@ public class ManipulativeEventProcessor extends EventProcessor<ManipulativeEvent
 
     /**
      * At the end of the turn, the titles taken with "Manipulative" go back to their previous holders. One who can't hold
-     * it any more, e.g. executed or in the "Brig", is passed over: the title goes to the next in line.
+     * it any more, e.g. executed or in the "Brig", is passed over: the title goes to the highest in line, who may be Ellen
+     * Tigh herself (rule A2.1.1.4).
      */
     public static Followup giveTitlesBack(GameView game, GameOps ops) {
         val current = game.currentPlayer();
@@ -67,12 +68,12 @@ public class ManipulativeEventProcessor extends EventProcessor<ManipulativeEvent
                 if (canBecomeAdmiral(game, previousHolder)) {
                     ops.titles().assignAdmiral(previousHolder);
                 } else {
-                    successions.add(new DetermineNextAdmiralEvent(current.number()));
+                    successions.add(new DetermineNextAdmiralEvent());
                 }
             } else if (canBecomePresident(game, previousHolder)) {
                 ops.titles().assignPresident(previousHolder);
             } else {
-                successions.add(new DetermineNextPresidentEvent(current.number()));
+                successions.add(new DetermineNextPresidentEvent());
             }
         });
         return all(successions.toArray(Event[]::new));

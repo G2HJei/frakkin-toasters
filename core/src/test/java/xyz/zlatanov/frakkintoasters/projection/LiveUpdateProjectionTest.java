@@ -90,7 +90,7 @@ class LiveUpdateProjectionTest {
     private static final SkillCard EXECUTIVE   = new SkillCard(2, EXECUTIVE_ORDER);
 
     // Who sees a fact: everyone, only player 1 (whom the sample names), only the President (player 1), or nobody.
-    private enum Rule {PUBLIC, PLAYER_1, PRESIDENT, NOBODY}
+    private enum Rule {PUBLIC, PLAYER_1, PLAYERS_1_AND_2, PRESIDENT, NOBODY}
 
     private record Sample(Fact fact, Rule rule) {
     }
@@ -189,7 +189,8 @@ class LiveUpdateProjectionTest {
             new Sample(new PlayerFact.CivilianShipRevealed(1, 2001), Rule.PUBLIC),
             new Sample(new PlayerFact.CivilianShipForgotten(1, 2001), Rule.PUBLIC),
             new Sample(new PlayerFact.OwnTurnStarted(1), Rule.PUBLIC),
-            new Sample(new PlayerFact.LoyaltyCardSeen(1, 2, NOT_CYLON), Rule.PLAYER_1),
+            // the owner knows which of his cards is looked at (FAQ)
+            new Sample(new PlayerFact.LoyaltyCardSeen(1, 2, NOT_CYLON), Rule.PLAYERS_1_AND_2),
             new Sample(new PlayerFact.FinalFiveCardShown(2, FINAL_FIVE_DAMAGE_GALACTICA_TWICE), Rule.PUBLIC),
             new Sample(new PlayerFact.CardsSeen(1, DeckId.DESTINATION, List.of(DestinationCard.DEEP_SPACE)), Rule.PLAYER_1),
             new Sample(new ShipFact.ShipMoved(1, ShipZone.RESERVES, ShipZone.GALACTICA_SPACE, GALACTICA_SPACE_2), Rule.PUBLIC),
@@ -275,6 +276,7 @@ class LiveUpdateProjectionTest {
             val seenBy = switch (sample.rule()) {
                 case PUBLIC -> Set.of(HOLDER, OTHER, OBSERVER);
                 case PLAYER_1, PRESIDENT -> Set.of(HOLDER);
+                case PLAYERS_1_AND_2 -> Set.of(HOLDER, OTHER);
                 case NOBODY -> Set.<Viewer>of();
             };
             for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {

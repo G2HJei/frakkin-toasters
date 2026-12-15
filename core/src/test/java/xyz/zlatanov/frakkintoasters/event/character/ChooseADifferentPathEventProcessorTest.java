@@ -6,9 +6,13 @@ import xyz.zlatanov.frakkintoasters.EventTestHarness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.discard;
+import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
+import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.ADMIRALS_QUARTERS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.COMMAND;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.KARL_HELO_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LEE_ADAMA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SAUL_TIGH;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.CHOOSE_A_DIFFERENT_PATH;
@@ -34,6 +38,17 @@ class ChooseADifferentPathEventProcessorTest extends EventTestHarness<ChooseADif
         assertEquals(0, player(2).miracleTokens());
         assertTrue(game.turn().hasUsed(2, CHOOSE_A_DIFFERENT_PATH));
         assertFollowup(discard(1, 5));
+    }
+
+    // "Moral Compass" may change the different path to either section of the card (FAQ).
+    @Test
+    void heloMayChangeItToASection() {
+        player(3).character(KARL_HELO_AGATHON);
+
+        execute(new ChooseADifferentPathEvent(2, RIOTS_NO_JUMP));
+
+        assertFollowup(one(new MoralCompassEvent(3, RIOTS_NO_JUMP, TOP), new MoralCompassEvent(3, RIOTS_NO_JUMP, BOTTOM),
+                new ResolveDifferentPathEvent(RIOTS_NO_JUMP)));
     }
 
     @Test

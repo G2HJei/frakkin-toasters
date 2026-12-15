@@ -768,12 +768,12 @@ final class ActionValues {
     }
 
     // "President's Office": 2 Politics Skill Cards for anyone there, not only the President; those left if fewer (rule
-    // 8.2.2.5)
+    // 8.2.2.5). The discard pile's size isn't open (FAQ): one with a card counts as enough to reshuffle.
     private double presidentsOffice() {
         val id = DeckId.of(SkillCardColor.POLITICS);
         val left = situation.projection().decks().stream()
                 .filter(deck -> deck.deck() == id)
-                .mapToInt(deck -> deck.size() + deck.discardSize())
+                .mapToInt(deck -> deck.discarded() ? Math.max(2, deck.size()) : deck.size())
                 .sum();
         return Math.min(2, left) * draw(SkillCardColor.POLITICS);
     }
@@ -782,7 +782,7 @@ final class ActionValues {
     private boolean cardsLeft(SkillCardColor color) {
         val id = DeckId.of(color);
         return situation.projection().decks().stream()
-                .anyMatch(deck -> deck.deck() == id && deck.size() + deck.discardSize() > 0);
+                .anyMatch(deck -> deck.deck() == id && (deck.size() > 0 || deck.discarded()));
     }
 
     // A human moves where no other character stands, but for an ability that needs one there, and to the "Armory" with

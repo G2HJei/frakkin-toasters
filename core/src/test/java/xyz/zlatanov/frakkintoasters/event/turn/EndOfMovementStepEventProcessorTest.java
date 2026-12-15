@@ -1,7 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.turn;
 
-import xyz.zlatanov.frakkintoasters.event.player.DiscardKind;
-import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -118,9 +117,9 @@ class EndOfMovementStepEventProcessorTest extends EventTestHarness<EndOfMovement
         assertEquals(Set.of(), game.turn().sentToBrigAtEndOfTurn());
     }
 
-    // The discard is forced, so Sharon "Athena" Agathon's "For Love" may make it smaller.
+    // The discard resolves an ability on his own sheet, so Sharon "Athena" Agathon's "For Love" can't make it smaller (FAQ).
     @Test
-    void romosDiscardIsOneForLoveCanReduce() {
+    void romosDiscardIsNoneForLoveCanReduce() {
         player(1).character(ROMO_LAMPKIN);
         player(2).character(TOM_ZAREK);
         player(3).character(SHARON_ATHENA_AGATHON);
@@ -130,6 +129,6 @@ class EndOfMovementStepEventProcessorTest extends EventTestHarness<EndOfMovement
 
         execute(new EndOfMovementStepEvent());
 
-        assertFollowup(new ForcedDiscardEvent(1, DiscardKind.CHOSEN, 2, false));
+        assertFollowup(FollowupUtils.discard(1, 2));
     }
 }

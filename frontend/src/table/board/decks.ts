@@ -35,7 +35,7 @@ export function deckRows(game: GameProjection): DeckProjection[][] {
   return DECK_ROWS.map((row) =>
     row.flatMap((id) => {
       const deck = decks.find((candidate) => candidate.deck === id);
-      return deck && (id !== 'MOTIVE' || deck.size + deck.discardSize > 0) && !(id === 'CROSSROADS' && dealt) ? [deck] : [];
+      return deck && (id !== 'MOTIVE' || deck.size > 0 || deck.discarded) && !(id === 'CROSSROADS' && dealt) ? [deck] : [];
     }),
   ).filter((row) => row.length > 0);
 }
@@ -48,7 +48,7 @@ function pileCards(cards: unknown[], kind: string | null): RevealCard[] {
 }
 
 // The draw pile top first, which only a sandbox sees, and the top of the discard pile, face up or not, with the pile's
-// size: no one sees the cards under it.
+// size to a sandbox: no one sees the cards under it, and players may not count them (FAQ).
 export function deckSections(deck: DeckProjection | undefined): RevealSection[] {
   if (!deck) {
     return [];
@@ -59,7 +59,7 @@ export function deckSections(deck: DeckProjection | undefined): RevealSection[] 
     { title: `${name}: draw pile, top first`, cards: pileCards(deck.drawPile ?? [], kind), hidden: true },
     {
       title: `${name}: top of discard pile`,
-      count: deck.discardSize,
+      count: deck.discardSize ?? undefined,
       cards: pileCards(deck.discardTop === null ? [] : [deck.discardTop], kind),
       hidden: FACEDOWN_DISCARDS.has(deck.deck ?? ''),
     },

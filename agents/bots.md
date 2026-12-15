@@ -60,7 +60,7 @@ an undo: fold anew from 0). It holds:
 - the Loyalty Cards the seat saw, the ones revealed, the Final Five cards shown, the Motive Cards revealed, the
   revealed Cylons, the Sleeper Agent phase, and the intent;
 - the looks at Loyalty Cards with their turn (`Look`): the seat's own, and the others' at the seat's cards
-  (`looksAtMe`, the card unseen where the log hides it); the Crisis and Super Crisis sections each chooser picked
+  (`looksAtMe`, with the card, which its owner sees, FAQ); the Crisis and Super Crisis sections each chooser picked
   (`SectionChoice`, from the `ChoiceLog`; a choice the seat doesn't see has no option); and the Skill Cards each
   player drew from each colour's deck (`Draw`: the deck drawn from, then the cards he gained);
 - the seat's last move (`Moved`: its turn, where it went, and whether a card of its hand paid for it), so it takes the
@@ -253,8 +253,8 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   `TurnPolicy`'s answer, which values no reveal and takes a neutral action where one is listed, and where it has none
   the first listed answer but the reveal, acting before staying (`hold`): the default's random one may be the reveal,
   and a random option let half his actions go where the choice was to act or stay. It also takes a power's "may",
-  picks the "Damage Galactica" tokens that hurt the humans most, and at an execution reveals his weakest card: the
-  others go on to a human, who becomes a Cylon.
+  picks the "Damage Galactica" tokens that hurt the humans most (Pegasus' too), and at an execution reveals his
+  weakest card: the others go on to a human, who becomes a Cylon.
 - `RevealedCylonPolicy`: a revealed Cylon moves to the Cylon location whose best action hurts the humans most and
   takes it: "Caprica" (his worst Super Crisis Card for the humans, or two Crisis Cards), the "Cylon Fleet" (the type of
   ship whose activation does the most by the ships in space, or the basestars' launch), the "Resurrection Ship" (a

@@ -85,7 +85,7 @@ public class DieRoll implements DieRollView {
             throw new FrakCallTheAdmiralException("The die wasn't rolled yet");
         }
         if (fixed) {
-            return value; // "Longshot": nothing modifies the result he chose
+            return value; // "Longshot" or "Hotshot": nothing modifies the face (rule A2.1.1.13)
         }
         return Math.clamp(value + modifier, LOWEST, HIGHEST);
     }

@@ -17,8 +17,6 @@ import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor;
-import xyz.zlatanov.frakkintoasters.event.player.DiscardAllSkillCardsEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DiscardRandomSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsOfColorEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEventProcessor;
@@ -53,6 +51,7 @@ import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HAND;
 import static xyz.zlatanov.frakkintoasters.event.player.SendToBrigEventProcessor.canBeSentToBrig;
 import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.UNMANNED_SPACE;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
@@ -154,11 +153,11 @@ public class AllyCardFollowups {
             case ANASTASIA_DEE_DUALLA, LAURA_ROSLIN, LEOBEN_CONOY, PRIESTESS_ELOSHA -> single(new DrawTraumaEvent(you, 2));
             // draw a trauma token, discard a random Skill Card
             case BILLY_KEIKEYA, MARGARET_RACETRACK_EDMONDSON ->
-                    all(new DrawTraumaEvent(you, 1), new DiscardRandomSkillCardsEvent(you, 1));
+                    all(new DrawTraumaEvent(you, 1), ForcedDiscards.discardRandom(game, you, 1));
             // a basestar and 3 raiders in front of Galactica, a civilian ship behind it
             case BROTHER_CAVIL -> single(new PlaceShipsEvent(1, 3, 1, null));
             // discard 3 random Skill Cards, then take the top 2 Destiny cards
-            case CAPRICA_SIX -> all(new DiscardRandomSkillCardsEvent(you, 3), new TakeDestinyCardsEvent(you, 2));
+            case CAPRICA_SIX -> all(ForcedDiscards.discardRandom(game, you, 3), new TakeDestinyCardsEvent(you, 2));
             // you go to "Sickbay"
             case CHIEF_GALEN_TYROL, DIANA_HARDBALL_SEELIX -> single(new SendToSickbayEvent(you));
             // draw 2 trauma tokens or discard 3 Skill Cards
@@ -183,13 +182,13 @@ public class AllyCardFollowups {
             // the basestars activate
             case LOUIS_HOSHI -> single(new ActivateCylonBasestarsEvent());
             // discard all your Skill Cards
-            case ROMO_LAMPKIN -> single(new DiscardAllSkillCardsEvent(you));
+            case ROMO_LAMPKIN -> single(ForcedDiscards.discard(game, you, HAND, 0));
             // 2 unmanned vipers in space of your choice are damaged
             case SAMUEL_T_ANDERS -> single(new DamageVipersEvent(2, UNMANNED_SPACE));
             // draw 2 trauma tokens, then move anywhere
             case SIMON_ONEILL -> allOf(single(new DrawTraumaEvent(you, 2)), moveAnywhere());
             // discard 2 random Skill Cards
-            case TORY_FOSTER -> single(new DiscardRandomSkillCardsEvent(you, 2));
+            case TORY_FOSTER -> single(ForcedDiscards.discardRandom(game, you, 2));
             // -1 on the jump preparation track
             case WILLIAM_ADAMA -> single(new DecreaseJumpPreparationEvent());
         };

@@ -161,6 +161,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   BasestarBridgeShipsEvent: '{playerNumber} places {shipType=BASESTAR:a|RAIDER:3} {!shipType}{shipType=BASESTAR:basestar|RAIDER:raiders} at {location}',
   ChooseGalacticaDamageEvent: '{playerNumber} chooses to {resolved|damage}',
   ChooseGalacticaDamageTokensEvent: '{playerNumber} chooses to {resolved|damage}',
+  ChooseBattlestarDamageTokensEvent: '{playerNumber} chooses to [{galacticaResolved|damage} and {pegasusResolved|damage}|{galacticaResolved|damage}{pegasusResolved|damage}]',
   PlaceCivilianShipEvent: '{playerNumber} places a {!ShipType:CIVILIAN}civilian ship at {location}',
 
   MakeSkillCheckEvent: 'The skill check begins',
@@ -405,6 +406,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   SleeperAgentEvent: '{playerNumber} goes to {Location:BRIG}',
   CylonPowerPlaceCenturionEvent: '{playerNumber} places a {!Token:CENTURION}centurion',
   CylonPowerDamageGalacticaEvent: '{playerNumber} draws Galactica damage tokens',
+  CylonPowerDamagePilesEvent: '{playerNumber} has {revealerPlayerNumber} draw {pegasusTokens} Pegasus damage {pegasusTokens#token}',
   CylonPowerDecreaseJumpTrackEvent: '{playerNumber} moves the jump preparation track back',
   CylonPowerDrawTreacheryEvent: 'Each human trades a Skill Card for a {SkillCardColor:TREACHERY} card',
   CylonPowerReduceMoraleEvent: '{playerNumber} lowers <-{Resource:MORALE|lower}>',
@@ -416,6 +418,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   UseRollAbilityEvent: '{playerNumber} picks [{ability}|no ability] for the roll',
   CloseInterruptWindowEvent: 'The interrupt cards are revealed',
   TiebreakInterruptCardsEvent: 'The current player keeps {keptCards}',
+  FirstRerollEvent: '{ability} rerolls the die first',
   RollDieEvent: 'The die is rolled',
 
   PrimacyEvent: '{playerNumber} [takes {removedBasestarId} off the board|places a {!ShipType:BASESTAR}basestar in front of Galactica][, then {!placeRaidersAndCivilianShip}places 3 {!ShipType:RAIDER}raiders in front and a {!ShipType:CIVILIAN}civilian ship behind]',
@@ -457,6 +460,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ReconEvent: '{playerNumber} looks at the top Crisis Card',
   MoralCompassEvent: '{playerNumber} changes the choice on {card} to the {section|lower} option',
   ChooseADifferentPathEvent: '{playerNumber} has the current player discard Skill Cards instead',
+  ResolveDifferentPathEvent: 'The current player discards Skill Cards instead of an option of {card}',
   MysteriousIntuitionEvent: '{playerNumber} makes the skill check {pass?<+pass>:<-fail>}',
   FastLearnerEvent: '{playerNumber} takes the top {color} cards',
   FastLearnerIntoCheckEvent: '{playerNumber} puts {cards} into the skill check',
@@ -471,7 +475,9 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ModificationsEvent: '{playerNumber} picks the {activation} icon instead',
   DeceitfulEvent: '{playerNumber} discards 1 card fewer',
   ForcedDiscardEvent: '{discarderPlayerNumber} has to discard',
+  PaidDiscardEvent: '{discarderPlayerNumber} pays {cards}',
   ForLoveEvent: '{playerNumber} draws a {SkillCardColor:TREACHERY} card so that {discarderPlayerNumber} discards 1 fewer',
+  ForLoveOnPaidDiscardEvent: '{playerNumber} draws a {SkillCardColor:TREACHERY} card so that {discarderPlayerNumber} keeps 1 of {cards}',
   OfferMementoEvent: '{playerNumber} may draw {SkillCardColor:PILOTING} cards',
   MementoEvent: '{playerNumber} draws {SkillCardColor:PILOTING} cards and keeps 2',
   EscortEvent: '{playerNumber} <-loses {viperId}> to <+save {civilianShipId}>',
@@ -581,6 +587,8 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   ResolveCrisisCardEvent: 'Let {card} resolve',
   TiebreakCardsBeforeSkillCheckEvent: 'Keep {keptCards}',
   TiebreakInterruptCardsEvent: 'Keep {keptCards}',
+  FirstRerollEvent: '{ability} rerolls first',
+  CylonPowerDamagePilesEvent: '{pegasusTokens} from Pegasus',
 };
 
 /**
@@ -615,6 +623,7 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   DamagePegasusEvent: 'has Pegasus take the <-damage>',
   TiebreakCardsBeforeSkillCheckEvent: 'keeps {keptCards}',
   TiebreakInterruptCardsEvent: 'keeps {keptCards}',
+  FirstRerollEvent: 'lets {ability} reroll first',
   MoveCivilianShipEvent: 'moves {civilianShipId}[ from {civilianShipId|area}] to {location}',
   DestroyCivilianShipEvent: '<-destroys> {shipId}[ in {shipId|area}]',
   SendToSickbayEvent: 'sends {targetPlayerNumber} to {Location:SICKBAY}',
@@ -627,6 +636,7 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   MakeAdmiralEvent: 'makes {character} {Title:ADMIRAL}',
   MakeCagEvent: 'makes {character} {Title:CAG}',
   ForcedDiscardEvent: 'lets {discarderPlayerNumber} discard as asked',
+  PaidDiscardEvent: 'lets {discarderPlayerNumber} pay {cards}',
   PlaceShipsEvent: 'places ships[ at {cylonArea}]',
   QuickThinkingEvent: 'takes {cardToRemove} out of the skill check',
 };
@@ -640,6 +650,7 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   ChooseDestinationEvent: '{playerNumber} chooses the destination',
   ChooseGalacticaDamageEvent: '{playerNumber} chooses the <-damage> to Galactica',
   ChooseGalacticaDamageTokensEvent: '{playerNumber} chooses the <-damage> to Galactica',
+  ChooseBattlestarDamageTokensEvent: '{playerNumber} chooses the <-damage> to Galactica and Pegasus',
   DiscardDownTo1MutinyCardEvent: '{playerNumber} keeps 1 Mutiny Card',
   DiscardFromDestinyDeckEvent: '{playerNumber} discards cards from the Destiny deck',
   FastLearnerIntoCheckEvent: '{playerNumber} puts [{$count} {$count#card}|no cards] into the skill check',

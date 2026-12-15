@@ -284,7 +284,8 @@ final class LiveUpdateProjector {
             case PlayerFact.CardsLost f -> sees(f.playerNumber())
                     ? shown(f)
                     : hidden(f, f.playerNumber(), null, null, f.pile(), null, f.cards());
-            case PlayerFact.LoyaltyCardSeen f -> sees(f.playerNumber())
+            // "the owner of the Loyalty Cards is allowed to know which cards are being looked at" (FAQ)
+            case PlayerFact.LoyaltyCardSeen f -> sees(f.playerNumber()) || sees(f.targetPlayerNumber())
                     ? shown(f)
                     : hidden(f, f.playerNumber(), f.targetPlayerNumber(), null, PlayerPile.LOYALTY, null, List.of(f.card()));
             case PlayerFact.FinalFiveCardShown f -> shown(f);

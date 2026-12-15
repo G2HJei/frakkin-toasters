@@ -38,7 +38,7 @@ public sealed interface GameFact extends Fact {
     record DieRollAbilityUsed(CharacterAbility ability) implements GameFact {
     }
 
-    // An ability set the face instead of the die: "Hotshot", or "Longshot", whose result is fixed.
+    // An ability set the face instead of the die, "Hotshot" or "Longshot"; a fixed one nothing modifies or rerolls.
     record DieRollReplaced(int value, boolean fixed) implements GameFact {
     }
 

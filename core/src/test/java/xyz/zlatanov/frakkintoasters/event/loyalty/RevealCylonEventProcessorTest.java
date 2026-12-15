@@ -6,15 +6,18 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.Actions;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
 
+import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.ACCEPT_PROPHECY;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_DOWN_TO_3;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.DOWN_TO;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.WEAPONS_ARMED;
@@ -50,6 +53,35 @@ class RevealCylonEventProcessorTest extends EventTestHarness<RevealCylonEvent> {
                 single(new FinishCylonRevealEvent(1, true))));
     }
 
+    // "If he has any "keep in play" Quorum Cards they are discarded" (rule 6.1.1): the President's "Accept Prophecy",
+    // which has no holder, goes with him.
+    @Test
+    void aRevealingPresidentDiscardsAcceptProphecy() {
+        ops.titles().assignPresident(KARA_STARBUCK_THRACE);
+        ops.titles().putInPlay(ACCEPT_PROPHECY, null);
+
+        execute(new RevealCylonEvent(1, CYLON_REDUCE_MORALE));
+
+        assertFalse(game.inPlay(ACCEPT_PROPHECY));
+        assertEquals(List.of(ACCEPT_PROPHECY), quorumDeck.discardedCards());
+        assertFollowup(all(
+                one(new CylonPowerReduceMoraleEvent(1), new NoOpEvent(1)),
+                single(new FinishCylonRevealEvent(1, true))));
+    }
+
+    @Test
+    void anotherRevealingPlayerLeavesItInPlay() {
+        ops.titles().assignPresident(LAURA_ROSLIN);
+        ops.titles().putInPlay(ACCEPT_PROPHECY, null);
+
+        execute(new RevealCylonEvent(1, CYLON_REDUCE_MORALE));
+
+        assertTrue(game.inPlay(ACCEPT_PROPHECY));
+        assertFollowup(all(
+                one(new CylonPowerReduceMoraleEvent(1), new NoOpEvent(1)),
+                single(new FinishCylonRevealEvent(1, true))));
+    }
+
     // "He must also discard all of his Mutiny Cards and any remaining miracle tokens."
     @Test
     void shouldDiscardTheMutinyCardsAndTheMiracleToken() {
@@ -79,10 +111,9 @@ class RevealCylonEventProcessorTest extends EventTestHarness<RevealCylonEvent> {
                 single(new FinishCylonRevealEvent(1, true))));
     }
 
-    // Down to three, whoever else is at the table: Sharon "Athena" Agathon's "For Love" lets him keep no fourth card
-    // (choices.md).
+    // Down to three, a discard Sharon "Athena" Agathon's "For Love" may make smaller (FAQ): she is asked first.
     @Test
-    void forLoveKeepsNoFourthCard() {
+    void forLoveIsAskedAboutTheDiscardDownToThree() {
         setUpGame(4);
         player(1).character(KARA_STARBUCK_THRACE);
         moveTo(HANGAR_DECK, KARA_STARBUCK_THRACE);
@@ -96,7 +127,7 @@ class RevealCylonEventProcessorTest extends EventTestHarness<RevealCylonEvent> {
         execute(new RevealCylonEvent(1, CYLON_REDUCE_MORALE));
 
         assertFollowup(all(
-                single(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, DISCARD_DOWN_TO_3)),
+                single(new ForcedDiscardEvent(1, DOWN_TO, 3, false)),
                 one(new CylonPowerReduceMoraleEvent(1), new NoOpEvent(1)),
                 single(new FinishCylonRevealEvent(1, true))));
     }

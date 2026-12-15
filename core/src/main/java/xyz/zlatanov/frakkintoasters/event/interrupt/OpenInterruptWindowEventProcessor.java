@@ -29,7 +29,7 @@ public class OpenInterruptWindowEventProcessor extends EventProcessor<OpenInterr
         if (window.startsDieRoll()) {
             ops.startDieRoll(window.rollFor());
         } else if (window.followsDieRoll() && game.turn().dieRoll().fixed()) {
-            return NONE; // "Longshot": nothing modifies or rerolls the result he chose
+            return NONE; // "Longshot", "Hotshot": nothing modifies or rerolls the face (rule A2.1.1.13)
         }
         val decisions = playersFrom(game, game.turn().currentPlayerNumber()).stream()
                 .flatMap(player -> Stream.of(

@@ -65,7 +65,7 @@ describe('withEmptyValues', () => {
   });
 
   it("puts back the value of the card on top of a sandbox's discard pile", () => {
-    const message = restored({ type: 'game', token: 't1', game: { decks: [{ deck: 'TREACHERY', discardSize: 1, discardTop: { type: 'BAIT' }, drawPile: [{ type: 'RED_TAPE' }] }] } });
+    const message = restored({ type: 'game', token: 't1', game: { decks: [{ deck: 'TREACHERY', discarded: true, discardSize: 1, discardTop: { type: 'BAIT' }, drawPile: [{ type: 'RED_TAPE' }] }] } });
 
     const deck = (message.game as { decks: Record<string, unknown>[] }).decks[0];
     expect(deck.discardTop).toEqual({ value: 0, type: 'BAIT' });

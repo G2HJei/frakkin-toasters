@@ -12,8 +12,10 @@ import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonOnExecutionEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.ChooseBattlestarDamageTokensEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ChooseGalacticaDamageTokensEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.damage.PegasusDamage;
 
 import java.util.List;
 
@@ -142,5 +144,26 @@ class RevealPolicyTest extends PolicyHarness {
         val option = ((BotMove.Choose) proposal(situation).move()).option();
 
         assertEquals(locations, ((Followup.Single) situation.choose().options().get(option)).event());
+    }
+
+    // Pegasus in play: the pairs hold its tokens too, and the one that destroys Galactica still hurts the humans most.
+    @Test
+    void damageGalacticaWeighsThePairsWithPegasusTokens() {
+        for (val location : List.of(Location.WEAPONS_CONTROL, Location.HANGAR_DECK, Location.FTL_CONTROL,
+                Location.COMMAND)) {
+            galacticaBoard.damage(location);
+        }
+        val galactica = new ChooseBattlestarDamageTokensEvent(GAETA, List.of(ARMORY, ADMIRALS_QUARTERS), List.of(),
+                List.of(), List.of(PegasusDamage.ENGINE_ROOM));
+        val situation = choose(GAETA,
+                new ChooseBattlestarDamageTokensEvent(GAETA, List.of(ARMORY), List.of(PegasusDamage.ENGINE_ROOM),
+                        List.of(ADMIRALS_QUARTERS), List.of()),
+                galactica,
+                new ChooseBattlestarDamageTokensEvent(GAETA, List.of(ADMIRALS_QUARTERS),
+                        List.of(PegasusDamage.ENGINE_ROOM), List.of(ARMORY), List.of()));
+
+        val option = ((BotMove.Choose) proposal(situation).move()).option();
+
+        assertEquals(galactica, ((Followup.Single) situation.choose().options().get(option)).event());
     }
 }

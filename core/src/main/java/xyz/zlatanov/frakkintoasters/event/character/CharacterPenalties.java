@@ -26,7 +26,7 @@ public final class CharacterPenalties {
     public static Followup cylonCardRevealed(GameView game) {
         return all(game.players().stream()
                 .filter(player -> player.hasAbility(LIES_AND_SECRETS) && !player.skillCards().isEmpty())
-                .map(player -> ForcedDiscards.discard(game, player.number(), HAND, 0))
+                .map(player -> ForcedDiscards.ownSheet(game, player.number(), HAND, 0))
                 .toArray(Event[]::new));
     }
 
@@ -35,7 +35,7 @@ public final class CharacterPenalties {
      */
     public static Followup mutinyCardDrawn(GameView game, PlayerView player) {
         return player.hasAbility(MORAL_DILEMMA) && !player.skillCards().isEmpty()
-                ? all(ForcedDiscards.discard(game, player.number(), MORAL_DILEMMA_CARDS))
+                ? all(ForcedDiscards.ownSheet(game, player.number(), CHOSEN, MORAL_DILEMMA_CARDS))
                 : Followup.NONE;
     }
 
@@ -45,7 +45,7 @@ public final class CharacterPenalties {
     public static Followup turnStarted(GameView game) {
         return all(game.players().stream()
                 .filter(player -> player.hasAbility(ALCOHOLIC) && player.skillCards().size() == 1)
-                .map(player -> ForcedDiscards.discard(game, player.number(), HAND, 0))
+                .map(player -> ForcedDiscards.ownSheet(game, player.number(), HAND, 0))
                 .toArray(Event[]::new));
     }
 

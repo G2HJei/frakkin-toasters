@@ -25,4 +25,19 @@ class InstallUpgradesEventProcessorTest extends EventTestHarness<InstallUpgrades
         assertSkillCards(1, card1);
     }
 
+    // An empty Engineering deck and discard pile: nothing to draw (FAQ).
+    @Test
+    void drawsWhatIsLeft() {
+        engineeringDeck.clear().addOnTop(card1);
+        execute(new InstallUpgradesEvent(true));
+        assertSkillCards(1, card1);
+    }
+
+    @Test
+    void drawsNothingFromAnEmptyDeck() {
+        engineeringDeck.clear();
+        execute(new InstallUpgradesEvent(true));
+        assertSkillCards(1);
+    }
+
 }

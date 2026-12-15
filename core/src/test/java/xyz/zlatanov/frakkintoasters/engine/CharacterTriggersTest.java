@@ -25,6 +25,7 @@ import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveQuorumCardToPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
@@ -161,6 +162,21 @@ class CharacterTriggersTest {
         // the end of her turn gave it back, and Saul Tigh's turn began
         assertEquals(SAUL_TIGH, engine.view().admiral());
         assertEquals(0, engine.view().player(1).miracleTokens());
+        assertEquals(2, engine.view().turn().currentPlayerNumber());
+    }
+
+    // "Manipulative" with Saul Tigh sent to the "Brig" meanwhile: the title goes to the highest in line, here Ellen Tigh
+    // herself (rule A2.1.1.4).
+    @Test
+    void ellenTighKeepsTheTitleSheIsNextInLineFor() {
+        start(3, setUp(ELLEN_TIGH, SAUL_TIGH, GAIUS_BALTAR_ALT), all(
+                one(new ManipulativeEvent(1, ADMIRAL), new NoOpEvent(1)),
+                single(new SendToBrigEvent(2)),
+                single(new EndTurnEvent())));
+
+        play(engine -> engine.choose(1, single(new ManipulativeEvent(1, ADMIRAL))));
+
+        assertEquals(ELLEN_TIGH, engine.view().admiral());
         assertEquals(2, engine.view().turn().currentPlayerNumber());
     }
 

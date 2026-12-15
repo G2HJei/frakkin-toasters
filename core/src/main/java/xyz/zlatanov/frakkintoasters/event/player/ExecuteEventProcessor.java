@@ -1,5 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event.player;
 
+import xyz.zlatanov.frakkintoasters.event.character.ForLoveEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
@@ -21,6 +23,7 @@ import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.playersFrom;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HAND;
 import static xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEventProcessor.canBeSelected;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_LEADER;
@@ -39,6 +42,12 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
 
     @Override
     public Followup process() {
+        // His hand's discard is one "For Love" may make smaller (FAQ): she is asked first, then the execution goes on.
+        if (!event.handDiscarded() && !player.skillCards().isEmpty()
+                && ForLoveEventProcessor.athenaFor(game, player.number(), HAND, 0).isPresent()) {
+            return all(new ForcedDiscardEvent(player.number(), HAND, 0, false),
+                    new ExecuteEvent(player.number(), event.withoutMoraleLoss(), true));
+        }
         discardCards();
         val cylonCards = player.loyaltyCards().cards().stream().filter(LoyaltyCard::isCylon).distinct().toList();
         Followup followup;
@@ -66,7 +75,9 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
     // Infiltrating Cylon Leader they go as the Infiltration ends (rule 6.2.3.5).
     private void discardCards() {
         val playerOps = ops.player(player.number());
-        playerOps.discard(player.skillCards().cards().toArray(SkillCard[]::new));
+        if (!event.handDiscarded()) {
+            playerOps.discard(player.skillCards().cards().toArray(SkillCard[]::new));
+        }
         playerOps.discard(player.mutinyCards().cards().toArray(MutinyCard[]::new));
         playerOps.loseMiracleTokens();
         ops.titles().discardQuorumCardsGivenTo(player.number());
@@ -117,7 +128,7 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
     }
 
     // Each Final Five card revealed by an execution makes every player discard 2 Skill Cards, but the revealed Cylons
-    // (rule 5.4.1.2). The executed player already discarded his hand.
+    // (rule 5.4.1.2). The executed player already discarded his hand, but a card "For Love" kept.
     public static List<Event> finalFiveRevealed(GameView game, int executedPlayerNumber) {
         return playersFrom(game, game.turn().currentPlayerNumber()).stream()
                 .filter(other -> other.number() != executedPlayerNumber) // his character is gone

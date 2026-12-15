@@ -1,6 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.loyalty;
 
-import xyz.zlatanov.frakkintoasters.event.player.TreacheryDiscards;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -80,17 +80,16 @@ public class RevealPersonalGoalEventProcessor extends EventProcessor<RevealPerso
     @Override
     public Followup process() {
         val playerOps = ops.player(player.number());
-        // "Selfish": he discards the cards to reveal it.
-        playerOps.discard(discards().toArray(SkillCard[]::new));
+        // "Selfish": he discards the cards to reveal it, a cost "For Love" may reduce (FAQ).
+        val cost = discards().isEmpty() ? NONE : ForcedDiscards.pay(game, ops, player.number(), discards());
         playerOps.revealLoyaltyCard(event.card());
-        val mutinyCard = TreacheryDiscards.mutinyCardFor(game, ops, player.number(), discards());
         if (game.distanceTraveled() > REDRAW_DISTANCE) {
-            return mutinyCard;
+            return cost;
         }
         // Up to 6 distance a "You Are Not a Cylon" card goes into the Loyalty deck and he draws a new Loyalty Card (rule
         // 5.3.1.1), as after an execution.
         ops.loyaltyDeck().addNotACylon();
-        return allOf(single(new DealLoyaltyCardsEvent(player.number(), 1, false)), mutinyCard);
+        return allOf(single(new DealLoyaltyCardsEvent(player.number(), 1, false)), cost);
     }
 
     // The cards are in his hand and worth 20 strength together.

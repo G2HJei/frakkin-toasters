@@ -3,8 +3,8 @@ package xyz.zlatanov.frakkintoasters.event.crossroads;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DiscardRandomSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
@@ -50,7 +50,7 @@ public class CrossroadsTargetEventProcessor extends EventProcessor<CrossroadsTar
         val target = event.targetPlayerNumber();
         if (event.card() == TESTIMONY) {
             return event.result() == BENEVOLENT
-                    ? allOf(single(new DiscardRandomSkillCardsEvent(target, 2)), CrossroadsCardFollowups.mayDiscardTrauma(game, target, 2))
+                    ? allOf(single(ForcedDiscards.discardRandom(game, target, 2)), CrossroadsCardFollowups.mayDiscardTrauma(game, target, 2))
                     : allOf(CrossroadsCardFollowups.anyColor(target), CrossroadsCardFollowups.anyColor(target),
                     DrawTraumaEventProcessor.hasTrauma(game, target) ? single(new DrawTraumaEvent(target, 2)) : NONE);
         }

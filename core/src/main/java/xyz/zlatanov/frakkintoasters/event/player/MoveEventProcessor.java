@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.character.CharacterMoves;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import xyz.zlatanov.frakkintoasters.event.character.HereticDiscardEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
@@ -48,12 +49,9 @@ public class MoveEventProcessor extends EventProcessor<MoveEvent> {
 
     @Override
     public Followup process() {
-        if (discardCard != null) {
-            ops.player(player.number()).discard(discardCard);
-        }
-        // Moving between ships is a discard the player chooses (rule 10.2.1).
-        val mutinyCard = discardCard == null ? Followup.NONE
-                : TreacheryDiscards.mutinyCardFor(game, ops, player.number(), List.of(discardCard));
+        // Moving between ships is a discard the player chooses (rule 10.2.1), which "For Love" may reduce (FAQ).
+        val cost = discardCard == null ? Followup.NONE
+                : ForcedDiscards.pay(game, ops, player.number(), List.of(discardCard));
         val heretic = CharacterMoves.hereticCost(game, player);
         val playerCharacter = player.character();
         val isPiloting = currentLocation().isSpaceLocation();
@@ -69,7 +67,7 @@ public class MoveEventProcessor extends EventProcessor<MoveEvent> {
             ops.player(playerCharacter).moveTo(destination);
         }
         // "Heretic": leaving the "Resurrection Ship" costs D'Anna Biers a Super Crisis Card of her choice.
-        return allOf(mutinyCard, heretic
+        return allOf(cost, heretic
                 ? one(player.superCrisisCards().cards().stream().distinct()
                 .map(card -> new HereticDiscardEvent(player.number(), card))
                 .toArray(Event[]::new))

@@ -20,7 +20,8 @@ The folders:
 - `Board/`: the board's pieces (`galactica`, `basestar`, `colonial-one`, `pegasus`, `jump-track`, `pursuit-track`,
   `cylon-locations`, `demetrius`, `rebel-basestar`, `rebel-basestar-cylon`, `boarding-party`), and `BOARD.webp`, the
   scan they were cut from, which no page shows.
-- `Rules/`: the combined rulebook and its Appendix (CLAUDE.md "Scope"), which the reference opens (`labels/rules.ts`).
+- `Rules/`: the combined rulebook and its Appendix (CLAUDE.md "Scope"), which the reference opens (`labels/rules.ts`),
+  and the FAQ 2.1 (`bsg_faq_2-1_hi-res.pdf`), which the code cites as "FAQ" and no page opens.
 - `Site/`: the website's own pictures (the trailer's poster).
 - The root holds only the repository's own files (`README.md`, `.nojekyll`, `CNAME`, `.gitignore`), which the build
   doesn't list.

@@ -441,10 +441,11 @@ class LegalAnswersTest extends TestHarness {
             }
         }
 
-        // the reveal power's pairs of damage tokens, the tiebreak of an interrupt window and the placements of cards put
-        // back on a deck: options of a choice
-        assertEquals(new TreeSet<>(List.of("ChooseGalacticaDamageTokensEvent", "PlaceCrisisCardsEvent",
-                "PlaceDestinationCardsEvent", "PlaceMissionCardsEvent", "TiebreakInterruptCardsEvent")), withoutSource);
+        // the reveal power's pairs of damage tokens (Pegasus' too), the tiebreak of an interrupt window and the
+        // placements of cards put back on a deck: options of a choice
+        assertEquals(new TreeSet<>(List.of("ChooseBattlestarDamageTokensEvent", "ChooseGalacticaDamageTokensEvent",
+                "PlaceCrisisCardsEvent", "PlaceDestinationCardsEvent", "PlaceMissionCardsEvent",
+                "TiebreakInterruptCardsEvent")), withoutSource);
     }
 
     @Test

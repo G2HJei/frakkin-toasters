@@ -165,14 +165,16 @@ class GameProjectionTest extends TestHarness {
         for (val viewer : List.of(HOLDER, OTHER, OBSERVER)) {
             val politics = deck(viewer, DeckId.POLITICS);
             assertEquals(committee, politics.discardTop());
-            assertEquals(2, politics.discardSize());
+            assertTrue(politics.discarded());
+            assertNull(politics.discardSize()); // "players are not allowed to count the number of cards in it" (FAQ)
             assertNull(politics.drawPile());
             assertNull(deck(viewer, DeckId.LOYALTY).discardTop());
             assertNull(deck(viewer, DeckId.LEADERSHIP).discardTop());
             assertEquals(game.decks().deck(DeckId.CRISIS).size(), deck(viewer, DeckId.CRISIS).size());
         }
-        // the sandbox sees the draw piles in order, but of a discard pile only its top too
+        // the sandbox sees the draw piles in order, and of a discard pile its top and its count
         assertEquals(committee, deck(Viewer.sandbox(), DeckId.POLITICS).discardTop());
+        assertEquals(2, deck(Viewer.sandbox(), DeckId.POLITICS).discardSize());
     }
 
     @Test

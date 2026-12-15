@@ -3,11 +3,14 @@ package xyz.zlatanov.frakkintoasters.operation;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.EngineRoomActivated;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact.PegasusDestroyed;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.PegasusBoard;
 import xyz.zlatanov.frakkintoasters.state.damage.PegasusDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
+
+import java.util.List;
 
 public class PegasusOps extends BattlestarOps {
 
@@ -16,7 +19,22 @@ public class PegasusOps extends BattlestarOps {
     }
 
     public void damage() {
-        PegasusDamage pegasusDamage = draw(DeckId.PEGASUS_DAMAGE);
+        resolveDamage(draw(DeckId.PEGASUS_DAMAGE));
+    }
+
+    /**
+     * The drawn tokens are in no pile until resolved or returned.
+     */
+    public List<PegasusDamage> drawDamage(int count) {
+        return count == 0 ? List.of() : draw(DeckId.PEGASUS_DAMAGE, count);
+    }
+
+    public void returnDamage(PegasusDamage pegasusDamage) {
+        record(new CardsAddedOnTop(DeckId.PEGASUS_DAMAGE, List.of(pegasusDamage)));
+        shuffle(DeckId.PEGASUS_DAMAGE);
+    }
+
+    public void resolveDamage(PegasusDamage pegasusDamage) {
         damageLocation(Location.valueOf(pegasusDamage.name()));
     }
 
