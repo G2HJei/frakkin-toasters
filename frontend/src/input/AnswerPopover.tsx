@@ -7,7 +7,7 @@ import { ArtSlot } from './ArtSlot';
 import { isNoOp } from './answerArt';
 import { moves, narrow, targetKey, targetsOf, type Answer, type Move } from './answers';
 import { shipPartGroup } from './parts';
-import { hintOf, hoverOutside, useAnswering } from './boardAnswers';
+import { hintOf, useAnswering } from './boardAnswers';
 import { useSelection, type Anchor } from './selection';
 import { inBoardOrder, shipsApart, shipsOf, withoutAlike } from './shipsApart';
 
@@ -42,7 +42,7 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
     onMove(move, move.event);
   };
   return (
-    <div ref={ref} className="answer-pop" role="dialog" aria-label="answers here" onPointerOver={hoverOutside}>
+    <div ref={ref} className="answer-pop" role="dialog" aria-label="answers here">
       <div className="selection-bar">
         <span className="muted">{left.length} answers</span>
         <button type="button" className="link" onClick={() => useSelection.getState().back()}>

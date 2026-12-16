@@ -18,7 +18,7 @@ import { BoardSvg } from '../table/board/BoardSvg';
 import { TablePlayback } from '../table/TablePlayback';
 import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
-import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, pickOffer, withHovered, type Answering } from '../input/boardAnswers';
+import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, pickOffer, useHoverRelease, withHovered, type Answering } from '../input/boardAnswers';
 import { AutoPassDialog } from '../input/AutoPassDialog';
 
 import { ChatPanel } from '../table/chat/ChatPanel';
@@ -294,6 +294,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const picking = useSelection((state) => state.picking);
   const pickedShips = useSelection((state) => state.pickedShips);
   const hovered = useSelection((state) => state.hovered);
+  useHoverRelease();
 
   // a move picks an option, submits an answer, or picks the option and answers the decision it asks next
   const sendMove = (move: Move, event: Answer | null) => {

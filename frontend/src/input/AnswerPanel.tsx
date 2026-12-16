@@ -52,7 +52,7 @@ import {
   sizes
 } from './parts';
 import {useSelection} from './selection';
-import {hoverOutside, hoverProps} from './boardAnswers';
+import {hoverProps} from './boardAnswers';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
 import {futurePassTitle, togglesToPass, useAutoPass} from './autoPass';
@@ -99,7 +99,7 @@ export function AnswerPanel({onMove}: AnswerPanelProps) {
     return (
         <Table.Provider value={apart}>
         <FuturePass.Provider value={future}>
-        <div className="answers" role="group" aria-label="answers" onPointerOver={hoverOutside}>
+        <div className="answers" role="group" aria-label="answers">
             {constraints.length > 0 &&
                 <p className="constraint">{constraints.map((constraint) => constantLabel('EventConstraint', constraint)).join(', ')}</p>}
             {picking ? (

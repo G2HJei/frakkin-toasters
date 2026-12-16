@@ -431,8 +431,9 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   option says only its move: the moves left after it (`OPTION_TEMPLATES`' empty `ArrangeCivilianShipsEvent`) are the
   next offer, and an AllOf part that says nothing gets no ", then".
 - An answer under the pointer or the focus, in the panel or the popover (`hoverProps`, the selection's `hovered`, let go
-  of when the pointer comes over anything else, `hoverOutside`), shows what it names on the board as picked, in blue,
-  not lit (`withHovered`): the viper and the area it moves to, the viper and the ship it attacks, a player's mat.
+  of when the pointer or the focus leaves its row, and, as a row that goes away sends no leave, when the pointer comes
+  over anything else on the page, `useHoverRelease`), shows what it names on the board as picked, in blue, not lit
+  (`withHovered`): the viper and the area it moves to, the viper and the ship it attacks, a player's mat.
 - Hovering a lit target says what clicking does (`TargetHint`, `hintOf`: the move it sends or "n answers"; the offer's
   `hint` where its moves don't say it, "Select" on an open picker's ship), over the
   preview of what is under the pointer (see [Hover](#hover)); the innermost lit target's. A group's row in the panel

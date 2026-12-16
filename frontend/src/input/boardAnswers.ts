@@ -1,7 +1,7 @@
 // What the board and the mats offer of the pending input: the locations, ships and players the moves left name, the
 // "Act" chip of each location action among them, and the asked player's cards that start a move. A click picks the
 // target (selection.ts): one move left is sent, several stay in the panel and a popover next to the click.
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import { recordNamed } from '../wire/schema';
 import type { TableContext } from '../table/tableContext';
 import { withoutAlike } from './shipsApart';
@@ -124,23 +124,24 @@ export function withHovered(offer: Offer, hovered: Move | null): Offer {
 
 // an answer's row tells the board what it names while the pointer or the focus is on it
 export function hoverProps(move: Move) {
-  const hover = (on: boolean) => () => {
-    const selection = useSelection.getState();
-    if (on) {
-      selection.hover(move);
-    } else if (selection.hovered === move) {
-      selection.hover(null);
-    }
-  };
-  return { 'data-hovers': '', onPointerEnter: hover(true), onPointerLeave: hover(false), onFocus: hover(true), onBlur: hover(false) };
+  const enter = () => useSelection.getState().hover(move);
+  // whichever move is hovered: a hover renders the rows again with new moves, so it is never this one
+  const leave = () => useSelection.getState().hover(null);
+  return { 'data-hovers': '', onPointerEnter: enter, onPointerLeave: leave, onFocus: enter, onBlur: leave };
 }
 
-// A row that goes away under the pointer sends no leave: whatever the pointer comes over next that is no answer's row
-// lets go of it.
-export function hoverOutside(event: { target: EventTarget }) {
-  if (!(event.target instanceof Element) || !event.target.closest('[data-hovers]')) {
-    useSelection.getState().hover(null);
-  }
+// A row that goes away under the pointer sends no leave: whatever the pointer comes over next on the page that is no
+// answer's row lets go of it.
+export function useHoverRelease() {
+  useEffect(() => {
+    const release = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('[data-hovers]')) {
+        useSelection.getState().hover(null);
+      }
+    };
+    document.addEventListener('pointerover', release);
+    return () => document.removeEventListener('pointerover', release);
+  }, []);
 }
 
 // The board targets of a move: its locations (not the one whose action it is), ships and players.
