@@ -17,12 +17,12 @@ What changes:
   - Sound: On or Off.
   - Push notifications: On or Off.
   - Email notifications: On or Off.
-- The table's settings and a new "Notifications" panel on the settings page (under the name and email) edit the same
-  values.
+- A new "Notifications" panel on the settings page, under the name and email, edits them. The table's settings no
+  longer have any: the tips point to the page.
 - The backend sends the push notifications (Web Push) and the emails. The browser only plays the sound while a game is
   open.
-- There are new last-seen times (per user and per game seat), an online flag, and a per-participant
-  "notified to move" flag that throttles.
+- Each player's last-seen time in a game is kept in memory, beside an online flag. A per-participant
+  "notified to move" flag, which is stored, throttles.
 - "Your move" means the game waits for the player's decision, or the player may choose cards ahead for the skill check
   under way.
 
@@ -35,10 +35,10 @@ A notification is a push, an email or the sound. A push and an email go out toge
 - **Your move** (rules 1, 2, 6)
   - A seat in `asked ∪ ahead` gets one check per wait, `delay` after the wait began (decision 6).
   - The check sends when all of these hold:
-    - the game is running and standard;
+    - the game is running, standard and not a practice game (decision 9);
     - the seat's holder is a person;
     - the holder has no socket open to that game (decision 1);
-    - `participant.last_seen_at` is before the wait began;
+    - his last seen in the game (in memory, decision 5) is before the wait began;
     - `notified_to_move` is false.
   - When it sends:
     - a push goes to each of the user's devices, if push is on;
@@ -46,7 +46,7 @@ A notification is a push, an email or the sound. A push and an email go out toge
     - either one sets the flag (decision 3).
 - **Chat** (rules 1, 2, 5)
   - It is checked `delay` after a person's message, or a site warning, for each seated person but the writer.
-  - The conditions are the same: offline in the game, not seen since the message, flag false.
+  - The conditions are the same: such a game, offline in it, not seen since the message, flag false.
   - Only the first message since he was last seen notifies (decision 2), and it never sets the flag.
 - **The mails** carry an unsubscribe link to `/settings#notifications` (rule 3), the chat's too.
 - **Sound** (rule 4): played in the game's tab when Sound is on and a your-move starts, while the page isn't in front
@@ -57,8 +57,6 @@ A notification is a push, an email or the sound. A push and an email go out toge
 - **`V38__notifications.sql`**
   - `app_user.notifications jsonb NOT NULL DEFAULT '{"sound": true, "push": false, "email": true}'` (decision 4: the
     users of before get it too).
-  - `app_user.last_seen_at timestamptz NOT NULL DEFAULT 'epoch'`.
-  - `participant.last_seen_at timestamptz NOT NULL DEFAULT 'epoch'`.
   - `participant.notified_to_move boolean NOT NULL DEFAULT false`.
   - `push_subscription (endpoint text PRIMARY KEY, user_id uuid NOT NULL REFERENCES app_user (id), p256dh text NOT NULL,
     auth text NOT NULL, created_at timestamptz NOT NULL)`, indexed by `user_id`.
@@ -73,20 +71,19 @@ A notification is a push, an email or the sound. A push and an email go out toge
     user who posts it. It allows at most 10 per user (the oldest goes) and only `https` endpoints at the browsers' push
     services (`frakkin.push.hosts`: FCM, Mozilla, WNS and Apple by default, against SSRF). `DELETE` with `{endpoint}`
     removes one.
-- **Last seen and online** (`lobby/Presence`)
-  - `GameSocketHandler.admit` and `afterConnectionClosed` stamp `app_user.last_seen_at` and that game's
-    `participant.last_seen_at`. The stamps use the app's clock, as the waits and the chat's times do.
-  - At `ContextClosedEvent` the handler stamps every open connection in one batch, then stops writing: the closes after
-    that may find the database gone, as `RoomBroadcast` notes. So a deploy doesn't look as if everyone left before the
-    game asked them.
-  - The online flag lives in memory:
+- **Last seen and online** (`lobby/Presence`, in memory, decision 5)
+  - `GameSocketHandler.admit` and `afterConnectionClosed` stamp the user's last seen in that game, by the app's clock
+    (as the waits and the chat's times are). It is the epoch while unknown: before his first socket since the start.
+  - `Presence` also marks that a chat notification went out to him in that game, and each stamp clears the mark
+    (decision 2).
+  - The online flag:
     - `ConnectionPool.online(userId)` is true while any of the user's sockets is open. It is kept as asked, though no
       rule reads it (decision 1).
     - Per game it is the existing `connected(game)`.
 - **The notified flag** (`participant.notified_to_move`)
   - The notifier sets it when it sends a your-move.
-  - An accepted `submit` (an answer or an anytime event), `choose` or `cardsAhead` of a seat's player clears it, through
-    `Participants.moved(game, seat)` in `GameSessions`.
+  - An accepted `submit` (an answer or an anytime event), `choose` or `cardsAhead` of a seat's player clears it. It is
+    one more statement in the move's own transaction (`GameSessions.run`), which writes nothing unless the flag is set.
   - `Participants.seat` clears it when the seat changes hands. New rows start false.
 - **Your-move seats**: `GameAdvanced` gains `ahead`, the seats that may choose cards ahead now:
   - `engine.cardsAhead(seat)` is present;
@@ -102,19 +99,20 @@ A notification is a push, an email or the sound. A push and an email go out toge
     - A check whose game no longer runs drops that game's waits.
     - A your-move check first claims the flag (`UPDATE … SET notified_to_move = true WHERE … AND NOT
       notified_to_move`), then sends. If every channel failed, it undoes the claim so the sweep tries again.
-    - The chat check's "first since last seen": no earlier line by someone else, a seat line aside, was written after
-      his `last_seen_at`.
+    - The chat check sends only while `Presence` has no chat mark for him in that game, then sets the mark: the first
+      message since he was last seen.
   - **`sweep()`** runs every `frakkin.notifications.sweep` (5 min). Its first run is a period after the start, so the
     pages have reconnected by then.
-    - It checks the asked seats of running standard games (`waiting_for_player_numbers`) whose holder is offline and not
-      notified.
+    - It checks the asked seats (`waiting_for_player_numbers`) of running standard games, practice games aside, whose
+      holder is offline and not notified.
     - It measures "seen since" from the start of a wait it tracks, and from `game_bundle.updated_at` for one it lost in
-      a restart.
+      a restart. After a restart the last seen starts at the epoch again (decision 10).
     - It covers the checks a restart lost, and a failed send. It is off in the tests (`frakkin.notifications.sweeping`),
       as the bots' sweep is.
   - It sends off the game's lock, on a scheduled executor. `idle()` is there for the tests.
 - **Mail**: `notify/NotificationMail` (`send(to, subject, text)`).
-  - `SmtpNotificationMail` is on with `spring.mail.host`, and uses the same sender and `frakkin.mail-from`.
+  - `SmtpNotificationMail` is on with `spring.mail.host` and `frakkin.site-url`, and uses the same sender and
+    `frakkin.mail-from`.
   - `DevNotificationMail` is the `dev` profile's: it logs the mail and keeps it for the tests, and refuses a mail host,
     like `DevLoginMail`.
   - The mails are plain text:
@@ -131,23 +129,24 @@ A notification is a push, an email or the sound. A push and an email go out toge
   - A `404` or `410` deletes the subscription. Any other failure is logged.
   - The keys are `frakkin.push.public-key` and `private-key` (base64url, raw) and `frakkin.push.subject` (the site URL by
     default).
-    - Without keys push is off, except in the `dev` profile, which makes a pair at start.
-    - `./gradlew :backend:vapidKeys` prints a new pair.
+    - Without keys, or without a subject, push is off. The `dev` profile makes a pair at start.
+    - `./gradlew :backend:vapidKeys` prints a new pair, as the two lines to set.
   - `PushSender` is the seam: the tests replace `WebPushSender` with a recorder.
 - **Config**
-  - `frakkin.site-url` (`http://localhost:8080` by default), `frakkin.notifications.delay` (30 s; 0 in the tests) and
-    `frakkin.push.*`.
+  - `frakkin.site-url` is the base of the mails' links. It has no default, so a deploy without it sends no notification
+    mail rather than links to localhost. `application-dev.yaml` sets `http://localhost:8080`.
+  - `frakkin.notifications.delay` (30 s; 0 in the tests) and `frakkin.push.*`.
   - `ci.yml` adds `FRAKKIN_SITEURL` and `FRAKKIN_PUSH_PUBLICKEY`/`PRIVATEKEY`/`SUBJECT` to its header and to the
-    `app.env` it writes.
+    `app.env` it writes. Until you set them (phase 4) a deploy runs with mail and push off: only the sound works.
 
 ### Frontend
 
 - **`api/queries.ts`**: `useNotificationSettings`, `useUpdateNotificationSettings` (optimistic; one cache,
-  `['me', 'notifications']`, for the table and the settings page), `useNotificationChannels`, and the subscription
-  calls.
-- **`src/notifications/`** (new; the site and the table both use it)
-  - `NotificationSwitches` is one component, in the table's settings and on the settings page.
-    - Sound: On and Off. Picking On plays it, which also unlocks the sound in the browser.
+  `['me', 'notifications']`, for the table's sound and the settings page), `useNotificationChannels`, and the
+  subscription calls.
+- **`src/notifications/`** (new): the settings page's switches, and the push code that `App` and the logout use too.
+  - `NotificationSwitches`, on the settings page only (decision 11).
+    - Sound: On and Off. Picking On plays it.
     - Push notifications:
       - On and Off for the user.
       - A line about this browser: "receives them", "doesn't yet" with "Receive here", "Blocked by the browser", or
@@ -170,14 +169,21 @@ A notification is a push, an email or the sound. A push and an email go out toge
   - The sound plays on a your-move: a `Decide`/`Choose` input, or `game.cardsAhead` while not asked. It plays only while
     the page isn't in front. Never when the page opens, never in a sandbox.
   - `useYourMoveNotice` keeps the flashing title and the favicon, on a decision as today, and loses the `Notification`.
-  - `NotifySwitch` goes, and so do the `frakkin:notify` and `frakkin:sound` keys (not migrated).
-  - `SettingsDialog`'s "Notifications" section holds `NotificationSwitches` (still not in a sandbox).
+  - `SettingsDialog` loses its "Notifications" section, and its comments no longer name them. `SoundSwitch` and
+    `NotifySwitch` go, and so do the `frakkin:sound` and `frakkin:notify` keys (not migrated). `layout.tsx`'s
+    comment that likens its control to the sound's changes too.
 - **Settings page**: the left column is the name and email panel, then a "Notifications" panel with
   `id="notifications"`, which the mail's link scrolls to as `AboutPage` does. The auto-pass defaults stay at the right.
 - **Wording**:
-  - The `tips.ts` line about the browser's notifications.
+  - `labels/tips.ts`, the tips the input panel shows while the game waits for someone else. The words are a proposal:
+    - a new tip among the site's, after the auto-pass defaults': 'Sound, push and email notifications are set on the
+      Settings page: the menu under your name, then "Settings".';
+    - "Press S for the settings: the layout, the seats, the sound and the game clock." loses "the sound";
+    - "Turn on the browser's notifications in the settings, and look away until it's your move." becomes "No need to
+      keep the tab open: with push or email notifications on, the site tells you when it's your move." A push and a
+      mail only come while the game's tab is closed; with it open in the background the sound plays.
   - `AboutPage`'s privacy policy, with `UPDATED`:
-    - it stores the notification settings, when you last opened each game, and each browser's push subscription;
+    - it stores the notification settings and each browser's push subscription;
     - the mails go through the mail provider;
     - pushes go through the browser's push service;
     - the sentence "Notifications of your move come from your own browser" goes.
@@ -190,18 +196,23 @@ A notification is a push, an email or the sound. A push and an email go out toge
      a deploy with nobody connected.
    - No rule reads that flag.
 2. **One chat notification per absence** (you confirmed). Only the first message since he was last seen in the game
-   notifies. The rest wait until he has opened it again.
+   notifies. The rest wait until he has opened it again. The mark is in memory, so after a deploy his next message may
+   notify once more.
 3. **Either channel sets the flag** (you confirmed). An email or a push of a your-move sets `notified_to_move`: one
    your-move per game until he takes a move. A chat notification never sets it, or he wouldn't hear of his next move.
 4. **Defaults: sound on, push off, email on** (you confirmed), for the users of before and the new ones. Push needs each
    browser's permission anyway.
-5. **The flag and the per-game last seen live on `participant`**: that answers the "better place?" question.
-   - The row is per game and user.
-   - Every seat change goes through `Participants`.
-   - A new holder starts clean.
-   - Bots and observers have rows but are never notified.
-   - Both are columns, not memory: a deploy would otherwise reset every time to the epoch.
-   - `app_user.last_seen_at` is stored as asked. No rule reads it yet.
+5. **The flag lives on `participant`; the last seen in memory.**
+   - The flag's row answers the "better place?" question:
+     - the row is per game and user;
+     - every seat change goes through `Participants`;
+     - a new holder starts clean;
+     - bots and observers have rows but are never notified.
+   - The flag is stored so that a deploy doesn't notify again whoever was told already. It is written only when a
+     notification goes out, and cleared in the move's own transaction.
+   - The per-game last seen is your "cached, Unix epoch initially": `Presence` stamps it in memory at each socket's
+     open and close, never at a move. It costs no database call. A restart starts it at the epoch again (decision 10).
+   - `app_user.last_seen_at` is dropped, since no rule reads it.
 6. **A grace delay of 30 s before a check.** At the game's start (the `4001` reconnect) and after a network blip, a
    socket closes and reopens within seconds. The check finds the user back, or seen after the wait began, and sends
    nothing.
@@ -210,23 +221,32 @@ A notification is a push, an email or the sound. A push and an email go out toge
 8. **No in-page notification any more.** A tab that is connected but hidden counts as online. It gets the sound, when
    on, and the flashing title, not a system notification: the browser only plays the sound. The title and the favicon
    stay on a decision as today. The sound also covers the cards ahead.
-9. **Running standard games only.** Practice games count. No notifications from lobbies, finished games or sandboxes,
-   and none to observers or bots.
-10. **The first sweep after the deploy notifies the absent players a running game waits for, once.** Every row starts
-    at the epoch with the flag false, and email is on by default. Whoever was connected at the deploy is stamped then
-    and isn't notified.
+9. **Running standard games only, and no practice games** (you asked).
+   - A practice game's other seats are bots, so nobody waits for its player. It sends no push or email
+     (`game_bundle.practice`; a rematch of one is one too).
+   - Lobbies, finished games and sandboxes send none either, and observers and bots never get one.
+   - The open tab's sound still plays in a practice game: it is the player's own cue while the bots play.
+10. **After a deploy, the sweep notifies once each absent player a running game waits for who wasn't told yet.** The
+    last seen starts at the epoch again, so this includes one who saw his move before the deploy and left without
+    answering. The flag then holds it, so each wait gets at most one such notification. On the first deploy of this plan
+    that is every absent player a game waits for: the flags start false, and email is on by default.
+11. **The notification settings are on the settings page only** (you asked). The table's settings lose their
+    "Notifications" section, and the tips point to the page. The table still reads Sound for its own tab.
 
-## Phases (each ends with `./gradlew build` green, and the docs it makes stale fixed in it)
+## Phases
+
+Phases 1 to 3 are code: each ends with `./gradlew build` green, and fixes the docs it makes stale. Phase 4 is yours:
+the secrets and the checks outside the code.
 
 **Phase 1: settings, last seen and flags (backend)**
 - `V38` and `SchemaTest`.
 - `NotificationSettings`, `Users`, `/api/me/notifications`.
-- The last-seen stamps (open, close, shutdown) and `ConnectionPool.online`.
+- `Presence`'s last seen (open, close) and chat marks, and `ConnectionPool.online`.
 - The flag: cleared by a move and by a seat change.
 - `GameAdvanced.ahead`.
 - Tests:
   - `NotificationSettingsTest` (new): the defaults, and a `PUT`'s validation.
-  - `PresenceLiveTest`: an open and a close stamp both rows.
+  - `PresenceLiveTest`: an open and a close stamp the last seen; a stamp clears the chat mark.
   - `GameSessionsTest`: a move clears the flag, and so does a seat change; `ahead` is published during a skill check
     and leaves out a "Pass once".
 - Docs: `agents/backend.md` (`user/`, `live/`, the migration list).
@@ -241,39 +261,78 @@ A notification is a push, an email or the sound. A push and an email go out toge
   - `PushSubscriptionsTest`: upsert, the move to another user, the host check, the cap, `DELETE`.
   - `NotifierTest`, through `GameSessions` and `TestClient` sockets:
     - an offline seat's your-move sends a mail and a push once, then the flag holds;
-    - nothing for a player online, one seen after the wait began, settings off, a bot or a sandbox;
+    - nothing for a player online, one seen after the wait began, settings off, a bot, a sandbox or a practice game;
     - the seats ahead are notified;
     - a move clears the flag, and the next wait notifies;
     - chat notifies the first message only, never the writer, nothing while the flag is set; an admin line yes, a seat
       line no;
     - a `410` deletes the subscription;
-    - after a "restart" (the tracked waits forgotten) the sweep sends, but not to one stamped at the shutdown.
+    - after a "restart" (the tracked waits and `Presence` forgotten) the sweep sends once to an absent player not told
+      yet, and never to one the flag holds.
   - `NotificationMailTest`: the texts, links and unsubscribe line.
-- Docs: `agents/backend.md` (a `notify/` section, the config, CI).
+- Docs:
+  - `agents/backend.md` (a `notify/` section, the config, CI).
+  - `architecture.md`'s backend diagram and `backend.drawio`: the notifier beside `BotDriver` (`GameAdvanced` and the
+    chat in, mail and push out), and `push_subscription` among the tables.
 
 **Phase 3: the frontend**
-- The queries, `NotificationSwitches`, `push.ts`, `sw.js`, the table's section, the settings page's panel and anchor,
-  `dropPush` at logout, `syncPush` at login.
+- The queries, `NotificationSwitches`, `push.ts`, `sw.js`, the settings page's panel and anchor, `dropPush` at logout,
+  `syncPush` at login.
+- The table's "Notifications" section removed.
 - The sound by rule 4, with a your-move covering the cards ahead. `notify.tsx` trimmed, the old keys gone.
-- `tips.ts` and `AboutPage`.
+- The tips (one new, two updated) and `AboutPage`.
 - Tests:
   - Vitest:
-    - `sound.test.tsx`: plays only hidden or unfocused; not when off; the cards ahead count; not at open.
+    - `sound.test.tsx`: the `SoundSwitch` tests go; it plays only hidden or unfocused; not when off; the cards ahead
+      count; not at open.
     - `NotificationSwitches.test.tsx`: the `PUT`s; the push path with a mocked `serviceWorker` and `PushManager`
       (permission on the click, subscribe with the key, POST, then on); denied; unsupported; the email row's states.
     - `SettingsPage.test.tsx`: the panel under the name, and the anchor.
-    - `SettingsButton.test.tsx`: the section's three rows.
+    - `SettingsButton.test.tsx`: no "Notifications" section any more.
     - `Site.test.tsx`: logout drops the subscription first.
     - `notify.test.tsx`: the title only.
-  - e2e: `sessions.spec.ts` turns Sound off in the table's settings, and the settings page shows it off after a
-    reload.
+  - No new e2e: the table shows no notification settings, and Vitest and the backend tests cover the page and its
+    endpoint.
 - Docs:
   - `agents/frontend.md`: the Website, the source layout's `notifications/`, the service worker.
-  - `agents/frontend-table.md`: "Catching up".
+  - `agents/frontend-table.md`: the settings' list (no "Notifications"), and "Catching up".
   - `roadmap.md`: I's "Your move by mail" is built, with the digest and per-game settings left. N's push is built for the
     move and the chat, with votes, a game's start and the installable app left.
   - `RoadmapPage.tsx` in step.
   - `CLAUDE.md`'s Status line.
+
+**Phase 4: your setup (outside the code)**
+
+This can be done any time once phase 2 is on master. Each deploy before it runs with mail and push off, so nothing
+goes out half-configured. Local dev needs none of it: the `dev` profile sets the site URL, makes its own VAPID pair and logs
+the mails (`DevNotificationMail`).
+
+1. **Push keys.** Run `./gradlew :backend:vapidKeys` once. It prints `FRAKKIN_PUSH_PUBLICKEY=…` and
+   `FRAKKIN_PUSH_PRIVATEKEY=…`.
+   - Keep the private key secret.
+   - Don't change the pair later: a new pair voids every browser's subscription. `syncPush` subscribes again the
+     browsers that open the site with push on; the others stay silent until then.
+2. **GitHub secrets.** Under Settings > Secrets and variables > Actions, or the `production` environment's, add:
+   - `FRAKKIN_SITEURL`: the site's public address, e.g. `https://<your domain>`, without a trailing slash. Without it no
+     notification mail goes out.
+   - `FRAKKIN_PUSH_PUBLICKEY` and `FRAKKIN_PUSH_PRIVATEKEY`: the pair from step 1. Without them push is off, and its
+     row on the settings page is hidden.
+   - `FRAKKIN_PUSH_SUBJECT` (optional): a `mailto:` address or an `https:` URL where the push services can reach you.
+     The site URL by default.
+3. **Mail (Amazon SES, already set up for the login codes).**
+   - Check that the account is out of the SES sandbox, and that its daily quota covers the notifications: a mail per
+     absent player and game until he moves, plus a chat's first message.
+   - The notifications come from `FRAKKIN_MAILFROM`, as the codes do. If that reads `login@…`, consider an address
+     such as `Frakkin Toasters <notifications@…>` at the same verified domain.
+   - Check that DKIM and SPF are on for the domain (likely done for the codes), so the mails don't land in spam.
+4. **The proxy (nginx on the VPS).** It already serves HTTPS, which push needs, so nothing is new. If it caches static
+   files, it must not cache `/sw.js` (the app sends it `no-cache`).
+5. **Outbound traffic.** Only if the VPS filters it: allow HTTPS out to the push services (`fcm.googleapis.com`,
+   `updates.push.services.mozilla.com`, `*.notify.windows.com`, `web.push.apple.com`).
+6. **Deploy and check.** Push to master, or run the workflow again, so CI writes the new `app.env`. Then, logged in:
+   - `/api/notifications/channels` shows `email: true` and a `pushKey`;
+   - on `/settings`, Push "On" asks the browser;
+   - a game that waits for a second account of yours with its tab closed mails it and pushes to it.
 
 ## Verification
 
@@ -287,12 +346,15 @@ A notification is a push, an email or the sound. A push and an email go out toge
   - Nothing more comes for that game until B moves. After B's move, the next wait notifies again.
   - A writes twice in the chat while B is away: one notification.
   - With B's game tab open in the background: no push, and the sound plays. None plays while the tab is in front.
-  - The table's settings and `/settings` show the same values.
+  - The table's settings have no Notifications section, and the waiting tips name the Settings page.
+  - A practice game sends nothing.
 
 ## Open questions
 
-None left: online per game, one chat notification per absence, either channel sets the flag, and the defaults are
-settled.
+1. **The sound in a practice game.** The plan keeps it (decision 9): a practice game sends no push or email, but its
+   open tab still plays the sound when the bots hand the move back. Say so if it should be silent there too.
+
+Settled: online per game, one chat notification per absence, either channel sets the flag, and the defaults.
 
 ## Not in this plan
 
