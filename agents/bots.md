@@ -587,7 +587,8 @@ pilots' launches below):
   morale at 0 ends 1,239 games instead of 1,451, six damaged Galactica locations 857 instead of 719. The humans play
   15.6 checks a game instead of 17.3, passing 46% of those below stakes of 3 instead of 42% and 44%, with 0.3 cards
   more in each below stakes of 10. "Maximum Firepower" goes 0.48 times a game instead of 0.42: a pilot seldom holds it
-  when he could attack.
+  when he could attack. The launch types' order after them (an unmanned launch a Mark VII first, a pilot an assault
+  raptor, then each a Mark II) won 1,183, the same within the noise.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis

@@ -217,7 +217,7 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
   and the Personal Goals revealed, the pilots
   kept in their fighters, a hidden Cylon's help for cover, the civilian ships placed furthest from the raiders, the
   interrupt cards on a die roll weighed by what each of its outcomes does (the effect table's `ROLL` rows) and the
-  pilots' launches (next to a heavy raider, nearer the civilian ships, one pilot in space at a time) none past the
+  pilots' launches (next to a heavy raider, nearer the civilian ships, one pilot in space at a time, the type each launch takes) none past the
   noise: the losses come from everywhere at once (raiders reaching the civilian ships, skill checks the humans
   hold the cards for and hold back from, Mutiny Cards sending humans to the "Brig", Personal Goals that never become
   revealable).
