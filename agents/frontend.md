@@ -392,11 +392,13 @@ channel it lacks has no row.
   hint's too) calls neither a PC nor a Mac).
   - In the app: On asks for the permission on the tap, registers `public/sw.js`, subscribes with the server's key and
     tells the server (`push.ts`, `subscribe`); Off only stops them, the app stays subscribed. A refusal reads "Blocked",
-    with where the phone allows them again; on from another phone, "This phone doesn't receive them yet".
+    with where the phone allows them again; on for another device, an info note says so ("This phone doesn't receive
+    them yet"), with "Receive here".
   - In a phone's browser: three steps to the app. "Install" opens the browser's own dialog, `navigator.install()` or the
     `beforeinstallprompt` event that `main.tsx` waits for before React starts (good for one prompt); without either, the
     way through the browser's menus (`labels/install.ts`). `appinstalled` or `getInstalledRelatedApps()` ticks it off.
-  - On a computer: a pointer to the phone. Outside the app On and Off show too once an app receives them (`pushApps`).
+  - On a computer: a pointer to the phone. Outside the app On and Off show too once an app receives them (`pushApps`),
+    and while they are on, an info note that another device gets them and not this one.
   - `syncPush` (`App`, once logged in): the app posts its subscription again, anew when the browser lost it or the
     server's key changed; a tab of Chrome on Android, which shares it, drops an uninstalled app's. `dropPush` takes it
     back before the logout.

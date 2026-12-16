@@ -71,12 +71,23 @@ function Push(props: PushProps) {
   if (where === 'APP') {
     return <PushInTheApp {...props} />;
   }
+  const elsewhere = props.on && props.apps > 0;
   return (
     <>
       {/* from anywhere, once an app receives them */}
       {props.apps > 0 && <OnOff label="Push notifications" on={props.on} onChange={props.onChange} />}
       {where === 'PHONE' ? (
-        <InstallSteps />
+        <>
+          {/* the app may be this phone's own: a browser doesn't always tell */}
+          {elsewhere && (
+            <Info>
+              On for the app on {props.apps === 1 ? '1 device' : `${props.apps} devices`}. This browser doesn't receive them.
+            </Info>
+          )}
+          <InstallSteps />
+        </>
+      ) : elsewhere ? (
+        <Info>On for {otherDevices(props.apps)}. This computer doesn't receive them.</Info>
       ) : (
         <Note>
           Push notifications come to the app on your phone or tablet. Open <strong>{window.location.host}</strong> there and go to Settings.
@@ -86,7 +97,11 @@ function Push(props: PushProps) {
   );
 }
 
-function PushInTheApp({ on, pushKey, onChange }: PushProps) {
+function otherDevices(apps: number): string {
+  return apps === 1 ? 'another device' : `${apps} other devices`;
+}
+
+function PushInTheApp({ on, apps, pushKey, onChange }: PushProps) {
   const here = usePushHere((state) => state.here);
   const [blocked, setBlocked] = useState(() => pushSupported() && Notification.permission === 'denied');
   const [failed, setFailed] = useState<string | null>(null);
@@ -125,12 +140,12 @@ function PushInTheApp({ on, pushKey, onChange }: PushProps) {
     <>
       <OnOff label="Push notifications" on={on} disabled={busy} onChange={(next) => (next ? void receive() : onChange(false))} />
       {on && here === false && (
-        <Note>
-          This phone doesn't receive them yet.{' '}
+        <Info>
+          {apps > 0 && `On for ${otherDevices(apps)}. `}This phone doesn't receive them yet.{' '}
           <button type="button" className="link" disabled={busy} onClick={() => void receive()}>
             Receive here
           </button>
-        </Note>
+        </Info>
       )}
       {!on && <Note>Your move, and the first chat message you missed, when you don't have the game open.</Note>}
       {failed && <p className="error small">This phone couldn't be set up for them: {failed}</p>}
@@ -186,6 +201,15 @@ function Row({ name, children }: { name: string; children: ReactNode }) {
 
 function Note({ children }: { children: ReactNode }) {
   return <p className="notification-note muted small">{children}</p>;
+}
+
+// what the switch beside it doesn't say
+function Info({ children }: { children: ReactNode }) {
+  return (
+    <p className="notification-note notification-info small" role="note">
+      {children}
+    </p>
+  );
 }
 
 function OnOff({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange(on: boolean): void }) {

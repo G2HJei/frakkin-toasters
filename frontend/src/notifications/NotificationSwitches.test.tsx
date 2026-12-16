@@ -184,13 +184,13 @@ describe('the pushes in the installed app', () => {
     stubServer({ settings: { sound: true, push: true, email: true, pushApps: 1 } });
     const push = stubPush('default');
     await open();
-    await waitFor(async () => expect(await pushRow()).toHaveTextContent("This phone doesn't receive them yet"));
+    expect(await within(await pushRow()).findByRole('note')).toHaveTextContent("On for another device. This phone doesn't receive them yet. Receive here");
     expect(radio(await pushRow(), 'On')).toBeChecked();
 
     await tap(within(await pushRow()).getByRole('button', { name: 'Receive here' }));
 
     expect(push.subscribed).toBe(KEY);
-    await waitFor(async () => expect(await pushRow()).not.toHaveTextContent("doesn't receive them yet"));
+    await waitFor(async () => expect(within(await pushRow()).queryByRole('note')).toBeNull());
   });
 
   it('are none on a phone whose system knows none', async () => {
@@ -281,11 +281,14 @@ describe("the pushes in a phone's browser", () => {
     stubServer({ settings: { sound: true, push: true, email: true, pushApps: 1 } });
     const push = stubPush('granted', KEY);
     await open();
+    expect(within(await pushRow()).getByRole('note')).toHaveTextContent("On for the app on 1 device. This browser doesn't receive them.");
+    expect(await firstStep()).toBeInTheDocument();
 
     await tap(radio(await pushRow(), 'Off'));
 
     await waitFor(() => expect(puts).toEqual([{ sound: true, push: false, email: true }]));
     expect(push.subscribed).toBe(KEY);
+    expect(within(await pushRow()).queryByRole('note')).toBeNull();
   });
 });
 
@@ -307,9 +310,12 @@ describe('the pushes on a computer', () => {
   it('can be turned off there once an app receives them', async () => {
     stubServer({ settings: { sound: true, push: true, email: true, pushApps: 2 } });
     await open();
+    expect(within(await pushRow()).getByRole('note')).toHaveTextContent("On for 2 other devices. This computer doesn't receive them.");
 
     await tap(radio(await pushRow(), 'Off'));
 
     await waitFor(() => expect(puts).toEqual([{ sound: true, push: false, email: true }]));
+    expect(within(await pushRow()).queryByRole('note')).toBeNull();
+    expect(await pushRow()).toHaveTextContent('Push notifications come to the app on your phone or tablet');
   });
 });

@@ -7631,6 +7631,17 @@ select:not([multiple]),
     color: var(--steel-100);
 }
 
+.notification-settings .notification-info {
+    padding: 6px 10px;
+    border-left: 2px solid var(--dradis-glow);
+    background: rgba(143, 208, 255, 0.08);
+    color: var(--steel-100);
+}
+
+.notification-settings .notification-info .link {
+    padding: 0;
+}
+
 .notification-settings .install-steps {
     display: grid;
     gap: 8px;
