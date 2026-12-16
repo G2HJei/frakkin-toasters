@@ -21,6 +21,7 @@ import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_4;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_5;
+import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.MOVEMENT;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.RECEIVE_SKILLS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
@@ -28,6 +29,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.AT_ANY_COST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BAIT;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DRADIS_CONTACT;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.LAUNCH_SCOUT;
 
 class DrawSkillCardsEventProcessorTest extends EventTestHarness<DrawSkillCardsEvent> {
@@ -70,6 +72,20 @@ class DrawSkillCardsEventProcessorTest extends EventTestHarness<DrawSkillCardsEv
     void shouldNotAllowDoubleSelectionForRevealedCylon() {
         revealCylon();
         assertInvalid(new DrawSkillCardsEvent(1, Map.of(TREACHERY, 2)));
+    }
+
+    // "A Cylon player may not draw more than one Skill Card from any single Skill deck during his Draw Skills step" (rule
+    // 6.1.3.1): only then, so the "Human Fleet"'s 2 cards may be of one type.
+    @Test
+    void shouldAllowDoubleSelectionForRevealedCylonOutsideTheReceiveSkillsStep() {
+        revealCylon();
+        ops.changeStep(ACTION);
+        treacheryDeck.nextCard(treacheryCard);
+        treacheryDeck.nextCard(new SkillCard(4, DRADIS_CONTACT));
+
+        execute(new DrawSkillCardsEvent(1, Map.of(TREACHERY, 2), DRAW_EXACTLY_2));
+
+        assertSkillCards(1, treacheryCard, new SkillCard(4, DRADIS_CONTACT));
     }
 
     @ParameterizedTest

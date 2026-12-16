@@ -21,6 +21,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.CYLON_FLEET_SPACE;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA_SPACE;
+import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.ASSAULT_RAPTOR;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.RAIDER;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER_MARK_VII;
@@ -30,8 +31,8 @@ public class RaiderBayEventProcessor extends LocationActionProcessor<RaiderBayEv
     static final int RAIDERS = 2;
     static final int VIPERS  = 4;
 
-    // The plain vipers first, then the Mark VIIs (choices.md).
-    private static final List<ShipType> VIPER_TYPES = List.of(VIPER, VIPER_MARK_VII);
+    // The plain vipers first, then the Mark VIIs and the assault raptors, which count as vipers (choices.md).
+    private static final List<ShipType> VIPER_TYPES = List.of(VIPER, VIPER_MARK_VII, ASSAULT_RAPTOR);
 
     public static boolean canAct(GameView game, PlayerView player) {
         return RebelBasestarCost.canPay(player) && (raidersLeft(game) > 0 || vipersInReserves(game) > 0);

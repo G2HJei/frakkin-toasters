@@ -291,6 +291,22 @@ class AllyCardsTest extends TestHarness {
                 options.toString());
     }
 
+    // "Assault raptors are treated as vipers, not raptors, for all game effects." (rule 11.3.2.2)
+    @Test
+    void starbuckMayTakeAnAssaultRaptor() {
+        val inSpace = assaultRaptorAt(GALACTICA_SPACE_3);
+        place(GALACTICA_SPACE_3, raider());
+        val options = ((OneOf) results().benevolent(AllyCard.KARA_STARBUCK_THRACE)).options();
+
+        assertTrue(options.contains(single(new ViperActivationRoundEvent(YOU, inSpace.id(), 4, false))), options.toString());
+
+        ops.ship(inSpace.id()).returnToReserves();
+        val launches = ((OneOf) results().benevolent(AllyCard.KARA_STARBUCK_THRACE)).options();
+
+        assertTrue(launches.contains(all(new LaunchViperEvent(YOU, ShipType.ASSAULT_RAPTOR, GALACTICA_SPACE_2),
+                new ViperActivationRoundEvent(YOU, inSpace.id(), 3, false))), launches.toString());
+    }
+
     @Test
     void leeAdamasStrikeNeedsAnUnmannedViperWithARaider() {
         viperAt(GALACTICA_SPACE_3);

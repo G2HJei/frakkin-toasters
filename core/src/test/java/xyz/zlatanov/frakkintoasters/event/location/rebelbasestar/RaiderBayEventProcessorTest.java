@@ -7,10 +7,10 @@ import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.action.ViperActivationRoundEvent;
 import xyz.zlatanov.frakkintoasters.event.character.OfferAlertViperPilotEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaiderAreasEvent;
+import xyz.zlatanov.frakkintoasters.state.ship.AssaultRaptor;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
-import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,7 +80,8 @@ class RaiderBayEventProcessorTest extends EventTestHarness<RaiderBayEvent> {
                 new ViperActivationRoundEvent(1, ids.get(3), 1, false)));
     }
 
-    // With fewer than 4 plain vipers left, the Mark VIIs make up the rest, and with fewer still, what is left goes.
+    // With fewer than 4 plain vipers left, the Mark VIIs and the assault raptors, which count as vipers (rule 11.3.2.2),
+    // make up the rest, and with fewer still, what is left goes: here 2 vipers and the assault raptor.
     @Test
     void aShortSupplyPlacesWhatIsLeft() {
         val plain = plainVipersInReserves();
@@ -88,16 +89,26 @@ class RaiderBayEventProcessorTest extends EventTestHarness<RaiderBayEvent> {
             ops.galactica().launchHumanFighter(VIPER, GALACTICA_SPACE_1, null);
         }
         val expected = new ArrayList<>(plainVipersInReserves());
-        galacticaBoard.reserves().stream().filter(ViperMarkVII.class::isInstance).map(Ship::id).limit(2)
-                .forEach(expected::add);
+        galacticaBoard.reserves().stream().filter(AssaultRaptor.class::isInstance).map(Ship::id).forEach(expected::add);
 
         execute(new RaiderBayEvent(1, null, GALACTICA_SPACE_3, VIPER));
 
-        val placed = galacticaBoard.shipsIn(GALACTICA_SPACE_3, Viper.class);
-        assertEquals(2, placed.stream().filter(ship -> ship.getClass() == Viper.class).count());
-        assertEquals(expected.size() - 2, placed.stream().filter(ViperMarkVII.class::isInstance).count());
+        assertShipCount(GALACTICA_SPACE_3, Viper.class, 2);
+        assertShipCount(GALACTICA_SPACE_3, AssaultRaptor.class, 1);
         assertFollowup(all(expected.stream().map(id -> new ViperActivationRoundEvent(1, id, 1, false))
                 .toArray(ViperActivationRoundEvent[]::new)));
+    }
+
+    // "Assault raptors are treated as vipers, not raptors, for all game effects." (rule 11.3.2.2)
+    @Test
+    void anAssaultRaptorIsPlacedWhenNoViperIsLeft() {
+        galacticaBoard.reserves().stream().filter(Viper.class::isInstance).forEach(viper -> ops.ship(viper.id()).destroy());
+        val id = galacticaBoard.reserves().stream().filter(AssaultRaptor.class::isInstance).map(Ship::id).findFirst().orElseThrow();
+
+        execute(new RaiderBayEvent(1, null, GALACTICA_SPACE_3, VIPER));
+
+        assertShipCount(GALACTICA_SPACE_3, AssaultRaptor.class, 1);
+        assertFollowup(all(new ViperActivationRoundEvent(1, id, 1, false)));
     }
 
     // A Super Crisis Card pays as well as the token, which the player keeps then.

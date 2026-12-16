@@ -5,8 +5,6 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
-import xyz.zlatanov.frakkintoasters.state.ship.Viper;
-import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 
@@ -15,9 +13,10 @@ import java.util.List;
 
 public class UnmannedVipersStrikeEventProcessor extends EventProcessor<UnmannedVipersStrikeEvent> {
 
+    // Mark VIIs and assault raptors count as vipers (rules 11.3.1.1 and 11.3.2.2).
     static List<HumanFighterView> unmannedVipersInSpace(GameView game) {
         return game.boards().galactica().shipsInSpace(HumanFighterView.class).stream()
-                .filter(fighter -> (fighter instanceof Viper || fighter instanceof ViperMarkVII) && fighter.pilot() == null)
+                .filter(fighter -> fighter.pilot() == null)
                 .toList();
     }
 

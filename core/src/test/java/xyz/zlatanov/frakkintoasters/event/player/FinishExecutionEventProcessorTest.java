@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
+import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 
 import java.util.List;
 
@@ -72,6 +74,41 @@ class FinishExecutionEventProcessorTest extends EventTestHarness<FinishExecution
 
         assertFollowup(all(new DealLoyaltyCardsEvent(2, 1, false), new DetermineNextPresidentEvent(),
                 new DetermineNextAdmiralEvent()));
+    }
+
+    // With every other human in the "Brig" one of them holds the Admiral and the CAG title, and they go to the first
+    // character outside it, as when one leaves it (rules 4.4.2.3 and 4.4.3.2).
+    @Test
+    void shouldTakeTheTitlesHeldInTheBrig() {
+        player(1).character(WILLIAM_ADAMA);
+        moveTo(BRIG, WILLIAM_ADAMA);
+        president(WILLIAM_ADAMA);
+        admiral(WILLIAM_ADAMA);
+        cag(WILLIAM_ADAMA);
+
+        execute(new FinishExecutionEvent(2, LAURA_ROSLIN));
+
+        assertFollowup(all(new DealLoyaltyCardsEvent(2, 1, false), new DetermineNextAdmiralEvent(),
+                new DetermineNextCagEvent()));
+    }
+
+    // A new Sharon "Boomer" Valerii goes to the "Brig" herself, so the titles stay where they are.
+    @Test
+    void shouldLeaveTheTitlesInTheBrigWhenTheNewCharacterGoesThereToo() {
+        player(1).character(WILLIAM_ADAMA);
+        moveTo(BRIG, WILLIAM_ADAMA);
+        president(WILLIAM_ADAMA);
+        admiral(WILLIAM_ADAMA);
+        cag(WILLIAM_ADAMA);
+        ops.player(2).removeCharacter();
+        player(2).character(SHARON_BOOMER_VALERII);
+        moveTo(ARMORY, SHARON_BOOMER_VALERII);
+        game.reachDestination(DestinationCard.DEEP_SPACE);
+        game.reachDestination(DestinationCard.DEEP_SPACE);
+
+        execute(new FinishExecutionEvent(2, LAURA_ROSLIN));
+
+        assertFollowup(all(new DealLoyaltyCardsEvent(2, 2, false), new SendToBrigEvent(2)));
     }
 
     @Test

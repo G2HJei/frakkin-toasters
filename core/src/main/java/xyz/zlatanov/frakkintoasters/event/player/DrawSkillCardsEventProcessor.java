@@ -130,9 +130,10 @@ public class DrawSkillCardsEventProcessor extends EventProcessor<DrawSkillCardsE
         return player.isInfiltrating() ? 1 : 0;
     }
 
-    // A revealed Cylon draws each card from a different deck, 2 at most (rule 6.1.3.1).
-    private static boolean fitsRevealedCylon(List<SkillCardColor> colors) {
-        return colors.size() <= 2 && new HashSet<>(colors).size() == colors.size();
+    // A revealed Cylon draws from any deck. Only in his Receive Skills step each card comes from a different one, 2 at
+    // most (rule 6.1.3.1), so the "Human Fleet"'s 2 may be of one type.
+    private boolean fitsRevealedCylon(List<SkillCardColor> colors) {
+        return !receivesSkills() || colors.size() <= 2 && new HashSet<>(colors).size() == colors.size();
     }
 
     private List<SkillCardColor> colorsToDraw() {

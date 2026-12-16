@@ -7,7 +7,10 @@ import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent.Risk;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
+import xyz.zlatanov.frakkintoasters.state.ship.AssaultRaptor;
+import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
 import xyz.zlatanov.frakkintoasters.state.ship.Raptor;
+import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 
 import java.util.List;
 
@@ -37,6 +40,31 @@ class RiskShipsEventProcessorTest extends EventTestHarness<RiskShipsEvent> {
                 .forEach(raptor -> ops.ship(raptor.id()).destroy());
 
         assertInvalid(new RiskShipsEvent(2, Risk.TYLIUM_PLANET));
+    }
+
+    // "Assault raptors are treated as vipers, not raptors, for all game effects." (rule 11.3.2.2)
+    @Test
+    void oneViperIsTooFewToRisk() {
+        keepInReserves(1, 0);
+        assertInvalid(new RiskShipsEvent(2, Risk.CYLON_REFINERY));
+    }
+
+    @Test
+    void aViperAndAnAssaultRaptorAreTwoVipers() {
+        keepInReserves(1, 1);
+
+        execute(new RiskShipsEvent(2, Risk.CYLON_REFINERY));
+
+        assertFollowup(rollDie(new RollFor(RollKind.OTHER, List.of(6), RollSource.CYLON_REFINERY), new RiskResultEvent(Risk.CYLON_REFINERY)));
+    }
+
+    private void keepInReserves(int vipers, int assaultRaptors) {
+        keepInReserves(Viper.class, vipers);
+        keepInReserves(AssaultRaptor.class, assaultRaptors);
+    }
+
+    private void keepInReserves(Class<? extends HumanFighter> type, int count) {
+        galacticaBoard.reserves().stream().filter(type::isInstance).skip(count).forEach(ship -> ops.ship(ship.id()).destroy());
     }
 
     @Test

@@ -117,8 +117,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - A second "Cylon Civil War" (the card can come back after a reshuffle) turns the marker to its new result. Whoever is
   aboard stays: the side the marker no longer shows can't activate its locations, and leaves with the usual discard.
 - "Raider Bay" places what the supply has left and activates those (rule 13.4): raiders from the supply, then from the
-  Cylon Fleet board as every placement does (rule 11.4.2); plain vipers first, then Mark VIIs, so the event needs no
-  pick of types.
+  Cylon Fleet board as every placement does (rule 11.4.2); plain vipers first, then Mark VIIs, then assault raptors,
+  so the event needs no pick of types.
 - "Datastream" may name Treachery, as "Consolidate Power" and "Consult the Hybrid" may draw it. A card it takes from
   the deck's discard pile is a copy the discard pile holds, since equal cards are alike.
 - "Hybrid Tank" with fewer than 5 Crisis Cards left shows and reorders those.
@@ -225,6 +225,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   current player draws, with an unseen pool token. A damaged location's allies all leave first, then one replacement
   each; a new ally may stand in the damaged location. After an execution, the new character draws his trauma first,
   then his ally is replaced.
+- Samuel T. Anders' lower result takes no assault raptor, though it counts as a viper (rule 11.3.2.2): the card moves
+  the vipers to the "Damaged Vipers" box, where an assault raptor can't go.
 - The "may" results are a choice with a decline. Lee "Apollo" Adama's upper result is one choice for all the unmanned
   vipers: they strike together, each destroying a raider in its area, or none does.
 - Aaron Doral's upper result keeps a card the player can play now and plays it at once through its event, as a card

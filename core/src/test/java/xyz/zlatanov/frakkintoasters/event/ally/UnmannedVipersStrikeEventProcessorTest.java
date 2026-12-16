@@ -24,6 +24,17 @@ class UnmannedVipersStrikeEventProcessorTest extends EventTestHarness<UnmannedVi
         assertShipCount(GALACTICA_SPACE_2, Raider.class, 1);
     }
 
+    // "Assault raptors are treated as vipers, not raptors, for all game effects." (rule 11.3.2.2)
+    @Test
+    void anUnmannedAssaultRaptorStrikesToo() {
+        assaultRaptorAt(GALACTICA_SPACE_3);
+        place(GALACTICA_SPACE_3, raider());
+
+        execute(new UnmannedVipersStrikeEvent(1));
+
+        assertShipCount(GALACTICA_SPACE_3, Raider.class, 0);
+    }
+
     @Test
     void noRaiderWithAnUnmannedViperIsNoAnswer() {
         viperAt(GALACTICA_SPACE_1);

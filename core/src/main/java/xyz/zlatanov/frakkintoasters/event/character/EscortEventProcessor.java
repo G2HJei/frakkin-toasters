@@ -7,8 +7,8 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.ship.AlikeShips;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
-import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
+import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 
 import java.util.ArrayList;
@@ -23,12 +23,12 @@ public class EscortEventProcessor extends EventProcessor<EscortEvent> {
 
     /**
      * @return the vipers "Escort" may destroy: undamaged ones, in the "Reserves" or in space, the first of each kind
-     * (`AlikeShips`). A Mark VII is a viper
+     * (`AlikeShips`). A Mark VII is a viper, and an assault raptor counts as one (rule 11.3.2.2)
      */
     public static List<Integer> vipers(GameView game) {
         val galactica = game.boards().galactica();
-        val vipers = Stream.concat(galactica.reserves().stream().filter(Viper.class::isInstance).map(Viper.class::cast),
-                galactica.shipsInSpace(Viper.class).stream()).toList();
+        val vipers = Stream.concat(galactica.reserves().stream().filter(HumanFighterView.class::isInstance).map(HumanFighterView.class::cast),
+                galactica.shipsInSpace(HumanFighterView.class).stream()).toList();
         return AlikeShips.firstOfEachKind(game, vipers).stream().map(Ship::id).toList();
     }
 

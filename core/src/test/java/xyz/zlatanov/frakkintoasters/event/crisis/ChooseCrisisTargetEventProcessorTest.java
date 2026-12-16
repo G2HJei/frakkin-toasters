@@ -19,6 +19,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
 
@@ -73,6 +74,16 @@ class ChooseCrisisTargetEventProcessorTest extends EventTestHarness<ChooseCrisis
         execute(new ChooseCrisisTargetEvent(CURRENT, SECRET_MEETINGS, CAG));
 
         assertFollowup(new DrawMutinyCardEvent(CAG));
+    }
+
+    // "Revealed Cylon players can never draw or play Mutiny Cards, nor can they be chosen to draw Mutiny Cards" (rule
+    // 5.2.3.4).
+    @Test
+    void shouldNotLetARevealedCylonBeChosenToDrawAMutinyCard() {
+        player(CAG).loyaltyCards().addOnTop(CYLON_SEND_TO_BRIG).reveal(CYLON_SEND_TO_BRIG);
+        ops.playCrisisCard(SECRET_MEETINGS);
+
+        assertInvalid(new ChooseCrisisTargetEvent(CURRENT, SECRET_MEETINGS, CAG));
     }
 
     @Test

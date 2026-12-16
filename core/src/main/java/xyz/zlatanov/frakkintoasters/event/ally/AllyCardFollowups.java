@@ -301,7 +301,7 @@ public class AllyCardFollowups {
         val options = new ArrayList<Followup>();
         UnmannedVipersStrikeEventProcessor.unmannedVipersInSpace(game)
                 .forEach(viper -> options.add(single(new ViperActivationRoundEvent(you, ((Ship) viper).id(), 4, false))));
-        for (val type : List.of(ShipType.VIPER, ShipType.VIPER_MARK_VII)) {
+        for (val type : List.of(ShipType.VIPER, ShipType.VIPER_MARK_VII, ShipType.ASSAULT_RAPTOR)) {
             galactica.reserves().stream()
                     .filter(ship -> ship.getClass() == type.shipClass())
                     .map(Ship::id)

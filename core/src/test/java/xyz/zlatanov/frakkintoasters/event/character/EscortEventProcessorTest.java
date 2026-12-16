@@ -58,6 +58,17 @@ class EscortEventProcessorTest extends EventTestHarness<EscortEvent> {
         assertEquals(0, player(1).miracleTokens());
     }
 
+    // "Assault raptors are treated as vipers, not raptors, for all game effects." (rule 11.3.2.2)
+    @Test
+    void anAssaultRaptorIsDestroyedInstead() {
+        val assaultRaptor = assaultRaptorAt(GALACTICA_SPACE_4);
+
+        execute(new EscortEvent(1, civilianShip.id(), assaultRaptor.id()));
+
+        assertTrue(game.removedComponents().contains(assaultRaptor));
+        assertTrue(civilianShips.cards().stream().anyMatch(s -> s.id() == civilianShip.id()));
+    }
+
     @Test
     void notWithoutTheMiracleToken() {
         val viper = viperAt(GALACTICA_SPACE_4);

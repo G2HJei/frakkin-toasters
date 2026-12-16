@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
+import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,7 +89,10 @@ public class ChooseCrisisTargetEventProcessor extends EventProcessor<ChooseCrisi
             case AN_AMBITIOUS_OPERATION -> game.players().stream()
                     .filter(p -> p.number() != chooser && p.canGainMiracleToken())
                     .forEach(p -> targets.add(p.number()));
-            case SECRET_MEETINGS -> game.players().forEach(p -> targets.add(p.number()));
+            // a revealed Cylon can't be chosen to draw Mutiny Cards (rule 5.2.3.4)
+            case SECRET_MEETINGS -> game.players().stream()
+                    .filter(PlayerView::isHuman)
+                    .forEach(p -> targets.add(p.number()));
             // "another player to send to Sickbay" (rule 9.3.2)
             case INTERROGATION -> game.players().stream()
                     .filter(p -> p.number() != chooser && canBeChosenForSickbay(game, p.number()))

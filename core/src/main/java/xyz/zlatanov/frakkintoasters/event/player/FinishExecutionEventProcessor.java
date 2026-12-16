@@ -12,10 +12,12 @@ import xyz.zlatanov.frakkintoasters.event.ally.RemoveChosenAllyEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.RemoveChosenAllyEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawStartingTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEventProcessor;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 
 import java.util.ArrayList;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.GAIUS_BALTAR;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SHARON_BOOMER_VALERII;
 
@@ -44,7 +46,8 @@ public class FinishExecutionEventProcessor extends EventProcessor<FinishExecutio
             followups.add(new DrawMutinyCardEvent(player.number()));
         }
         followups.add(new DealLoyaltyCardsEvent(player.number(), loyaltyCardsToDeal(), false));
-        if (player.character() == SHARON_BOOMER_VALERII && sleeperAgentPhaseDone()) {
+        val toBrig = player.character() == SHARON_BOOMER_VALERII && sleeperAgentPhaseDone();
+        if (toBrig) {
             // "If selected after the Sleeper Agent phase, she is immediately placed in the "Brig"" (rule A2.1.1.15)
             followups.add(new SendToBrigEvent(player.number()));
         }
@@ -54,13 +57,19 @@ public class FinishExecutionEventProcessor extends EventProcessor<FinishExecutio
         if (game.president() == executed) {
             followups.add(new DetermineNextPresidentEvent());
         }
-        if (game.admiral() == executed) {
+        if (game.admiral() == executed || !toBrig && inBrig(game.admiral())) {
             followups.add(new DetermineNextAdmiralEvent());
         }
-        if (game.cag() == executed) {
+        if (game.cag() == executed || !toBrig && inBrig(game.cag())) {
             followups.add(new DetermineNextCagEvent());
         }
         return all(followups.toArray(Event[]::new));
+    }
+
+    // An Admiral or a CAG in the "Brig" holds the title because every human was there, and the new character is the
+    // first one outside it (rules 4.4.2.3 and 4.4.3.2).
+    private boolean inBrig(Character titleHolder) {
+        return titleHolder != null && galacticaBoard.charactersIn(BRIG).contains(titleHolder);
     }
 
     // One card, and the additional ones for the characters that have them (rules 7.1, A2.1.1.6 and A2.1.1.15). Before the
