@@ -1,16 +1,15 @@
 package xyz.zlatanov.frakkintoasters.event.crisis;
 
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.event.ship.LaunchRaidersEventProcessor;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.board.AdvancePursuitTrackEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.Launches;
 import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipOnCylonFleetBoardEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
 import xyz.zlatanov.frakkintoasters.state.view.BasestarView;
 
-import java.util.List;
 import java.util.Map;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
@@ -42,7 +41,7 @@ public class ActivateHeavyRaidersAndCenturionsEventProcessor extends EventProces
                     new AdvancePursuitTrackEvent());
         }
         if (heavyRaiders.isEmpty()) {
-            return launchHeavyRaiders(basestars);
+            return Launches.fromEachBasestar(game, ops, HEAVY_RAIDER, 1);
         }
         for (val hr : heavyRaiders) {
             val loc = galacticaBoard.locate(hr);
@@ -52,13 +51,6 @@ public class ActivateHeavyRaidersAndCenturionsEventProcessor extends EventProces
                 ops.ship(hr.id()).moveTo(NEXT_STEP_TOWARD_LAUNCH.get(loc));
             }
         }
-        return Followup.NONE;
-    }
-
-    private Followup launchHeavyRaiders(List<BasestarView> basestars) {
-        basestars.stream()
-                .filter(LaunchRaidersEventProcessor::canLaunch)
-                .forEach(basestar -> ops.ship(basestar.id()).launchHeavyRaider());
         return Followup.NONE;
     }
 }

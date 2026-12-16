@@ -19,6 +19,7 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.gain;
@@ -69,9 +70,7 @@ public final class DestinationCardFollowups {
             // Lose 1 fuel and damage Galactica once.
             case DYING_STAR -> all(lose(FUEL, 1), new DamageBattlestarEvent());
             // The Admiral may destroy 1 viper to gain 1 fuel.
-            case GAS_GIANT -> GasGiantEventProcessor.canDestroyAViper(game)
-                    ? optional(admiral, new GasGiantEvent(admiral))
-                    : NONE;
+            case GAS_GIANT -> GasGiantEventProcessor.offer(game, admiral);
             // Lose 4 fuel. After the Reset Jump Preparation Track step of this jump, advance the Jump Preparation track by 2.
             case LIONS_HEAD_NEBULA -> single(lose(FUEL, 4));
             // Lose 1 fuel and 1 population.
@@ -80,9 +79,12 @@ public final class DestinationCardFollowups {
             case A_CIVILIAN_CONVOY -> all(
                     single(lose(FUEL, 3)),
                     single(gain(POPULATION, 1)),
-                    Followup.one(all(lose(MORALE, 1), gain(FUEL, 1)), single(new NoOpEvent(admiral))));
+                    one(all(lose(MORALE, 1), gain(FUEL, 1)), single(new NoOpEvent(admiral))));
             // Lose 1 fuel. Place 1 civilian ship in front of Galactica and 1 civilian ship behind Galactica.
-            case BINARY_STAR -> all(lose(FUEL, 1), new PlaceCivilianShipsInFrontEvent(1), new PlaceShipsEvent(0, 0, 1));
+            case BINARY_STAR -> game.decks().civilianShipsLeft() == 1
+                    // the current player decides which of the two isn't placed (rule 13.4)
+                    ? all(single(lose(FUEL, 1)), one(new PlaceCivilianShipsInFrontEvent(1), new PlaceShipsEvent(0, 0, 1)))
+                    : all(lose(FUEL, 1), new PlaceCivilianShipsInFrontEvent(1), new PlaceShipsEvent(0, 0, 1));
             // The Admiral may look at the top 3 cards of the Crisis deck, then place them on the top or bottom of the deck
             // in any order.
             case GAS_CLOUD -> single(new GasCloudEvent(admiral));

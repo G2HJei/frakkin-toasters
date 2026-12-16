@@ -29,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DamageBattlestarEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DestroyRaptorEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ReturnVipersToReservesEvent;
@@ -58,6 +59,7 @@ import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
 import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.RANDOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
+import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.VIPERS_ONLY;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
@@ -185,6 +187,12 @@ class CrisisCardFollowupsTest extends TestHarness {
                 .forEach(fighter -> ops.ship(fighter.id()).destroy());
 
         assertEquals(single(new ActivateRaidersEvent()), followup(TRAINING_A_ROOKIE, TOP));
+    }
+
+    // "The CAG chooses 2 vipers", not the current player.
+    @Test
+    void theCagChoosesTheVipersARookieDamages() {
+        assertEquals(single(new DamageVipersEvent(2, VIPERS_ONLY, CAG)), followup(TRAINING_A_ROOKIE, BOTTOM));
     }
 
     private static Event launchHimself(int playerNumber) {

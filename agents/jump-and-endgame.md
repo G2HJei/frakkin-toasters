@@ -20,8 +20,9 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   "Scar". "Legendary Discovery" counts as 1 distance too, through `crisisCardsInPlay()`, and so do the Mission Cards
   through `MissionsView.distance()`.
 - The cards that ask the Admiral: `RiskShipsEvent` (with `RiskResultEvent` after the roll, only when enough ships are in
-  the "Reserves"), `GasGiantEvent`, the "Civilian Convoy" trade and the "Gas Cloud" (`GasCloudEvent`: the top 3
-  Crisis Cards, then a choice of every placement of them, `PutBack`). "Ragnar Anchorage" repairs as
+  the "Reserves"), `GasGiantEvent` (an option per kind of viper, assault raptors among them), the "Civilian Convoy"
+  trade and the "Gas Cloud" (`GasCloudEvent`: the top 3 Crisis Cards, then a choice of every placement of them,
+  `PutBack`). "Ragnar Anchorage" repairs as
   many ships as the Admiral chooses, up to 3 vipers and 1 raptor, or none (`RagnarAnchorageEventProcessor.offer`: each
   count, then a `NoOpEvent`); which ones of a kind is the best for the fleet, Mark VIIs first.
 - `ObjectiveInstructionsEvent` queues `SleeperAgentPhaseEvent` when the distance reaches the objective's

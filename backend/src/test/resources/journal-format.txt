@@ -1,9 +1,9 @@
-format version 64
+format version 65
 enum Allegiance = HUMAN, CYLON
 enum AllyCard = AARON_DORAL, AARON_KELLY, ALEX_CRASHDOWN_QUARTARARO, ANASTASIA_DEE_DUALLA, BILLY_KEIKEYA, BRENDAN_HOT_DOG_COSTANZA, BROTHER_CAVIL, CALLANDRA_CALLY_TYROL, CAPRICA_SIX, CHIEF_GALEN_TYROL, DANNA_BIERS, DIANA_HARDBALL_SEELIX, SHERMAN_COTTLE, ELLEN_TIGH, FELIX_GAETA, GAIUS_BALTAR, HELENA_CAIN, KARA_STARBUCK_THRACE, KARL_HELO_AGATHON, KENDRA_SHAW, LAURA_ROSLIN, LEE_APOLLO_ADAMA, LEOBEN_CONOY, LOUANNE_KAT_KATRAINE, LOUIS_HOSHI, MARGARET_RACETRACK_EDMONDSON, PRIESTESS_ELOSHA, ROMO_LAMPKIN, SAMUEL_T_ANDERS, SAUL_TIGH, SHARON_BOOMER_VALERII, SIMON_ONEILL, TOM_ZAREK, TORY_FOSTER, WILLIAM_ADAMA
 enum AllyRemoval = ENCOUNTERED, LOCATION_DAMAGED, CHARACTER_CHOSEN
 enum AllySkip = CHARACTER_IN_PLAY, CHARACTER_EXECUTED, LOCATION_GONE
-enum Area = SPACE, RESERVES, SPACE_OR_RESERVES, UNMANNED_SPACE
+enum Area = SPACE, RESERVES, SPACE_OR_RESERVES, VIPERS_ONLY, UNMANNED_SPACE
 enum BasestarBridgeAbility = CAG_PLACES_CIVILIAN_SHIP, JUMP_OR_PURSUIT, BASESTAR_OR_RAIDERS, GALACTICA_DAMAGE
 enum BasestarDamage = STRUCTURAL_DAMAGE, DISABLED_WEAPONS, DISABLED_HANGAR_BAY, CRITICAL_HIT, COLLATERAL_DAMAGE, DAMAGE_TO_PERSONNEL
 enum Character = AARON_DORAL, ANASTASIA_DEE_DUALLA, BRENDAN_HOTDOG_COSTANZA, CALLANDRA_CALLY_TYROL, CAPRICA_SIX, CAVIL, CHIEF_GALEN_TYROL, DANNA_BIERS, ELLEN_TIGH, FELIX_GAETA, GAIUS_BALTAR, GAIUS_BALTAR_ALT, HELENA_CAIN, KARL_HELO_AGATHON, KARL_HELO_AGATHON_ALT, KARA_STARBUCK_THRACE, LAURA_ROSLIN, LEE_ADAMA, LEE_APOLLO_ADAMA, LEOBEN_CONOY, LOUANNE_KAT_KATRAINE, LOUIS_HOSHI, ROMO_LAMPKIN, SAMUEL_T_ANDERS, SAUL_TIGH, SHARON_ATHENA_AGATHON, SHARON_BOOMER_VALERII, SHERMAN_DOC_COTTLE, SIMON_ONEIL, TOM_ZAREK, TOM_ZAREK_ALT, TORY_FOSTER, WILLIAM_ADAMA
@@ -248,7 +248,7 @@ record DamageGalacticaEvent()
 record DamageHumanFighterEvent(shipId: int?)
 record DamageLocationEvent(location: Location)
 record DamagePegasusEvent()
-record DamageVipersEvent(count: int, area: Area)
+record DamageVipersEvent(count: int, area: Area, chooser: int?)
 record DatastreamEvent(playerNumber: int, superCrisisCard: SuperCrisisCard, color: SkillCardColor)
 record DatastreamPickEvent(playerNumber: int, cards: List<SkillCard>, deck: EventConstraint)
 record DealCrossroadsCardsEvent()
@@ -397,7 +397,7 @@ record GameFact.TurnEndedEarly()
 record GameFact.TurnLimitUsed(playerNumber: int, limit: TurnLimit)
 record GameFact.TurnStarted(turn: int)
 record GasCloudEvent(playerNumber: int)
-record GasGiantEvent(playerNumber: int)
+record GasGiantEvent(playerNumber: int, viperId: int)
 record GiveLoyaltyCardToPlayerEvent(targetPlayerNumber: int, card: LoyaltyCard)
 record GiveLoyaltyCardsEvent(playerNumber: int, recipientPlayerNumber: int)
 record GiveMutinyCardToPlayerEvent(targetPlayerNumber: int, card: MutinyCard)
@@ -450,6 +450,7 @@ record LaunchRaidersEvent(raidersPerBasestar: int, icon: boolean)
 record LaunchReservesEvent(playerNumber: int, card: SkillCard, area: Location, shipTypes: List<ShipType>)
 record LaunchScoutEvent(playerNumber: int, card: SkillCard)
 record LaunchScoutResultEvent(playerNumber: int)
+record LaunchShipsEvent(basestarId: int, shipType: ShipType, count: int)
 record LaunchViperEvent(playerNumber: int, shipType: ShipType, location: Location, pilot: Character, unmannedViperId: int?, mustLaunchInViper: boolean)
 record LeaveBrigEvent(playerNumber: int, destination: Location, destinationLimit: EventConstraint)
 record LogicBoundEvent(playerNumber: int, card: SkillCard)

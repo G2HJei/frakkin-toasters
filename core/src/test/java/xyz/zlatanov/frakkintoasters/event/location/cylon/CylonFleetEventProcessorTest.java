@@ -10,7 +10,10 @@ import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateCylonBasestarsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
+import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.ship.CylonShips;
 import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
@@ -18,6 +21,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
+import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage.DISABLED_HANGAR_BAY;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.CYLON_FLEET;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_1;
@@ -51,6 +55,23 @@ class CylonFleetEventProcessorTest extends EventTestHarness<CylonFleetEvent> {
         execute(new CylonFleetEvent(1, null));
 
         assertCylonShips(GALACTICA_SPACE_1, GALACTICA_SPACE_2);
+    }
+
+    // Both launch their raiders; the current player decides which of them launches the last heavy raider (rule 11.4.2.3).
+    @Test
+    void theCurrentPlayerDecidesWhereTheLastHeavyRaiderGoes() {
+        setUpGame(Game.builder()
+                .cylonShips(CylonShips.builder().heavyRaiders(1).build())
+                .build());
+        setUpAtLocation();
+        val one = basestarAt(GALACTICA_SPACE_1).id();
+        val two = basestarAt(GALACTICA_SPACE_2).id();
+
+        execute(new CylonFleetEvent(1, null));
+
+        assertShipCount(GALACTICA_SPACE_1, Raider.class, 2);
+        assertShipCount(GALACTICA_SPACE_2, Raider.class, 2);
+        assertFollowup(one(new LaunchShipsEvent(one, HEAVY_RAIDER, 1), new LaunchShipsEvent(two, HEAVY_RAIDER, 1)));
     }
 
     // "Disabled Hangar": the basestar launches neither raiders nor heavy raiders (rule 11.7.3).

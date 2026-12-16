@@ -54,7 +54,7 @@ import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent
 import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor.canBecomePresident;
 import static xyz.zlatanov.frakkintoasters.event.player.SendToBrigEventProcessor.canBeSentToBrig;
 import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.RESERVES;
-import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.SPACE_OR_RESERVES;
+import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.VIPERS_ONLY;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.COMMAND;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA;
@@ -208,7 +208,9 @@ public class CrisisCardFollowups {
             case A_VERDICT_OF_GUILTY, ENEMY_OF_MY_ENEMY -> all(new DamageBattlestarEvent(), new DamageBattlestarEvent());
             case RESCUE_THE_FLEET -> all(lose(MORALE, 1), new PlaceShipsEvent(1, 3, 3));
             case RESCUE_MISSION_BASESTAR, RESCUE_MISSION_RAIDER -> all(lose(FUEL, 1), new DestroyRaptorEvent());
-            case TRAINING_A_ROOKIE -> single(new DamageVipersEvent(2, SPACE_OR_RESERVES));
+            // "The CAG chooses 2 vipers that are not currently damaged or destroyed and moves them to the "Damaged
+            // Viper" box."
+            case TRAINING_A_ROOKIE -> single(new DamageVipersEvent(2, VIPERS_ONLY, cag()));
             case CIVILIAN_SHIP_NUKED -> single(new DrawAndDestroyCivilianShipsEvent(2));
             case DETENTE -> all(new ActivateCylonBasestarsEvent(), new ActivateRaidersEvent(),
                     new ActivateHeavyRaidersAndCenturionsEvent());

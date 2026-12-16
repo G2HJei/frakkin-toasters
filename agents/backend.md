@@ -315,7 +315,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   phase, Trial and elimination; `V31__format_62.sql`, from 61: the sandbox's setup that adds a destination reached;
   `V34__format_63.sql`, from 62: the FAQ's rulings, and an execution's hand discarded before, which old journals leave
   out as false; `V37__format_64.sql`, from 63: "Ragnar Anchorage"'s choice, `RagnarAnchorageEvent` with its Admiral and
-  counts, which old journals leave out as zeros), so the deploy abandons none. A change of a component whose stored JSON a migration can rewrite carries them over
+  counts, which old journals leave out as zeros; `V40__format_65.sql`, from 64: "Gas Giant"'s viper, the CAG who picks
+  "Training a Rookie"'s, and `LaunchShipsEvent`), so the deploy abandons none. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`).
   `FormatMigrationTest` runs them on a schema of its own from the version before and restores a migrated game. A rolled back deploy can't open them, as any game the new version started. A journal can't
   check a fix that changes what an earlier event queued (a decision offered without an answer, a stale queued event):

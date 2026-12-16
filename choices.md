@@ -132,6 +132,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   `agents/skill-checks.md`.
 - Inside a Mission Card's effects the current player chooses, as on a Crisis Card that names no chooser: the location
   "Needs of the People" repairs, Galactica's or Pegasus'.
+- "Gas Giant" destroys a viper or an assault raptor in the "Reserves" or in space, not one in the "Damaged Vipers" box,
+  which can't be used until it's repaired (rule 11.7.1.2).
 - "Ragnar Anchorage": the Admiral picks how many vipers and raptors he repairs, none too, not which ones: of a kind the
   best go first (Mark VIIs, then assault raptors, then vipers), damaged or destroyed alike. "Miraculous Return" brings
   the destroyed one back in the same order.
@@ -231,7 +233,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   each; a new ally may stand in the damaged location. After an execution, the new character draws his trauma first,
   then his ally is replaced.
 - Samuel T. Anders' lower result takes no assault raptor, though it counts as a viper (rule 11.3.2.2): the card moves
-  the vipers to the "Damaged Vipers" box, where an assault raptor can't go.
+  the vipers to the "Damaged Vipers" box, where an assault raptor can't go. "Training a Rookie" says the same and takes
+  none either.
 - The "may" results are a choice with a decline. Lee "Apollo" Adama's upper result is one choice for all the unmanned
   vipers: they strike together, each destroying a raider in its area, or none does.
 - Aaron Doral's upper result keeps a card the player can play now and plays it at once through its event, as a card

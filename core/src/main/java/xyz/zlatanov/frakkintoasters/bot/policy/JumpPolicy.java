@@ -50,6 +50,8 @@ public final class JumpPolicy implements Policy {
     private static final double LOOK_CRISIS      = 0.3;
     private static final double LOOK_DESTINATION = 0.2;
     private static final double LOOK_OTHER       = 0.1;
+    // what a Mark VII or an assault raptor is worth more than a plain viper
+    private static final double BETTER_FIGHTER   = 0.5;
     // the cards on top are drawn first: each later one counts less
     private static final double LATER            = 0.6;
     // a card the side keeps on top, or puts under, is worth at least this much either way
@@ -115,8 +117,9 @@ public final class JumpPolicy implements Policy {
         return switch (event) {
             case NoOpEvent ignored -> 0;
             case ChooseDestinationEvent choice -> outcomes.destination(choice.chosen());
-            // "Gas Giant": a viper of the "Reserves" for 1 fuel
-            case GasGiantEvent ignored -> outcomes.gain(Measure.FUEL, 1) - weights.viper();
+            // "Gas Giant": a viper for 1 fuel, a plain one before a better fighter
+            case GasGiantEvent giant -> outcomes.gain(Measure.FUEL, 1) - weights.viper()
+                    - (plainViper(situation, giant.viperId()) ? 0 : BETTER_FIGHTER);
             case RiskShipsEvent risk -> risk(situation, outcomes, risk.risk());
             // "Ragnar Anchorage": each ship back in the "Reserves"
             case RagnarAnchorageEvent repair -> repair.vipers() * weights.viper() + repair.raptors() * weights.raptor();
@@ -126,6 +129,11 @@ public final class JumpPolicy implements Policy {
             case PlaceDestinationCardsEvent place -> ordered(place.top(), looks::destination);
             default -> Double.NaN;
         };
+    }
+
+    private static boolean plainViper(Situation situation, int shipId) {
+        return situation.projection().galactica().reserves().stream()
+                .anyMatch(ship -> ship.id() == shipId && ship.type() == ShipType.VIPER);
     }
 
     private static boolean piloted(Situation situation, int shipId) {

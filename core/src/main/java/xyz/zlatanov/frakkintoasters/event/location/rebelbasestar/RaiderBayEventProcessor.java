@@ -8,7 +8,7 @@ import xyz.zlatanov.frakkintoasters.event.character.AlertViperPilotEventProcesso
 import xyz.zlatanov.frakkintoasters.event.character.OfferAlertViperPilotEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaiderAreasEvent;
 import xyz.zlatanov.frakkintoasters.event.location.LocationActionProcessor;
-import xyz.zlatanov.frakkintoasters.state.ship.Raider;
+import xyz.zlatanov.frakkintoasters.event.ship.Launches;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -19,7 +19,6 @@ import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
-import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.CYLON_FLEET_SPACE;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA_SPACE;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.ASSAULT_RAPTOR;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.RAIDER;
@@ -35,14 +34,7 @@ public class RaiderBayEventProcessor extends LocationActionProcessor<RaiderBayEv
     private static final List<ShipType> VIPER_TYPES = List.of(VIPER, VIPER_MARK_VII, ASSAULT_RAPTOR);
 
     public static boolean canAct(GameView game, PlayerView player) {
-        return RebelBasestarCost.canPay(player) && (raidersLeft(game) > 0 || vipersInReserves(game) > 0);
-    }
-
-    // As every raider placement: the supply, then the Cylon Fleet board (rule 11.4.2).
-    static int raidersLeft(GameView game) {
-        val fleet = game.boards().cylonFleet();
-        return game.cylonShips().available(RAIDER)
-                + CYLON_FLEET_SPACE.locations().stream().mapToInt(area -> fleet.shipsIn(area, Raider.class).size()).sum();
+        return RebelBasestarCost.canPay(player) && (Launches.left(game, RAIDER) > 0 || vipersInReserves(game) > 0);
     }
 
     static long vipersInReserves(GameView game) {
@@ -56,7 +48,7 @@ public class RaiderBayEventProcessor extends LocationActionProcessor<RaiderBayEv
         val type = event.shipType();
         return RebelBasestarCost.canPay(player, event.superCrisisCard())
                 && event.area() != null && GALACTICA_SPACE.locations().contains(event.area())
-                && (type == RAIDER && raidersLeft(game) > 0 || type == VIPER && vipersInReserves(game) > 0);
+                && (type == RAIDER && Launches.left(game, RAIDER) > 0 || type == VIPER && vipersInReserves(game) > 0);
     }
 
     // As many as are left, up to 2 or 4 (rule 13.4), then only those activate (rule 9.10.2).

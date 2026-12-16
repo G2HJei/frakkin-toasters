@@ -21,8 +21,10 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
 - A FUEL or FOOD damage token costs its resource and leaves the game (rule 11.7.2.1, `CardsRemovedFromGame`, shown in
   `GameProjection.removedDamage`), so the Galactica damage pile shrinks: "Basestar Bridge"'s draw of 2 resolves the
   last token when one is left.
-- `DamageVipersEvent(count, area)` damages one fighter at a time: the player taking an action picks it, the current
-  player when nobody is (rule 11.3.2.2), from `DamageChosenViperEvent` options, one per kind of fighter in each place. An assault raptor counts as a viper and is destroyed (rule 11.3.2.3).
+- `DamageVipersEvent(count, area, chooser)` damages one fighter at a time: the player the card names picks it ("Training
+  a Rookie": the CAG), otherwise the player taking an action, the current player when nobody is (rule 11.3.2.2), from
+  `DamageChosenViperEvent` options, one per kind of fighter in each place. An assault raptor counts as a viper and is
+  destroyed (rule 11.3.2.3), but isn't an option where the card moves the vipers to the "Damaged Vipers" box (choices.md).
 - `AttackCylonShipEvent(humanFighterId, cylonShipId)`: a fighter, or Galactica with "Weapons Control" (`byGalactica`),
   attacks a raider, a heavy raider or a basestar. A piloted fighter's roll gets the "Best of the Best" window. A hit on
   a basestar is a `DamageBasestarEvent`, which destroys it at 3 damage (a critical hit counts 2) and opens the "Major
@@ -51,7 +53,9 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   "Armory" result, "Authorization of Brutal Force"). `DestroyHeavyRaiderEvent` destroys a heavy raider in space.
 - Every effect that places or launches a Cylon ship on the main game board goes through `AbstractOps.takeFromSupply`
   (rule 11.4.2): a ship from the supply, and when it has none left, one from the lowest-numbered Cylon space area of the
-  Cylon Fleet board. Without one there either, nothing is placed. A ship placed on the Cylon Fleet board with none left
+  Cylon Fleet board. Without one there either, nothing is placed. Every launch from each basestar goes through
+  `Launches.fromEachBasestar`: with too few ships for two basestars in different areas, the current player picks how many
+  each launches (`LaunchShipsEvent` options, rule 11.4.2.3). A ship placed on the Cylon Fleet board with none left
   in the supply moves every ship of the highest-numbered Cylon space area holding one of its type to the main board
   instead (rule 11.4.1.2, `PlaceShipOnCylonFleetBoardEvent`), and nothing when there is none.
 - The raiders of an activation activate one space area at a time, in the order the current player chooses (rule 11.5):
@@ -59,5 +63,5 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   It carries the raiders it activates, so Earth's "Raider Bay" activates only the 2 it placed (rule 9.10.2), and its 4
   vipers each get one `ViperActivationRoundEvent` (see [Actions](actions.md)).
   Basestars and heavy raiders activate clockwise, where the order can't change the outcome. A basestar with a "Disabled
-  Hangar" launches no raider or heavy raider, wherever the launch comes from (`LaunchRaidersEventProcessor.canLaunch`,
+  Hangar" launches no raider or heavy raider, wherever the launch comes from (`Launches`,
   rule 11.7.3).

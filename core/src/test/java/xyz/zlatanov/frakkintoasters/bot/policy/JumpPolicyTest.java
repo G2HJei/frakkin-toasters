@@ -10,10 +10,14 @@ import xyz.zlatanov.frakkintoasters.event.deck.LookAtTopCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.PlaceCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.PlaceDestinationCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
+import xyz.zlatanov.frakkintoasters.event.jump.GasGiantEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ReturnAssaultRaptorEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+import xyz.zlatanov.frakkintoasters.state.ship.AssaultRaptor;
+import xyz.zlatanov.frakkintoasters.state.ship.Ship;
+import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -71,6 +75,19 @@ class JumpPolicyTest extends PolicyHarness {
     void theAdmiralRisksARaptorForTwoFuel() {
         assertEquals(new BotMove.Choose(0, null), move(choose(ADAMA,
                 new RiskShipsEvent(ADAMA, RiskShipsEvent.Risk.TYLIUM_PLANET), new NoOpEvent(ADAMA))));
+    }
+
+    // "Gas Giant": a fuel is worth a plain viper, not a better fighter.
+    @Test
+    void theAdmiralGivesUpAPlainViperBeforeAnAssaultRaptor() {
+        val assaultRaptor = new GasGiantEvent(ADAMA, reserve(AssaultRaptor.class));
+        val viper = new GasGiantEvent(ADAMA, reserve(Viper.class));
+
+        assertEquals(new BotMove.Choose(1, null), move(choose(ADAMA, assaultRaptor, viper)));
+    }
+
+    private int reserve(Class<? extends Ship> type) {
+        return galacticaBoard.reserves().stream().filter(ship -> ship.getClass() == type).findFirst().orElseThrow().id();
     }
 
     @Test

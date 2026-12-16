@@ -1,17 +1,14 @@
 package xyz.zlatanov.frakkintoasters.event.ship;
 
-import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.board.AdvancePursuitTrackEvent;
 import xyz.zlatanov.frakkintoasters.state.view.BasestarView;
 
-import java.util.List;
-
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
-import static xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage.DISABLED_HANGAR_BAY;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.BASESTAR;
+import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.RAIDER;
 
 public class LaunchRaidersEventProcessor extends EventProcessor<LaunchRaidersEvent> {
 
@@ -20,32 +17,15 @@ public class LaunchRaidersEventProcessor extends EventProcessor<LaunchRaidersEve
         if (game.cylonShipsHeld()) {
             return NONE; // "Negotiation": no Cylon ship launches or activates for the rest of the turn
         }
-        val basestars = galacticaBoard.shipsInSpace(BasestarView.class);
-        if (basestars.isEmpty()) {
+        if (galacticaBoard.shipsInSpace(BasestarView.class).isEmpty()) {
             return event.icon() ? placeBasestarOnCylonFleetBoard() : NONE;
-        } else {
-            return launchRaidersFromEachBasestar(basestars);
         }
+        return Launches.fromEachBasestar(game, ops, RAIDER, event.raidersPerBasestar());
     }
 
     private Followup placeBasestarOnCylonFleetBoard() {
         return all(
                 new PlaceShipOnCylonFleetBoardEvent(BASESTAR),
                 new AdvancePursuitTrackEvent());
-    }
-
-    /**
-     * @return whether the basestar can launch raiders or heavy raiders: not with a "Disabled Hangar" token on it (rule
-     * 11.7.3), wherever the launch comes from
-     */
-    public static boolean canLaunch(BasestarView basestar) {
-        return !basestar.damage().contains(DISABLED_HANGAR_BAY);
-    }
-
-    private Followup launchRaidersFromEachBasestar(List<BasestarView> basestars) {
-        basestars.stream()
-                .filter(LaunchRaidersEventProcessor::canLaunch)
-                .forEach(b -> ops.ship(b.id()).launchRaiders(event.raidersPerBasestar()));
-        return NONE;
     }
 }

@@ -22,13 +22,19 @@ import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceInSetupLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.LaunchRaidersEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.LaunchShipsEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.CrashLandingFailEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActivateCylonShipsStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
+import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.List;
@@ -45,12 +51,15 @@ import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTIVATE_CYLON_SHIPS;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.CRISIS;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_1;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_5_6;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.PEGASUS_CIC;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.FUEL;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
+import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.RAIDER;
 import static xyz.zlatanov.frakkintoasters.state.track.Pursuit.POSITION_2;
 
 /**
@@ -171,6 +180,32 @@ class CrisisStepTest {
 
         assertEquals(List.of(8, 9), List.of(engine.view().boards().galactica().fuel(), engine.view().boards().galactica().morale()));
         assertEquals(SICKBAY, engine.view().locate(LAURA_ROSLIN).orElseThrow());
+    }
+
+    // 5 raiders are left for two basestars that launch 3 each: the current player shares them out (rule 11.4.2.3).
+    @Test
+    void theCurrentPlayerDecidesWhichRaidersArentLaunched() {
+        engine = new GameEngine(3, Randomness.seeded(42), new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, LAURA_ROSLIN),
+                        new SelectCharacterEvent(2, WILLIAM_ADAMA),
+                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE)),
+                all(new PlaceShipsEvent(1, 0, 0, GALACTICA_SPACE_1), new PlaceShipsEvent(1, 15, 0, GALACTICA_SPACE_5_6),
+                        new LaunchRaidersEvent()), CYLONS_WIN)));
+
+        val behind = basestarIn(GALACTICA_SPACE_1);
+        val beside = basestarIn(GALACTICA_SPACE_5_6);
+        val mostBehind = all(new LaunchShipsEvent(beside, RAIDER, 2), new LaunchShipsEvent(behind, RAIDER, 3));
+        val mostBeside = all(new LaunchShipsEvent(beside, RAIDER, 3), new LaunchShipsEvent(behind, RAIDER, 2));
+        assertWaitingFor(new AwaitingChoice(1, Set.of(mostBehind, mostBeside)));
+        play(engine -> engine.choose(1, mostBeside));
+
+        val galactica = engine.view().boards().galactica();
+        assertEquals(List.of(2, 18), List.of(galactica.shipsIn(GALACTICA_SPACE_1, Raider.class).size(),
+                galactica.shipsIn(GALACTICA_SPACE_5_6, Raider.class).size()));
+    }
+
+    private int basestarIn(Location area) {
+        return engine.view().boards().galactica().shipsIn(area, Basestar.class).iterator().next().id();
     }
 
     // Kara "Starbuck" Thrace may replace each revealed card ("Secret Destiny"). Here she lets it resolve.

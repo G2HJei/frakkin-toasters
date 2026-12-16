@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.jump;
 
+import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,7 +17,11 @@ import xyz.zlatanov.frakkintoasters.event.ship.PlaceRaidersBehindEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
+import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
 import xyz.zlatanov.frakkintoasters.state.ship.Raptor;
+import xyz.zlatanov.frakkintoasters.state.ship.Ship;
+import xyz.zlatanov.frakkintoasters.state.ship.Viper;
+import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,6 +33,7 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.gain;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.lose;
 import static xyz.zlatanov.frakkintoasters.event.jump.DestinationCardFollowups.afterReset;
 import static xyz.zlatanov.frakkintoasters.event.jump.DestinationCardFollowups.effects;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.WILLIAM_ADAMA;
@@ -115,9 +121,39 @@ class DestinationCardFollowupsTest extends TestHarness {
                 effects(game, A_CIVILIAN_CONVOY));
     }
 
+    // One option per kind: an assault raptor counts as a viper (rule 11.3.2.2), in a space area too, where it may stay at
+    // the jump. The Mark VIIs in the "Damaged Vipers" box can't be used.
     @Test
     void theAdmiralMayDestroyAViperForFuel() {
-        assertEquals(one(new GasGiantEvent(ADMIRAL), new NoOpEvent(ADMIRAL)), effects(game, GAS_GIANT));
+        val stayed = assaultRaptorAt(GALACTICA_SPACE_2).id();
+        ops.ship(galacticaBoard.damagedShips().iterator().next().id()).repair();
+
+        assertEquals(one(new GasGiantEvent(ADMIRAL, inReserves(Viper.class)), new GasGiantEvent(ADMIRAL, inReserves(ViperMarkVII.class)),
+                new GasGiantEvent(ADMIRAL, stayed), new NoOpEvent(ADMIRAL)), effects(game, GAS_GIANT));
+    }
+
+    private int inReserves(Class<? extends Ship> type) {
+        return galacticaBoard.reserves().stream().filter(ship -> ship.getClass() == type).mapToInt(Ship::id).min().orElseThrow();
+    }
+
+    @Test
+    void noOfferWithoutAViperToDestroy() {
+        galacticaBoard.reserves().stream().toList().stream()
+                .filter(HumanFighter.class::isInstance)
+                .forEach(fighter -> ops.ship(fighter.id()).destroy());
+
+        assertEquals(NONE, effects(game, GAS_GIANT));
+    }
+
+    // With one civilian ship left for "Binary Star"'s two, the current player decides which isn't placed (rule 13.4).
+    @Test
+    void theCurrentPlayerPlacesTheLastCivilianShipOfABinaryStar() {
+        while (game.decks().civilianShipsLeft() > 1) {
+            ops.galactica().destroyDrawnCivilianShip();
+        }
+
+        assertEquals(all(single(lose(FUEL, 1)), one(new PlaceCivilianShipsInFrontEvent(1), new PlaceShipsEvent(0, 0, 1))),
+                effects(game, BINARY_STAR));
     }
 
     @Test

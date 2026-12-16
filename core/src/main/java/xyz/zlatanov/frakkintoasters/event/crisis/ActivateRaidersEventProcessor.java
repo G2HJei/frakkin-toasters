@@ -1,12 +1,12 @@
 package xyz.zlatanov.frakkintoasters.event.crisis;
 
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.event.ship.LaunchRaidersEventProcessor;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.board.AdvancePursuitTrackEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.Launches;
 import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipOnCylonFleetBoardEvent;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeRaidersActivate;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
@@ -37,7 +37,7 @@ public class ActivateRaidersEventProcessor extends EventProcessor<ActivateRaider
         } else if (basestars.isEmpty()) {
             return placeOnCylonFleetBoard();
         } else {
-            return launchRaiders(basestars);
+            return Launches.fromEachBasestar(game, ops, RAIDER, 2);
         }
     }
 
@@ -53,13 +53,6 @@ public class ActivateRaidersEventProcessor extends EventProcessor<ActivateRaider
         return Followup.all(
                 new OpenInterruptWindowEvent(new BeforeRaidersActivate()), // "Run Interference"
                 new ActivateRaiderAreasEvent(raiders.stream().map(Raider::id).toList()));
-    }
-
-    private Followup launchRaiders(List<BasestarView> basestars) {
-        basestars.stream()
-                .filter(LaunchRaidersEventProcessor::canLaunch)
-                .forEach(basestar -> ops.ship(basestar.id()).launchRaiders(2));
-        return Followup.NONE;
     }
 
     private Followup placeOnCylonFleetBoard() {
