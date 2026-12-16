@@ -14,6 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
+import xyz.zlatanov.frakkintoasters.backend.notify.NotificationSettings;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
@@ -49,6 +50,24 @@ public class MeController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         return PassSettings.json(users.passDefaults(principal.id(), validated));
+    }
+
+    @GetMapping("/notifications")
+    public NotificationSettings notifications(@AuthenticationPrincipal AppUserPrincipal principal) {
+        return users.notifications(principal.id()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    @PutMapping("/notifications")
+    public NotificationSettings notifications(@AuthenticationPrincipal AppUserPrincipal principal,
+                                              @RequestBody JsonNode settings) {
+        final NotificationSettings validated;
+        try {
+            validated = NotificationSettings.validated(settings);
+        } catch (CodecException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+        users.notifications(principal.id(), validated);
+        return notifications(principal);
     }
 
     @PutMapping

@@ -3,20 +3,26 @@ package xyz.zlatanov.frakkintoasters.backend.live;
 import lombok.val;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.event.EventListener;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.socket.CloseStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Presence;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
@@ -29,8 +35,25 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 @Import(TestcontainersConfiguration.class)
 class PresenceLiveTest {
 
+    @TestConfiguration
+    static class Leaving {
+
+        private final List<Presence.Left> all = new CopyOnWriteArrayList<>();
+
+        @EventListener
+        void left(Presence.Left left) {
+            all.add(left);
+        }
+    }
+
     @LocalServerPort
-    int port;
+    int            port;
+    @Autowired
+    Presence       presence;
+    @Autowired
+    ConnectionPool pool;
+    @Autowired
+    Leaving        leaving;
 
     private final List<TestClient> clients = new ArrayList<>();
     private final List<UUID>       users   = new ArrayList<>();
@@ -56,6 +79,7 @@ class PresenceLiveTest {
         adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
     }
 
+    // The silent one's user was there until it was last heard, not until the server gave it up.
     @Test
     void aConnectionThatStopsPingingIsClosedAndOnePingingStays() throws Exception {
         val game = lobby();
@@ -64,6 +88,9 @@ class PresenceLiveTest {
         start(game);
         val pinging = clients.get(0);
         val silent = clients.get(1);
+        silent.send(ping(true));
+        silent.next("pong");
+        val lastHeard = Instant.now();
 
         for (int i = 0; i < 8; i++) {
             pinging.send(ping(true));
@@ -73,8 +100,80 @@ class PresenceLiveTest {
 
         assertEquals(CloseStatus.SESSION_NOT_RELIABLE.getCode(), silent.awaitClose());
         pinging.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
+        val seen = presence.lastSeen(game, users.get(1));
+        assertTrue(Math.abs(seen.toEpochMilli() - lastHeard.toEpochMilli()) < 1_000, seen + ", last heard " + lastHeard);
         pinging.send(ping(true));
         pinging.next("pong");
+    }
+
+    @Test
+    void aUserIsLastSeenAsHeOpensTheGameAndAsHeClosesIt() throws Exception {
+        val before = Instant.now();
+        val game = lobby();
+        val opened = presence.lastSeen(game, users.get(1));
+        assertFalse(opened.isBefore(before));
+        assertEquals(Instant.EPOCH, presence.lastSeen(game, UUID.randomUUID()));
+        Thread.sleep(50);
+
+        val leaves = Instant.now();
+        clients.get(1).leavePage();
+        clients.get(0).awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(2))));
+
+        assertFalse(presence.lastSeen(game, users.get(1)).isBefore(leaves));
+        assertEquals(Instant.EPOCH, presence.lastSeen(UUID.randomUUID(), users.get(1)));
+    }
+
+    // Who has a game open in two tabs leaves it with the last of them.
+    @Test
+    void aUserLeavesAGameWithHisLastConnectionToIt() throws Exception {
+        val game = lobby();
+        val adama = clients.get(0);
+        val roslin = clients.get(1);
+        val otherTab = tab(1);
+        otherTab.connect(game);
+        otherTab.awaitRoom(room -> online(room).size() == 3);
+
+        roslin.leavePage();
+        adama.assertNoRoom();
+        assertTrue(pool.online(users.get(1)));
+        assertEquals(0, timesLeft(game, 1));
+
+        otherTab.leavePage();
+        adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(2))));
+        assertFalse(pool.online(users.get(1)));
+        for (int i = 0; i < 100 && timesLeft(game, 1) == 0; i++) {
+            Thread.sleep(20); // the room goes out first
+        }
+        assertEquals(1, timesLeft(game, 1));
+    }
+
+    // One notification of the chat per absence: the next one only after he opened the game again.
+    @Test
+    void theChatTellsAnAbsentUserOnceUntilHeIsBack() {
+        val game = lobby();
+        val roslin = users.get(1);
+        clients.get(1).leavePage();
+        clients.get(0).awaitRoom(room -> online(room).size() == 2);
+
+        assertTrue(presence.claimChat(game, roslin));
+        assertFalse(presence.claimChat(game, roslin));
+        presence.releaseChat(game, roslin);
+        assertTrue(presence.claimChat(game, roslin));
+        val seen = presence.lastSeen(game, roslin);
+
+        clients.get(1).connect(game);
+        clients.get(0).awaitRoom(room -> online(room).size() == 3);
+
+        assertTrue(presence.lastSeen(game, roslin).isAfter(seen));
+        assertTrue(presence.claimChat(game, roslin));
+        // one who was never here since the start is told once too
+        val stranger = UUID.randomUUID();
+        assertTrue(presence.claimChat(game, stranger));
+        assertFalse(presence.claimChat(game, stranger));
+    }
+
+    private long timesLeft(UUID game, int index) {
+        return leaving.all.stream().filter(new Presence.Left(game, users.get(index))::equals).count();
     }
 
     // A ping keeps the connection, but only one that says its user used the page keeps it open for him.

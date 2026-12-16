@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Participants;
 import xyz.zlatanov.frakkintoasters.engine.AnytimeTestEvent;
 import xyz.zlatanov.frakkintoasters.engine.FailingEvent;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
@@ -22,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.engine.SecretTestEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
@@ -56,6 +58,8 @@ class GameSessionsTest extends BackendTest {
     GameSessions      sessions;
     @Autowired
     GameBundles       bundles;
+    @Autowired
+    Participants      participants;
     @Autowired
     JournalCodec      codec;
     @Autowired
@@ -267,6 +271,53 @@ class GameSessionsTest extends BackendTest {
 
         assertEquals(GameStatus.FINISHED, bundles.find(game).orElseThrow().status());
         assertEquals(List.of(new RoomChanged(game)), events.stream(RoomChanged.class).toList());
+    }
+
+    // Each player's move clears only his own: an answer, a choice or an anytime event. A setting is no move, nor is a
+    // refused answer, and whoever takes a seat was told nothing.
+    @Test
+    void aMoveClearsThatItsPlayerWasToldTheGameWaitsForHim() {
+        val second = createUser("second");
+        participants.add(game, host, 1);
+        participants.add(game, second, 2);
+        sessions.start(game, TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
+                single(new PlayerDecisionEvent<>(1, NoOpEvent.class)),
+                one(single(new NoOpEvent(1)), single(new CylonsWinEvent())),
+                single(new PlayerDecisionEvent<>(1, NoOpEvent.class))))));
+        tellEveryone();
+
+        assertInstanceOf(Rejected.class, sessions.submit(game, Viewer.player(2), token(2), codec.writeEvent(new NoOpEvent(2))));
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(1), PassModes.RECOMMENDED));
+        assertEquals(List.of(1, 2), told());
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(1), token(1), codec.writeEvent(new NoOpEvent(1))));
+        assertEquals(List.of(2), told());
+
+        tellEveryone();
+        assertInstanceOf(Accepted.class, sessions.choose(game, Viewer.player(1), token(1), 0));
+        assertEquals(List.of(2), told());
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2), token(2),
+                codec.writeEvent(new AnytimeTestEvent(2))));
+        assertEquals(List.of(), told());
+
+        tellEveryone();
+        participants.seat(game, second, null);
+        participants.seat(game, second, 2);
+        assertEquals(List.of(1), told());
+    }
+
+    private void tellEveryone() {
+        jdbc.sql("UPDATE participant SET notified_to_move = true WHERE game_bundle_id = :game").param("game", game).update();
+    }
+
+    private List<Integer> told() {
+        return jdbc.sql("""
+                        SELECT player_number FROM participant WHERE game_bundle_id = :game AND notified_to_move
+                        ORDER BY player_number""")
+                .param("game", game).query(Integer.class).list();
+    }
+
+    private String token(int player) {
+        return sessions.status(game, Viewer.player(player)).token();
     }
 
     // The table's game clock runs from the start to the ending.

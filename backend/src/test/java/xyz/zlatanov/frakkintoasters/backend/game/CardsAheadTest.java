@@ -4,6 +4,8 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import tools.jackson.databind.JsonNode;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
@@ -44,6 +46,7 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.LAUNCH_SCOU
 
 // Player 1 acts at the "Admiral's Quarters" on Kara Thrace, and the players put their cards into its check from player 2
 // on: player 3 chooses his while player 2 decides.
+@RecordApplicationEvents
 class CardsAheadTest extends BackendTest {
 
     private static final SkillCard ORDER = new SkillCard(2, EXECUTIVE_ORDER);
@@ -59,6 +62,8 @@ class CardsAheadTest extends BackendTest {
     PassSettings settings;
     @Autowired
     JournalCodec codec;
+    @Autowired
+    ApplicationEvents events;
 
     private UUID third;
     private UUID game;
@@ -119,6 +124,38 @@ class CardsAheadTest extends BackendTest {
         assertInstanceOf(Accepted.class, sessions.chooseCardsAhead(game, Viewer.player(3), third, cardsInto(3, SCOUT)));
 
         assertEquals(Optional.of(PassModes.NONE), settings.of(game, third));
+    }
+
+    // Player 1 puts his cards in last: both who wait may choose ahead, but not one who passes this check anyway.
+    @Test
+    void theGameNamesTheSeatsThatMayChooseAhead() {
+        assertEquals(List.of(1, 3), advanced().ahead());
+        assertEquals(List.of(2), advanced().asked());
+
+        val passOnce = new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE));
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(3), passOnce));
+        assertEquals(List.of(1), advanced().ahead());
+
+        assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2), token(2), cardsInto(2, ORDER)));
+        assertEquals(List.of(1), advanced().asked());
+        assertEquals(List.of(), advanced().ahead());
+    }
+
+    private GameAdvanced advanced() {
+        return events.stream(GameAdvanced.class).filter(one -> one.gameBundleId().equals(game)).toList().getLast();
+    }
+
+    // choosing ahead is a move: he is there
+    @Test
+    void choosingAheadClearsThatHeWasTold() {
+        jdbc.sql("UPDATE participant SET notified_to_move = true WHERE game_bundle_id = :game").param("game", game).update();
+
+        assertInstanceOf(Accepted.class, sessions.chooseCardsAhead(game, Viewer.player(3), third, cardsInto(3, SCOUT)));
+
+        assertEquals(List.of(1, 2), jdbc.sql("""
+                        SELECT player_number FROM participant WHERE game_bundle_id = :game AND notified_to_move
+                        ORDER BY player_number""")
+                .param("game", game).query(Integer.class).list());
     }
 
     // A seat that changes hands loses the cards its last holder chose.

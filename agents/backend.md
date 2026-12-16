@@ -59,9 +59,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   written in the transaction of the command that ends it (from the `GameReport`: the character at the end, whether the
   seat won, whether it was a Cylon: an unrevealed one and a Cylon Leader too), so a history never replays a game. Nothing records them afterwards: a game from
   before `V11` has no character, and `V12` gave the seats of the games then running a row with nothing in it.
-  Every publish of a game that goes on also publishes the application event `GameAdvanced {sequence, asked, unasked}`
-  (the asked players, and those holding Motive Cards, who may reveal one unasked), under the lock: its listener only
-  queues. `botView(id, viewer, from, epoch)` is a bot's seat as its connection would see it (the token, which counts
+  Every publish of a game that goes on also publishes the application event `GameAdvanced {sequence, asked, unasked,
+  ahead}` (the asked players, those holding Motive Cards, who may reveal one unasked, and those who may choose their
+  cards into the skill check ahead, not one who passes it with a "Pass once"), under the lock: its listener only
+  queues. `MoveNotices`: the participants' `notified_to_move` (`V38`), that a push or an email told the seat's player
+  the game waits for him. His next accepted `submit`, `choose` or `cardsAhead` clears it in the move's transaction
+  (`run`'s mover), and so does `Participants.seat`: a seat's next player was told nothing. `botView(id, viewer, from, epoch)` is a bot's seat as its connection would see it (the token, which counts
   as published to it, the game, and the log from `from`, or from 0 when `epoch` isn't the session's: `GameSession.epoch`
   changes at the restore and at an undo that replaced stored entries); none once the game ended.
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
@@ -87,8 +90,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`spring.session.timeout` and `server.servlet.session.cookie.max-age`; MockMvc's mock servlet context doesn't apply
   the cookie's settings, so `LoginCookieTest` checks them on a real server; a provider's login lands on `/play`),
   `GET`/`PUT /api/me`, `GET`/`PUT /api/me/auto-pass` (the defaults of the games joined from then on, only toggles of
-  `PassToggles`' catalog, each with a mode it takes, never `PASS_ONCE` (`PassSettings.validatedDefaults`): `400` otherwise), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
+  `PassToggles`' catalog, each with a mode it takes, never `PASS_ONCE` (`PassSettings.validatedDefaults`): `400` otherwise), `GET`/`PUT /api/me/notifications` (below), `GET /api/users` (every user's id and name, by name; one user's page is `history/`'s). CSRF through the
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
+- `notify/` - `NotificationSettings {sound, push, email}`: what tells a user of his games, in `app_user.notifications`
+  (`V38`, whose default, the sound and the email on and the push off, is every user's of before and a new one's), apart
+  from the frontend's free-form `settings`. A `PUT /api/me/notifications` needs all three booleans (`400` otherwise).
 - Dev simulation (`dev` profile only, refused with a real provider like the dev login): `DevTabLogin` makes a request
   with `X-Dev-User: <name>` (or `?devUser=<name>`, for the socket's handshake) that dev user's for itself alone,
   nothing in the HTTP session, so one browser plays several users side by side. It sits in the security chain after
@@ -150,7 +156,13 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     closed and says why (a room without him would only tell the page he isn't in the game). Leaving a lobby closes
     nothing: the connection stays, with the room.
   - `Presence`: who is there, in memory: a user with a connection to the game, in its lobby or at its table
-    (`ProjectionSink.connected`). The room's `online` lists the participants among them.
+    (`ProjectionSink.connected`). The room's `online` lists the participants among them. Also when each user was last
+    seen in each game (`lastSeen`, the epoch before his first connection since the server started): `GameSocketHandler`
+    stamps it as a connection opens and as it closes, with the close's time when the page closed it (1000, 1001, 1005)
+    and otherwise with the time the server last heard from it, so a phone that locked was there until its page stopped.
+    It keeps whether a notification of the game's chat went out to him (`claimChat`, `releaseChat`), which the next
+    stamp forgets, and publishes `Presence.Left` once his last connection to the game closed.
+    `ConnectionPool.online(userId)` says whether he has any game open; no rule reads it.
   - `GameSessions.abandon`: `FINISHED` as `ABANDONED`, the session `closed()` (also once restored from the rows), so it
     refuses every command and projects no input and no `anytime`. The engine stays as it was: nothing is revealed.
 - `live/` - `/ws/games/{id}`: two sockets per user at most (`ConnectionPool.CONNECTIONS_PER_USER`), from the game's
@@ -316,8 +328,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   cleanup deletes and warns and what the start's cleanup retires and records, and `CleanupLiveTest` the warnings a
   lobby's and a running game's connections read and the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
-  each sees only its own connections), `ProfileControllerTest` a user's page, `PresenceLiveTest` who is
-  online, the silent and the idle close and the two connections per user, `SeatsLiveTest` the reconnect on a seat change, the
+  each sees only its own connections), `ProfileControllerTest` a user's page, `NotificationSettingsTest` the
+  notification settings, `PresenceLiveTest` who is
+  online, when he was last seen, the silent and the idle close and the two connections per user, `SeatsLiveTest` the reconnect on a seat change, the
   room pushes, the closes of a user out of the game, an outsider of a running game and the read-only link,
   `LobbyLiveTest` the lobby over the socket (joining, a refusal, the start's reconnect, the cancel, a ban, the
   rematch), `NewBuildLiveTest` the close of a page of another build. `TestClient.lobby` and `start` set a game up

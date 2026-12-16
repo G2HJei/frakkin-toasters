@@ -9,6 +9,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.backend.notify.NotificationSettings;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 import java.util.List;
@@ -122,6 +123,21 @@ public class Users {
                 .param("modes", PassSettings.write(modes))
                 .update();
         return passDefaults(id);
+    }
+
+    public Optional<NotificationSettings> notifications(UUID id) {
+        return jdbc.sql("SELECT notifications::text FROM app_user WHERE id = :id")
+                .param("id", id)
+                .query(String.class)
+                .optional()
+                .map(NotificationSettings::read);
+    }
+
+    public void notifications(UUID id, NotificationSettings settings) {
+        jdbc.sql("UPDATE app_user SET notifications = :settings::jsonb WHERE id = :id")
+                .param("id", id)
+                .param("settings", settings.write())
+                .update();
     }
 
     private AppUser linkOrCreate(String provider, String subject, String email, String defaultName) {

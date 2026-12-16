@@ -29,6 +29,7 @@ import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Refuse
 import xyz.zlatanov.frakkintoasters.backend.live.GameHandshakeInterceptor.Shut;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
+import xyz.zlatanov.frakkintoasters.backend.lobby.Presence;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
@@ -37,8 +38,10 @@ import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -59,6 +62,10 @@ public class GameSocketHandler extends TextWebSocketHandler {
      */
     public static final CloseStatus NEW_BUILD = new CloseStatus(4002, "New build");
 
+    // The page says goodbye: it left the table, or its tab closed. Its own 4000 is none: it gave up a lost network.
+    private static final Set<Integer> LEFT_BY_THE_PAGE = Set.of(CloseStatus.NORMAL.getCode(),
+            CloseStatus.GOING_AWAY.getCode(), CloseStatus.NO_STATUS_CODE.getCode());
+
     private final GameSessions                         sessions;
     private final Lobby                                lobby;
     private final ConnectionPool                       pool;
@@ -68,6 +75,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private final Messages                             messages;
     private final FrontendBuild                        frontend;
     private final BotDriver                            bots;
+    private final Presence                             presence;
     private final Map<String, LiveConnection>          connections = new ConcurrentHashMap<>();
 
     @Override
@@ -96,6 +104,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private void admit(LiveConnection connection) {
         connections.put(connection.sessionId(), connection);
+        presence.seen(connection.gameBundleId(), connection.userId(), Instant.now());
         if (connection.viewer() == null) {
             rooms.connected(connection, pool.add(connection));
             if (connection.lobby()) {
@@ -336,10 +345,16 @@ public class GameSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         val connection = connections.remove(session.getId());
         if (connection != null) {
+            // A phone that locks stops its page without closing the socket: he was there until the page went quiet, not
+            // until the server noticed. Before he leaves the pool, so whoever finds him away finds since when.
+            val now = Instant.now();
+            presence.seen(connection.gameBundleId(), connection.userId(),
+                    LEFT_BY_THE_PAGE.contains(status.getCode()) ? now : now.minus(connection.silence()));
             val left = pool.remove(connection);
             connection.close(status);
             if (left) {
                 rooms.changed(new RoomChanged(connection.gameBundleId()));
+                presence.left(connection.gameBundleId(), connection.userId());
             }
             if (pool.of(connection.gameBundleId()).isEmpty()) {
                 sessions.release(connection.gameBundleId());

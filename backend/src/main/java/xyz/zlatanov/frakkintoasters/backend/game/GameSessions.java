@@ -28,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.event.AnytimeEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
@@ -70,6 +71,7 @@ public class GameSessions {
     private final SeatResults                         results;
     private final JournalStore                        store;
     private final PassSettings                        settings;
+    private final MoveNotices                         notices;
     private final JournalCodec                        codec;
     private final StateTokens                         tokens;
     private final RandomnessSource                    randomness;
@@ -83,7 +85,7 @@ public class GameSessions {
     private final ConcurrentHashMap<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     public GameSessions(GameBundles bundles, SeatResults results, JournalStore store, PassSettings settings,
-                        JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
+                        MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
                         TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
                         ApplicationEventPublisher events,
                         @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers) {
@@ -91,6 +93,7 @@ public class GameSessions {
         this.results = results;
         this.store = store;
         this.settings = settings;
+        this.notices = notices;
         this.codec = codec;
         this.tokens = tokens;
         this.randomness = randomness;
@@ -191,7 +194,7 @@ public class GameSessions {
             } catch (CodecException e) {
                 return rejected(Reason.INVALID, e.getMessage());
             }
-            return run(session, () -> session.engine().submit(player, answer));
+            return run(session, () -> session.engine().submit(player, answer), viewer);
         });
     }
 
@@ -205,7 +208,7 @@ public class GameSessions {
                 return rejected(Reason.INVALID, e.getMessage());
             }
             val submitter = ((AnytimeEvent) event).playerNumber();
-            return run(session, () -> session.engine().submit(submitter, event));
+            return run(session, () -> session.engine().submit(submitter, event), viewer);
         });
     }
 
@@ -225,7 +228,7 @@ public class GameSessions {
                 return rejected(Reason.INVALID, "No option " + option);
             }
             val picked = List.copyOf(options).get(option);
-            return run(session, () -> session.engine().choose(player, picked));
+            return run(session, () -> session.engine().choose(player, picked), viewer);
         });
     }
 
@@ -276,7 +279,7 @@ public class GameSessions {
             } catch (CodecException e) {
                 return rejected(Reason.INVALID, e.getMessage());
             }
-            return run(session, () -> session.engine().inject(setup));
+            return run(session, () -> session.engine().inject(setup), viewer);
         });
     }
 
@@ -305,7 +308,7 @@ public class GameSessions {
             } else {
                 expected.replaceAll((seat, ignored) -> modes);
             }
-            return run(session, () -> session.engine().changePassModes(expected), expected);
+            return run(session, () -> session.engine().changePassModes(expected), expected, null);
         });
     }
 
@@ -341,7 +344,7 @@ public class GameSessions {
             return run(session, () -> {
                 session.engine().chooseCardsAhead(seat, cards);
                 session.cardsAheadBy(seat, cards.isEmpty() ? null : userId);
-            });
+            }, viewer);
         });
     }
 
@@ -373,7 +376,7 @@ public class GameSessions {
             val expected = passModes(session);
             expected.replaceAll((seat, ignored) -> held.getOrDefault(seat, PassModes.NONE));
             if (!expected.equals(passModes(session))) {
-                run(session, () -> session.engine().changePassModes(expected), expected);
+                run(session, () -> session.engine().changePassModes(expected), expected, null);
             }
             return null;
         });
@@ -560,14 +563,16 @@ public class GameSessions {
                 .isPresent();
     }
 
-    private CommandResult run(GameSession session, Runnable input) {
-        return run(session, input, passModes(session));
+    private CommandResult run(GameSession session, Runnable input, Viewer viewer) {
+        return run(session, input, passModes(session),
+                viewer instanceof Viewer.PlayerViewer(int player) ? player : null);
     }
 
     /**
      * @param expected each seat's auto-pass toggles unless a pass uses some up: as they are, or as the input sets them
+     * @param mover    the seat whose player makes the move: none for a setting, a change of the seats or a sandbox's user
      */
-    private CommandResult run(GameSession session, Runnable input, Map<Integer, PassModes> expected) {
+    private CommandResult run(GameSession session, Runnable input, Map<Integer, PassModes> expected, Integer mover) {
         val id = session.gameBundleId();
         val before = session.sequence();
         val ended = ended(session);
@@ -591,6 +596,9 @@ public class GameSessions {
                 // the toggles a pass used up are stored with it, so a restore doesn't give them back
                 passes.addAll(passChanges(session, modesBefore, expected));
                 passes.forEach(pass -> settings.save(id, pass.userId(), pass.modes()));
+                if (mover != null) {
+                    notices.clear(id, mover);
+                }
             });
         } catch (RuntimeException e) {
             // The engine is ahead of the stored journal, so the next command restores the game from the rows.
@@ -817,9 +825,20 @@ public class GameSessions {
                     .filter(player -> !player.motiveCards().cards().isEmpty())
                     .map(player -> player.number())
                     .toList();
-            events.publishEvent(new GameAdvanced(session.gameBundleId(), session.sequence(),
-                    session.engine().pendingInput().map(PendingInput::players).orElse(List.of()), unasked));
+            val asked = session.engine().pendingInput().map(PendingInput::players).orElse(List.of());
+            events.publishEvent(new GameAdvanced(session.gameBundleId(), session.sequence(), asked, unasked,
+                    ahead(session, asked)));
         }
+    }
+
+    // Not who passes the check once: the engine offers him the choice all the same.
+    private static List<Integer> ahead(GameSession session, List<Integer> asked) {
+        val engine = session.engine();
+        return session.view().players().stream()
+                .map(player -> player.number())
+                .filter(seat -> !asked.contains(seat) && engine.cardsAhead(seat).isPresent()
+                        && engine.passModes(seat).modeOf(PassToggles.CARDS_INTO_CHECK) != PassMode.PASS_ONCE)
+                .toList();
     }
 
     private Optional<Frames> frames(GameSession session, List<JournalEntry> entries,

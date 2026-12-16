@@ -8,7 +8,6 @@ import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -19,7 +18,7 @@ class DevTabLoginTest extends BackendTest {
     MockMvc mvc;
 
     @Test
-    void aRequestWithADevUsersNameIsTheirsAndLeavesNoSession() throws Exception {
+    void aRequestWithADevUsersNameIsTheirsAndLogsNobodyIn() throws Exception {
         val roslin = "Roslin " + UUID.randomUUID().toString().substring(0, 6);
         val adama = "Adama " + UUID.randomUUID().toString().substring(0, 6);
 
@@ -33,7 +32,9 @@ class DevTabLoginTest extends BackendTest {
         mvc.perform(get("/api/me").param(DevTabLogin.PARAMETER, roslin))
                 .andExpect(jsonPath("$.name").value(roslin));
         val response = mvc.perform(get("/api/me").header(DevTabLogin.HEADER, adama)).andReturn().getResponse();
-        assertNull(response.getCookie("SESSION"), "nothing goes into a session");
-        mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
+        // csrf() of a test before this one keeps the CSRF token of the shared context in a session from then on, so there
+        // may be one: without a login
+        val session = response.getCookie("SESSION");
+        mvc.perform(session == null ? get("/api/me") : get("/api/me").cookie(session)).andExpect(status().isUnauthorized());
     }
 }

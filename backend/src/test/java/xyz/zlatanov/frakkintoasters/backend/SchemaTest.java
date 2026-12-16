@@ -25,7 +25,7 @@ class SchemaTest {
     void theTablesHaveTheColumnsOfThePlan() {
         // a bot's preset, none for a person
         assertEquals(List.of("id uuid NO", "name text NO", "settings jsonb NO", "email text YES", "auto_pass jsonb NO",
-                "created_at timestamp with time zone NO", "bot text YES"), columns("app_user"));
+                "created_at timestamp with time zone NO", "bot text YES", "notifications jsonb NO"), columns("app_user"));
         assertEquals(List.of("user_id uuid NO", "code_hash text NO", "created_at timestamp with time zone NO",
                 "expires_at timestamp with time zone NO", "attempts integer NO"), columns("login_code"));
         assertEquals(List.of("provider text NO", "subject text NO", "user_id uuid NO"), columns("user_identity"));
@@ -50,7 +50,7 @@ class SchemaTest {
                 "practice boolean NO",
                 "closed_seats integer NO"), columns("game_bundle"));
         assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO", "player_number integer YES",
-                "auto_pass jsonb NO"), columns("participant"));
+                "auto_pass jsonb NO", "notified_to_move boolean NO"), columns("participant"));
         assertEquals(List.of("game_bundle_id uuid NO", "sequence integer NO", "entry jsonb NO",
                         "recorded_at timestamp with time zone YES"),
                 columns("journal_entry"));
@@ -67,6 +67,8 @@ class SchemaTest {
                 columns("chat_message"));
         assertEquals(List.of("id bigint NO", "game_bundle_id uuid NO", "user_id uuid NO", "sequence integer NO",
                 "text text NO", "created_at timestamp with time zone NO"), columns("problem_report"));
+        assertEquals(List.of("endpoint text NO", "user_id uuid NO", "p256dh text NO", "auth text NO",
+                "created_at timestamp with time zone NO"), columns("push_subscription"));
     }
 
     @Test
@@ -82,6 +84,7 @@ class SchemaTest {
                         "participant PRIMARY KEY game_bundle_id,user_id",
                         "participant UNIQUE game_bundle_id,player_number",
                         "problem_report PRIMARY KEY id",
+                        "push_subscription PRIMARY KEY endpoint",
                         "seat_holder PRIMARY KEY game_bundle_id,player_number,since",
                         "user_identity PRIMARY KEY provider,subject",
                         "vote PRIMARY KEY game_bundle_id,kind,player_number,user_id"),
@@ -93,7 +96,7 @@ class SchemaTest {
                                 WHERE tc.table_schema = 'public' AND tc.constraint_type IN ('PRIMARY KEY', 'UNIQUE')
                                   AND tc.table_name IN ('app_user', 'user_identity', 'game_bundle', 'participant', 'journal_entry',
                                                         'seat_holder', 'game_ban', 'vote', 'chat_message', 'problem_report',
-                                                        'login_code')
+                                                        'login_code', 'push_subscription')
                                 GROUP BY tc.table_name, tc.constraint_type, tc.constraint_name
                                 ORDER BY 1""")
                         .query(String.class)
@@ -116,6 +119,7 @@ class SchemaTest {
                         "participant.user_id -> app_user",
                         "problem_report.game_bundle_id -> game_bundle",
                         "problem_report.user_id -> app_user",
+                        "push_subscription.user_id -> app_user",
                         "seat_holder.game_bundle_id -> game_bundle",
                         "seat_holder.user_id -> app_user",
                         "user_identity.user_id -> app_user",
@@ -130,7 +134,7 @@ class SchemaTest {
                                 WHERE tc.table_schema = 'public' AND tc.constraint_type = 'FOREIGN KEY'
                                   AND tc.table_name IN ('app_user', 'user_identity', 'game_bundle', 'participant', 'journal_entry',
                                                         'seat_holder', 'game_ban', 'vote', 'chat_message', 'problem_report',
-                                                        'login_code')
+                                                        'login_code', 'push_subscription')
                                 ORDER BY 1""")
                         .query(String.class)
                         .list());

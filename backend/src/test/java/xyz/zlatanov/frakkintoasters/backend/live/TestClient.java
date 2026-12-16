@@ -425,6 +425,14 @@ final class TestClient implements AutoCloseable {
         return closeCode.isDone();
     }
 
+    /**
+     * Its tab closes, and says goodbye: {@link #close()} drops the connection without a word.
+     */
+    void leavePage() {
+        socket.sendClose(1001, "").join();
+        socket = null;
+    }
+
     // a socket open, or not closed by this client yet
     boolean connected() {
         return socket != null;

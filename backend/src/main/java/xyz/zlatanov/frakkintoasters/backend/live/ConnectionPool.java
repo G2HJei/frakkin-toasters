@@ -127,6 +127,13 @@ public class ConnectionPool implements ProjectionSink {
         return of(gameBundleId).stream().map(LiveConnection::userId).collect(Collectors.toSet());
     }
 
+    /**
+     * @return whether the user has any game open
+     */
+    public boolean online(UUID userId) {
+        return users.containsKey(userId);
+    }
+
     public Summary summary() {
         val all = games.values().stream().flatMap(Set::stream).toList();
         return new Summary(all.size(),
