@@ -22,6 +22,7 @@ import {enumValues, lineOfSuccession, schema} from '../../wire/schema';
 import {CargoIcons} from '../board/resources';
 import {useTable} from '../tableContext';
 import {useHotkey} from '../hotkey';
+import {sortSkillCards} from '../skillCards';
 import {StepIcon, type TurnStep} from '../turn/StepIcon';
 
 type Tab = 'cards' | 'characters' | 'titles' | 'rules' | 'sheets' | 'out';
@@ -69,30 +70,32 @@ interface Deck {
     cards: ArtRef[];
 }
 
-// Every card of the game by deck, from the images: the card enums, the Skill Cards by type and value, the locations
-// and the damage tokens.
+// Every card of the game by deck, from the images: the Skill Cards by color and value, as a hand lies, the others by
+// name.
 function decks(): Deck[] {
     const of = (refs: (ArtRef | null)[]) => refs.filter((ref): ref is ArtRef => ref !== null);
+    // '"Demand Peace" Manifesto' lies under D
+    const name = (ref: ArtRef) => ref.label.replaceAll('"', '');
+    const byName = (refs: (ArtRef | null)[]) => of(refs).sort((a, b) => name(a).localeCompare(name(b), 'en'));
     const cardDecks = CARD_ENUMS.map((enumName) => ({
         name: constantLabelOfEnum(enumName),
-        cards: of(enumValues(enumName).map((card) => cardArt(enumName, card)))
+        cards: byName(enumValues(enumName).map((card) => cardArt(enumName, card)))
     }));
     const skills = of(
-        assetNames()
-            .filter((path) => /^SkillCardType\/[A-Z_]+_\d+$/.test(path))
-            .sort()
-            .map((path) => {
-                const [, type, value] = /^SkillCardType\/([A-Z_]+)_(\d+)$/.exec(path)!;
-                return skillCardArt({type, value: Number(value)});
-            }),
+        sortSkillCards(
+            assetNames()
+                .map((path) => /^SkillCardType\/([A-Z_]+)_(\d+)$/.exec(path))
+                .filter((match) => match !== null)
+                .map(([, type, value]) => ({type, value: Number(value)})),
+        ).map((card) => skillCardArt(card)),
     );
-    const damage = of((['GalacticaDamage', 'PegasusDamage', 'BasestarDamage'] as const).flatMap((enumName) => enumValues(enumName).map((token) => damageArt(enumName, token))));
+    const damage = byName((['GalacticaDamage', 'PegasusDamage', 'BasestarDamage'] as const).flatMap((enumName) => enumValues(enumName).map((token) => damageArt(enumName, token))));
     return [
         ...cardDecks,
         {name: 'Skill Cards', cards: skills},
-        {name: 'Locations', cards: of(enumValues('Location').map(locationArt))},
+        {name: 'Locations', cards: byName(enumValues('Location').map(locationArt))},
         {name: 'Damage', cards: damage},
-        {name: 'Trauma tokens', cards: of(enumValues('TraumaToken').map(traumaArt))},
+        {name: 'Trauma tokens', cards: byName(enumValues('TraumaToken').map(traumaArt))},
     ].filter((deck) => deck.cards.length > 0);
 }
 

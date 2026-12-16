@@ -522,7 +522,8 @@ auto-pass toggles, the anytime moves and the sandbox's tools are its user's alon
 ## Reference
 
 `table/reference/ReferenceDrawer.tsx`, opened by the turn panel's "Reference" or the R key outside a field (a mat's
-portrait only shows its sheet on hover): every card by deck with a search, the character sheets, the titles' lines of succession (from the
+portrait only shows its sheet on hover): every card by deck (the Skill Cards as a hand lies, the others by
+name) with a search, the character sheets, the titles' lines of succession (from the
 schema's `linesOfSuccession`), the rulebook's sections, cheat sheets (the turn, a skill check, the Attack Table from the
 schema, the Crisis Card's icons, the Ionian Nebula in short with the trauma tokens' secrecy, which the table leaves to
 the players (rule 3.2.7), loyalty) and what left the game (the executed characters' sheets, the destroyed ships
