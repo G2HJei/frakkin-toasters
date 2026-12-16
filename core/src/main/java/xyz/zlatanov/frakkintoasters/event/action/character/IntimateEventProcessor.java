@@ -31,7 +31,7 @@ public class IntimateEventProcessor extends CharacterMovementEventProcessor<Inti
     protected boolean isValidUse() {
         val target = event.targetPlayerNumber();
         return isPlayer(target)
-                && target != player.number()
+                && target != player.number() // "from another player's hand" (errata, rule A2.1.1.2)
                 && event.deck() != null
                 && game.decks().skillCardsLeft(event.deck()) > 0;
     }

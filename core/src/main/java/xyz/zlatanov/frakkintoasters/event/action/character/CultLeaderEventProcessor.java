@@ -40,6 +40,7 @@ public class CultLeaderEventProcessor extends CharacterActionEventProcessor<Cult
         return NONE;
     }
 
+    // "a player in the same location": another one, as "Intimate" and "Treatment" read after their errata (choices.md)
     private static boolean atHisLocation(GameView game, PlayerView player, PlayerView other) {
         val location = game.locate(player.character());
         return other.number() != player.number() && location.isPresent()

@@ -63,7 +63,7 @@ public class TreatmentEventProcessor extends CharacterActionEventProcessor<Treat
             .comparing((SkillCard card) -> card.type().ordinal())
             .thenComparingInt(SkillCard::value);
 
-    // "Choose a human player": another one, whose skill set the cards come from.
+    // "Choose another human player" (errata, rule A2.1.1.16), whose skill set the cards come from.
     private static boolean isTarget(PlayerView player, PlayerView other) {
         return other.number() != player.number() && other.isHuman() && other.character() != null;
     }

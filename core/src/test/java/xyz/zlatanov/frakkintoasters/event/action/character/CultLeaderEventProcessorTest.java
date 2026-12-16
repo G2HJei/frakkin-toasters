@@ -43,6 +43,12 @@ class CultLeaderEventProcessorTest extends EventTestHarness<CultLeaderEvent> {
         assertInvalid(new CultLeaderEvent(1, 2, true));
     }
 
+    // he has a token and room for another, so only "another player" forbids it (choices.md)
+    @Test
+    void notHimself() {
+        assertInvalid(new CultLeaderEvent(1, 1, false));
+    }
+
     @Test
     void notAtAnotherLocation() {
         ops.player(3).loseMiracleTokens();

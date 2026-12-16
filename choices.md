@@ -157,6 +157,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Moral Dilemma"'s 2 cards come after what the Mutiny Card brings, the "Brig" and the Mutiny Card discards
   (`DrawMutinyCardEventProcessor.afterDrawing`, the "Press Room"): a "Bait" among them draws another Mutiny Card, which
   then finds them done.
+- "Cult Leader"'s "a player in the same location" is another player, as "Intimate"'s and "Treatment"'s "a player" are
+  after their errata (A2.1.1.2, A2.1.1.16).
 - "Human Delusion"'s cards count for the strength, but their abilities don't resolve. "Logic-Bound" isn't optional.
   "Vanity", "Impulsive", "Misguided" and "Headstrong" don't bind a Super Crisis Card's check (rule 6.1.2.5).
 - "Moral Compass" and "Choose a Different Path" act on the choice of a section, not on the targets a card asks for.
