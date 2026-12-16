@@ -20,8 +20,8 @@
 #                                    and login: with Mail Manager the ingress endpoint's hostname, its id (inp-...) and
 #                                    its plain password, not the base64 one; with an IAM user
 #                                    email-smtp.<region>.amazonaws.com and the SMTP password shown, not the secret key
-#   FRAKKIN_MAILFROM                 the sender of the codes and the notifications, e.g.
-#                                    "Frakkin Toasters <login@example.com>", at a domain SES verified; needed with a host
+#   FRAKKIN_MAILFROM                 the address the codes and the notifications come from, e.g. login@example.com, at a
+#                                    domain SES verified; needed with a host. They are sent as "Frakkin Toasters"
 #   FRAKKIN_SITEURL                  optional, the site's address without a slash at its end, e.g. https://example.com:
 #                                    the base of the notification mails' links, which go out only with it and a host
 #   FRAKKIN_PUSH_PUBLICKEY, FRAKKIN_PUSH_PRIVATEKEY   optional, the key pair ./gradlew :backend:vapidKeys prints: the

@@ -76,7 +76,7 @@ class NotificationMailTest {
 
     @Test
     void theMailComesFromTheSenderOfTheLoginCodes() {
-        val message = new SmtpNotificationMail(new JavaMailSenderImpl(), "Frakkin Toasters <login@example.com>")
+        val message = new SmtpNotificationMail(new JavaMailSenderImpl(), "login@example.com")
                 .message("kara@example.com", "Your move in Colonial One", "The game waits");
 
         assertEquals("Frakkin Toasters <login@example.com>", message.getFrom());

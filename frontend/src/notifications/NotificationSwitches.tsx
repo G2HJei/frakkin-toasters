@@ -32,23 +32,19 @@ export function NotificationSwitches() {
                 }
               }}
             />
-            <Note>In a game's tab, when it's your move and you're looking elsewhere.</Note>
           </Row>
-          {channels.data?.pushKey && (
-            <Row name="Push notifications">
-              <Push on={settings.data.push} apps={settings.data.pushApps} pushKey={channels.data.pushKey} onChange={(push) => update.mutate({ push })} />
-            </Row>
-          )}
           {channels.data?.email && (
             <Row name="Email notifications">
               {me.data?.email ? (
-                <>
-                  <OnOff label="Email notifications" on={settings.data.email} onChange={(email) => update.mutate({ email })} />
-                  <Note>Your move, and the first chat message you missed, when you don't have the game open.</Note>
-                </>
+                <OnOff label="Email notifications" on={settings.data.email} onChange={(email) => update.mutate({ email })} />
               ) : (
                 <Note>Your account has no email address.</Note>
               )}
+            </Row>
+          )}
+          {channels.data?.pushKey && (
+            <Row name="Push notifications">
+              <Push on={settings.data.push} apps={settings.data.pushApps} pushKey={channels.data.pushKey} onChange={(push) => update.mutate({ push })} />
             </Row>
           )}
         </>
@@ -147,7 +143,7 @@ function PushInTheApp({ on, apps, pushKey, onChange }: PushProps) {
           </button>
         </Info>
       )}
-      {!on && <Note>Your move, and the first chat message you missed, when you don't have the game open.</Note>}
+
       {failed && <p className="error small">This phone couldn't be set up for them: {failed}</p>}
     </>
   );

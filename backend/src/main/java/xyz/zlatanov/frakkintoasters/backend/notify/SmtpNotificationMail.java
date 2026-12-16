@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
+import xyz.zlatanov.frakkintoasters.backend.mail.SiteSender;
 
 /**
  * The notifications by SMTP, from the sender of the login codes. Without the site's address they are off, rather than
@@ -20,7 +21,7 @@ public class SmtpNotificationMail implements NotificationMail {
 
     public SmtpNotificationMail(JavaMailSender sender, @Value("${frakkin.mail-from}") String from) {
         this.sender = sender;
-        this.from = from;
+        this.from = SiteSender.of(from);
     }
 
     @Override

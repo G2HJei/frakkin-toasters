@@ -94,6 +94,14 @@ afterEach(() => {
 });
 
 describe('the sound and the emails', () => {
+  it('come before the pushes', async () => {
+    stubServer();
+    await open();
+    await pushRow();
+
+    expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Sound', 'Email notifications', 'Push notifications']);
+  });
+
   it('are saved at once, all three together, and the sound plays as it is turned on', async () => {
     stubServer();
     await open();

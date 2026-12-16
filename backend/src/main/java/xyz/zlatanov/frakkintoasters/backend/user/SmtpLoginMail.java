@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
+import xyz.zlatanov.frakkintoasters.backend.mail.SiteSender;
 
 /**
  * The login codes by SMTP, once {@code spring.mail.host} is set: Boot then makes the {@link JavaMailSender}.
@@ -19,7 +20,7 @@ public class SmtpLoginMail implements LoginMail {
 
     public SmtpLoginMail(JavaMailSender sender, @Value("${frakkin.mail-from}") String from) {
         this.sender = sender;
-        this.from = from;
+        this.from = SiteSender.of(from);
     }
 
     @Override

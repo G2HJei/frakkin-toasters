@@ -10,7 +10,7 @@ class SmtpLoginMailTest {
 
     @Test
     void theMailNamesTheCodeAndHowLongItWorks() {
-        val message = new SmtpLoginMail(new JavaMailSenderImpl(), "Frakkin Toasters <login@example.com>")
+        val message = new SmtpLoginMail(new JavaMailSenderImpl(), "login@example.com")
                 .message("kara@example.com", "042317");
 
         assertEquals("Frakkin Toasters <login@example.com>", message.getFrom());

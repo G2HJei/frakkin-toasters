@@ -80,7 +80,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   "Steady Bot 1" to "Rookie Bot 6", which nobody else may take (a person who had one is renamed to a free `<name> n`).
   They never log in, `/api/users` leaves them out, and a bot plays any number of games.
   - The email login (`EmailLogin`, on with a `LoginMail`: `SmtpLoginMail` once `spring.mail.host` is set, from
-    `frakkin.mail-from`, or the `dev` profile's `DevLoginMail`, which logs the code and keeps it for the tests):
+    `frakkin.mail-from`, as every mail under the name "Frakkin Toasters" (`mail/SiteSender`), or the `dev` profile's `DevLoginMail`, which logs the code and keeps it for the tests):
     `POST /api/login/email {email}` creates the user of a new address at once and mails a 6-digit code, the one live
     code of the user in `login_code` (HMAC-SHA256 with `frakkin.token-secret`, 10 minutes, 5 tries); `POST
     /api/login/email/verify {email, code}` logs in. A code per address every 60 s, 5 an hour per address and 10 per IP

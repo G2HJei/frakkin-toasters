@@ -411,8 +411,9 @@ and logs the mails (`DevNotificationMail`).
 3. **Mail (Amazon SES, already set up for the login codes).**
    - Check that the account is out of the SES sandbox, and that its daily quota covers the notifications: a mail per
      absent player and game until he moves, plus a chat's first message.
-   - The notifications come from `FRAKKIN_MAILFROM`, as the codes do. If that reads `login@…`, consider an address
-     such as `Frakkin Toasters <notifications@…>` at the same verified domain.
+   - The notifications come from `FRAKKIN_MAILFROM`, as the codes do, both under the name "Frakkin Toasters" whatever
+     name the secret has. If that reads `login@…`, consider an address such as `notifications@…` at the same verified
+     domain.
    - Check that DKIM and SPF are on for the domain (likely done for the codes), so the mails don't land in spam.
 4. **The proxy (nginx on the VPS).** It already serves HTTPS, which push and the install need, so nothing is new. If it
    caches static files, it must not cache `/sw.js` and `/manifest.webmanifest` (the app sends them `no-cache`).
