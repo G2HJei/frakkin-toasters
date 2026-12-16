@@ -249,8 +249,28 @@ gets only what he may see: the `projection/` package of `core` builds the game a
 | GameSession         |   | Postgres                           |   | BotDriver            |
 | in memory           |   | journal_entry, game_bundle,        |   | a task per bot seat: |
 | GameEngine          |   | participant, seat_holder, vote,    |   | wait the pace, look, |
-| start / restore     |   | chat_message, app_user, ...        |   | answer               |
+| start / restore     |   | chat_message, app_user,            |   | answer               |
+|                     |   | push_subscription, ...             |   |                      |
 +---------------------+   +------------------------------------+   +----------------------+
+```
+
+The same events tell whoever is away:
+
+```text
+  GameSessions          GameSocketHandler, Cleanup        Presence
+       |                             |                        |
+       | GameAdvanced: who is        | Chat.Said, Posted:     | Left: a user's last connection
+       | asked, who may choose       | a chat line            | to the game closed
+       | his cards ahead             |                        |
+       v                             v                        v
++------+-----------------------------+------------------------+------+
+| Notifier                                                           |
+| after a delay: whose seat is it, is he away, was he last seen      |
+| before it, and not told yet?  A sweep finds what a restart lost    |
++------+---------------------------------------------+---------------+
+       | NotificationMail                            | PushSender (Web Push)
+       v                                             v
+  SMTP server -> his email              his browser's push service -> the app on his phone
 ```
 
 ## Frontend

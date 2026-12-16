@@ -20,7 +20,8 @@ spring:
   threads:
     virtual:
       enabled: true
-  # The login codes go by SMTP once spring.mail.host is set (with port, username, password and frakkin.mail-from).
+  # The login codes go by SMTP once spring.mail.host is set (with port, username, password and frakkin.mail-from), and
+  # the notifications too once frakkin.site-url, the base of their links, is set as well.
   mail:
     properties:
       "[mail.smtp.starttls.enable]": true

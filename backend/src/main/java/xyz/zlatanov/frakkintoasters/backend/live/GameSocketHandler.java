@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.live;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -76,6 +77,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private final FrontendBuild                        frontend;
     private final BotDriver                            bots;
     private final Presence                             presence;
+    private final ApplicationEventPublisher            events;
     private final Map<String, LiveConnection>          connections = new ConcurrentHashMap<>();
 
     @Override
@@ -246,6 +248,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
         try {
             val line = chat.post(connection.gameBundleId(), connection.userId(), message.path("text").asString(""));
             pool.broadcast(connection.gameBundleId(), GameSocketHandler::readsChat, messages.chat(line));
+            events.publishEvent(new Chat.Said(connection.gameBundleId(), line));
         } catch (Chat.Refused e) {
             connection.send(messages.chatRejected(e.getMessage()));
         }

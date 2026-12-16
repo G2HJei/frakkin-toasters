@@ -20,8 +20,14 @@
 #                                    and login: with Mail Manager the ingress endpoint's hostname, its id (inp-...) and
 #                                    its plain password, not the base64 one; with an IAM user
 #                                    email-smtp.<region>.amazonaws.com and the SMTP password shown, not the secret key
-#   FRAKKIN_MAILFROM                 the sender of the codes, e.g. "Frakkin Toasters <login@example.com>", at a domain
-#                                    SES verified; needed with a host
+#   FRAKKIN_MAILFROM                 the sender of the codes and the notifications, e.g.
+#                                    "Frakkin Toasters <login@example.com>", at a domain SES verified; needed with a host
+#   FRAKKIN_SITEURL                  optional, the site's address without a slash at its end, e.g. https://example.com:
+#                                    the base of the notification mails' links, which go out only with it and a host
+#   FRAKKIN_PUSH_PUBLICKEY, FRAKKIN_PUSH_PRIVATEKEY   optional, the key pair ./gradlew :backend:vapidKeys prints: the
+#                                    push notifications are on with it. Another pair voids every app's subscription
+#   FRAKKIN_PUSH_SUBJECT             optional, where the push services reach the site, a mailto: or https: address:
+#                                    FRAKKIN_SITEURL by default
 # and these variables:
 #   APP_PORT                         optional, the port the app listens on at the VPS, 8080 by default
 #   SPRING_PROFILES_ACTIVE           optional; "dev" adds the login by name, which lets anyone in as anyone
@@ -215,12 +221,18 @@ jobs:
           SPRING_MAIL_USERNAME: ${{ secrets.SPRING_MAIL_USERNAME }}
           SPRING_MAIL_PASSWORD: ${{ secrets.SPRING_MAIL_PASSWORD }}
           FRAKKIN_MAILFROM: ${{ secrets.FRAKKIN_MAILFROM }}
+          FRAKKIN_SITEURL: ${{ secrets.FRAKKIN_SITEURL }}
+          FRAKKIN_PUSH_PUBLICKEY: ${{ secrets.FRAKKIN_PUSH_PUBLICKEY }}
+          FRAKKIN_PUSH_PRIVATEKEY: ${{ secrets.FRAKKIN_PUSH_PRIVATEKEY }}
+          FRAKKIN_PUSH_SUBJECT: ${{ secrets.FRAKKIN_PUSH_SUBJECT }}
         run: |
           {
             echo "SERVER_PORT=$APP_PORT"
             for name in SPRING_PROFILES_ACTIVE DATABASE_URL DATABASE_USER DATABASE_PASSWORD TOKEN_SECRET \
                 FRAKKIN_LOGIN_GOOGLE_CLIENTID FRAKKIN_LOGIN_GOOGLE_CLIENTSECRET \
-                FRAKKIN_LOGIN_DISCORD_CLIENTID FRAKKIN_LOGIN_DISCORD_CLIENTSECRET                 SPRING_MAIL_HOST SPRING_MAIL_PORT SPRING_MAIL_USERNAME SPRING_MAIL_PASSWORD FRAKKIN_MAILFROM; do
+                FRAKKIN_LOGIN_DISCORD_CLIENTID FRAKKIN_LOGIN_DISCORD_CLIENTSECRET \
+                SPRING_MAIL_HOST SPRING_MAIL_PORT SPRING_MAIL_USERNAME SPRING_MAIL_PASSWORD FRAKKIN_MAILFROM \
+                FRAKKIN_SITEURL FRAKKIN_PUSH_PUBLICKEY FRAKKIN_PUSH_PRIVATEKEY FRAKKIN_PUSH_SUBJECT; do
               if [ -n "${!name}" ]; then printf '%s=%s\n' "$name" "${!name}"; fi
             done
           } | vps 'mkdir -p ~/frakkin-toasters && umask 077 && cat > ~/frakkin-toasters/app.env.next'

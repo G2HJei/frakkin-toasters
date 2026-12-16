@@ -94,7 +94,38 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header.
 - `notify/` - `NotificationSettings {sound, push, email}`: what tells a user of his games, in `app_user.notifications`
   (`V38`, whose default, the sound and the email on and the push off, is every user's of before and a new one's), apart
-  from the frontend's free-form `settings`. A `PUT /api/me/notifications` needs all three booleans (`400` otherwise).
+  from the frontend's free-form `settings`. A `PUT /api/me/notifications` needs all three booleans (`400` otherwise),
+  and the answer carries `pushApps`, how many apps receive his pushes. The sound is the open tab's; the rest is
+  `Notifier`'s:
+  - **Who is told** (`Recipients`): the people who hold the seats of a running standard game, never of a practice game
+    (the other seats are bots), by a push to each app of his (with push on) and an email (with email on and an
+    address). Each only while he has no connection to that game and wasn't seen in it since (`Presence`); another game
+    he has open changes nothing.
+  - **Your move**: the seats a `GameAdvanced` names as asked or `ahead` wait since then, and each new wait is checked
+    after `frakkin.notifications.delay` (30 s), so a connection that closes and opens within seconds tells nobody. He is
+    told once until he takes a move (`MoveNotices.claim`), whichever channel it went out on; with none, or with every
+    one failed, he stays untold.
+  - **The chat**: a person's line (`Chat.Said`, the socket's `say`) and the site's own (an admin `Chat.Posted`, never a
+    seat line) are checked after the same delay, for everyone but the writer who wasn't told of his move: the first
+    line since he was last seen, then nothing until he opens the game again (`Presence.claimChat`).
+  - **Who leaves** (`Presence.Left`) is checked once more after the delay: his wait, and the newest line. A phone that
+    locks keeps its connection until `frakkin.socket-silence`, so what happened meanwhile found him online.
+  - `sweep()` (`frakkin.notifications.sweep`, 5 min; `frakkin.notifications.sweeping`, off in the tests as the bots' is)
+    looks at every asked seat that wasn't told: the checks a restart lost (the waits and `Presence` are in memory, so it
+    measures from `game_bundle.updated_at`), and what didn't go out.
+  - `NotificationMail`: `SmtpNotificationMail` with `spring.mail.host` and `frakkin.site-url`, the base of the links,
+    from `frakkin.mail-from`; the `dev` profile's `DevNotificationMail` logs them and keeps them for the tests.
+    `Notification` holds the texts of both channels: a move names the game, never the step or a card, and every mail
+    ends with the link to `/settings#notifications`.
+  - `PushSender`: `WebPushSender` posts to the app's push service, encrypted by `WebPush` (RFC 8291, on the JDK alone)
+    and signed by `VapidKeys` (RFC 8292). It is on with `frakkin.push.public-key` and `private-key` (a pair `./gradlew
+    :backend:vapidKeys` prints; another pair voids every subscription) and `frakkin.push.subject`, the site's address by
+    default; the `dev` profile makes a pair at each start. The payload `{title, body, url, tag}` is the service
+    worker's. A `404` or `410` deletes the subscription.
+  - `PushSubscriptions` (`push_subscription`, `V38`): `POST /api/me/push-subscriptions` saves an app's, which is its last
+    user's, at most 10 a user (the oldest go), and only at a browser's push service (`frakkin.push.hosts`): the server
+    posts to the address the client gives. `DELETE` removes the user's own. `GET /api/notifications/channels {email,
+    pushKey}` tells the page what this server sends by.
 - Dev simulation (`dev` profile only, refused with a real provider like the dev login): `DevTabLogin` makes a request
   with `X-Dev-User: <name>` (or `?devUser=<name>`, for the socket's handshake) that dev user's for itself alone,
   nothing in the HTTP session, so one browser plays several users side by side. It sits in the security chain after
@@ -329,7 +360,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   lobby's and a running game's connections read and the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `NotificationSettingsTest` the
-  notification settings, `PresenceLiveTest` who is
+  notification settings, `NotifierTest` who is told of a move or the chat and when, `LockedPhoneTest` who is told once
+  a silent connection is given up, `WebPushTest` the encryption (the RFC's example) and the signature,
+  `WebPushSenderTest`, `PushSubscriptionsTest` and `NotificationMailTest` the rest of `notify/`, `PresenceLiveTest` who is
   online, when he was last seen, the silent and the idle close and the two connections per user, `SeatsLiveTest` the reconnect on a seat change, the
   room pushes, the closes of a user out of the game, an outsider of a running game and the read-only link,
   `LobbyLiveTest` the lobby over the socket (joining, a refusal, the start's reconnect, the cancel, a ban, the

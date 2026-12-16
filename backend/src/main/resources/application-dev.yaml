@@ -1,3 +1,5 @@
 # Local play without client secrets: the login by name, and the Vite dev server's origin for the game socket.
 frakkin:
   allowed-origins: http://localhost:5173
+  # the base of the notification mails' links
+  site-url: http://localhost:8080

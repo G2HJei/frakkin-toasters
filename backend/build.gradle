@@ -70,6 +70,15 @@ tasks.register('exportSchema', JavaExec) {
     args = [rootProject.file('frontend/src/wire/schema.json').absolutePath]
 }
 
+// Prints a new key pair for the push notifications, as the settings to set it with. Changing the pair voids every app's
+// subscription.
+tasks.register('vapidKeys', JavaExec) {
+    group = 'build'
+    description = 'Prints a new VAPID key pair for the push notifications'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'xyz.zlatanov.frakkintoasters.backend.notify.VapidKeys'
+}
+
 // The jar serves the built frontend from static/, so the application is one deployable.
 bootJar {
     dependsOn ':frontend:npmBuild'

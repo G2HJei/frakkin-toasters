@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.backend.user;
 
 import lombok.RequiredArgsConstructor;
+import lombok.val;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +16,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.notify.NotificationSettings;
+import xyz.zlatanov.frakkintoasters.backend.notify.PushSubscriptions;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
@@ -23,9 +25,16 @@ import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 @RequiredArgsConstructor
 public class MeController {
 
-    private final Users users;
+    private final Users             users;
+    private final PushSubscriptions apps;
 
     public record MeUpdate(String name, JsonNode settings) {
+    }
+
+    /**
+     * @param pushApps how many installed apps receive his pushes: the settings page turns them off from anywhere
+     */
+    public record Notifications(boolean sound, boolean push, boolean email, int pushApps) {
     }
 
     @GetMapping
@@ -53,13 +62,14 @@ public class MeController {
     }
 
     @GetMapping("/notifications")
-    public NotificationSettings notifications(@AuthenticationPrincipal AppUserPrincipal principal) {
-        return users.notifications(principal.id()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    public Notifications notifications(@AuthenticationPrincipal AppUserPrincipal principal) {
+        val settings = users.notifications(principal.id())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        return new Notifications(settings.sound(), settings.push(), settings.email(), apps.of(principal.id()).size());
     }
 
     @PutMapping("/notifications")
-    public NotificationSettings notifications(@AuthenticationPrincipal AppUserPrincipal principal,
-                                              @RequestBody JsonNode settings) {
+    public Notifications notifications(@AuthenticationPrincipal AppUserPrincipal principal, @RequestBody JsonNode settings) {
         final NotificationSettings validated;
         try {
             validated = NotificationSettings.validated(settings);

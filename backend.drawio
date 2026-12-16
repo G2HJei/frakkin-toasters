@@ -12,8 +12,8 @@
             <mxPoint x="44" y="9" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="7r84szp6VBJ8uVlC0o-u-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;app_user&lt;br&gt;&lt;/b&gt;&lt;br&gt;&lt;i&gt;id: uuid&lt;/i&gt;&lt;div&gt;&lt;i&gt;name: varchar&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;settings: jsonb&lt;/i&gt;&lt;/div&gt;" vertex="1">
-          <mxGeometry height="86" width="161" x="210.5" y="471" as="geometry" />
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b&gt;app_user&lt;br&gt;&lt;/b&gt;&lt;br&gt;&lt;i&gt;id: uuid&lt;/i&gt;&lt;div&gt;&lt;i&gt;name: varchar&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;settings: jsonb&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;notifications: jsonb&lt;/i&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="161" x="210.5" y="471" as="geometry" />
         </mxCell>
         <mxCell id="7r84szp6VBJ8uVlC0o-u-10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;glass=0;shadow=0;multiple=0;" value="&lt;b&gt;game_bundle&lt;/b&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;id: uuid&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;name: varchar&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;status: varchar&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;turn: int&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;host_user_id: uuid&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i style=&quot;background-color: transparent;&quot;&gt;winner_team: varchar&lt;br&gt;&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;waiting_for_player_number: int&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;created_at: timestampz&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;updated_at: timestampz&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;format_version: int&lt;/i&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;&lt;br&gt;&lt;/i&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="175" width="167.5" x="207" y="12" as="geometry" />
@@ -24,7 +24,7 @@
         <mxCell id="7r84szp6VBJ8uVlC0o-u-14" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="7r84szp6VBJ8uVlC0o-u-6">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="7r84szp6VBJ8uVlC0o-u-12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;i&gt;&lt;b&gt;participant &lt;/b&gt;(incl observer)&lt;br&gt;&lt;br&gt;&lt;/i&gt;&lt;div&gt;&lt;i&gt;player_number: int&lt;br&gt;user_id: uuid (FK)&lt;/i&gt;&lt;div&gt;&lt;i&gt;game_bundle_id: uuid (FK)&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;PK (game_id, user_id)&lt;br&gt;UNIQUE (game_id, player_number)&lt;/i&gt;&lt;/div&gt;" vertex="1">
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;i&gt;&lt;b&gt;participant &lt;/b&gt;(incl observer)&lt;br&gt;&lt;br&gt;&lt;/i&gt;&lt;div&gt;&lt;i&gt;player_number: int&lt;br&gt;notified_to_move: boolean&lt;br&gt;user_id: uuid (FK)&lt;/i&gt;&lt;div&gt;&lt;i&gt;game_bundle_id: uuid (FK)&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&gt;&lt;i&gt;PK (game_id, user_id)&lt;br&gt;UNIQUE (game_id, player_number)&lt;/i&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="118" width="198.5" x="191.75" y="273" as="geometry" />
         </mxCell>
         <mxCell id="7r84szp6VBJ8uVlC0o-u-16" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-63" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;dashed=1;dashPattern=8 8;" target="7r84szp6VBJ8uVlC0o-u-15" value="Log in">
@@ -152,6 +152,35 @@
         </mxCell>
         <mxCell id="7r84szp6VBJ8uVlC0o-u-92" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=default;align=center;verticalAlign=middle;multiple=0;fontFamily=Helvetica;fontSize=12;fontColor=default;fillColor=default;" value="&lt;b&gt;ConnectionPool&lt;/b&gt;&lt;br&gt;&lt;br&gt;gameBundleId -&amp;gt; LiveConnection[]" vertex="1">
           <mxGeometry height="60" width="120" x="895" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-100" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=default;align=center;verticalAlign=middle;multiple=0;fontFamily=Helvetica;fontSize=12;fontColor=default;fillColor=default;" value="&lt;b&gt;Notifier&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;i&gt;after a delay: who is away,&lt;br&gt;and wasn't told yet?&lt;/i&gt;" vertex="1">
+          <mxGeometry height="95" width="180" x="960" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-101" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=default;align=center;verticalAlign=middle;multiple=0;fontFamily=Helvetica;fontSize=12;fontColor=default;fillColor=default;" value="SMTP server" vertex="1">
+          <mxGeometry height="45" width="120" x="1230" y="262" as="geometry" />
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-102" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=default;align=center;verticalAlign=middle;multiple=0;fontFamily=Helvetica;fontSize=12;fontColor=default;fillColor=default;" value="Push service of the&lt;br&gt;phone's browser" vertex="1">
+          <mxGeometry height="45" width="120" x="1230" y="338" as="geometry" />
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-103" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=default;align=center;verticalAlign=middle;multiple=0;fontFamily=Helvetica;fontSize=12;fontColor=default;fillColor=default;" value="&lt;b&gt;push_subscription&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;i&gt;endpoint: text (PK)&lt;br&gt;user_id: uuid (FK)&lt;br&gt;p256dh, auth: text&lt;/i&gt;" vertex="1">
+          <mxGeometry height="95" width="150" x="10" y="471" as="geometry" />
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-104" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-79" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="7r84szp6VBJ8uVlC0o-u-100" value="GameAdvanced">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-105" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="7r84szp6VBJ8uVlC0o-u-100" value="a chat line /&lt;br&gt;who left">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="806" y="500" /><mxPoint x="1050" y="500" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-106" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-100" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="7r84szp6VBJ8uVlC0o-u-101" value="mail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-107" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-100" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="7r84szp6VBJ8uVlC0o-u-102" value="Web Push">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-108" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-103" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="7r84szp6VBJ8uVlC0o-u-6" value="">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
