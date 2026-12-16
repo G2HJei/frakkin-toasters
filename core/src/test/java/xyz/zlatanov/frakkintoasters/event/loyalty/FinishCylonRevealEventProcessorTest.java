@@ -80,6 +80,21 @@ class FinishCylonRevealEventProcessorTest extends EventTestHarness<FinishCylonRe
         assertFollowup(new GiveTitlesToNextInLineEvent(2));
     }
 
+    // "Cylon Leaders do not receive Loyalty Cards." (rule 6.2.2)
+    @Test
+    void shouldGiveNoCardsToAnInfiltratingCylonLeader() {
+        setUpGame(4);
+        setUp();
+        player(4).character(CAVIL).infiltrateGalactica();
+        player(2).loyaltyCards().addOnTop(NOT_CYLON, MUTINEER);
+
+        execute(new FinishCylonRevealEvent(2, true));
+
+        assertFollowup(all(single(new GiveTitlesToNextInLineEvent(2)),
+                one(new GiveLoyaltyCardsEvent(2, 3), new GiveLoyaltyCardsEvent(2, 1)),
+                one(new PassMutineerCardEvent(2, 3), new PassMutineerCardEvent(2, 1))));
+    }
+
     // "The revealing Cylon looks at all of his facedown Loyalty Cards and gives them to one human player of his choice."
     // The titles go first.
     @Test

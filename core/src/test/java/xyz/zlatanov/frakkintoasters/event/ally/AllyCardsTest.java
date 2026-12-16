@@ -180,6 +180,16 @@ class AllyCardsTest extends TestHarness {
         assertEquals(NONE, results().antagonistic(AllyCard.GAIUS_BALTAR));
     }
 
+    // "A Cylon Leader disregards any game effect that instructs him to add a "You Are Not a Cylon" card to the Loyalty deck
+    // and draw a Loyalty Card." (rule 6.2.1.3)
+    @Test
+    void gaiusBaltarsLowerResultIsNothingForAnInfiltratingCylonLeader() {
+        setUpGame(4);
+        player(YOU).character(Character.CAVIL).infiltrateGalactica();
+
+        assertEquals(NONE, results().antagonistic(AllyCard.GAIUS_BALTAR));
+    }
+
     @Test
     void theRollsCostOnFourOrLess() {
         for (val card : List.of(ALEX_CRASHDOWN_QUARTARARO, BRENDAN_HOT_DOG_COSTANZA, CALLANDRA_CALLY_TYROL,

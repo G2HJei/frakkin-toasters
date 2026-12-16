@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.OfferUnmannedViperActivationEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.LookAtTopCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
@@ -166,8 +167,9 @@ public class AllyCardFollowups {
             case SHERMAN_COTTLE -> allOf(single(ForcedDiscards.discard(game, you, 3)), moveAnywhere());
             // you go to the "Brig"
             case ELLEN_TIGH, SAUL_TIGH, TOM_ZAREK -> toTheBrig(you);
-            // at 7 distance or less, a "You Are Not a Cylon" card into the Loyalty deck and you draw a Loyalty Card
-            case GAIUS_BALTAR -> game.distanceTraveled() <= 7
+            // at 7 distance or less, a "You Are Not a Cylon" card into the Loyalty deck and you draw a Loyalty Card, which a
+            // Cylon Leader disregards (rule 6.2.1.3)
+            case GAIUS_BALTAR -> game.distanceTraveled() <= 7 && DealLoyaltyCardsEventProcessor.isHumanWithLoyalty(game.player(you))
                     ? all(new ShuffleNotACylonInEvent(), new DealLoyaltyCardsEvent(you, 1, false)) : NONE;
             // the Admiral goes to the "Brig"
             case HELENA_CAIN -> game.admiral() == null ? NONE : toTheBrig(game.playerNumber(game.admiral()));

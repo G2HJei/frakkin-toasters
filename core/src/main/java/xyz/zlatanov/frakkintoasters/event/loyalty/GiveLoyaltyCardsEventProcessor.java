@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 
 import java.util.List;
 
+import static xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEventProcessor.isHumanWithLoyalty;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 
 public class GiveLoyaltyCardsEventProcessor extends EventProcessor<GiveLoyaltyCardsEvent> {
@@ -16,7 +17,7 @@ public class GiveLoyaltyCardsEventProcessor extends EventProcessor<GiveLoyaltyCa
         val recipient = event.recipientPlayerNumber();
         return isPlayer(recipient)
                 && recipient != player.number()
-                && game.player(recipient).isHuman()
+                && isHumanWithLoyalty(game.player(recipient))
                 && !cardsToGive().isEmpty()
                 && FinishSleeperAgentPhaseEventProcessor.canHandOffLoyaltyCards(game); // rule 6.1.1
     }

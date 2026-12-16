@@ -186,6 +186,46 @@ class MoveEventProcessorTest extends EventTestHarness<MoveEvent> {
         }
     }
 
+    // The "Basestar Bridge" is a Cylon location like the overlay's, though it's on the Cylon Fleet game board: the way
+    // there and back costs no card (rules 6.1.3.2, 8.3.2.1).
+    @Test
+    void shouldMoveACylonToTheBasestarBridgeWithoutADiscard() {
+        player(2).character(CAPRICA_SIX);
+        moveTo(CAPRICA, CAPRICA_SIX);
+
+        execute(new MoveEvent(2, BASESTAR_BRIDGE, null));
+
+        assertEquals(BASESTAR_BRIDGE, locate(CAPRICA_SIX));
+    }
+
+    @Test
+    void shouldMoveACylonFromTheBasestarBridgeWithoutADiscard() {
+        player(2).character(CAPRICA_SIX);
+        moveTo(BASESTAR_BRIDGE, CAPRICA_SIX);
+
+        execute(new MoveEvent(2, HUMAN_FLEET, null));
+
+        assertEquals(HUMAN_FLEET, locate(CAPRICA_SIX));
+    }
+
+    @Test
+    void shouldNotMoveAHumanToTheBasestarBridge() {
+        moveTo(ADMIRALS_QUARTERS, KARA_STARBUCK_THRACE);
+        player(1).gainSkillCards(skillCard);
+
+        assertInvalid(new MoveEvent(1, BASESTAR_BRIDGE, skillCard));
+    }
+
+    // A revealed Cylon moves to Cylon locations only (rule 6.1.3.2).
+    @Test
+    void shouldNotMoveACylonToGalactica() {
+        player(2).character(CAPRICA_SIX);
+        player(2).gainSkillCards(skillCard);
+        moveTo(CAPRICA, CAPRICA_SIX);
+
+        assertInvalid(new MoveEvent(2, COMMAND, skillCard));
+    }
+
     // "Clouded": Leoben Conoy chooses no location where another character stands.
     @Test
     void cloudedKeepsLeobenFromAnOccupiedLocation() {

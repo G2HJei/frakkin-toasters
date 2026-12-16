@@ -24,7 +24,9 @@ import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
@@ -141,6 +143,18 @@ class CrossroadsCardsTest extends TestHarness {
                         one(target(STRANGE_MUSIC, ANTAGONISTIC, 1), target(STRANGE_MUSIC, ANTAGONISTIC, 2), target(STRANGE_MUSIC, ANTAGONISTIC, 3)),
                         all(new DrawTraumaEvent(4, 1))),
                 results().antagonistic(STRANGE_MUSIC));
+    }
+
+    // No Cylon Leader draws a Loyalty Card, also on the humans' side (rule 6.2.1.3).
+    @Test
+    void strangeMusicDealsNoLoyaltyCardToACylonLeader() {
+        setUpGame(Game.builder(4).objective(IONIAN_NEBULA).build());
+        player(1).character(Character.KARA_STARBUCK_THRACE);
+        player(2).character(Character.LAURA_ROSLIN);
+        player(3).character(Character.CAVIL).infiltrateGalactica();
+
+        assertFalse(CrossroadsTargetEventProcessor.isTarget(game, YOU, STRANGE_MUSIC, ANTAGONISTIC, 3));
+        assertTrue(CrossroadsTargetEventProcessor.isTarget(game, YOU, STRANGE_MUSIC, ANTAGONISTIC, 2));
     }
 
     @Test

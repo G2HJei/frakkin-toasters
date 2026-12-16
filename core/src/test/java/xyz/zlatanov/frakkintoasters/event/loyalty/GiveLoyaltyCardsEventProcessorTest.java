@@ -38,6 +38,15 @@ class GiveLoyaltyCardsEventProcessorTest extends EventTestHarness<GiveLoyaltyCar
         assertInvalid(new GiveLoyaltyCardsEvent(1, 3));
     }
 
+    // "Cylon Leaders do not receive Loyalty Cards." (rule 6.2.2)
+    @Test
+    void shouldNotGiveToAnInfiltratingCylonLeader() {
+        setUpGame(4);
+        setUp();
+        player(4).character(CAVIL).infiltrateGalactica();
+        assertInvalid(new GiveLoyaltyCardsEvent(1, 4));
+    }
+
     @Test
     void shouldNotGiveToHimself() {
         assertInvalid(new GiveLoyaltyCardsEvent(1, 1));

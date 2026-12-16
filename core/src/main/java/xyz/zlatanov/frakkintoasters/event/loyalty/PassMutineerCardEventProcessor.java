@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEventProcessor.isHumanWithLoyalty;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 
 public class PassMutineerCardEventProcessor extends EventProcessor<PassMutineerCardEvent> {
@@ -20,7 +21,7 @@ public class PassMutineerCardEventProcessor extends EventProcessor<PassMutineerC
         val recipient = event.recipientPlayerNumber();
         return isPlayer(recipient)
                 && recipient != player.number()
-                && game.player(recipient).isHuman()
+                && isHumanWithLoyalty(game.player(recipient))
                 && player.loyaltyCards().cards().contains(MUTINEER);
     }
 

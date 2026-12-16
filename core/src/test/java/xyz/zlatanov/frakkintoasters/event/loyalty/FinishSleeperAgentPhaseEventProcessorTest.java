@@ -32,6 +32,18 @@ class FinishSleeperAgentPhaseEventProcessorTest extends EventTestHarness<FinishS
         assertFollowup(one(new GiveLoyaltyCardsEvent(1, 2), new GiveLoyaltyCardsEvent(1, 3)));
     }
 
+    @Test
+    void aRevealedCylonGivesNoCardsToAnInfiltratingCylonLeader() {
+        setUpGame(4);
+        players();
+        player(4).character(CAVIL).infiltrateGalactica();
+        player(1).loyaltyCards().addOnTop(CYLON_DAMAGE_GALACTICA, NOT_CYLON).reveal(CYLON_DAMAGE_GALACTICA);
+
+        execute(new FinishSleeperAgentPhaseEvent());
+
+        assertFollowup(one(new GiveLoyaltyCardsEvent(1, 2), new GiveLoyaltyCardsEvent(1, 3)));
+    }
+
     // "The human player he gives it to must immediately reveal the Mutineer card as if it had been dealt to him." (5.5.2.2)
     @Test
     void aRevealedCylonPassesTheMutineerOn() {

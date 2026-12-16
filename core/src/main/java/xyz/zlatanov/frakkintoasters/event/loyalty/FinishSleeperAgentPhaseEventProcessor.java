@@ -54,7 +54,7 @@ public class FinishSleeperAgentPhaseEventProcessor extends EventProcessor<Finish
 
     private Followup toAHuman(PlayerView chooser, java.util.function.IntFunction<Event> event) {
         return one(playersFrom(game, chooser.number()).stream()
-                .filter(PlayerView::isHuman)
+                .filter(DealLoyaltyCardsEventProcessor::isHumanWithLoyalty)
                 .map(human -> event.apply(human.number()))
                 .toArray(Event[]::new));
     }

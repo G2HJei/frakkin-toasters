@@ -22,6 +22,16 @@ class ChooseExtraLoyaltyCardEventProcessorTest extends EventTestHarness<ChooseEx
         assertFollowup(new DealLoyaltyCardsEvent(3, 1, true));
     }
 
+    // "Cylon Leaders do not receive Loyalty Cards." (rule 6.2.2)
+    @Test
+    void notAnInfiltratingCylonLeader() {
+        setUpGame(4);
+        players();
+        player(4).character(CAVIL).infiltrateGalactica();
+
+        assertInvalid(new ChooseExtraLoyaltyCardEvent(1, 4));
+    }
+
     @Test
     void notARevealedCylon() {
         player(3).loyaltyCards().addOnTop(xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG)

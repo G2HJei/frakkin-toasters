@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_LEADER;
 import static xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard.*;
 import static xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.ANTAGONISTIC;
 import static xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.BENEVOLENT;
@@ -32,7 +33,8 @@ public class CrossroadsTargetEventProcessor extends EventProcessor<CrossroadsTar
             return target != playerNumber; // "another player"
         }
         if (card == STRANGE_MUSIC && result == ANTAGONISTIC) {
-            return CrossroadsSides.onHumanSide(game, player); // "a human", himself too
+            // "a human", himself too, but no Cylon Leader draws a Loyalty Card (rule 6.2.1.3)
+            return CrossroadsSides.onHumanSide(game, player) && player.character().type() != CYLON_LEADER;
         }
         if (card == THE_OPERA_HOUSE && result == BENEVOLENT) {
             return target != playerNumber && DrawTraumaEventProcessor.hasTrauma(game, target);

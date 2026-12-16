@@ -29,6 +29,12 @@ class MakeAdmiralEventProcessorTest extends EventTestHarness<MakeAdmiralEvent> {
         assertInvalid(new MakeAdmiralEvent(CAVIL));
     }
 
+    @Test
+    void notAnInfiltratingCylonLeader() {
+        player(2).infiltrateGalactica();
+        assertInvalid(new MakeAdmiralEvent(CAVIL));
+    }
+
     // The Admiral loses the title in the "Brig" (rule 4.4.2.3), so a character sent there after the event was queued
     // doesn't take it (F-c3d2d0).
     @Test

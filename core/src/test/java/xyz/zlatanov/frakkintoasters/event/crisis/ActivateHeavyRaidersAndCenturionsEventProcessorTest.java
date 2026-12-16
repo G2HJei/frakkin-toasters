@@ -118,6 +118,19 @@ class ActivateHeavyRaidersAndCenturionsEventProcessorTest extends EventTestHarne
                         new AdvancePursuitTrackEvent()));
     }
 
+    // A heavy raider joins the Cylon Fleet board only "if there are no heavy raiders, centurions, or basestars on the main
+    // game board" (rule 11.5.3).
+    @Test
+    void shouldPlaceNoHeavyRaiderOnTheCylonFleetBoardWhileACenturionIsOnBoard() {
+        setUpGame();
+        centurion = centurion();
+        boardGalactica(centurion);
+
+        execute(new ActivateHeavyRaidersAndCenturionsEvent());
+
+        assertEquals(POSITION_1, galacticaBoard.boardingPartyTrack().get(centurion));
+    }
+
     // The engine's WinChecks end the game, so the processor queues nothing for it.
     @Test
     void shouldAdvanceACenturionToTheEndOfTheTrack() {

@@ -29,6 +29,14 @@ class MakeCagEventProcessorTest extends EventTestHarness<MakeCagEvent> {
         assertInvalid(new MakeCagEvent(LEE_APOLLO_ADAMA));
     }
 
+    // An Infiltrating Cylon Leader can't hold a Title Card (rule 6.2.3.3).
+    @Test
+    void notAnInfiltratingCylonLeader() {
+        player(3).character(CAPRICA_SIX).infiltrateGalactica();
+
+        assertInvalid(new MakeCagEvent(CAPRICA_SIX));
+    }
+
     // The CAG loses the title in the "Brig" (rule 4.4.3.2).
     @Test
     void notACharacterInTheBrig() {

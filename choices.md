@@ -220,6 +220,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
   ("Politically Adroit", "Kleptomania"). It is one per turn because that step comes once; no other move encounters.
   With several allies on his location, he picks one. A revealed Cylon never encounters; an Infiltrating Cylon Leader
   does, as a human.
+- "Strange Music" can't have an Infiltrating Cylon Leader draw the Loyalty Card: he would disregard the draw (rule
+  6.2.1.3), so the player picks a human who can take it. The lower result of Gaius Baltar's Ally Card does nothing for
+  such a Leader, the card for the Loyalty deck included.
 - An ally drawn whose character a player has (in any version), who was executed, or whose location is out of play
   leaves the game, and the draw goes on; an empty deck draws nothing. At setup, a card for a chosen character goes
   back to the box.

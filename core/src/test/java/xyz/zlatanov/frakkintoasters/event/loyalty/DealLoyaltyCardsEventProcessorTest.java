@@ -59,6 +59,16 @@ class DealLoyaltyCardsEventProcessorTest extends EventTestHarness<DealLoyaltyCar
         assertFollowup(new RevealMutineerEvent(1, false));
     }
 
+    // "Cylon Leaders do not receive Loyalty Cards." (rule 6.2.2)
+    @Test
+    void notToAnInfiltratingCylonLeader() {
+        setUpGame(4);
+        players();
+        player(4).character(CAVIL).infiltrateGalactica();
+
+        assertInvalid(new DealLoyaltyCardsEvent(4, 1, false));
+    }
+
     // A Cylon who is dealt the card doesn't reveal it, he passes it on (rule 5.5.2.2).
     @Test
     void aRevealedCylonDoesNotRevealTheMutineer() {

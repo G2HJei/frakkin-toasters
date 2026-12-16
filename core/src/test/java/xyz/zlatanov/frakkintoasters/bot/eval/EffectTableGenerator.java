@@ -397,6 +397,7 @@ public final class EffectTableGenerator extends TestHarness {
     // Four players, the titles apart, with fewer resources than at the start, ships in space and a few cards each.
     private void midGame(Game template) {
         setUpGame(template);
+        game.turn().number(5); // under way, so no Cylon Leader replaces an executed character
         seat(CURRENT, FELIX_GAETA, COMMAND);
         seat(PRESIDENT, LAURA_ROSLIN, PRESIDENTS_OFFICE);
         seat(ADMIRAL, WILLIAM_ADAMA, ADMIRALS_QUARTERS);

@@ -54,7 +54,7 @@ public class FinishCylonRevealEventProcessor extends EventProcessor<FinishCylonR
 
     private Followup toAHuman(IntFunction<Event> event) {
         return one(playersFrom(game, player.number()).stream()
-                .filter(PlayerView::isHuman)
+                .filter(DealLoyaltyCardsEventProcessor::isHumanWithLoyalty)
                 .map(human -> event.apply(human.number()))
                 .toArray(Event[]::new));
     }

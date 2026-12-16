@@ -40,6 +40,15 @@ class PassMutineerCardEventProcessorTest extends EventTestHarness<PassMutineerCa
         assertInvalid(new PassMutineerCardEvent(2, 3));
     }
 
+    // "Cylon Leaders do not receive Loyalty Cards." (rule 6.2.2)
+    @Test
+    void shouldNotPassToAnInfiltratingCylonLeader() {
+        setUpGame(4);
+        setUp();
+        player(4).character(CAVIL).infiltrateGalactica();
+        assertInvalid(new PassMutineerCardEvent(1, 4));
+    }
+
     @Test
     void shouldNotPassToARevealedCylon() {
         player(3).loyaltyCards().addOnTop(CYLON_SEND_TO_BRIG).reveal(CYLON_SEND_TO_BRIG);

@@ -13,6 +13,10 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   piloted viper goes back to the "Reserves"), a Super Crisis Card, the other Loyalty Cards
   to a human (not from 7 distance on), the Mutineer card to a human, and the end of his turn if it is his. "Draw
   Treachery Cards" says its player discards down to 3 before he draws, hence the order.
+- A Cylon Leader never receives a Loyalty Card, also while Infiltrating as a human (rules 6.2.1.3, 6.2.2):
+  `DealLoyaltyCardsEvent` is invalid for him, and whoever picks a human for one (the cards a Cylon hands on, the
+  Mutineer card, the additional card of rule 5.5.2.3) asks `DealLoyaltyCardsEventProcessor.isHumanWithLoyalty`, not
+  `isHuman()`. With no such human left the cards stay where they are.
 - `CylonRevealPowers.power` gives each card's power as concrete `CylonPower...Event`s that name the revealer, in a
   `one(..., NoOpEvent)` for the "may" ones (all but "Draw Treachery Cards"). "Send to Brig" and "Send to Sickbay" target a
   character on a Galactica location (`CylonRevealPowers.isOnGalactica`). "Damage Galactica" draws up to 5 tokens and

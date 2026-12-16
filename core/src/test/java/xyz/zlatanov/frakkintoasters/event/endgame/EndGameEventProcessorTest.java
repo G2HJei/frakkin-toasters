@@ -118,6 +118,37 @@ class EndGameEventProcessorTest extends EventTestHarness<EndGameEvent> {
         assertTrue(game.winners().contains(4));
     }
 
+    // "An Infiltrating Cylon Leader still wins or loses as determined by his Motive cards" (rule 6.2.3.6): he plays as a
+    // human, the humans win, and his cards are the Cylons'.
+    @Test
+    void anInfiltratingCylonLeaderWithCylonMotiveCardsLosesWithTheHumans() {
+        infiltratingLeaderWithCylonMotiveCards();
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(HUMANS), game.outcome());
+        assertEquals(List.of(1, 2, 3), game.winners());
+    }
+
+    @Test
+    void anInfiltratingCylonLeaderWithCylonMotiveCardsWinsWithTheCylons() {
+        infiltratingLeaderWithCylonMotiveCards();
+        galacticaBoard.decreaseFuel(galacticaBoard.fuel());
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(CYLONS), game.outcome());
+        assertEquals(List.of(4), game.winners());
+    }
+
+    private void infiltratingLeaderWithCylonMotiveCards() {
+        setUpGame(4);
+        players();
+        player(4).character(SHARON_ATHENA_AGATHON).infiltrateGalactica();
+        player(4).motiveCards().addOnTop(HARVEST_THEIR_RESOURCES, SUBJECTS_TO_STUDY, A_FALSE_SENSE_OF_SECURITY,
+                IMPROVE_EFFICIENCY);
+    }
+
     @Test
     void aCylonLeaderWithoutEnoughMotiveCardsLoses() {
         setUpGame(4);

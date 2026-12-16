@@ -17,15 +17,20 @@ import xyz.zlatanov.frakkintoasters.state.ship.CylonShips;
 import xyz.zlatanov.frakkintoasters.state.ship.HeavyRaider;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.track.Pursuit;
 
 import java.util.Arrays;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage.DISABLED_HANGAR_BAY;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.CYLON_FLEET;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.CYLON_FLEET_SPACE_1;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_1;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
+import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.CYLON_FLEET_SPACE;
+import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA_SPACE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.CAVIL;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.BASESTAR;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.HEAVY_RAIDER;
@@ -72,6 +77,22 @@ class CylonFleetEventProcessorTest extends EventTestHarness<CylonFleetEvent> {
         assertShipCount(GALACTICA_SPACE_1, Raider.class, 2);
         assertShipCount(GALACTICA_SPACE_2, Raider.class, 2);
         assertFollowup(one(new LaunchShipsEvent(one, HEAVY_RAIDER, 1), new LaunchShipsEvent(two, HEAVY_RAIDER, 1)));
+    }
+
+    // The launch "only applies to basestars on the main game board and in no case are ships added to the Cylon Fleet game
+    // board or is the Pursuit track advanced" (rule 9.6).
+    @Test
+    void shouldLaunchNothingFromABasestarOnTheCylonFleetBoard() {
+        basestarAt(CYLON_FLEET_SPACE_1);
+
+        execute(new CylonFleetEvent(1, null));
+
+        CYLON_FLEET_SPACE.locations().forEach(location -> {
+            assertShipCount(location, Raider.class, 0);
+            assertShipCount(location, HeavyRaider.class, 0);
+        });
+        GALACTICA_SPACE.locations().forEach(location -> assertShipCount(location, 0));
+        assertEquals(Pursuit.START, cylonFleetBoard.pursuitTrack());
     }
 
     // "Disabled Hangar": the basestar launches neither raiders nor heavy raiders (rule 11.7.3).
