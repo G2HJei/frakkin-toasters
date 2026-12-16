@@ -23,11 +23,13 @@ import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveTraumaTokenEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceAllyEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetLocationTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndTurnEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsStep;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
@@ -45,6 +47,7 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.ALLY;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY;
 import static xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.ANTAGONISTIC;
 import static xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.BENEVOLENT;
@@ -64,15 +67,19 @@ class TrialTest {
 
     private GameEngine engine;
 
-    // The tokens on "Sickbay" go (step 1), each shows his (step 2), the humans' benevolent ones go (step 2), so do the
-    // last 2 or fewer (step 3), and Kara, with the most left, is eliminated. Her turn ends and the next player's begins.
+    // The tokens on "Sickbay" and the allies go (step 1), each shows his (step 2), the humans' benevolent ones go (step
+    // 2), so do the last 2 or fewer (step 3), and Kara, with the most left, is eliminated. Her turn ends and the next
+    // player's begins.
     @Test
     void theTrialEliminatesThePlayerWithTheMostTokensLeft() {
-        start(all(single(new SetLocationTraumaEvent(SICKBAY, B)), give(1, A, A, A, B), give(2, A, A), give(3, B, B, B),
-                give(4, A, B)), single(new EndTurnEvent()));
+        start(all(all(new SetLocationTraumaEvent(SICKBAY, B),
+                        new StackDeckEvent(ALLY, List.of(AllyCard.BILLY_KEIKEYA)), new PlaceAllyEvent(AllyCard.BILLY_KEIKEYA)), give(1, A, A, A, B),
+                give(2, A, A), give(3, B, B, B), give(4, A, B)), single(new EndTurnEvent()));
 
         assertTrue(facts().contains(new CrossroadsFact.TrialCleared()));
         assertTrue(game().trauma().onLocations().isEmpty());
+        assertTrue(game().allies().inPlay().isEmpty());
+        assertTrue(game().removedComponents().contains(AllyCard.BILLY_KEIKEYA));
         val crossroads = game().crossroads();
         assertEquals(List.of(A, A, A, B), crossroads.shown().get(1));
         assertEquals(List.of(B), crossroads.trialDiscarded().get(1));
