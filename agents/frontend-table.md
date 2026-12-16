@@ -72,9 +72,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   Auto, Wide, Sides, Mobile, Stacked, Zoom board), the "Chat" (`ChatPlaceSwitch`,
   not in a sandbox, by the room's `mode`, for its watchers neither: Apart or In the log, see [The chat](#the-chat)) and under it how to
   make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
-  touch points, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
-  browser's font size leaves alone, or the steps through each phone or tablet browser's menus), "Notifications" (not in a sandbox:
-  "Sound" and "Browser notifications"), then "Report a problem". The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
+  touch points, `src/device.ts`, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
+  browser's font size leaves alone, or the steps through each phone or tablet browser's menus), then "Report a problem".
+  The notifications are on the site's settings page ([Notifications](frontend.md#notifications)). The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):
   title badges (the assets' `TitleIcon/`), the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
   of any colors). Another player's hand is only a count (`SkillCardBack`), like the face down cards of a skill check.
@@ -237,17 +237,15 @@ The red line counts what others said since the viewer's last move as new (`saidS
   next one; a click on it marks all seen; a first visit has seen all), the chat's under the last message he had seen
   when he opened it (all is seen while it is open, in the lobby too: `seenKey`). With the chat in the log, it is
   always open, and the log's line also goes above what others said since his last decision. A sandbox has neither.
-- "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer becomes asked, a browser notification (once
-  per move, if allowed), the tab's title flashing until the tab shows and the favicon. Not in a sandbox. The settings'
-  "Browser notifications" (`NotifySwitch`) turns the notification on and off, kept in this browser for every game
-  (`frakkin:notify`, on by default, since a page can't take back the browser's permission): "On" asks the browser on
-  the click, never on load, and shows only while the browser allows them; a blocked browser reads "Blocked by the
-  browser", one without notifications has no row.
-- The sound (`table/sound.tsx`, `table/your-move.mp3`): the settings' "Sound" picks when it plays, kept in this browser
-  for every game (`frakkin:sound`): "Every decision" (whenever the viewer becomes asked, as the notification),
-  "Your turn" (the turn passes to his seat; the default) or "Off". With the tab in front or not; not when the page
-  opens while he is asked, never for an observer's turn or in a sandbox. Picking a mode plays it, and a browser plays
-  nothing before the page's first click.
+- "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer is asked, the tab's title flashes until the
+  tab shows; the favicon changes wherever the tab is. Not in a sandbox. An open tab gets no notification of the
+  system's: whoever has the game open is there, for the server too, whose emails and pushes reach only who doesn't
+  ([Notifications](frontend.md#notifications)).
+- The sound (`table/sound.tsx`, `table/your-move.mp3`), on or off for the user in every browser (the settings page): it
+  plays as the game begins to wait for the viewer, asked or free to choose his cards ahead for a skill check (not one he
+  passes with "Pass once"), while the page isn't in front: its tab hidden, or its window without the focus. Not when the
+  page opens while the game waits, never in a sandbox; in a practice game too. A browser plays nothing before the page's
+  first click.
 
 ## Report a problem
 

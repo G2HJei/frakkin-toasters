@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './http';
 import type { PassModes } from '../input/autoPass';
+import { dropPush } from '../notifications/push';
 import type { BotPreset, Character, ObjectiveCard, Team } from '../wire/types';
 
 export interface Me {
@@ -276,7 +277,10 @@ export function useEmailLogin() {
 export function useLogout() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api<null>('POST', '/api/logout'),
+    mutationFn: async () => {
+      await dropPush(); // while the server still knows whose app it is
+      return api<null>('POST', '/api/logout');
+    },
     onSuccess: () => client.invalidateQueries(),
   });
 }
@@ -304,6 +308,58 @@ export function useUpdateAutoPassDefaults() {
   return useMutation({
     mutationFn: (modes: PassModes) => api<PassModes>('PUT', '/api/me/auto-pass', modes),
     onSuccess: (modes) => client.setQueryData(['me', 'auto-pass'], modes),
+  });
+}
+
+export interface NotificationSettings {
+  sound: boolean;
+  push: boolean;
+  email: boolean;
+  // how many installed apps receive the user's pushes
+  pushApps: number;
+}
+
+// what the server sends by: emails, and pushes to the apps that subscribe with its key (null while it sends none)
+export interface NotificationChannels {
+  email: boolean;
+  pushKey: string | null;
+}
+
+export const NOTIFICATIONS = ['me', 'notifications'];
+
+// The table plays the sound by it too: asked again when its tab comes to the front, as another tab may have changed it.
+export function useNotificationSettings() {
+  return useQuery<NotificationSettings>({
+    queryKey: NOTIFICATIONS,
+    queryFn: () => api<NotificationSettings>('GET', '/api/me/notifications'),
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useNotificationChannels() {
+  return useQuery<NotificationChannels>({
+    queryKey: ['notification-channels'],
+    queryFn: () => api<NotificationChannels>('GET', '/api/notifications/channels'),
+  });
+}
+
+// Shown at once, and taken back if the server refuses. One at a time, each saving all three as they are by then.
+export function useUpdateNotificationSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    scope: { id: 'notifications' },
+    mutationFn: (_change: Partial<Omit<NotificationSettings, 'pushApps'>>) => {
+      const { sound, push, email } = client.getQueryData<NotificationSettings>(NOTIFICATIONS)!;
+      return api<NotificationSettings>('PUT', '/api/me/notifications', { sound, push, email });
+    },
+    onMutate: async (change) => {
+      await client.cancelQueries({ queryKey: NOTIFICATIONS });
+      const before = client.getQueryData<NotificationSettings>(NOTIFICATIONS);
+      client.setQueryData<NotificationSettings>(NOTIFICATIONS, (now) => now && { ...now, ...change });
+      return before;
+    },
+    onError: (_error, _change, before) => client.setQueryData(NOTIFICATIONS, before),
+    onSuccess: (saved) => client.setQueryData(NOTIFICATIONS, saved),
   });
 }
 

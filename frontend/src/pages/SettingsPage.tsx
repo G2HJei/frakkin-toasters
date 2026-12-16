@@ -1,5 +1,6 @@
-import {useState} from 'react';
-import {useAutoPassDefaults, useMe, useUpdateAutoPassDefaults, useUpdateMe} from '../api/queries';
+import {useEffect, useState} from 'react';
+import {useLocation} from 'react-router';
+import {useAutoPassDefaults, useMe, useNotificationSettings, useUpdateAutoPassDefaults, useUpdateMe} from '../api/queries';
 import {ArtPreview} from '../art/Art';
 import {characterSheetArt} from '../art/images';
 import {
@@ -15,6 +16,7 @@ import {
 } from '../input/autoPass';
 import {abilityToggleOf, AutoPassToggles, cardToggles, quorumToggleOf, type Section} from '../input/AutoPassToggles';
 import {constantLabel} from '../labels/describe';
+import {NotificationSwitches} from '../notifications/NotificationSwitches';
 import {enumValues} from '../wire/schema';
 
 export function SettingsPage() {
@@ -22,6 +24,15 @@ export function SettingsPage() {
     const update = useUpdateMe();
     const [name, setName] = useState<string | null>(null);
     const shown = name ?? me.data?.name ?? '';
+    const {hash} = useLocation();
+    const filled = [useNotificationSettings(), useAutoPassDefaults()].every((query) => !query.isPending);
+    // The router doesn't scroll to an anchor by itself: a notification mail links to #notifications. Once the panels are
+    // filled, as the page is too short to scroll before.
+    useEffect(() => {
+        if (hash && filled) {
+            document.getElementById(hash.slice(1))?.scrollIntoView();
+        }
+    }, [hash, filled]);
 
     return (
         <main className="page">
@@ -31,34 +42,42 @@ export function SettingsPage() {
                     their chat.</p>
             </header>
             <div className="settings-columns">
-                <form
-                    className="panel cf form-panel"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        update.mutate({name: shown, settings: me.data?.settings ?? {}});
-                    }}
-                >
-                    <label className="field">
-                        <span className="field-name">Name</span>
-                        <input value={shown} maxLength={40} onChange={(event) => setName(event.target.value)}
-                               aria-label="name"/>
-                    </label>
-                    {me.data?.email && (
-                        <div className="field">
-                            <span className="field-name">Email</span>
-                            <span>
-                {me.data.email} <span className="muted small">· you log in with it, and nobody else sees it</span>
-              </span>
+                <div>
+                    <form
+                        className="panel cf form-panel"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            update.mutate({name: shown, settings: me.data?.settings ?? {}});
+                        }}
+                    >
+                        <label className="field">
+                            <span className="field-name">Name</span>
+                            <input value={shown} maxLength={40} onChange={(event) => setName(event.target.value)}
+                                   aria-label="name"/>
+                        </label>
+                        {me.data?.email && (
+                            <div className="field">
+                                <span className="field-name">Email</span>
+                                <span>
+                                    {me.data.email}{' '}
+                                    <span className="muted small">· you log in with it, and nobody else sees it</span>
+                                </span>
+                            </div>
+                        )}
+                        <div className="form-actions">
+                            <button type="submit" className="primary" disabled={update.isPending || !shown.trim()}>
+                                Save
+                            </button>
+                            {update.isSuccess && <span className="muted">Saved.</span>}
                         </div>
-                    )}
-                    <div className="form-actions">
-                        <button type="submit" className="primary" disabled={update.isPending || !shown.trim()}>
-                            Save
-                        </button>
-                        {update.isSuccess && <span className="muted">Saved.</span>}
-                    </div>
-                    {update.error && <p className="error">{update.error.message}</p>}
-                </form>
+                        {update.error && <p className="error">{update.error.message}</p>}
+                    </form>
+                    <section id="notifications" className="panel cf form-panel notification-settings"
+                             aria-labelledby="notifications-title">
+                        <h2 id="notifications-title" className="label">Notifications</h2>
+                        <NotificationSwitches/>
+                    </section>
+                </div>
                 <AutoPassDefaults/>
             </div>
             {/* the site has no hover layer of its own: the toggles' names show their cards and sheets */}

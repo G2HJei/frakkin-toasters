@@ -4790,10 +4790,10 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* Ask, Pass once, Pass (and the settings' layout and notifications): one segmented control, the chosen one amber; the radios themselves out of sight.
+/* Ask, Pass once, Pass (and the settings' layout, and the notifications): one segmented control, the chosen one amber; the radios themselves out of sight.
    Its lines are the steel between the options, 1px apart, so that it wraps where it has no room (the layouts on a
    phone), each row's options sharing its width */
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes {
+:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes {
     display: flex;
     flex: none;
     flex-wrap: wrap;
@@ -4802,7 +4802,7 @@ button.playable.picked .art {
     background: var(--steel-500);
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes label {
+:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label {
     position: relative;
     flex: 1 1 auto;
     padding: 4px 8px;
@@ -4816,7 +4816,7 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes input {
+:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes input {
     position: absolute;
     inset: 0;
     margin: 0;
@@ -4824,17 +4824,17 @@ button.playable.picked .art {
     cursor: pointer;
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes label:hover {
+:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label:hover {
     color: var(--dradis-glow);
     background: #16263a;
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes label:has(input:focus-visible) {
+:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;
 }
 
-:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults) .pass-modes label.on {
+:is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label.on {
     color: var(--amber);
     background: #3b2d10;
 }
@@ -7580,7 +7580,8 @@ select:not([multiple]),
     gap: 12px;
 }
 
-/* the settings: the name and the email beside the auto-pass defaults, under them on a narrow screen */
+/* the settings: the name, the email and the notifications beside the auto-pass defaults, above them on a narrow
+   screen */
 .settings-columns {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -7589,8 +7590,60 @@ select:not([multiple]),
 }
 
 /* the sections as wide as the panel, so that their switches line up at its right edge */
-.auto-pass-defaults .auto-pass-section {
+.auto-pass-defaults .auto-pass-section,
+.notification-settings .notification-row {
     align-self: stretch;
+}
+
+/* a channel's name and its switch at the two ends, what it does under them */
+.notification-settings .notification-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+}
+
+.notification-settings .notification-row + .notification-row {
+    padding-top: 12px;
+    border-top: 1px solid rgba(143, 208, 255, 0.2);
+}
+
+.notification-settings .notification-name {
+    font: 600 14px/1.2 var(--display);
+    letter-spacing: 0.04em;
+    color: var(--steel-100);
+}
+
+.notification-settings .notification-state {
+    font: 600 12px/1 var(--display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--danger);
+}
+
+.notification-settings :is(.notification-note, .install-steps, .notification-row > .error) {
+    flex: 1 0 100%;
+    margin: 0;
+}
+
+.notification-settings :is(.notification-note, .install-steps) strong {
+    color: var(--steel-100);
+}
+
+.notification-settings .install-steps {
+    display: grid;
+    gap: 8px;
+    padding-left: 1.4em;
+}
+
+.notification-settings .install-steps li.done,
+.notification-settings .install-done {
+    color: var(--amber);
+}
+
+.notification-settings .install-steps .primary {
+    margin-left: 10px;
 }
 
 @media (max-width: 900px) {

@@ -102,7 +102,7 @@ export function useLayout(): Layout {
 }
 
 /**
- * Auto, Wide, Sides, Mobile, Stacked, Zoom board as one control, like the sound's. A layout the screen has no room for can't be
+ * Auto, Wide, Sides, Mobile, Stacked, Zoom board as one control, like the chat's. A layout the screen has no room for can't be
  * picked; one picked before keeps its place and comes back with the room.
  */
 export function LayoutSwitch() {

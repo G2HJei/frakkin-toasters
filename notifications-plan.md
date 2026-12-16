@@ -1,5 +1,7 @@
 # Rework notifications
 
+**Phases 1 to 3 are built (2026-12-16). Left: phase 4, your setup; after it this file goes.**
+
 ## Context
 
 Today only an open game tab notifies, and only from the browser:

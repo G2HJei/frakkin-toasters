@@ -32,7 +32,8 @@ Mutiny, Loyalty and Motive Card, every location and Title Card action, Pegasus' 
 abilities) and of the Earth game (Demetrius, the Mission Cards, the Rebel Basestar, "Hub Destroyed", the Earth
 Objective Card) and the Ionian Nebula game (trauma, the 35 allies, the Crossroads phase with its cards and the Trial,
 elimination, the alternate basestar damage, and the Crossroads board on the table), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
-and the session around a game (seats that change hands, votes, presence, chat, notifications, results and rematch, the
+and the session around a game (seats that change hands, votes, presence, chat, the notifications of a move and the chat
+by sound, email and push to the installed app, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, and each player's page of
 finished games), and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the

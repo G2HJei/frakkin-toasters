@@ -2,7 +2,7 @@
 // keys, since the table sizes its text in pixels, which a browser's font size setting leaves alone; on a phone or a
 // tablet, where the browser keeps its zoom or text size.
 
-/** The browser the hint is worded for (`table/settings/ZoomHint`'s `zoomDevice`). */
+/** The browser the hint is worded for (`zoomDevice` in `src/device.ts`). */
 export type ZoomDevice =
   | 'PC'
   | 'MAC'

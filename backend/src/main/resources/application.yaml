@@ -39,6 +39,9 @@ server:
   # front does.
   compression:
     enabled: true
+  # the installed app's manifest, which neither Tomcat nor Spring knows
+  mime-mappings:
+    webmanifest: application/manifest+json
   servlet:
     session:
       cookie:

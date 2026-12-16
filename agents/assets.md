@@ -26,8 +26,9 @@ The folders:
 - The root holds only the repository's own files (`README.md`, `.nojekyll`, `CNAME`, `.gitignore`), which the build
   doesn't list.
 
-What stays in the app: `frontend/public/` (the favicons, the logo and the link preview's image, which browsers and
-previews ask the site itself for, at fixed URLs; `scripts/og-image.mjs` renders the preview), the SVG the code draws
+What stays in the app: `frontend/public/` (the favicons, the logo, the installed app's icon and the link preview's image,
+which browsers and previews ask the site itself for, at fixed URLs; `scripts/app-icon.mjs` renders the icon,
+`scripts/og-image.mjs` the preview), the SVG the code draws
 (`table/board/icons/`, `table/starfield.svg`, `Glyph.tsx`, `StepIcon`) and the sound (`table/your-move.mp3`).
 
 ## How the pages load them

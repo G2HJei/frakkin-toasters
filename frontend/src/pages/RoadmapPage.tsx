@@ -58,11 +58,11 @@ const WAYPOINTS: Waypoint[] = [
         id: 'email',
         kicker: 'In your own time',
         title: 'Play by email',
-        text: 'A game that runs over days or weeks: nobody has to be online at the same time, and an email tells you when the game waits for you.',
+        text: 'A game that runs over days or weeks: nobody has to be online at the same time. An email tells you already when a game waits for you; the rest is ahead.',
         details: [
             {
-                title: 'Your move, by email',
-                text: 'An email when the game needs you, a reminder before your move is due, and a link straight back to the table.',
+                title: 'Your move is due',
+                text: 'A time for each move, a reminder before it runs out, and one email a day for all your games if you prefer.',
             },
             {title: 'Catching up', text: 'What happened since your last visit, marked in the log, with the chat you missed.'},
         ],
@@ -71,10 +71,10 @@ const WAYPOINTS: Waypoint[] = [
     {
         id: 'mobile',
         kicker: 'In your pocket',
-        title: 'A mobile app with push notifications',
-        text: 'The table on a phone, and a ping the moment the game needs you, in a live game or one played by email.',
+        title: 'A mobile app',
+        text: 'Install the site on your phone today, from its Settings page, and it pings you when a game needs you. A proper app comes next.',
         details: [
-            {title: 'Push notifications', text: 'Your move, a decision only you can make, a vote at your table, a game you joined starting.'},
+            {title: 'More push notifications', text: 'A vote at your table and a game you joined starting, beside your move and the chat.'},
             {title: 'Made for a phone', text: 'The board, your hand and your answers laid out for a small screen.'},
             {title: 'Your games at hand', text: 'The lobby, your seats and the chat, a tap away.'},
         ],

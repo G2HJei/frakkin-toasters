@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { useMe, type Room } from '../api/queries';
+import { useMe, useNotificationSettings, type Room } from '../api/queries';
 import { AnytimePanel } from '../input/AnytimePanel';
 import { InputPanel } from '../input/InputPanel';
 import { intentDue, moves, plan, type Answer, type Move } from '../input/answers';
-import { useAutoPass } from '../input/autoPass';
+import { CARDS_INTO_CHECK, modeOf, useAutoPass } from '../input/autoPass';
 import { useShipView } from '../table/board/shipView';
 import { useSelection } from '../input/selection';
 import type { EventValue } from '../input/eventModel';
@@ -20,7 +20,7 @@ import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
 import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, pickOffer, withHovered, type Answering } from '../input/boardAnswers';
 import { AutoPassDialog } from '../input/AutoPassDialog';
-import { pauseLineText, pauseOf } from '../labels/pause';
+
 import { ChatPanel } from '../table/chat/ChatPanel';
 import { useChatPlace } from '../table/chat/chatPlace';
 import { useYourMoveNotice } from '../table/notify';
@@ -358,13 +358,10 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
 
   // what the toggles pass the server passes itself: the viewer is never asked it
   const yourMove = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose';
-  // what the game asks, for the notification while the tab is in the background
-  const asks = yourMove ? [pauseOf(game?.input, context).heading, pauseLineText(pauseOf(game?.input, context))].filter(Boolean).join(': ') : null;
-  useYourMoveNotice(yourMove, name || 'Frakkin Toasters', asks, gameId, sandbox);
-  // an observer holds no seat: no turn of his; a sandbox's user is asked for every seat
-  const seat = game?.viewer?.kind === 'PlayerViewer' ? game.viewer.playerNumber : null;
-  const sounds = !!game && !sandbox;
-  useYourMoveSound(sounds ? yourMove : null, sounds ? seat !== null && game.turn?.currentPlayer === seat : null);
+  useYourMoveNotice(yourMove, name || 'Frakkin Toasters', sandbox);
+  const passesCheck = useAutoPass((state) => modeOf(state.modes, CARDS_INTO_CHECK) === 'PASS_ONCE');
+  const sound = useNotificationSettings().data?.sound ?? false;
+  useYourMoveSound(game && !sandbox ? yourMove || (!!game.cardsAhead && !passesCheck) : null, sound);
   useEffect(() => {
     document.title = `${yourMove ? '● ' : ''}${name || 'Frakkin Toasters'}`;
     // the tab's icon marks an input for you too

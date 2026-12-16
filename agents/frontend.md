@@ -86,6 +86,8 @@ needs it), any other record is a civilian ship.
   moves (`anytimeMoves`) in the answers' `Groups` (e.g. the Motive Cards whose requirement is met), shown only while a
   player the viewer acts for has one, sent as listed.
 - `src/table/`: the board and the panels around it ([frontend-table.md](frontend-table.md)).
+- `src/notifications/`: the settings page's notification switches, the install of the app and its pushes
+  ([Notifications](#notifications)).
 - `src/sandbox/`: undo, export, restart with the seed and the objective, "Abandon and delete" (after the browser's
   `confirm`, `DELETE /api/sandbox/{id}`: the server closes the tab with `4007`, so the page says "You deleted this
   sandbox."; a refusal shows under the tools), setup by injecting a `SandboxEvent` that `SetupForm` builds from
@@ -353,8 +355,9 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   (`labels/results.ts`), its name a
   link to the table; his own page leads to `/settings`). A user's name opens his page
   in the users, the play page's chat and hosts, and a game's lobby,
-  `SettingsPage` (`/settings`: the name, and the email read only, beside the auto-pass defaults, under them on a narrow
-  screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
+  `SettingsPage` (`/settings`: the name, and the email read only, with the [notifications](#notifications) under them
+  (`#notifications`, which a notification mail links to and the page scrolls to), beside the auto-pass defaults, above
+  them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
   lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, a bot with a "bot" chip instead, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
@@ -374,6 +377,34 @@ another version) or its close (cancelled by the host, banned). A running game th
 Only the external links (GitHub, the Discord, the publisher) and the rulebook's PDF (`RuleLink`) open a new tab
 (`target="_blank"`, `rel="noreferrer"`): the links to a game, hosting, a new or imported sandbox and a sandbox's
 "Restart with this seed" go to the game in this tab, and the logo on the turn panel, after a "←", leads back to `/play`.
+
+## Notifications
+
+The settings are the user's, on the server (`useNotificationSettings`, one cache for the settings page and the table's
+sound): the sound is the open tab's ([Catching up](frontend-table.md#catching-up)), the emails and the pushes the
+server's ([backend.md](backend.md), `notify/`). Only the settings page edits them (`NotificationSwitches` in
+`src/notifications/`), each On or Off, saved at once; `useNotificationChannels` says what the server sends by, and a
+channel it lacks has no row.
+
+- **Pushes come to the app installed on a phone or tablet only**: never to a computer, not even with the site installed
+  there, nor to a browser's tab. The server can't tell them apart, so the page decides (`place()` in `install.ts`:
+  `display-mode: standalone`, or iOS's `navigator.standalone`, on a device that `zoomDevice` (`src/device.ts`, the zoom
+  hint's too) calls neither a PC nor a Mac).
+  - In the app: On asks for the permission on the tap, registers `public/sw.js`, subscribes with the server's key and
+    tells the server (`push.ts`, `subscribe`); Off only stops them, the app stays subscribed. A refusal reads "Blocked",
+    with where the phone allows them again; on from another phone, "This phone doesn't receive them yet".
+  - In a phone's browser: three steps to the app. "Install" opens the browser's own dialog, `navigator.install()` or the
+    `beforeinstallprompt` event that `main.tsx` waits for before React starts (good for one prompt); without either, the
+    way through the browser's menus (`labels/install.ts`). `appinstalled` or `getInstalledRelatedApps()` ticks it off.
+  - On a computer: a pointer to the phone. Outside the app On and Off show too once an app receives them (`pushApps`).
+  - `syncPush` (`App`, once logged in): the app posts its subscription again, anew when the browser lost it or the
+    server's key changed; a tab of Chrome on Android, which shares it, drops an uninstalled app's. `dropPush` takes it
+    back before the logout.
+- The app is `public/manifest.webmanifest` (it opens at `/play`; itself among its `related_applications`, for
+  `getInstalledRelatedApps`) and `public/sw.js`, which shows a push (`{title, body, url, tag}`) and opens its game on a
+  tap. No fetch handler: nothing works offline. The server names the manifest's type (`server.mime-mappings`) and sends
+  both `no-cache`. Its icon `logo-512.png` is rendered by `npm run app-icon`
+  (`scripts/app-icon.mjs`), with room around the helmet for Android's round mask.
 
 ## e2e
 

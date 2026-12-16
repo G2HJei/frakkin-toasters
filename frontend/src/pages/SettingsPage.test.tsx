@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePreview } from '../art/Art';
 import { RECOMMENDED } from '../input/autoPass';
@@ -26,6 +27,9 @@ function stubServer(defaults: Record<string, string>) {
       if (path === '/api/me/auto-pass') {
         return new Response(JSON.stringify(defaults), { status: 200 });
       }
+      if (path === '/api/me/notifications') {
+        return new Response(JSON.stringify({ sound: true, push: false, email: true, pushApps: 0 }), { status: 200 });
+      }
       return new Response('{}', { status: 404 });
     }),
   );
@@ -37,13 +41,36 @@ afterEach(() => {
   usePreview.setState({ art: null, extra: null });
 });
 
-function renderPage() {
+function renderPage(at = '/settings') {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <SettingsPage />
+      <MemoryRouter initialEntries={[at]}>
+        <SettingsPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
+
+describe('the notifications in the settings', () => {
+  it("stand under the name, before the auto-pass defaults, where a mail's link scrolls to", async () => {
+    stubServer({});
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+      scrolled.push(this);
+    };
+    renderPage('/settings#notifications');
+
+    const panel = screen.getByRole('region', { name: 'Notifications' });
+    expect(await within(panel).findByRole('radiogroup', { name: 'Sound' })).toBeInTheDocument();
+    // once the page is as long as it gets
+    await waitFor(() => expect(scrolled).toEqual([panel]));
+    expect(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).toBeInTheDocument();
+    const name = screen.getByRole('textbox', { name: 'name' });
+    const defaults = screen.getByRole('region', { name: 'Auto-pass defaults' });
+    expect(name.compareDocumentPosition(panel)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(panel.compareDocumentPosition(defaults)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
 
 describe('the auto-pass defaults in the settings', () => {
   const starbuck = constantLabel('Character', abilityCharacter('SECRET_DESTINY'));

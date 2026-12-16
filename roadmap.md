@@ -75,6 +75,7 @@ the log every 5 minutes (`ActivityLog`). Left:
   bug: alert on it), and the `FrakCallTheAdmiralException` stack kept with the journal position.
 - **Privacy and legal**:
   - Account deletion that keeps other players' finished games intact: the projections name the user "deleted player".
+    The user's push subscriptions (`push_subscription`) go with the account.
   - A copy of a user's data on request.
   - The Privacy Policy doesn't say yet how long games are kept: a lobby that doesn't start and a running game without
     a move are deleted after two days, a sandbox that is done with after a day (`Cleanup`), every finished game is kept.
@@ -177,13 +178,11 @@ for the email login (`SmtpLoginMail`).
   (about 0.4 MB, 0.7 MB for a 40-round game), for the cards chosen ahead for a skill check, and drops only the ended
   games and sandboxes nobody has open. Games that last weeks may want an idle running game dropped again and restored
   from its journal on the next request, which loses only those cards.
-- **"Your move" by mail**: when the game asks a seat whose user has no connection (`Presence`), the backend mails them
-  a link to the table. One mail per game until they answer, never one per interrupt window, and as an option a daily
-  digest of every game that waits for them. The mail names the game and the step it waits at, never a hidden card.
-  The answer is given at the table, like any other (Principles). Today the only "your move" is the browser's
-  notification while the tab is open and connected (`table/notify.tsx`), set per browser: a tab whose user doesn't use
-  it for 30 minutes loses its connection, and with it the notification. The mail settings are the user's, on the
-  server (`users.settings`): on or off, per game or for all, the digest, and an unsubscribe link in every mail.
+- **"Your move" by mail**: built (2026-12-16, [backend.md](agents/backend.md), `notify/`). Who has no connection to a
+  game that waits for them is mailed a link to the table, once per game until they take a move, and of the chat's first
+  line they missed; on or off for all games on the settings page, which every mail links to. Left: a daily digest of
+  every game that waits for them instead, and the setting per game. The answer is given at the table, like any other
+  (Principles).
 - **Deadlines and silent seats**: a reminder before a move's deadline. Once it passes, the room puts the vote to vacate
   the seat (`VACATE`, D's seats) to the other players, or a bot takes the seat (as the host's `addBot` seats one in a
   vacant seat today) instead of the game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
@@ -275,13 +274,11 @@ They come after ranked play (L), so that they reward what a game shows rather th
 
 ### N. Mobile app and push notifications
 
-- **Push notifications**: today the "your move" notification is the browser's own, and only while the tab is open,
-  hidden and still connected (`table/notify.tsx`); play by email (I) adds the mail. Web Push (a service worker and
-  VAPID keys) reaches a closed tab or an installed app at once. It is one more channel for I's prompt, sent when the game asks someone with
-  no live socket and set in the same settings, and it adds a vote on their table and a game they joined starting. A
-  subscription is stored per user and device. On iOS, Web Push needs the site installed on the home screen.
-- **An installable app**: a web app manifest and a service worker first (a PWA). A store app through a wrapper later,
-  if the stores are wanted.
+- **Push notifications**: built for the move and the chat (2026-12-16, [frontend.md](agents/frontend.md#notifications)),
+  beside the mail and by the same rules, to the app installed on a phone or tablet only: not to a computer or a
+  browser's tab. Left: a vote on their table, and a game they joined starting.
+- **An installable app**: the site installs as one (a web app manifest and a service worker, a PWA), and its settings
+  page leads a phone there. Left: a store app through a wrapper, if the stores are wanted.
 - **Finished replays offline**: the service worker caches a replay's journal.
 
 ### O. Learning and the table's comfort
@@ -308,7 +305,7 @@ They come after ranked play (L), so that they reward what a game shows rather th
 
 ```text
 G options and variants ──► H New Caprica ──► BSG Campaign
-F launch ──► I play by email ──► N push (the same prompt on another channel)
+F launch ──► I play by email (its mail and N's push are built)
 J bots that search ──► P balance numbers
 E replays + F launch ──► K statistics ──► L ranked, history, tournaments ──► M achievements
                     └──► N mobile and push

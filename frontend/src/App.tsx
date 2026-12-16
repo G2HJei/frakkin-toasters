@@ -1,5 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
-import { useMe } from './api/queries';
+import { NOTIFICATIONS, useMe } from './api/queries';
+import { syncPush } from './notifications/push';
 import { AboutPage } from './pages/AboutPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
@@ -13,6 +16,7 @@ import { TablePage } from './pages/TablePage';
 import { UsersPage } from './pages/UsersPage';
 
 export function App() {
+  useSyncPush();
   return (
     <Routes>
       <Route element={<Site />}>
@@ -37,6 +41,19 @@ export function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
+}
+
+function useSyncPush() {
+  const me = useMe();
+  const id = me.data?.id;
+  const client = useQueryClient();
+  useEffect(() => {
+    if (id) {
+      void syncPush()
+        .then((changed) => (changed ? client.invalidateQueries({ queryKey: NOTIFICATIONS }) : undefined))
+        .catch(() => {}); // the next start tries again
+    }
+  }, [id, client]);
 }
 
 function LoggedIn() {

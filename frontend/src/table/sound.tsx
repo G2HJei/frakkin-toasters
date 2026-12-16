@@ -1,97 +1,29 @@
-import { useEffect, useId, useRef } from 'react';
-import { create } from 'zustand';
+import { useEffect, useRef } from 'react';
 import yourMoveSound from './your-move.mp3';
 
-export type SoundMode = 'MOVE' | 'TURN' | 'OFF';
-
-const SOUND_MODES: SoundMode[] = ['MOVE', 'TURN', 'OFF'];
-const MODE_LABELS: Record<SoundMode, string> = { MOVE: 'Every decision', TURN: 'Your turn', OFF: 'Off' };
-const KEY = 'frakkin:sound';
 const VOLUME = 0.6;
 
-// kept in this browser for every game; storage can be off or full (a private window), and the table then forgets
-function readMode(): SoundMode {
-  try {
-    const value = window.localStorage.getItem(KEY);
-    return SOUND_MODES.find((mode) => mode === value) ?? 'TURN';
-  } catch {
-    return 'TURN';
-  }
-}
-
-interface SoundState {
-  mode: SoundMode;
-  set(mode: SoundMode): void;
-}
-
-export const useSound = create<SoundState>((set) => ({
-  mode: readMode(),
-  set: (mode) => {
-    try {
-      window.localStorage.setItem(KEY, mode);
-    } catch {
-      // forgotten, see above
-    }
-    set({ mode });
-  },
-}));
-
 // a browser refuses the sound before the page's first click
-function play() {
+export function playYourMove() {
   const audio = new Audio(yourMoveSound);
   audio.volume = VOLUME;
   audio.play().catch(() => {});
 }
 
 /**
- * The sound when the game comes to the viewer (every decision) or the turn passes to his seat, by the mode he picked, in
- * front or in the background. Each is `null` until the table has a game, so a page opened while the viewer is asked
- * stays quiet, and in a sandbox.
+ * The sound when the game comes to the viewer while he looks elsewhere, if he has it on (the settings page). `waits`:
+ * the game asks him, or he may choose his cards ahead for the skill check under way; `null` in a sandbox and until the
+ * table has a game, so a page opened while the game waits for him stays quiet.
  */
-export function useYourMoveSound(yourMove: boolean | null, yourTurn: boolean | null) {
-  const was = useRef<{ yourMove: boolean | null; yourTurn: boolean | null }>({ yourMove: null, yourTurn: null });
-
+export function useYourMoveSound(waits: boolean | null, on: boolean) {
+  const was = useRef<boolean | null>(null);
   useEffect(() => {
-    const before = was.current;
-    was.current = { yourMove, yourTurn };
-    // read when it changes, not followed: picking a mode plays its own preview
-    const mode = useSound.getState().mode;
-    const became = mode === 'MOVE' ? yourMove === true && before.yourMove === false : mode === 'TURN' && yourTurn === true && before.yourTurn === false;
-    if (became) {
-      play();
+    const began = waits === true && was.current === false;
+    was.current = waits;
+    if (began && on && (document.hidden || !document.hasFocus())) {
+      playYourMove();
     }
-  }, [yourMove, yourTurn]);
-}
-
-/**
- * Every decision, Your turn, Off as one control, like the auto-pass toggles'. Picking one that sounds plays it, which
- * also unlocks the sound in a browser that waits for a click.
- */
-export function SoundSwitch() {
-  const mode = useSound((state) => state.mode);
-  const name = useId();
-  return (
-    <div className="settings-row">
-      <span>Sound</span>
-      <div className="pass-modes" role="radiogroup" aria-label="Sound">
-        {SOUND_MODES.map((option) => (
-          <label key={option} className={option === mode ? 'on' : undefined}>
-            <input
-              type="radio"
-              name={name}
-              value={option}
-              checked={option === mode}
-              onChange={() => {
-                useSound.getState().set(option);
-                if (option !== 'OFF') {
-                  play();
-                }
-              }}
-            />
-            {MODE_LABELS[option]}
-          </label>
-        ))}
-      </div>
-    </div>
-  );
+    // the setting is read as the wait begins: turning it on meanwhile plays its own preview
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waits]);
 }

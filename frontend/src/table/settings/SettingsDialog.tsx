@@ -5,12 +5,12 @@ import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
 import { ChatPlaceSwitch } from '../chat/chatPlace';
 import { useHotkey } from '../hotkey';
 import { LayoutSwitch } from '../layout';
-import { NotifySwitch } from '../notify';
+
 import { useProblem } from '../problem/ProblemDrawer';
 import { useReference } from '../reference/ReferenceDrawer';
 import { HostToolbar } from '../session/HostToolbar';
 import { SessionPanel } from '../session/SessionPanel';
-import { SoundSwitch } from '../sound';
+
 import { TableDialog } from '../TableDialog';
 import { sandboxUser, useTable } from '../tableContext';
 import { GameClock } from './GameClock';
@@ -60,16 +60,16 @@ export interface SettingsDialogProps {
 
 /**
  * Everything about the game rather than its play: how long it has run, the sandbox's tools, the host's undo, the seats
- * of a standard game, the table's layout, where the chat shows and how to zoom it, the notifications (the sound and the
- * browser's) and the report of a problem. A modal over the table (`TableDialog`), in the page while closed, so that the
- * sandbox's Setup and the setup picked open as they were left.
+ * of a standard game, the table's layout, where the chat shows and how to zoom it, and the report of a problem. A modal
+ * over the table (`TableDialog`), in the page while closed, so that the sandbox's Setup and the setup picked open as
+ * they were left.
  */
 export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onInject, onBotAnswer }: SettingsDialogProps) {
   const table = useTable();
   const open = useSettings((state) => state.open);
   useHotkey('s', toggleSettings);
   const seats = room && room.mode === 'STANDARD' && room.status !== 'LOBBY' ? room : null;
-  // a sandbox has neither chat nor notifications (its user is always asked), for its watchers neither
+  // a sandbox has no chat, for its watchers neither
   const sandboxGame = table.sandbox || room?.mode === 'SANDBOX';
 
   return (
@@ -84,13 +84,7 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onIn
         {!sandboxGame && <ChatPlaceSwitch />}
         <ZoomHint />
       </section>
-      {!sandboxGame && (
-        <section aria-label="notifications">
-          <h3 className="settings-head">Notifications</h3>
-          <SoundSwitch />
-          <NotifySwitch />
-        </section>
-      )}
+
       <div className="settings-links">
         <button type="button" className="link" onClick={() => useProblem.getState().show()}>
           Report a problem

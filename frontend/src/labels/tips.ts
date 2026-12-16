@@ -4,6 +4,7 @@ export const TIPS: readonly string[] = [
     'In a lobby, the host fills free seats with "Add a bot".',
     '"Practice vs bots" on the Play page sets up a game against two bots.',
     'Set your auto-pass defaults on the Settings page: every game you join from then on starts with them.',
+    'Sound, push and email notifications are set on the Settings page: the menu under your name, then "Settings".',
     'Your finished games are on your profile: the menu under your name, then "Profile".',
     // the table
     'In a running game, the host can give a vacant seat to a bot under "Seats" in the settings.',
@@ -15,7 +16,7 @@ export const TIPS: readonly string[] = [
     'While others put cards into a skill check, "Auto-play cards into the skill check" lets you pick yours ahead.',
     'While others put cards into a skill check, "Don\'t play cards into this skill check" passes yours for you.',
     'Press R for the reference: the cards, the characters, the rules and the cheat sheets.',
-    'Press S for the settings: the layout, the seats, the sound and the game clock.',
+    'Press S for the settings: the layout, the seats and the game clock.',
     'The rule link under this panel\'s heading opens the rulebook at the rule for what the game asks.',
     "When you're asked, the board lights what you can pick: a click there answers as the panel does.",
     'In your Action step, the "Act" chip at a location\'s corner takes its action.',
@@ -35,7 +36,7 @@ export const TIPS: readonly string[] = [
     'Pick the table\'s layout in the settings: "Auto" fits it to your screen, "Zoom board" gives the board all the room the panels leave.',
     'Text too small? Zoom the browser (Ctrl and + on a computer) and the table grows with it: the settings say how on your device.',
     'On a phone, the button at the bottom right switches panels: double tap it to go back to the one before.',
-    "Turn on the browser's notifications in the settings, and look away until it's your move.",
+    "No need to keep the tab open: an email, or a push to the app on your phone, tells you when it's your move.",
     'When the game ends, the host can open a "Rematch with the same seats" from the results.',
     '"Report a problem" in the settings tells us about a bug in this game.',
     // the game

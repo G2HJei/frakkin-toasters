@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { InputProjection, Topic } from '../wire/types';
-import { pauseLineText, pauseOf } from './pause';
+import { partsText } from './describe';
+import { pauseOf, type Pause } from './pause';
 
 const CONTEXT = { playerName: (playerNumber: number) => `Player ${playerNumber}` };
+
+function pauseLineText(pause: Pause): string | null {
+  return pause.line ? partsText(pause.line) : null;
+}
 
 function topic(event: string): Topic {
   return { event, details: { kind: event } as unknown as Topic['details'] };

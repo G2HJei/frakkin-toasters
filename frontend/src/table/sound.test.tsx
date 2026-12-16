@@ -1,6 +1,6 @@
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SoundSwitch, useSound, useYourMoveSound, type SoundMode } from './sound';
+import { useYourMoveSound } from './sound';
 
 let played = 0;
 
@@ -12,74 +12,55 @@ class FakeAudio {
   }
 }
 
+// where the page is: in front, its tab in the background, or its window behind another program's
+function page(where: 'FRONT' | 'HIDDEN' | 'UNFOCUSED') {
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(where === 'HIDDEN');
+  vi.spyOn(document, 'hasFocus').mockReturnValue(where === 'FRONT');
+}
+
 beforeEach(() => {
   played = 0;
-  window.localStorage.clear();
-  useSound.setState({ mode: 'TURN' });
   vi.stubGlobal('Audio', FakeAudio);
+  page('HIDDEN');
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-type Table = { move: boolean | null; turn: boolean | null };
-
-function play(mode: SoundMode, tables: Table[]) {
-  useSound.setState({ mode });
-  const { rerender } = renderHook(({ move, turn }) => useYourMoveSound(move, turn), { initialProps: { move: null, turn: null } as Table });
-  for (const table of tables) {
-    rerender(table);
+function play(waits: (boolean | null)[], on = true) {
+  const { rerender } = renderHook(({ now }) => useYourMoveSound(now, on), { initialProps: { now: null as boolean | null } });
+  for (const now of waits) {
+    rerender({ now });
   }
   return played;
 }
 
-// the turn comes, the viewer decides twice in it, the turn goes, then a skill check asks him during another's turn
-const GAME: Table[] = [
-  { move: false, turn: false },
-  { move: false, turn: true },
-  { move: true, turn: true },
-  { move: false, turn: true },
-  { move: true, turn: true },
-  { move: false, turn: false },
-  { move: true, turn: false },
-];
-
 describe('useYourMoveSound', () => {
-  it('plays when the turn passes to the viewer', () => {
-    expect(play('TURN', GAME)).toBe(1);
+  it('plays each time the game begins to wait for the viewer', () => {
+    expect(play([false, true, true, false, true])).toBe(2);
   });
 
-  it('plays for every decision the game comes to the viewer with', () => {
-    expect(play('MOVE', GAME)).toBe(3);
+  it('plays while another window lies over the page, not while it is in front', () => {
+    page('UNFOCUSED');
+    expect(play([false, true])).toBe(1);
+
+    page('FRONT');
+    expect(play([false, true])).toBe(1);
   });
 
-  it('stays quiet when off', () => {
-    expect(play('OFF', GAME)).toBe(0);
+  it('stays quiet when off, and when the page opens while the game waits', () => {
+    expect(play([false, true], false)).toBe(0);
+    expect(play([true, true])).toBe(0);
   });
 
-  it('stays quiet when the first game comes while the viewer is asked', () => {
-    expect(play('MOVE', [{ move: true, turn: true }])).toBe(0);
-  });
-});
+  it('stays quiet about a wait that began in front, or before it was turned on', () => {
+    page('FRONT');
+    const { rerender } = renderHook(({ on }) => useYourMoveSound(true, on), { initialProps: { on: false } });
+    page('HIDDEN');
+    rerender({ on: true });
 
-describe('SoundSwitch', () => {
-  it('keeps the picked mode in this browser and plays it', () => {
-    render(<SoundSwitch />);
-
-    fireEvent.click(screen.getByLabelText('Every decision'));
-
-    expect(useSound.getState().mode).toBe('MOVE');
-    expect(window.localStorage.getItem('frakkin:sound')).toBe('MOVE');
-    expect(played).toBe(1);
-  });
-
-  it('plays nothing when turned off', () => {
-    render(<SoundSwitch />);
-
-    fireEvent.click(screen.getByLabelText('Off'));
-
-    expect(useSound.getState().mode).toBe('OFF');
     expect(played).toBe(0);
   });
 });

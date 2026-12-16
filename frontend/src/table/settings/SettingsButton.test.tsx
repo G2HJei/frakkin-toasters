@@ -85,7 +85,6 @@ afterEach(() => {
 
 describe('SettingsButton', () => {
   it('counts what needs the players on the gear, and holds the seats, the host\'s undo and the links', () => {
-    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
     const onUndo = vi.fn();
     renderButton({ hosting: true, onUndo });
 
@@ -96,9 +95,8 @@ describe('SettingsButton', () => {
     expect(settings().getByRole('region', { name: 'seats', hidden: true })).toHaveTextContent('1 vacant');
     fireEvent.click(within(settings().getByRole('region', { name: 'host', hidden: true })).getByRole('button', { name: 'Undo', hidden: true }));
     expect(onUndo).toHaveBeenCalled();
-    const notifications = within(settings().getByRole('region', { name: 'notifications', hidden: true }));
-    expect(notifications.getByRole('radiogroup', { name: 'Sound', hidden: true })).toBeInTheDocument();
-    expect(notifications.getByRole('radiogroup', { name: 'Browser notifications', hidden: true })).toBeInTheDocument();
+    // the site's settings page has the notifications
+    expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
     const display = settings().getByRole('region', { name: 'display', hidden: true });
     expect(within(display).getByRole('radiogroup', { name: 'Layout', hidden: true })).toBeInTheDocument();
     fireEvent.click(within(within(display).getByRole('radiogroup', { name: 'Chat', hidden: true })).getByRole('radio', { name: 'In the log', hidden: true }));
@@ -112,7 +110,6 @@ describe('SettingsButton', () => {
   });
 
   it('opens as a modal from the gear, and closes on Escape, a click outside it, its ✕ and a drawer opened from it', () => {
-    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
     renderButton();
     const dialog = screen.getByRole('dialog', { name: 'settings', hidden: true });
     const backdrop = dialog.parentElement!;
@@ -146,7 +143,6 @@ describe('SettingsButton', () => {
   });
 
   it('opens and closes on S, but not with Ctrl or typed into a field, and closes the reference as it opens', () => {
-    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
     renderButton();
     const backdrop = screen.getByRole('dialog', { name: 'settings', hidden: true }).parentElement!;
 
@@ -169,8 +165,7 @@ describe('SettingsButton', () => {
     expect(useReference.getState().open).toBe(false);
   });
 
-  it('holds the sandbox\'s tools in a sandbox, without the seats and the notifications', () => {
-    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
+  it('holds the sandbox\'s tools in a sandbox, without the seats', () => {
     renderButton({ sandbox: true });
 
     expect(screen.getByRole('button', { name: 'Settings' })).not.toHaveTextContent(/\d/);
@@ -180,19 +175,16 @@ describe('SettingsButton', () => {
     expect(within(sandbox).getByText('Setup', { selector: 'summary' })).toBeInTheDocument();
     expect(settings().queryByRole('region', { name: 'seats', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'host', hidden: true })).toBeNull();
-    expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
     expect(settings().getByRole('region', { name: 'display', hidden: true })).toBeInTheDocument();
     // a sandbox has no chat
     expect(settings().queryByRole('radiogroup', { name: 'Chat', hidden: true })).toBeNull();
   });
 
-  it("gives someone else's sandbox's watcher none of its tools, and neither chat nor notifications", () => {
-    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
+  it("gives someone else's sandbox's watcher none of its tools, and no chat", () => {
     renderButton({ watching: true });
 
     expect(settings().queryByRole('region', { name: 'sandbox', hidden: true })).toBeNull();
     expect(settings().queryByRole('region', { name: 'seats', hidden: true })).toBeNull();
-    expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
     expect(settings().queryByRole('radiogroup', { name: 'Chat', hidden: true })).toBeNull();
     expect(settings().getByRole('button', { name: 'Report a problem', hidden: true })).toBeInTheDocument();
   });
@@ -238,7 +230,6 @@ describe('SettingsButton', () => {
   });
 
   it('shows how long the game has run, ticking while it is open', () => {
-    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(new Date('2026-11-26T13:02:05Z'));
     renderButton({ times: { startedAt: '2026-11-26T12:00:00Z' } });
@@ -258,7 +249,6 @@ describe('SettingsButton', () => {
   });
 
   it('shows how long a game that ended lasted, days first, and nothing before the start', () => {
-    vi.stubGlobal('Notification', { permission: 'default', requestPermission: async () => 'default' });
     const { unmount } = renderButton({ times: { status: 'FINISHED', startedAt: '2026-11-26T12:00:00Z', endedAt: '2026-11-28T15:04:05Z' } });
     expect(settings().getByRole('timer', { name: 'Game lasted', hidden: true })).toHaveTextContent('2 days, 3:04:05');
     unmount();

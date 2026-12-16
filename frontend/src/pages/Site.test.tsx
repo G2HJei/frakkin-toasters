@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubPush, unstubPush } from '../test/phone';
 import { Site, SiteFrame } from './Site';
 
 // the server's answers by path: who is logged in (null: nobody) and whether the dev login is on
@@ -30,6 +31,7 @@ function renderSite() {
 }
 
 afterEach(() => {
+  unstubPush();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -72,6 +74,22 @@ describe('SiteFrame', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('link', { name: 'Profile' })).not.toBeInTheDocument();
+  });
+
+  // the server removes a subscription only for its user
+  it('stops the pushes to this app before it logs out', async () => {
+    document.cookie = 'XSRF-TOKEN=token';
+    stubServer({ id: 'u1', name: 'Starbuck' }, false);
+    const push = stubPush('granted', 'BCVxsr7N');
+    renderSite();
+    fireEvent.click(await screen.findByRole('button', { name: /Starbuck/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+
+    const changes = () =>
+      vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method && init.method !== 'GET').map(([path, init]) => `${init!.method} ${String(path)}`);
+    await waitFor(() => expect(changes()).toEqual(['DELETE /api/me/push-subscriptions', 'POST /api/logout']));
+    expect(push.subscribed).toBeNull();
   });
 });
 

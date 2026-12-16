@@ -3,7 +3,7 @@ import {Link, useLocation} from 'react-router';
 import {DISCORD_URL, REPOSITORY_URL} from './Site';
 
 const FANTASY_FLIGHT_URL = 'https://www.fantasyflightgames.com';
-const UPDATED = '3 December 2026';
+const UPDATED = '16 December 2026';
 
 export function AboutPage() {
     const {hash} = useLocation();
@@ -92,10 +92,12 @@ export function AboutPage() {
                     <dd>
                         Your account: your email address (the one Google or Discord gives for your account, or the one
                         you log in with), which provider you log in with (Google or Discord) and its id for your
-                        account, your display name and your settings. Nothing else of your Google or Discord profile,
-                        not your picture either. The login code we email you, until it is used or expires. Your games:
-                        the games you host, join or watch, every move in them, your seats and votes, your chat messages
-                        and the problems you report, with their times. Your login session.
+                        account, your display name, your settings and which notifications you want. Nothing else of your
+                        Google or Discord profile, not your picture either. For each app you installed on a phone or
+                        tablet and turned push notifications on in, the address its browser gave us to send them to. The
+                        login code we email you, until it is used or expires. Your games: the games you host, join or
+                        watch, every move in them, your seats and votes, your chat messages and the problems you report,
+                        with their times. Your login session.
                     </dd>
                     <dt>Why</dt>
                     <dd>
@@ -112,7 +114,15 @@ export function AboutPage() {
                     <dd>
                         Only what the site needs to work: a session cookie that keeps you logged in, a security cookie
                         against forged requests, and, in your browser's storage, where you last read each game's log and
-                        chat. Notifications of your move come from your own browser, and only if you allow them.
+                        chat.
+                    </dd>
+                    <dt>Notifications</dt>
+                    <dd>
+                        When a game waits for you, or its chat goes on while you are away, we email you through our mail
+                        provider, with the game's name and the chat message, unless you turn it off in
+                        your <Link to="/settings#notifications">settings</Link>. Push notifications say the same. They
+                        come only to an app you turned them on in, through its browser's push service (Google's, Apple's,
+                        Mozilla's or Microsoft's), which gets them encrypted and can't read them.
                     </dd>
                     <dt>Login providers</dt>
                     <dd>Google and Discord handle your login under their own privacy policies. A login code goes to

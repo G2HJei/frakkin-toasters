@@ -146,6 +146,3 @@ function choiceLine(topic: Topic | null | undefined, context: LabelContext): Par
   return asks ? [{ text: asks }] : topicParts(topic, context);
 }
 
-export function pauseLineText(pause: Pause): string | null {
-  return pause.line ? partsText(pause.line) : null;
-}
