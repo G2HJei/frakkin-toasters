@@ -7,6 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import xyz.zlatanov.frakkintoasters.TestHarness;
+import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -40,6 +41,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CylonActivation;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
+import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 
 import java.util.Arrays;
 import java.util.stream.Stream;
@@ -167,6 +169,22 @@ class CrisisCardFollowupsTest extends TestHarness {
         assertEquals(all(
                 all(new OfferPilotLaunchEvent(CURRENT), new OfferPilotLaunchEvent(CAG)),
                 single(new LaunchRaidersEvent())), followup(RETURN_TO_DUTY, TOP));
+    }
+
+    // "Activate one unmanned viper", without the "may" of "Review Camera Footage".
+    @Test
+    void theCagHasToActivateAnUnmannedViperToTrainARookie() {
+        assertEquals(all(new PlayerDecisionEvent<>(CAG, ActivateUnmannedViperEvent.class), new ActivateRaidersEvent()),
+                followup(TRAINING_A_ROOKIE, TOP));
+    }
+
+    @Test
+    void onlyTheRaidersActivateWithoutAViperToTrainARookieIn() {
+        galacticaBoard.reserves().stream()
+                .filter(HumanFighterView.class::isInstance)
+                .forEach(fighter -> ops.ship(fighter.id()).destroy());
+
+        assertEquals(single(new ActivateRaidersEvent()), followup(TRAINING_A_ROOKIE, TOP));
     }
 
     private static Event launchHimself(int playerNumber) {

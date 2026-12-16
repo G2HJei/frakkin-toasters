@@ -173,10 +173,10 @@ class InterruptWindowTest {
     }
 
     // An attacked viper takes "Calculations" and "Evasive Maneuvers", and one answer may play both: the reroll keeps the
-    // +1 (rule A2.1.1.10). Seed 1 rolls a 7, which +1 makes a hit that destroys the viper, so "Calculations" counts.
+    // +1 (rule A2.1.1.10). Seed 10 rolls a 7, which +1 makes a hit that destroys the viper, so "Calculations" counts.
     @Test
     void oneAnswerPlaysACardOfEachTypeTheWindowTakes() {
-        start(1, all(setUp(),
+        start(10, all(setUp(),
                 all(new GiveSkillCardEvent(2, EVASIVE_MANOEUVRES_1), new GiveSkillCardEvent(2, CALCULATIONS_1),
                         new LaunchViperEvent(1, VIPER, GALACTICA_SPACE_2),
                         new PlaceRaiderEvent(GALACTICA_SPACE_2),

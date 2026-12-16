@@ -14,6 +14,7 @@ import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MUST
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.ASSAULT_RAPTOR;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER;
 
 
@@ -237,10 +238,23 @@ class SelectCharacterEventProcessorTest extends EventTestHarness<SelectCharacter
         for (int i = 0; i < 6; i++) {
             ops.galactica().launchHumanFighter(VIPER, GALACTICA_SPACE_2, null);
         }
+        ops.galactica().launchHumanFighter(ASSAULT_RAPTOR, GALACTICA_SPACE_2, null);
 
         execute(select(LEE_APOLLO_ADAMA));
 
         assertEquals(HANGAR_DECK, locate(LEE_APOLLO_ADAMA));
+    }
+
+    // "Assault raptors are treated as vipers, not raptors, for all game effects." (rule 11.3.2.2)
+    @Test
+    void shouldLaunchApolloInTheAssaultRaptorWhenNoViperIsLeft() {
+        for (int i = 0; i < 6; i++) {
+            ops.galactica().launchHumanFighter(VIPER, GALACTICA_SPACE_2, null);
+        }
+
+        execute(select(LEE_APOLLO_ADAMA));
+
+        assertFollowup(new PlayerDecisionEvent<>(1, LaunchViperEvent.class, MUST_LAUNCH_IN_VIPER));
     }
 
     private void setup7playerGame() {

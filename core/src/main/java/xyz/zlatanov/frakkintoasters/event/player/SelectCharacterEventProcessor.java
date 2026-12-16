@@ -8,8 +8,8 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
-import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
+import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.Arrays;
@@ -168,10 +168,10 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
         };
     }
 
-    // "Setup: Launch and pilot a viper". Selected after an execution with no viper in the "Reserves", he starts on the
-    // "Hangar Deck" instead (rule A2.1.1.12).
+    // "Setup: Launch and pilot a viper". Selected after an execution with no viper in the "Reserves", nor an assault
+    // raptor, which counts as one (rule 11.3.2.2), he starts on the "Hangar Deck" instead (rule A2.1.1.12).
     private Followup launchApollo() {
-        if (galacticaBoard.reserves().stream().noneMatch(Viper.class::isInstance)) {
+        if (galacticaBoard.reserves().stream().noneMatch(HumanFighterView.class::isInstance)) {
             ops.player(selectedCharacter).moveTo(HANGAR_DECK);
             return NONE;
         }

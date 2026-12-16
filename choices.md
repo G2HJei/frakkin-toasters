@@ -96,6 +96,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
   with the basestar and the jump icon. The official component lists (70 base, 20 Pegasus, 40 Exodus, 30 Daybreak, less
   the 19 Cylon attack cards) leave the 5 extra copies in the base game, and a sort of the base deck names them
   (https://ffg-forum-archive.entropicdreams.com/topic/6351-complete-card-list). No official list names the copies.
+- The Destination deck has 33 cards (Appendix A2.3.14): 4 each of "Tylium Planet" and "Barren Planet", 3 each of "Remote
+  Planet" and "Deep Space", 2 each of "Icy Moon" and "Asteroid Field", one of the others. The counts are a player's
+  (https://ffg-forum-archive.entropicdreams.com/topic/6351-complete-card-list), and they give the Appendix's shares of
+  each distance and its 0.7 fuel per distance.
 - The Quorum deck has 29 cards: 4 "Inspirational Speech", 2 each of "Authorization of Brutal Force", "Arrest Order" and
   "Food Rationing", one of the others. A4.6.1 names the two "Arrest Order", a play-by-forum deck list the rest
   (https://forum.quartertothree.com/t/battlestar-galactica-28-i-swear-this-has-happened-before/139020), and an FFG forum
@@ -129,7 +133,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - Inside a Mission Card's effects the current player chooses, as on a Crisis Card that names no chooser: the location
   "Needs of the People" repairs, Galactica's or Pegasus'.
 - "Ragnar Anchorage": the Admiral picks how many vipers and raptors he repairs, none too, not which ones: of a kind the
-  best go first (Mark VIIs, then assault raptors, then vipers), damaged or destroyed alike.
+  best go first (Mark VIIs, then assault raptors, then vipers), damaged or destroyed alike. "Miraculous Return" brings
+  the destroyed one back in the same order.
 - "Destroy the Hub"'s fail sends the piloted vipers back too, their pilots to the "Hangar Deck", as a jump does.
 - "Attack on the Colony" and "The Red Stripes" clear the main board into the supply first, then take the ships out of
   the game from the supply, fewer when it holds fewer. The Cylon Fleet board keeps its ships (errata A2.3.12).
@@ -261,7 +266,7 @@ different answer changes only the code named. The Kobol and the Earth objective 
   areas, and is the acting player, e.g. for "Collateral Damage". From the Trial on, the current player makes them
   again. A current player executed in the phase still loses his turn, once the phase is over (rule 15.4.1's step 6).
 - The battle's vipers come from the "Reserves" one at a time, alternating between the two launch areas, so that a
-  short "Reserves" spreads them. Lee "Apollo" Adama's "Alert Viper Pilot" may put him in one of them, and his action
+  short "Reserves" spreads them: the plain ones, then the Mark VIIs, then the assault raptors, as on "Raider Bay". Lee "Apollo" Adama's "Alert Viper Pilot" may put him in one of them, and his action
   comes at once, before the fleet marker goes back to the start.
 - "Detector Sabotage" stops every player's look at Loyalty Cards, a revealed Cylon's too ("Strange Music"); without it,
   a revealed Cylon looks at a human's cards as anyone does.

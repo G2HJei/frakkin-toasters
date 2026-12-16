@@ -56,7 +56,7 @@ class RollAbilitiesTest {
 
     private static final SkillCard CALCULATIONS_1 = new SkillCard(1, CALCULATIONS);
     // its first roll is a 5, where "Calculations" changes what "Keep Tabs on Visitor" does, so it is offered
-    private static final long      ON_THE_EDGE    = 8;
+    private static final long      ON_THE_EDGE    = 4;
 
     private GameEngine engine;
 

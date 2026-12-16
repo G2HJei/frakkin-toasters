@@ -46,8 +46,14 @@ class ChooseDestinationEventProcessorTest extends EventTestHarness<ChooseDestina
     }
 
     @Test
-    void theCardsAreDifferent() {
-        assertInvalid(new ChooseDestinationEvent(2, ICY_MOON, List.of(ICY_MOON)));
+    void theCardsMayBeCopiesOfOneCard() {
+        destinationDeck.nextCard(ICY_MOON, ICY_MOON);
+        ops.galactica().drawDestinationCards(2);
+
+        execute(new ChooseDestinationEvent(2, ICY_MOON, List.of(ICY_MOON)));
+
+        assertEquals(ICY_MOON, game.decks().destination().cards().getLast());
+        assertFollowup(new ResolveDestinationCardEvent(ICY_MOON));
     }
 
     @Test

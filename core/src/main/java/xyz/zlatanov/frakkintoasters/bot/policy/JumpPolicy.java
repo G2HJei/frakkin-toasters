@@ -20,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -193,8 +194,10 @@ public final class JumpPolicy implements Policy {
 
         // The cards the deck still holds: those the fleet jumped to are out.
         private List<DestinationCard> deck() {
-            val out = situation.projection().destinations();
-            return Stream.of(DestinationCard.values()).filter(card -> !out.contains(card)).toList();
+            val deck = new ArrayList<DestinationCard>();
+            Stream.of(DestinationCard.values()).forEach(card -> deck.addAll(Collections.nCopies(card.copies(), card)));
+            situation.projection().destinations().forEach(deck::remove); // one copy for each
+            return deck;
         }
 
         private double value(DestinationCard card) {
@@ -209,23 +212,22 @@ public final class JumpPolicy implements Policy {
                 return 0;
             }
             double gain = 0;
-            for (val card : deck) {
+            for (int i = 0; i < deck.size(); i++) {
+                val card = deck.get(i);
                 if (keeps(card)) {
                     continue;
                 }
+                val others = new ArrayList<>(deck);
+                others.remove(i);
                 double kept = 0;
                 double buried = 0;
                 int pairs = 0;
-                for (val first : deck) {
-                    if (first == card) {
-                        continue;
-                    }
+                for (int j = 0; j < others.size(); j++) {
+                    val first = others.get(j);
                     kept += Math.max(value(card), value(first));
-                    for (val second : deck) {
-                        if (second != card && second != first) {
-                            buried += Math.max(value(first), value(second));
-                            pairs++;
-                        }
+                    for (int k = j + 1; k < others.size(); k++) {
+                        buried += Math.max(value(first), value(others.get(k)));
+                        pairs++;
                     }
                 }
                 gain += buried / pairs - kept / (deck.size() - 1);

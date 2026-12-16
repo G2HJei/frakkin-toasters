@@ -91,10 +91,10 @@ class AutoPassTest {
     }
 
     // An attacked viper takes "Calculations" and "Evasive Maneuvers": an answer may play both, and each card is an offer
-    // of its own. Seed 1 rolls a 7, where "Calculations" counts.
+    // of its own. Seed 10 rolls a 7, where "Calculations" counts.
     @Test
     void anInterruptWindowOffersEachCardOfAnAnswerWithSeveral() {
-        engine = TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
+        engine = TestEngines.start(3, Randomness.seeded(10), new ScriptEvent(all(
                 all(new SelectCharacterEvent(1, WILLIAM_ADAMA), new SelectCharacterEvent(2, LAURA_ROSLIN),
                         new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new CreateDestinyDeckEvent()),
                 all(new GiveSkillCardEvent(2, new SkillCard(1, EVASIVE_MANOEUVRES)),

@@ -16,7 +16,7 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   (`DestinationCardFollowups`, the card text in its comments), `ObjectiveInstructionsEvent(distanceBefore)` and
   `ResetJumpPreparationEvent`. "Lion's Head Nebula" advances the track after the reset, "Misjump" draws its new card at
   once. A jump that begins the Ionian Nebula's Crossroads phase leaves the reset to the phase's battle
-  ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)). `DestinationCard` has the printed distance, and "Mining Asteroid" is left out because the Crisis deck has no
+  ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)). `DestinationCard` has the printed distance and how many copies the deck holds, and "Mining Asteroid" is left out because the Crisis deck has no
   "Scar". "Legendary Discovery" counts as 1 distance too, through `crisisCardsInPlay()`, and so do the Mission Cards
   through `MissionsView.distance()`.
 - The cards that ask the Admiral: `RiskShipsEvent` (with `RiskResultEvent` after the roll, only when enough ships are in

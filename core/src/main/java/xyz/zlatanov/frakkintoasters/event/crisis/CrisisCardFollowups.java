@@ -1,8 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event.crisis;
 
 import lombok.val;
-import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
-import xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.DrawQuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -46,6 +45,7 @@ import java.util.ArrayList;
 import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
+import static xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor.canActivateUnmanned;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MUST_LAUNCH_IN_VIPER;
@@ -154,7 +154,7 @@ public class CrisisCardFollowups {
             case REVIEW_CAMERA_FOOTAGE -> allOf(all(new DamageVipersEvent(2, RESERVES), new AdvancePursuitTrackEvent()),
                     activateUnmannedViper(cag()));
             case TRACKED_BY_RADIATION -> single(new PlaceShipsEvent(1, 3, 2));
-            case TRAINING_A_ROOKIE -> allOf(activateUnmannedViper(cag()), single(new ActivateRaidersEvent()));
+            case TRAINING_A_ROOKIE -> allOf(mustActivateUnmannedViper(cag()), single(new ActivateRaidersEvent()));
             // Daybreak
             case ABANDON_GALACTICA, BUILD_CYLON_DETECTOR -> single(new DiscardNukeTokenEvent());
             case AN_AMBITIOUS_OPERATION -> allOf(single(lose(FUEL, 1)), chooseTarget(card));
@@ -457,6 +457,13 @@ public class CrisisCardFollowups {
     // "The CAG may then activate 1 unmanned viper."
     private Followup activateUnmannedViper(int playerNumber) {
         return single(new OfferUnmannedViperActivationEvent(playerNumber));
+    }
+
+    // "Activate one unmanned viper."
+    private Followup mustActivateUnmannedViper(int playerNumber) {
+        return canActivateUnmanned(game)
+                ? single(new PlayerDecisionEvent<>(playerNumber, ActivateUnmannedViperEvent.class))
+                : NONE;
     }
 
     private Followup admiralBecomesPresident() {

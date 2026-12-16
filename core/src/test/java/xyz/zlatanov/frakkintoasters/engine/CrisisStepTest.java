@@ -8,6 +8,8 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
@@ -19,7 +21,9 @@ import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceInSetupLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.result.CrashLandingFailEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActivateCylonShipsStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -42,6 +46,9 @@ import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent
 import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTIVATE_CYLON_SHIPS;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.CRISIS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.PEGASUS_CIC;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
+import static xyz.zlatanov.frakkintoasters.state.board.Resource.FUEL;
+import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
 import static xyz.zlatanov.frakkintoasters.state.track.Pursuit.POSITION_2;
@@ -145,6 +152,25 @@ class CrisisStepTest {
         assertEquals(0, engine.view().player(3).miracleTokens());
         // She can't replace the new one: her miracle token is spent.
         assertWaitingFor(sectionChoice(1, RIOTS_NO_JUMP));
+    }
+
+    // "The Admiral may spend 1 fuel. If he does not, -1 morale, and the current player is sent to "Sickbay.""
+    @Test
+    void theAdmiralDecidesOnTheFuelOfACrashLanding() {
+        engine = new GameEngine(3, Randomness.seeded(42), new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, LAURA_ROSLIN),
+                        new SelectCharacterEvent(2, WILLIAM_ADAMA),
+                        new SelectCharacterEvent(3, KARA_STARBUCK_THRACE),
+                        new DetermineNextAdmiralEvent()),
+                single(new CrashLandingFailEvent()), CYLONS_WIN)));
+
+        val spendsIt = single(new LoseResourceEvent(FUEL, 1));
+        val doesNot = all(new NoOpEvent(2), new LoseResourceEvent(MORALE, 1), new SendToSickbayEvent(1));
+        assertWaitingFor(new AwaitingChoice(2, Set.of(spendsIt, doesNot)));
+        play(engine -> engine.choose(2, doesNot));
+
+        assertEquals(List.of(8, 9), List.of(engine.view().boards().galactica().fuel(), engine.view().boards().galactica().morale()));
+        assertEquals(SICKBAY, engine.view().locate(LAURA_ROSLIN).orElseThrow());
     }
 
     // Kara "Starbuck" Thrace may replace each revealed card ("Secret Destiny"). Here she lets it resolve.

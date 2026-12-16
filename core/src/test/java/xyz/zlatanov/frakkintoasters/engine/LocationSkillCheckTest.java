@@ -197,8 +197,8 @@ class LocationSkillCheckTest {
         passPoliticalProwess();
         playNothingBefore();
         playInto(cards);
-        resolveRedTapeFirst();
         val morale = engine.view().boards().galactica().morale();
+        resolveRedTapeFirst();
         // Politics, tactics and treachery count: 2 + 4 + 1 + 3, the 5 that "Red Tape" discards doesn't, the Destiny cards
         // 1 + 1, and the 2 that "Trust Instincts" adds 2 + 1.
         finishTheCheck(15);

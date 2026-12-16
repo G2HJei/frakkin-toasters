@@ -3,13 +3,16 @@ package xyz.zlatanov.frakkintoasters.event.ship;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.ship.AssaultRaptor;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
+import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 
@@ -19,6 +22,14 @@ import java.util.List;
  * alike, as what it carries is hidden and some players may have looked.
  */
 public final class AlikeShips {
+
+    /**
+     * Mark VIIs, then assault raptors, which count as vipers (rule 11.3.2.2), then vipers: the order ships come back in
+     * where nobody is asked which one.
+     */
+    public static final Comparator<Ship> BEST_VIPER_FIRST = Comparator
+            .<Ship>comparingInt(ship -> ship instanceof ViperMarkVII ? 0 : ship instanceof AssaultRaptor ? 1 : 2)
+            .thenComparingInt(Ship::id);
 
     private AlikeShips() {
     }

@@ -7,10 +7,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import xyz.zlatanov.frakkintoasters.TestHarness;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.ShuffleNotACylonInEvent;
 import xyz.zlatanov.frakkintoasters.event.board.IncreaseJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardRandomSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtAllLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
@@ -25,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
@@ -105,8 +108,10 @@ class CrossroadsCardsTest extends TestHarness {
         assertEquals(allOf(single(new DiscardRandomSkillCardsEvent(YOU, 2)),
                         one(DiscardTraumaEventProcessor.offer(game, YOU, 2), single(new NoOpEvent(YOU)))),
                 results().benevolent(PERJURY));
+        // "Any time a player draws cards, they must be from within his Skill set unless expressly noted otherwise."
+        // (rule A2.1.1.4)
         assertEquals(allOf(single(new DrawTraumaEvent(YOU, 2)),
-                        one(all(CrossroadsCardFollowups.anyColor(YOU), CrossroadsCardFollowups.anyColor(YOU)), single(new NoOpEvent(YOU)))),
+                        one(new PlayerDecisionEvent<>(YOU, DrawSkillCardsEvent.class, DRAW_EXACTLY_2), new NoOpEvent(YOU))),
                 results().antagonistic(PERJURY));
     }
 

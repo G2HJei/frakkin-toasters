@@ -32,8 +32,8 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   anyone else an unmanned one. `ProtectTheFleetEvent` takes the same `ViperActivation`, for an unmanned viper, and both
   use `ActivateViperEventProcessor.isValidActivation` and `activate`, and `activations` lists every legal one of a
   fighter in space. An effect that activates "1 unmanned viper" asks for an `ActivateUnmannedViperEvent`, which a pilot
-  answers too: `OfferUnmannedViperActivationEvent` (the CAG's on "Review Camera Footage" and "Training a Rookie",
-  "Command"'s second, Aaron Kelly's), "Panic", Lee "Apollo" Adama's "CAG". A pilot's action (`Actions.offerAction`, also
+  answers too: `OfferUnmannedViperActivationEvent` for a "may" (the CAG's on "Review Camera Footage", "Command"'s
+  second, Aaron Kelly's), "Training a Rookie", "Panic", Lee "Apollo" Adama's "CAG". A pilot's action (`Actions.offerAction`, also
   for the "Hangar Deck"'s extra action) offers the activation as a decision, and "Command" only when
   `canActivateUnmanned`.
 - The Admiral's nuke (`LaunchNukeEvent(playerNumber, area)`, `action/title/`, rule 11.6.1: a space area, not the Title

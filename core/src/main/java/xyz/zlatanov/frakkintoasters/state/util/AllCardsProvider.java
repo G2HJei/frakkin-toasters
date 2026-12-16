@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.state.util;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.deck.Deck;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -8,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
@@ -42,6 +44,14 @@ public class AllCardsProvider {
         return new Deck<T>(autoShuffle)
                 .addOnTop(Arrays.asList(clazz.getEnumConstants()))
                 .addOnTop(Arrays.asList(repeatedCards));
+    }
+
+    public static Deck<DestinationCard> destinationCards() {
+        val deck = new Deck<DestinationCard>();
+        for (val card : DestinationCard.values()) {
+            deck.addOnTop(Collections.nCopies(card.copies(), card));
+        }
+        return deck;
     }
 
     // Each color has 35 cards (Appendix A2.3.8): five 0, nine 1, seven 2, six 3, four 4, three 5 and one 6. The 21 of

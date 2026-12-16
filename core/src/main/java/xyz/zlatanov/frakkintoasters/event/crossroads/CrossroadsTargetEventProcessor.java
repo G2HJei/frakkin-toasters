@@ -51,7 +51,7 @@ public class CrossroadsTargetEventProcessor extends EventProcessor<CrossroadsTar
         if (event.card() == TESTIMONY) {
             return event.result() == BENEVOLENT
                     ? allOf(single(ForcedDiscards.discardRandom(game, target, 2)), CrossroadsCardFollowups.mayDiscardTrauma(game, target, 2))
-                    : allOf(CrossroadsCardFollowups.anyColor(target), CrossroadsCardFollowups.anyColor(target),
+                    : allOf(single(CrossroadsCardFollowups.drawTwo(target)),
                     DrawTraumaEventProcessor.hasTrauma(game, target) ? single(new DrawTraumaEvent(target, 2)) : NONE);
         }
         return event.card() == STRANGE_MUSIC

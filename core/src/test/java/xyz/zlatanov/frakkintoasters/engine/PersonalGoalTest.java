@@ -98,7 +98,7 @@ class PersonalGoalTest {
     }
 
     private void start(Followup script) {
-        engine = new GameEngine(3, Randomness.seeded(42), new ScriptEvent(script));
+        engine = new GameEngine(3, Randomness.seeded(43), new ScriptEvent(script));
         assertRestoresTheSameGame();
     }
 

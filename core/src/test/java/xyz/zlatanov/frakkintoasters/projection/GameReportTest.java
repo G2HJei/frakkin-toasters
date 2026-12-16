@@ -17,13 +17,15 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GameReportTest {
 
-    private static final int INPUT_CAP = 20_000;
+    private static final int INPUT_CAP   = 20_000;
+    private static final int SEEDS_TRIED = 60;
 
     @Test
     void aGameThatGoesOnHasNoReport() {
@@ -89,19 +91,25 @@ class GameReportTest {
 
     @Test
     void anUnrevealedCylonAndAnInfiltratingCylonLeaderAreCylons() {
-        // seed 7 ends with player 4's "You Are a Cylon" still hidden
-        val unrevealed = played(4, 7L);
-        val cylon = unrevealed.view().player(4);
-        assertTrue(cylon.isHuman());
-        assertTrue(cylon.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon));
-        assertTrue(reportOf(unrevealed, 4).cylon());
+        // "You Are a Cylon" still hidden at the end
+        assertAFinishedGamesPlayerIsACylon(player -> player.isHuman()
+                && player.loyaltyCards().cards().stream().anyMatch(LoyaltyCard::isCylon));
+        // a Cylon Leader who infiltrates, whom the rules count as a human
+        assertAFinishedGamesPlayerIsACylon(player -> player.isHuman()
+                && player.character().type() == CharacterType.CYLON_LEADER);
+    }
 
-        // seed 13 ends with player 4 a Cylon Leader who infiltrates, which the rules count as a human
-        val infiltrating = played(4, 13L);
-        val leader = infiltrating.view().player(4);
-        assertTrue(leader.isHuman());
-        assertEquals(CharacterType.CYLON_LEADER, leader.character().type());
-        assertTrue(reportOf(infiltrating, 4).cylon());
+    // in the first random game that ends with such a player
+    private static void assertAFinishedGamesPlayerIsACylon(Predicate<PlayerView> ending) {
+        for (long seed = 1; seed <= SEEDS_TRIED; seed++) {
+            val engine = play(4, seed);
+            val player = engine.view().players().stream().filter(p -> p.character() != null).filter(ending).findFirst();
+            if (engine.view().outcome().isPresent() && player.isPresent()) {
+                assertTrue(reportOf(engine, player.get().number()).cylon());
+                return;
+            }
+        }
+        fail("no game of " + SEEDS_TRIED + " ends so");
     }
 
     private static PlayerReport reportOf(GameEngine engine, int playerNumber) {
@@ -122,6 +130,12 @@ class GameReportTest {
     }
 
     private static GameEngine played(int players, long seed) {
+        val engine = play(players, seed);
+        assertTrue(engine.view().outcome().isPresent(), "seed " + seed + " ends");
+        return engine;
+    }
+
+    private static GameEngine play(int players, long seed) {
         val engine = GameEngine.start(players, seed);
         val random = new Random(seed);
         for (int i = 0; i < INPUT_CAP && engine.view().outcome().isEmpty(); i++) {
@@ -134,7 +148,6 @@ class GameReportTest {
                 }
             }
         }
-        assertTrue(engine.view().outcome().isPresent(), "seed " + seed + " ends");
         return engine;
     }
 

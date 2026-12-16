@@ -8,7 +8,8 @@ import xyz.zlatanov.frakkintoasters.event.ally.ShuffleNotACylonInEvent;
 import xyz.zlatanov.frakkintoasters.event.board.IncreaseJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscards;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
-import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsOfColorEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtAllLoyaltyCardsEvent;
@@ -18,16 +19,15 @@ import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 import xyz.zlatanov.frakkintoasters.state.view.BasestarView;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.canExamine;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 
@@ -80,8 +80,7 @@ public class CrossroadsCardFollowups {
             // -1 morale, a civilian ship drawn and destroyed, then a basestar of your choice on the main board is damaged
             case MIRACULOUS_RETURN -> allOf(all(lose(MORALE, 1), new DrawAndDestroyCivilianShipsEvent(1)), damageBasestar());
             // you draw 2 trauma tokens, then may draw 2 Skill Cards
-            case PERJURY -> allOf(single(new DrawTraumaEvent(you, 2)),
-                    one(all(anyColor(you), anyColor(you)), single(new NoOpEvent(you))));
+            case PERJURY -> allOf(single(new DrawTraumaEvent(you, 2)), optional(you, drawTwo(you)));
             // every raider on the main board activates, then +1 on the jump preparation track
             case SCANNED -> all(new ActivateRaidersEvent(), new IncreaseJumpPreparationEvent());
             // a "You Are Not a Cylon" card into the Loyalty deck, a human of your choice draws a Loyalty Card, then each
@@ -95,11 +94,9 @@ public class CrossroadsCardFollowups {
         };
     }
 
-    // One card of a color of his choice: twice for 2 cards of any colors.
-    static Followup anyColor(int playerNumber) {
-        return one(Arrays.stream(SkillCardColor.values())
-                .map(color -> new DrawSkillCardsOfColorEvent(playerNumber, color, 1))
-                .toArray(Event[]::new));
+    // From his skill set, as the cards don't say otherwise (rule A2.1.1.4).
+    static Event drawTwo(int playerNumber) {
+        return new PlayerDecisionEvent<>(playerNumber, DrawSkillCardsEvent.class, DRAW_EXACTLY_2);
     }
 
     static Followup mayDiscardTrauma(GameView game, int playerNumber, int count) {

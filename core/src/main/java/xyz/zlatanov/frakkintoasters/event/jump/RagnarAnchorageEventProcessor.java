@@ -9,7 +9,6 @@ import xyz.zlatanov.frakkintoasters.state.ship.AssaultRaptor;
 import xyz.zlatanov.frakkintoasters.state.ship.Raptor;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
-import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
@@ -20,6 +19,7 @@ import java.util.stream.Stream;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
+import static xyz.zlatanov.frakkintoasters.event.ship.AlikeShips.BEST_VIPER_FIRST;
 
 public class RagnarAnchorageEventProcessor extends EventProcessor<RagnarAnchorageEvent> {
 
@@ -64,10 +64,9 @@ public class RagnarAnchorageEventProcessor extends EventProcessor<RagnarAnchorag
     }
 
     // Simplified: the Admiral chooses how many, not which, because a repaired ship is as good as any other of its kind.
-    // Mark VIIs come first, then assault raptors, which count as vipers (rule 11.3.2.2), then vipers.
     private static List<Ship> vipers(GameView game) {
         return repairable(game, ship -> ship instanceof Viper || ship instanceof AssaultRaptor)
-                .sorted(Comparator.comparingInt(RagnarAnchorageEventProcessor::priority).thenComparingInt(Ship::id))
+                .sorted(BEST_VIPER_FIRST)
                 .limit(VIPERS)
                 .toList();
     }
@@ -86,9 +85,5 @@ public class RagnarAnchorageEventProcessor extends EventProcessor<RagnarAnchorag
                 .filter(Ship.class::isInstance)
                 .map(Ship.class::cast);
         return Stream.concat(damaged, destroyed).filter(kind);
-    }
-
-    private static int priority(Ship ship) {
-        return ship instanceof ViperMarkVII ? 0 : ship instanceof AssaultRaptor ? 1 : 2;
     }
 }
