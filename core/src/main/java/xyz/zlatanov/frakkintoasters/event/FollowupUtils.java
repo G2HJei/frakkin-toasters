@@ -127,10 +127,24 @@ public class FollowupUtils {
 
     /**
      * @return the current player's choice of a character to send to "Sickbay", out of those he can choose (rule
-     * 9.3.2), {@link Followup#NONE} when there is nobody to choose
+     * 9.3.2), his own too ("Witch Hunt": "a character"), {@link Followup#NONE} when there is nobody to choose
      */
     public static Followup chooseCharacterForSickbay(GameView game) {
-        return one(playersFrom(game, game.turn().currentPlayerNumber()).stream()
+        return chooseForSickbay(game, false);
+    }
+
+    /**
+     * @return the current player's choice of another player to send to "Sickbay" ("Divisive Behavior", "In the
+     * Ring"), out of those he can choose (rule 9.3.2), {@link Followup#NONE} when there is nobody to choose
+     */
+    public static Followup chooseAnotherPlayerForSickbay(GameView game) {
+        return chooseForSickbay(game, true);
+    }
+
+    private static Followup chooseForSickbay(GameView game, boolean others) {
+        val current = game.turn().currentPlayerNumber();
+        return one(playersFrom(game, current).stream()
+                .filter(player -> !(others && player.number() == current))
                 .filter(player -> canBeChosenForSickbay(game, player.number()))
                 .map(player -> new SendToSickbayEvent(player.number()))
                 .toArray(Event[]::new));

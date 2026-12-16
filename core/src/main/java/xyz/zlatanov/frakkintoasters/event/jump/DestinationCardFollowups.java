@@ -54,7 +54,7 @@ public final class DestinationCardFollowups {
             // Lose 1 fuel. The Admiral may risk 1 raptor to roll a die. If 3 or higher, gain 1 food. Otherwise, destroy 1 raptor.
             case ICY_MOON -> allOf(single(lose(FUEL, 1)), risk(game, admiral, Risk.ICY_MOON));
             // The Admiral may repair up to 3 vipers and 1 raptor. These ships may be damaged or even destroyed.
-            case RAGNAR_ANCHORAGE -> single(new RagnarAnchorageEvent());
+            case RAGNAR_ANCHORAGE -> RagnarAnchorageEventProcessor.offer(game, admiral);
             // Lose 1 fuel and destroy 1 raptor.
             case REMOTE_PLANET -> all(lose(FUEL, 1), new DestroyRaptorEvent());
             // Lose 1 fuel. The Admiral may risk 1 raptor to roll a die. If 3 or higher, gain 2 fuel. Otherwise, destroy 1 raptor.

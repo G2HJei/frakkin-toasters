@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.event.deck.PlaceCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.PlaceDestinationCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.GasGiantEvent;
+import xyz.zlatanov.frakkintoasters.event.jump.RagnarAnchorageEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ReturnAssaultRaptorEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.RiskShipsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
@@ -40,8 +41,8 @@ public final class JumpPolicy implements Policy {
     public static final String NAME = "jump";
 
     private static final Set<Class<? extends Event>> CHOICES = Set.of(ChooseDestinationEvent.class, GasGiantEvent.class,
-            RiskShipsEvent.class, ReturnAssaultRaptorEvent.class, LookAtTopCardEvent.class, PlaceCrisisCardsEvent.class,
-            PlaceDestinationCardsEvent.class);
+            RiskShipsEvent.class, RagnarAnchorageEvent.class, ReturnAssaultRaptorEvent.class, LookAtTopCardEvent.class,
+            PlaceCrisisCardsEvent.class, PlaceDestinationCardsEvent.class);
 
     // what a look at the top card is worth, by the deck: a crisis to prepare for or to put under, a destination for the
     // Admiral once the next jump draws none
@@ -116,6 +117,8 @@ public final class JumpPolicy implements Policy {
             // "Gas Giant": a viper of the "Reserves" for 1 fuel
             case GasGiantEvent ignored -> outcomes.gain(Measure.FUEL, 1) - weights.viper();
             case RiskShipsEvent risk -> risk(situation, outcomes, risk.risk());
+            // "Ragnar Anchorage": each ship back in the "Reserves"
+            case RagnarAnchorageEvent repair -> repair.vipers() * weights.viper() + repair.raptors() * weights.raptor();
             case ReturnAssaultRaptorEvent home -> piloted(situation, home.shipId()) ? -RAPTOR_KEPT : RAPTOR_HOME;
             case LookAtTopCardEvent look -> looks.look(look.deck());
             case PlaceCrisisCardsEvent place -> ordered(place.top(), looks::crisis);

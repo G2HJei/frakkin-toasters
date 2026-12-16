@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.event.ship.PlaceRaidersBehindEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipsEvent;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
+import xyz.zlatanov.frakkintoasters.state.ship.Raptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -127,8 +128,27 @@ class DestinationCardFollowupsTest extends TestHarness {
     }
 
     @Test
-    void theAdmiralLooksAtTheCrisisDeckAndRepairs() {
+    void theAdmiralLooksAtTheCrisisDeck() {
         assertEquals(single(new GasCloudEvent(ADMIRAL)), effects(game, GAS_CLOUD));
-        assertEquals(single(new RagnarAnchorageEvent()), effects(game, RAGNAR_ANCHORAGE));
+    }
+
+    // "The Admiral may repair up to 3 vipers and 1 raptor": how many is his choice, none too (a hidden Cylon's).
+    @Test
+    void theAdmiralChoosesHowManyShipsToRepairOrNone() {
+        galacticaBoard.reserves().stream().filter(Raptor.class::isInstance).findFirst()
+                .ifPresent(raptor -> ops.ship(raptor.id()).destroy());
+
+        assertEquals(one(new RagnarAnchorageEvent(ADMIRAL, 3, 1), new RagnarAnchorageEvent(ADMIRAL, 3, 0),
+                        new RagnarAnchorageEvent(ADMIRAL, 2, 1), new RagnarAnchorageEvent(ADMIRAL, 2, 0),
+                        new RagnarAnchorageEvent(ADMIRAL, 1, 1), new RagnarAnchorageEvent(ADMIRAL, 1, 0),
+                        new RagnarAnchorageEvent(ADMIRAL, 0, 1), new NoOpEvent(ADMIRAL)),
+                effects(game, RAGNAR_ANCHORAGE));
+    }
+
+    @Test
+    void ragnarAnchorageAsksNothingWithNothingToRepair() {
+        galacticaBoard.damagedShips().forEach(viper -> ops.ship(viper.id()).repair());
+
+        assertEquals(NONE, effects(game, RAGNAR_ANCHORAGE));
     }
 }

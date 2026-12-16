@@ -19,7 +19,7 @@ public enum ComponentRole {
             "drawerNumber", "eliminatedPlayerNumber", "humanLeaders", "cylonLeaders", "revealerPlayerNumber");
     private static final Set<String> SCOPE_NAMES = Set.of("scopeId", "parentId");
     private static final Set<String> COUNT_NAMES = Set.of("count", "amount", "value", "modifier", "distanceBefore",
-            "number", "turn", "turns", "size", "discardSize", "basestars", "raiders", "heavyRaiders", "centurions",
+            "number", "turn", "turns", "size", "discardSize", "basestars", "raiders", "heavyRaiders", "centurions", "vipers", "raptors",
             "civilianShips", "strength", "totalStrength", "difficulty", "partialPass", "failPreventedFrom", "moraleLostAtOrBelow", "miracleFrom", "fuel", "food", "morale", "population", "nukes",
             "distanceTraveled", "playerCount", "calculationsModifier", "handLimit", "option", "passOption", "fuelCost", "moraleCost",
             "populationCost", "result", "formatVersion", "activationsLeft", "delta", "adjustment", "raidersPerBasestar",

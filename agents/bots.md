@@ -306,6 +306,7 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   with Galactica damaged 3 times or more, the added part half again with the population at 5 or less. The nuke, "Main
   Batteries" and "Best of the Best" count the raiders they destroy by it.
 - `JumpPolicy`: the Admiral's destination by its effect table row and distance, "Gas Giant"'s viper for fuel, the
+  ships "Ragnar Anchorage" repairs (each worth its viper or raptor weight, none for a Cylon), the
   risks of "Cylon Refinery", "Icy Moon" and "Tylium Planet" by their odds, a pilot staying in his assault raptor at
   the jump (the fighter kept in space, an unmanned one sent to the "Reserves"), the deck a look goes to, and the order
   a look leaves the Crisis or Destination Cards in (`Looks`; a hidden Cylon plays it as a revealed one, by

@@ -380,7 +380,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PlaceDestinationCardsEvent: '{playerNumber} puts [{top} back on top|{bottom} at the bottom] of the Destination deck[{!top}, and {bottom} at the bottom]',
   GasGiantEvent: '{playerNumber} <-destroys a {!ShipType:VIPER}viper> to <+gain 1 {Resource:FUEL|lower}>',
   GasCloudEvent: '{playerNumber} looks at the top Crisis Cards',
-  RagnarAnchorageEvent: 'Ships are <+repaired> at Ragnar Anchorage',
+  RagnarAnchorageEvent: '{playerNumber} <+repairs> {vipers} {!ShipType:VIPER}{vipers#viper} and {raptors} {!ShipType:RAPTOR}{raptors#raptor} at {DestinationCard:RAGNAR_ANCHORAGE}',
   DerelictBasestarEvent: 'Ships appear around the {DestinationCard:DERELICT_BASESTAR}',
   SleeperAgentPhaseEvent: '<-The Sleeper Agent phase begins>',
   FinishSleeperAgentPhaseEvent: 'The Sleeper Agent phase ends',

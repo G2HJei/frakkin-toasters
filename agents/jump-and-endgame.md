@@ -22,7 +22,8 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
 - The cards that ask the Admiral: `RiskShipsEvent` (with `RiskResultEvent` after the roll, only when enough ships are in
   the "Reserves"), `GasGiantEvent`, the "Civilian Convoy" trade and the "Gas Cloud" (`GasCloudEvent`: the top 3
   Crisis Cards, then a choice of every placement of them, `PutBack`). "Ragnar Anchorage" repairs as
-  many ships as possible without asking.
+  many ships as the Admiral chooses, up to 3 vipers and 1 raptor, or none (`RagnarAnchorageEventProcessor.offer`: each
+  count, then a `NoOpEvent`); which ones of a kind is the best for the fleet, Mark VIIs first.
 - `ObjectiveInstructionsEvent` queues `SleeperAgentPhaseEvent` when the distance reaches the objective's
   `sleeperAgentDistance()` (4 for all three) for the first time, and then, under the Ionian Nebula, `CrossroadsPhaseEvent`
   when it reaches `crossroadsDistance()` (8). After the phase, the next jump ends the game as Kobol's final jump does; a

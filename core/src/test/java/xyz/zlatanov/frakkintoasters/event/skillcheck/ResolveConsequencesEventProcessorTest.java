@@ -42,21 +42,41 @@ class ResolveConsequencesEventProcessorTest extends EventTestHarness<ResolveCons
         assertFollowup(expected);
     }
 
-    // The character already in "Sickbay" can't be chosen (rule 9.3.2).
+    // "another player", so not the current player 1, and not the character already in "Sickbay" (rule 9.3.2)
     @ParameterizedTest
     @EnumSource(value = SkillCheckType.class, names = {"DIVISIVE_BEHAVIOR", "IN_THE_RING"})
-    void shouldLetTheCurrentPlayerChooseACharacterForSickbay(SkillCheckType skillCheckType) {
+    void shouldLetTheCurrentPlayerChooseAnotherPlayerForSickbay(SkillCheckType skillCheckType) {
+        setUpGame(4);
         player(1).character(KARA_STARBUCK_THRACE);
         moveTo(HANGAR_DECK, KARA_STARBUCK_THRACE);
         player(2).character(GAIUS_BALTAR);
         moveTo(SICKBAY, GAIUS_BALTAR);
         player(3).character(SAUL_TIGH);
         moveTo(COMMAND, SAUL_TIGH);
+        player(4).character(WILLIAM_ADAMA);
+        moveTo(COMMAND, WILLIAM_ADAMA);
         game.startSkillCheck(skillCheckType);
 
         execute(new ResolveConsequencesEvent());
 
-        assertFollowup(one(new SendToSickbayEvent(1), new SendToSickbayEvent(3)));
+        assertFollowup(one(new SendToSickbayEvent(3), new SendToSickbayEvent(4)));
+    }
+
+    // Only the current player 1 could go, and the card names another player: nobody is chosen.
+    @ParameterizedTest
+    @EnumSource(value = SkillCheckType.class, names = {"DIVISIVE_BEHAVIOR", "IN_THE_RING"})
+    void shouldChooseNobodyWhenOnlyTheCurrentPlayerCouldGo(SkillCheckType skillCheckType) {
+        player(1).character(KARA_STARBUCK_THRACE);
+        moveTo(HANGAR_DECK, KARA_STARBUCK_THRACE);
+        player(2).character(GAIUS_BALTAR);
+        moveTo(SICKBAY, GAIUS_BALTAR);
+        player(3).character(SAUL_TIGH);
+        moveTo(SICKBAY, SAUL_TIGH);
+        game.startSkillCheck(skillCheckType);
+
+        execute(new ResolveConsequencesEvent());
+
+        assertFollowup(NONE);
     }
 
     @Test

@@ -128,6 +128,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   `agents/skill-checks.md`.
 - Inside a Mission Card's effects the current player chooses, as on a Crisis Card that names no chooser: the location
   "Needs of the People" repairs, Galactica's or Pegasus'.
+- "Ragnar Anchorage": the Admiral picks how many vipers and raptors he repairs, none too, not which ones: of a kind the
+  best go first (Mark VIIs, then assault raptors, then vipers), damaged or destroyed alike.
 - "Destroy the Hub"'s fail sends the piloted vipers back too, their pilots to the "Hangar Deck", as a jump does.
 - "Attack on the Colony" and "The Red Stripes" clear the main board into the supply first, then take the ships out of
   the game from the supply, fewer when it holds fewer. The Cylon Fleet board keeps its ships (errata A2.3.12).

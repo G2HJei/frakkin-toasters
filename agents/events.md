@@ -93,7 +93,8 @@ checks the constraint in `isValid()` and throws `FrakCallTheAdmiralException` fo
 players, ships and cards it names exist and are where they have to be, and the rules of the action. A queued event goes
 through the same check, and failing it there is a bug. So a rule that only binds a player's choice can't go in
 `isValid()` when the event is also queued directly. The processor that asks offers the legal options as a `one(...)`
-instead, e.g. `FollowupUtils.chooseCharacterForSickbay` (rule 9.3.2).
+instead, e.g. `FollowupUtils.chooseCharacterForSickbay` (rule 9.3.2), and a card's "another player" with it
+(`chooseAnotherPlayerForSickbay`).
 
 - Location action processors extend `LocationActionProcessor`. Its final `isValid()` checks that the player is at
   `event.location()` and that `LocationEvent.canAct` allows the action (for an "Unorthodox Plan" only
