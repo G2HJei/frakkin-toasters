@@ -52,6 +52,20 @@ class CrisisPolicyTest extends PolicyHarness {
         assertEquals(BOTTOM, section(sections(ROSLIN, FOOD_SHORTAGE)));
     }
 
+    // "Admiral Grilled": a Politics and Leadership check, or a morale lost. With the table's hands the check is likely
+    // to pass, yet at full morale the loss costs about one resource: the table keeps its cards. At 3 morale the loss is
+    // really bad, and the check is the better section again.
+    @Test
+    void aHumanLeavesTheCheckForASectionThatCostsLittle() {
+        for (int player = 1; player <= 4; player++) {
+            hand(player, new SkillCard(5, SkillCardType.CONSOLIDATE_POWER), new SkillCard(5, SkillCardType.EXECUTIVE_ORDER));
+        }
+        assertEquals(BOTTOM, section(sections(GAETA, ADMIRAL_GRILLED)));
+
+        galacticaBoard.decreaseMorale(galacticaBoard.morale() - 3);
+        assertEquals(TOP, section(sections(GAETA, ADMIRAL_GRILLED)));
+    }
+
     // At 8 food the two sections of "Food Shortage" are close: a judgment call nobody holds against him.
     @Test
     void aHiddenCylonTakesTheWorseSectionWhileTheGapLooksLikeAJudgmentCall() {

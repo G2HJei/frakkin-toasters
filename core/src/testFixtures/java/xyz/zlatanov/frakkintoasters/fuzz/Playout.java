@@ -73,60 +73,67 @@ public final class Playout {
      * @param firstEvent    the game's first event, {@code null} for a real start
      * @param objective     the objective the game is started with
      * @param autoPass      every seat gets random auto-pass toggles, which change now and then, so the engine passes
+     * @param passModes     every seat's auto-pass toggles for the whole game, {@code null} for none: the arena's bots
+     *                      play with the recommended ones, as a bot's seat does at the table
      */
     public record Options(int roundCap, int turnInputCap, int twins, int anytimeChance, int probeChance,
                           int mutationChance, boolean fullTrace, boolean repro, Event firstEvent,
-                          ObjectiveCard objective, boolean autoPass) {
+                          ObjectiveCard objective, boolean autoPass, PassModes passModes) {
 
         public static final int ROUND_CAP = 50;
 
         public static Options defaults() {
-            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL, false);
+            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL, false, null);
+        }
+
+        public Options withPassModes(PassModes modes) {
+            return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
+                    firstEvent, objective, autoPass, modes);
         }
 
         public Options withRoundCap(int rounds) {
             return new Options(rounds, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, autoPass);
+                    firstEvent, objective, autoPass, passModes);
         }
 
         public Options withProbeChance(int chance) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, chance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, autoPass);
+                    firstEvent, objective, autoPass, passModes);
         }
 
         public Options withMutationChance(int chance) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, chance, fullTrace, repro,
-                    firstEvent, objective, autoPass);
+                    firstEvent, objective, autoPass, passModes);
         }
 
         public Options withFullTrace() {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, true, repro,
-                    firstEvent, objective, autoPass);
+                    firstEvent, objective, autoPass, passModes);
         }
 
         public Options withRepro() {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, true,
-                    firstEvent, objective, autoPass);
+                    firstEvent, objective, autoPass, passModes);
         }
 
         public Options withFirstEvent(Event event) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    event, objective, autoPass);
+                    event, objective, autoPass, passModes);
         }
 
         public Options withObjective(ObjectiveCard card) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, card, autoPass);
+                    firstEvent, card, autoPass, passModes);
         }
 
         public Options withAutoPass(boolean on) {
             return new Options(roundCap, turnInputCap, twins, anytimeChance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, on);
+                    firstEvent, objective, on, passModes);
         }
 
         public Options withAnytimeChance(int chance) {
             return new Options(roundCap, turnInputCap, twins, chance, probeChance, mutationChance, fullTrace, repro,
-                    firstEvent, objective, autoPass);
+                    firstEvent, objective, autoPass, passModes);
         }
     }
 
@@ -206,6 +213,10 @@ public final class Playout {
         if (options.autoPass()) {
             for (int seat = 1; seat <= players; seat++) {
                 engine.withPassModes(seat, randomPassModes());
+            }
+        } else if (options.passModes() != null) {
+            for (int seat = 1; seat <= players; seat++) {
+                engine.withPassModes(seat, options.passModes());
             }
         }
         while (stoppedBy == null) {

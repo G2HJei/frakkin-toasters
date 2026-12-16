@@ -33,8 +33,9 @@ import java.util.stream.IntStream;
  * Draws and discards (agents/bots.md, "Policies"). A draw offered is taken, and takes the colours the Crisis deck's
  * checks count most, fewer of a colour the hand already holds; a revealed Cylon draws Treachery, or else the colour the
  * checks count least.
- * A discard lets go of what the side's hand misses least ({@link CardWorth}): a human his Treachery first, a hidden
- * Cylon his weak matching cards before the strong ones of other colours. The President discards his weakest Quorum
+ * A discard lets go of what the side's hand misses least ({@link CardWorth}, at the strength a discard counts each card
+ * at): a human his Treachery of some strength first, a hidden Cylon his weak matching cards before the strong ones of
+ * other colours. The President discards his weakest Quorum
  * Cards; of two Mutiny Cards a human keeps the one that harms the humans least, a Cylon the one that harms them most.
  */
 public final class CardsPolicy implements Policy {
@@ -47,6 +48,8 @@ public final class CardsPolicy implements Policy {
     private static final double TREACHERY   = 1;
     // what a point of strength adds to a card kept, besides its worth in the checks
     private static final double STRENGTH    = 0.12;
+    // a human's Treachery of some strength, below what any card or pair of cards is worth, so it goes first
+    private static final double FIRST       = -10;
 
     @Override
     public String name() {
@@ -187,11 +190,13 @@ public final class CardsPolicy implements Policy {
         return Optional.of(new Proposal(new BotMove.Choose(best, null), "discards the least"));
     }
 
-    // What a card is worth to the seat's side in its hand, a Piloting card more to a human pilot, and a stronger card
-    // more than a weaker one of about the same worth: the weak cards go first. A chosen discard of "Bait" or "Dradis
-    // Contact" costs a Mutiny Card besides, the "Brig" for a player who holds one already.
+    // What a card is worth to the seat's side in its hand, at the strength a discard counts it at
+    // (Outcomes.discardStrength), a Piloting card more to a human pilot, and a stronger card more than a weaker one of
+    // about the same worth: the weak cards go first, a human's Treachery of some strength before all. A chosen discard
+    // of "Bait" or "Dradis Contact" costs a Mutiny Card besides, the "Brig" for a player who holds one already.
     private static ToDoubleFunction<SkillCard> discardWorth(Situation situation) {
-        val mutinyCard = new Outcomes(situation).mutinyCardDrawn();
+        val outcomes = new Outcomes(situation);
+        val mutinyCard = outcomes.mutinyCardDrawn();
         val character = situation.me().character();
         val human = situation.playing() == Side.HUMAN || situation.playing() == Side.CYLON_LEADER;
         final ToDoubleFunction<SkillCard> worth = switch (situation.playing()) {
@@ -200,8 +205,15 @@ public final class CardsPolicy implements Policy {
             case HIDDEN_CYLON -> CardWorth::hidden;
             case REVEALED_CYLON -> CardWorth::cylon;
         };
-        return card -> worth.applyAsDouble(card) + (Outcomes.drawsMutinyCard(card) ? mutinyCard : 0)
-                + (human && card.type().color() == SkillCardColor.TREACHERY ? 0 : STRENGTH * card.value());
+        return card -> {
+            val strength = outcomes.discardStrength(card);
+            if (strength < 0) {
+                return FIRST;
+            }
+            return worth.applyAsDouble(new SkillCard(strength, card.type()))
+                    + (Outcomes.drawsMutinyCard(card) ? mutinyCard : 0)
+                    + (human && card.type().color() == SkillCardColor.TREACHERY ? 0 : STRENGTH * strength);
+        };
     }
 
     // The positions of the pick's fewest elements it allows, those the hand misses least.

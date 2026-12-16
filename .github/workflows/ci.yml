@@ -14,10 +14,12 @@
 #   TOKEN_SECRET                     a long random string, e.g. openssl rand -hex 32
 #   FRAKKIN_LOGIN_GOOGLE_CLIENTID, FRAKKIN_LOGIN_GOOGLE_CLIENTSECRET     optional, the Google login
 #   FRAKKIN_LOGIN_DISCORD_CLIENTID, FRAKKIN_LOGIN_DISCORD_CLIENTSECRET   optional, the Discord login
-#   SPRING_MAIL_HOST, SPRING_MAIL_PORT optional, the SMTP server that sends the login codes (STARTTLS): Amazon SES's,
-#                                    email-smtp.<region>.amazonaws.com and 587; with a host the email login is on
-#   SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD   its login: the SMTP credentials SES makes (SMTP settings > Create SMTP
-#                                    credentials) for that region; an IAM user's secret key isn't the SMTP password
+#   SPRING_MAIL_HOST, SPRING_MAIL_PORT optional, the SMTP server that sends the login codes (STARTTLS, port 587):
+#                                    Amazon SES's; with a host the email login is on
+#   SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD   its login. SES's SMTP settings > Create SMTP credentials gives host
+#                                    and login: with Mail Manager the ingress endpoint's hostname, its id (inp-...) and
+#                                    its plain password, not the base64 one; with an IAM user
+#                                    email-smtp.<region>.amazonaws.com and the SMTP password shown, not the secret key
 #   FRAKKIN_MAILFROM                 the sender of the codes, e.g. "Frakkin Toasters <login@example.com>", at a domain
 #                                    SES verified; needed with a host
 # and these variables:

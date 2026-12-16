@@ -202,14 +202,18 @@ practice game, and answer from their seat's projection only what the engine list
 The arena (`./gradlew :core:arena`) plays them against each other and writes `bot-report.md`. Left:
 
 - **Playing well**: the bots look one move ahead, with heuristics and no search, and the human side falls short. Between
-  "Steady" bots the humans win about 10% of the games. No weight of the arena's coordinate search moves that past the
+  "Steady" bots the humans win about 12% of the games. No weight of the arena's coordinate search moves that past the
   noise, and the fixes that did (a lead into a skill check no longer counts the followers' cards against itself,
   "Strategic Planning" and "Calculations" on "FTL Control"'s roll; every action used, the vipers escorting the civilian
   ships in danger, "Launch Scout" for the distance, the weapons that clear many raiders when the battle goes badly; the
   cards played before a skill check) gained half a point to a point each, the centurions attacked (the "Armory" had
   counted as a loss) with the actions moved for and no trip to the "Brig" by the bot's own choice 1.7 points together,
   the hidden Cylons revealing only once found out or for a power that hurts badly 1.4 points (the Cylons' loss), the
-  humans' "Captain's Cabin" colours, moves apart and Crisis Card looks 0.8,
+  humans' "Captain's Cabin" colours, moves apart and Crisis Card looks 0.8, the rules of 2026-12-15 and 16 (the
+  recommended auto-pass toggles, no fighter flown straight back, a crisis's check left for a mild other section,
+  escorts before launches, Piloting cards before the plain attack, a human's Treachery discarded first and the
+  discards' card values) 2.0 together (the discard values about 0.7 of it; limits on unmanned launches cost 0.9 and
+  were taken out),
   and the Personal Goals revealed, the pilots
   kept in their fighters, a hidden Cylon's help for cover, the civilian ships placed furthest from the raiders, the
   interrupt cards on a die roll weighed by what each of its outcomes does (the effect table's `ROLL` rows) and the

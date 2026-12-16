@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.arena;
 import lombok.SneakyThrows;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.fuzz.Finding;
 import xyz.zlatanov.frakkintoasters.fuzz.Playout;
@@ -113,14 +114,16 @@ public final class ArenaRun {
             return counts.stream().distinct().sorted().toList();
         }
 
-        // Bots answer only what is listed: no probes, no mutations; a bot reveals its Motive Cards itself.
+        // Bots answer only what is listed: no probes, no mutations; a bot reveals its Motive Cards itself. Every seat
+        // has the recommended auto-pass toggles, as a bot's seat has at the table.
         Playout.Options options(long seed) {
             return Playout.Options.defaults()
                     .withRoundCap(rounds)
                     .withObjective(objective(seed))
                     .withProbeChance(0)
                     .withMutationChance(0)
-                    .withAnytimeChance(0);
+                    .withAnytimeChance(0)
+                    .withPassModes(PassModes.RECOMMENDED);
         }
     }
 

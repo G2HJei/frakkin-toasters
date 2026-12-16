@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.bot.policy;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
@@ -20,15 +21,17 @@ import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisChooser;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
 
 /**
  * What outcomes are worth to the seat, read once per answer: the humans' position value ({@link PositionValue}) after
@@ -48,6 +51,8 @@ final class Outcomes {
     static final double         SELF_TO_BRIG     = 3;
     // a discard costs a full hand this share less of the cards the hand limit doesn't take
     private static final double FULL_HAND        = 0.5;
+    // a resource below this makes "Major Victory" and "Preventive Policy" worth keeping
+    private static final int    SCARCE           = 4;
     // how much less a card counts at the end of the game than at its start
     private static final double LATE_THRIFT   = 0.7;
     private static final int    REVEALED_DRAW = 2;
@@ -404,24 +409,58 @@ final class Outcomes {
      * What spending these cards costs one who keeps only that many of his hand: a Cylon who reveals discards down to 3.
      */
     double cost(List<SkillCard> cards, int kept) {
+        return cost(cards, kept, SkillCard::value);
+    }
+
+    // By the strength each card counts at: one below 0 costs nothing.
+    private double cost(List<SkillCard> cards, int kept, ToIntFunction<SkillCard> strength) {
         val me = situation.me();
         val free = Math.max(0, Math.max(me.skillCards().count() + nextDraw(me) - me.handLimit(),
                 me.skillCards().count() - kept));
-        val sorted = cards.stream().sorted(Comparator.comparingInt(SkillCard::value)).toList();
+        val sorted = cards.stream().mapToInt(strength).sorted().toArray();
         double cost = 0;
-        for (int i = free; i < sorted.size(); i++) {
-            cost += CARD_WORTH * (1 + sorted.get(i).value() / STRENGTH_UNIT);
+        for (int i = free; i < sorted.length; i++) {
+            cost += sorted[i] < 0 ? 0 : CARD_WORTH * (1 + sorted[i] / STRENGTH_UNIT);
         }
         val thrift = situation.tuning().thrift() * (1 - LATE_THRIFT * progress());
         return cost * thrift * (situation.playing().cylon() ? CYLON_CARDS : 1);
     }
 
     /**
-     * What discarding these cards by choice costs: their worth, and a Mutiny Card for a "Bait" or a "Dradis Contact"
-     * among them (rule 10.2.1).
+     * What discarding these cards by choice costs: their worth by the strength a discard counts them at, and a Mutiny
+     * Card for a "Bait" or a "Dradis Contact" among them (rule 10.2.1).
      */
     double discardCost(List<SkillCard> cards) {
-        return cost(cards) + (cards.stream().anyMatch(Outcomes::drawsMutinyCard) ? mutinyCardDrawn() : 0);
+        return cost(cards, Integer.MAX_VALUE, this::discardStrength)
+                + (cards.stream().anyMatch(Outcomes::drawsMutinyCard) ? mutinyCardDrawn() : 0);
+    }
+
+    /**
+     * The strength a discard counts the card at (agents/bots.md, "CardsPolicy"): -1 for a human's Treachery of some
+     * strength, which only counts against the checks, so that it goes before any other card; the cards whose ability
+     * the board makes worth more than their strength say at that; any other at its own.
+     */
+    int discardStrength(SkillCard card) {
+        if (situation.playing() == Side.HUMAN && card.type().color() == SkillCardColor.TREACHERY && card.value() > 0) {
+            return -1;
+        }
+        return switch (card.type()) {
+            case ESTABLISH_NETWORK -> 3;
+            case QUICK_THINKING -> 1;
+            case REPAIR -> damagedLocations();
+            case JURY_RIGGED, SUPPORT_THE_PEOPLE -> card.value() + 1;
+            case MAJOR_VICTORY -> card.value() + (position.level(Measure.MORALE) < SCARCE ? 2 : 0);
+            case PREVENTIVE_POLICY -> card.value() + (Stream.of(Measure.FUEL, Measure.FOOD, Measure.MORALE,
+                    Measure.POPULATION).anyMatch(resource -> position.level(resource) < SCARCE) ? 2 : 0);
+            default -> card.value();
+        };
+    }
+
+    // what "Repair" may repair: Galactica's damaged locations, and Pegasus' while she isn't destroyed
+    private int damagedLocations() {
+        val pegasus = situation.projection().pegasus();
+        val pegasusDamage = pegasus == null || pegasus.destroyed() ? 0 : position.level(Measure.PEGASUS_DAMAGE);
+        return (int) (position.level(Measure.GALACTICA_DAMAGE) + pegasusDamage);
     }
 
     static boolean drawsMutinyCard(SkillCard card) {

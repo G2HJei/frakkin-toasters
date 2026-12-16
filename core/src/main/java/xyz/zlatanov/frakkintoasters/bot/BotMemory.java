@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -30,6 +31,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
@@ -81,6 +83,10 @@ public final class BotMemory {
     private final List<SectionChoice>           sectionChoices = new ArrayList<>();
     private final List<Draw>                    draws          = new ArrayList<>();
     private final List<Cabin>                   cabins         = new ArrayList<>();
+    // the space area of each ship around Galactica
+    private final Map<Integer, Location>        shipAt         = new HashMap<>();
+    // the ships the seat moved from one space area to another in this turn
+    private final List<SpaceMove>               spaceMoves     = new ArrayList<>();
     // the Skill Card deck the scope drew from, until a player gains the cards
     private       DeckId                        drawnFrom;
     /**
@@ -140,6 +146,12 @@ public final class BotMemory {
      * @param paid whether it discarded a card for it, as a move between ships costs
      */
     public record Moved(int turn, Location to, boolean paid) {
+    }
+
+    /**
+     * A ship the seat moved from one space area to another: its fighter, or an unmanned viper it activated.
+     */
+    public record SpaceMove(int turn, int shipId, Location from, Location to) {
     }
 
     /**
@@ -356,6 +368,29 @@ public final class BotMemory {
         }
     }
 
+    // Where each ship around Galactica is, and the seat's own moves of one from an area to another: a move of a fighter
+    // is a ShipMoved within Galactica's space, the pilot's character moves with it unrecorded.
+    private void shipMoved(ScopeLog scope, ShipFact.ShipMoved moved) {
+        val from = shipAt.get(moved.shipId());
+        if (moved.from() == ShipZone.GALACTICA_SPACE && moved.to() == ShipZone.GALACTICA_SPACE && scope.actor() == seat
+                && from != null && from != moved.location()) {
+            spaceMoves.add(new SpaceMove(turn, moved.shipId(), from, moved.location()));
+        }
+        if (moved.to() == ShipZone.GALACTICA_SPACE && moved.location() != null) {
+            shipAt.put(moved.shipId(), moved.location());
+        } else {
+            shipAt.remove(moved.shipId());
+        }
+    }
+
+    /**
+     * Whether the seat moved the ship out of the space area in this turn: it doesn't move it straight back.
+     */
+    public boolean leftThisTurn(int shipId, Location area) {
+        return spaceMoves.stream().anyMatch(move -> move.turn() == turn && move.shipId() == shipId
+                && move.from() == area);
+    }
+
     // The cards each player played before the check, shown to everyone once all have chosen.
     private void revealedBefore(Shown shown) {
         if (check == null || !(shown.fact() instanceof SkillCheckFact.PlayedBeforeRevealed)
@@ -369,7 +404,11 @@ public final class BotMemory {
 
     private From shown(ScopeLog scope, Fact fact, From source) {
         switch (fact) {
-            case GameFact.TurnStarted f -> turn = f.turn();
+            case GameFact.TurnStarted f -> {
+                turn = f.turn();
+                spaceMoves.clear();
+            }
+            case ShipFact.ShipMoved f -> shipMoved(scope, f);
             case PlayerFact.CharacterSelected f -> playerOf.put(f.character(), f.playerNumber());
             case PlayerFact.CharacterRemoved f -> playerOf.remove(f.character());
             case PlayerFact.CharacterMoved f when f.to() == Location.BRIG || f.to() == Location.SICKBAY -> confine(scope, f);

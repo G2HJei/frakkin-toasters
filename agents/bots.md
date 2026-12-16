@@ -65,6 +65,9 @@ an undo: fold anew from 0). It holds:
   player drew from each colour's deck (`Draw`: the deck drawn from, then the cards he gained);
 - the seat's last move (`Moved`: its turn, where it went, and whether a card of its hand paid for it), so it takes the
   action it moved for;
+- the ships it moved from one space area to another in this turn (`SpaceMove`, from each ship's `ShipMoved` facts in
+  the scopes the seat acts in: a pilot's character moves with his fighter unrecorded), so it doesn't move one straight
+  back (`leftThisTurn`);
 - the colours named at "Captain's Cabin" (`Cabin`, from the deck everyone drew from in its scope).
 
 `BotMemoryTest` checks a seat's counts against the game's report, and that a log folded at once gives what folding it
@@ -197,7 +200,9 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   conflicting cards keeps the cards of the players the seat trusts (a Cylon those of the players he takes for Cylons).
 - `CrisisPolicy`: a Crisis Card's section (its check by its prospective odds, the other by the table), a Super Crisis
   Card's section, the card "Religious Visions" resolves, the card "Caprica" resolves (a card by its check, or by the
-  section its chooser picks, the better one weighed by the chooser's trust). A human takes the better one; a hidden
+  section its chooser picks, the better one weighed by the chooser's trust). A human takes the better one, but a Crisis
+  Card's section without its check unless that one costs the humans `REALLY_BAD` (2.5: about 2 resources at 8, or 1 at
+  4 or less), since the check's value doesn't count the 4 or so Skill Cards the table spends on it; a hidden
   Cylon the worse section when it decides the game (a gap of 10) or when the others would read little into it (the
   choice evidence within `ALLOWANCE` times `sabotageBoldness` over `stealth`, less as his exposure rises and the end
   nears), and the worse card where nobody sees the other one; a revealed Cylon the worse.
@@ -264,7 +269,10 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   takes the colours the Crisis deck's checks count most (`CardWorth.need`), less of a colour the hand holds, a revealed
   Cylon's Treachery or the colour the checks count least; a discard lets go of the cards the side misses least
   (`CardWorth` by `playing()` and 0.12 a point of strength, a human's Treachery none, `pilot` for a human who can
-  pilot; "Bait" and "Dradis Contact" dearer by
+  pilot; each card at the strength a discard counts it at, `Outcomes.discardStrength`: a human's Treachery of some
+  strength before any other card, "Establish Network" at 3, "Quick Thinking" at 1, "Repair" at the damaged locations
+  it may repair, Pegasus' only while she isn't destroyed, "Jury Rigged" and "Support the People" at 1 more, "Major
+  Victory" at 2 more with morale below 4 and "Preventive Policy" with any resource below 4; "Bait" and "Dradis Contact" dearer by
   `Outcomes.mutinyCardDrawn`, since a chosen discard of them draws a Mutiny Card: the "Brig" at once for a player who
   holds the Mutiny Cards he may keep, otherwise the risk of it), the President's of his weakest Quorum Cards
   (`CardValues.quorum`), and of two Mutiny Cards a human keeps the one that harms the humans least, a Cylon the one that
@@ -347,15 +355,21 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   "Tactical Plot", "Hybrid Tank", "Datastream", the President's title), the Quorum and Mutiny Cards, "Launch Scout",
   "Consolidate Power" and "Popular Influence", and the move to a location with one of those actions, or staying at one;
   his cover without the help a plausible action gives.
-  A card paid for something (a move, the Engine Room, a Personal Goal) is a chosen discard (`Outcomes.discardCost`), a
-  Mutiny Card besides for a "Bait"; an answer of its own that sends the seat to the "Brig" (a Mutiny Card past those it
+  A card paid for something (a move, the Engine Room, a Personal Goal) is a chosen discard (`Outcomes.discardCost`, at
+  the strength a discard counts it at: a human's Treachery of some strength free, and a pick filled with the cards
+  cheapest by it), a Mutiny Card besides for a "Bait"; an answer of its own that sends the seat to the "Brig" (a Mutiny Card past those it
   may keep, from "Administration" or a "Bait") is `INTO_BRIG`, never taken. A pilot in his
   fighter stays in space: his area is worth his fighter's best attack there (by its type) or escort, and 0.4 more for
   the fighter kept in space (`IN_FIGHTER`), and his move takes the fighter out of its area, to another by its arrival,
-  or back to the "Reserves" when he lands aboard. From an assault raptor he lands only with Galactica's space clear
+  or back to the "Reserves" when he lands aboard. A fighter the seat moved out of an area in this turn doesn't go
+  straight back there (`BotMemory.leftThisTurn`: the move, the activation or "Full Throttle" is no answer), as nothing
+  changed there since. A Piloting card that attacks with his own fighter ("Maximum Firepower", "Full Throttle" with a
+  Cylon ship at its destination, valued by its move and that attack) takes the place of the fighter's plain attack: the
+  best one listed is worth at least what the attack was (`PILOTING_FIRST`), and the plain attack goes. From an assault raptor he lands only with Galactica's space clear
   (`Board.mayLand`: no Cylon ship in it and 2 civilian ships at most); otherwise a move aboard is no answer for him.
   He launches in an assault raptor first (0.3), which raiders destroy
-  only on a 7 or 8 and which hits a basestar twice as often, then in a Mark VII (0.15), next to a heavy raider in a
+  only on a 7 or 8 and which hits a basestar twice as often, then in a Mark II (0.15), leaving the Mark VIIs to the
+  unmanned launches, next to a heavy raider in a
   launch area (his attack on it before it boards Galactica at its next activation) and else nearer the civilian ships
   (`Board.nearCivilians`: 0.05 for each in the area, halved for each area between). One pilot in space is enough: while
   another flies, a pilot takes neither the "Hangar Deck"'s action nor a crisis's offer to launch himself (a forced
@@ -365,7 +379,9 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   its departure, an unmanned viper launched only where it has work (`Board.vipersNeeded`: a civilian ship with a
   raider in its area or the next, or a basestar in its area, or 3 civilian ships in space) and kept in the "Reserves"
   otherwise (also by "Command", "Launch Reserves" and the CAG's action, whose other action adds nothing to an
-  activation not worth doing), its escort by `Board.escort`, the "Hangar Deck" for a pilot by the launch, the action
+  activation not worth doing), a Mark VII first, then a Mark II, an assault raptor last (0.02 and 0.01, a tie-break:
+  the "Reserves" offer each type to each launch area), its escort by `Board.escort`, and where an escort is listed no
+  unmanned launch is taken, the "Hangar Deck" for a pilot by the launch, the action
   it adds and the best his viper does then (in a launch area now, or an attack or escort anywhere later) and the
   fighter kept,
   "Communications" by the two civilian ships it moves furthest from danger, a move to "Communications" or "Command" a
@@ -409,7 +425,8 @@ a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lis
 [-Pseed=S] [-Prounds=300] [-PhumanTuning=...] [-PcylonTuning=...] [-Preport=path]` plays seeded games with a player
 per side: a preset's name, `default` for `Bot.plain()`, `random` for the fuzzer's answers. Each seat (`ArenaSeat`, an
 `Answerer` for `Playout`) builds its projection and folds its log at each pause, as the backend does, and plays for its
-side as its projection says. A filling the processor refuses, or a wait while asked, is a fallback (`REFUSED`,
+side as its projection says; it has the recommended auto-pass toggles (`PassModes.RECOMMENDED`, `Playout.Options
+.withPassModes`), as a bot's seat has at the table, so the engine passes those windows without asking it. A filling the processor refuses, or a wait while asked, is a fallback (`REFUSED`,
 `WAITED`) and the first listed answer plays. Between decisions a seat is asked only about its Motive Cards, the one
 anytime answer at a table (the test fixtures' own anytime event isn't one). The round cap is 300: bots that send each
 other to the "Brig" play long games. `-PhumanTuning` and `-PcylonTuning` move a side's weights for a run
@@ -557,6 +574,20 @@ pilots' launches below):
   only for the President on the move there, though anyone there draws them. A human takes it 1.17 times a game instead
   of 0.33, the "Research Lab" 0.29 instead of 0.44, the "Engine Room" 3.7 instead of 3.9, a hidden Cylon 0.15 instead
   of 0.10; the humans won 216 games instead of 218.
+- The rules of 2026-12-15 and 16, at 2,000 games per player count on the seeds from 5001 (10,000 games a run, a
+  standard error of about 42 games between two runs): the humans won 999 games before them (10.0%; 13%, 15%, 7%, 9% and
+  6% from 3 to 7 players) and 1,197 with them all (12.0%; 15%, 17%, 9%, 11% and 8%): the recommended auto-pass toggles,
+  no fighter flown straight back, a crisis's check left for a mild other section, escorts before launches, Piloting
+  cards before the plain attack, and the discards' strengths (`Outcomes.discardStrength`, a human's Treachery first).
+  Without the discard strengths they won 1,127, and without the crisis rule too 1,008 against 1,038 (with the launch
+  limits below). Limits on unmanned launches beside a fighter in space (one only for a raider in a civilian ship's
+  area, or a heavy raider with more than one heavy raider or centurion counting those on the track) cost about 90
+  games and were taken out; counting a raider next to a civilian ship as well won 1,050. Now an unmanned viper launches
+  0.80 times a game instead of 1.39 (the CAG's action 1.5 instead of 2.2) and escorts 1.51 times instead of 1.19;
+  morale at 0 ends 1,239 games instead of 1,451, six damaged Galactica locations 857 instead of 719. The humans play
+  15.6 checks a game instead of 17.3, passing 46% of those below stakes of 3 instead of 42% and 44%, with 0.3 cards
+  more in each below stakes of 10. "Maximum Firepower" goes 0.48 times a game instead of 0.42: a pilot seldom holds it
+  when he could attack.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis
@@ -576,7 +607,8 @@ pilots' launches below):
 The bots are users (`app_user.bot`, six of each preset, `V23`) who hold seats like anyone: the host seats one in his
 lobby or a vacant seat (`addBot`), removes it (`removeBot`), and a player may leave his seat to one (`leave {toBot}`).
 A game needs a person: its start, and it is abandoned once no person holds a seat. The bots never vote and don't
-count among the voters, and no vote vacates a bot's seat.
+count among the voters, and no vote vacates a bot's seat. A bot user has the recommended auto-pass toggles
+(`PassModes.RECOMMENDED`, `V36`; `BotSeatsTest` holds the migration to them), which its seats copy as a person's do.
 
 `BotDriver` plays them (see [Backend](backend.md)): each `GameAdvanced` queues a task for the bot seats it names (the
 asked ones, and a Cylon Leader holding Motive Cards, who may reveal one at any time). The task waits the pace,

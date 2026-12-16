@@ -35,7 +35,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   he is in. `V19` set every user's defaults then to `PassModes.RECOMMENDED` (`AutoPassMigrationTest` holds its JSON to
   it), leaving the participants' rows, and `Users` inserts each new user with them (the column's `{}` default is no
   user's). The defaults ask or pass for good: a "Pass once" is a game's, and `V35` took out those the settings had
-  saved. A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
+  saved. `V36` gave the bot users and their seats the recommended toggles too (`BotSeatsTest` holds its JSON to them):
+  a bot answered every decision itself before. A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
   (`GameSession.sharedPassModes`). Loading writes nothing (`withPassModes`). The engine passes for them whether the
   player is connected or not. `run` compares every seat's toggles before and after the engine call and stores the
   changed ones (a change, a "Pass once" a pass used up) in the transaction of the journal's rows, then pushes them to

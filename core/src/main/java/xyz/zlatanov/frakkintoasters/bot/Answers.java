@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.function.ToIntFunction;
 import java.util.stream.IntStream;
 
 /**
@@ -82,6 +83,14 @@ public final class Answers {
      * @return {@code null} when no such positions fit the pick
      */
     public static List<Integer> cheapest(Pick pick, int size) {
+        return cheapest(pick, size, Answers::strength);
+    }
+
+    /**
+     * The same, the Skill Cards of a pick without a strength to reach by the strength given: the one a discard counts
+     * them at.
+     */
+    public static List<Integer> cheapest(Pick pick, int size, ToIntFunction<SkillCard> strengthOf) {
         val elements = pick.elements();
         if (size > elements.size()) {
             return null;
@@ -101,7 +110,7 @@ public final class Answers {
             return strength >= cards.minStrength() && chosen.size() <= pick.max() ? sorted(chosen) : null;
         }
         if (pick instanceof Pick.SkillCardPick cards) {
-            positions.sort(Comparator.comparingInt((Integer at) -> strength(cards.cards().get(at))));
+            positions.sort(Comparator.comparingInt((Integer at) -> strengthOf.applyAsInt(cards.cards().get(at))));
         }
         return sorted(new ArrayList<>(positions.subList(0, size)));
     }

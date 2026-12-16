@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.ResolveCapricaCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ReligiousVisionsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
 
 import java.util.ArrayList;
@@ -20,8 +21,8 @@ import java.util.Optional;
 /**
  * The choices among Crisis Cards and their sections (agents/bots.md, "Policies"): a section by its check's
  * expected value or its row of the table, a card to resolve by what it is expected to do. A human takes the better one
- * for the humans; a hidden Cylon the worse one where the others can't tell or the gap pays for the exposure; a revealed
- * Cylon ("Caprica") always the worse.
+ * for the humans, and a Crisis Card's section without its check unless that one is really bad; a hidden Cylon the worse
+ * one where the others can't tell or the gap pays for the exposure; a revealed Cylon ("Caprica") always the worse.
  */
 public final class CrisisPolicy implements Policy {
 
@@ -33,6 +34,9 @@ public final class CrisisPolicy implements Policy {
     private static final double LATE      = 0.5;
     // a gap that decides the game (a resource emptied) is worth any exposure
     private static final double DECISIVE  = 10;
+    // A human leaves a crisis's check alone, which takes about 4 of the table's Skill Cards and may fail, for the other
+    // section unless that costs the humans this much: about 2 resources at 8, or 1 at 4 or less.
+    private static final double REALLY_BAD = 2.5;
 
     @Override
     public String name() {
@@ -89,7 +93,14 @@ public final class CrisisPolicy implements Policy {
         }
         val gap = values[best] - values[worst];
         return switch (situation.playing()) {
-            case HUMAN -> choose(best, "the better section by %.1f", gap);
+            case HUMAN -> {
+                val other = checkOnTop ? withoutCheck(events, values) : null;
+                if (other != null && outcomes.value() - values[other] < REALLY_BAD) {
+                    yield choose(other, "the section without the check, which costs %.1f",
+                            outcomes.value() - values[other]);
+                }
+                yield choose(best, "the better section by %.1f", gap);
+            }
             case HIDDEN_CYLON -> {
                 if (gap >= DECISIVE) {
                     yield choose(worst, "the worse section by %.1f, decisive", gap);
@@ -104,6 +115,17 @@ public final class CrisisPolicy implements Policy {
             }
             default -> choose(worst, "the worse section by %.1f", gap);
         };
+    }
+
+    // the Crisis Card's section without its check, null where it isn't listed
+    private static Integer withoutCheck(List<Event> events, double[] values) {
+        for (int option = 0; option < events.size(); option++) {
+            if (events.get(option) instanceof ChooseCrisisSectionEvent section && section.section() != Section.TOP
+                    && !Double.isNaN(values[option])) {
+                return option;
+            }
+        }
+        return null;
     }
 
     // The card to resolve: the better one for a human, the worse one for a Cylon.

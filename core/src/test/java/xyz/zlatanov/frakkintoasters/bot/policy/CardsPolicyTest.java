@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
@@ -100,6 +101,47 @@ class CardsPolicyTest extends PolicyHarness {
                 discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
     }
 
+    // "Establish Network" has no strength, yet a discard counts it at 3.
+    @Test
+    void aDiscardKeepsEstablishNetworkOverAWeakCardOfItsColour() {
+        hand(GAETA, new SkillCard(0, ESTABLISH_NETWORK), new SkillCard(1, CALCULATIONS));
+
+        assertEquals(List.of(new SkillCard(1, CALCULATIONS)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+    }
+
+    // A discard counts "Repair" at the damaged locations it may repair, Pegasus' only while she isn't destroyed.
+    @Test
+    void aDiscardCountsRepairByTheDamagedLocations() {
+        hand(GAETA, new SkillCard(2, REPAIR), new SkillCard(1, CALCULATIONS));
+        assertEquals(List.of(new SkillCard(2, REPAIR)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+
+        pegasusBoard.damage(Location.MAIN_BATTERIES);
+        assertEquals(List.of(new SkillCard(1, CALCULATIONS)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+
+        pegasusBoard.destroy();
+        assertEquals(List.of(new SkillCard(2, REPAIR)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+
+        galacticaBoard.damage(Location.ARMORY);
+        assertEquals(List.of(new SkillCard(1, CALCULATIONS)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+    }
+
+    // "Major Victory" counts 2 more with morale below 4.
+    @Test
+    void aDiscardKeepsMajorVictoryWhileMoraleIsLow() {
+        hand(GAETA, new SkillCard(1, MAJOR_VICTORY), new SkillCard(2, IRON_WILL));
+        assertEquals(List.of(new SkillCard(1, MAJOR_VICTORY)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+
+        galacticaBoard.decreaseMorale(galacticaBoard.morale() - 3);
+        assertEquals(List.of(new SkillCard(2, IRON_WILL)),
+                discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));
+    }
+
     @Test
     void aRevealedCylonKeepsHisTreachery() {
         revealed(APOLLO, CYLON_SEND_TO_BRIG);
@@ -113,7 +155,7 @@ class CardsPolicyTest extends PolicyHarness {
     @Test
     void aHumanWhoHoldsAMutinyCardKeepsHisBait() {
         player(GAETA).<MutinyCard>pile(PlayerPile.MUTINY).addOnTop(MutinyCard.SEND_A_MESSAGE);
-        hand(GAETA, new SkillCard(1, BAIT), new SkillCard(1, LAUNCH_SCOUT));
+        hand(GAETA, new SkillCard(0, BAIT), new SkillCard(1, LAUNCH_SCOUT));
 
         assertEquals(List.of(new SkillCard(1, LAUNCH_SCOUT)),
                 discarded(decide(GAETA, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_1)));

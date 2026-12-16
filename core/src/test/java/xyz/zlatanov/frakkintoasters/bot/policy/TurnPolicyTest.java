@@ -16,6 +16,8 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.character.AttorneyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ConsolidatePowerEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.FullThrottleEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.MaximumFirepowerEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.AdministrationEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.ArmoryEvent;
@@ -33,7 +35,9 @@ import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.ship.AssaultRaptor;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -107,6 +111,18 @@ class TurnPolicyTest extends PolicyHarness {
         civilianShipAt(GALACTICA_SPACE_1);
 
         assertEquals(new BotMove.Submit(new MoveEvent(GAETA, WEAPONS_CONTROL, null)), move(decide(GAETA, MoveEvent.class)));
+    }
+
+    // A move to Colonial One costs a card: a human pays with his Treachery, which counts only against the checks,
+    // rather than a weaker card of his own colours.
+    @Test
+    void aHumanPaysForAMoveWithHisTreachery() {
+        val treachery = new SkillCard(3, SkillCardType.PERSONAL_VICES);
+        val scout = new SkillCard(1, SkillCardType.LAUNCH_SCOUT);
+        hand(GAETA, treachery, scout);
+
+        assertTrue(value(GAETA, new MoveEvent(GAETA, PRESS_ROOM, treachery))
+                > value(GAETA, new MoveEvent(GAETA, PRESS_ROOM, scout)));
     }
 
     // The "President's Office" draws 2 Politics Skill Cards for anyone there, not only the President: a move there
@@ -241,6 +257,41 @@ class TurnPolicyTest extends PolicyHarness {
                 && launch.shipType() == ShipType.ASSAULT_RAPTOR, move.toString());
     }
 
+    // Without an assault raptor in the "Reserves" a pilot launches in a Mark II, leaving the Mark VII to the unmanned
+    // launches.
+    @Test
+    void aPilotLaunchesInAMarkIIRatherThanAMarkVII() {
+        raiderAt(GALACTICA_SPACE_1);
+        galacticaBoard.addToReserves(new ViperMarkVII(90));
+        while (galacticaBoard.removeFromReserves(AssaultRaptor.class).isPresent()) {
+            // all of them
+        }
+
+        val move = move(decide(APOLLO, LaunchViperEvent.class, MUST_LAUNCH_IN_VIPER));
+
+        assertTrue(move instanceof BotMove.Submit(LaunchViperEvent launch) && launch.shipType() == ShipType.VIPER,
+                move.toString());
+    }
+
+    // An unmanned launch takes a Mark VII first, then a Mark II, before an assault raptor.
+    @Test
+    void anUnmannedLaunchTakesAMarkVIIThenAMarkII() {
+        civilianShipAt(GALACTICA_SPACE_1);
+        raiderAt(GALACTICA_SPACE_1);
+        galacticaBoard.addToReserves(new ViperMarkVII(90));
+        assertEquals(ShipType.VIPER_MARK_VII, launchedType(move(choose(GAETA,
+                new PlayerDecisionEvent<>(GAETA, ActivateViperEvent.class), new NoOpEvent(GAETA)))));
+
+        galacticaBoard.removeFromReserves(ViperMarkVII.class).orElseThrow();
+        assertEquals(ShipType.VIPER, launchedType(move(choose(GAETA,
+                new PlayerDecisionEvent<>(GAETA, ActivateViperEvent.class), new NoOpEvent(GAETA)))));
+    }
+
+    private static ShipType launchedType(BotMove move) {
+        return move instanceof BotMove.Choose(int ignored, ActivateViperEvent viper)
+                && viper.activation().launchLocation() != null ? viper.activation().launchShipType() : null;
+    }
+
     // A heavy raider in a launch area boards Galactica when it next activates: Apollo launches beside it, though the
     // civilian ship is nearer the other launch area.
     @Test
@@ -291,6 +342,59 @@ class TurnPolicyTest extends PolicyHarness {
 
         assertFalse(move instanceof BotMove.Choose(int ignored, MoveEvent landing)
                 && !landing.destination().isSpaceLocation(), move.toString());
+    }
+
+    // Apollo flew his viper from area 4 to area 7-8 in his turn: flying it straight back would undo the move, whether as
+    // his move, his viper's activation or "Full Throttle". Another area stays open.
+    @Test
+    void aPilotDoesNotFlyStraightBackToTheAreaHeLeftThisTurn() {
+        game.turn().currentPlayerNumber(APOLLO);
+        raiderAt(GALACTICA_SPACE_4);
+        val viper = launched(APOLLO, GALACTICA_SPACE_4);
+        ops.player(APOLLO).pilot(viper);
+        val back = new ActivateViperEvent(APOLLO, ViperActivation.move(viper, GALACTICA_SPACE_4));
+        assertFalse(Double.isNaN(value(APOLLO, back)));
+
+        flown(APOLLO, viper, GALACTICA_SPACE_7_8);
+
+        assertTrue(Double.isNaN(value(APOLLO, back)));
+        assertTrue(Double.isNaN(value(APOLLO, new MoveEvent(APOLLO, GALACTICA_SPACE_4, null))));
+        assertTrue(Double.isNaN(value(APOLLO, new FullThrottleEvent(APOLLO,
+                new SkillCard(1, SkillCardType.FULL_THROTTLE), GALACTICA_SPACE_4))));
+        assertFalse(Double.isNaN(value(APOLLO,
+                new ActivateViperEvent(APOLLO, ViperActivation.move(viper, GALACTICA_SPACE_5_6)))));
+    }
+
+    // An unmanned viper sits with a civilian ship the raiders come for: it escorts it rather than launch another.
+    @Test
+    void aViperEscortsRatherThanLaunchAnother() {
+        val civilian = civilianShipAt(GALACTICA_SPACE_1);
+        raiderAt(GALACTICA_SPACE_1);
+        raiderAt(GALACTICA_SPACE_2);
+        viperAt(GALACTICA_SPACE_1);
+
+        val move = move(choose(GAETA, new PlayerDecisionEvent<>(GAETA, ActivateViperEvent.class), new NoOpEvent(GAETA)));
+
+        assertFalse(launches(move), move.toString());
+        assertTrue(move instanceof BotMove.Choose(int ignored, ActivateViperEvent viper)
+                && Integer.valueOf(civilian.id()).equals(viper.activation().escortCivilianShipId()), move.toString());
+    }
+
+    // Apollo flies with a raider in his area and "Maximum Firepower" in hand: the card attacks for his action, not the
+    // viper's single attack.
+    @Test
+    void aPilotPlaysMaximumFirepowerRatherThanAttackOnce() {
+        game.turn().currentPlayerNumber(APOLLO);
+        val viper = viperAt(GALACTICA_SPACE_5_6);
+        ops.player(APOLLO).pilot(viper.id());
+        raiderAt(GALACTICA_SPACE_5_6);
+        hand(APOLLO, new SkillCard(5, SkillCardType.MAXIMUM_FIREPOWER));
+
+        val move = move(choose(APOLLO, new PlayerDecisionEvent<>(APOLLO, ActivateViperEvent.class),
+                new PlayerDecisionEvent<>(APOLLO, ActionEvent.class), new NoOpEvent(APOLLO)));
+
+        assertInstanceOf(MaximumFirepowerEvent.class, move instanceof BotMove.Choose(int ignored, Event then) ? then : null,
+                move.toString());
     }
 
     // The raider is three areas from the one civilian ship in space: an unmanned viper has nothing to guard yet.
@@ -547,6 +651,21 @@ class TurnPolicyTest extends PolicyHarness {
     private void moved(int seat, Character character, Location to) {
         journal.openScope(new MoveEvent(seat, to, null), seat, Journal.ROOT_SCOPE);
         ops.player(character).moveTo(to);
+        journal.closeScope(Followup.NONE);
+    }
+
+    // A viper launched into the area, as the log shows it: the seat's memory knows where it is from then on.
+    private int launched(int seat, Location area) {
+        journal.openScope(new LaunchViperEvent(seat, ShipType.VIPER, area), seat, Journal.ROOT_SCOPE);
+        val viper = ops.galactica().launchHumanFighter(ShipType.VIPER, area, null);
+        journal.closeScope(Followup.NONE);
+        return viper;
+    }
+
+    // The seat flies its fighter to the area in its turn, as its log shows it.
+    private void flown(int seat, int fighter, Location to) {
+        journal.openScope(new MoveEvent(seat, to, null), seat, Journal.ROOT_SCOPE);
+        ops.ship(fighter).moveTo(to);
         journal.closeScope(Followup.NONE);
     }
 

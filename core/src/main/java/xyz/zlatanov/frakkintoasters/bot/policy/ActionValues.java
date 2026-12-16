@@ -115,9 +115,13 @@ final class ActionValues {
     // a pilot in his fighter keeps it in space: his action every turn where the raiders come, and his Piloting cards'
     private static final double IN_FIGHTER       = 0.4;
     // A pilot launches in an assault raptor first, which raiders destroy only on a 7 or 8 and which hits a basestar
-    // on a 7 or 8 too, then in a Mark VII, which they damage only on a 6 or more and which moves 2 areas.
+    // on a 7 or 8 too, then in a Mark II, leaving the Mark VIIs to the unmanned launches.
     private static final double PILOTED_RAPTOR   = 0.3;
-    private static final double PILOTED_MARK_VII = 0.15;
+    private static final double PILOTED_MARK_II  = 0.15;
+    // An unmanned launch takes a Mark VII first, which raiders damage only on a 6 or more, then a Mark II, and an
+    // assault raptor last: a tie-break, since the "Reserves" offer each type to each launch area.
+    private static final double UNMANNED_MARK_VII = 0.02;
+    private static final double UNMANNED_MARK_II  = 0.01;
     // a human at "Communications" or "Command" stands where an "Executive Order" sends him back to the civilian ships:
     // this share of what the action there does, counted on the move there
     private static final double STANDBY          = 0.3;
@@ -202,6 +206,9 @@ final class ActionValues {
      * policy's) or the seat never takes (a Cylon's Personal Goal).
      */
     double of(Event event) {
+        if (movesBack(event)) {
+            return Double.NaN;
+        }
         return switch (event) {
             case NoOpEvent ignored -> 0;
             case MoveEvent move -> lands(move.destination()) && !board.mayLand(situation.me().character()) ? Double.NaN
@@ -214,8 +221,8 @@ final class ActionValues {
             case ActivateUnmannedViperEvent viper -> activation(viper.activation());
             case ProtectTheFleetEvent viper -> activation(viper.activation());
             case GrantedViperActivationEvent viper -> activation(viper.activation());
-            case LaunchViperEvent launch -> launch.pilot() == null ? LAUNCH + board.arrival(launch.location())
-                    : pilotLaunch(launch);
+            case LaunchViperEvent launch -> launch.pilot() == null
+                    ? LAUNCH + board.arrival(launch.location()) + unmanned(launch.shipType()) : pilotLaunch(launch);
             case GrantEvent grant -> grant(grant.grant());
             case SkillCardEvent card -> skillCard(card) - cost(card.card());
             case QuorumCardEvent card -> quorum(card);
@@ -285,6 +292,41 @@ final class ActionValues {
                 ? IN_FIGHTER : 0;
     }
 
+    // A fighter moved straight back to the space area the seat moved it out of in this turn (BotMemory.leftThisTurn):
+    // nothing changed there since, so the second move undoes the first.
+    private boolean movesBack(Event event) {
+        val memory = situation.memory();
+        val piloted = board.piloted(situation.me().character());
+        return switch (event) {
+            case MoveEvent move -> piloted.isPresent() && move.destination() != null
+                    && memory.leftThisTurn(piloted.get().id(), move.destination());
+            case FullThrottleEvent full -> piloted.isPresent() && full.destination() != null
+                    && memory.leftThisTurn(piloted.get().id(), full.destination());
+            default -> {
+                val activation = activationOf(event);
+                yield activation != null && activation.moveLocation() != null && activation.humanFighterId() != null
+                        && memory.leftThisTurn(activation.humanFighterId(), activation.moveLocation());
+            }
+        };
+    }
+
+    /**
+     * The viper activation an answer makes, {@code null} for none: its own, the CAG's, or the first of "Combat
+     * Veteran".
+     */
+    static ViperActivation activationOf(Event event) {
+        return switch (event) {
+            case ActivateViperEvent viper -> viper.activation();
+            case ActivateUnmannedViperEvent viper -> viper.activation();
+            case ProtectTheFleetEvent viper -> viper.activation();
+            case GrantedViperActivationEvent viper -> viper.activation();
+            case CagPilotActionEvent cag -> cag.activation();
+            case PassCagTitleEvent cag -> cag.activation();
+            case CombatVeteranEvent veteran -> veteran.first();
+            case null, default -> null;
+        };
+    }
+
     // A move aboard: for a pilot in space, a landing, which he makes from an assault raptor only with Galactica's space
     // clear (Board.mayLand); otherwise the move is no answer for him.
     private static boolean lands(Location destination) {
@@ -323,7 +365,19 @@ final class ActionValues {
         }
         return switch (launch.shipType()) {
             case ASSAULT_RAPTOR -> PILOTED_RAPTOR;
-            case VIPER_MARK_VII -> PILOTED_MARK_VII;
+            case VIPER -> PILOTED_MARK_II;
+            default -> 0;
+        };
+    }
+
+    // the fighter an unmanned launch takes
+    private static double unmanned(ShipType type) {
+        if (type == null) {
+            return 0;
+        }
+        return switch (type) {
+            case VIPER_MARK_VII -> UNMANNED_MARK_VII;
+            case VIPER -> UNMANNED_MARK_II;
             default -> 0;
         };
     }
@@ -412,7 +466,7 @@ final class ActionValues {
             return board.ship(activation.attackCylonShipId()).map(ship -> hit(fighter, ship) * board.kill(ship)).orElse(0.0);
         }
         if (activation.launchLocation() != null) {
-            return unmannedLaunch(activation.launchLocation());
+            return unmannedLaunch(activation.launchLocation(), activation.launchShipType());
         }
         if (activation.moveLocation() != null) {
             val from = activation.humanFighterId() == null ? null
@@ -426,8 +480,8 @@ final class ActionValues {
     }
 
     // An unmanned viper launched where it has work in space (Board.vipersNeeded); with none it stays in the "Reserves".
-    private double unmannedLaunch(Location area) {
-        return board.vipersNeeded() ? LAUNCH + board.arrival(area) : -LAUNCH;
+    private double unmannedLaunch(Location area, ShipType type) {
+        return (board.vipersNeeded() ? LAUNCH + board.arrival(area) : -LAUNCH) + unmanned(type);
     }
 
     // The CAG's action while piloting, an unmanned viper's activation and then another action: the other action is
@@ -830,9 +884,10 @@ final class ActionValues {
                     : repair.viperIds().size() * situation.tuning().value().viper();
             case BuildNukeEvent ignored -> situation.tuning().value().nuke() * 0.7;
             case MaximumFirepowerEvent ignored -> 4 * bestAttackOfMine();
-            case FullThrottleEvent full -> MOVE + board.arrival(full.destination());
+            case FullThrottleEvent full -> fullThrottle(full.destination());
             case CombatVeteranEvent veteran -> 2 * activation(veteran.first());
-            case LaunchReservesEvent launch -> launch.shipTypes().size() * unmannedLaunch(launch.area());
+            case LaunchReservesEvent launch -> launch.shipTypes().stream()
+                    .mapToDouble(type -> unmannedLaunch(launch.area(), type)).sum();
             case ConsolidatePowerEvent ignored -> 2 * DRAW;
             case PopularInfluenceEvent ignored -> 2 * DRAW;
             case NegotiationEvent ignored -> DRAW - situation.tuning().value().basestar() * 0.3;
@@ -858,6 +913,44 @@ final class ActionValues {
             there *= 1 + ORDER_CIVILIANS * board.civilians().size();
         }
         return (1 - cylon) * EXECUTIVE_ORDER * there - cylon * EXECUTIVE_ORDER * there;
+    }
+
+    // "Full Throttle": the seat's fighter moves to the area, however far, then attacks the best target there.
+    private double fullThrottle(Location destination) {
+        return board.piloted(situation.me().character())
+                .map(fighter -> fighterMove(destination) + attackIn(fighter, destination == null ? fighter.location() : destination))
+                .orElse(0.0);
+    }
+
+    /**
+     * Whether the Piloting card makes an attack of the seat's own fighter: "Maximum Firepower" always, "Full Throttle"
+     * where a Cylon ship waits at its destination.
+     */
+    boolean pilotsAttack(Event event) {
+        return board.piloted(situation.me().character())
+                .map(fighter -> switch (event) {
+                    case MaximumFirepowerEvent ignored -> true;
+                    case FullThrottleEvent full -> attackIn(fighter,
+                            full.destination() == null ? fighter.location() : full.destination()) > 0;
+                    case null, default -> false;
+                })
+                .orElse(false);
+    }
+
+    /**
+     * Whether the answer is a plain attack of the fighter the seat pilots, its activation as his action.
+     */
+    boolean ownAttack(Event event) {
+        return event instanceof ActivateViperEvent viper && viper.activation() != null
+                && viper.activation().attackCylonShipId() != null
+                && board.piloted(situation.me().character())
+                .filter(fighter -> Objects.equals(fighter.id(), viper.activation().humanFighterId())).isPresent();
+    }
+
+    // the fighter's best attack on a Cylon ship of the area
+    private double attackIn(ShipProjection fighter, Location area) {
+        return cylonShips().filter(ship -> ship.location() == area)
+                .mapToDouble(ship -> hit(fighter, ship) * board.kill(ship)).max().orElse(0);
     }
 
     // The attacks of the seat's own viper on the raiders of its area.

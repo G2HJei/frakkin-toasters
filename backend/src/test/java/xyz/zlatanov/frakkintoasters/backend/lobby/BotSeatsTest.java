@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
+import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Room;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
@@ -18,9 +19,11 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.SeatHolder;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.user.Users;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
+import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,7 +35,9 @@ class BotSeatsTest extends BackendTest {
     @Autowired
     GameBundles bundles;
     @Autowired
-    Users       users;
+    Users        users;
+    @Autowired
+    PassSettings passSettings;
 
     @Test
     void theHostSeatsBotsInHisLobbyAndRemovesThem() {
@@ -56,6 +61,19 @@ class BotSeatsTest extends BackendTest {
 
         assertEquals(List.of(1, 2, 6), seatsOf(removed));
         assertTrue(removed.observers().isEmpty(), "a bot never observes");
+    }
+
+    // A bot passes what a new user's defaults pass, in a lobby's seat and in a running game's.
+    @Test
+    void aBotsSeatHasTheRecommendedAutoPassToggles() {
+        val game = runningGame(3);
+        lobby.leave(game.id(), game.users().get(2), true, BotPreset.WARY);
+        val gaeta = createUser("Gaeta");
+        val lobbyRoom = lobby.addBot(lobby.host(gaeta, "Colonial One").id(), gaeta, BotPreset.STEADY, null);
+
+        val running = lobby.room(game.id());
+        assertEquals(Optional.of(PassModes.RECOMMENDED), passSettings.of(game.id(), seat(running, 3).userId()));
+        assertEquals(Optional.of(PassModes.RECOMMENDED), passSettings.of(lobbyRoom.id(), seat(lobbyRoom, 2).userId()));
     }
 
     @Test

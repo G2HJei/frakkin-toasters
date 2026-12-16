@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.QuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.SkillCardEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ConsolidatePowerEvent;
+import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchReservesEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.LaunchScoutEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.PopularInfluenceEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.PresidentTitleActionEvent;
@@ -39,11 +40,14 @@ import xyz.zlatanov.frakkintoasters.event.player.LeaveBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ability.ProtectTheFleetEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 
 /**
  * The turn's movement and action (agents/bots.md, "Policies"): every listed answer scored by {@link ActionValues}, the
@@ -66,6 +70,8 @@ public final class TurnPolicy implements Policy {
     // it moved for it
     private static final double PLANNED      = 0.3;
     private static final double PLANNED_PAID = 0.6;
+    // a Piloting card that attacks counts this much more than the fighter's plain attack it replaces
+    private static final double PILOTING_FIRST = 0.05;
     // a hidden Cylon's neutral actions: the draws, the looks and the cards whose good for the humans isn't sure
     private static final List<Class<? extends Event>> NEUTRAL_ACTIONS = List.of(ResearchLabEvent.class,
             PresidentsOfficeEvent.class, QuorumChamberEvent.class, TacticalPlotEvent.class, CaptainsCabinEvent.class,
@@ -93,14 +99,70 @@ public final class TurnPolicy implements Policy {
         val outcomes = new Outcomes(situation);
         val values = new ActionValues(situation, outcomes);
         val scored = new ArrayList<Scored>();
-        for (val event : candidates(answers)) {
+        for (val event : candidates(answers, outcomes::discardStrength)) {
             val value = values.of(event);
             if (!Double.isNaN(value)) {
                 scored.add(Scored.submit(event, value + planned(situation, event)));
             }
         }
-        return Scored.best(situation, outcomes, neutralFirst(situation, scored, List.of(), false))
+        return Scored.best(situation, outcomes, neutralFirst(situation, preferred(values, scored, List.of()), List.of(),
+                        false))
                 .map(best -> best.proposal(reason(best)));
+    }
+
+    /**
+     * An escort where one is listed rather than a launch, and a pilot's Piloting card that attacks with his own fighter
+     * ("Maximum Firepower", "Full Throttle") rather than the fighter's plain attack: the best such card takes the
+     * attack's place, worth at least what the attack was.
+     */
+    private static List<Scored> preferred(ActionValues values, List<Scored> scored, List<Followup> options) {
+        var kept = scored;
+        if (kept.stream().anyMatch(score -> !Double.isNaN(score.value()) && escorts(eventOf(score, options)))) {
+            kept = kept.stream().filter(score -> !launches(eventOf(score, options))).toList();
+        }
+        val attacks = kept.stream().filter(score -> values.ownAttack(eventOf(score, options))).toList();
+        val attack = attacks.stream().mapToDouble(Scored::value).filter(value -> !Double.isNaN(value)).max();
+        val card = kept.stream()
+                .filter(score -> !Double.isNaN(score.value()) && values.pilotsAttack(eventOf(score, options)))
+                .max(Comparator.comparingDouble(Scored::value));
+        if (attack.isEmpty() || card.isEmpty()) {
+            return kept;
+        }
+        val instead = new ArrayList<Scored>();
+        for (val score : kept) {
+            if (score == card.get()) {
+                instead.add(new Scored(score.option(), score.then(),
+                        Math.max(score.value(), attack.getAsDouble() + PILOTING_FIRST)));
+            } else if (!attacks.contains(score)) {
+                instead.add(score);
+            }
+        }
+        return instead;
+    }
+
+    // the event a score answers with: its own, or the option's where the option is one
+    private static Event eventOf(Scored score, List<Followup> options) {
+        if (score.then() != null) {
+            return score.then();
+        }
+        if (score.option() >= 0 && score.option() < options.size()
+                && options.get(score.option()) instanceof Followup.Single(Event event)
+                && !(event instanceof PlayerDecisionEvent<?>)) {
+            return event;
+        }
+        return null;
+    }
+
+    private static boolean escorts(Event event) {
+        val activation = ActionValues.activationOf(event);
+        return activation != null && activation.escortCivilianShipId() != null;
+    }
+
+    // an unmanned viper's launch: a pilot's own launch puts no extra viper in space
+    private static boolean launches(Event event) {
+        val activation = ActionValues.activationOf(event);
+        return activation != null && activation.launchLocation() != null || event instanceof LaunchReservesEvent
+                || event instanceof LaunchViperEvent launch && launch.pilot() == null;
     }
 
     // The action the bot moved for: the one at the location it moved to in this turn and stands at.
@@ -162,7 +224,7 @@ public final class TurnPolicy implements Policy {
                     if (answers.isEmpty()) {
                         continue;
                     }
-                    for (val event : candidates(answers.get())) {
+                    for (val event : candidates(answers.get(), outcomes::discardStrength)) {
                         val value = values.of(event);
                         if (!Double.isNaN(value)) {
                             // a movement ability takes the place of the move: the action is then where he stands
@@ -180,7 +242,8 @@ public final class TurnPolicy implements Policy {
                 }
             }
         }
-        return Scored.best(situation, outcomes, neutralFirst(situation, scored, options, movement))
+        return Scored.best(situation, outcomes, neutralFirst(situation, preferred(values, scored, options), options,
+                        movement))
                 .map(best -> best.proposal(reason(best)));
     }
 
@@ -249,10 +312,15 @@ public final class TurnPolicy implements Policy {
      * Force" takes 3 raiders when there are).
      */
     static List<Event> candidates(LegalAnswers answers) {
+        return candidates(answers, SkillCard::value);
+    }
+
+    // the turn's picks are the cards it pays: the cheapest by the strength a discard counts them at
+    private static List<Event> candidates(LegalAnswers answers, ToIntFunction<SkillCard> strength) {
         val events = new ArrayList<>(answers.events());
         for (val shape : answers.shapes()) {
             events.add(shape.pick() instanceof Pick.SkillCardPick
-                    ? Answers.fillOrExample(answers, shape, Answers.cheapest(shape.pick(), shape.pick().min()))
+                    ? Answers.fillOrExample(answers, shape, Answers.cheapest(shape.pick(), shape.pick().min(), strength))
                     : shape.example());
         }
         return events;
