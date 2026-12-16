@@ -59,10 +59,11 @@ public class Notifier {
 
     // since when each game waits for its seats: the asked ones, and those who may choose their cards ahead
     private final Map<UUID, Map<Integer, Instant>> waits   = new ConcurrentHashMap<>();
-    private final ScheduledExecutorService         timer   = Executors.newSingleThreadScheduledExecutor(
+    // the checks, one at a time in their order: of two lines said at once, the first tells
+    private final ScheduledExecutorService         checks  = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("notifier").factory());
-    // a mail server that doesn't answer holds up only its own check
-    private final ExecutorService                  checks  = Executors.newVirtualThreadPerTaskExecutor();
+    // a mail server that doesn't answer holds up only its own mail
+    private final ExecutorService                  sends   = Executors.newVirtualThreadPerTaskExecutor();
     private final AtomicInteger                    pending = new AtomicInteger();
     private volatile boolean                       stopping;
 
@@ -144,10 +145,14 @@ public class Notifier {
         stopping = true;
     }
 
+    // Whom a check claimed counts as told: what is on its way goes out first.
     @PreDestroy
-    void stop() {
-        timer.shutdownNow();
+    void stop() throws InterruptedException {
         checks.shutdownNow();
+        sends.shutdown();
+        if (!sends.awaitTermination(5, TimeUnit.SECONDS)) {
+            log.warn("The server stops with notifications that didn't go out");
+        }
     }
 
     // The first comes a period after the start, when the pages have connected again.
@@ -176,7 +181,7 @@ public class Notifier {
     }
 
     /**
-     * Whether no check is to come or runs, for the tests.
+     * Whether no check is to come and nothing is on its way, for the tests.
      */
     public boolean idle() {
         return pending.get() == 0;
@@ -188,15 +193,17 @@ public class Notifier {
         }
         pending.incrementAndGet();
         try {
-            timer.schedule(() -> checks.execute(() -> {
+            checks.schedule(() -> {
                 try {
-                    check.run();
+                    if (!stopping) {
+                        check.run();
+                    }
                 } catch (RuntimeException e) {
                     log.error("A notification's check failed", e);
                 } finally {
                     pending.decrementAndGet();
                 }
-            }), delay.toMillis(), TimeUnit.MILLISECONDS);
+            }, delay.toMillis(), TimeUnit.MILLISECONDS);
         } catch (RejectedExecutionException e) {
             log.debug("The server stops: no check", e);
         }
@@ -251,9 +258,8 @@ public class Notifier {
         if (channels.none() || !notices.claim(one.gameBundleId(), one.userId())) {
             return;
         }
-        if (!send(one, channels, Notification.yourMove(one.gameBundleId(), one.gameName()))) {
-            notices.release(one.gameBundleId(), one.userId()); // the sweep tries again
-        }
+        send(one, channels, Notification.yourMove(one.gameBundleId(), one.gameName()),
+                () -> notices.release(one.gameBundleId(), one.userId())); // the sweep tries again
     }
 
     private void tellChat(Recipient one, Line said) {
@@ -264,9 +270,8 @@ public class Notifier {
         if (channels.none() || !presence.claimChat(one.gameBundleId(), one.userId())) {
             return;
         }
-        if (!send(one, channels, Notification.chat(one.gameBundleId(), one.gameName(), said.writer(), said.text()))) {
-            presence.releaseChat(one.gameBundleId(), one.userId());
-        }
+        send(one, channels, Notification.chat(one.gameBundleId(), one.gameName(), said.writer(), said.text()),
+                () -> presence.releaseChat(one.gameBundleId(), one.userId()));
     }
 
     /**
@@ -284,8 +289,26 @@ public class Notifier {
                 mail != null && one.settings().email() ? one.email() : null);
     }
 
-    // whether it went out on any of them
-    private boolean send(Recipient one, Channels channels, Notification notification) {
+    /**
+     * @param unclaim once it went out on no channel
+     */
+    private void send(Recipient one, Channels channels, Notification notification, Runnable unclaim) {
+        pending.incrementAndGet();
+        sends.execute(() -> {
+            try {
+                if (!goesOut(one, channels, notification)) {
+                    unclaim.run();
+                }
+            } catch (RuntimeException e) {
+                log.error("The notification of game {} failed", one.gameBundleId(), e);
+                unclaim.run();
+            } finally {
+                pending.decrementAndGet();
+            }
+        });
+    }
+
+    private boolean goesOut(Recipient one, Channels channels, Notification notification) {
         var sent = false;
         for (val app : channels.apps()) {
             val delivery = push.send(app, notification.push(), notification.urgency());

@@ -184,7 +184,7 @@ class NotifierTest {
         assertEquals(1, pushed(app).size());
         assertTrue(told(2));
 
-        notifier.sweep(game);
+        sweep();
         assertEquals(1, mails(2).size());
 
         move(2);
@@ -207,7 +207,7 @@ class NotifierTest {
 
         // he turns an app's pushes on while the game still waits: the sweep tells him
         val app = app(2);
-        notifier.sweep(game);
+        sweep();
         assertEquals(1, pushed(app).size());
         assertTrue(told(2));
     }
@@ -242,7 +242,7 @@ class NotifierTest {
         roslin.nextGame();
         roslin.leavePage();
         awaitAway(2);
-        notifier.sweep(game);
+        sweep();
         assertEquals(List.of(), mails(2));
         assertFalse(told(2));
 
@@ -273,18 +273,18 @@ class NotifierTest {
         assertEquals(List.of(), List.of(mails(1), mails(2), mails(3)).stream().flatMap(List::stream).toList());
 
         jdbc.sql("UPDATE game_bundle SET practice = false, mode = 'SANDBOX' WHERE id = :game").param("game", game).update();
-        notifier.sweep(game);
+        sweep();
         assertEquals(List.of(), mails(2));
 
         jdbc.sql("UPDATE game_bundle SET mode = 'STANDARD' WHERE id = :game").param("game", game).update();
         jdbc.sql("UPDATE app_user SET bot = 'STEADY' WHERE id = :id").param("id", id(2)).update();
         try {
-            notifier.sweep(game);
+            sweep();
             assertEquals(List.of(), mails(2));
         } finally {
             jdbc.sql("UPDATE app_user SET bot = NULL WHERE id = :id").param("id", id(2)).update();
         }
-        notifier.sweep(game);
+        sweep();
         assertEquals(1, mails(2).size()); // a person at a standard game
     }
 
@@ -332,6 +332,19 @@ class NotifierTest {
         assertEquals(2, mails(3).size());
     }
 
+    @Test
+    void ofTwoLinesAtOnceTheFirstTells() {
+        start();
+
+        for (val text : List.of("Action stations!", "Set condition one throughout the ship!")) {
+            events.publishEvent(new Chat.Said(game, chat.post(game, id(1), text)));
+        }
+        awaitChecks();
+
+        assertEquals(1, mails(3).size());
+        assertTrue(mails(3).getFirst().text().contains("Action stations!"), mails(3).getFirst().text());
+    }
+
     // Not the writer, though he is away again, nor who knows that the game waits for him.
     @Test
     void theChatLeavesOutItsWriterAndWhoWasTold() {
@@ -377,7 +390,7 @@ class NotifierTest {
         assertEquals(List.of(unreachable), subscriptions.of(id(2)).stream().map(PushSubscription::endpoint).toList());
 
         phones.answers.remove(unreachable);
-        notifier.sweep(game);
+        sweep();
         assertTrue(told(2));
         assertEquals(1, pushed(gone).size());
         assertEquals(2, pushed(unreachable).size());
@@ -390,7 +403,7 @@ class NotifierTest {
         start();
         assertTrue(told(1));
         restart();
-        notifier.sweep(game);
+        sweep();
         assertEquals(1, mails(1).size());
 
         clients.get(1).connect(game);
@@ -402,8 +415,8 @@ class NotifierTest {
         assertEquals(List.of(), mails(2));
         restart();
 
-        notifier.sweep(game);
-        notifier.sweep(game);
+        sweep();
+        sweep();
 
         assertEquals(1, mails(2).size());
         assertTrue(told(2));
@@ -413,6 +426,11 @@ class NotifierTest {
         ((Map<?, ?>) ReflectionTestUtils.getField(notifier, "waits")).clear();
         ((Cache<?, ?>) ReflectionTestUtils.getField(presence, "seen")).invalidateAll();
         sessions.evict(game);
+    }
+
+    private void sweep() {
+        notifier.sweep(game);
+        awaitChecks();
     }
 
     private void start() {

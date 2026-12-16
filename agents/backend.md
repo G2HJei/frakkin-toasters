@@ -107,7 +107,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     one failed, he stays untold.
   - **The chat**: a person's line (`Chat.Said`, the socket's `say`) and the site's own (an admin `Chat.Posted`, never a
     seat line) are checked after the same delay, for everyone but the writer who wasn't told of his move: the first
-    line since he was last seen, then nothing until he opens the game again (`Presence.claimChat`).
+    line since he was last seen, then nothing until he opens the game again (`Presence.claimChat`). The checks run one
+    at a time, in their order; only the sending has threads of its own, so a slow mail server holds up nothing else.
   - **Who leaves** (`Presence.Left`) is checked once more after the delay: his wait, and the newest line. A phone that
     locks keeps its connection until `frakkin.socket-silence`, so what happened meanwhile found him online.
   - `sweep()` (`frakkin.notifications.sweep`, 5 min; `frakkin.notifications.sweeping`, off in the tests as the bots' is)
