@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.lobby;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
@@ -43,6 +44,8 @@ class LobbyTest extends BackendTest {
     GameSessions sessions;
     @Autowired
     Sandboxes    sandboxes;
+    @Autowired
+    Participants participants;
 
     @Test
     void theHostTakesTheFirstSeatAndOthersTheNextFreeOne() {
@@ -286,6 +289,30 @@ class LobbyTest extends BackendTest {
         assertFalse(ids(games.sandboxes()).contains(running));
         val theirs = games.sandboxes().stream().filter(game -> game.id().equals(theirSandbox)).findFirst().orElseThrow();
         assertFalse(theirs.participant(), "someone else's sandbox, which he only watches");
+    }
+
+    @Test
+    @Transactional // rolled back: the 200 games would push those of the other tests out of their lists
+    void theListKeepsMyGamesHoweverManyOthersChangedSince() {
+        val me = createUser("Gaeta");
+        val mine = lobby.host(me, "Mine").id();
+        val mySandbox = bundles.createSandbox("My sandbox", me);
+        participants.add(mySandbox, me, null);
+        hoursAgo(mine, "updated_at", 40);
+        hoursAgo(mySandbox, "updated_at", 20);
+        jdbc.sql("""
+                        INSERT INTO game_bundle (id, name, status, host_user_id, created_at, updated_at, mode)
+                        SELECT gen_random_uuid(), 'Newer ' || n, 'LOBBY', :host, now(), now(),
+                               CASE WHEN n % 2 = 0 THEN 'SANDBOX' ELSE 'STANDARD' END
+                        FROM generate_series(1, 200) n""")
+                .param("host", createUser("Zarek"))
+                .update();
+
+        val games = lobby.games(me);
+
+        assertEquals(List.of(mySandbox, mine), ids(games.mine()), "by their last change");
+        assertTrue(ids(games.open()).contains(mine));
+        assertEquals(mySandbox, ids(games.sandboxes()).getLast(), "everyone's by their last change, mine not first");
     }
 
     @Test

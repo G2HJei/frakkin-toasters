@@ -3,7 +3,11 @@ package xyz.zlatanov.frakkintoasters.backend.lobby;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
@@ -20,9 +24,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class GameLimitTest extends BackendTest {
 
     @Autowired
-    Lobby     lobby;
+    Lobby                      lobby;
     @Autowired
-    Sandboxes sandboxes;
+    Sandboxes                  sandboxes;
+    @Autowired
+    GameLimit                  limit;
+    @Autowired
+    Seats                      seats;
+    @Autowired
+    PlatformTransactionManager transactions;
 
     @Test
     void aUserPlaysAtMost8GamesAtOnceSandboxesIncluded() {
@@ -68,6 +78,32 @@ class GameLimitTest extends BackendTest {
         val rematch = lobby.rematch(game, adama);
 
         assertEquals(List.of(adama), rematch.players().stream().map(Participant::userId).toList());
+    }
+
+    // a rematch locks its players in one order while another game's start writes rows that name them in another
+    @Test
+    void theLockOnAUserHoldsOffAnotherGameOfHisButNoRowThatNamesHim() {
+        val tigh = createUser("Tigh");
+        val game = lobby.host(createUser("Adama"), "Galactica").id();
+
+        new TransactionTemplate(transactions).executeWithoutResult(ignored -> {
+            limit.requireRoom(tigh);
+
+            meanwhile(() -> seats.take(game, 2, tigh));
+            assertThrows(DataAccessException.class, () -> meanwhile(() -> limit.hasRoom(tigh)));
+        });
+
+        assertEquals(List.of(tigh), seats.history(game).stream().map(Seats.SeatHolder::userId).toList());
+    }
+
+    // in a transaction beside the open one, which fails rather than wait for its locks
+    private void meanwhile(Runnable work) {
+        val beside = new TransactionTemplate(transactions);
+        beside.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        beside.executeWithoutResult(ignored -> {
+            jdbc.sql("SET LOCAL lock_timeout = '500ms'").update();
+            work.run();
+        });
     }
 
     private List<UUID> host(UUID userId, int games) {

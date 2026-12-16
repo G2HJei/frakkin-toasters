@@ -34,7 +34,9 @@ public class GameLimit {
 
     // requireRoom's check, for a caller that leaves the user out instead. A bot plays any number of games.
     boolean hasRoom(UUID userId) {
-        val bot = jdbc.sql("SELECT bot IS NOT NULL FROM app_user WHERE id = :user FOR UPDATE")
+        // Not FOR UPDATE, which also holds off every row that names the user: a rematch, which locks its players one by
+        // one, and another game's start, which seats the same ones in another order, would wait for each other.
+        val bot = jdbc.sql("SELECT bot IS NOT NULL FROM app_user WHERE id = :user FOR NO KEY UPDATE")
                 .param("user", userId)
                 .query(Boolean.class)
                 .optional();

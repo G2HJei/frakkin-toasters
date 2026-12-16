@@ -140,6 +140,26 @@ class SchemaTest {
                         .list());
     }
 
+    // The finished games stay for good, so what isn't asked by a game's id has an index. None on updated_at: every move
+    // changes it, and would write every index then.
+    @Test
+    void theGamesAreIndexedByWhatTheListsAndTheSweepsAskFor() {
+        assertEquals(List.of(
+                        "CREATE INDEX game_bundle_last_won ON public.game_bundle USING btree (ended_at DESC NULLS LAST, id)"
+                                + " WHERE ((mode = 'STANDARD'::text) AND (status = 'FINISHED'::text)"
+                                + " AND (end_reason = 'WON'::text))",
+                        "CREATE INDEX game_bundle_live ON public.game_bundle USING btree (status)"
+                                + " WHERE (status <> 'FINISHED'::text)",
+                        "CREATE UNIQUE INDEX game_bundle_pkey ON public.game_bundle USING btree (id)",
+                        "CREATE INDEX game_bundle_rematch ON public.game_bundle USING btree (rematch_id)"
+                                + " WHERE (rematch_id IS NOT NULL)"),
+                jdbc.sql("""
+                                SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'game_bundle'
+                                ORDER BY indexname""")
+                        .query(String.class)
+                        .list());
+    }
+
     private List<String> columns(String table) {
         return jdbc.sql("""
                         SELECT column_name || ' ' || data_type || ' ' || is_nullable

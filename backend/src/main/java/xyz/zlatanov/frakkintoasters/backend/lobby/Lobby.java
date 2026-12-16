@@ -600,6 +600,7 @@ public class Lobby {
     }
 
     public Games games(UUID userId) {
+        // the user's own first, so the cut never takes one of them, however long it rests
         val summaries = jdbc.sql("""
                         SELECT g.*, h.name AS host_name,
                                (SELECT count(*) FROM participant p WHERE p.game_bundle_id = g.id
@@ -609,7 +610,8 @@ public class Lobby {
                         JOIN app_user h ON h.id = g.host_user_id
                         LEFT JOIN participant me ON me.game_bundle_id = g.id AND me.user_id = :user
                         WHERE g.status IN ('LOBBY', 'RUNNING')
-                        ORDER BY g.updated_at DESC
+                        ORDER BY (me.player_number IS NOT NULL OR me.user_id IS NOT NULL AND g.mode = 'SANDBOX') DESC,
+                                 g.updated_at DESC
                         LIMIT 200""")
                 .param("user", userId)
                 .query((row, number) -> {
@@ -638,7 +640,8 @@ public class Lobby {
                         && (game.mode() == GameMode.SANDBOX || game.myPlayerNumber() != null)).toList(),
                 standard.stream().filter(game -> game.status() == GameStatus.RUNNING)
                         .sorted(Comparator.comparing(GameSummary::startedAt).reversed()).toList(),
-                summaries.stream().filter(game -> game.mode() == GameMode.SANDBOX).toList(),
+                summaries.stream().filter(game -> game.mode() == GameMode.SANDBOX)
+                        .sorted(Comparator.comparing(GameSummary::updatedAt).reversed()).toList(),
                 history.lastGame().orElse(null));
     }
 

@@ -136,7 +136,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   plain dev login too (Chrome's incognito windows share one cookie jar between them).
 - `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
   last started first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
-  his sandboxes, not one he only observes; each with when it was created and started, its players of its seats (a lobby's 7 less the closed
+  his sandboxes, not one he only observes, which the list's cut at 200 games never takes; each with when it was created and started, its players of its seats (a lobby's 7 less the closed
   ones, a running game's its player count) and its vacant ones, a lobby's too; no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host;
   `POST /api/practice {name, preset}` (`PracticeController`, `Lobby.practice`) hosts a lobby of the name the user
@@ -164,7 +164,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - `GameLimit`: a user plays at most 8 games at once (`MAX_GAMES`): a seat in a lobby or a running game, and a
     sandbox that isn't finished; watching doesn't count, and a bot has no limit. Hosting, joining as a player, `takeSeat` and a new or
     imported sandbox are refused beyond it (409), in the transaction that gives the game, which locks the user's
-    `app_user` row first. A rematch leaves out a holder at the limit (the host then joins it as an observer).
+    `app_user` row first (`FOR NO KEY UPDATE`: rows that name him still go in, so a rematch and another game's start
+    don't deadlock). A rematch leaves out a holder at the limit (the host then joins it as an observer).
   - Seats of a running game (`Seats`, `V4__seats.sql`): a seat is the `participant` row with its `player_number`, and
     `game_bundle.player_count` the seats; a seat nobody holds is vacant and the game waits there. `seat_holder` keeps
     who held each seat, since and until when, and why he left (`LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`: the
@@ -354,8 +355,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   A failure there is logged and never stops the app. `ActivityLog` logs at INFO every 5 minutes (`frakkin.activity-log`)
   the games cached in `GameSessions`, the connections (`ConnectionPool.summary`) and the bots at work
   (`BotDriver.activity`: their seats and tasks, the answers dropped as stale and those the game refused).
-- Flyway migrations in `src/main/resources/db/migration`. The tests (`BackendTest`) run against a Testcontainers
-  Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
+- Flyway migrations in `src/main/resources/db/migration`. The finished games stay for good, so a query of `game_bundle`
+  that isn't by id needs an index (`V39__game_bundle_indexes.sql`: the live games, the last one won, the rematches),
+  never one on `updated_at`, which every move changes: each move would write every index of the table.
+  The tests (`BackendTest`) run against a Testcontainers Postgres with the `dev` profile; `LiveGameTest` drives real web socket clients and restarts the server mid-game, and
   `SandboxLiveTest` plays, undoes, exports, imports and deletes a sandbox (`GameSessionsTest` the host's undo). `SeatsTest` covers the seats, votes and host tools, `BotSeatsTest` the bots' seats (added and removed by the host, a seat handed to a bot, the abandon once no person is seated, votes and the game limit without them, their names), `BotDriverTest` a person and three bots through `GameSessions` to the ending (an eviction, a restart's lost tasks woken by the sweep, a host's undo, one that goes back past the bots' answers to his own, a stale answer dropped, a policy that throws, the seats as the start closed them up), `BotLiveTest` bots beside a socket client, answering only when asked and after the pace, `PassSettingsTest` the auto-pass toggles (copied defaults, a pass, a used "Pass once" stored, a change at a pause, a seat that changes hands, a sandbox's one row), `CardsAheadTest` the cards chosen ahead (put in as the engine reaches the player, only his projection showing them, judged, taken back, a dropped "Pass once" stored, a seat that changes hands), `AutoPassMigrationTest` V19's recommended defaults, `UniqueNameMigrationTest` what V21 deleted and V22's times, `GameLimitTest` the games per user, `ReleaseTest` which games stay in memory with nobody there (a running game; not an ended, abandoned or sandbox one, each restored from its journal), `MemoryLiveTest` what closing the connections does to them, `CleanupTest` what the
   cleanup deletes and warns and what the start's cleanup retires and records, and `CleanupLiveTest` the warnings a
   lobby's and a running game's connections read and the connections it closes (the
