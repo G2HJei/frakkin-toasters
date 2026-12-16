@@ -5,8 +5,11 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
+import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ChooseADifferentPathEvent;
 import xyz.zlatanov.frakkintoasters.event.character.MoralCompassEvent;
 import xyz.zlatanov.frakkintoasters.event.character.MysteriousIntuitionEvent;
@@ -20,35 +23,51 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.PlaceCrisisCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.AssignTitleEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.GiveLoyaltyCardToPlayerEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.DiscardStepEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.Title;
+import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.view.DeckView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DISCARD_EXACTLY_5;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.COMMAND;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.PRESIDENTS_OFFICE;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
-import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.RIOTS_NO_JUMP;
-import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.WATER_SABOTAGED;
+import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EXECUTIVE_ORDER;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.LAUNCH_SCOUT;
 
 /**
  * Player 1 is the current player. Each script ends the game after the step, as only the end of the game empties the
@@ -157,6 +176,60 @@ class CrisisAbilitiesTest {
         assertEquals(WATER_SABOTAGED, crisisDeck().cards().getFirst());
         assertEquals(RIOTS_NO_JUMP, crisisDeck().bottom());
         assertEquals(EngineStatus.finished(Team.CYLONS), engine.status(1));
+    }
+
+    /* "Emotionally Fragile": the fail's own morale loss executes Dee, and the rest of the fail is about who is left */
+
+    // "-1 morale, and the current player looks at 1 random Loyalty Card belonging to the President or Admiral": Dee was
+    // the President and a Cylon, so Boomer, the next in line, is the one to look at (F-8b6966).
+    @Test
+    void aFailLooksAtThePresidentWhoFollowsDee() {
+        failWithDeeOnTheEdge(CYLON_SCREENINGS, new GiveLoyaltyCardToPlayerEvent(2, CYLON_SEND_TO_BRIG),
+                new StackDeckEvent(DeckId.LOYALTY, List.of(NOT_CYLON)), new GiveLoyaltyCardToPlayerEvent(3, NOT_CYLON));
+
+        assertTrue(engine.view().player(2).isRevealedCylon());
+        assertEquals(SHARON_BOOMER_VALERII, engine.view().president());
+        assertTrue(engine.journal().entries().stream()
+                .anyMatch(entry -> entry instanceof JournalEntry.ScopeOpened opened
+                        && new LookAtLoyaltyCardEvent(1, 3).equals(opened.event())));
+        assertEquals(EngineStatus.finished(Team.CYLONS), engine.status(1));
+    }
+
+    // "-1 morale, and all characters in the "Command" location are sent to "Sickbay"": not the character who replaces Dee.
+    @Test
+    void aFailLeavesTheCharacterWhoReplacesDeeWhereHeStarts() {
+        failWithDeeOnTheEdge(SECURITY_BREACH, new MoveCharacterEvent(ANASTASIA_DEE_DUALLA, COMMAND),
+                new MoveCharacterEvent(SAUL_TIGH, COMMAND));
+        play(engine -> engine.submit(2, new SelectCharacterEvent(2, LAURA_ROSLIN)));
+
+        assertEquals(Optional.of(PRESIDENTS_OFFICE), engine.view().locate(LAURA_ROSLIN));
+        assertEquals(Optional.of(SICKBAY), engine.view().locate(SAUL_TIGH));
+    }
+
+    // "-1 morale, and the Admiral discards 2 Skill Cards": the Admiral who follows Dee.
+    @Test
+    void aFailMakesTheAdmiralWhoFollowsDeeDiscard() {
+        failWithDeeOnTheEdge(ADMIRAL_GRILLED, new AssignTitleEvent(Title.ADMIRAL, ANASTASIA_DEE_DUALLA),
+                new GiveSkillCardEvent(1, new SkillCard(1, LAUNCH_SCOUT)), new GiveSkillCardEvent(1, new SkillCard(2, LAUNCH_SCOUT)),
+                new GiveSkillCardEvent(1, new SkillCard(3, EXECUTIVE_ORDER)));
+        play(engine -> engine.submit(2, new SelectCharacterEvent(2, LAURA_ROSLIN)));
+
+        assertEquals(SAUL_TIGH, engine.view().admiral());
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_2)));
+    }
+
+    // Saul Tigh's turn, with Dee the President at 3 morale. Boomer's "Mysterious Intuition" fails the check.
+    private void failWithDeeOnTheEdge(CrisisCard card, Event... before) {
+        start(all(setUp(List.of(SAUL_TIGH, ANASTASIA_DEE_DUALLA, SHARON_BOOMER_VALERII), card), all(before),
+                single(new LoseResourceEvent(Resource.MORALE, 7))), single(new CrisisStepEvent()));
+        assertEquals(3, engine.view().boards().galactica().morale());
+        assertEquals(ANASTASIA_DEE_DUALLA, engine.view().president());
+
+        if (card.chooser() != null) {
+            play(engine -> engine.choose(1, single(new ChooseCrisisSectionEvent(1, card, TOP))));
+        }
+        play(engine -> engine.choose(3, single(new MysteriousIntuitionEvent(3, false))));
+        assertEquals(2, engine.view().boards().galactica().morale());
     }
 
     // The characters by seat, the titles, and the Crisis Cards stacked from the top.

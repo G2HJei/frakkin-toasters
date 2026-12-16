@@ -200,4 +200,20 @@ class ReceiveSkillsStepEventProcessorTest extends EventTestHarness<ReceiveSkills
     private void assertDraws(EventConstraint count) {
         assertFollowup(new PlayerDecisionEvent<>(1, DrawSkillCardsEvent.class, count));
     }
+
+    // "If Samuel T. Anders is selected as a new character, his player skips the Receive Skills step of his next turn."
+    // (rule A2.1.1.14)
+    @Test
+    void andersWhoReplacesAnExecutedCharacterSkipsTheStepOfHisNextTurn() {
+        current(KARA_STARBUCK_THRACE, HANGAR_DECK);
+        player(1).countTurn();
+        player(1).countTurn();
+        ops.player(1).removeCharacter();
+        current(SAMUEL_T_ANDERS, ARMORY);
+        player(1).countTurn();
+
+        execute(new ReceiveSkillsStepEvent());
+
+        assertFollowup(NONE);
+    }
 }

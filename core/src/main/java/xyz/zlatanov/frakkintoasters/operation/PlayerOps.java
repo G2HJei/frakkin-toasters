@@ -364,6 +364,10 @@ public class PlayerOps extends GameOps {
         }
     }
 
+    public void loseAbility(CharacterAbility ability) {
+        record(new AbilityLost(player.number(), ability));
+    }
+
     /**
      * Uses an ability of his character sheet. A miracle ability spends its miracle tokens (rule 4.3).
      */

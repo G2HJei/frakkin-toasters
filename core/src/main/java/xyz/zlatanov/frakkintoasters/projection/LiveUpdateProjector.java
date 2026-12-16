@@ -299,6 +299,7 @@ final class LiveUpdateProjector {
             case PlayerFact.MiracleTokenGained f -> shown(f);
             case PlayerFact.MiracleTokenLost f -> shown(f);
             case PlayerFact.AbilityUsed f -> shown(f);
+            case PlayerFact.AbilityLost f -> shown(f);
             case PlayerFact.AbilityTriggered f -> shown(f);
             case PlayerFact.AbilityTriggerCleared f -> shown(f);
             case PlayerFact.LoyaltyCardRevealed f -> shown(f);

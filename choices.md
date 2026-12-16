@@ -53,6 +53,9 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - "Make a Deal" moves the prisoner to any Galactica location, "Sickbay" included: the card says any location on
   Galactica. "Presidential Pardon" and "Attorney" keep to locations that aren't hazardous.
 - The Mutiny Card for discarding Treachery is once a turn per player.
+- A Crisis Card resolves in the order it prints, and names whoever fits when it gets there. When its "-1 morale"
+  executes Dee ("Emotionally Fragile"), "the Admiral discards 2 Skill Cards" is the next Admiral's discard, and "all
+  characters in the "Command" location" leaves out the character who replaces her.
 - A title holder who is also the current player makes both of a Crisis Card's discards at once, as A2.3.9.1 adds up a
   President's on "Food Shortage": the CAG on "Review Camera Footage", the Admiral on "Interrogation" and "Consult the
   Prisoner". On "Assassination Plot" such an Admiral discards 6 Skill Cards, then draws 6 Treachery, so he never
@@ -70,7 +73,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - A Cylon Leader who starts on a location of the humans starts Infiltrating, D'Anna Biers at the "Press Room" too, and
   draws 3 starting Skill Cards as Athena does (A3.9 gives the reason: she starts Infiltrating).
 - Motive Cards are revealed at a pause: a requirement met only between two pauses can't be caught. Four cards can be
-  revealed during the game; the nine that only count once the game is over wait for the end.
+  revealed during the game; the ten that only count once the game is over wait for the end.
+- "Remove the Threat", the 14th Motive Card, has no scan: its name and text come from players' lists (a Paradox forum
+  thread, two on BoardGameGeek), and its image is a stand-in that says so. It counts vipers as "Sacrifice" does, so
+  the 4 Mark VIIs that start damaged meet it until one is repaired.
 - Several Final Five cards seen at once resolve in the order the current player picks. "You Are Executed" leaves the
   game before the execution, so that execution doesn't resolve it again. A look at one's own cards triggers nothing.
 - A hidden Cylon may reveal a Personal Goal, a revealed one can't. "Selfish" takes at least 20 strength. "Sacrifice"

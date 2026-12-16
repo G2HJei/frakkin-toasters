@@ -46,6 +46,10 @@ public sealed interface PlayerFact extends Fact {
     record AbilityUsed(int playerNumber, CharacterAbility ability) implements PlayerFact {
     }
 
+    // The player's character may not use the ability any more, e.g. the "Cylon Detector" of a late Gaius Baltar.
+    record AbilityLost(int playerNumber, CharacterAbility ability) implements PlayerFact {
+    }
+
     // Something happened that the player's ability answers right after the event, e.g. population lost for "Memento".
     // The turn keeps it until the ability is offered.
     record AbilityTriggered(int playerNumber, CharacterAbility ability) implements PlayerFact {

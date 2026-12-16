@@ -49,13 +49,17 @@ class DrawDestinationCardsEventProcessorTest extends EventTestHarness<DrawDestin
         assertEquals(List.of(), game.quorumCardsInPlay());
     }
 
-    // "Blind Jump": the Admiral draws 1 card, so there is nothing to choose.
+    // "Blind Jump": the Admiral draws 1 card, so there is nothing to choose. "The "Assign Mission Specialist" card is
+    // ignored and remains in play ready for the next time the fleet jumps." (rule A2.1.1.8)
     @Test
     void afterABlindJumpTheAdmiralDrawsOneCard() {
-        destinationDeck.nextCard(xyz.zlatanov.frakkintoasters.state.card.DestinationCard.ICY_MOON);
+        player(3).character(KARA_STARBUCK_THRACE);
+        ops.titles().putInPlay(QuorumCard.ASSIGN_MISSION_SPECIALIST, 3);
+        destinationDeck.nextCard(ICY_MOON);
 
         execute(new DrawDestinationCardsEvent(true));
 
-        assertFollowup(new ResolveDestinationCardEvent(xyz.zlatanov.frakkintoasters.state.card.DestinationCard.ICY_MOON));
+        assertEquals(1, game.quorumCardsInPlay().size());
+        assertFollowup(new ResolveDestinationCardEvent(ICY_MOON));
     }
 }

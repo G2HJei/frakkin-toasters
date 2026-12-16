@@ -92,9 +92,10 @@ class SkillCheckResultFollowupsTest extends TestHarness {
 
     @Test
     void shouldLetThePresidentDiscard() {
-        assertEquals(all(new LoseResourceEvent(MORALE, 1),
-                        new PlayerDecisionEvent<>(PRESIDENT, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_4)),
+        assertEquals(all(new LoseResourceEvent(MORALE, 1), new ResolveSkillCheckFailRestEvent()),
                 followup(ELECTIONS_LOOM, FAIL));
+        assertEquals(single(new PlayerDecisionEvent<>(PRESIDENT, DiscardSkillCardsEvent.class, DISCARD_EXACTLY_4)),
+                failRest(ELECTIONS_LOOM));
     }
 
     @Test
@@ -124,9 +125,7 @@ class SkillCheckResultFollowupsTest extends TestHarness {
         moveTo(Location.COMMAND, WILLIAM_ADAMA);
         moveTo(Location.COMMAND, KARA_STARBUCK_THRACE);
 
-        assertEquals(all(single(new LoseResourceEvent(MORALE, 1)),
-                        all(new SendToSickbayEvent(ADMIRAL), new SendToSickbayEvent(OTHER))),
-                followup(SECURITY_BREACH, FAIL));
+        assertEquals(all(new SendToSickbayEvent(ADMIRAL), new SendToSickbayEvent(OTHER)), failRest(SECURITY_BREACH));
     }
 
     // The character already in "Sickbay" can't be chosen (rule 9.3.2).
@@ -134,14 +133,12 @@ class SkillCheckResultFollowupsTest extends TestHarness {
     void shouldLetTheCurrentPlayerChooseACharacterForSickbay() {
         moveTo(Location.SICKBAY, LAURA_ROSLIN);
 
-        assertEquals(all(single(new LoseResourceEvent(MORALE, 1)),
-                        one(new SendToSickbayEvent(ADMIRAL), new SendToSickbayEvent(OTHER))),
-                followup(WITCH_HUNT, FAIL));
+        assertEquals(one(new SendToSickbayEvent(ADMIRAL), new SendToSickbayEvent(OTHER)), failRest(WITCH_HUNT));
     }
 
     @Test
     void shouldSkipTheLocationEffectWhenNobodyIsThere() {
-        assertEquals(single(new LoseResourceEvent(MORALE, 1)), followup(SECURITY_BREACH, FAIL));
+        assertEquals(NONE, failRest(SECURITY_BREACH));
     }
 
     @Test
@@ -186,36 +183,30 @@ class SkillCheckResultFollowupsTest extends TestHarness {
     void shouldResolveEachPlayerStartingWithTheCurrentPlayer() {
         game.turn().currentPlayerNumber(2);
 
-        assertEquals(all(single(new LoseResourceEvent(MORALE, 1)),
-                        all(discardAndDrawTreachery(2), discardAndDrawTreachery(3), discardAndDrawTreachery(1))),
-                followup(UNSETTLING_STORIES, FAIL));
+        assertEquals(all(discardAndDrawTreachery(2), discardAndDrawTreachery(3), discardAndDrawTreachery(1)),
+                failRest(UNSETTLING_STORIES));
     }
 
     @Test
     void shouldOnlyGiveMutinyCardsToPlayersWithoutOne() {
         player(PRESIDENT).mutinyCards().addOnTop(WEAPONS_ARMED);
 
-        assertEquals(all(single(new LoseResourceEvent(MORALE, 1)),
-                        all(new DrawMutinyCardEvent(ADMIRAL), new DrawMutinyCardEvent(OTHER))),
-                followup(INSUBORDINATE_CREW, FAIL));
+        assertEquals(all(new DrawMutinyCardEvent(ADMIRAL), new DrawMutinyCardEvent(OTHER)), failRest(INSUBORDINATE_CREW));
     }
 
     @Test
     void shouldLookAtLoyaltyCardOfPresidentOrAdmiral() {
         game.turn().currentPlayerNumber(OTHER);
 
-        assertEquals(all(single(new LoseResourceEvent(MORALE, 1)),
-                        one(new LookAtLoyaltyCardEvent(OTHER, PRESIDENT), new LookAtLoyaltyCardEvent(OTHER, ADMIRAL))),
-                followup(CYLON_SCREENINGS, FAIL));
+        assertEquals(one(new LookAtLoyaltyCardEvent(OTHER, PRESIDENT), new LookAtLoyaltyCardEvent(OTHER, ADMIRAL)),
+                failRest(CYLON_SCREENINGS));
     }
 
     @Test
     void shouldNotLookAtOwnLoyaltyCard() {
         game.turn().currentPlayerNumber(ADMIRAL);
 
-        assertEquals(all(single(new LoseResourceEvent(MORALE, 1)),
-                        single(new LookAtLoyaltyCardEvent(ADMIRAL, PRESIDENT))),
-                followup(CYLON_SCREENINGS, FAIL));
+        assertEquals(single(new LookAtLoyaltyCardEvent(ADMIRAL, PRESIDENT)), failRest(CYLON_SCREENINGS));
     }
 
     @Test
@@ -257,8 +248,8 @@ class SkillCheckResultFollowupsTest extends TestHarness {
 
         assertEquals(NONE, followup(GUILTY_CONSCIENCE, FAIL));
         assertEquals(NONE, followup(HYBRID_IN_PANIC, PARTIAL_PASS));
-        assertEquals(single(new LoseResourceEvent(MORALE, 1)), followup(LOSS_OF_A_FRIEND, FAIL));
-        assertEquals(single(new LoseResourceEvent(MORALE, 1)), followup(UNEXPECTED_REUNION, FAIL));
+        assertEquals(NONE, failRest(LOSS_OF_A_FRIEND));
+        assertEquals(NONE, failRest(UNEXPECTED_REUNION));
         assertEquals(single(new NoOpEvent(OTHER)), followup(CYLON_ACCUSATION, FAIL)); // not to the "Brig"
     }
 
@@ -276,8 +267,7 @@ class SkillCheckResultFollowupsTest extends TestHarness {
     @Test
     void shouldStillPenalizeAHumanCurrentPlayer() {
         assertEquals(single(new DiscardRandomSkillCardsEvent(ADMIRAL, 3)), followup(GUILTY_CONSCIENCE, FAIL));
-        assertEquals(all(new LoseResourceEvent(MORALE, 1), new DiscardAllSkillCardsEvent(ADMIRAL)),
-                followup(UNEXPECTED_REUNION, FAIL));
+        assertEquals(single(new DiscardAllSkillCardsEvent(ADMIRAL)), failRest(UNEXPECTED_REUNION));
     }
 
     // "Each player discards 1 Skill Card": the humans do.
@@ -285,13 +275,11 @@ class SkillCheckResultFollowupsTest extends TestHarness {
     void shouldOnlyLetTheHumansDiscardWhenEachPlayerDoes() {
         revealCylon(OTHER);
 
-        assertEquals(all(single(new LoseResourceEvent(MORALE, 1)), all(discard1(ADMIRAL), discard1(PRESIDENT))),
-                followup(RELIGIOUS_TURMOIL, FAIL));
+        assertEquals(all(discard1(ADMIRAL), discard1(PRESIDENT)), failRest(RELIGIOUS_TURMOIL));
         assertEquals(all(new DiscardRandomSkillCardsEvent(ADMIRAL, 1), new DiscardRandomSkillCardsEvent(PRESIDENT, 1)),
                 followup(HAUNTED_BY_THE_PAST, FAIL));
-        assertEquals(all(single(new LoseResourceEvent(MORALE, 1)),
-                        all(discardAndDrawTreachery(ADMIRAL), discardAndDrawTreachery(PRESIDENT))),
-                followup(UNSETTLING_STORIES, FAIL));
+        assertEquals(all(discardAndDrawTreachery(ADMIRAL), discardAndDrawTreachery(PRESIDENT)),
+                failRest(UNSETTLING_STORIES));
     }
 
     private void revealCylon(int playerNumber) {
@@ -323,6 +311,28 @@ class SkillCheckResultFollowupsTest extends TestHarness {
         assertEquals(allOf(single(new MissionResolvedEvent(PASSED)), single(new GainResourceEvent(FOOD, 2)),
                         single(new PlayerDecisionEvent<>(1, NeedsOfThePeoplePassEvent.class))),
                 followup(MISSION_NEEDS_OF_THE_PEOPLE, PASS));
+    }
+
+    // Every fail with a rest queues it last, and has one to build.
+    @ParameterizedTest
+    @EnumSource(SkillCheckType.class)
+    void aFailWithARestQueuesIt(SkillCheckType type) {
+        game.startSkillCheck(type).targetPlayerNumber(OTHER).result(FAIL);
+        val followups = new SkillCheckResultFollowups(game);
+        val queued = followups.followup() instanceof AllOf(List<Followup> parts)
+                && parts.getLast().equals(single(new ResolveSkillCheckFailRestEvent()));
+
+        assertEquals(SkillCheckResultFollowups.failHasRest(type), queued);
+        if (queued) {
+            assertNotNull(followups.failRest());
+        } else {
+            assertThrows(FrakCallTheAdmiralException.class, followups::failRest);
+        }
+    }
+
+    private Followup failRest(SkillCheckType type) {
+        game.startSkillCheck(type).result(FAIL);
+        return new SkillCheckResultFollowups(game).failRest();
     }
 
     private Followup followup(SkillCheckType type, SkillCheckResult result) {

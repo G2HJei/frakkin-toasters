@@ -113,4 +113,20 @@ class StartTurnEventProcessorTest extends EventTestHarness<StartTurnEvent> {
         assertEquals(Optional.empty(), game.turn().startLocation());
         assertFollowup(STEPS);
     }
+
+    // "If Karl "Helo" Agathon is selected, he will count as "Stranded" during his player's next turn, even if it's not
+    // the first turn of the game." (rule A2.1.1.10)
+    @Test
+    void aHeloWhoReplacesAnExecutedCharacterIsStrandedInHisNextTurn() {
+        player(1).character(WILLIAM_ADAMA);
+        ops.startTurn();
+        ops.startTurn();
+        ops.player(1).removeCharacter();
+        player(1).character(KARL_HELO_AGATHON);
+
+        execute(new StartTurnEvent());
+
+        assertTrue(game.locate(KARL_HELO_AGATHON).isEmpty());
+        assertFollowup(STEPS);
+    }
 }

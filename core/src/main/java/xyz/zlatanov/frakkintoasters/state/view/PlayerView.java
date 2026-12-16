@@ -64,13 +64,16 @@ public interface PlayerView {
 
     /**
      * @return whether his character prints the ability and it is in effect: a revealed Cylon's are ignored (rule
-     * 6.1.2.2), a Cylon Leader's always apply (rule 6.2.1.2)
+     * 6.1.2.2), a Cylon Leader's always apply (rule 6.2.1.2), and one he lost doesn't come back
      */
     default boolean hasAbility(CharacterAbility ability) {
         return character() != null && character() == ability.character()
+                && !lostAbilities().contains(ability)
                 && (character().type() == CYLON_LEADER
                 || !isRevealedCylon());
     }
+
+    Set<CharacterAbility> lostAbilities();
 
     boolean isInfiltrating();
 

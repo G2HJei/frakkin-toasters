@@ -137,3 +137,6 @@ moment. Its pass and fail switches list every type, so a new `SkillCheckType` do
   result event that targets him checks it too, e.g. `DefendingAPrisonerFailResultEventProcessor` queues no execution.
   `SendToBrigEvent` and `SendToSickbayEvent` check it when they run, for a player revealed after they were queued, e.g.
   by "Emotionally Fragile" on the same fail's morale loss.
+- A fail that loses morale and then names someone (the Admiral, the characters in "Command", each player) queues
+  `ResolveSkillCheckFailRestEvent` after the loss, whose followup is `failRest`: the loss may execute Dee, and the rest
+  is about the title holder and the characters after that.

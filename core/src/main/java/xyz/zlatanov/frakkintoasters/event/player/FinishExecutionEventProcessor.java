@@ -20,6 +20,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.GAIUS_BALTAR;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SHARON_BOOMER_VALERII;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.CYLON_DETECTOR;
 
 public class FinishExecutionEventProcessor extends EventProcessor<FinishExecutionEvent> {
 
@@ -50,6 +51,11 @@ public class FinishExecutionEventProcessor extends EventProcessor<FinishExecutio
         if (toBrig) {
             // "If selected after the Sleeper Agent phase, she is immediately placed in the "Brig"" (rule A2.1.1.15)
             followups.add(new SendToBrigEvent(player.number()));
+        }
+        if (player.character() == GAIUS_BALTAR && sleeperAgentPhaseDone()) {
+            // "If Gaius Baltar is selected as a new character after the Sleeper Agent phase, he may not use his "Cylon
+            // Detector" ability" (rule A2.1.1.6). He keeps the miracle token, which pays for other effects.
+            ops.player(player.number()).loseAbility(CYLON_DETECTOR);
         }
         // "If the Admiral, President or CAG is executed, the title will change hands after the new character is
         // selected", to the highest in line, the new character included (rules 4.4, 7.3).

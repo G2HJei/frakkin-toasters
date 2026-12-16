@@ -126,4 +126,6 @@ instead, e.g. `FollowupUtils.chooseCharacterForSickbay` (rule 9.3.2), and a card
   `OfferUnmannedViperActivationEvent` (the CAG's activation after "Review Camera Footage" damaged the "Reserves",
   "Command"'s second), `OfferPilotLaunchEvent` ("Return to Duty"), `DutifulAgainEvent` and
   `ResolveCrisisSectionThenEvent` (the second part of a Crisis Card's
-  section, from `CrisisCardFollowups.secondPart`).
+  section, from `CrisisCardFollowups.secondPart`) and `ResolveSkillCheckFailRestEvent` (the same for a skill check's
+  fail, from `SkillCheckResultFollowups.failRest`): a morale loss comes first and may execute Dee, so what names a title
+  holder, a location's characters or each player after it belongs in the second part.

@@ -13,6 +13,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 import static lombok.AccessLevel.PRIVATE;
+import static xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEventProcessor.damagedOrDestroyedVipers;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.ADMIRALS_QUARTERS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.FTL_CONTROL;
@@ -34,7 +35,7 @@ public final class MotiveCards {
 
     private static final Set<MotiveCard> ONLY_AT_THE_END = EnumSet.of(A_FALSE_SENSE_OF_SECURITY, FIGHT_WITH_HONOR,
             HARVEST_THEIR_RESOURCES, SAVOR_THEIR_DEMISE, SUBJECTS_TO_STUDY, IMPROVE_EFFICIENCY, KEEP_THEM_DOCILE,
-            LEARN_TO_CHERISH, PRESSURE_THEIR_LEADERS);
+            LEARN_TO_CHERISH, PRESSURE_THEIR_LEADERS, REMOVE_THE_THREAT);
 
     public static boolean canReveal(GameView game, PlayerView player, MotiveCard card) {
         return !ONLY_AT_THE_END.contains(card) && canRevealAtTheEnd(game, player, card);
@@ -64,6 +65,7 @@ public final class MotiveCards {
             case KEEP_THEM_DOCILE -> galactica.food() <= 4;
             case LEARN_TO_CHERISH -> galactica.population() <= 6;
             case PRESSURE_THEIR_LEADERS -> galactica.morale() <= 5;
+            case REMOVE_THE_THREAT -> damagedOrDestroyedVipers(game) >= 4;
             case MAKE_AN_ALLY -> !player.mutinyCards().cards().isEmpty() && game.players().stream()
                     .filter(other -> other.number() != player.number())
                     .anyMatch(other -> game.locate(other.character()).filter(BRIG::equals).isPresent());

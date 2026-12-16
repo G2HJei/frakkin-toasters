@@ -36,4 +36,17 @@ class PeacefulResistanceEventProcessorTest extends EventTestHarness<PeacefulResi
         assertFollowup(all(single(new SendToSickbayEvent(1)), rollDie(PeacefulResistanceResultEventProcessor.ROLL_FOR, new PeacefulResistanceResultEvent()),
                 single(new DiscardPlayedMutinyCardEvent(PEACEFUL_RESISTANCE))));
     }
+
+    // ""Peaceful Resistance" can be played by a character in the "Brig" (even the Admiral), but he remains in the
+    // "Brig"" (rule A2.3.3.1): SendToSickbayEvent leaves him there.
+    @Test
+    void theAdmiralInTheBrigMayPlayIt() {
+        player(2).mutinyCards().addOnTop(PEACEFUL_RESISTANCE);
+        moveTo(BRIG, WILLIAM_ADAMA);
+
+        execute(new PeacefulResistanceEvent(2));
+
+        assertFollowup(all(single(new SendToSickbayEvent(2)), rollDie(PeacefulResistanceResultEventProcessor.ROLL_FOR, new PeacefulResistanceResultEvent()),
+                single(new DiscardPlayedMutinyCardEvent(PEACEFUL_RESISTANCE))));
+    }
 }

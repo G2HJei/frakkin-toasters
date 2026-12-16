@@ -141,6 +141,7 @@ const TOLD = new Set([
   'TotalSkillCheckStrengthEvent',
   'DetermineSkillCheckResultEvent',
   'ResolveSkillCheckResultEvent',
+  'ResolveSkillCheckFailRestEvent',
   'DrawAndResolveRecklessCardsEvent',
   'ABetterMachineEvent',
   'ASecondChanceEvent',

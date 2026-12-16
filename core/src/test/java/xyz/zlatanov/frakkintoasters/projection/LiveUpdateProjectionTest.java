@@ -180,6 +180,7 @@ class LiveUpdateProjectionTest {
             new Sample(new PlayerFact.MiracleTokenGained(1), Rule.PUBLIC),
             new Sample(new PlayerFact.MiracleTokenLost(1), Rule.PUBLIC),
             new Sample(new PlayerFact.AbilityUsed(1, CharacterAbility.CYLON_DETECTOR), Rule.PUBLIC),
+            new Sample(new PlayerFact.AbilityLost(1, CharacterAbility.CYLON_DETECTOR), Rule.PUBLIC),
             new Sample(new PlayerFact.AbilityTriggered(1, CharacterAbility.MEMENTO), Rule.PUBLIC),
             new Sample(new PlayerFact.AbilityTriggerCleared(1, CharacterAbility.MEMENTO), Rule.PUBLIC),
             new Sample(new PlayerFact.LoyaltyCardRevealed(1, NOT_CYLON), Rule.PUBLIC),

@@ -180,8 +180,7 @@ public class CrisisCardFollowups {
             case CIVILIAN_SHIP_NUKED -> allOf(single(new DrawAndDestroyCivilianShipsEvent(1)),
                     eachHuman(player -> all(discard(player, 1), treachery(player, 1))));
             case FOOD_HOARDING_IN_THE_FLEET -> allOf(single(lose(MORALE, 1)), roll(card, TOP));
-            case PRESSURE_THE_SUPPLY_SHIPS ->
-                    all(gain(FOOD, 1), lose(MORALE, 1), discard(admiral(), 2), treachery(admiral(), 2));
+            case PRESSURE_THE_SUPPLY_SHIPS -> allOf(all(gain(FOOD, 1), lose(MORALE, 1)), then(card, TOP));
             case SUSPICIOUS_ELECTION_RESULTS -> single(new DetermineNextPresidentEvent(president()));
             default -> throw new FrakCallTheAdmiralException("The top of " + card + " is its skill check");
         };
@@ -223,8 +222,7 @@ public class CrisisCardFollowups {
             case FOOD_SHORTAGE -> allOf(single(lose(FOOD, 1)), holderThenCurrentPlayerDiscard(president(), 2));
             case REVIEW_CAMERA_FOOTAGE -> holderThenCurrentPlayerDiscard(cag(), 2);
             case INTERROGATION, CONSULT_THE_PRISONER -> holderThenCurrentPlayerDiscard(admiral(), 2);
-            case DANGEROUS_PLOTS -> allOf(single(lose(MORALE, 1)), onCurrentPlayer(discard(currentPlayer(), 3)));
-            case BUILD_CYLON_DETECTOR -> all(lose(MORALE, 1), discard(admiral(), 2));
+            case DANGEROUS_PLOTS, BUILD_CYLON_DETECTOR -> allOf(single(lose(MORALE, 1)), then(card, BOTTOM));
             case DECLARE_MARTIAL_LAW -> all(lose(POPULATION, 1), discard(admiral(), 2));
             case REQUESTED_RESIGNATION -> chooseTarget(card);
             case A_DESPERATE_PACT -> allOf(single(discard(president(), 3)),
@@ -241,8 +239,7 @@ public class CrisisCardFollowups {
             case CODE_BLUE -> eachHuman(player -> all(discard(player, 2), treachery(player, 2)));
             case THE_BLACK_MARKET -> allOf(single(lose(FOOD, 1)),
                     eachHuman(player -> all(discard(player, 1), treachery(player, 1))));
-            case FORCED_WATER_MINING -> allOf(all(gain(FOOD, 1), lose(MORALE, 1)),
-                    eachHuman(player -> single(discardRandom(player, 1))));
+            case FORCED_WATER_MINING -> allOf(all(gain(FOOD, 1), lose(MORALE, 1)), then(card, BOTTOM));
             case ASSASSINATION_PLOT -> single(new ExecuteEvent(admiral()));
             case DISHONEST_TACTICS -> all(lose(FUEL, 1), new DrawQuorumCardEvent(), new DrawQuorumCardEvent());
             case SECRET_MEETINGS -> allOf(onCurrentPlayer(new DrawMutinyCardEvent(currentPlayer())), chooseTarget(card));
@@ -256,8 +253,10 @@ public class CrisisCardFollowups {
     }
 
     public static boolean hasSecondPart(CrisisCard card, Section section) {
-        return section == TOP && switch (card) {
-            case DISHONEST_TACTICS, TRUTH_AND_RECONCILIATION, UNWELCOME_FACES, DECLARE_MARTIAL_LAW -> true;
+        return switch (card) {
+            case DISHONEST_TACTICS, TRUTH_AND_RECONCILIATION, UNWELCOME_FACES, DECLARE_MARTIAL_LAW,
+                 PRESSURE_THE_SUPPLY_SHIPS -> section == TOP;
+            case DANGEROUS_PLOTS, BUILD_CYLON_DETECTOR, FORCED_WATER_MINING, ONE_LAST_COCKTAIL -> section == BOTTOM;
             default -> false;
         };
     }
@@ -268,6 +267,11 @@ public class CrisisCardFollowups {
             case TRUTH_AND_RECONCILIATION -> chooseCharacterForBrig(president());
             case UNWELCOME_FACES -> chooseCharacterForBrig(admiral());
             case DECLARE_MARTIAL_LAW -> admiralBecomesPresident();
+            case PRESSURE_THE_SUPPLY_SHIPS -> all(discard(admiral(), 2), treachery(admiral(), 2));
+            case DANGEROUS_PLOTS -> onCurrentPlayer(discard(currentPlayer(), 3));
+            case BUILD_CYLON_DETECTOR -> single(discard(admiral(), 2));
+            case FORCED_WATER_MINING -> eachHuman(player -> single(discardRandom(player, 1)));
+            case ONE_LAST_COCKTAIL -> single(new SendToSickbayEvent(president()));
             default -> throw new FrakCallTheAdmiralException("No second part in the " + section + " of " + card);
         };
     }
@@ -311,8 +315,7 @@ public class CrisisCardFollowups {
         return switch (card) {
             case AN_AMBITIOUS_OPERATION -> roll <= 4 ? single(lose(FUEL, 1)) : NONE;
             case GALACTICA_FALLING_APART -> roll <= 6 ? single(lose(FOOD, 1)) : NONE;
-            case ONE_LAST_COCKTAIL ->
-                    roll <= 6 ? all(lose(MORALE, 1), new SendToSickbayEvent(president())) : NONE;
+            case ONE_LAST_COCKTAIL -> roll <= 6 ? allOf(single(lose(MORALE, 1)), then(card, BOTTOM)) : NONE;
             case RELIGIOUS_TURMOIL -> roll <= 4 ? all(lose(FOOD, 1), lose(POPULATION, 1)) : NONE;
             case REQUISITION_FOR_DEMETRIUS -> roll <= 6 ? single(new ShuffleTreacheryIntoDestinyDeckEvent(2)) : NONE;
             case STARVATION_IN_DOGSVILLE -> roll > 4 ? NONE

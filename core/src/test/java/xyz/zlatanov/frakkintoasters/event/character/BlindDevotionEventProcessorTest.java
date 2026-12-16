@@ -1,11 +1,13 @@
 package xyz.zlatanov.frakkintoasters.event.character;
 
+import java.util.List;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.INVESTIGATIVE_COMMITTEE;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.HANGAR_DECK;
@@ -74,5 +76,22 @@ class BlindDevotionEventProcessorTest extends EventTestHarness<BlindDevotionEven
         ops.player(1).loseMiracleTokens();
 
         assertInvalid(new BlindDevotionEvent(1, TACTICS));
+    }
+
+    // "Chief Tyrol may use his "Blind Devotion" ability on a skill check affected by an "Investigative Committee" Skill
+    // card. He could even wait until all cards have been added (faceup)" (rule A2.1.1.3).
+    @Test
+    void onACheckWhoseCardsLieFaceUp() {
+        val committee = new SkillCard(3, INVESTIGATIVE_COMMITTEE);
+        player(2).gainSkillCards(committee);
+        ops.skillCheck().start(WATER_SABOTAGED);
+        ops.skillCheck().playBeforeSkillCheck(2, List.of(committee));
+        val leadership = new SkillCard(4, EXECUTIVE_ORDER);
+        player(1).gainSkillCards(leadership);
+        ops.skillCheck().playCards(1, leadership);
+
+        execute(new BlindDevotionEvent(1, LEADERSHIP));
+
+        assertEquals(LEADERSHIP, game.activeSkillCheck().zeroStrengthColor());
     }
 }

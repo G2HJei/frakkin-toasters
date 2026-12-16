@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.crisis;
 
+import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEventProcessor;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -505,5 +506,15 @@ class CrisisCardFollowupsTest extends TestHarness {
 
     private static Event treachery(int playerNumber, int count) {
         return new DrawSkillCardsOfColorEvent(playerNumber, TREACHERY, count);
+    }
+
+    // "The Admiral must discard all of his skill cards and then choose a character to send to the "Brig."" (rule
+    // A2.3.9.4)
+    @Test
+    void shouldLetTheAdmiralDiscardEverythingThenSendSomeoneToTheBrigOnUnwelcomeFaces() {
+        assertEquals(all(new DiscardAllSkillCardsEvent(ADMIRAL), new ResolveCrisisSectionThenEvent(UNWELCOME_FACES, TOP)),
+                followup(UNWELCOME_FACES, TOP));
+        assertEquals(ChooseCharacterForBrigEventProcessor.offer(game, ADMIRAL),
+                new CrisisCardFollowups(game).secondPart(UNWELCOME_FACES, TOP));
     }
 }

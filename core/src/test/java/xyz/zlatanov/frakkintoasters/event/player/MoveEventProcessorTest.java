@@ -18,6 +18,8 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.stream.Stream;
 
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.LEE_APOLLO_ADAMA;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
@@ -284,5 +286,22 @@ class MoveEventProcessorTest extends EventTestHarness<MoveEvent> {
         viperAt(GALACTICA_SPACE_1).pilot(KARA_STARBUCK_THRACE);
 
         assertInvalid(new MoveEvent(1, CYLON_FLEET_SPACE_1, null));
+    }
+
+    // "Headstrong" "does not include when he discards a card to move between ships" (rule A2.1.1.12): Apollo discards the
+    // card he names, not one at random.
+    @Test
+    void shouldLetApolloChooseTheCardHeDiscardsToMoveBetweenShips() {
+        player(2).character(LEE_APOLLO_ADAMA);
+        moveTo(COMMAND, LEE_APOLLO_ADAMA);
+        ops.changeCurrentPlayer(2);
+        val named = new SkillCard(1, EVASIVE_MANOEUVRES);
+        val kept = new SkillCard(5, EVASIVE_MANOEUVRES);
+        val keptToo = new SkillCard(4, EVASIVE_MANOEUVRES);
+        player(2).gainSkillCards(kept, named, keptToo);
+
+        execute(new MoveEvent(2, PRESIDENTS_OFFICE, named));
+
+        assertSkillCards(2, kept, keptToo);
     }
 }

@@ -1,5 +1,8 @@
 package xyz.zlatanov.frakkintoasters.event.action.mutiny;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
@@ -31,6 +34,18 @@ class ViolentProtestEventProcessorTest extends EventTestHarness<ViolentProtestEv
 
     @Test
     void twoPoliticsAndThePresidentGoesToSickbay() {
+        execute(new ViolentProtestEvent(1));
+
+        assertFollowup(all(new DrawSkillCardsOfColorEvent(1, POLITICS, 2), new SendToSickbayEvent(2),
+                new DiscardPlayedMutinyCardEvent(VIOLENT_PROTEST)));
+    }
+
+    // ""Violent Protest" can be played while the President is in "Sickbay" or the "Brig"." (rule A2.3.3.3)
+    @ParameterizedTest
+    @EnumSource(value = Location.class, names = {"SICKBAY", "BRIG"})
+    void whileThePresidentIsThereAlready(Location location) {
+        moveTo(location, WILLIAM_ADAMA);
+
         execute(new ViolentProtestEvent(1));
 
         assertFollowup(all(new DrawSkillCardsOfColorEvent(1, POLITICS, 2), new SendToSickbayEvent(2),

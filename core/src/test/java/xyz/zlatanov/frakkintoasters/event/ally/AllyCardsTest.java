@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.ally;
 
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -355,5 +356,14 @@ class AllyCardsTest extends TestHarness {
 
     private AllyCardFollowups results() {
         return new AllyCardFollowups(game, YOU);
+    }
+
+    // "You may choose another character to be executed. You may not choose a revealed Cylon." (rule A2.3.15.1)
+    @Test
+    void helenaCainDoesNotChooseARevealedCylon() {
+        player(4).loyaltyCards().addOnTop(LoyaltyCard.CYLON_SEND_TO_BRIG).reveal(LoyaltyCard.CYLON_SEND_TO_BRIG);
+
+        assertEquals(one(new AllyTargetEvent(YOU, AllyCard.HELENA_CAIN, 2), new AllyTargetEvent(YOU, AllyCard.HELENA_CAIN, 3),
+                new NoOpEvent(YOU)), results().benevolent(AllyCard.HELENA_CAIN));
     }
 }

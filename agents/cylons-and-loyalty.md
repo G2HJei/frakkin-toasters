@@ -76,7 +76,8 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   under way, `SelectCharacterEventProcessor.canBeSelected` allows any type but a Cylon Leader, and never an executed
   character or its other version. `FinishExecutionEvent` then adds a "You Are Not a Cylon" card to the Loyalty deck and
   deals one (`DealLoyaltyCardsEvent`, with extra cards for Boomer and Baltar before the Sleeper Agent phase), and hands on
-  the titles the executed character held. No character left to choose: `CylonsWinEvent`.
+  the titles the executed character held. A Baltar chosen after that phase loses "Cylon Detector" (`AbilityLost`, which
+  `PlayerView.hasAbility` reads) but not his miracle token (rule A2.1.1.6). No character left to choose: `CylonsWinEvent`.
 - A hidden Cylon reveals a "You Are a Cylon" card through `RevealCylonOnExecutionEvent`, his choice when he holds two
   different ones, without its power, then follows `FinishCylonRevealEvent(n, false)`: no Super Crisis Card. An
   Infiltrating Cylon Leader's Infiltration ends (`PlayerOps.endInfiltration`). See "Cylons and Loyalty Cards".

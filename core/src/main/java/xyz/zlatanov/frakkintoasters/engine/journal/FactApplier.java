@@ -317,6 +317,7 @@ public final class FactApplier {
             case PlayerFact.MiracleTokenGained f -> game.player(f.playerNumber()).gainMiracleToken();
             case PlayerFact.MiracleTokenLost f -> game.player(f.playerNumber()).exhaustMiracleToken();
             case PlayerFact.AbilityUsed f -> game.turn().useAbility(f.playerNumber(), f.ability());
+            case PlayerFact.AbilityLost f -> game.player(f.playerNumber()).loseAbility(f.ability());
             case PlayerFact.AbilityTriggered f -> game.turn().triggerAbility(f.playerNumber(), f.ability());
             case PlayerFact.AbilityTriggerCleared f -> game.turn().clearAbilityTrigger(f.playerNumber(), f.ability());
             case PlayerFact.LoyaltyCardRevealed f -> game.player(f.playerNumber()).loyaltyCards().reveal(f.card());

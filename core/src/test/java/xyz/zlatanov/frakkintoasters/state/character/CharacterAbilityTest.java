@@ -34,4 +34,13 @@ class CharacterAbilityTest {
         assertEquals(0, RECKLESS.miracleTokens());
         assertTrue(Arrays.stream(CharacterAbility.values()).allMatch(a -> a.miracleTokens() <= 3));
     }
+
+    // "Each of the 33 characters", "Seven of the characters are Cylon Leaders" (rule A2.1) and "Each of the 10 characters
+    // who has the ability to pilot" (rule A2.5.3)
+    @Test
+    void thereAre33Characters() {
+        assertEquals(33, Character.values().length);
+        assertEquals(7, Arrays.stream(Character.values()).filter(each -> each.type() == CharacterType.CYLON_LEADER).count());
+        assertEquals(10, Arrays.stream(Character.values()).filter(Character::canPilot).count());
+    }
 }

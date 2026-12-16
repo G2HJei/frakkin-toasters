@@ -282,6 +282,7 @@ public final class ScriptedScenario {
         ops.player(3).infiltrateGalactica(BRIG);
         ops.player(2).lookAtShip(2005);
         ops.player(2).useAbility(CharacterAbility.CYLON_DETECTOR); // a miracle: the token goes
+        ops.player(2).loseAbility(CharacterAbility.CYLON_DETECTOR);
         ops.player(2).gainMiracleToken();
         ops.player(2).sendTo(SICKBAY);
         ops.actingPlayer(3);

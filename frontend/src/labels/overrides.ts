@@ -109,6 +109,9 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     ECO_OFFICER: 'ECO Officer',
     LOGIC_BOUND: 'Logic-Bound',
   },
+  MotiveCard: {
+    SUBJECTS_TO_STUDY: 'Subjects for Study',
+  },
   LoyaltyCard: {
     NOT_CYLON: 'You Are Not a Cylon',
     NOT_CYLON_USE_CAUTION: 'Personal Goal: Use Caution',

@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ActivateCylonBasestarsEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.LaunchRaidersEvent;
 
+import static xyz.zlatanov.frakkintoasters.state.character.Character.SHARON_ATHENA_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SIMON_ONEIL;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -135,5 +136,27 @@ class ActivateCylonShipsStepEventProcessorTest extends EventTestHarness<Activate
                 new ModificationsEvent(2, CylonActivation.LAUNCH_RAIDERS),
                 new ModificationsEvent(2, CylonActivation.ACTIVATE_HEAVY_RAIDERS),
                 new ModificationsEvent(2, CylonActivation.ACTIVATE_BASESTARS)));
+    }
+
+    // "If she activates "Caprica" while Infiltrating, she does receive an Activate Cylon Ship step" (rule A2.1.1.1), and
+    // not once she doesn't Infiltrate.
+    @Test
+    void anInfiltratingAthenaHasTheStep() {
+        player(1).character(SHARON_ATHENA_AGATHON).infiltrateGalactica();
+        ops.playCrisisCard(AMBUSHED_BY_THE_PRESS);
+
+        execute(new ActivateCylonShipsStepEvent());
+
+        assertFollowup(new ActivateRaidersEvent());
+    }
+
+    @Test
+    void anAthenaWhoDoesNotInfiltrateHasNoStep() {
+        player(1).character(SHARON_ATHENA_AGATHON);
+        ops.playCrisisCard(AMBUSHED_BY_THE_PRESS);
+
+        execute(new ActivateCylonShipsStepEvent());
+
+        assertEquals(SETUP, game.turn().step());
     }
 }

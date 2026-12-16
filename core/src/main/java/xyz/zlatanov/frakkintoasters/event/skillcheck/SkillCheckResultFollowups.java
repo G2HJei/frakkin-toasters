@@ -205,29 +205,18 @@ public class SkillCheckResultFollowups {
             case CENTURION_ASSAULT -> all(new DestroyRaptorEvent(), sendTo(SICKBAY, currentPlayer()));
             case SET_A_TRAP -> all(new PlaceCenturionsEvent(1), sendTo(SICKBAY, currentPlayer()));
             case A_TRAITOR_ACCUSED -> ChooseCharacterForBrigEventProcessor.offer(game, currentPlayer());
-            case WITCH_HUNT -> allOf(single(lose(MORALE, 1)), chooseCharacterForSickbay(game));
-            case SECURITY_BREACH -> allOf(single(lose(MORALE, 1)), sendCharactersIn(SICKBAY, COMMAND));
+            case WITCH_HUNT, SECURITY_BREACH, ADMIRAL_GRILLED, ELECTIONS_LOOM, LOSS_OF_A_FRIEND, REVIEW_GALACTICAS_LOG,
+                 RELIGIOUS_TURMOIL, MEDICAL_BREAKTHROUGH, REUNITE_THE_FLEET, UNSETTLING_STORIES, UNEXPECTED_REUNION,
+                 FAMILIAR_FACE, INSUBORDINATE_CREW, CYLON_SCREENINGS, A_DESPERATE_PACT -> thenRest(lose(MORALE, 1));
             case MISSING_G4_EXPLOSIVES -> allOf(single(lose(FOOD, 1)), sendCharactersIn(Location.BRIG, ARMORY));
             case WEAPON_MALFUNCTION ->
                     allOf(single(new DamageVipersEvent(2, SPACE)), sendCharactersIn(SICKBAY, WEAPONS_CONTROL));
             case CYLON_VIRUS -> allOf(sendCharactersIn(SICKBAY, FTL_CONTROL), single(new PlaceCenturionsEvent(1)));
             case DETECTOR_SABOTAGE ->
                     allOf(sendCharactersIn(SICKBAY, RESEARCH_LAB), single(new KeepCrisisCardInPlayEvent(type)));
-            case BOMB_ON_COLONIAL_1 -> allOf(single(lose(MORALE, 2)),
-                    sendCharactersIn(SICKBAY, QUORUM_CHAMBER, PRESS_ROOM, PRESIDENTS_OFFICE, Location.ADMINISTRATION),
-                    single(new KeepCrisisCardInPlayEvent(type)));
+            case BOMB_ON_COLONIAL_1 -> thenRest(lose(MORALE, 2));
             case CONSULT_THE_PRISONER ->
                     allOf(eachHuman(p -> single(discard(p, 1))), single(sendTo(Location.BRIG, currentPlayer())));
-            case ADMIRAL_GRILLED -> all(lose(MORALE, 1), discard(admiral(), 2));
-            case ELECTIONS_LOOM -> all(lose(MORALE, 1), discard(president(), 4));
-            case LOSS_OF_A_FRIEND -> allOf(single(lose(MORALE, 1)), onCurrentPlayer(discard(currentPlayer(), 2)));
-            case REVIEW_GALACTICAS_LOG -> all(lose(MORALE, 1), discard(admiral(), 5));
-            case RELIGIOUS_TURMOIL -> allOf(single(lose(MORALE, 1)), eachHuman(p -> single(discard(p, 1))));
-            case MEDICAL_BREAKTHROUGH, REUNITE_THE_FLEET, UNSETTLING_STORIES ->
-                    allOf(single(lose(MORALE, 1)), eachPlayerDiscardsAndDrawsTreachery());
-            case UNEXPECTED_REUNION ->
-                    allOf(single(lose(MORALE, 1)), onCurrentPlayer(discardAll(currentPlayer())));
-            case FAMILIAR_FACE -> all(lose(MORALE, 1), discardAll(admiral()));
             case MYSTERIOUS_GUIDE ->
                     allOf(single(lose(FUEL, 1)), onCurrentPlayer(discardAll(currentPlayer())));
             case UNFAIR_BIAS -> allOf(single(new DamageBattlestarEvent()),
@@ -236,8 +225,6 @@ public class SkillCheckResultFollowups {
             case HAUNTED_BY_THE_PAST -> eachHuman(p -> single(discardRandom(p, 1)));
             case QUORUM_IN_UPROAR ->
                     all(new QuorumInUproarFailEvent(), discardRandom(president(), 2));
-            case INSUBORDINATE_CREW -> allOf(single(lose(MORALE, 1)),
-                    each(p -> p.mutinyCards().isEmpty(), p -> single(new DrawMutinyCardEvent(p))));
             case RALLYING_SUPPORT ->
                     all(lose(POPULATION, 1), new DrawMutinyCardEvent(currentPlayer()), treachery(currentPlayer(), 1));
             case FOOTAGE_TRANSMITTED -> allOf(each(p -> !p.isHuman(), p -> single(treachery(p, 2))),
@@ -245,9 +232,7 @@ public class SkillCheckResultFollowups {
             case AN_OFFER_OF_PEACE -> all(lose(MORALE, 1), new ShuffleTreacheryIntoDestinyDeckEvent(2));
             case CONSULT_THE_HYBRID -> all(lose(FOOD, 1), new ShuffleTreacheryIntoDestinyDeckEvent(2));
             case INCITEMENT_TO_MUTINY -> single(new ShuffleTreacheryIntoDestinyDeckEvent(4));
-            case CYLON_SCREENINGS -> allOf(single(lose(MORALE, 1)), lookAtLoyaltyCardOfPresidentOrAdmiral());
             case PRISONER_REVOLT -> allOf(single(lose(POPULATION, 1)), presidentChoosesAnotherPresident());
-            case A_DESPERATE_PACT -> all(lose(MORALE, 1), new DetermineNextPresidentEvent(president()));
             case THREAT_OF_SUPER_NOVA -> all(lose(POPULATION, 1), new DamageBattlestarEvent());
             case GALACTICA_FALLING_APART -> all(lose(MORALE, 1), new DamageBattlestarEvent());
             case ENEMY_OF_MY_ENEMY -> all(lose(MORALE, 2), new DamageBattlestarEvent());
@@ -300,6 +285,43 @@ public class SkillCheckResultFollowups {
             // 1 fuel, and the card face down: it counts nothing
             case MISSION_THE_SEARCH_FOR_HOME -> mission(FAILED, all(lose(FUEL, 1), new TurnMissionFaceDownEvent()));
         };
+    }
+
+    public static boolean failHasRest(SkillCheckType type) {
+        return switch (type) {
+            case WITCH_HUNT, SECURITY_BREACH, BOMB_ON_COLONIAL_1, ADMIRAL_GRILLED, ELECTIONS_LOOM, LOSS_OF_A_FRIEND,
+                 REVIEW_GALACTICAS_LOG, RELIGIOUS_TURMOIL, MEDICAL_BREAKTHROUGH, REUNITE_THE_FLEET, UNSETTLING_STORIES,
+                 UNEXPECTED_REUNION, FAMILIAR_FACE, INSUBORDINATE_CREW, CYLON_SCREENINGS, A_DESPERATE_PACT -> true;
+            default -> false;
+        };
+    }
+
+    // What follows the morale loss of a fail that goes on to name someone (ResolveSkillCheckFailRestEvent).
+    public Followup failRest() {
+        val type = game.activeSkillCheck().type();
+        return switch (type) {
+            case WITCH_HUNT -> chooseCharacterForSickbay(game);
+            case SECURITY_BREACH -> sendCharactersIn(SICKBAY, COMMAND);
+            case BOMB_ON_COLONIAL_1 -> allOf(
+                    sendCharactersIn(SICKBAY, QUORUM_CHAMBER, PRESS_ROOM, PRESIDENTS_OFFICE, Location.ADMINISTRATION),
+                    single(new KeepCrisisCardInPlayEvent(type)));
+            case ADMIRAL_GRILLED -> single(discard(admiral(), 2));
+            case ELECTIONS_LOOM -> single(discard(president(), 4));
+            case LOSS_OF_A_FRIEND -> onCurrentPlayer(discard(currentPlayer(), 2));
+            case REVIEW_GALACTICAS_LOG -> single(discard(admiral(), 5));
+            case RELIGIOUS_TURMOIL -> eachHuman(p -> single(discard(p, 1)));
+            case MEDICAL_BREAKTHROUGH, REUNITE_THE_FLEET, UNSETTLING_STORIES -> eachPlayerDiscardsAndDrawsTreachery();
+            case UNEXPECTED_REUNION -> onCurrentPlayer(discardAll(currentPlayer()));
+            case FAMILIAR_FACE -> single(discardAll(admiral()));
+            case INSUBORDINATE_CREW -> each(p -> p.mutinyCards().isEmpty(), p -> single(new DrawMutinyCardEvent(p)));
+            case CYLON_SCREENINGS -> lookAtLoyaltyCardOfPresidentOrAdmiral();
+            case A_DESPERATE_PACT -> single(new DetermineNextPresidentEvent(president()));
+            default -> throw new FrakCallTheAdmiralException("The fail of " + type + " has no rest");
+        };
+    }
+
+    private static Followup thenRest(Event first) {
+        return all(first, new ResolveSkillCheckFailRestEvent());
     }
 
     // A Mission Card's outcome goes first, so a passed distance mission counts before anything else happens.

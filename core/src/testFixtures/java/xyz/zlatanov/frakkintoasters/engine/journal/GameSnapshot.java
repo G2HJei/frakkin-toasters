@@ -79,6 +79,7 @@ public record GameSnapshot(Map<String, Object> values) {
             s.put(prefix + "infiltrating", player.isInfiltrating());
             s.put(prefix + "revealedCivilianShips", new ArrayList<>(player.revealedCivilianShipIds()));
             s.put(prefix + "turns", player.turns());
+            s.put(prefix + "lostAbilities", new TreeSet<>(player.lostAbilities()));
             s.put(prefix + "seenLoyaltyCards", new ArrayList<>(player.seenLoyaltyCards()));
             s.put(prefix + "trauma", player.trauma());
         }

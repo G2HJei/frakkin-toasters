@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.SeenLoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.Deck;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
@@ -20,6 +21,7 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -45,6 +47,8 @@ public class Player implements PlayerView {
     private       boolean               isInfiltrating          = false;
     private final Set<Integer>          revealedCivilianShipIds = new LinkedHashSet<>();
     private       int                   turns                   = 0;
+    @Getter(AccessLevel.NONE)
+    private final Set<CharacterAbility> lostAbilities           = EnumSet.noneOf(CharacterAbility.class);
     private       boolean               eliminated              = false;
     @Getter(AccessLevel.NONE)
     private final List<SeenLoyaltyCard>  seenLoyaltyCards       = new ArrayList<>();
@@ -76,6 +80,16 @@ public class Player implements PlayerView {
         assert character != null;
         character = null;
         turns = 0;
+    }
+
+    @Override
+    public Set<CharacterAbility> lostAbilities() {
+        return Set.copyOf(lostAbilities);
+    }
+
+    @Mutates
+    public void loseAbility(CharacterAbility ability) {
+        lostAbilities.add(ability);
     }
 
     // out of the game for good, by the Trial (rule 15.4.1.1)

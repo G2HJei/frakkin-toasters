@@ -110,9 +110,11 @@ public class RevealPersonalGoalEventProcessor extends EventProcessor<RevealPerso
         return Stream.of(game.president(), game.admiral(), game.cag()).filter(player.character()::equals).count();
     }
 
-    // The vipers in the damaged vipers box, Mark VIIs included, and the vipers and assault raptors destroyed, which count
-    // as vipers (rules 11.3.1.1, 11.3.2.2).
-    private static long damagedOrDestroyedVipers(GameView game) {
+    /**
+     * @return the vipers in the damaged vipers box, Mark VIIs included, and the vipers and assault raptors destroyed,
+     * which count as vipers (rules 11.3.1.1, 11.3.2.2)
+     */
+    public static long damagedOrDestroyedVipers(GameView game) {
         val damaged = game.boards().galactica().damagedShips().size();
         val destroyed = game.removedComponents().items().stream()
                 .filter(item -> item instanceof Viper || item instanceof AssaultRaptor)

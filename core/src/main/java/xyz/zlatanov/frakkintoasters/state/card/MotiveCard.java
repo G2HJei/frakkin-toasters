@@ -28,7 +28,8 @@ public enum MotiveCard {
     LEARN_TO_CHERISH(HUMANS),
     KEEP_THEM_DOCILE(HUMANS),
     IMPROVE_EFFICIENCY(HUMANS),
-    END_THE_CHASE(HUMANS);
+    END_THE_CHASE(HUMANS),
+    REMOVE_THE_THREAT(HUMANS);
 
     private final Team allegiance;
 }

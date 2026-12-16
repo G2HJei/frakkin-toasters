@@ -15,6 +15,8 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheck;
 
 import java.util.List;
 
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PARTIAL_PASS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.ELECTIONS_LOOM;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
@@ -229,5 +231,46 @@ class DetermineSkillCheckResultEventProcessorTest extends EventTestHarness<Deter
 
     private static Followup end() {
         return single(new EndSkillCheckEvent());
+    }
+
+    // "A "Declare Emergency" Skill Card does not decrease any partial pass number of a skill check" (rule A2.3.8.2).
+    @Test
+    void shouldNotReducePartialPassNumberWhenEmergencyIsDeclared() {
+        skillCheck = game.startSkillCheck(ELECTIONS_LOOM); // difficulty 8, partial pass 5
+        skillCheck.declareEmergency();
+        skillCheck.totalStrength(4);
+
+        execute(new DetermineSkillCheckResultEvent());
+
+        assertEquals(FAIL, skillCheck.result());
+        assertFollowup(all(resolve(), end()));
+    }
+
+    // "The "Iron Will" Skill Card does not change whether or not a partial success result is resolved" (rule A2.3.8.5): a
+    // strength within 4 that reaches it is still a partial pass, and one under it is a fail, which "Iron Will" prevents.
+    @Test
+    void shouldStillPassPartiallyWithIronWill() {
+        skillCheck = game.startSkillCheck(ELECTIONS_LOOM);
+        skillCheck.resolved(IRON_WILL);
+        skillCheck.totalStrength(5);
+
+        execute(new DetermineSkillCheckResultEvent());
+
+        assertEquals(PARTIAL_PASS, skillCheck.result());
+        assertFalse(skillCheck.failResultPrevented());
+        assertFollowup(all(resolve(), end()));
+    }
+
+    @Test
+    void shouldNotReducePartialPassNumberWithIronWill() {
+        skillCheck = game.startSkillCheck(ELECTIONS_LOOM);
+        skillCheck.resolved(IRON_WILL);
+        skillCheck.totalStrength(4);
+
+        execute(new DetermineSkillCheckResultEvent());
+
+        assertEquals(FAIL, skillCheck.result());
+        assertTrue(skillCheck.failResultPrevented());
+        assertFollowup(all(resolve(), end()));
     }
 }

@@ -1,5 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event.player;
 
+import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.event.character.CharacterAbilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
@@ -11,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 
 import java.util.List;
 
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.CYLON_DETECTOR;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.MUTINEER;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
@@ -118,5 +121,54 @@ class FinishExecutionEventProcessorTest extends EventTestHarness<FinishExecution
         ops.player(2).removeCharacter();
 
         assertInvalid(new FinishExecutionEvent(2, LAURA_ROSLIN));
+    }
+
+    // "If Gaius Baltar is selected as a new character before the Sleeper Agent phase, immediately add one "You Are Not a
+    // Cylon" card to the Loyalty deck, shuffle it, and deal one Loyalty Card to his player" (rule A2.1.1.6), besides the
+    // card of every new character.
+    @Test
+    void aNewGaiusBaltarAddsASecondCardAndDrawsTwo() {
+        replaceLauraRoslinWith(GAIUS_BALTAR);
+
+        execute(new FinishExecutionEvent(2, LAURA_ROSLIN));
+
+        assertEquals(2, loyaltyDeck.size());
+        assertTrue(player(2).hasAbility(CYLON_DETECTOR));
+        assertFollowup(all(new DealLoyaltyCardsEvent(2, 2, false), new DetermineNextPresidentEvent()));
+    }
+
+    // "If Gaius Baltar is selected as a new character after the Sleeper Agent phase, he may not use his "Cylon Detector"
+    // ability" (rule A2.1.1.6). The miracle token stays.
+    @Test
+    void aGaiusBaltarChosenAfterTheSleeperAgentPhaseLosesTheCylonDetector() {
+        replaceLauraRoslinWith(GAIUS_BALTAR);
+        game.reachDestination(DestinationCard.DEEP_SPACE);
+        game.reachDestination(DestinationCard.DEEP_SPACE);
+
+        execute(new FinishExecutionEvent(2, LAURA_ROSLIN));
+
+        assertEquals(1, loyaltyDeck.size());
+        assertFalse(CharacterAbilities.canUseMiracle(game, player(2), CYLON_DETECTOR));
+        assertTrue(player(2).hasMiracleToken());
+        assertFollowup(all(new DealLoyaltyCardsEvent(2, 1, false), new DetermineNextPresidentEvent()));
+    }
+
+    // "If Sharon "Boomer" Valerii is selected as a new character before the Sleeper Agent phase, shuffle one "You are Not
+    // a Cylon" Loyalty Card into the Loyalty deck." (rule A2.1.1.15)
+    @Test
+    void aNewBoomerAddsASecondCardAndDrawsOne() {
+        replaceLauraRoslinWith(SHARON_BOOMER_VALERII);
+
+        execute(new FinishExecutionEvent(2, LAURA_ROSLIN));
+
+        assertEquals(2, loyaltyDeck.size());
+        assertFollowup(all(new DealLoyaltyCardsEvent(2, 1, false), new DetermineNextPresidentEvent()));
+    }
+
+    private void replaceLauraRoslinWith(Character character) {
+        ops.player(2).removeCharacter();
+        player(2).character(character);
+        moveTo(ARMORY, character);
+        loyaltyNotCylonDeck.addOnTop(NOT_CYLON, NOT_CYLON);
     }
 }
