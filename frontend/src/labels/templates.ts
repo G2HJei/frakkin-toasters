@@ -623,7 +623,6 @@ export const CARD_CHOICE_TEMPLATES: Record<string, { pick: string; rest: string 
  * "Laura Roslin · activates the raiders at Space 7–8".
  */
 export const CHOSEN_TEMPLATES: Record<string, string> = {
-  ResolveSkillCheckAbilityEvent: 'resolves {type}',
   ActivateRaiderAreaEvent: 'activates the {!ShipType:RAIDER}raiders at {area}',
   DamageGalacticaEvent: 'has Galactica take the <-damage>',
   DamagePegasusEvent: 'has Pegasus take the <-damage>',
@@ -771,7 +770,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'SkillCheckFact.CardsShown': '{playerNumber} shows {cards}',
   'SkillCheckFact.CardRemoved': '{card} leaves the skill check',
   'SkillCheckFact.CardsPlayedBefore': '{playerNumber} plays {cards} before the skill check',
-  'SkillCheckFact.FailResultPrevented': 'The fail result is <+prevented>',
+  'SkillCheckFact.FailResultPrevented': '{SkillCardType:IRON_WILL} <+prevents> the fail result',
   'SkillCheckFact.PassResultReplaced': 'The pass result is replaced',
   'SkillCheckFact.PlayedBeforeRevealed': 'The cards played before the skill check are revealed',
   'DeckFact.CardsRemovedFromGame': '{cards} {cards#leaves/leave} the game',

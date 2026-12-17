@@ -38,6 +38,7 @@ import {
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isMiracle, negativeAbility, recordNamed, type SourceRef } from '../../wire/schema';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
+import { resourceCause } from './resourceCause';
 
 export interface LogLine {
   key: string;
@@ -215,9 +216,13 @@ const TOLD = new Set([
 const TOLD_NAME = /(Result|Pass|Fail|FailResult)Event$/;
 
 // Why an event told by its facts happens, where they don't say: the Treachery cards drawn into a skill check because a
-// Reckless card was played before it, by the word of the turn panel's chip for it
+// Reckless card was played before it, by the word of the turn panel's chip for it, and what a card does once the check's
+// strength is totaled, long after it took effect and maybe left the check ("Quick Thinking")
 const TOLD_SOURCES: Record<string, SourceRef> = {
   DrawAndResolveRecklessCardsEvent: { enum: 'SkillCheckEffect', constant: 'RECKLESS' },
+  IronWillEvent: { enum: 'SkillCardType', constant: 'IRON_WILL' },
+  InstallUpgradesEvent: { enum: 'SkillCardType', constant: 'INSTALL_UPGRADES' },
+  ASecondChanceEvent: { enum: 'SkillCardType', constant: 'A_SECOND_CHANCE' },
 };
 
 // The option of a miracle ability's offer that doesn't use it, where it isn't a pass: what happens anyway, which a
@@ -337,7 +342,10 @@ function returnsInterruptCard(one: Sentence): boolean {
   return one.facts.some((fact) => factKind(fact) === 'InterruptFact.InterruptCardReturned');
 }
 
-const RESOURCES = new Set(['BoardFact.ResourceDecreased', 'BoardFact.ResourceIncreased', 'GameFact.LossReduced']);
+const RESOURCE_LOST = 'BoardFact.ResourceDecreased';
+// "The fleet loses 1 morale", without a word why; what Preventive Policy saves names it
+const CHANGES = new Set([RESOURCE_LOST, 'BoardFact.ResourceIncreased']);
+const RESOURCES = new Set([...CHANGES, 'GameFact.LossReduced']);
 
 // What the fleet gains or loses is told on its own line: "is executed", then "The fleet loses 1 morale".
 function changesResource(one: Sentence): boolean {
@@ -443,6 +451,7 @@ const GAME_ENDED = 'GameFact.GameEnded';
 // A skill check while the story follows it.
 interface CheckState {
   story: CheckStory;
+  type: string | null;
   // its result is determined: its cards counted, and the piles as they lie now are the ones that counted
   decided: boolean;
   // its result takes effect: an interrupt card played from here on is part of that (on a die roll)
@@ -455,6 +464,7 @@ function openCheck(key: string, entry: ScopeLog, context: FactContext): CheckSta
   const type = (shownFact(entry, CHECK_STARTED)?.type as string | null | undefined) ?? null;
   return {
     story: { key, title: skillCheckTitleParts(type, context), over: false, target: null, before: [], faceUp: [], matching: [], notMatching: [], interrupts: [], strength: null, result: null, outcome: null },
+    type,
     decided: false,
     resolving: false,
     failPrevented: false,
@@ -485,7 +495,7 @@ const CHECK_STEPS = new Set([
   'PlayCardsIntoSkillCheckEvent',
   'PlayFromDestinyDeckEvent',
   'ShuffleAndDivideCardsEvent',
-  // "Dradis Contact takes effect", "resolves All Hands on Deck"
+  // "Dradis Contact takes effect"
   'ResolveSkillCheckAbilityEvent',
   // the Treachery cards Reckless draws and discards, whose abilities take effect
   'DrawAndResolveRecklessCardsEvent',
@@ -742,8 +752,9 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     if (changed) {
       turns[turns.length - 1].steps.push({ step: changed.step as string, at: entry.at ?? null, lines: [] });
     }
-    // a tiebreak with one way to keep the cards asks nobody, and the current player keeps them all the same
-    const by = chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
+    // the current player always orders the abilities of a check: that one takes effect is the story, not that he picked it.
+    // A tiebreak with one way to keep the cards asks nobody, and he keeps them all the same
+    const by = entry.event === 'ResolveSkillCheckAbilityEvent' ? null : chosenBy ?? (KEPT_BY_CURRENT_PLAYER.has(entry.event ?? '') ? turns[turns.length - 1].player : null);
     const kinds = facts.map(factKind);
     const starts = kinds.includes(CHECK_STARTED);
     if (check && starts) {
@@ -760,7 +771,11 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     }
     const parent = scopes.get(entry.parentId);
     const rest = ONE_AT_A_TIME.has(entry.event ?? '') && parent?.event === entry.event;
-    const told = rest ? [] : scopeLines(entry, index, by, context, parent);
+    const checkType = check?.type ?? null;
+    const told = rest ? [] : scopeLines(entry, index, by, context, parent).map((line) => {
+      const change = line.toldByFacts && !line.source ? line.told.map(factKind).find((kind) => CHANGES.has(kind)) : undefined;
+      return change ? { ...line, source: resourceCause(entry, change === RESOURCE_LOST, scopes, checkType, context) } : line;
+    });
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
     const lines = payer !== null ? withCostSource(told, payer, context) : told;
     const costs = costPaid(facts);

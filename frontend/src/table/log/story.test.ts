@@ -366,6 +366,42 @@ describe('logStory', () => {
       expect(lineText(effects[1])).toBe('2 Treachery cards are shuffled into the Destiny deck');
     });
 
+    it('says that an ability takes effect, whoever picked it, and names it in what it does after its card left the check', () => {
+      const IRON_WILL_0 = { type: 'IRON_WILL', value: 0 } as unknown as SkillCard;
+      const QUICK_THINKING_0 = { type: 'QUICK_THINKING', value: 0 } as unknown as SkillCard;
+      const morale = shown({ kind: 'BoardFact.ResourceDecreased', resource: 'MORALE', amount: 1 });
+      const ability = (scopeId: number, type: string) =>
+        ({ ...scope(scopeId, 'ResolveSkillCheckAbilityEvent', null, shown({ kind: 'SkillCheckFact.AbilityResolved', type })), details: { kind: 'ResolveSkillCheckAbilityEvent', type } }) as unknown as LogEntry;
+      const resolved = { kind: 'Single', event: { kind: 'ResolveSkillCheckAbilityEvent', type: 'IRON_WILL' } };
+      const check = (...prevented: FactProjection[]) =>
+        linesOf([
+          scope(60, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),
+          scope(61, 'ShuffleAndDivideCardsEvent', null, placed('NON_MATCHING', IRON_WILL_0, QUICK_THINKING_0), shown({ kind: 'SkillCheckFact.CardsDivided' })),
+          { kind: 'ChoiceLog', scopeId: 62, chooser: 2, option: resolved, at: null } as unknown as LogEntry,
+          { ...ability(63, 'IRON_WILL'), parentId: 62 } as LogEntry,
+          ability(64, 'QUICK_THINKING'),
+          scope(65, 'QuickThinkingEvent', null, removed(IRON_WILL_0)),
+          scope(66, 'DetermineSkillCheckResultEvent', null, result('FAIL'), ...prevented),
+          scope(67, 'IronWillEvent', null, morale),
+          scope(68, 'ResolveSkillCheckResultEvent', null),
+          { ...scope(69, 'LoseResourceEvent', null, morale), parentId: 68 } as LogEntry,
+          ended([], [QUICK_THINKING_0]),
+        ]);
+      const lines = check();
+
+      expect(lines.filter((line) => line.entry.kind === 'ScopeLog' && line.entry.event === 'ResolveSkillCheckAbilityEvent').map((line) => [line.actor, lineText(line)])).toEqual([
+        [null, 'Iron Will takes effect'],
+        [null, 'Quick Thinking takes effect'],
+      ]);
+      expect(lines.filter((line) => line.checkPart === 'effect' && lineText(line).startsWith('The fleet')).map((line) => [lineText(line), line.source?.text])).toEqual([
+        ['The fleet loses 1 morale', 'Iron Will'],
+        ['The fleet loses 1 morale', 'Unidentified Ship'],
+      ]);
+      const prevented = check(shown({ kind: 'SkillCheckFact.FailResultPrevented' }));
+      expect(prevented.map(lineText)).toContain('Iron Will prevents the fail result');
+      expect(partsText(prevented[0].check!.outcome!)).toBe('fails, the fail is prevented by Iron Will');
+    });
+
     it('says the Treachery cards a Reckless card draws into it are drawn for Reckless', () => {
       const drawn = { kind: 'Hidden', fact: 'DeckFact.CardsDrawn', playerNumber: null, otherPlayerNumber: null, deck: 'TREACHERY', pile: null, skillCheckPile: null, count: 1 } as unknown as FactProjection;
       const discarded = (card: SkillCard) => shown({ kind: 'DeckFact.CardsDiscarded', deck: 'TREACHERY', cards: [card] });
@@ -448,6 +484,56 @@ describe('logStory', () => {
     it('is not Treachery cards shuffled into a deck that still holds cards', () => {
       const shuffledIn = factSentences([drawn('TREACHERY', 2), onTop(2), shuffled('DESTINY', 12)], CONTEXT).map((one) => partsText(one.parts));
       expect(shuffledIn).not.toContain('The Destiny deck is rebuilt');
+    });
+  });
+
+  describe('a resource the fleet gains or loses', () => {
+    const event = (scopeId: number, parentId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
+      ({ ...scope(scopeId, String(details.kind), null, ...facts), parentId, details }) as unknown as LogEntry;
+    const loses = (resource: string) => shown({ kind: 'BoardFact.ResourceDecreased', resource, amount: 1 });
+    const gains = (resource: string) => shown({ kind: 'BoardFact.ResourceIncreased', resource, amount: 1 });
+    const causes = (...entries: LogEntry[]) =>
+      logStory(entries, CONTEXT)
+        .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+        .filter((line) => /^The fleet (gains|loses)/.test(lineText(line)))
+        .map((line) => line.source?.text ?? null);
+    const loss = (scopeId: number, parentId: number) => event(scopeId, parentId, { kind: 'LoseResourceEvent', resource: 'FOOD', amount: 1 }, loses('FOOD'));
+
+    it('says the nearest card, ability or location it came from', () => {
+      const crisis = event(1, 0, { kind: 'ChooseCrisisSectionEvent', playerNumber: 1, card: 'FOOD_SHORTAGE', section: 'TOP' });
+
+      expect(causes(crisis, event(2, 1, { kind: 'ResolveCrisisRollEvent', card: 'FOOD_SHORTAGE', section: 'TOP' }), loss(3, 2))).toEqual(['Food Shortage']);
+      expect(causes(crisis, event(2, 1, { kind: 'StateOfEmergencyEvent', playerNumber: 1, card: { type: 'STATE_OF_EMERGENCY', value: 6 } }), loss(3, 2))).toEqual(['State of Emergency']);
+      expect(causes(event(1, 0, { kind: 'AuthorizationOfBrutalForceEvent', playerNumber: 1, shipIds: [] }), event(2, 1, { kind: 'AuthorizationOfBrutalForceResultEvent' }), loss(3, 2))).toEqual([
+        'Authorization of Brutal Force',
+      ]);
+      expect(causes(event(1, 0, { kind: 'FTLControlEvent', playerNumber: 1 }), event(2, 1, { kind: 'FTLControlResultEvent' }, loses('POPULATION')))).toEqual(['FTL Control']);
+    });
+
+    it('says the ship destroyed, the damage or the execution that cost it, whatever it came from', () => {
+      const crisis = event(1, 0, { kind: 'ChooseCrisisSectionEvent', playerNumber: 1, card: 'FOOD_SHORTAGE', section: 'TOP' });
+      const destroyed = shown({ kind: 'ShipFact.ShipMoved', shipId: 2001, from: 'GALACTICA_SPACE', to: 'REMOVED', location: null });
+      const token = shown({ kind: 'DeckFact.CardsRemovedFromGame', deck: 'GALACTICA_DAMAGE', cards: ['FUEL'] });
+
+      expect(causes(crisis, event(2, 1, { kind: 'DestroyCivilianShipEvent', shipId: 2001, escortOffered: false }, destroyed, loses('POPULATION')))).toEqual(['Civilian ship']);
+      expect(causes(crisis, event(2, 1, { kind: 'DamageGalacticaEvent' }, loses('FUEL'), token))).toEqual(['Galactica damage']);
+      expect(causes(crisis, event(2, 1, { kind: 'ExecuteEvent', playerNumber: 2 }, loses('MORALE')))).toEqual(['Execution']);
+    });
+
+    it('says the card a gain came from, not the viper destroyed for it nor what an interrupt card answers', () => {
+      const viper = shown({ kind: 'ShipFact.ShipMoved', shipId: 1, from: 'RESERVES', to: 'REMOVED', location: null });
+      const gasGiant = event(1, 0, { kind: 'ResolveDestinationCardEvent', card: 'GAS_GIANT' });
+      const morale = event(3, 2, { kind: 'GainResourceEvent', resource: 'MORALE', amount: 1 }, gains('MORALE'));
+
+      expect(causes(event(1, 0, { kind: 'FeedThePeopleEvent', playerNumber: 1 }), event(2, 1, { kind: 'GainResourceEvent', resource: 'FOOD', amount: 1 }, gains('FOOD')))).toEqual(['Feed the People']);
+      expect(causes(gasGiant, event(2, 1, { kind: 'GasGiantEvent', playerNumber: 1, viperId: 1 }, viper, gains('FUEL')))).toEqual(['Gas Giant']);
+      expect(causes(event(1, 0, { kind: 'ArmoryEvent', playerNumber: 1 }), event(2, 1, { kind: 'MajorVictoryResultEvent' }), morale)).toEqual(['Major Victory']);
+    });
+
+    it('says nothing when nothing in its turn names it', () => {
+      const lastTurn = event(1, 0, { kind: 'ResolveDestinationCardEvent', card: 'DEEP_SPACE' });
+
+      expect(causes(lastTurn, event(2, 1, { kind: 'StartTurnEvent' }), loss(3, 2))).toEqual([null]);
     });
   });
 

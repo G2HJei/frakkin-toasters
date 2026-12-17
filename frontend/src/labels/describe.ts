@@ -135,6 +135,15 @@ export const STARTING_PLAYER_WORDS = 'is the starting player';
 // The line of a skill check's end, whatever cards it sends to their discard piles.
 export const SKILL_CHECK_DISCARDED = 'The skill check cards are discarded';
 
+// Why the fleet lost a resource, where no card or ability says it.
+export const LOSS_CAUSES = {
+  execution: 'Execution',
+  elimination: 'Elimination',
+  personalGoal: 'Personal Goal',
+  civilianShip: 'Civilian ship',
+  damage: 'Galactica damage',
+} as const;
+
 // A skill check's group in the log: the names of the rows of the overview it folds into once it is over.
 export const SKILL_CHECK_ROWS = {
   target: 'Target',
@@ -152,7 +161,6 @@ export function skillCheckTitleParts(type: string | null, context: LabelContext)
   return fillTemplate('Skill check: {type}', { type }, 'SkillCheckFact.SkillCheckStarted', context);
 }
 
-/** What a skill check came to, and what changed its result: "fails, the fail is prevented". */
 // A Better Machine's line: the Treachery cards it shuffles into the Destiny deck, counted by its facts (fewer when the
 // Treachery deck runs out, rule 8.2.2.5), in the words of a Crisis Card's shuffle
 export function treacheryShuffledParts(count: number, context: LabelContext): Part[] {
@@ -236,11 +244,12 @@ export function trialTokensParts(playerNumber: number, tokens: string[], discard
   return fillTemplate(template, { playerNumber, tokens, discarded }, 'CrossroadsFact.TrialTokensShown', context);
 }
 
+/** What a skill check came to, and what changed its result: "fails, the fail is prevented by Iron Will". */
 export function skillCheckOutcomeParts(result: string, failPrevented: boolean, passReplaced: boolean, context: LabelContext): Part[] {
   return [
     ...fillTemplate('{result=PASS:<+passes>|PARTIAL_PASS:<+partially passes>|FAIL:<-fails>}', { result }, 'SkillCheckFact.ResultDetermined', context),
     ...(passReplaced ? markedParts(', the pass is replaced') : []),
-    ...(failPrevented ? markedParts(', the fail is <+prevented>') : []),
+    ...(failPrevented ? fillTemplate(', the fail is <+prevented> by {SkillCardType:IRON_WILL}', {}, 'SkillCheckFact.FailResultPrevented', context) : []),
   ];
 }
 
