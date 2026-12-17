@@ -13,10 +13,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   it, when it is), the board (as in `zoom-board`'s column, as wide as the screen; the one open when the page loads) and
   the turn with the "At any time" panel. The others stay mounted, `hidden`, so they keep their scroll and draft, and a
   card from one of them doesn't fly (it has no box). A switch floats over the screen's bottom right
-  (`table/MobilePanels.tsx`, `PanelSwitch`), two arrows on its face: a tap or click opens a native popover listing the
-  panels in that order (`mobilePanels`) with their icons (the fuel's battlestar for the board, a sand clock for the
-  turn), and while it is open a hint left of the switch, apart from the popover: "Double tap for previous" ("Double
-  click" when a mouse opened it). A double tap, or a mouse's double click as the system times it, goes back to the panel
+  (`table/MobilePanels.tsx`, `PanelSwitch`), two arrows on its face: a tap or click opens a native popover with "Back
+  to games" (`/play`) and "Settings" (with the gear's count, `settingsAttention`), which are otherwise only on the
+  turn's panel, then under a line the panels in that order (`mobilePanels`) with their icons (the fuel's battlestar for
+  the board, a sand clock for the turn), and last a muted hint: "Double tap for previous" ("Double click" when a mouse
+  opened it). A double tap, or a mouse's double click as the system times it, goes back to the panel
   open before (`useMobilePanel` keeps it). It is red while
   the game waits for the viewer away from the turn's panel, with the chat's count away from the chat's (`useTalk`'s
   `open` follows that panel). Each panel leaves room for it at its end (`--switch-room`). The panels have no edges or cut

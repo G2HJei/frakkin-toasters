@@ -469,6 +469,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               yourMove={yourMove}
               unread={unread}
               chatIn={chatIn}
+              room={room}
             />
           )}
           {game && <TablePlayback />}

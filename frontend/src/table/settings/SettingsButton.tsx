@@ -2,19 +2,24 @@ import type { Room } from '../../api/queries';
 import { TipButton } from '../TipButton';
 import { useSettings } from './SettingsDialog';
 
-/**
- * A gear at the right of the turn panel's tab, beside the reference's book, which opens the settings
- * (`SettingsDialog`). It counts the vacant seats and the open votes, which need the players while the seats are out of
- * sight.
- */
-export function SettingsButton({ room }: { room: Room | null }) {
-  const open = useSettings((state) => state.open);
+/** The vacant seats and the open votes, which need the players while the seats are out of sight in the settings. */
+export function settingsAttention(room: Room | null): { count: number; words: string } {
   const seats = room && room.mode === 'STANDARD' && room.status !== 'LOBBY' ? room : null;
   const vacant = seats?.vacantSeats.length ?? 0;
   const votes = seats?.votes.length ?? 0;
-  const attention = [vacant > 0 ? `${vacant} vacant ${vacant === 1 ? 'seat' : 'seats'}` : '', votes > 0 ? `${votes} ${votes === 1 ? 'vote' : 'votes'}` : '']
+  const words = [vacant > 0 ? `${vacant} vacant ${vacant === 1 ? 'seat' : 'seats'}` : '', votes > 0 ? `${votes} ${votes === 1 ? 'vote' : 'votes'}` : '']
     .filter(Boolean)
     .join(', ');
+  return { count: vacant + votes, words };
+}
+
+/**
+ * A gear at the right of the turn panel's tab, beside the reference's book, which opens the settings
+ * (`SettingsDialog`), and counts what needs the players there (`settingsAttention`).
+ */
+export function SettingsButton({ room }: { room: Room | null }) {
+  const open = useSettings((state) => state.open);
+  const { count, words: attention } = settingsAttention(room);
 
   return (
     <TipButton
@@ -30,7 +35,7 @@ export function SettingsButton({ room }: { room: Room | null }) {
       <GearIcon />
       {attention && (
         <span className="unread" aria-hidden="true">
-          {vacant + votes}
+          {count}
         </span>
       )}
     </TipButton>
@@ -38,7 +43,7 @@ export function SettingsButton({ room }: { room: Room | null }) {
 }
 
 // a ring and eight teeth, in the button's color
-function GearIcon() {
+export function GearIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
       <circle cx="12" cy="12" r="5.5" strokeWidth="3" />

@@ -3362,7 +3362,6 @@ details[open] > summary::before {
 .table-dialog,
 .site-modal-body,
 .panel-switch-pop,
-.panel-switch-hint,
 .target-hint,
 .tip-pop {
     --pop-cut: 12px;
@@ -5048,7 +5047,8 @@ button.playable.picked .art {
 }
 
 /* the panels in the top layer over the switch, a row each, the open one amber; the turn's says when the game waits for
-   the viewer, the chat's counts what came */
+   the viewer, the chat's counts what came. Over a line above them the way back to the games and the settings, under them
+   what a double tap on the switch does. It scrolls on a screen too low for it */
 .panel-switch-pop {
     --pop-edge: rgba(143, 208, 255, 0.55);
     position: fixed;
@@ -5056,10 +5056,12 @@ button.playable.picked .art {
     margin: 0;
     padding: 6px;
     min-width: 200px;
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
     color: var(--steel-100);
 }
 
-.panel-switch-pop button {
+.panel-switch-pop :is(button, a) {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -5072,17 +5074,18 @@ button.playable.picked .art {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     text-align: left;
+    text-decoration: none;
     color: var(--steel-100);
 }
 
 /* each icon in a box as wide as the board's battlestar, so that the names line up */
-.panel-switch-pop button :is(svg, .panel-icon-board) {
+.panel-switch-pop :is(button, a) :is(svg, .panel-icon-board) {
     flex: none;
     width: 28px;
     height: 20px;
 }
 
-.panel-switch-pop button:is(:hover, :focus-visible) {
+.panel-switch-pop :is(button, a):is(:hover, :focus-visible) {
     background: #16263a;
     color: var(--dradis-glow);
     outline: none;
@@ -5113,28 +5116,29 @@ button.playable.picked .art {
     letter-spacing: 0;
 }
 
-/* what a double tap or click on the switch does, left of it while the panels are open, edged like their popover; it
-   takes no tap */
-.table-page .panel-switch-hint {
-    --pop-edge: rgba(143, 208, 255, 0.55);
-    --pop-cut: 8px;
-    position: fixed;
-    right: 72px;
-    bottom: 38px;
-    z-index: 20;
-    display: none;
-    margin: 0;
-    padding: 6px 12px;
-    transform: translateY(50%);
-    color: var(--steel-100);
-    font-size: 13px;
-    line-height: 1.3;
-    white-space: nowrap;
-    pointer-events: none;
+.panel-switch-pop hr {
+    margin: 6px 12px;
+    border: 0;
+    border-top: 1px solid rgba(143, 208, 255, 0.2);
 }
 
-.table-page .panel-switch-pop:popover-open + .panel-switch-hint {
-    display: block;
+.panel-switch-pop .panel-switch-hint {
+    margin: 0;
+    padding: 6px 12px 8px;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+/* a phone on its side */
+@media (max-height: 500px) {
+    .panel-switch-pop :is(button, a) {
+        padding-block: 6px;
+    }
+
+    .panel-switch-pop hr {
+        margin-block: 3px;
+    }
 }
 
 /* a table dialog (TableDialog: the settings, the auto-pass toggles), over the table like the decks: under a pile's

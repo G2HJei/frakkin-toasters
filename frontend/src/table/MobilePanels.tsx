@@ -1,5 +1,9 @@
 import { useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import type { Room } from '../api/queries';
 import { resourceIconUrl } from './board/resources';
+import { GearIcon, settingsAttention } from './settings/SettingsButton';
+import { useSettings } from './settings/SettingsDialog';
 
 /** The mobile layout's panels, one on the screen at a time: the mats, the chat apart from the log, the log, the board, the turn. */
 export type MobilePanel = 'players' | 'chat' | 'log' | 'board' | 'turn';
@@ -39,15 +43,16 @@ export interface PanelSwitchProps {
   // what came in the chat since it was last open, and the panel it shows in (none in a sandbox)
   unread: number;
   chatIn: MobilePanel | null;
+  room: Room | null;
 }
 
 /**
  * The mobile layout's switch over the bottom right of the screen, two arrows on its face: a tap or a click lists the
- * panels in a native popover over it, with a hint beside the switch while they are open, and a double tap or click goes
- * back to the panel open before. It goes red while the game waits for the viewer away from the turn's panel, and counts
- * what came in the chat away from the chat's.
+ * panels in a native popover over it, under the way back to the games and the settings, which are otherwise only on the
+ * turn's panel, and a double tap or click goes back to the panel open before, as the list's last line says. It goes red
+ * while the game waits for the viewer away from the turn's panel, and counts what came in the chat away from the chat's.
  */
-export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread, chatIn }: PanelSwitchProps) {
+export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread, chatIn, room }: PanelSwitchProps) {
   const id = useId();
   const pop = useRef<HTMLDivElement>(null);
   const lastTap = useRef(-Infinity);
@@ -56,6 +61,7 @@ export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread,
   const asks = yourMove && panel !== 'turn';
   const news = chatIn !== null && panel !== chatIn ? unread : 0;
   const attention = [asks ? 'your move' : '', news > 0 ? `${news} new ${news === 1 ? 'message' : 'messages'}` : ''].filter(Boolean).join(', ');
+  const settings = settingsAttention(room);
   const name = `Panels: ${LABELS[panel]}${attention ? `, ${attention}` : ''}`;
   // the first tap or click opens the panels as any does; the second, instead of closing them, closes them and goes back
   const tap = (event: MouseEvent<HTMLButtonElement>) => {
@@ -70,6 +76,11 @@ export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread,
     if (previous) {
       onPick(previous);
     }
+  };
+  const close = () => {
+    // the tap that opened the panels pairs with no tap after a pick from them
+    lastTap.current = -Infinity;
+    pop.current?.hidePopover?.();
   };
   return (
     <>
@@ -96,6 +107,29 @@ export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread,
         )}
       </button>
       <div ref={pop} id={id} popover="auto" role="dialog" aria-label="panels" className="panel-switch-pop">
+        <Link to="/play">
+          <BackIcon />
+          <span className="panel-name">Back to games</span>
+        </Link>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={settings.words ? `Settings: ${settings.words}` : undefined}
+          onClick={() => {
+            // closed first: in the top layer it would lie over the settings
+            close();
+            useSettings.getState().show();
+          }}
+        >
+          <GearIcon />
+          <span className="panel-name">Settings</span>
+          {settings.count > 0 && (
+            <span className="unread" aria-hidden="true">
+              {settings.count}
+            </span>
+          )}
+        </button>
+        <hr />
         {panels.map((one) => (
           <button
             key={one}
@@ -103,10 +137,8 @@ export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread,
             className={one === panel ? 'on' : undefined}
             aria-current={one === panel ? 'true' : undefined}
             onClick={() => {
-              // the tap that opened the panels pairs with no tap after this pick
-              lastTap.current = -Infinity;
               onPick(one);
-              pop.current?.hidePopover?.();
+              close();
             }}
           >
             <PanelIcon panel={one} />
@@ -119,10 +151,17 @@ export function PanelSwitch({ panel, previous, panels, onPick, yourMove, unread,
             )}
           </button>
         ))}
+        <p className="panel-switch-hint muted">{mouse ? 'Double click for previous' : 'Double tap for previous'}</p>
       </div>
-      {/* left of the switch while the panels are open (styles.css), not one of them */}
-      <p className="panel-switch-hint">{mouse ? 'Double click for previous' : 'Double tap for previous'}</p>
     </>
+  );
+}
+
+function BackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M20 12H4M11 5l-7 7 7 7" />
+    </svg>
   );
 }
 
