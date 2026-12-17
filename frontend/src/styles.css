@@ -7111,30 +7111,38 @@ button.playable.picked .art {
 
 /* the player's notes: a drawer over the mats, in their grid column and so as wide as it in every layout. Out of the
    flow, as a placed item would push the mats to another cell. It takes the side's room for the shadows too, where the
-   mats' scrollbar lies */
+   mats' scrollbar lies. Half as high again as it is wide, where the screen has the room */
 
 .table-page .notes {
     --edge: var(--dradis);
     position: absolute;
     grid-column: -2 / -1;
     grid-row: 1;
-    inset: 12px -6px 16px;
+    inset: 12px -6px auto;
+    /* not left to the insets: the ratio would narrow it where its height is cut */
+    width: calc(100% + 12px);
+    aspect-ratio: 2 / 3;
+    max-height: calc(100% - 28px);
     z-index: 15;
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
+/* never down to the panel switch */
 .table-main.mobile > .notes {
-    inset: 0;
+    inset: 0 0 auto;
+    width: 100%;
+    max-height: calc(100% - var(--switch-room));
 }
 
 /* no mats' column there: at the screen's side, as wide as it is at most beside the board */
 .table-main.stacked > .notes {
     position: fixed;
-    inset: 0 0 0 auto;
+    inset: 0 0 auto auto;
     z-index: 45;
     width: min(440px, 100vw);
+    max-height: 100%;
 }
 
 .notes-head {
@@ -7182,12 +7190,6 @@ button.playable.picked .art {
 
 .notes-left {
     margin-left: auto;
-}
-
-/* beside the panel switch, and the box above it */
-.table-main.mobile > .notes .toolbar {
-    min-height: calc(var(--switch-room) - 12px);
-    margin-right: calc(var(--switch-room) - 6px);
 }
 
 /* "Report a problem": a small drawer at the bottom right */

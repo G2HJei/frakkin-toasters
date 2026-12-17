@@ -269,7 +269,8 @@ A player's own notes in the game (`table/notes/NotesDrawer.tsx`), which only he 
 `notes/`). "Notes" at the end of his own mat (`NotesButton`, once the server sent them, so neither an observer nor a
 sandbox has it, nor a mat in a standee's preview) opens a drawer over the mats, placed in their grid column
 (`.table-main > .notes`) and so as wide as it in every layout; stacked, where there is none, it lies at the screen's
-side, and in the mobile layout it shows with the mats' panel only. No modal: the board and the decision stay in use.
+side, and in the mobile layout it shows with the mats' panel only, above the panel switch. It lies at the top, half as
+high again as it is wide, or as high as the screen has room. No modal: the board and the decision stay in use.
 A box of 5000 characters at most and "Save", over the game's socket. The store (`useNotes`) keeps what the box holds
 while it isn't saved (`draft`), over a close of the drawer and a reconnect, but not a reload: the button then says
 "unsaved", in amber. Escape and its ✕ close it.
