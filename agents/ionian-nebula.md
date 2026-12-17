@@ -42,7 +42,8 @@ Nebula").
   Final Five cards may take the last token, so it is offered as it comes (`OfferTraumaDiscardEvent`).
 - Who sees what: the owner his tokens, the others their count (`PlayerProjection.trauma`); the pool's size and the
   locations holding a token to everyone, their kind to nobody (`GameProjection.ionianNebula`). In the log a draw is
-  `Hidden` with the count and the location it came from, a discard too unless it is a disaster.
+  `Hidden` with the count and the location it came from, a discard too unless it is a disaster; how the log words and
+  pictures them is in [frontend-table.md](frontend-table.md#the-log).
 - The sandbox gives a player a token from the pool (`GiveTraumaTokenEvent`, never a disaster), takes one back
   (`TakeTraumaTokenEvent`) and sets the token on "Sickbay" or the "Brig" (`SetLocationTraumaEvent`).
 

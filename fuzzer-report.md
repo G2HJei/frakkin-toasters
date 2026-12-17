@@ -7,55 +7,57 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 ## Last run
 
-2026-12-12 23:47, `a559f953` (29 changed files), seeds 1-10000, 3-7 players, Ionian Nebula, 14m 5s.
+2026-12-17 07:34, `7d7f1e10` (9 changed files), seeds 10001-17500, 3-7 players, the three objectives by turns, 13m 49s.
 
 | Players | Games | Finished | Failed | Humans won | Cylons won | Rounds (median / max) |
 |---|---|---|---|---|---|---|
-| 3 | 10000 | 9994 | 6 | 0 | 9994 | 8 / 47 |
-| 4 | 10000 | 10000 | 0 | 0 | 10000 | 7 / 36 |
-| 5 | 10000 | 10000 | 0 | 1 | 9999 | 5 / 42 |
-| 6 | 10000 | 10000 | 0 | 0 | 10000 | 4 / 18 |
-| 7 | 10000 | 10000 | 0 | 1 | 9999 | 3 / 21 |
-| All | 50000 | 49994 | 6 | 2 | 49992 | 5 / 47 |
+| 3 | 7500 | 7353 | 147 | 0 | 7353 | 9 / 50 |
+| 4 | 7500 | 7492 | 8 | 0 | 7492 | 7 / 49 |
+| 5 | 7500 | 7500 | 0 | 0 | 7500 | 5 / 47 |
+| 6 | 7500 | 7500 | 0 | 0 | 7500 | 4 / 35 |
+| 7 | 7500 | 7500 | 0 | 0 | 7500 | 3 / 34 |
+| All | 37500 | 37345 | 155 | 0 | 37345 | 5 / 50 |
 
 ### Endings
 
 | Ending | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
-| Fuel at 0 | 1103 | 1064 | 1080 | 1117 | 1139 |
-| Food at 0 | 489 | 437 | 398 | 441 | 381 |
-| Morale at 0 | 5603 | 5463 | 5455 | 5220 | 5323 |
-| Population at 0 | 1637 | 1854 | 1905 | 1949 | 2003 |
-| 6 damaged Galactica locations | 256 | 241 | 263 | 252 | 234 |
-| Centurions at the end of the Boarding Party track | 741 | 780 | 733 | 832 | 716 |
+| Fuel at 0 | 639 | 647 | 675 | 773 | 809 |
+| Food at 0 | 331 | 343 | 293 | 296 | 295 |
+| Morale at 0 | 3645 | 3522 | 3518 | 3462 | 3484 |
+| Population at 0 | 1553 | 1688 | 1782 | 1724 | 1737 |
+| 6 damaged Galactica locations | 514 | 569 | 566 | 529 | 479 |
+| Centurions at the end of the Boarding Party track | 613 | 655 | 609 | 658 | 613 |
 | No character left to choose | 0 | 0 | 0 | 0 | 0 |
 | Kobol, the humans win | 0 | 0 | 0 | 0 | 0 |
-| Kobol, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 0 |
+| Kobol, a resource at 0 after the Personal Goals | 28 | 32 | 28 | 28 | 44 |
 | Earth, the humans win | 0 | 0 | 0 | 0 | 0 |
-| Earth, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 0 |
-| Ionian Nebula, the humans win | 0 | 0 | 1 | 0 | 1 |
-| Ionian Nebula, a resource at 0 after the Personal Goals | 165 | 161 | 165 | 189 | 203 |
+| Earth, a resource at 0 after the Personal Goals | 2 | 2 | 4 | 1 | 1 |
+| Ionian Nebula, the humans win | 0 | 0 | 0 | 0 | 0 |
+| Ionian Nebula, a resource at 0 after the Personal Goals | 28 | 34 | 25 | 29 | 38 |
 | No human left after the Trial | 0 | 0 | 0 | 0 | 0 |
 
 ### Findings
 
 | ID | Kind | What | Games | Example | Status |
 |---|---|---|---|---|---|
-| F-e700fd | NO_END | No ending after 50 rounds | 6 | 3p seed 48 | question |
+| F-e700fd | NO_END | No ending after 50 rounds | 155 | 3p seed 10081 | question |
 
-- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=48 -Pobjective=IONIAN_NEBULA`, trace `core/build/fuzz/F-e700fd-3p-48-ionian_nebula.txt`. Turn 153, `RECEIVE_SKILLS`, player 3 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
+- **F-e700fd**: `./gradlew :core:fuzz -Pplayers=3 -Pseed=10081`, trace `core/build/fuzz/F-e700fd-3p-10081.txt`. Turn 153, `RECEIVE_SKILLS`, player 1 asked for `DrawSkillCardsEvent [DRAW_EXACTLY_5]`.
 
 ### Watch
 
-- 3 players: the humans never won in 10000 games.
-- 4 players: the humans never won in 10000 games.
-- 6 players: the humans never won in 10000 games.
-- No "No character left to choose" ending in 50000 games.
-- No "No human left after the Trial" ending in 50000 games.
+- 3 players: the humans never won in 7500 games.
+- 4 players: the humans never won in 7500 games.
+- 5 players: the humans never won in 7500 games.
+- 6 players: the humans never won in 7500 games.
+- 7 players: the humans never won in 7500 games.
+- No "No character left to choose" ending in 37500 games.
+- No "No human left after the Trial" ending in 37500 games.
 
-<details><summary>Event types that never ran (22)</summary>
+<details><summary>Event types that never ran (3)</summary>
 
-`AttackOnTheColonyPassEvent`, `BridgeEvent`, `CaptainsCabinEvent`, `DatastreamEvent`, `DatastreamPickEvent`, `DiscardQuorumCardsEvent`, `FlipCylonOverlayEvent`, `HubDestroyedDrawEvent`, `HubDestroyedEvent`, `HybridTankEvent`, `MissionResolvedEvent`, `NeedsOfThePeoplePassEvent`, `PlaceMissionCardsEvent`, `PlaceRebelBasestarEvent`, `RaiderBayEvent`, `RemoveMissionCardEvent`, `ReorderTopCrisisCardsEvent`, `RescueHeraPassEvent`, `TacticalPlotEvent`, `TheRedStripesFailEvent`, `TheRedStripesPassEvent`, `TurnMissionFaceDownEvent`
+`DiscardQuorumCardsEvent`, `FirstRerollEvent`, `RescueHeraPassEvent`
 
 </details>
 
@@ -63,6 +65,7 @@ Random games played by `./gradlew :core:fuzz`. The block between the markers is 
 
 | Run | Commit | Games | Failed | Open findings |
 |---|---|---|---|---|
+| 2026-12-17 07:34 | `7d7f1e10` | 37500 | 155 | 0 |
 | 2026-12-12 23:47 | `a559f953` | 50000 | 6 | 0 |
 | 2026-12-12 23:25 | `a559f953` | 50000 | 18 | 4 |
 | 2026-12-05 14:02 | `81220e1` | 50000 | 356 | 0 |

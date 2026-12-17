@@ -1010,7 +1010,8 @@ describe('logStory', () => {
       expect(words(shown({ kind: 'TraumaFact.TokenDrawn', playerNumber: 1, token: 'BENEVOLENT', from: null }))).toEqual(['Player 1 draws a benevolent trauma token']);
       expect(words(hidden('TraumaFact.TokenDrawn', { playerNumber: 1 }))).toEqual(['Player 1 draws a trauma token']);
       expect(words(hidden('TraumaFact.TokenDrawn', { playerNumber: 1, location: 'SICKBAY' }))).toEqual(['Player 1 takes the trauma token on Sickbay']);
-      expect(words(hidden('TraumaFact.TokensDiscarded', { playerNumber: 2, count: 2 }))).toEqual(['Player 2 discards 2 trauma tokens']);
+      expect(words(hidden('TraumaFact.TokensDiscarded', { playerNumber: 2, count: 2 }))).toEqual(['Player 2 discards 2 trauma tokens: 2 face down']);
+      expect(words(shown({ kind: 'TraumaFact.TokensDiscarded', playerNumber: 2, tokens: ['ANTAGONISTIC', 'BENEVOLENT'] }))).toEqual(['Player 2 discards 2 trauma tokens: benevolent and antagonistic']);
     });
 
     it('tells an encounter with the token it revealed, and a Crossroads Card with the token played on it', () => {
@@ -1043,26 +1044,113 @@ describe('logStory', () => {
       expect(lines.map((line) => [lineText(line), line.art.map((art) => art.key)])).toEqual([['draws a new ally', ['AllyCard/SAUL_TIGH', 'Location/COMMAND']]]);
     });
 
-    // a Cylon's draw goes on after a disaster with the tokens it had left and 2 more (rule 4.5.3): 5 tokens of a draw of 3
-    it("tells a Cylon's draw after a disaster by what it adds to the draw before it", () => {
-      const scoped = (scopeId: number, parentId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
-        ({ ...scope(scopeId, String(details.kind), null, ...facts), parentId, details }) as unknown as LogEntry;
-      const drawn = shown({ kind: 'TraumaFact.TokenDrawn', playerNumber: 2, token: null, from: null });
-      const disaster = shown({ kind: 'TraumaFact.TokenRevealed', playerNumber: 2, token: 'DISASTER' });
-      const story = (left: number) =>
-        logStory(
-          [
-            scoped(1, 0, { kind: 'DrawTraumaEvent', playerNumber: 2, count: 3 }, ...Array<FactProjection>(3 - left).fill(drawn), disaster),
-            scoped(2, 1, { kind: 'TraumaDisasterEvent', playerNumber: 2, left }),
-            scoped(3, 2, { kind: 'DrawTraumaEvent', playerNumber: 2, count: left + 2 }, ...Array<FactProjection>(left + 2).fill(drawn)),
-          ],
-          CONTEXT,
-        )
-          .flatMap((turn) => turn.steps.flatMap((one) => one.lines))
-          .map(lineText);
+    // each line with its pictures in brackets, as the log shows them
+    const pictured = (entries: LogEntry[]) =>
+      logStory(entries, { ...CONTEXT, iconOf: partIcon })
+        .flatMap((turn) => turn.steps.flatMap((one) => one.lines))
+        .map((line) => `${line.actor ?? '-'}: ${line.words.map((part) => `${part.icon?.count ? `${part.icon.count}×` : ''}${part.icon ? `[${part.icon.key.replace(/^.*\//, '')}]` : ''}${part.text}`).join('')}${line.art.map((art) => ` <${art.key}>`).join('')}`);
+    const scoped = (scopeId: number, parentId: number, details: Record<string, unknown>, ...facts: FactProjection[]) =>
+      ({ ...scope(scopeId, String(details.kind), null, ...facts), parentId, details }) as unknown as LogEntry;
+    const own = (token: string, from: string | null = null) => shown({ kind: 'TraumaFact.TokenDrawn', playerNumber: 2, token, from });
+    const faceDown = (location: string | null = null) => hidden('TraumaFact.TokenDrawn', { playerNumber: 2, location });
+    const disaster = shown({ kind: 'TraumaFact.TokenRevealed', playerNumber: 2, token: 'DISASTER' });
+    const disasterBack = shown({ kind: 'TraumaFact.TokensDiscarded', playerNumber: 2, tokens: ['DISASTER'] });
 
-      expect(story(2)).toEqual(['draws 3 trauma tokens', 'draws a disaster', 'draws the 2 trauma tokens left and 2 more']);
-      expect(story(0)).toEqual(['draws 3 trauma tokens', 'draws a disaster', 'draws 2 more trauma tokens']);
+    it("pictures each of a player's own starting tokens, and the back of the others' with their count", () => {
+      const draws = { kind: 'DrawStartingTraumaEvent', playerNumber: 2 };
+      expect(pictured([scoped(1, 0, draws, own('BENEVOLENT'), own('ANTAGONISTIC'), own('BENEVOLENT'))])).toEqual(['2: draws 3 starting trauma tokens: [BENEVOLENT][BENEVOLENT][ANTAGONISTIC]']);
+      expect(pictured([scoped(1, 0, draws, faceDown(), faceDown(), faceDown())])).toEqual(['2: draws 3 starting trauma tokens: 3×[TRAUMA]']);
+    });
+
+    it('tells a disaster among the starting tokens apart, and the tokens drawn after it', () => {
+      const draws = { kind: 'DrawStartingTraumaEvent', playerNumber: 2 };
+      expect(pictured([scoped(1, 0, draws, own('BENEVOLENT'), own('DISASTER'), disaster, own('ANTAGONISTIC'), own('ANTAGONISTIC'), disasterBack)])).toEqual([
+        '2: draws 1 starting trauma token: [BENEVOLENT]',
+        '2: draws [DISASTER]a disaster, which goes back to the pool',
+        '2: draws 2 more starting trauma tokens: [ANTAGONISTIC][ANTAGONISTIC]',
+      ]);
+      expect(pictured([scoped(1, 0, draws, faceDown(), disaster, faceDown(), faceDown(), faceDown(), disasterBack)])).toEqual([
+        '2: draws [DISASTER]a disaster, which goes back to the pool',
+        '2: draws 3 starting trauma tokens: 3×[TRAUMA]',
+      ]);
+    });
+
+    // a Cylon's draw goes on after a disaster with the tokens it had left and 2 more (rule 4.5.3): 5 tokens of a draw of 3
+    it("tells a Cylon's draw after a disaster by the tokens each part of it took", () => {
+      const story = (left: number, drawn: () => FactProjection) =>
+        pictured([
+          scoped(1, 0, { kind: 'DrawTraumaEvent', playerNumber: 2, count: 3 }, ...Array.from({ length: 3 - left }, drawn), disaster),
+          scoped(2, 1, { kind: 'TraumaDisasterEvent', playerNumber: 2, left }),
+          scoped(3, 2, { kind: 'DrawTraumaEvent', playerNumber: 2, count: left + 2 }, ...Array.from({ length: left + 2 }, drawn), disasterBack),
+        ]);
+
+      expect(story(2, faceDown)).toEqual(['2: draws [DISASTER]a disaster', '2: draws 4 more trauma tokens, the 2 left and 2 for the disaster: 4×[TRAUMA]']);
+      expect(story(1, faceDown)).toEqual([
+        '2: draws 1 of 3 trauma tokens: [TRAUMA]',
+        '2: draws [DISASTER]a disaster',
+        '2: draws 3 more trauma tokens, the 1 left and 2 for the disaster: 3×[TRAUMA]',
+      ]);
+      expect(story(0, () => own('BENEVOLENT'))).toEqual([
+        '2: draws 2 of 3 trauma tokens: [BENEVOLENT][BENEVOLENT]',
+        '2: draws [DISASTER]a disaster',
+        '2: draws 2 more trauma tokens for the disaster: [BENEVOLENT][BENEVOLENT]',
+      ]);
+    });
+
+    it('tells a draw the empty pool ends by what it took', () => {
+      const draws = { kind: 'DrawTraumaEvent', playerNumber: 2, count: 3 };
+      expect(pictured([scoped(1, 0, draws, faceDown(), faceDown())])).toEqual(['2: draws 2 of 3 trauma tokens: 2×[TRAUMA]']);
+      expect(pictured([scoped(1, 0, draws)])).toEqual(['2: draws no trauma tokens, the pool is empty']);
+    });
+
+    it('shows the token taken on a location, and not the one placed there', () => {
+      const takes = { kind: 'TakeLocationTraumaEvent', playerNumber: 2, location: 'BRIG' };
+      const placed = shown({ kind: 'TraumaFact.TokenPlacedOnLocation', location: 'BRIG', token: 'ANTAGONISTIC' });
+      expect(pictured([scoped(1, 0, takes, own('BENEVOLENT', 'BRIG'), placed)])).toEqual(['2: takes the trauma token on the Brig: [BENEVOLENT]']);
+      expect(pictured([scoped(1, 0, takes, faceDown('BRIG'), hidden('TraumaFact.TokenPlacedOnLocation', { location: 'BRIG' }))])).toEqual(['2: takes the trauma token on the Brig: [TRAUMA]']);
+      expect(pictured([scoped(1, 0, takes, faceDown('BRIG'), disaster), scoped(2, 1, { kind: 'TraumaDisasterEvent', playerNumber: 2, left: 0 }, disasterBack)])).toEqual([
+        '2: takes the trauma token on the Brig, [DISASTER]a disaster',
+      ]);
+    });
+
+    it('counts the tokens a player discards, his own by their faces', () => {
+      const mine = shown({ kind: 'TraumaFact.TokensDiscarded', playerNumber: 2, tokens: ['BENEVOLENT', 'BENEVOLENT'] });
+      const theirs = hidden('TraumaFact.TokensDiscarded', { playerNumber: 2, count: 2 });
+      const discards = { kind: 'DiscardTraumaEvent', playerNumber: 2, tokens: ['BENEVOLENT', 'BENEVOLENT'], discardLimit: null };
+      expect(pictured([scoped(1, 0, discards, mine)])).toEqual(['2: discards 2 trauma tokens: [BENEVOLENT][BENEVOLENT]']);
+      expect(pictured([scope(1, 'DiscardTraumaEvent', null, theirs)])).toEqual(['2: discards 2 trauma tokens: 2×[TRAUMA]']);
+      expect(pictured([scoped(1, 0, { kind: 'DiscardRandomTraumaEvent', playerNumber: 2, count: 1 }, hidden('TraumaFact.TokensDiscarded', { playerNumber: 2, count: 1 }))])).toEqual([
+        '2: discards 1 trauma token at random: [TRAUMA]',
+      ]);
+      expect(pictured([scoped(1, 0, { kind: 'ExecuteEvent', playerNumber: 2 }, theirs)])).toEqual(['2: is executed', '2: discards 2 trauma tokens: 2×[TRAUMA]']);
+    });
+
+    it('shows the back of a token put on an ally or played face down', () => {
+      const put = { ...scope(1, 'PlaceTraumaOnAllyEvent', null, hidden('TraumaFact.TokenPlacedOnAlly', { playerNumber: 2, location: 'COMMAND' })), actor: 2 } as LogEntry;
+      const plays = { ...scope(2, 'PlayCrossroadsTokenEvent', null, hidden('CrossroadsFact.TokenPlayed', { playerNumber: 2 })), actor: 2 } as LogEntry;
+      expect(pictured([put, plays])).toEqual(['2: puts [TRAUMA]a trauma token on the new ally', '2: plays [TRAUMA]a trauma token face down']);
+    });
+
+    it('tells the Trial by what each player shows and discards', () => {
+      const tokens = (kind: string, playerNumber: number, ...of: string[]) => shown({ kind: `CrossroadsFact.${kind}`, playerNumber, tokens: of });
+      const trial = scoped(
+        1,
+        0,
+        { kind: 'TrialEvent' },
+        shown({ kind: 'CrossroadsFact.TrialCleared' }),
+        tokens('TrialTokensShown', 1, 'ANTAGONISTIC', 'BENEVOLENT', 'ANTAGONISTIC', 'BENEVOLENT'),
+        tokens('TrialTokensShown', 3, 'ANTAGONISTIC', 'ANTAGONISTIC', 'ANTAGONISTIC'),
+        tokens('TrialTokensShown', 4, 'ANTAGONISTIC', 'BENEVOLENT', 'ANTAGONISTIC', 'ANTAGONISTIC'),
+        tokens('TrialTokensDiscarded', 1, 'BENEVOLENT', 'BENEVOLENT'),
+        tokens('TrialTokensDiscarded', 4, 'BENEVOLENT'),
+        tokens('TrialTokensDiscarded', 1, 'ANTAGONISTIC', 'ANTAGONISTIC'),
+      );
+      expect(pictured([trial])).toEqual([
+        '-: The Trial',
+        '1: shows 4 trauma tokens: [BENEVOLENT][BENEVOLENT][ANTAGONISTIC][ANTAGONISTIC], and discards them all',
+        '3: shows 3 trauma tokens: [ANTAGONISTIC][ANTAGONISTIC][ANTAGONISTIC]',
+        '4: shows 4 trauma tokens: [BENEVOLENT][ANTAGONISTIC][ANTAGONISTIC][ANTAGONISTIC], and discards 1: [BENEVOLENT]',
+      ]);
     });
   });
 });

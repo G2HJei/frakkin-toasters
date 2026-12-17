@@ -184,9 +184,14 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A draw of allies pictures only each ally that joins
   the board and its location, not the Ally deck nor the allies set aside (`ALLY_DRAWS`). A pilot taken off his ship has no line: the ship
   leaves space with him, which its move tells ("Assault Raptor returns from Space 2 to the Reserves", then "is sent to the Brig"; `isQuiet`).
-  A Cylon's trauma draw that a disaster continues says what it adds to the draw before it, "draws 3 trauma tokens",
-  "draws a disaster", then "draws the 2 trauma tokens left and 2 more" (`continuedTraumaDrawParts`, rule 4.5.3), not
-  a count that would add up to more than he drew.
+  Trauma tokens are counted and pictured in the words (`traumaTokenParts`, `{tokens|pictured}`), never beside the line
+  (`lineArt`): each one the viewer sees by its face, also where a kind comes more than once, the face-down ones as "3×"
+  and their back ("draws 3 starting trauma tokens: 3×[back]"). A disaster splits a draw (`traumaLines`, `traumaRuns`), so
+  that its lines add up to the tokens drawn: "draws 1 of 3 trauma tokens", "draws a disaster", and for a Cylon "draws 3
+  more trauma tokens, the 1 left and 2 for the disaster" (rule 4.5.3); among the starting tokens the rest are "2 more
+  starting trauma tokens". A disaster taken from "Sickbay" or the "Brig" is on the line that takes it. The tokens an
+  executed human or an eliminated player discards have a line of their own (`losesTrauma`), and the Trial has a line per
+  player, what he shows and what he discards of it (`trialLines`).
   A line that spends miracle tokens ends with one per token (`tokensSpent`): a miracle ability's ("Broadcast" 3), the
   tokens an executed player or a revealed Cylon discards, but not where its words show the token ("activates Hybrid
   Tank for the miracle token"). A roll ability's tokens, spent as its window closes, join its line "uses Longshot"

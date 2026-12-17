@@ -47,6 +47,10 @@ export interface PartIcon {
   url: string;
   shape: string;
   tint?: boolean;
+  // what it shows, where the words don't name it: a trauma token's kind
+  label?: string;
+  // how many of them it stands for, in front of it: "3×"
+  count?: number;
 }
 
 export type Tone = 'good' | 'bad';
@@ -158,14 +162,75 @@ export function ragnarAnchorageParts(shipIds: number[], context: LabelContext): 
   return merged([...countedShips(shipIds, context), ...markedParts(` ${shipIds.length === 1 ? 'is' : 'are'} <+repaired> at Ragnar Anchorage`)]);
 }
 
+/** A trauma token as the viewer knows it: its kind, or null for one that lies face down to him. */
+export type SeenToken = string | null;
+
+const TRAUMA_KINDS = ['BENEVOLENT', 'ANTAGONISTIC', 'DISASTER'];
+
 /**
- * A Cylon's draw that goes on after a disaster: the tokens his draw had left and the 2 more the disaster adds (rule
- * 4.5.3), "draws the 2 trauma tokens left and 2 more", where "draws 4 trauma tokens" would add up to more than he drew.
+ * Trauma tokens in pictures: each one the viewer sees face up, also where a kind comes more than once, and the face-down
+ * ones as their back with how many there are, "3×" in front of it. In words where there is no picture.
  */
-export function continuedTraumaDrawParts(draw: Record<string, unknown>, left: number, context: LabelContext): Part[] {
-  const more = Number(draw.count) - left;
-  const template = left > 0 ? '{playerNumber} draws the {left} trauma {left#token} left and {more} more' : '{playerNumber} draws {more} more trauma {more#token}';
-  return fillTemplate(template, { ...draw, left, more }, 'DrawTraumaEvent', context);
+export function traumaTokenParts(tokens: SeenToken[], context: LabelContext): Part[] {
+  const picture = (icon: PartIcon | null | undefined, label: string, count = 1): Part[] => (icon ? [{ text: '', icon: { ...icon, label, ...(count > 1 ? { count } : {}) } }] : []);
+  const faces = tokens.filter((token) => token !== null).sort((a, b) => TRAUMA_KINDS.indexOf(a) - TRAUMA_KINDS.indexOf(b));
+  const faceUp = faces.flatMap((token) => picture(context.iconOf?.('TraumaToken', token), `${constantLabel('TraumaToken', token)} trauma token`));
+  const seen = faceUp.length === faces.length ? faceUp : joinParts(faces.map((token) => [{ text: inSentence(constantLabel('TraumaToken', token)) }]));
+  const count = tokens.length - faces.length;
+  if (count === 0) {
+    return seen;
+  }
+  const back = picture(context.iconOf?.('Token', 'TRAUMA'), count === 1 ? 'Face-down trauma token' : 'Face-down trauma tokens', count);
+  const faceDown = back.length > 0 ? back : [{ text: `${count} face down` }];
+  return seen.length > 0 ? [...seen, { text: ', ' }, ...faceDown] : faceDown;
+}
+
+/**
+ * A draw of trauma tokens by the ones it took, "draws 3 trauma tokens": a disaster stops it (told on its own,
+ * `disasterDrawnParts`), "draws 1 of 3 trauma tokens", and has a Cylon draw on, the tokens his draw had left and 2 more
+ * (rule 4.5.3): "draws 4 more trauma tokens, the 2 left and 2 for the disaster".
+ *
+ * @param left what the draw a disaster stopped had left, null for a draw that continues none
+ */
+export function traumaDrawParts(playerNumber: number, tokens: SeenToken[], count: number, left: number | null, context: LabelContext): Part[] {
+  const more = left === null ? '' : ' more';
+  const why = left === null ? '' : left === 0 ? ' for the disaster' : ', the {left} left and {added} for the disaster';
+  const template =
+    tokens.length === 0
+      ? '{playerNumber} draws no trauma tokens, the pool is empty'
+      : tokens.length < count
+        ? `{playerNumber} draws {tokens|number} of {count}${more} trauma {count#token}: {tokens|pictured}`
+        : `{playerNumber} draws {count}${more} trauma {count#token}${why}: {tokens|pictured}`;
+  return fillTemplate(template, { playerNumber, tokens, count, left, added: count - (left ?? 0) }, 'DrawTraumaEvent', context);
+}
+
+/** The tokens a player starts with (rule A3.10), or those he draws on after a disaster among them. */
+export function startingTraumaParts(playerNumber: number, tokens: SeenToken[], drawnBefore: boolean, context: LabelContext): Part[] {
+  const template = `{playerNumber} draws {tokens|number}${drawnBefore ? ' more' : ''} starting trauma {tokens#token}: {tokens|pictured}`;
+  return fillTemplate(template, { playerNumber, tokens }, 'DrawStartingTraumaEvent', context);
+}
+
+/** A disaster drawn, which everyone sees (rule 4.5.3); one among the starting tokens only goes back. */
+export function disasterDrawnParts(playerNumber: number, starting: boolean, context: LabelContext): Part[] {
+  const template = `${EVENT_TEMPLATES.TraumaDisasterEvent}${starting ? ', which goes back to the pool' : ''}`;
+  return fillTemplate(template, { playerNumber }, 'TraumaDisasterEvent', context);
+}
+
+/** The token on "Sickbay" or the "Brig" a player takes as his turn starts (rule 8.2.1), which may be a disaster. */
+export function locationTraumaParts(event: Record<string, unknown>, tokens: SeenToken[], disaster: boolean, context: LabelContext): Part[] {
+  const template = `${EVENT_TEMPLATES.TakeLocationTraumaEvent}${disaster ? ', {!TraumaToken:DISASTER}a <-disaster>' : ': {tokens|pictured}'}`;
+  return fillTemplate(template, { ...event, tokens }, 'TakeLocationTraumaEvent', context);
+}
+
+export function randomTraumaDiscardParts(playerNumber: number, tokens: SeenToken[], context: LabelContext): Part[] {
+  return fillTemplate('{playerNumber} discards {tokens|number} trauma {tokens#token} at random: {tokens|pictured}', { playerNumber, tokens }, 'DiscardRandomTraumaEvent', context);
+}
+
+/** A player's tokens in the Trial (rule 15.4.1): all he shows, and those he discards of them. */
+export function trialTokensParts(playerNumber: number, tokens: string[], discarded: string[], context: LabelContext): Part[] {
+  const discards = discarded.length === 0 ? '' : discarded.length === tokens.length ? ', and discards them all' : ', and discards {discarded|number}: {discarded|pictured}';
+  const template = `${FACT_TEMPLATES['CrossroadsFact.TrialTokensShown']}${discards}`;
+  return fillTemplate(template, { playerNumber, tokens, discarded }, 'CrossroadsFact.TrialTokensShown', context);
 }
 
 export function skillCheckOutcomeParts(result: string, failPrevented: boolean, passReplaced: boolean, context: LabelContext): Part[] {
@@ -568,7 +633,7 @@ const WITH_ARTICLE = new Set([
   'BASESTAR_BRIDGE',
 ]);
 
-const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|self|a|area|signed)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
+const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|number|pictured|self|a|area|signed)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;
 
 // The characters a sentence calls "she"; the others are "he".
 const FEMALE_CHARACTERS = new Set([
@@ -677,6 +742,12 @@ function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): 
   }
   if (modifier === 'count') {
     return countedParts(Array.isArray(value) ? value : [value], type, fill.context);
+  }
+  if (modifier === 'number') {
+    return [{ text: String(countOf(value)) }];
+  }
+  if (modifier === 'pictured') {
+    return traumaTokenParts(value as SeenToken[], fill.context);
   }
   if (modifier === 'self') {
     return [{ text: reflexivePronoun(value as string) }];
@@ -1229,6 +1300,7 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
   const deck = deckParts(fact.deck);
   const many = fact.count !== 1;
   const at = fact.location ? valueParts(fact.location, LOCATION, context, {}) : [];
+  const trauma = (start: string, words: string): Part[] => fillTemplate(`${start}{!Token:TRAUMA}${words}`, {}, fact.fact ?? '', context);
   // the cards first, as the sentence starts with them: "A Mutiny Card is drawn"
   const first = (...words: Part[]) => merged([...capitalizedParts(cards), ...words]);
   switch (fact.fact) {
@@ -1271,21 +1343,28 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
       return [who, { text: ' uses an ability on the roll' }];
     // the Ionian Nebula's trauma tokens lie face down: their kind shows only to their player (rule 4.5.3)
     case 'TraumaFact.TokenDrawn':
-      return fact.location ? [who, { text: ' takes the trauma token on ' }, ...at] : [who, { text: ' draws a trauma token' }];
+      return fact.location ? [who, ...trauma(' takes ', 'the trauma token on '), ...at] : [who, ...trauma(' draws ', 'a trauma token')];
     case 'TraumaFact.TokensDiscarded':
-      return [who, { text: ` discards ${many ? `${fact.count} trauma tokens` : 'a trauma token'}` }];
+      return [
+        who,
+        { text: ` discards ${fact.count} trauma ${many ? 'tokens' : 'token'}: ` },
+        ...traumaTokenParts(
+          Array.from({ length: fact.count }, () => null),
+          context,
+        ),
+      ];
     case 'TraumaFact.TokenPlacedOnAlly':
       return fact.playerNumber !== null
-        ? [who, { text: ' puts a trauma token on the ally at ' }, ...at]
-        : [{ text: 'A trauma token from the pool goes on the ally at ' }, ...at];
+        ? [who, ...trauma(' puts ', 'a trauma token on the ally at '), ...at]
+        : [...trauma('', 'A trauma token from the pool goes on the ally at '), ...at];
     case 'TraumaFact.TokenPlacedOnLocation':
-      return [{ text: 'A trauma token goes face down on ' }, ...at];
+      return [...trauma('', 'A trauma token goes face down on '), ...at];
     case 'TraumaFact.LocationTokenDiscarded':
-      return [{ text: 'The trauma token on ' }, ...at, { text: ' is discarded' }];
+      return [...trauma('', 'The trauma token on '), ...at, { text: ' is discarded' }];
     case 'CrossroadsFact.CardDealt':
       return [who, { text: ' is dealt a Crossroads Card' }];
     case 'CrossroadsFact.TokenPlayed':
-      return [who, { text: ' plays a trauma token face down' }];
+      return [who, ...trauma(' plays ', 'a trauma token face down')];
     default:
       return [who, { text: `: ${typeLabel(fact.fact ?? '')}, ` }, ...cards];
   }

@@ -23,13 +23,31 @@ export function Words({ parts }: { parts: Part[] }) {
   );
 }
 
-// The words name what it shows, so a screen reader skips it. A tinted icon is a mask in the color of its words.
+// The words name what it shows, so a screen reader skips it, unless it has a name of its own. A tinted icon is a mask in
+// the color of its words.
 function Icon({ icon }: { icon: PartIcon }) {
   if (icon.tint) {
     const style = { '--icon': `url("${icon.url}")` } as CSSProperties;
     return <span className={`part-icon tint icon-${icon.shape}`} style={style} data-icon={icon.key} aria-hidden="true" />;
   }
-  return <img className={`part-icon icon-${icon.shape}`} src={icon.url} alt="" draggable={false} data-icon={icon.key} aria-hidden="true" />;
+  const image = (
+    <img
+      className={`part-icon icon-${icon.shape}`}
+      src={icon.url}
+      alt={icon.label ?? ''}
+      title={icon.label}
+      draggable={false}
+      data-icon={icon.key}
+      aria-hidden={icon.label ? undefined : 'true'}
+    />
+  );
+  return icon.count === undefined ? (
+    image
+  ) : (
+    <span className="counted-icon">
+      {icon.count}×{image}
+    </span>
+  );
 }
 
 export function partArt(value: unknown, type: TypeRef): ArtRef | null {
@@ -52,13 +70,13 @@ export function partIcon(enumName: string, constant: unknown): PartIcon | null {
     case 'Title':
       return typeof constant === 'string' && isTitleName(constant) ? icon(titleIconArt(constant), 'title') : null;
     case 'Token':
-      return icon(tokenArt(constant as TokenName), 'token');
+      return constant === 'TRAUMA' ? icon(traumaArt(null), 'trauma') : icon(tokenArt(constant as TokenName), 'token');
     case 'Die':
       return icon(dieArt(constant as number), 'die');
     case 'Character':
       return icon(characterArt(constant as string), 'portrait');
     case 'TraumaToken':
-      return icon(traumaArt(constant as string), 'token');
+      return icon(traumaArt(constant as string), 'trauma');
     case 'Choice':
       // "Raptor Specialist" builds an assault raptor or returns a raptor
       return icon(shipArt(constant === 'BUILD_ASSAULT_RAPTOR' ? 'ASSAULT_RAPTOR' : 'RAPTOR'), 'ship');

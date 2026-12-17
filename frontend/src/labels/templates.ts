@@ -11,6 +11,9 @@
 //   {field|damage}   what Galactica's damage tokens do: "damage the Armory and Command", "lose 1 fuel"
 //   {field|count}    a list counted by kind, each kind with its icon: "2 vipers", "a viper and an assault raptor"; a
 //                    ship alone of its type keeps its name: "2 vipers and Viper Mk VII #71"
+//   {field|number}   how many elements a list has
+//   {field|pictured} trauma tokens in pictures: each one the viewer sees face up, the face-down ones as "3×" and their
+//                    back; their kinds in words where there is no picture
 //   {field|a}        the value with "a" or "an" in front: "an Assault Raptor"
 //   {field|self}     a character as the object of his own deed: "himself", "herself"
 //   {field|signed}   a change of a number with its sign, a rise too: "+1", "−3"
@@ -24,7 +27,8 @@
 //   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}; a title
 //                    ({Title:PRESIDENT}) with its insignia, never its holder's portrait, and its card on hover
 //   {!field}         only the icon of the value (a ship type, a resource), in front of the template's own words:
-//                    {!ShipType:RAIDER}raiders; {!Token:MIRACLE}, {!Token:NUKE} and {!Token:CENTURION} for the tokens
+//                    {!ShipType:RAIDER}raiders; {!Token:MIRACLE}, {!Token:NUKE}, {!Token:CENTURION} and {!Token:TRAUMA}
+//                    (a trauma token's back) for the tokens
 //   [a|b]            a when every field it names has a value (a list: an element), otherwise b, or nothing; a
 //                    {!field} in a is a condition alone: [{!discardAcceptProphecy}discards …|gives up …]
 //   <+words>         good news for the fleet, green in the log; <-words> bad news, red. Fields inside take the tone,
@@ -538,7 +542,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DiscardRandomTraumaEvent: '{playerNumber} discards {count} trauma {count#token} at random',
   OfferTraumaDiscardEvent: '{playerNumber} discards {count} trauma {count#token}',
   TakeLocationTraumaEvent: '{playerNumber} takes the trauma token on {location}',
-  TraumaDisasterEvent: '{playerNumber} draws a <-disaster>',
+  TraumaDisasterEvent: '{playerNumber} draws {!TraumaToken:DISASTER}a <-disaster>',
   DealStartingAlliesEvent: 'The first allies join the board',
   OfferAllyEncounterEvent: 'An ally may be met',
   EncounterAllyEvent: '{playerNumber} encounters {card}',
@@ -675,8 +679,8 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   SkilledPoliticianChoiceEvent: '{playerNumber} keeps a Quorum Card',
   TreatmentGiveEvent: '{playerNumber} gives Skill Cards away',
   DiscardTraumaEvent: '{playerNumber} discards trauma tokens',
-  PlaceTraumaOnAllyEvent: '{playerNumber} puts a trauma token on the new ally',
-  PlayCrossroadsTokenEvent: '{playerNumber} plays a trauma token face down',
+  PlaceTraumaOnAllyEvent: '{playerNumber} puts {!Token:TRAUMA}a trauma token on the new ally',
+  PlayCrossroadsTokenEvent: '{playerNumber} plays {!Token:TRAUMA}a trauma token face down',
 };
 
 export const FACT_TEMPLATES: Record<string, string> = {
@@ -778,7 +782,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'TraumaFact.PoolFilled': 'The trauma pool holds {benevolent} benevolent, {antagonistic} antagonistic and {disaster} disaster tokens',
   'TraumaFact.TokenDrawn': `{playerNumber} [takes {!token}${A_TOKEN} trauma token from {from}|draws {!token}${A_TOKEN} trauma token]`,
   'TraumaFact.TokenRevealed': `{playerNumber} reveals {!token}${A_TOKEN} trauma token`,
-  'TraumaFact.TokensDiscarded': '{playerNumber} discards {tokens#a trauma token/trauma tokens}: {tokens|lower}',
+  'TraumaFact.TokensDiscarded': '{playerNumber} discards {tokens|number} trauma {tokens#token}: {tokens|pictured}',
   'TraumaFact.TokenPlacedOnAlly': `[{placedBy} puts {!token}${A_TOKEN} trauma token on {card}|{!token}${A_TOKEN_START} trauma token from the pool goes on {card}]`,
   'TraumaFact.TokenPlacedOnLocation': `{!token}${A_TOKEN_START} trauma token goes face down on {location}`,
   'TraumaFact.LocationTokenDiscarded': 'The {token|lower} trauma token on {location} is discarded',
@@ -792,8 +796,8 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'CrossroadsFact.CardRevealed': `{playerNumber} reveals {card}[ and {!token}${A_TOKEN} trauma token]`,
   'CrossroadsFact.ResultChosen': '{playerNumber} chooses the {result|lower} result',
   'CrossroadsFact.TrialCleared': 'The tokens played and set out go back to the pool, the allies and the Crossroads Cards leave the game',
-  'CrossroadsFact.TrialTokensShown': '{playerNumber} shows {tokens#a trauma token/trauma tokens}[: {tokens|lower}]',
-  'CrossroadsFact.TrialTokensDiscarded': '{playerNumber} discards {tokens|lower}',
+  'CrossroadsFact.TrialTokensShown': '{playerNumber} shows {tokens|number} trauma {tokens#token}: {tokens|pictured}',
+  'CrossroadsFact.TrialTokensDiscarded': '{playerNumber} discards {tokens|number} trauma {tokens#token}: {tokens|pictured}',
   'CrossroadsFact.TokensBoxed': 'Every trauma token leaves the game',
   'PlayerFact.Eliminated': '{playerNumber} is out of the game',
 };

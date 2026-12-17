@@ -6,27 +6,33 @@ import { deckBackArt, pilotArt, tokenArt, type ArtRef } from '../../art/images';
 import {
   chosenParts,
   constantLabel,
-  continuedTraumaDrawParts,
+  disasterDrawnParts,
   eventParts,
   hiddenEventParts,
   isPlayerEvent,
+  locationTraumaParts,
   optionLabel,
   partsText,
   playerLabel,
   ragnarAnchorageParts,
+  randomTraumaDiscardParts,
   shipMovesParts,
   type ShipMove,
   SKILL_CHECK_DISCARDED,
   skillCheckOutcomeParts,
   skillCheckTitleParts,
   sourcePart,
+  startingTraumaParts,
+  traumaDrawParts,
   treacheryShuffledParts,
+  trialTokensParts,
   unnamedSource,
   UNDO_BY,
   UNDO_WORDS,
   withoutSubject,
   type Part,
   type RollLabel,
+  type SeenToken,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isMiracle, negativeAbility, recordNamed, type SourceRef } from '../../wire/schema';
@@ -201,6 +207,7 @@ const TOLD = new Set([
   'ObjectiveInstructionsEvent',
   'KeepCrisisCardInPlayEvent',
   'FinishSleeperAgentPhaseEvent',
+  'DiscardTraumaEvent',
 ]);
 
 // What a card's or a die's result did, a Crisis Card's pass or fail
@@ -340,6 +347,11 @@ function changesResource(one: Sentence): boolean {
 // Who was a Cylon and who wasn't is never only under a line.
 function revealsLoyaltyCards(one: Sentence): boolean {
   return one.facts.some((fact) => factKind(fact) === 'PlayerFact.LoyaltyCardRevealed');
+}
+
+// The trauma tokens an executed human or an eliminated player discards (rules 7.6, 15.4.1.1), which his event doesn't say.
+function losesTrauma(one: Sentence, kind: string): boolean {
+  return (kind === 'ExecuteEvent' || kind === 'EliminatePlayerEvent') && one.facts.some((fact) => factKind(fact) === TRAUMA_DISCARDED);
 }
 
 // Told on a line of its own after the line of its scope.
@@ -944,6 +956,108 @@ function saysTheLook(previous: LogLine, line: LogLine): boolean {
   );
 }
 
+const TRAUMA_DRAWN = 'TraumaFact.TokenDrawn';
+const TRAUMA_REVEALED = 'TraumaFact.TokenRevealed';
+const TRAUMA_DISCARDED = 'TraumaFact.TokensDiscarded';
+
+type Told = Pick<StoryLine, 'words' | 'told'>;
+
+// Trauma tokens drawn one after another, up to the disaster that came after them, if one did: the facts of its draw.
+interface TraumaRun {
+  tokens: SeenToken[];
+  facts: FactProjection[];
+  disaster: FactProjection[] | null;
+}
+
+function traumaRuns(facts: FactProjection[]): TraumaRun[] {
+  const runs: TraumaRun[] = [{ tokens: [], facts: [], disaster: null }];
+  for (const fact of facts) {
+    const run = runs[runs.length - 1];
+    const kind = factKind(fact);
+    if (kind === TRAUMA_REVEALED) {
+      // the token drawn last is the one shown: the disaster
+      const at = run.facts.findLastIndex((one) => factKind(one) === TRAUMA_DRAWN);
+      run.tokens.pop();
+      run.disaster = [...run.facts.splice(at, 1), fact];
+      runs.push({ tokens: [], facts: [], disaster: null });
+      continue;
+    }
+    if (kind === TRAUMA_DRAWN) {
+      run.tokens.push(fact.kind === 'Shown' ? ((fact.fact as unknown as { token: string | null }).token ?? null) : null);
+    }
+    run.facts.push(fact);
+  }
+  return runs;
+}
+
+function discardedTrauma(facts: FactProjection[]): SeenToken[] {
+  return facts
+    .filter((fact) => factKind(fact) === TRAUMA_DISCARDED)
+    .flatMap((fact) => (fact.kind === 'Shown' ? ((fact.fact as unknown as { tokens: string[] | null }).tokens ?? []) : Array.from({ length: fact.count }, () => null)));
+}
+
+/**
+ * The draws of trauma tokens and the random discard, whose events don't say how many tokens it was nor which ones: a line
+ * for the tokens drawn up to a disaster, one for the disaster, and one for the tokens drawn after it, so that the lines
+ * add up to the tokens drawn. Null for any other event.
+ */
+function traumaLines(kind: string, details: Record<string, unknown> | null, facts: FactProjection[], parent: ScopeLog | undefined, context: FactContext): Told[] | null {
+  const player = details?.playerNumber;
+  if (!details || typeof player !== 'number') {
+    return null;
+  }
+  switch (kind) {
+    case 'DrawStartingTraumaEvent': {
+      const runs = traumaRuns(facts);
+      return runs.flatMap((run, at) => {
+        const before = runs.slice(0, at).some((one) => one.tokens.length > 0);
+        return [
+          ...(run.tokens.length > 0 ? [{ words: startingTraumaParts(player, run.tokens, before, context), told: run.facts }] : []),
+          ...(run.disaster ? [{ words: disasterDrawnParts(player, true, context), told: run.disaster }] : []),
+        ];
+      });
+    }
+    case 'DrawTraumaEvent': {
+      // a disaster ends the draw, and a Cylon's goes on in an event of its own
+      const [run] = traumaRuns(facts);
+      const stopped = parent?.event === 'TraumaDisasterEvent' ? (parent.details as unknown as { left: number } | null) : null;
+      return [
+        ...(run.tokens.length > 0 || !run.disaster ? [{ words: traumaDrawParts(player, run.tokens, Number(details.count), stopped?.left ?? null, context), told: run.facts }] : []),
+        ...(run.disaster ? [{ words: disasterDrawnParts(player, false, context), told: run.disaster }] : []),
+      ];
+    }
+    case 'TakeLocationTraumaEvent': {
+      const [run] = traumaRuns(facts);
+      return [{ words: locationTraumaParts(details, run.tokens, run.disaster !== null, context), told: facts }];
+    }
+    case 'TraumaDisasterEvent':
+      // the draw or the token taken that brought it up told it
+      return [];
+    case 'DiscardRandomTraumaEvent': {
+      const tokens = discardedTrauma(facts);
+      return tokens.length > 0 ? [{ words: randomTraumaDiscardParts(player, tokens, context), told: facts }] : [];
+    }
+    default:
+      return null;
+  }
+}
+
+// The Trial's tokens, which everyone sees: a line per player, all the tokens he shows and those he discards of them in
+// its two steps (rule 15.4.1).
+function trialLines(facts: FactProjection[], context: FactContext): { player: number; line: Told }[] {
+  const tokensOf = (fact: FactProjection, kind: string) =>
+    fact.kind === 'Shown' && factKind(fact) === kind ? (fact.fact as unknown as { playerNumber: number; tokens: string[] | null }) : null;
+  return facts.flatMap((fact) => {
+    const shown = tokensOf(fact, 'CrossroadsFact.TrialTokensShown');
+    if (!shown) {
+      return [];
+    }
+    const discards = facts.filter((one) => tokensOf(one, 'CrossroadsFact.TrialTokensDiscarded')?.playerNumber === shown.playerNumber);
+    const discarded = discards.flatMap((one) => tokensOf(one, 'CrossroadsFact.TrialTokensDiscarded')?.tokens ?? []);
+    return [{ player: shown.playerNumber, line: { words: trialTokensParts(shown.playerNumber, shown.tokens ?? [], discarded, context), told: [fact, ...discards] } }];
+  });
+}
+
 function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, context: FactContext, parent?: ScopeLog): StoryLine[] {
   const kind = entry.event ?? '';
   const details = entry.details as unknown as Record<string, unknown> | null;
@@ -1002,6 +1116,28 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     return [];
   }
 
+  const own = (line: Told, about: number | null, at: number): StoryLine => ({
+    ...base,
+    key: `${key}-${at}`,
+    actor: about,
+    words: about !== null ? (withoutSubject(line.words, context.playerName(about)) ?? line.words) : line.words,
+    source: null,
+    told: line.told,
+    art: [],
+  });
+  const trauma = traumaLines(kind, details, facts, parent, context);
+  if (trauma) {
+    return trauma.map((line, at) => own(line, actor, at));
+  }
+  if (kind === 'TrialEvent') {
+    const trial = trialLines(facts, context);
+    const said = new Set(trial.flatMap((one) => one.line.told));
+    return [
+      { ...base, key, actor: null, words: eventParts(details ?? { kind }, context), source: null, told: facts.filter((fact) => !said.has(fact)), art: [] },
+      ...trial.map((one, at) => own(one.line, one.player, at)),
+    ];
+  }
+
   const chosen = chosenBy !== null && !player && details ? chosenParts(details, context) : null;
   if (!chosen && (TOLD.has(kind) || TOLD_NAME.test(kind))) {
     const told = storyFirst(withTokensSpent(sentences)).map((one, at) => toldLine(one, `${key}-${at}`, base, context));
@@ -1023,10 +1159,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     }
   }
 
-  // the draw a disaster continues says what it adds to the draw before it
-  const disaster = kind === 'DrawTraumaEvent' && parent?.event === 'TraumaDisasterEvent' ? (parent.details as unknown as { left?: number } | null) : null;
-  const continued = details && typeof disaster?.left === 'number' ? continuedTraumaDrawParts(details, disaster.left, context) : null;
-  const told = chosen ?? continued ?? (details ? eventParts(details, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
+  const told = chosen ?? (details ? eventParts(details, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
   // an "Investigative Committee" shows the cards a player puts in
   const shownFaceUp = kind === 'PlayCardsIntoSkillCheckEvent' && facts.some((fact) => factKind(fact) === 'SkillCheckFact.CardsShown');
   const words = shownFaceUp ? [...told, { text: ' face up' }] : told;
@@ -1041,7 +1174,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     return place !== null && !partsText(line).includes(constantLabel('Location', place));
   };
   const destroysHitShip = (one: Sentence) => SAY_ONLY_THE_HIT.has(kind) && one.ships !== undefined;
-  const ownLine = (one: Sentence) => toldApart(one) || revealsUnnamedFinalFive(one, [...named, ...revealed]) || unnamedPlace(one) || destroysHitShip(one);
+  const ownLine = (one: Sentence) => toldApart(one) || losesTrauma(one, kind) || revealsUnnamedFinalFive(one, [...named, ...revealed]) || unnamedPlace(one) || destroysHitShip(one);
   const ownLines = sentences.filter((one) => ownLine(one) && !said(one));
   const apart = new Set(ownLines.flatMap((one) => one.facts));
   // a card a line of its own shows isn't pictured on this one again: the Loyalty Cards an execution reveals, which it
@@ -1130,11 +1263,11 @@ function usesMiracle(one: Sentence): boolean {
   return one.facts.some((fact) => fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.AbilityUsed' && isMiracle((fact.fact as unknown as { ability: string | null }).ability));
 }
 
-// The images a fact names beside its line; a shuffled deck's order is no picture of what happened, and a card played
-// on a roll is pictured by its play, with its value.
+// The images a fact names beside its line; a shuffled deck's order is no picture of what happened, a card played on a
+// roll is pictured by its play, with its value, and the trauma tokens by the words of their line, each of them.
 function lineArt(fact: FactProjection): ArtRef[] {
   const kind = factKind(fact);
-  return kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' ? [] : factArt(fact, LOG_VALUE_ART);
+  return kind === 'DeckFact.DeckShuffled' || kind === 'GameFact.DieRollCardPlayed' || kind.startsWith('TraumaFact.') ? [] : factArt(fact, LOG_VALUE_ART);
 }
 
 function cardsAddedOnTop(facts: FactProjection[]): number {
