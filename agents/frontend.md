@@ -74,7 +74,9 @@ needs it), any other record is a civilian ship.
   its decision); `chatStore` the chat's messages from the lobby on (each once, by id, a `chatLog`'s line in place of
   the one it had: the start gives the lobby's lines the seats their writers play), the writers' names by user id (a
   line has only the id: from each `chatLog`'s `names` and each room's users, kept once learned, so a line keeps its
-  name after its writer left) and the last refusal, fed the `chat`, `chatLog`, `chatRejected` and `room` messages by
+  name after its writer left), the last refusal and the viewer's place in it: `seen`, the last message before the "new"
+  mark, which starts where the server last saw him (the first `chatLog`'s `lastSeen`) and which the page's next
+  connections leave alone, and `read`, the last one that was on his screen (`useChatOnScreen`); it is fed the `chat`, `chatLog`, `chatRejected` and `room` messages by
   `TablePage`; `roomStore` the room (`room` messages; none until the
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
@@ -327,7 +329,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   it in its own the site's last game played to its end. The color is only in their kickers: the beta in red, the
   Discord in blue, the last game in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
-  (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name) with
+  (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name; an
+  envelope in a red chip, "new chat message", marks one whose chat has something new, `newChat`) with
   "Practice vs bots" (`PracticeButton`: `POST /api/practice` opens a lobby of the user and two bots) and "New sandbox"
   beside it, each explained by a tip under it while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all
   games, mine too: the open lobbies, the newest first, with "Host a game" (`HostButton`), under a rule the running
@@ -368,7 +371,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   closes seats to cap the game ("Close" on the last open seat, "Open" on the first closed one: the closed seats are the
   highest free ones, hatched, 3 seats at least; "Take a seat" is disabled while none is open), and cancels the game; beside the seats, half and half, the game's chat, the
   table's `ChatPanel`, where a line names only its writer: anyone with the lobby open reads it, its players and observers
-  write, and it goes on at the table, where what the viewer read in the lobby counts as seen, `seenKey`). A seat line
+  write, and it goes on at the table, where what the viewer read in the lobby stays read, and the "new" mark stays where it was). A seat line
   shows as the site's own, as an admin line does, worded by `labels/seatChange.ts`: a running game's by the seat's
   character ("… took Laura Roslin's seat."), a lobby's, which has no seat, by the table ("… sat down at the table.",
   "… left the table.").
@@ -427,7 +430,7 @@ input and the log are hidden behind the panel switch.
   line names the bot), and her leave, as its last person, abandons it; a player leaves his seat to a bot, the host
   removes the bot, and the player takes the seat back.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on
-  with a player's and an observer's message, a player who goes away, a vote and the host's hand-over of the seat to the
+  with a player's and an observer's message, the envelope and the "new" mark of a message to a player on the play page, a player who goes away, a vote and the host's hand-over of the seat to the
   observer, who sees it as hers without the notes its player saved, and the host's abandon, which shows everyone the results.
 - `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol, Earth and the Ionian Nebula (`PLAYTHROUGH_SEED`, 7 by
   default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator

@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine, LogEntry } from '../../wire/types';
 import type { LogLine } from './story';
-import { placeChat, saidSince } from './withChat';
+import { placeChat } from './withChat';
 
 function line(key: string, at: string | null): LogLine {
   const entry = { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at } as LogEntry;
   return { key, entry, actor: 1, character: null, words: [], source: null, told: [], art: [], automatic: false };
 }
 
-function message(id: number, at: string | null, userId = 'u2'): ChatLine {
-  return { id, userId, playerNumber: 2, text: `message ${id}`, at, admin: false, seatChange: null };
+function message(id: number, at: string | null): ChatLine {
+  return { id, userId: 'u2', playerNumber: 2, text: `message ${id}`, at, admin: false, seatChange: null };
 }
 
 function places(lines: LogLine[], messages: ChatLine[]) {
@@ -52,19 +52,5 @@ describe('placeChat', () => {
       leading: [],
       after: { a: [1], c: [2] },
     });
-  });
-});
-
-describe('saidSince', () => {
-  const seenAt = '2026-12-07T13:45:00Z';
-
-  it('is what someone else said once the last entry the viewer had seen was recorded', () => {
-    expect(saidSince(message(1, '2026-12-07T13:45:00Z'), seenAt, 'u1')).toBe(true);
-    expect(saidSince(message(2, '2026-12-07T13:44:59Z'), seenAt, 'u1')).toBe(false);
-  });
-
-  it("is never the viewer's own, nor anything without the time of that entry", () => {
-    expect(saidSince(message(1, '2026-12-07T13:46:00Z', 'u1'), seenAt, 'u1')).toBe(false);
-    expect(saidSince(message(2, '2026-12-07T13:46:00Z'), null, 'u1')).toBe(false);
   });
 });

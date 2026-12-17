@@ -6,21 +6,23 @@ import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel, playerLabel, SKILL_CHECK_ROWS, skillCardLabel } from '../../labels/describe';
-import { useChatStore } from '../../live/chatStore';
+import { isNewTo, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, SkillCard } from '../../wire/types';
 import { ChatCompose, ChatLineItem, continues } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
+import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
 import type { CheckCards, CheckStory, LogLine, TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
-import { placeChat, saidSince } from './withChat';
+import { placeChat } from './withChat';
 
 export interface LogPanelProps {
   // the switch to the chat, over the panel's top right
   toggle?: ReactNode;
-  // how many entries the viewer had seen at his last decision: a red line goes above the first one after them
+  // how many entries the viewer has seen (useTalk): the red line goes above the first one after them, or with the chat in
+  // the log above the first message that is new to him, whichever comes first
   seenBefore?: number | null;
   // a click on the red line: all is seen
   onSeen?(): void;
@@ -55,15 +57,13 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
       .sort((a, b) => a.id - b.id);
     return { leading, after, last };
   }, [story, hidden, messages]);
-  // the first line of an entry the viewer hadn't seen at his last decision, or the first message someone else said
-  // since then
+  const chatSeen = useChatStore((state) => state.seen);
   const firstUnseen = useMemo(() => {
     if (seenBefore === null) {
       return null;
     }
     const index = new Map(log.map((entry, at) => [entry, at]));
-    const seenAt = seenBefore > 0 ? log[seenBefore - 1]?.at : null;
-    const isNew = (message: ChatLine) => saidSince(message, seenAt, chat?.myId);
+    const isNew = (message: ChatLine) => isNewTo(message, chatSeen, chat?.myId);
     const shownLines = turns.flatMap((turn) => turn.steps.flatMap((step) => step.lines));
     for (const message of said.leading) {
       if (isNew(message)) {
@@ -81,7 +81,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
     }
     const waiting = said.last.find(isNew);
     return waiting ? saidKey(waiting) : null;
-  }, [log, turns, seenBefore, said, chat?.myId]);
+  }, [log, turns, seenBefore, said, chatSeen, chat?.myId]);
   const content = useMemo(() => [log, messages], [log, messages]);
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom, keep } = useFollowBottom(content);
   // the skill checks with a line still to come, which stay open until it has come
@@ -274,7 +274,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
   const unseenFolded = !open && lines.some((line) => line.key === view.firstUnseen && line.checkPart !== 'effect');
   return (
     <>
-      {unseenFolded && <LastSeen onSeen={view.onSeen} />}
+      {unseenFolded && <NewMark onSeen={view.onSeen} />}
       <li ref={itemRef} className={`check ${open ? 'open' : 'folded'} ${done ? 'over' : 'running'}`}>
         <button
           ref={headRef}
@@ -300,7 +300,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
                 // the title says it begins: only the red line and the chat after it show
                 line.checkPart === 'start' ? (
                   <Fragment key={line.key}>
-                    {line.key === view.firstUnseen && <LastSeen onSeen={view.onSeen} />}
+                    {line.key === view.firstUnseen && <NewMark onSeen={view.onSeen} />}
                     <Said messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
                   </Fragment>
                 ) : (
@@ -434,19 +434,9 @@ function CardImages({ cards }: { cards: SkillCard[] }) {
 function LineWithMark({ line, unseenFromHere, onSeen, entering }: { line: LogLine; unseenFromHere: boolean; onSeen?(): void; entering: boolean }) {
   return (
     <>
-      {unseenFromHere && <LastSeen onSeen={onSeen} />}
+      {unseenFromHere && <NewMark onSeen={onSeen} />}
       <Line line={line} entering={entering} />
     </>
-  );
-}
-
-function LastSeen({ onSeen }: { onSeen?(): void }) {
-  return (
-    <li className="last-seen" aria-label="new since your last move">
-      <button type="button" className="link" title="Mark all as seen" onClick={() => onSeen?.()}>
-        new since your last move
-      </button>
-    </li>
   );
 }
 
@@ -457,7 +447,7 @@ function Said({ messages = [], firstUnseen, onSeen }: { messages?: ChatLine[]; f
     const unseenFromHere = saidKey(message) === firstUnseen;
     return (
       <Fragment key={saidKey(message)}>
-        {unseenFromHere && <LastSeen onSeen={onSeen} />}
+        {unseenFromHere && <NewMark onSeen={onSeen} />}
         <ChatLineItem line={message} continued={!unseenFromHere && continues(messages[at - 1], message)} />
       </Fragment>
     );

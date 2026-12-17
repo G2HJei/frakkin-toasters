@@ -54,6 +54,8 @@ export interface GameSummary {
   startedAt: string | null;
   // hosted with "Practice vs bots", or a rematch of one
   practice: boolean;
+  // its chat has something new since the user, who holds a seat, last had it open; never while he has
+  newChat: boolean;
 }
 
 export interface Games {

@@ -24,7 +24,7 @@ export function placeChat(lines: LogLine[], messages: ChatLine[]): ChatPlaces {
   const after = new Map<string, ChatLine[]>();
   for (const message of messages) {
     // a message without a time comes after every line
-    const said = saidAt(message);
+    const said = timeOf(message.at, Infinity);
     let low = 0;
     let high = lines.length;
     while (low < high) {
@@ -43,18 +43,6 @@ export function placeChat(lines: LogLine[], messages: ChatLine[]): ChatPlaces {
     }
   }
   return { leading, after };
-}
-
-/**
- * Whether a message is new since the viewer's last move, like the lines from `seenBefore` on: someone else said it after
- * the last entry he had seen was recorded. Without that entry's time, no message is.
- */
-export function saidSince(message: ChatLine, seenAt: string | null | undefined, myId: string | undefined): boolean {
-  return !!seenAt && message.userId !== myId && saidAt(message) >= timeOf(seenAt, Infinity);
-}
-
-function saidAt(message: ChatLine): number {
-  return timeOf(message.at, Infinity);
 }
 
 function timeOf(at: string | null | undefined, without: number): number {

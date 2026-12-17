@@ -26,7 +26,7 @@ export const TIPS: readonly string[] = [
     'Hover a portrait beside the cards in the turn panel to see who played them.',
     'The decks button above the Objective Card shows the cards left in each deck and the top of each discard pile.',
     'Click the title of a finished skill check in the log to switch between its overview and all its lines.',
-    '"new since your last move" in the log marks where you left off: click it to mark everything as seen.',
+    '"new" in the log and the chat marks where you left off until your next move: click it to mark everything as seen.',
     'In the chat, Enter sends and Shift+Enter starts a new line.',
     'The settings can put the chat "In the log", among the game\'s lines.',
     'Pick the table\'s layout in the settings: "Auto" fits it to your screen, "Zoom board" gives the board all the room the panels leave.',

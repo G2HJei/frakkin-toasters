@@ -4,6 +4,7 @@ import lombok.val;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -11,15 +12,19 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.event.EventListener;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.socket.CloseStatus;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
+import xyz.zlatanov.frakkintoasters.backend.FrakkinToastersApplication;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Presence;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -54,6 +59,8 @@ class PresenceLiveTest {
     ConnectionPool pool;
     @Autowired
     Leaving        leaving;
+    @Autowired
+    PostgreSQLContainer postgres;
 
     private final List<TestClient> clients = new ArrayList<>();
     private final List<UUID>       users   = new ArrayList<>();
@@ -100,7 +107,7 @@ class PresenceLiveTest {
 
         assertEquals(CloseStatus.SESSION_NOT_RELIABLE.getCode(), silent.awaitClose());
         pinging.awaitRoom(room -> online(room).equals(Set.of(users.get(0))));
-        val seen = presence.lastSeen(game, users.get(1));
+        val seen = presence.lastSeen(game, users.get(1)).orElseThrow();
         assertTrue(Math.abs(seen.toEpochMilli() - lastHeard.toEpochMilli()) < 1_000, seen + ", last heard " + lastHeard);
         pinging.send(ping(true));
         pinging.next("pong");
@@ -110,17 +117,54 @@ class PresenceLiveTest {
     void aUserIsLastSeenAsHeOpensTheGameAndAsHeClosesIt() throws Exception {
         val before = Instant.now();
         val game = lobby();
-        val opened = presence.lastSeen(game, users.get(1));
-        assertFalse(opened.isBefore(before));
-        assertEquals(Instant.EPOCH, presence.lastSeen(game, UUID.randomUUID()));
+        assertFalse(presence.lastSeen(game, users.get(1)).orElseThrow().isBefore(before));
+        assertEquals(Optional.empty(), presence.lastSeen(game, UUID.randomUUID()), "he isn't in the game");
         Thread.sleep(50);
 
-        val leaves = Instant.now();
+        // Postgres keeps microseconds
+        val leaves = Instant.now().truncatedTo(ChronoUnit.MICROS);
         clients.get(1).leavePage();
         clients.get(0).awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(2))));
 
-        assertFalse(presence.lastSeen(game, users.get(1)).isBefore(leaves));
-        assertEquals(Instant.EPOCH, presence.lastSeen(UUID.randomUUID(), users.get(1)));
+        val left = presence.lastSeen(game, users.get(1)).orElseThrow();
+        assertFalse(left.isBefore(leaves));
+
+        // a connection that closes as silent after he was seen otherwise takes nothing back
+        presence.seen(game, users.get(1), before);
+        assertEquals(left, presence.lastSeen(game, users.get(1)).orElseThrow());
+        Thread.sleep(50);
+        clients.get(1).connect(game);
+        clients.get(1).awaitRoom(room -> online(room).size() == 3);
+        assertTrue(presence.lastSeen(game, users.get(1)).orElseThrow().isAfter(left));
+    }
+
+    // Whoever has a game open as the server stops was there until then: the database is still there for it, and the
+    // sockets close after it.
+    @Test
+    void whoIsConnectedAsTheServerStopsWasLastSeenThen() throws Exception {
+        val game = lobby();
+        clients.forEach(TestClient::close);
+        final Instant stops;
+        try (val other = new SpringApplicationBuilder(FrakkinToastersApplication.class)
+                .profiles("dev")
+                .run("--server.port=0",
+                        "--spring.datasource.url=" + postgres.getJdbcUrl(),
+                        "--spring.datasource.username=" + postgres.getUsername(),
+                        "--spring.datasource.password=" + postgres.getPassword())) {
+            val otherPort = Integer.parseInt(other.getEnvironment().getProperty("local.server.port"));
+            val roslin = clients.get(1);
+            roslin.connect(game, otherPort);
+            roslin.awaitRoom(room -> online(room).equals(Set.of(users.get(1))));
+            Thread.sleep(500);
+            roslin.send(ping(true));
+            roslin.next("pong");
+            stops = Instant.now();
+        }
+
+        // until the server last heard him, just before
+        val seen = presence.lastSeen(game, users.get(1)).orElseThrow();
+        assertTrue(Math.abs(seen.toEpochMilli() - stops.toEpochMilli()) < 400, seen + ", stopped " + stops);
+        assertTrue(presence.lastSeen(game, users.get(0)).orElseThrow().isBefore(seen));
     }
 
     // Who has a game open in two tabs leaves it with the last of them.

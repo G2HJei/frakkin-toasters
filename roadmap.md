@@ -186,9 +186,8 @@ for the email login (`SmtpLoginMail`).
   the seat (`VACATE`, D's seats) to the other players, or a bot takes the seat (as the host's `addBot` seats one in a
   vacant seat today) instead of the game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
   rule, like the clock (L).
-- **Coming back to a game**: the log marks the first entry since the player's last visit, and the chat they missed.
-  The lobby's "my games" lists the games that wait for the player first, with since when. The cap of 8 games per
-  user (`GameLimit`) has to allow for players who keep several games by email going.
+- **Coming back to a game**: the lobby's "my games" lists the games that wait for the player first, with since when.
+  The cap of 8 games per user (`GameLimit`) has to allow for players who keep several games by email going.
 
 *Exit:* a game played to its end over several days by players who were never at the table at the same time, with the
 mails as their only prompt.

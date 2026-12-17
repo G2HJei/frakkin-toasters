@@ -11,6 +11,7 @@ import tools.jackson.databind.JsonNode;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -28,6 +29,7 @@ class ChatLiveTest {
 
     private final List<TestClient> clients = new ArrayList<>();
     private final List<UUID>       users   = new ArrayList<>();
+    private final List<String>     names   = new ArrayList<>();
 
     @AfterEach
     void close() {
@@ -90,6 +92,77 @@ class ChatLiveTest {
         clients.get(1).connect(game);
 
         assertEquals(List.of("So say we all", "Popcorn"), texts(clients.get(1).nextChat("chatLog")));
+    }
+
+    // What was said since he was last there is new to him: the play page says so while he is away, and his next connection
+    // gets since when.
+    @Test
+    void whoComesBackIsToldSinceWhenHeWasAway() throws Exception {
+        val game = startedGame();
+        val adama = clients.get(0);
+        val roslin = clients.get(1);
+        adama.say("Roslin is here");
+        val here = roslin.nextChat("chat").get("message");
+        assertFalse(newChat(roslin, game), "she has the game open");
+        Thread.sleep(50);
+
+        roslin.leavePage();
+        adama.awaitRoom(room -> room.get("online").size() == 3);
+        assertFalse(newChat(roslin, game), "she read it");
+        Thread.sleep(50);
+        adama.say("Roslin is a Cylon");
+        adama.awaitChat(line -> said(line, "Roslin is a Cylon"));
+
+        assertTrue(newChat(roslin, game));
+        assertFalse(newChat(adama, game), "his own words, and he has the game open");
+        roslin.connect(game);
+        val chatLog = roslin.nextChat("chatLog");
+        val lastSeen = Instant.parse(chatLog.get("lastSeen").stringValue());
+        assertTrue(lastSeen.isAfter(Instant.parse(here.get("at").stringValue())));
+        assertTrue(lastSeen.isBefore(Instant.parse(written(chatLog).getLast().get("at").stringValue())));
+        roslin.awaitRoom(room -> room.get("online").size() == 4);
+        assertFalse(newChat(roslin, game));
+    }
+
+    // While the game is open in one tab, the others count what was said there as seen.
+    @Test
+    void anotherTabOfWhoIsThereStartsWhereTheFirstWasLastHeard() throws Exception {
+        val game = startedGame();
+        val roslin = clients.get(1);
+        clients.get(0).say("So say we all");
+        val line = roslin.nextChat("chat").get("message");
+        Thread.sleep(50);
+        roslin.say("So say we all!");
+        roslin.nextChat("chat");
+        val otherTab = new TestClient(port);
+        clients.add(otherTab);
+        otherTab.login(names.get(1));
+
+        otherTab.connect(game);
+
+        val lastSeen = Instant.parse(otherTab.nextChat("chatLog").get("lastSeen").stringValue());
+        assertTrue(lastSeen.isAfter(Instant.parse(line.get("at").stringValue())));
+    }
+
+    // Who only looks into a lobby is in no game: nothing in its chat is new to him.
+    @Test
+    void whoIsNotInTheGameWasNeverSeen() {
+        client("Adama");
+        val game = TestClient.lobby("Looked into", clients, List.of());
+        val gaeta = client("Gaeta");
+
+        gaeta.connect(game);
+
+        assertFalse(gaeta.nextChat("chatLog").hasNonNull("lastSeen"));
+    }
+
+    private static boolean newChat(TestClient client, UUID game) {
+        for (val listed : client.get("/api/games").get("mine")) {
+            if (listed.get("id").stringValue().equals(game.toString())) {
+                return listed.get("newChat").booleanValue();
+            }
+        }
+        throw new AssertionError("The game isn't among his");
     }
 
     // The chat starts in the lobby, which anyone may look into: its players and observers write there.
@@ -278,7 +351,8 @@ class ChatLiveTest {
 
     private TestClient client(String name) {
         val client = new TestClient(port);
-        users.add(client.login(name + " " + UUID.randomUUID().toString().substring(0, 6)));
+        names.add(name + " " + UUID.randomUUID().toString().substring(0, 6));
+        users.add(client.login(names.getLast()));
         clients.add(client);
         return client;
     }

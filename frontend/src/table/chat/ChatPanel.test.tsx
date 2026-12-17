@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '../../live/chatStore';
 import type { ChatLine, GameProjection, ServerMessage } from '../../wire/types';
@@ -21,7 +21,7 @@ function renderPanel(props: Partial<Parameters<typeof ChatPanel>[0]> = {}) {
   const send = vi.fn(() => true);
   render(
     <Table.Provider value={tableContext(game, false, null)}>
-      <ChatPanel head={null} writes seenBefore={null} send={send} {...props} />
+      <ChatPanel head={null} writes myId="me" send={send} {...props} />
     </Table.Provider>,
   );
   return send;
@@ -33,7 +33,7 @@ describe('the chat store', () => {
   it('keeps a message that came both in the log and on its own once, in order', () => {
     const store = useChatStore.getState();
     store.receive({ type: 'chat', message: line(3, 'third') });
-    store.receive({ type: 'chatLog', messages: [line(1, 'first'), line(3, 'third')], names: {} });
+    store.receive({ type: 'chatLog', messages: [line(1, 'first'), line(3, 'third')], names: {}, lastSeen: null });
     store.receive({ type: 'chat', message: line(2, 'second') });
 
     expect(useChatStore.getState().messages.map((message) => message.id)).toEqual([1, 2, 3]);
@@ -42,14 +42,14 @@ describe('the chat store', () => {
   it("takes the last messages' word for a line it had: the start gives the lobby's lines the seats their writers play", () => {
     const store = useChatStore.getState();
     store.receive({ type: 'chat', message: line(1, 'Seat 3 is mine', 3) });
-    store.receive({ type: 'chatLog', messages: [line(1, 'Seat 3 is mine', 2)], names: {} });
+    store.receive({ type: 'chatLog', messages: [line(1, 'Seat 3 is mine', 2)], names: {}, lastSeen: null });
 
     expect(useChatStore.getState().messages.map((message) => message.playerNumber)).toEqual([2]);
   });
 
   it("learns the writers' names from the last messages and from every room, and keeps them once their users left", () => {
     const store = useChatStore.getState();
-    store.receive({ type: 'chatLog', messages: [line(1, 'first')], names: { u1: 'Bill' } });
+    store.receive({ type: 'chatLog', messages: [line(1, 'first')], names: { u1: 'Bill' }, lastSeen: null });
     const room = (players: { userId: string; name: string }[]) => ({ type: 'room', room: { players, observers: [], seatHistory: [] } }) as unknown as ServerMessage;
     store.receive(room([{ userId: 'u2', name: 'Dee' }]));
     store.receive(room([]));
@@ -104,11 +104,30 @@ describe('ChatPanel', () => {
         said(5, 'u2', '2026-11-25T12:10:30Z', 2),
         said(6, 'u2', '2026-11-25T12:11:00Z', 2),
       ],
+      seen: 5,
     });
-    renderPanel({ seenBefore: 5 });
+    renderPanel();
 
     expect(heads()).toEqual([true, false, true, true, false, true]);
     expect(screen.getByText('message 2')).toBeVisible();
+  });
+
+  it('marks the first message that is new to the viewer, never his own, until he clicks the mark', () => {
+    const items = () => [...document.querySelectorAll('.chat-lines > li')].map((item) => (item.classList.contains('last-seen') ? 'new' : 'message'));
+    const at = '2026-11-25T12:00:00Z';
+    useChatStore.setState({ messages: [said(1, 'u1', at), said(2, 'me', at), said(3, 'u1', at)], seen: 1, read: 3 });
+    renderPanel();
+
+    const mark = screen.getByRole('button', { name: 'new' });
+    expect(mark).toHaveAttribute('title', 'Mark all as seen');
+    expect(items()).toEqual(['message', 'message', 'new', 'message']);
+
+    fireEvent.click(mark);
+    expect(screen.queryByRole('button', { name: 'new' })).toBeNull();
+
+    // the next one is new again, until the next click
+    act(() => useChatStore.getState().receive({ type: 'chat', message: said(4, 'u1', at) }));
+    expect(items()).toEqual(['message', 'message', 'message', 'new', 'message']);
   });
 
   it("shows everyone's messages, and sends on Enter", () => {
@@ -137,7 +156,7 @@ describe('ChatPanel', () => {
 
   it('only names the writer in the lobby, where nobody plays a character yet', () => {
     useChatStore.setState({ messages: [line(1, 'Seat 2 is mine', 2), line(2, 'Watching', null)], names: { u1: 'Dee', u2: 'Bill' } });
-    render(<ChatPanel head={<h2>Chat</h2>} writes seenBefore={null} send={() => true} />);
+    render(<ChatPanel head={<h2>Chat</h2>} writes myId="me" send={() => true} />);
 
     const head = screen.getByText('Seat 2 is mine').closest('li')!.querySelector('.chat-head')!;
     expect(head.querySelector('.actor')).toBeNull();

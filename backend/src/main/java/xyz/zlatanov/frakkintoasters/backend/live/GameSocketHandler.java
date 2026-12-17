@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.backend.live;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
+import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -79,6 +80,8 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private final BotDriver                            bots;
     private final Presence                             presence;
     private final Map<String, LiveConnection>          connections = new ConcurrentHashMap<>();
+    // the server is stopping: the database may be gone before the sockets are
+    private volatile boolean                           stopping;
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
@@ -106,12 +109,13 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private void admit(LiveConnection connection) {
         connections.put(connection.sessionId(), connection);
+        val lastSeen = lastSeenBefore(connection);
         presence.seen(connection.gameBundleId(), connection.userId(), Instant.now());
         if (connection.viewer() == null) {
             rooms.connected(connection, pool.add(connection));
             if (connection.lobby()) {
                 // read once the connection is in the pool, as at the table
-                connection.send(messages.chatLog(chat.history(connection.gameBundleId())));
+                connection.send(messages.chatLog(chat.history(connection.gameBundleId()), lastSeen));
             }
             return;
         }
@@ -128,13 +132,40 @@ public class GameSocketHandler extends TextWebSocketHandler {
             }
             // read once the connection is in the pool, so a message that comes meanwhile is in both: the client keeps
             // each once
-            connection.send(messages.chatLog(readsChat(connection) ? chat.history(connection.gameBundleId()) : Chat.ChatLog.EMPTY));
+            connection.send(messages.chatLog(
+                    readsChat(connection) ? chat.history(connection.gameBundleId()) : Chat.ChatLog.EMPTY, lastSeen));
             rooms.connected(connection, arrived.get());
         } catch (GameNotAvailableException e) {
             connection.send(messages.rejected("UNAVAILABLE", e.getMessage()));
             // the client doesn't reconnect after this close, so the rejection has to reach it first
             connection.closeAfterSending(CloseStatus.POLICY_VIOLATION.withReason("The game can't be opened"));
         }
+    }
+
+    // His participant's row only knows when he opened or closed the game: while another tab of his has it open, he was
+    // there until that one was last heard. Null when he isn't in the game.
+    private Instant lastSeenBefore(LiveConnection connection) {
+        val stored = presence.lastSeen(connection.gameBundleId(), connection.userId());
+        if (stored.isEmpty()) {
+            return null;
+        }
+        return pool.of(connection.gameBundleId()).stream()
+                .filter(other -> other.userId().equals(connection.userId()))
+                .map(GameSocketHandler::lastHeard)
+                .reduce(stored.get(), (one, other) -> one.isAfter(other) ? one : other);
+    }
+
+    // A phone that locks stops its page without closing the socket: he was there until the page went quiet, not until
+    // the server noticed.
+    private static Instant lastHeard(LiveConnection connection) {
+        return Instant.now().minus(connection.silence());
+    }
+
+    @EventListener(ContextClosedEvent.class)
+    void stopping() {
+        stopping = true;
+        connections.values().forEach(connection ->
+                presence.seen(connection.gameBundleId(), connection.userId(), lastHeard(connection)));
     }
 
     @Override
@@ -372,11 +403,11 @@ public class GameSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         val connection = connections.remove(session.getId());
         if (connection != null) {
-            // A phone that locks stops its page without closing the socket: he was there until the page went quiet, not
-            // until the server noticed. Before he leaves the pool, so whoever finds him away finds since when.
-            val now = Instant.now();
-            presence.seen(connection.gameBundleId(), connection.userId(),
-                    LEFT_BY_THE_PAGE.contains(status.getCode()) ? now : now.minus(connection.silence()));
+            if (!stopping) {
+                // before he leaves the pool, so whoever finds him away finds since when
+                presence.seen(connection.gameBundleId(), connection.userId(),
+                        LEFT_BY_THE_PAGE.contains(status.getCode()) ? Instant.now() : lastHeard(connection));
+            }
             val left = pool.remove(connection);
             connection.close(status);
             if (left) {

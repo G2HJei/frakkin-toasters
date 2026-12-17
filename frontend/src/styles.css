@@ -6370,7 +6370,7 @@ button.playable.picked .art {
     background: none;
 }
 
-:is(.table-page, .room) li.last-seen > :is(span, button) {
+:is(.table-page, .room) li.last-seen > button {
     position: relative;
     top: -0.7em;
     padding: 0 6px;
@@ -7571,6 +7571,17 @@ select:not([multiple]),
     --edge: var(--alert);
     --fill: #2a1210;
     color: #ff8a80;
+}
+
+/* an envelope alone, about as high as the badges with a word */
+.site .badge.new-chat {
+    display: inline-flex;
+    padding: 2px 8px;
+}
+
+.badge.new-chat .glyph {
+    width: 14px;
+    height: 14px;
 }
 
 /* the pages: as wide as the header, their content starting under its brand and as wide as it reads well; a notched

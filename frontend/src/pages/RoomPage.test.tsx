@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Participant, Room } from '../api/queries';
 import { useChatStore } from '../live/chatStore';
 import { useRoomStore } from '../live/roomStore';
-import { readLastSeen } from '../table/lastSeen';
 import { RoomPage } from './RoomPage';
 
 const host: Participant = { userId: 'host', name: 'Adama', playerNumber: 1 };
@@ -90,7 +89,7 @@ describe('the room', () => {
     expect(within(objective).queryByText('Kobol')).toBeNull();
   });
 
-  it("has the game's chat beside the seats, which the players and observers write in and which the table counts as seen", async () => {
+  it("has the game's chat beside the seats, which the players and observers write in and which the table counts as read", async () => {
     useChatStore.setState({ messages: [{ id: 7, userId: 'host', playerNumber: 1, text: 'Welcome aboard', at: '2026-12-05T12:00:00Z', admin: false, seatChange: null }] });
     const onSay = renderRoom('dee', room({ observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
 
@@ -101,7 +100,7 @@ describe('the room', () => {
     fireEvent.keyDown(field, { key: 'Enter' });
 
     expect(onSay).toHaveBeenCalledWith('Good hunting');
-    expect(readLastSeen('chat:g1:dee')).toBe(7);
+    expect(useChatStore.getState().read).toBe(7);
   });
 
   it("offers an observer a seat at the right of the seats' heading, and a player none", async () => {

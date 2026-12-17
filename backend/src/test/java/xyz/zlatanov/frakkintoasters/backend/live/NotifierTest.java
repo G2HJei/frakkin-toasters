@@ -1,6 +1,5 @@
 package xyz.zlatanov.frakkintoasters.backend.live;
 
-import com.github.benmanes.caffeine.cache.Cache;
 import lombok.val;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -312,8 +311,9 @@ class NotifierTest {
         assertEquals(2, pushed(unreachable).size());
     }
 
-    // A restart forgets who waits since when and who was seen. Player 2 saw that the game asks him and left: he is told
-    // once. Player 1, told before the restart, isn't again.
+    // A restart forgets who waits since when, not who was seen. Player 1, told before it, isn't again. Player 2 saw that
+    // the game asks him and left: he isn't told, as without a restart. Nobody could tell him of the next one, which he
+    // didn't see: he is told once.
     @Test
     void afterARestartTheSweepTellsWhoWasNotToldYet() {
         start();
@@ -330,7 +330,16 @@ class NotifierTest {
         awaitAway(2);
         assertEquals(List.of(), mails(2));
         restart();
+        sweep();
+        assertEquals(List.of(), mails(2));
+        assertFalse(told(2));
 
+        settings(2, NONE);
+        move(2);
+        move(1);
+        assertFalse(told(2));
+        settings(2, ALL);
+        restart();
         sweep();
         sweep();
 
@@ -340,7 +349,6 @@ class NotifierTest {
 
     private void restart() {
         ((Map<?, ?>) ReflectionTestUtils.getField(notifier, "waits")).clear();
-        ((Cache<?, ?>) ReflectionTestUtils.getField(presence, "seen")).invalidateAll();
         sessions.evict(game);
     }
 

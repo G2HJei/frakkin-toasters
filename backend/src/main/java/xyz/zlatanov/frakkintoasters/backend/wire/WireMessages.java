@@ -49,9 +49,12 @@ public final class WireMessages {
     }
 
     /**
-     * @param names the writers of the messages by user id, each once
+     * @param names    the writers of the messages by user id, each once
+     * @param lastSeen when the user was last there before this connection, none when he isn't in the game: what was said
+     *                 since is new to him
      */
-    public record ChatLogMessage(List<Chat.ChatLine> messages, Map<String, String> names) implements ServerMessage {
+    public record ChatLogMessage(List<Chat.ChatLine> messages, Map<String, String> names, String lastSeen)
+            implements ServerMessage {
     }
 
     public record ChatRejectedMessage(String message) implements ServerMessage {

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useGames, useHostGame, usePractice, type GameSummary } from '../api/queries';
+import { Glyph } from '../art/Glyph';
 import { timeAgo } from '../labels/clock';
 import { LastGameAnnouncement } from './FinishedGames';
 import { GameNameDialog } from './GameNameDialog';
@@ -66,7 +67,7 @@ export function PlayPage() {
               </>
             }
           >
-            <GameRows games={mine} now={now} empty="You are in no game. Host one, or join an open lobby." markSandboxes />
+            <GameRows games={mine} now={now} empty="You are in no game. Host one, or join an open lobby." mine />
           </GamePanel>
         </div>
         <div className="play-column">
@@ -222,9 +223,9 @@ function GamePanel({ title, filter, tools, children }: GamePanelProps) {
 }
 
 // A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
-// else's sandbox he watches without joining it. Where the sandboxes lie among the games, a chip marks them; a chip
-// marks a practice game wherever it is.
-function GameRows({ games, now, empty, markSandboxes = false }: { games: GameSummary[]; now: number; empty: string; markSandboxes?: boolean }) {
+// else's sandbox he watches without joining it. Among his own games a chip marks the sandboxes, which lie among them, and
+// an envelope those whose chat has something new; a chip marks a practice game wherever it is.
+function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; now: number; empty: string; mine?: boolean }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
   }
@@ -236,7 +237,7 @@ function GameRows({ games, now, empty, markSandboxes = false }: { games: GameSum
             <Link className="game-link" to={`/games/${game.id}`}>
               {game.name}
             </Link>
-            {markSandboxes && game.mode === 'SANDBOX' && <span className="status-chip sandbox">sandbox</span>}
+            {mine && game.mode === 'SANDBOX' && <span className="status-chip sandbox">sandbox</span>}
             {game.practice && <span className="status-chip practice">practice</span>}
           </div>
           <div className="game-facts muted">
@@ -249,6 +250,11 @@ function GameRows({ games, now, empty, markSandboxes = false }: { games: GameSum
             {!game.openable ? ' · saved by another version' : ''}
           </div>
           <div className="game-actions">
+            {mine && game.newChat && (
+              <span className="badge alert new-chat" role="img" aria-label="new chat message" title="new chat message">
+                <Glyph name="MAIL" />
+              </span>
+            )}
             {game.waitingForMe && game.mode === 'STANDARD' && <span className="badge alert">your move</span>}
             {game.vacantSeats > 0 && <span className="badge alert">{game.vacantSeats === 1 ? 'vacant seat' : `${game.vacantSeats} vacant seats`}</span>}
             <span className={`status-chip ${game.status.toLowerCase()}`}>{game.status.toLowerCase()}</span>

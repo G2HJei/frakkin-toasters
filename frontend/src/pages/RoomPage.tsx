@@ -1,14 +1,13 @@
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { Link } from 'react-router';
 import { useMe, type Participant, type Room } from '../api/queries';
 import { cardArt } from '../art/images';
 import { constantLabel } from '../labels/describe';
-import { useChatStore } from '../live/chatStore';
+import { useChatOnScreen } from '../live/chatStore';
 import { isDown, type ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
 import { ChatPanel } from '../table/chat/ChatPanel';
 import { BotMenu, BotVisor } from '../table/session/BotMenu';
-import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
 
@@ -159,7 +158,7 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
             </ul>
           )}
         </section>
-        <RoomChat gameId={room.id} myId={myId} writes={seated || observing} onSay={onSay} />
+        <RoomChat myId={myId} writes={seated || observing} onSay={onSay} />
       </div>
       <div className="page-actions">
         {(seated || observing) && !isHost && <button type="button" onClick={() => act({ type: 'leave', toBot: false, preset: null })}>Leave</button>}
@@ -185,19 +184,11 @@ export function RoomPage({ room, connection, onReconnect, onSay }: RoomPageProps
   );
 }
 
-// The game's chat, which goes on at the table once it starts: what the viewer read here is seen there. Anyone with the
+// The game's chat, which goes on at the table once it starts: what the viewer read here is read there. Anyone with the
 // lobby open reads it, its players and observers write.
-function RoomChat({ gameId, myId, writes, onSay }: { gameId: string; myId: string | undefined; writes: boolean; onSay: (text: string) => boolean }) {
-  const key = seenKey('chat', gameId, myId);
-  // the red line goes under the last message seen before the lobby opened
-  const [seenBefore] = useState(() => readLastSeen(key));
-  const newest = useChatStore((state) => state.messages.at(-1)?.id ?? null);
-  useEffect(() => {
-    if (newest !== null) {
-      writeLastSeen(key, newest);
-    }
-  }, [key, newest]);
-  return <ChatPanel head={<h2>Chat</h2>} writes={writes} seenBefore={seenBefore} send={onSay} />;
+function RoomChat({ myId, writes, onSay }: { myId: string | undefined; writes: boolean; onSay: (text: string) => boolean }) {
+  useChatOnScreen(true);
+  return <ChatPanel head={<h2>Chat</h2>} writes={writes} myId={myId} send={onSay} />;
 }
 
 // The host's to choose: the pick goes to the room, which everyone gets, and the game starts with the room's objective.

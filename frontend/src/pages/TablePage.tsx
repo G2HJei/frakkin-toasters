@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useMe, useNotificationSettings, type Room } from '../api/queries';
 import { AnytimePanel } from '../input/AnytimePanel';
@@ -25,7 +25,6 @@ import { ChatPanel } from '../table/chat/ChatPanel';
 import { useChatPlace } from '../table/chat/chatPlace';
 import { useYourMoveNotice } from '../table/notify';
 import { useYourMoveSound } from '../table/sound';
-import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
 import { PanelSwitch, useMobilePanel, type MobilePanel } from '../table/MobilePanels';
@@ -41,6 +40,7 @@ import { ResultsDialog } from '../table/results/ResultsDialog';
 import { SettingsDialog } from '../table/settings/SettingsDialog';
 import { Table, tableContext, type SeatState } from '../table/tableContext';
 import { TurnPanel } from '../table/turn/TurnPanel';
+import { useTalk } from '../table/useTalk';
 import type { ClientMessage } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
 import { RoomPage } from './RoomPage';
@@ -285,7 +285,14 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const chatIn: MobilePanel | null = noTalk ? null : chatInLog ? 'log' : 'chat';
   // a narrow screen's switch shows the chat in the log's place; a wide one has it under the turn
   const switches = chatApart && !wide && !mobile;
-  const { chat, logSeen, chatSeenBefore, unread, decided, markLogSeen } = useTalk(gameId, myId, noTalk, mobile ? panel === chatIn : wide || chatInLog, switches);
+  const { chat, logSeen, unread, decided, markLogSeen } = useTalk({
+    gameId,
+    myId,
+    sandbox: noTalk,
+    open: mobile ? panel === chatIn : wide || chatInLog,
+    switches,
+    chatInLog,
+  });
   const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
   // the sandbox's and the host's: the game comes back as it was, nothing to animate
   const undo = () => {
@@ -381,7 +388,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const log = (
     <LogPanel
       toggle={toggle}
-      seenBefore={noTalk ? null : logSeen}
+      seenBefore={logSeen}
       onSeen={markLogSeen}
       chat={chatInLog ? { writes: writes(room, myId), send: say, myId } : undefined}
     />
@@ -412,7 +419,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               )}
               {mobile && chatApart && (
                 <div className="table-side log-column" hidden={panel !== 'chat'}>
-                  <ChatPanel head={null} writes={writes(room, myId)} seenBefore={chatSeenBefore} send={say} />
+                  <ChatPanel head={null} writes={writes(room, myId)} myId={myId} send={say} />
                 </div>
               )}
               <div className="table-side left" hidden={mobile && panel !== 'turn'}>
@@ -430,7 +437,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 {/* the log, or the chat in its place, takes what the panels above leave */}
                 {!mobile &&
                   (chat.shown && !chatInLog ? (
-                    <ChatPanel head={toggle} writes={writes(room, myId)} seenBefore={chatSeenBefore} send={say} autoFocus={!wide} />
+                    <ChatPanel head={toggle} writes={writes(room, myId)} myId={myId} send={say} autoFocus={!wide} />
                   ) : (
                     !wide && log
                   ))}
@@ -525,75 +532,4 @@ function ChatToggle({ chat, unread }: { chat: ChatSwitch; unread: number }) {
       )}
     </button>
   );
-}
-
-/**
- * Where the viewer left off, kept per game and user in this browser. The log's red line goes above the first entry
- * after his last decision: it moves on with the game that follows his next one. The chat's goes under the last message
- * he had seen when he opened it, and everything in it is seen while it is open (`open`: always on a wide screen and in
- * the log, while its panel shows in the mobile layout; else while the switch says so, where there is one: `switches`).
- * A sandbox has neither.
- */
-function useTalk(gameId: string, myId: string | undefined, sandbox: boolean, open: boolean, switches: boolean) {
-  const logLength = useGameStore((state) => state.log.length);
-  const version = useGameStore((state) => state.version);
-  const messages = useChatStore((state) => state.messages);
-  const key = (kind: 'log' | 'chat') => seenKey(kind, gameId, myId);
-  const [logSeen, setLogSeen] = useState<number | null>(() => readLastSeen(key('log')));
-  const [chatSeen, setChatSeen] = useState<number | null>(() => readLastSeen(key('chat')));
-  const [chatSeenBefore, setChatSeenBefore] = useState<number | null>(null);
-  const [switched, setSwitched] = useState(false);
-  // the switch keeps its word for when the table has it again
-  const shown = ((switches && switched) || open) && !sandbox;
-  // the red line goes under the last message seen when the chat opens, either way
-  const [wasShown, setWasShown] = useState(false);
-  if (shown !== wasShown) {
-    setWasShown(shown);
-    if (shown) {
-      setChatSeenBefore(chatSeen);
-    }
-  }
-  const seenOnNextGame = useRef(false);
-
-  const markLogSeen = () => {
-    const length = useGameStore.getState().log.length;
-    setLogSeen(length);
-    writeLastSeen(key('log'), length);
-  };
-  // the first visit has seen everything so far
-  useEffect(() => {
-    if (logSeen === null && logLength > 0) {
-      markLogSeen();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [logLength]);
-  // the game after his decision, with its entries, is his: the line moves under them
-  useEffect(() => {
-    if (seenOnNextGame.current) {
-      seenOnNextGame.current = false;
-      markLogSeen();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
-
-  const newest = messages.at(-1)?.id ?? null;
-  useEffect(() => {
-    if (shown && newest !== null && newest !== chatSeen) {
-      setChatSeen(newest);
-      writeLastSeen(key('chat'), newest);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, newest]);
-
-  const unread = shown || sandbox ? 0 : messages.filter((line) => line.id > (chatSeen ?? 0) && line.userId !== myId).length;
-  return {
-    chat: { shown, show: setSwitched },
-    logSeen,
-    chatSeenBefore,
-    unread,
-    decided: () => {
-      seenOnNextGame.current = true;
-    },
-    markLogSeen,
-  };
 }

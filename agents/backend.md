@@ -110,8 +110,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - **Who leaves** (`Presence.Left`) while the game waits for him is checked once more after the delay. A phone that
     locks keeps its connection until `frakkin.socket-silence`, so what happened meanwhile found him online.
   - `sweep()` (`frakkin.notifications.sweep`, 5 min; `frakkin.notifications.sweeping`, off in the tests as the bots' is)
-    looks at every asked seat that wasn't told: the checks a restart lost (the waits and `Presence` are in memory, so it
-    measures from `game_bundle.updated_at`), and what didn't go out.
+    looks at every asked seat that wasn't told: the checks a restart lost (the waits are in memory, so it measures from
+    `game_bundle.updated_at`; when he was last seen is stored), and what didn't go out.
   - `NotificationMail`: `SmtpNotificationMail` with `spring.mail.host` and `frakkin.site-url`, the base of the links,
     from `frakkin.mail-from`; the `dev` profile's `DevNotificationMail` logs them and keeps them for the tests.
     `Notification` holds the texts of both channels: they name the game, never the step or a card, and every mail
@@ -135,7 +135,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
 - `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
   last started first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
   his sandboxes, not one he only observes, which the list's cut at 200 games never takes; each with when it was created and started, its players of its seats (a lobby's 7 less the closed
-  ones, a running game's its player count) and its vacant ones, a lobby's too; no finished game,
+  ones, a running game's its player count), its vacant ones, a lobby's too, and `newChat`: someone else, or the site,
+  said something in its chat since the user, who holds a seat, last had it open, never while he has (`Presence`); no finished game,
   but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host;
   `POST /api/practice {name, preset}` (`PracticeController`, `Lobby.practice`) hosts a lobby of the name the user
   gave it (taken as hosting takes it) with bots of the preset in seats 2 and 3, which the host fills further and starts, a game like any other
@@ -187,10 +188,13 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     closed and says why (a room without him would only tell the page he isn't in the game). Leaving a lobby closes
     nothing: the connection stays, with the room.
   - `Presence`: who is there, in memory: a user with a connection to the game, in its lobby or at its table
-    (`ProjectionSink.connected`). The room's `online` lists the participants among them. Also when each user was last
-    seen in each game (`lastSeen`, the epoch before his first connection since the server started): `GameSocketHandler`
+    (`ProjectionSink.connected`). The room's `online` lists the participants among them. Also when each participant was
+    last seen in the game (`participant.last_seen_at`, `V44`, from when he got into it on; none for a user who isn't in
+    it), which the `Notifier`, the list's `newChat` and the chat's "new" mark read: `GameSocketHandler`
     stamps it as a connection opens and as it closes, with the close's time when the page closed it (1000, 1001, 1005)
     and otherwise with the time the server last heard from it, so a phone that locked was there until its page stopped.
+    It never goes back. As the server stops (`ContextClosedEvent`, while the database is still there) it stamps every open
+    connection with when it was last heard, and the closes that follow stamp nothing.
     It publishes `Presence.Left` once his last connection to the game closed.
     `ConnectionPool.online(userId)` says whether he has any game open; no rule reads it.
   - `GameSessions.abandon`: `FINISHED` as `ABANDONED`, the session `closed()` (also once restored from the rows), so it
@@ -258,7 +262,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   characters, 5 messages per 10 s per user and game (in memory). The socket's `say` (`text`) posts one and
   `ConnectionPool.broadcast`s `chat` to every connection of the game that reads it (`GameSocketHandler.readsChat`); a
   refusal goes back as `chatRejected`. A new connection gets `chatLog` (the last 300) after the log (in a lobby, after
-  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. A
+  the room), read once it is in the pool, so a message written meanwhile comes twice and the client keeps it once. Its
+  `lastSeen` is when the user was last there before this connection, or until when the server heard another tab of his
+  that has the game open; none for a user who isn't in the game. A
   line names its writer by `userId` only: `chatLog` (`Chat.ChatLog`) carries the name of each user who wrote one of its
   lines once (`names`), and a `chat`'s writer is in the game, which the room names. Both go through the wire codec. An
   `admin` line is the site's own, without a user or a seat (`V14__chat_admin.sql`; the warning that a lobby or a
@@ -372,7 +378,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   notification settings, `NotifierTest` who is told of a move and when, `LockedPhoneTest` who is told once
   a silent connection is given up, `WebPushTest` the encryption (the RFC's example) and the signature,
   `WebPushSenderTest`, `PushSubscriptionsTest` and `NotificationMailTest` the rest of `notify/`, `PresenceLiveTest` who is
-  online, when he was last seen, the silent and the idle close and the two connections per user, `NotesLiveTest` a player's notes (every tab of his, nobody else, their limit, a seat's next holder), `SeatsLiveTest` the reconnect on a seat change, the
+  online, when he was last seen (also as the server stops), the silent and the idle close and the two connections per user, `NotesLiveTest` a player's notes (every tab of his, nobody else, their limit, a seat's next holder), `SeatsLiveTest` the reconnect on a seat change, the
   room pushes, the closes of a user out of the game, an outsider of a running game and the read-only link,
   `LobbyLiveTest` the lobby over the socket (joining, a refusal, the start's reconnect, the cancel, a ban, the
   rematch), `NewBuildLiveTest` the close of a page of another build. `TestClient.lobby` and `start` set a game up

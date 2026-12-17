@@ -122,6 +122,24 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await expect(notes.getByLabel('your notes')).toHaveValue('Roslin knows\nsomething');
   await expect(notesOf(dualla)).toHaveCount(0);
 
+  // Starbuck looks at her other games: an envelope says that the chat of this one has something new, which is marked as
+  // she is back, until she clicks the mark
+  await starbuck.page.goto('/play');
+  const row = starbuck.page.getByRole('region', { name: 'My games' }).getByRole('listitem').filter({ hasText: game });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('img', { name: 'new chat message' })).toHaveCount(0);
+  await host.page.getByLabel('message').fill('Where is Starbuck?');
+  await host.page.getByLabel('message').press('Enter');
+  await expect(row.getByRole('img', { name: 'new chat message' })).toBeVisible({ timeout: 10_000 });
+  await row.getByRole('link', { name: game }).click();
+  await expect(starbuck.page.getByRole('button', { name: /^Chat/ })).toContainText('1');
+  await starbuck.page.getByRole('button', { name: /^Chat/ }).click();
+  const chat = starbuck.page.getByRole('region', { name: 'chat' });
+  await expect(chat.locator('.last-seen + li')).toContainText('Where is Starbuck?');
+  await chat.getByRole('button', { name: 'new' }).click();
+  await expect(chat.locator('.last-seen')).toHaveCount(0);
+  await expect(chat).toContainText('Where is Starbuck?');
+
   // Starbuck goes away: her mat says so, a vote and the host hand her seat to Dualla, who then sees it as her own
   await starbuck.context.close();
   await expect(host.page.locator('.player[data-player="3"]').locator('.presence-chip')).toHaveText('away', { timeout: 15_000 });

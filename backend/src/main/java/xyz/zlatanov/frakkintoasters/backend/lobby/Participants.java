@@ -5,6 +5,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,11 +53,12 @@ public class Participants {
      */
     public void add(UUID gameBundleId, UUID userId, Integer playerNumber) {
         jdbc.sql("""
-                        INSERT INTO participant (game_bundle_id, user_id, player_number, auto_pass)
-                        SELECT :game, :user, :seat, auto_pass FROM app_user WHERE id = :user""")
+                        INSERT INTO participant (game_bundle_id, user_id, player_number, auto_pass, last_seen_at)
+                        SELECT :game, :user, :seat, auto_pass, :now FROM app_user WHERE id = :user""")
                 .param("game", gameBundleId)
                 .param("user", userId)
                 .param("seat", playerNumber)
+                .param("now", Timestamp.from(Instant.now()))
                 .update();
     }
 
@@ -75,5 +78,25 @@ public class Participants {
                 .param("user", userId)
                 .param("seat", playerNumber)
                 .update();
+    }
+
+    // one of his tabs may close as silent after he opened another: the later time stays
+    void seen(UUID gameBundleId, UUID userId, Instant at) {
+        jdbc.sql("""
+                        UPDATE participant SET last_seen_at = GREATEST(last_seen_at, :at)
+                        WHERE game_bundle_id = :game AND user_id = :user""")
+                .param("game", gameBundleId)
+                .param("user", userId)
+                .param("at", Timestamp.from(at))
+                .update();
+    }
+
+    Optional<Instant> lastSeen(UUID gameBundleId, UUID userId) {
+        return jdbc.sql("SELECT last_seen_at FROM participant WHERE game_bundle_id = :game AND user_id = :user")
+                .param("game", gameBundleId)
+                .param("user", userId)
+                .query(Timestamp.class)
+                .optional()
+                .map(Timestamp::toInstant);
     }
 }

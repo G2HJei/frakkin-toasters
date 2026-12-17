@@ -637,6 +637,7 @@ export interface ChatLogMessage {
   type: 'chatLog';
   messages: Array<ChatLine> | null;
   names: Partial<Record<string, string>> | null;
+  lastSeen: string | null;
 }
 
 export interface ChatMessage {

@@ -4,9 +4,10 @@ import { characterArt } from '../../art/images';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
 import { constantLabel } from '../../labels/describe';
 import { seatChangeText } from '../../labels/seatChange';
-import { useChatStore } from '../../live/chatStore';
+import { isNewTo, useChatStore } from '../../live/chatStore';
 import type { ChatLine } from '../../wire/types';
 import { useFollowBottom } from '../log/useFollowBottom';
+import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
 
 export const MAX_LENGTH = 500;
@@ -16,17 +17,18 @@ export interface ChatPanelProps {
   head: ReactNode;
   // whether the viewer writes: a player or an observer of the game; whoever only watches a finished game reads
   writes: boolean;
-  // the last message the viewer had seen when he opened the chat: the red line goes under it
-  seenBefore: number | null;
+  // his own messages are never new to him
+  myId: string | undefined;
   send(text: string): boolean;
   // the box takes the focus when the switch opened the chat, not where it shows from the start
   autoFocus?: boolean;
 }
 
-export function ChatPanel({ head, writes, seenBefore, send, autoFocus = false }: ChatPanelProps) {
+export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatPanelProps) {
   const messages = useChatStore((state) => state.messages);
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(messages);
-  const firstUnseen = seenBefore === null ? null : (messages.find((line) => line.id > seenBefore)?.id ?? null);
+  const firstNew = useChatStore((state) => state.messages.find((line) => isNewTo(line, state.seen, myId))?.id);
+  const markSeen = useChatStore((state) => state.markSeen);
 
   return (
     <section className="panel cf log chat" aria-label="chat">
@@ -39,12 +41,8 @@ export function ChatPanel({ head, writes, seenBefore, send, autoFocus = false }:
             <ol className="chat-lines">
               {messages.map((line, at) => (
                 <Fragment key={line.id}>
-                  {line.id === firstUnseen && (
-                    <li className="last-seen" aria-label="new since you last looked">
-                      <span>new</span>
-                    </li>
-                  )}
-                  <ChatLineItem line={line} continued={line.id !== firstUnseen && continues(messages[at - 1], line)} />
+                  {line.id === firstNew && <NewMark onSeen={markSeen} />}
+                  <ChatLineItem line={line} continued={line.id !== firstNew && continues(messages[at - 1], line)} />
                 </Fragment>
               ))}
             </ol>

@@ -19,6 +19,7 @@ import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -92,10 +93,16 @@ public class Messages {
         return JournalCodec.stringify(message);
     }
 
-    public String chatLog(ChatLog log) {
+    /**
+     * @param lastSeen when the connection's user was last there before it, null when he isn't in the game
+     */
+    public String chatLog(ChatLog log, Instant lastSeen) {
         val message = NODES.objectNode();
         message.put("type", "chatLog");
         message.setAll((ObjectNode) codec.values().write(log, ChatLog.class));
+        if (lastSeen != null) {
+            message.put("lastSeen", lastSeen.toString());
+        }
         return JournalCodec.stringify(message);
     }
 

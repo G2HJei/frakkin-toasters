@@ -24,6 +24,7 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   createdAt: '2026-11-26T11:00:00Z',
   startedAt: '2026-11-26T12:00:00Z',
   practice: false,
+  newChat: false,
   ...changes,
 });
 
@@ -218,6 +219,20 @@ describe('the play page', () => {
     expect(sandbox).toHaveAccessibleDescription(/^A game of your own to try things out/);
     expect(screen.queryByRole('button', { name: /^What is/ })).toBeNull();
     expect(screen.queryByRole('region', { name: 'My sandboxes' })).toBeNull();
+  });
+
+  it('marks my games whose chat has something new, among my games alone', async () => {
+    const galactica = game('g1', 'Galactica', 'STANDARD', true, { newChat: true });
+    const pegasus = game('g2', 'Pegasus', 'STANDARD', true);
+    stubServer({ open: [], mine: [galactica, pegasus], running: [galactica, pegasus], sandboxes: [], lastGame: null });
+    renderPage();
+
+    const myGames = within(await screen.findByRole('region', { name: 'My games' }));
+    const row = (await myGames.findByRole('link', { name: 'Galactica' })).closest('li')!;
+    const mark = within(row).getByRole('img', { name: 'new chat message' });
+    expect(mark).toHaveClass('badge', 'alert');
+    expect(mark).toHaveAttribute('title', 'new chat message');
+    expect(screen.getAllByRole('img', { name: 'new chat message' })).toHaveLength(1);
   });
 
   it('lists my sandboxes among my games, each with a chip that says so', async () => {

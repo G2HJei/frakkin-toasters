@@ -1,36 +1,30 @@
 package xyz.zlatanov.frakkintoasters.backend.lobby;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.RequiredArgsConstructor;
-import lombok.val;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink;
 
-import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * A user is there while he has a connection to the game, in its lobby as at its table. Kept in memory: after a restart
- * everyone is away until he is back, and was never seen.
+ * A user is there while he has a connection to the game, in its lobby as at its table: after a restart everyone is away
+ * until he is back. When he was last there is in his participant's row, which outlives it.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class Presence {
 
     private final ObjectProvider<ProjectionSink> sinks;
     private final ApplicationEventPublisher      events;
-
-    // A week outlives the wait of any game (the cleanup deletes one that rests for 2 days), so who is forgotten was last
-    // seen before whatever he would be told of.
-    private final Cache<Key, Instant> seen = Caffeine.newBuilder().expireAfterAccess(Duration.ofDays(7)).build();
-
-    private record Key(UUID gameBundleId, UUID userId) {
-    }
+    private final Participants                   participants;
 
     /**
      * An application event: the user's last connection to the game closed. A listener only queues what it does, as the
@@ -43,9 +37,16 @@ public class Presence {
         return sinks.getIfAvailable(() -> ProjectionSink.NONE).connected(gameBundleId);
     }
 
+    /**
+     * Keeps nothing for a user who isn't in the game, who only looks at it. A failure costs him an old time, never the
+     * connection that opens or closes.
+     */
     public void seen(UUID gameBundleId, UUID userId, Instant at) {
-        // one of his tabs may close as silent after he opened another: the later time stays
-        seen.asMap().merge(new Key(gameBundleId, userId), at, (before, now) -> before.isAfter(now) ? before : now);
+        try {
+            participants.seen(gameBundleId, userId, at);
+        } catch (DataAccessException e) {
+            log.warn("When {} was last seen in game {} couldn't be stored", userId, gameBundleId, e);
+        }
     }
 
     public void left(UUID gameBundleId, UUID userId) {
@@ -53,10 +54,9 @@ public class Presence {
     }
 
     /**
-     * @return when he last had the game open, the epoch when he didn't since the server started
+     * @return when he last opened or closed the game, or got into it if he didn't since; empty when he isn't in it
      */
-    public Instant lastSeen(UUID gameBundleId, UUID userId) {
-        val last = seen.getIfPresent(new Key(gameBundleId, userId));
-        return last == null ? Instant.EPOCH : last;
+    public Optional<Instant> lastSeen(UUID gameBundleId, UUID userId) {
+        return participants.lastSeen(gameBundleId, userId);
     }
 }

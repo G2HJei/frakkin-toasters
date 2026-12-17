@@ -81,29 +81,51 @@ describe('LogPanel with the chat in it', () => {
     expect(items()).toEqual([expect.stringContaining('Draws 2 cards'), expect.stringContaining('Moves to the Armory'), expect.stringContaining('Nice move')]);
   });
 
-  it("puts the red line above what someone else said since the viewer's last move, not above his own words", () => {
-    useChatStore.setState({ messages: [message(1, '2026-12-07T13:46:00Z', 'Mine', 'u1'), message(2, '2026-12-07T13:47:00Z', 'Theirs')] });
+  it('puts the red line above what someone else said that is new to the viewer, not above his own words', () => {
+    useChatStore.setState({ messages: [message(1, '2026-12-07T13:46:00Z', 'Mine', 'u1'), message(2, '2026-12-07T13:47:00Z', 'Theirs')], seen: 0 });
     renderLog({ seenBefore: 1 });
 
     expect(items()).toEqual([
       expect.stringContaining('Draws 2 cards'),
       expect.stringContaining('Mine'),
-      'new since your last move',
+      'new',
       expect.stringContaining('Theirs'),
       expect.stringContaining('Moves to the Armory'),
     ]);
   });
 
-  it('keeps the red line above the first new line when nobody else said anything since', () => {
-    useChatStore.setState({ messages: [message(1, '2026-12-07T13:46:00Z', 'Mine', 'u1')] });
-    renderLog({ seenBefore: 1 });
+  it('keeps the red line above the first new line of the log when that comes first, or nothing said is new', () => {
+    const before = message(1, '2026-12-07T13:46:00Z', 'Read already');
+    const after = message(2, '2026-12-07T13:51:00Z', 'Nice move');
+    useChatStore.setState({ messages: [before, after], seen: 1 });
+    const onSeen = vi.fn();
+    renderLog({ seenBefore: 1, onSeen });
 
-    expect(items().indexOf('new since your last move')).toBe(items().findIndex((item) => item.includes('Moves to the Armory')) - 1);
+    const marked = [
+      expect.stringContaining('Draws 2 cards'),
+      expect.stringContaining('Read already'),
+      'new',
+      expect.stringContaining('Moves to the Armory'),
+      expect.stringContaining('Nice move'),
+    ];
+    expect(items()).toEqual(marked);
+    act(() => useChatStore.setState({ seen: 2 }));
+    expect(items()).toEqual(marked);
+
+    fireEvent.click(screen.getByRole('button', { name: 'new' }));
+    expect(onSeen).toHaveBeenCalledOnce();
+  });
+
+  it('puts the red line above a new message when the viewer has seen the whole log', () => {
+    useChatStore.setState({ messages: [message(1, '2026-12-07T13:51:00Z', 'Nice move')], seen: 0 });
+    renderLog({ seenBefore: 2 });
+
+    expect(items().slice(-2)).toEqual(['new', expect.stringContaining('Nice move')]);
   });
 
   it('shows neither the messages nor the box with the chat apart', () => {
-    useChatStore.setState({ messages: [message(1, '2026-12-07T13:47:00Z', 'Frak')] });
-    render(<LogPanel />);
+    useChatStore.setState({ messages: [message(1, '2026-12-07T13:47:00Z', 'Frak')], seen: 0 });
+    render(<LogPanel seenBefore={2} />);
 
     expect(items()).toEqual([expect.stringContaining('Draws 2 cards'), expect.stringContaining('Moves to the Armory')]);
     expect(screen.queryByLabelText('message')).toBeNull();

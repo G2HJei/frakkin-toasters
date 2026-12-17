@@ -95,11 +95,13 @@ public class Lobby {
      * @param seats       a lobby's open seats, the closed ones left out; a running game's, vacant ones too
      * @param vacantSeats the seats nobody holds, of a lobby or a running standard game, never a closed one
      * @param startedAt   when it left its lobby, none before
+     * @param newChat     its chat has a line of someone else's, or of the site's, since the user, who holds a seat, last
+     *                    had the game open; never while he has
      */
     public record GameSummary(UUID id, String name, GameStatus status, GameMode mode, int turn, UUID hostUserId,
                               String hostName, int players, int seats, boolean participant, Integer myPlayerNumber,
                               boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats,
-                              Instant createdAt, Instant startedAt, boolean practice) {
+                              Instant createdAt, Instant startedAt, boolean practice, boolean newChat) {
     }
 
     /**
@@ -605,7 +607,10 @@ public class Lobby {
                         SELECT g.*, h.name AS host_name,
                                (SELECT count(*) FROM participant p WHERE p.game_bundle_id = g.id
                                 AND p.player_number IS NOT NULL) AS players,
-                               me.user_id AS my_user_id, me.player_number AS my_player_number
+                               me.user_id AS my_user_id, me.player_number AS my_player_number,
+                               me.player_number IS NOT NULL AND EXISTS (
+                                   SELECT 1 FROM chat_message c WHERE c.game_bundle_id = g.id
+                                   AND c.user_id IS DISTINCT FROM me.user_id AND c.created_at > me.last_seen_at) AS new_chat
                         FROM game_bundle g
                         JOIN app_user h ON h.id = g.host_user_id
                         LEFT JOIN participant me ON me.game_bundle_id = g.id AND me.user_id = :user
@@ -629,7 +634,8 @@ public class Lobby {
                     return new GameSummary(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.turn(),
                             bundle.hostUserId(), row.getString("host_name"), players, seats, participant, seat, waitingForMe,
                             bundle.updatedAt(), bundle.openable(), vacant,
-                            bundle.createdAt(), bundle.startedAt(), bundle.practice());
+                            bundle.createdAt(), bundle.startedAt(), bundle.practice(),
+                            row.getBoolean("new_chat") && !presence.online(bundle.id()).contains(userId));
                 })
                 .list();
         val standard = summaries.stream().filter(game -> game.mode() == GameMode.STANDARD).toList();

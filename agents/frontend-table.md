@@ -244,15 +244,22 @@ recorded at or before it (`table/log/withChat.ts`, `placeChat`: the message's ti
 entry, which the server keeps to the second; a line without one, from a game stored before the times were, counts as
 before every message), the lobby's before the first line. One said after a line still to come (`hidden`, see
 [Animations](#animations)) shows at the end until that line has played, so the lines it came after slide in above it.
-The red line counts what others said since the viewer's last move as new (`saidSince`), never his own words.
+The log then has one red line for both (see [Catching up](#catching-up)).
 
 ## Catching up
 
-- Last seen (`table/lastSeen.ts`, per game and user in `localStorage`, guarded; `useTalk` in `TablePage`): the log's
-  last-seen line goes above the first entry after the viewer's last decision (it moves with the game that follows his
-  next one; a click on it marks all seen; a first visit has seen all), the chat's under the last message he had seen
-  when he opened it (all is seen while it is open, in the lobby too: `seenKey`). With the chat in the log, it is
-  always open, and the log's line also goes above what others said since his last decision. A sandbox has neither.
+- What is new (`table/useTalk.ts`): a red line, "new" (`table/NewMark.tsx`), goes above the first entry of the log and
+  above the first message of the chat that are new to the viewer, never above his own words. Both stay where they are
+  while he is there, until he clicks one, which moves it to the end, or makes a decision, which moves both with the game
+  that follows it.
+  - The log's place is his last decision or click, kept per game and user in `localStorage` (`table/lastSeen.ts`,
+    guarded). A browser without one starts where the server last saw him as the page opened (`entriesBy`), and at the
+    end of the log when the page comes from the lobby, where he saw the game start.
+  - The chat's place is in `chatStore` (`seen`), so it goes on from the lobby to the table. It starts where the server last
+    saw him as the page opened, so a reload counts as having seen the chat. It moves only past what was on his screen
+    (`read`): a message he didn't open stays new, and in the switch's count.
+  - With the chat in the log there is one line, above whichever of the two comes first, and a click moves both.
+  - A sandbox has neither.
 - "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer is asked, the tab's title flashes until the
   tab shows; the favicon changes wherever the tab is. Not in a sandbox. An open tab gets no notification of the
   system's: whoever has the game open is there, for the server too, whose emails and pushes reach only who doesn't

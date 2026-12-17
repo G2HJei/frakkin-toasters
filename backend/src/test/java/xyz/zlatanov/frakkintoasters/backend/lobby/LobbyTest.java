@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
+import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory;
@@ -46,6 +47,10 @@ class LobbyTest extends BackendTest {
     Sandboxes    sandboxes;
     @Autowired
     Participants participants;
+    @Autowired
+    Presence     presence;
+    @Autowired
+    Chat         chat;
 
     @Test
     void theHostTakesTheFirstSeatAndOthersTheNextFreeOne() {
@@ -396,6 +401,35 @@ class LobbyTest extends BackendTest {
         lobby.vote(practice, me, VoteKind.ABANDON, 0);
         val rematch = lobby.rematch(practice, me).id();
         assertTrue(bundles.find(rematch).orElseThrow().practice());
+    }
+
+    // Only someone else's line since he last had the game open, and the site's, and only for who holds a seat. Nobody has
+    // a connection here: ChatLiveTest has one.
+    @Test
+    void aGameOfMineSaysThatItsChatHasSomethingNew() throws Exception {
+        val adama = createUser("Adama");
+        val roslin = createUser("Roslin");
+        val gaeta = createUser("Gaeta");
+        val game = lobby.host(adama, "Chatter").id();
+        lobby.join(game, roslin, Role.PLAYER);
+        lobby.join(game, gaeta, Role.OBSERVER);
+        for (val user : List.of(adama, roslin, gaeta)) {
+            presence.seen(game, user, Instant.now());
+        }
+        assertFalse(summary(lobby.games(adama).mine(), game).newChat());
+        // the clock ticks: a line of the moment he was last seen isn't new
+        Thread.sleep(50);
+
+        chat.post(game, roslin, "Good hunting");
+
+        assertTrue(summary(lobby.games(adama).mine(), game).newChat());
+        assertFalse(summary(lobby.games(roslin).mine(), game).newChat(), "her own words");
+        assertFalse(summary(lobby.games(gaeta).open(), game).newChat(), "he only observes");
+        presence.seen(game, adama, Instant.now());
+        assertFalse(summary(lobby.games(adama).mine(), game).newChat(), "he read it");
+        Thread.sleep(50);
+        chat.announce(game, "This lobby will be deleted");
+        assertTrue(summary(lobby.games(adama).mine(), game).newChat());
     }
 
     // A set of decisions asks several players at once: each of them is told the game waits for him.

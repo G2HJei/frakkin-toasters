@@ -214,9 +214,10 @@ public class Notifier {
                 .ifPresent(one -> checkMove(game, one.seat()));
     }
 
+    // Whether he is there comes first: who closes the game in between was seen by then.
     private boolean awaySince(Recipient one, Instant since) {
         return !presence.online(one.gameBundleId()).contains(one.userId())
-                && presence.lastSeen(one.gameBundleId(), one.userId()).isBefore(since);
+                && presence.lastSeen(one.gameBundleId(), one.userId()).filter(seen -> !seen.isBefore(since)).isEmpty();
     }
 
     private void tellMove(Recipient one, Instant since) {
