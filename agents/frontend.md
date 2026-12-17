@@ -122,10 +122,14 @@ the player it names ("Choose the top option of Riots").
     (`PART_LABELS`: "Calculations", "not played").
   - `{Title:PRESIDENT}` names a title with its insignia (`titlePart`, the title's card on hover), never by its holder's
     portrait; so do the words of a label that say "the President", "the Admiral" or "the CAG" (`titlesNamed`).
-  - `{$roll}` is what the die roll under way is for (`rollParts`, the context's `rollFor`: the turn's roll at the
-    table, in the log the last `DieRollStarted` before the line): what rolls it with its card on hover ("Food
-    Rationing", "the Armory", `RollSource`'s source in the wire schema, `CONSTANT_LABELS.RollSource` where the card
-    doesn't name it) or the attack it is; nothing for a roll from before the sources: "The die shows 5[ for {$roll}]".
+  - `{$result}` and `{$outcome}` are what the die roll under way comes to (the context's `rollFor`: the turn's roll at
+    the table, in the log the roll as its facts up to the line leave it): the result where the cards on it change the
+    face, and what that result does (`rollOutcomeParts`, by the steps it reaches: "success" or "fail" for a card's or a
+    location's roll of two outcomes, "hit" or "miss" for an attack, the Cylon Fleet board's area, the nuke's effect),
+    nothing where the steps are unknown: "The die shows 5[, and is modified to {$result}][: {$outcome}]". What a roll
+    is for (`rollParts`: "Food Rationing", "the Armory", `RollSource`'s source in the wire schema,
+    `CONSTANT_LABELS.RollSource` where the card doesn't name it, or the attack) names the turn panel's die frame and
+    the interrupt windows around it.
 - `facts.ts`: a scope's facts as sentences (a card drawn into a hand "draws …", one lost to a discard pile "discards …", moves of a kind in a row and ships that moved alike are one sentence, bookkeeping left out).
 - They fill in as `Part`s, which `art/Words.tsx` shows: a named card, character or location on hover (`artOf`:
   `partArt`); the icon of a resource, a ship (by type, `shipType`), a title, a token, the die or a character's portrait

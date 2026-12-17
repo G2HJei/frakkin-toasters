@@ -28,10 +28,18 @@ export interface LabelContext {
   rollFor?(): RollLabel | null;
 }
 
-// What a die roll is for, as a RollFor or a DieRollProjection carries it.
+// What a die roll is for and what it comes to, as a RollFor or a DieRollProjection carries it.
 export interface RollLabel {
   kind?: string | null;
   source?: string | null;
+  // the lowest result of each outcome after the first, null where any result may count
+  steps?: number[] | null;
+  // the face, null until the die is rolled
+  value?: number | null;
+  // the face with the cards played on the roll, which the roll's effect reads
+  result?: number | null;
+  // how many of the steps the result reaches: 0 is the lowest outcome
+  outcome?: number | null;
 }
 
 export interface PartArt {
@@ -337,6 +345,57 @@ export function rollParts(roll: RollLabel | null | undefined, context: LabelCont
     return [{ text: inSentence(constantLabel('RollKind', roll.kind)) }];
   }
   return null;
+}
+
+// What a roll's result does, by the outcome it reaches, the lowest first, as good or bad news for the fleet. A card's or
+// a location's roll of two outcomes fails below its step (SUCCESS_OR_FAIL): every one does but the Cylons' "Basestar
+// Bridge". An attack is named by its kind; where the board decides how many outcomes a roll has (the attack's target, a
+// basestar in the nuke's area), by how many it has.
+const SUCCESS_OR_FAIL = ['<-fail>', '<+success>'];
+const CYLON_ATTACK = ['<+miss>', '<-hit>'];
+const ATTACK = ['<-miss>', '<+hit>'];
+const NUKE = {
+  // no basestar in the area
+  3: ['no effect', '<+3 raiders destroyed>', 'every ship destroyed'],
+  4: ['<+basestar damaged>', '<+basestar destroyed>', '<+basestar and 3 raiders destroyed>', 'every ship destroyed'],
+};
+const ROLL_OUTCOMES: Record<string, Record<number, string[]>> = {
+  // a viper is damaged or destroyed; Galactica, an assault raptor or a viper "Forced to Eject" is hit
+  RAIDER_ATTACK: { 2: CYLON_ATTACK, 3: ['<+miss>', '<-damaged>', '<-destroyed>'] },
+  BASESTAR_ATTACK: { 2: CYLON_ATTACK },
+  ATTACK_ON_RAIDER: { 2: ATTACK },
+  ATTACK_ON_HEAVY_RAIDER: { 2: ATTACK },
+  ATTACK_ON_BASESTAR: { 2: ATTACK },
+  NUKE,
+  UNAUTHORIZED_USAGE: NUKE,
+  MAIN_BATTERIES: { 4: ['<-civilian ship destroyed>', '<-viper damaged>', '<+2 raiders destroyed>', '<+4 raiders destroyed>'] },
+  PEGASUS_CIC: { 3: ['<-Pegasus damaged>', '<+basestar damaged>', '<+basestar damaged twice>'] },
+  BASESTAR_BRIDGE_JUMP_OR_PURSUIT: { 2: ['<-the jump preparation track moves back>', '<-the Cylon pursuit advances>'] },
+  BASESTAR_BRIDGE_GALACTICA_DAMAGE: { 2: ['<-hit>', '<+miss>'] },
+};
+const FLEET_AREAS = ['CYLON_FLEET_SPACE_1', 'CYLON_FLEET_SPACE_2', 'CYLON_FLEET_SPACE_3', 'CYLON_FLEET_SPACE_4', 'CYLON_FLEET_SPACE_5_6', 'CYLON_FLEET_SPACE_7_8'];
+
+/**
+ * What a roll's result does: "success", "fail", "hit", "basestar destroyed", the Cylon Fleet board's area. Null before
+ * the die shows, and for a roll that doesn't say: one whose steps are unknown ("Best of the Best" makes the result a
+ * count of raiders), or with one outcome only.
+ */
+export function rollOutcomeParts(roll: RollLabel | null | undefined): Part[] | null {
+  if (roll?.outcome === null || roll?.outcome === undefined || !roll.steps?.length) {
+    return null;
+  }
+  const outcomes = roll.steps.length + 1;
+  if (roll.kind === 'CYLON_FLEET_PLACEMENT' && outcomes === FLEET_AREAS.length) {
+    return [{ text: constantLabel('Location', FLEET_AREAS[roll.outcome]) }];
+  }
+  const words = ROLL_OUTCOMES[roll.source ?? roll.kind ?? '']?.[outcomes] ?? (roll.source && outcomes === 2 ? SUCCESS_OR_FAIL : null);
+  return words ? markedParts(words[roll.outcome]) : null;
+}
+
+/** The roll a card changed after the die showed: "The roll is modified to 6: success". */
+export function rollModifiedParts(roll: RollLabel): Part[] {
+  const outcome = rollOutcomeParts(roll);
+  return [{ text: `The roll is modified to ${roll.result}` }, ...(outcome ? [{ text: ': ' }, ...outcome] : [])];
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -692,9 +751,13 @@ function componentOf(fill: Fill, name: string): { value: unknown; type: TypeRef 
     const enumName = record?.quorumCard ? 'QuorumCard' : 'MutinyCard';
     return { value: record?.quorumCard ?? record?.mutinyCard ?? null, type: { t: 'enum', nullable: false, name: enumName } };
   }
-  if (name === '$roll') {
-    const roll = fill.context.rollFor?.() ?? null;
-    return { value: rollParts(roll, fill.context) ? roll : null, type: undefined };
+  if (name === '$result') {
+    const roll = fill.context.rollFor?.();
+    const changed = roll?.value !== null && roll?.value !== undefined && roll.result !== null && roll.result !== undefined && roll.result !== roll.value;
+    return { value: changed ? roll.result : null, type: undefined };
+  }
+  if (name === '$outcome') {
+    return { value: rollOutcomeParts(fill.context.rollFor?.()), type: undefined };
   }
   return { value: fill.value[name], type: record?.components.find((candidate) => candidate.name === name)?.type };
 }
@@ -718,8 +781,8 @@ function countOf(value: unknown): number {
 // The words of one placeholder, after the parts so far, which decide "the" or "The" in front of a location.
 function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): Part[] {
   const [, name, modifier, forms, yes, no, cases] = match;
-  if (name === '$roll') {
-    return rollParts(fill.context.rollFor?.(), fill.context) ?? [];
+  if (name === '$outcome') {
+    return rollOutcomeParts(fill.context.rollFor?.()) ?? [];
   }
   if (modifier === 'area') {
     const area = shipAreaOf(fill, name);

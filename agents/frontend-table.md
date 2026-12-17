@@ -162,8 +162,14 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   An event whose facts say everything (the steps, a skill check's mechanics, a roll, a result) is told by them, each
   under the player it is about. The reveal of the cards played before a skill check names them by who played them (the
   fact's `revealed`; no line when it names none), and the close of an interrupt window tells each card and ability as
-  its player's play ("plays Strategic Planning 4, changing the roll by +2", "plays ..., which goes back to the hand",
-  "uses FTL Operator", also when it waits for the next roll), a card a tiebreak sends back on its own line. Cards put
+  its player's play ("plays Strategic Planning 4 for +2", "plays ..., which goes back to the hand",
+  "uses FTL Operator", also when it waits for the next roll), a card a tiebreak sends back on its own line. A die
+  roll's line says what it comes to, not what it is for nor which cards changed it, which the lines above say: "The
+  die shows 5, and is modified to 7: success" (`{$result}`, `{$outcome}`; "The roll counts as 8: hit" where "Hotshot"
+  or "Longshot" sets it), led by the portrait of the player who rolls it, the actor of its scope, without his name
+  (`portrait`). The story follows the roll through its facts as the turn panel's die frame shows it (`followRoll`),
+  and a card played on it once the die shows ("Calculations") gets a line of what it comes to then, after its play:
+  "The roll is modified to 6: success" (`withRoll`). Cards put
   into a skill check face down are counted for whoever doesn't see them ("puts 2 cards into the skill check": the
   `{$count}` of a hidden template, from the facts' `SkillCheckFact.CardsPlaced`, `cardsIntoSkillCheck`), and a play of
   none says so ("puts no cards into the skill check"), among the check's lines, never under its folded overview. Cards

@@ -16,6 +16,7 @@ import {
   playerLabel,
   ragnarAnchorageParts,
   randomTraumaDiscardParts,
+  rollModifiedParts,
   shipMovesParts,
   type ShipMove,
   SKILL_CHECK_DISCARDED,
@@ -49,6 +50,8 @@ export interface LogLine {
   // the actor's character when it happened, which names him and leads the line with its portrait: an executed player
   // has none until he chooses the next
   character: string | null;
+  // the player whose portrait leads it where no name does: the one who rolls the die it tells
+  portrait?: number;
   // named above it by the user in his seat instead of his character: the starting player and the choice of a character
   namesUser?: boolean;
   // named above it so instead: the host who undid from his seat, led by the undo arrow
@@ -414,6 +417,65 @@ export function isStoryFact(fact: FactProjection): boolean {
   return STORY.has(kind);
 }
 
+// A die roll as its facts so far leave it, as the table's turn panel shows it (DieRoll in core): what it is for, the
+// face, the cards played on it and what they come to.
+interface RollState extends RollLabel {
+  modifier: number;
+  // "Longshot" set a face that nothing modifies
+  fixed: boolean;
+  // the player who rolls it, whose portrait leads its lines
+  roller: number | null;
+}
+
+const DIE_SHOWN = new Set(['GameFact.DieRolled', 'GameFact.DieRollReplaced']);
+
+function followRoll(roll: RollState | null, entry: ScopeLog): RollState | null {
+  let next = roll;
+  for (const fact of entry.facts ?? []) {
+    const shown = fact.kind === 'Shown' ? (fact.fact as unknown as Record<string, unknown>) : null;
+    switch (shown?.kind) {
+      case 'GameFact.DieRollStarted': {
+        const rollFor = shown.rollFor as RollLabel | null;
+        next = { kind: rollFor?.kind, source: rollFor?.source, steps: rollFor?.steps ?? null, value: null, modifier: 0, fixed: false, roller: null };
+        break;
+      }
+      case 'GameFact.DieRollCardPlayed':
+        // "Best of the Best": the result is how many raiders it destroys, not an outcome of the attack's
+        next = next && { ...next, modifier: next.modifier + (shown.modifier as number), steps: shown.card === 'BEST_OF_THE_BEST' ? null : next.steps };
+        break;
+      case 'GameFact.DieRolled':
+        next = next && { ...next, value: shown.value as number, roller: entry.actor };
+        break;
+      case 'GameFact.DieRollReplaced':
+        next = next && { ...next, value: shown.value as number, fixed: shown.fixed as boolean, roller: next.roller ?? entry.actor };
+        break;
+    }
+  }
+  if (!next || next.value === null || next.value === undefined) {
+    return next;
+  }
+  const result = next.fixed ? next.value : Math.min(HIGHEST_ROLL, Math.max(LOWEST_ROLL, next.value + next.modifier));
+  return { ...next, result, outcome: next.steps ? next.steps.filter((step) => step <= result).length : null };
+}
+
+const LOWEST_ROLL = 1;
+const HIGHEST_ROLL = 8;
+
+// The die's lines lead with the portrait of the player who rolls it, without his name. A card played on the roll once
+// the die shows ("Calculations") gets a line of what the roll comes to then, after its play; one that rerolls it
+// ("Evasive Maneuvers") doesn't, as the new die's line says it.
+function withRoll(lines: StoryLine[], roll: RollState, rolledBefore: boolean, entry: ScopeLog, key: string): StoryLine[] {
+  const portrait = roll.roller ?? undefined;
+  const pictured = lines.map((line) => (line.told.some((fact) => DIE_SHOWN.has(factKind(fact))) ? { ...line, portrait } : line));
+  const facts = entry.facts ?? [];
+  const played = facts.flatMap((fact) => (fact.kind === 'Shown' && factKind(fact) === 'GameFact.DieRollCardPlayed' ? [(fact.fact as unknown as { card: string }).card] : []));
+  const changed = rolledBefore && played.length > 0 && !played.includes('EVASIVE_MANOEUVRES') && !facts.some((fact) => DIE_SHOWN.has(factKind(fact)));
+  if (!changed) {
+    return pictured;
+  }
+  return [...pictured, { entry, automatic: false, key, actor: null, portrait, words: rollModifiedParts(roll), source: null, told: [], art: [] }];
+}
+
 function shownFact(entry: LogEntry, kind: string): Record<string, unknown> | null {
   if (entry.kind !== 'ScopeLog') {
     return null;
@@ -669,8 +731,9 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   // the space area of each ship in space when each line happened, by its moves: an escorted civilian ship is back in
   // the deck, which the table doesn't place
   const areas = new Map<number, string>();
-  // the die roll under way, which the window before it starts: its lines say what it is for
-  let roll: RollLabel | null = null;
+  // the die roll under way, which the window before it starts, as the facts so far leave it: its lines say what it
+  // comes to
+  let roll: RollState | null = null;
   const context: FactContext = {
     ...learned,
     playerName: (playerNumber) => playerLabel(playerNumber, characterOf(playerNumber)),
@@ -682,7 +745,10 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const turns: TurnStory[] = [{ turn: 0, player: null, character: null, steps: [{ step: null, at: null, lines: [] }] }];
   // the skill check under way, whose group the lines go into
   let check: CheckState | null = null;
-  const add = (line: StoryLine) => addLine(turns, { ...inCheck(line, check), character: line.actor !== null ? characterOf(line.actor) : null });
+  const add = (line: StoryLine) => {
+    const pictured = line.actor ?? line.portrait ?? null;
+    addLine(turns, { ...inCheck(line, check), character: pictured !== null ? characterOf(pictured) : null });
+  };
   // the player who picked the next scope's event in a choice
   let chosenBy: number | null = null;
   // the player who pays the cost of his action, until the discard it costs
@@ -765,10 +831,8 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     if (check && entry.event === 'ResolveSkillCheckResultEvent') {
       check.resolving = true;
     }
-    const rollStarted = shownFact(entry, 'GameFact.DieRollStarted');
-    if (rollStarted) {
-      roll = (rollStarted.rollFor as RollLabel | null) ?? null;
-    }
+    const rolledBefore = roll?.value !== null && roll?.value !== undefined;
+    roll = followRoll(roll, entry);
     const parent = scopes.get(entry.parentId);
     const rest = ONE_AT_A_TIME.has(entry.event ?? '') && parent?.event === entry.event;
     const checkType = check?.type ?? null;
@@ -777,7 +841,8 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
       return change ? { ...line, source: resourceCause(entry, change === RESOURCE_LOST, scopes, checkType, context) } : line;
     });
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
-    const lines = payer !== null ? withCostSource(told, payer, context) : told;
+    const costed = payer !== null ? withCostSource(told, payer, context) : told;
+    const lines = roll ? withRoll(costed, roll, rolledBefore, entry, `roll-${entry.scopeId}-${index}`) : costed;
     const costs = costPaid(facts);
     if (payer !== null || costs !== undefined) {
       costOf = costs ?? null;

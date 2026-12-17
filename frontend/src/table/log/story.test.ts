@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partIcon } from '../../art/Words';
-import { partsText } from '../../labels/describe';
+import { partsText, rollOutcomeParts, type RollLabel } from '../../labels/describe';
 import { factSentences } from '../../labels/facts';
 import type { FactProjection, GameProjection, LogEntry, SkillCard } from '../../wire/types';
 import { tableContext } from '../tableContext';
@@ -1060,37 +1060,83 @@ describe('logStory', () => {
     expect(factSentences(facts, CONTEXT).map((one) => partsText(one.parts))).toEqual(['Player 1 draws 3 Politics cards', 'The Politics deck is shuffled']);
   });
 
-  it('says what each die roll is for, from the window that starts it to its result', () => {
+  it('says what each die roll comes to, under the portrait of the player who rolls it', () => {
     const STRATEGIC_PLANNING_4 = { type: 'STRATEGIC_PLANNING', value: 4 } as unknown as SkillCard;
-    const rollStarted = (rollFor: Record<string, unknown> | null) => shown({ kind: 'GameFact.DieRollStarted', rollFor });
-    const rolled = (value: number) => shown({ kind: 'GameFact.DieRolled', value });
+    const CALCULATIONS_3 = { type: 'CALCULATIONS', value: 3 } as unknown as SkillCard;
+    const EVASIVE_MANOEUVRES_1 = { type: 'EVASIVE_MANOEUVRES', value: 1 } as unknown as SkillCard;
+    const rollStarted = (scopeId: number, rollFor: Record<string, unknown> | null) => scope(scopeId, 'OpenInterruptWindowEvent', null, shown({ kind: 'GameFact.DieRollStarted', rollFor }));
+    // the acting player rolls: the scope is his
+    const rolled = (scopeId: number, value: number) => ({ ...scope(scopeId, 'RollDieEvent', null, shown({ kind: 'GameFact.DieRolled', value })), actor: 2 }) as LogEntry;
+    const played = (scopeId: number, card: SkillCard, modifier: number) =>
+      scope(
+        scopeId,
+        'CloseInterruptWindowEvent',
+        null,
+        shown({ kind: 'InterruptFact.InterruptCardResolved', card: { playerNumber: 3, card, calculationsModifier: null } }),
+        shown({ kind: 'DeckFact.CardsDiscarded', deck: 'TACTICS', cards: [card] }),
+        shown({ kind: 'GameFact.DieRollCardPlayed', card: (card as unknown as { type: string }).type, modifier }),
+      );
+    const foodRationing = { kind: 'OTHER', steps: [6], source: 'FOOD_RATIONING' };
     const lines = logStory(
       [
-        scope(1, 'OpenInterruptWindowEvent', null, rollStarted({ kind: 'OTHER', steps: [6], source: 'FOOD_RATIONING' })),
-        scope(
-          2,
-          'CloseInterruptWindowEvent',
-          null,
-          shown({ kind: 'InterruptFact.InterruptCardResolved', card: { playerNumber: 2, card: STRATEGIC_PLANNING_4, calculationsModifier: null } }),
-          shown({ kind: 'DeckFact.CardsDiscarded', deck: 'TACTICS', cards: [STRATEGIC_PLANNING_4] }),
-          shown({ kind: 'GameFact.DieRollCardPlayed', card: 'STRATEGIC_PLANNING', modifier: 2 }),
-        ),
-        scope(3, 'RollDieEvent', null, rolled(5)),
-        scope(4, 'OpenInterruptWindowEvent', null, rollStarted({ kind: 'RAIDER_ATTACK', steps: [8], source: null })),
-        scope(5, 'RollDieEvent', null, rolled(8)),
+        scope(1, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber: 2, character: 'KARA_THRACE' })),
+        // a card before the die and one after it
+        rollStarted(2, foodRationing),
+        played(3, STRATEGIC_PLANNING_4, 2),
+        rolled(4, 5),
+        rollStarted(5, foodRationing),
+        rolled(6, 5),
+        played(7, CALCULATIONS_3, 1),
+        // a viper is damaged from a 5 and destroyed on an 8
+        rollStarted(8, { kind: 'RAIDER_ATTACK', steps: [5, 8], source: null }),
+        rolled(9, 8),
         // a journal from before the sources: the roll says nothing more
-        scope(6, 'OpenInterruptWindowEvent', null, rollStarted({ kind: 'OTHER', steps: [] })),
-        scope(7, 'RollDieEvent', null, rolled(2)),
+        rollStarted(10, { kind: 'OTHER', steps: [] }),
+        rolled(11, 2),
+        // a card that rerolls: the new die says what the roll comes to
+        rollStarted(12, { kind: 'RAIDER_ATTACK', steps: [5, 8], source: null }),
+        rolled(13, 6),
+        played(14, EVASIVE_MANOEUVRES_1, -2),
+        rolled(15, 6),
       ],
       CONTEXT,
-    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    )
+      .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+      .filter((line) => line.entry.kind === 'ScopeLog' && line.entry.event !== 'SelectCharacterEvent');
 
-    expect(lines.map(lineText)).toEqual([
-      'plays Strategic Planning 4, changing the roll for Food Rationing by +2',
-      'The die shows 5 for Food Rationing',
-      "The die shows 8 for a raider's attack",
-      'The die shows 2',
+    expect(lines.map((line) => [lineText(line), line.actor, line.character])).toEqual([
+      ['plays Strategic Planning 4 for +2', 3, null],
+      ['The die shows 5, and is modified to 7: success', null, 'KARA_THRACE'],
+      ['The die shows 5: fail', null, 'KARA_THRACE'],
+      ['plays Calculations 3 for +1', 3, null],
+      ['The roll is modified to 6: success', null, 'KARA_THRACE'],
+      ['The die shows 8: destroyed', null, 'KARA_THRACE'],
+      ['The die shows 2', null, 'KARA_THRACE'],
+      ['The die shows 6: damaged', null, 'KARA_THRACE'],
+      ['plays Evasive Maneuvers 1 for −2', 3, null],
+      ['The die shows 6, and is modified to 4: miss', null, 'KARA_THRACE'],
     ]);
+  });
+
+  it("names what a roll's result does, for the fleet's good or bad", () => {
+    const outcome = (roll: RollLabel) => {
+      const parts = rollOutcomeParts(roll);
+      return parts && [partsText(parts), parts.find((part) => part.tone)?.tone];
+    };
+    expect(outcome({ source: 'BOMB_THREAT', steps: [5], outcome: 0 })).toEqual(['fail', 'bad']);
+    expect(outcome({ source: 'ARMORY', steps: [7], outcome: 1 })).toEqual(['success', 'good']);
+    // the Cylons' location: a low roll damages Galactica
+    expect(outcome({ source: 'BASESTAR_BRIDGE_GALACTICA_DAMAGE', steps: [3], outcome: 0 })).toEqual(['hit', 'bad']);
+    expect(outcome({ kind: 'RAIDER_ATTACK', steps: [8], outcome: 0 })).toEqual(['miss', 'good']);
+    expect(outcome({ kind: 'ATTACK_ON_RAIDER', steps: [3], outcome: 1 })).toEqual(['hit', 'good']);
+    // with a basestar in the area, and without
+    expect(outcome({ source: 'NUKE', steps: [3, 7, 8], outcome: 2 })).toEqual(['basestar and 3 raiders destroyed', 'good']);
+    expect(outcome({ source: 'NUKE', steps: [7, 8], outcome: 0 })).toEqual(['no effect', undefined]);
+    expect(outcome({ kind: 'CYLON_FLEET_PLACEMENT', steps: [2, 3, 4, 5, 7], outcome: 4 })).toEqual(['Fleet space 5–6', undefined]);
+    // "Best of the Best" makes the result a count, one outcome says nothing, and an unknown source neither
+    expect(outcome({ kind: 'ATTACK_ON_RAIDER', steps: null, outcome: null })).toBeNull();
+    expect(outcome({ source: 'BASESTAR_BRIDGE_GALACTICA_DAMAGE', steps: [], outcome: 0 })).toBeNull();
+    expect(outcome({ kind: 'OTHER', steps: [6], outcome: 1 })).toBeNull();
   });
 
   it('signs a change of the roll or the difficulty, a rise too', () => {

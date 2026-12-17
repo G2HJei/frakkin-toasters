@@ -21,7 +21,8 @@
 //                    segment that has no value without it: "[ in {raiderId|area}]". Where it has one, {field} names
 //                    the ship without its place: "1. Civilian ship moves from Space 2"
 //   {$card}          the Quorum or Mutiny Card the record plays
-//   {$roll}          what the die roll under way is for (its source, or the attack): "Food Rationing", nothing where unknown
+//   {$result}        the result of the die roll under way where the cards on it change its face: "7"
+//   {$outcome}       what that result does (rollOutcomeParts): "success", "fail", "hit", nothing where unknown
 //   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
 //                    {$toBottom} how many they put on top of a deck and at its bottom; none of any being no value
 //   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}; a title
@@ -721,10 +722,10 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'ShipFact.ShipMoved': '{shipId} moves to {location}',
   'ShipFact.PilotChanged': '[{pilot} pilots {shipId}|Nobody pilots {shipId}]',
   'ShipFact.BasestarDamageAttached': '{shipId} <+suffers> {card}',
-  'GameFact.DieRolled': 'The die shows {value|die}[ for {$roll}]',
+  'GameFact.DieRolled': 'The die shows {value|die}[, and is modified to {$result}][: {$outcome}]',
   'GameFact.DieRollCardPlayed': '{card} changes the roll by {modifier|signed}',
   'GameFact.DieRollAbilityUsed': '{ability} acts on the roll',
-  'GameFact.DieRollReplaced': 'The roll[ for {$roll}] counts as {value|die}',
+  'GameFact.DieRollReplaced': 'The roll counts as {value|die}[, and is modified to {$result}][: {$outcome}]',
   'GameFact.CrisisCardPlayed': 'The Crisis Card is {card}',
   'GameFact.CrisisCardKeptInPlay': '{type} stays in play',
   'GameFact.StepChanged': 'The {step} step begins',
