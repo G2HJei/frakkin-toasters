@@ -30,7 +30,7 @@ function renderChat() {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter>
-        <LobbyChat />
+        <LobbyChat online={[]} />
       </MemoryRouter>
     </QueryClientProvider>,
   );

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { LOBBY_CHAT_MAX_LENGTH, useLobbyChat, useMe, useSayInLobby, type LobbyLine } from '../api/queries';
+import { LOBBY_CHAT_MAX_LENGTH, useLobbyChat, useMe, useSayInLobby, type ListedUser, type LobbyLine } from '../api/queries';
 import { useFollowBottom } from '../table/log/useFollowBottom';
 
-export function LobbyChat() {
+export function LobbyChat({ online }: { online: ListedUser[] }) {
   const chat = useLobbyChat();
   const say = useSayInLobby();
   const me = useMe().data;
@@ -23,7 +23,20 @@ export function LobbyChat() {
     <section className="panel cf lobby-chat" aria-label="Chat">
       <div className="panel-head">
         <h2>Chat</h2>
+        {online.length > 0 && <span className="online-count muted">{online.length} online</span>}
       </div>
+      {online.length > 0 && (
+        <ul className="online-users" aria-label="Online">
+          {online.map((user) => (
+            <li key={user.id}>
+              <span className="presence online" aria-hidden="true" />
+              <Link className={`online-name${user.id === me?.id ? ' me' : ''}`} to={`/users/${user.id}`}>
+                {user.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="lobby-chat-body" ref={scrollRef} onScroll={onScroll}>
         <div ref={contentRef}>
           {lines.length === 0 ? (

@@ -50,7 +50,7 @@ const lastGame: LastGame = {
 };
 
 // refusal: the server's answer to hosting
-function stubServer(games: Games, name = 'Starbuck', refusal?: string) {
+function stubServer(games: Omit<Games, 'online'> & Partial<Games>, name = 'Starbuck', refusal?: string) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string, init?: RequestInit) => {
@@ -58,7 +58,7 @@ function stubServer(games: Games, name = 'Starbuck', refusal?: string) {
         return new Response(JSON.stringify({ message: refusal }), { status: 400 });
       }
       if (path === '/api/games') {
-        return new Response(JSON.stringify(games), { status: 200 });
+        return new Response(JSON.stringify({ online: [], ...games }), { status: 200 });
       }
       if (path === '/api/me') {
         return new Response(JSON.stringify({ id: 'u1', name, settings: {} }), { status: 200 });
@@ -207,6 +207,21 @@ describe('the play page', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Practice' }));
 
     await vi.waitFor(() => expect(posted('/api/practice')).toEqual(['Toaster drill']));
+  });
+
+  it('lists who is online over the chat, each name a link to his page, the user himself among them', async () => {
+    const online = [{ id: 'adama', name: 'Adama' }, { id: 'u1', name: 'Starbuck' }];
+    stubServer({ mine: [], open: [], running: [], sandboxes: [], lastGame: null, online });
+    renderPage();
+
+    const chat = within(screen.getByRole('region', { name: 'Chat' }));
+    const names = within(await chat.findByRole('list', { name: 'Online' })).getAllByRole('link');
+    expect(names.map((name) => [name.textContent, name.getAttribute('href')])).toEqual([
+      ['Adama', '/users/adama'],
+      ['Starbuck', '/users/u1'],
+    ]);
+    expect(chat.getByText('2 online')).toBeVisible();
+    await vi.waitFor(() => expect(names.map((name) => name.classList.contains('me'))).toEqual([false, true]));
   });
 
   it('offers practice vs bots and a new sandbox side by side, each explained by its tip', () => {

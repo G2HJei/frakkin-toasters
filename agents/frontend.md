@@ -356,14 +356,15 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   word the tab drops from its address), and `LobbyChat`: everyone's chat, polled every 10 s while the tab shows
   (`useLobbyChat`), Enter sends, each line led by its writer's initial in a circle as in a game's chat; the server's
   `admin` line, its welcome after a deploy, by the site's mark, in dradis blue with an "admin" badge, its name no
-  link), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
+  link), with who is online over it (the list's `online`: how many in its head, then each by a green dot and his name,
+  the user's own in amber, three lines before it scrolls), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
   /api/users/{id}`: his name with the day he joined and the count of his games and wins beside it, the games he plays (`OngoingGameItem`:
   the character his seat plays, nothing the table hides), then his finished games, the last first, each a
   `FinishedGameItem` (`pages/FinishedGames.tsx`): how it ended, his seat's character with its token (ringed in
   red for a Cylon) and side, and how the seat ended, won (with the trophy), lost or left before the end
   (`labels/results.ts`), its name a
   link to the table; his own page leads to `/settings`). A user's name opens his page
-  in the users, the play page's chat, hosts and players waited for, and a game's lobby,
+  in the users, the play page's chat and who is online, hosts and players waited for, and a game's lobby,
   `SettingsPage` (`/settings`: the name, and the email read only, with the [notifications](#notifications) under them
   (`#notifications`, which a notification mail links to and the page scrolls to), beside the auto-pass defaults, above
   them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy

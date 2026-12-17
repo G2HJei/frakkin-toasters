@@ -38,6 +38,13 @@ public class Presence {
     }
 
     /**
+     * @return the users who have any game open
+     */
+    public Set<UUID> online() {
+        return sinks.getIfAvailable(() -> ProjectionSink.NONE).connected();
+    }
+
+    /**
      * Keeps nothing for a user who isn't in the game, who only looks at it. A failure costs him an old time, never the
      * connection that opens or closes.
      */

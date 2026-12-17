@@ -7860,6 +7860,38 @@ select:not([multiple]),
     margin: 0;
 }
 
+.online-count {
+    margin-left: auto;
+    font-size: 12px;
+}
+
+/* who is online, over the play page's chat: three lines of names, then it scrolls */
+.online-users {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    max-height: 5rem;
+    overflow-y: auto;
+    list-style: none;
+    /* the scrolling area would cut the first dot's glow off */
+    margin: 0 0 0 -6px;
+    padding: 6px 0 10px 6px;
+    border-bottom: 1px solid #ffffff14;
+}
+
+.online-users li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.online-name {
+    overflow-wrap: anywhere;
+    font: 600 13px/1.4 var(--display);
+    letter-spacing: 0.02em;
+}
+
 /* the play page's chat (pages/LobbyChat.tsx): the last messages, scrolling on their own, and the box to write in */
 .lobby-chat-body {
     max-height: 22rem;
@@ -7948,7 +7980,8 @@ select:not([multiple]),
     letter-spacing: 0.02em;
 }
 
-/* the viewer's own messages under his name in amber */
+/* the viewer's own messages under his name in amber, and his name among who is online */
+.online-name.me,
 .lobby-chat-lines li.mine .lobby-chat-name {
     color: var(--amber);
 }
@@ -8175,9 +8208,10 @@ select:not([multiple]),
     outline: none;
 }
 
-/* a name that opens the user's page: in the games' facts, the chats, the users and a game's lobby */
+/* a name that opens the user's page: in the games' facts, the chats, who is online, the users and a game's lobby */
 .game-facts a,
 .participant-name,
+.online-name,
 a.user-name,
 a.lobby-chat-name {
     color: inherit;
@@ -8188,7 +8222,7 @@ a.lobby-chat-name {
     color: var(--steel-300);
 }
 
-:is(.game-facts a, .participant-name, a.user-name, a.lobby-chat-name):hover {
+:is(.game-facts a, .participant-name, .online-name, a.user-name, a.lobby-chat-name):hover {
     color: var(--dradis-glow);
 }
 

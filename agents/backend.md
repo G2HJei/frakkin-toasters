@@ -141,7 +141,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   the seat, its holder, none while it is vacant, and its character; both characters from `seat_result`), its players of its seats (a lobby's 7 less the closed
   ones, a running game's its player count), its vacant ones, a lobby's too, and `newChat`: someone else, or the site,
   said something in its chat since the user, who holds a seat, last had it open, never while he has (`Presence`); no finished game,
-  but the site's last game played to its end, the same for everyone, `lastGame` from `history/`) and host;
+  but the site's last game played to its end, the same for everyone, `lastGame` from `history/`, and who is `online`,
+  `OnlineUsers` below) and host;
   `POST /api/practice {name, preset}` (`PracticeController`, `Lobby.practice`) hosts a lobby of the name the user
   gave it (taken as hosting takes it) with bots of the preset in seats 2 and 3, which the host fills further and starts, a game like any other
   but for `game_bundle.practice` (`V32`; a rematch of one is one too, and `V32` marked the standard games then whose name
@@ -200,7 +201,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     It never goes back. As the server stops (`ContextClosedEvent`, while the database is still there) it stamps every open
     connection with when it was last heard, and the closes that follow stamp nothing.
     It publishes `Presence.Left` once his last connection to the game closed.
-    `ConnectionPool.online(userId)` says whether he has any game open; no rule reads it.
+  - `OnlineUsers`: who is on the site, the same for everyone, in the list's `online` (id and name, by name, never a
+    bot): whoever asked for `GET /api/games` within the last minute, which the open play page does every 4 s, or has any
+    game open (`Presence.online()`, `ConnectionPool.connected()`). In memory: no request, socket or row of its own, and
+    one query of the names answers everyone who asks within 5 s, read anew for a user who just came. No rule reads it.
   - `GameSessions.abandon`: `FINISHED` as `ABANDONED`, the session `closed()` (also once restored from the rows), so it
     refuses every command and projects no input and no `anytime`. The engine stays as it was: nothing is revealed.
 - `live/` - `/ws/games/{id}`: two sockets per user at most (`ConnectionPool.CONNECTIONS_PER_USER`), from the game's

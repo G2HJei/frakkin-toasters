@@ -81,6 +81,8 @@ export interface Games {
   sandboxes: GameSummary[];
   // the site's last game played to its end, the same for everyone; a user's own are on his page
   lastGame: LastGame | null;
+  // who has the play page or a game open, by name, the user himself too
+  online: ListedUser[];
 }
 
 export interface LastGame {
@@ -232,7 +234,8 @@ export function useLogins() {
   return useQuery<Logins>({ queryKey: ['logins'], queryFn: () => api<Logins>('GET', '/api/login/providers') });
 }
 
-// The play page has no socket, so its lists refetch every few seconds. A game's tab has one, from its lobby on.
+// The play page has no socket, so its lists refetch every few seconds, which also tells the server that the user is
+// online. A game's tab has one, from its lobby on.
 export function useGames() {
   return useQuery<Games>({ queryKey: ['games'], queryFn: () => api<Games>('GET', '/api/games'), refetchInterval: 4000 });
 }

@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -88,6 +89,16 @@ public class Users {
 
     public List<Listed> list() {
         return jdbc.sql("SELECT id, name FROM app_user WHERE bot IS NULL ORDER BY lower(name), id")
+                .query((row, ignored) -> new Listed(row.getObject("id", UUID.class), row.getString("name")))
+                .list();
+    }
+
+    /**
+     * @param ids at least one
+     */
+    public List<Listed> list(Set<UUID> ids) {
+        return jdbc.sql("SELECT id, name FROM app_user WHERE id IN (:ids) ORDER BY lower(name), id")
+                .param("ids", ids)
                 .query((row, ignored) -> new Listed(row.getObject("id", UUID.class), row.getString("name")))
                 .list();
     }

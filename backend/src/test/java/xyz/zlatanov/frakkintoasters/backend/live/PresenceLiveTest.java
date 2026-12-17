@@ -179,16 +179,27 @@ class PresenceLiveTest {
 
         roslin.leavePage();
         adama.assertNoRoom();
-        assertTrue(pool.online(users.get(1)));
+        assertTrue(pool.connected().contains(users.get(1)));
         assertEquals(0, timesLeft(game, 1));
 
         otherTab.leavePage();
         adama.awaitRoom(room -> online(room).equals(Set.of(users.get(0), users.get(2))));
-        assertFalse(pool.online(users.get(1)));
+        assertFalse(pool.connected().contains(users.get(1)));
         for (int i = 0; i < 100 && timesLeft(game, 1) == 0; i++) {
             Thread.sleep(20); // the room goes out first
         }
         assertEquals(1, timesLeft(game, 1));
+    }
+
+    // Roslin and Starbuck only have the game open: they never ask for the play page's games.
+    @Test
+    void thePlayPageListsWhoHasAGameOpen() {
+        lobby();
+
+        val online = new ArrayList<String>();
+        clients.getFirst().get("/api/games").get("online").forEach(user -> online.add(user.get("name").stringValue()));
+
+        assertTrue(online.containsAll(names), online + " without one of " + names);
     }
 
     private long timesLeft(UUID game, int index) {

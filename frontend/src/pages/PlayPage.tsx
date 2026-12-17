@@ -59,7 +59,7 @@ export function PlayPage() {
       </div>
       <div className="play-grid">
         <div className="play-column">
-          <LobbyChat />
+          <LobbyChat online={games.data?.online ?? []} />
           <GamePanel
             title="My games"
             tools={

@@ -27,6 +27,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.Ballot;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.LeaveReason;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.SeatHolder;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.backend.user.Users;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
@@ -63,6 +64,7 @@ public class Lobby {
     private final Seats                     seats;
     private final GameLimit                 limit;
     private final Presence                  presence;
+    private final OnlineUsers               onlineUsers;
     private final GameSessions              sessions;
     private final SiteHistory               history;
     private final Chat                      chat;
@@ -124,9 +126,11 @@ public class Lobby {
      * seat of and his sandboxes, by their last change. A game he only observes isn't his own: having it open makes him
      * its observer. Of the finished ones, only the site's last game played to its end, announced to everyone: a user's
      * own are in his history.
+     *
+     * @param online who is on the site, the same for everyone ({@link OnlineUsers})
      */
     public record Games(List<GameSummary> open, List<GameSummary> mine, List<GameSummary> running,
-                        List<GameSummary> sandboxes, LastGame lastGame) {
+                        List<GameSummary> sandboxes, LastGame lastGame, List<Users.Listed> online) {
     }
 
     // What a change of the seats leaves to do once its transaction is committed: the connections of the user it moved
@@ -673,7 +677,8 @@ public class Lobby {
                         .sorted(Comparator.comparing(GameSummary::startedAt).reversed()).toList(),
                 summaries.stream().filter(game -> game.mode() == GameMode.SANDBOX)
                         .sorted(Comparator.comparing(GameSummary::updatedAt).reversed()).toList(),
-                history.lastGame().orElse(null));
+                history.lastGame().orElse(null),
+                onlineUsers.askedBy(userId));
     }
 
     private static WaitingFor waitingFor(ResultSet row) throws SQLException {

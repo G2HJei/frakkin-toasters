@@ -35,6 +35,13 @@ public interface ProjectionSink {
         return Set.of();
     }
 
+    /**
+     * @return the users connected to any game
+     */
+    default Set<UUID> connected() {
+        return Set.of();
+    }
+
     interface Publication {
 
         Optional<Frames> forViewer(Viewer viewer);
