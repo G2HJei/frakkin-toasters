@@ -64,10 +64,10 @@ class SeatsTest extends BackendTest {
         lobby.join(room.id(), fisk, Role.PLAYER);
         assertRefused(() -> lobby.cancel(room.id(), fisk));
 
-        val cancelled = lobby.cancel(room.id(), host);
+        val canceled = lobby.cancel(room.id(), host);
 
-        assertEquals(GameStatus.FINISHED, cancelled.status());
-        assertEquals(EndReason.CANCELLED, cancelled.endReason());
+        assertEquals(GameStatus.FINISHED, canceled.status());
+        assertEquals(EndReason.CANCELLED, canceled.endReason());
         assertFalse(ids(lobby.games(fisk).mine()).contains(room.id()));
         assertFalse(ids(lobby.games(createUser("Shaw")).open()).contains(room.id()));
         assertRefused(() -> lobby.join(room.id(), createUser("Garner"), Role.PLAYER));

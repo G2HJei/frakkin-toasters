@@ -6,7 +6,7 @@ import {REPOSITORY_URL} from './Site';
 interface Detail {
     title: string;
     text: string;
-    // the colour of the detail's edge, where it has one of its own
+    // the color of the detail's edge, where it has one of its own
     tone?: string;
 }
 
@@ -17,7 +17,7 @@ interface Waypoint {
     text: string;
     details: Detail[];
     scene: () => ReactNode;
-    // a jump the fleet has made: playable now, with a tick for a number
+    // a jump the fleet has made: playable now, with a check mark for a number
     reached?: boolean;
 }
 
@@ -175,7 +175,7 @@ export function RoadmapPage() {
         <main className="page wide roadmap">
             <header className="page-head">
                 <h1 className="label">Roadmap</h1>
-                <p className="flavour">Good hunting.</p>
+                <p className="flavor">Good hunting.</p>
             </header>
             <p className="roadmap-lead muted">
                 Kobol, Earth and the Ionian Nebula are in reach today, with bots to fill the seats. After them come the jumps plotted
@@ -212,7 +212,7 @@ export function RoadmapPage() {
                     <li key={waypoint.id} className={waypoint.reached ? 'waypoint reached' : 'waypoint'}
                         id={waypoint.id}>
                         <span className="waypoint-marker" aria-hidden="true">
-                            <span>{waypoint.reached ? <TickIcon/> : plotted.indexOf(waypoint) + 1}</span>
+                            <span>{waypoint.reached ? <CheckIcon/> : plotted.indexOf(waypoint) + 1}</span>
                         </span>
                         <article className="waypoint-card cf">
                             <p className="kicker">
@@ -297,7 +297,7 @@ function ObjectivesScene() {
     );
 }
 
-// the stamp's perforation: holes along its edges, in the paper's colour
+// the stamp's perforation: holes along its edges, in the paper's color
 const STAMP = {x: 222, y: 20, width: 58, height: 70};
 const PERFORATION = [
     ...Array.from({length: 7}, (_, index) => STAMP.x + 1 + index * 9.3).flatMap((cx) => [
@@ -576,9 +576,9 @@ function DradisScene() {
     );
 }
 
-function TickIcon() {
+function CheckIcon() {
     return (
-        <svg className="waypoint-tick" viewBox="0 0 24 24">
+        <svg className="waypoint-check" viewBox="0 0 24 24">
             <path d="M5 12.5l4.5 4.5L19 7.5"/>
         </svg>
     );

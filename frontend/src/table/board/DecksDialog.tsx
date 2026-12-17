@@ -69,9 +69,9 @@ function DeckCell({ deck, out }: { deck: DeckProjection; out: string[] }) {
   const back = deckBackArt(id) ?? (hasSkillBack(id) ? skillBackArt() : null);
   const faceDown = FACEDOWN_DISCARDS.has(id);
   const top = deck.discardTop !== null && !faceDown ? deckCardArt(deck.discardTop, deckCards(id)) : null;
-  const colour = SKILL_DECKS.has(id) ? ({ '--deck-colour': `var(--${id.toLowerCase()})` } as CSSProperties) : undefined;
+  const color = SKILL_DECKS.has(id) ? ({ '--deck-color': `var(--${id.toLowerCase()})` } as CSSProperties) : undefined;
   return (
-    <figure className={`deck-cell${colour ? ' skill' : ''}`} data-deck={id} style={colour}>
+    <figure className={`deck-cell${color ? ' skill' : ''}`} data-deck={id} style={color}>
       <figcaption>{name}</figcaption>
       <div className="deck-piles">
         <div className="deck-pile draw" data-pile="draw" {...draw}>

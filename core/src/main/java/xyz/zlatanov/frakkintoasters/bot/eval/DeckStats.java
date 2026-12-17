@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The strength of a Skill Card of each colour, from the decks the game is built with: its mean and its variance.
+ * The strength of a Skill Card of each color, from the decks the game is built with: its mean and its variance.
  */
 public final class DeckStats {
 

@@ -42,7 +42,7 @@ public final class Suspicion {
      * @param choice       per resource a chooser's section cost the humans beyond the other one
      * @param accusation   sending to the "Brig" a player the seat knows to be human
      * @param holdBack     helping the checks before the Sleeper Agent phase and holding back after it
-     * @param withheld     keeping out of a failed check that counts a colour drawn just before
+     * @param withheld     keeping out of a failed check that counts a color drawn just before
      * @param sleeperDecay how much what a player did before the Sleeper Agent phase still counts after it
      * @param before       per card played before a check, which a Cylon only plays to send a human to the "Brig" or the
      *                     "Airlock" ("Investigative Committee", which would show his own cards, counts twice)
@@ -118,14 +118,14 @@ public final class Suspicion {
     /**
      * Cards the seat would put into the active check, as the others see them afterwards.
      *
-     * @param against      the strength of its cards of colours the check doesn't count
+     * @param against      the strength of its cards of colors the check doesn't count
      * @param helping      the strength of its cards the check counts
      * @param cards        how many it puts in
      * @param otherCards   the cards the others put in or are expected to, the Destiny cards not counted
      * @param pass         the chance that the check passes with them
      * @param stakes       how much better a pass leaves the humans than a fail
      * @param shown        whether everyone sees the cards as they go in ("Investigative Committee")
-     * @param drewTheColor whether the seat drew two cards or more of the check's colours in the round before
+     * @param drewTheColor whether the seat drew two cards or more of the check's colors in the round before
      */
     public record Contribution(List<SkillCardColor> colors, double against, double helping, int cards,
                                double otherCards, double pass, double stakes, boolean shown, boolean drewTheColor) {
@@ -141,7 +141,7 @@ public final class Suspicion {
                 : 0;
         val stakesScale = Math.clamp(1 + Math.abs(contribution.stakes()) / STAKES_UNIT, 1, STAKES_MOST);
         if (contribution.cards() == 0) {
-            // kept out of a check of a colour drawn just before, which may fail
+            // kept out of a check of a color drawn just before, which may fail
             val withheld = contribution.drewTheColor() && stakesScale >= WITHHELD_STAKES ? weights.withheld() : 0;
             return direct + (1 - contribution.pass()) * withheld;
         }
@@ -169,7 +169,7 @@ public final class Suspicion {
         return cost <= TOLERANCE ? 0 : Math.min(MOST_EVIDENCE, weights.choice() * certainty * (cost - TOLERANCE));
     }
 
-    // the spread of what one Destiny card puts against a check of these colours
+    // the spread of what one Destiny card puts against a check of these colors
     private static double destinyVariance(List<SkillCardColor> colors) {
         double mean = 0;
         double square = 0;
@@ -366,7 +366,7 @@ public final class Suspicion {
             return cards.stream().filter(card -> colors.contains(card.type().color())).mapToInt(SkillCard::value).sum();
         }
 
-        // what a Destiny card puts against a check of these colours, on average
+        // what a Destiny card puts against a check of these colors, on average
         private static double destinyAgainst(List<SkillCardColor> colors) {
             return FIVE.stream().filter(color -> !colors.contains(color)).mapToDouble(DeckStats::mean).sum() / FIVE.size();
         }
@@ -446,7 +446,7 @@ public final class Suspicion {
             return sum;
         }
 
-        // He drew a colour the check counts in the round before it, and kept out of it while it failed with much at stake.
+        // He drew a color the check counts in the round before it, and kept out of it while it failed with much at stake.
         private double withheld(int player) {
             double sum = 0;
             val round = game.players().size();

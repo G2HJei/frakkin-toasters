@@ -689,7 +689,7 @@ function sentence(one: Draft, context: FactContext): Sentence {
       return make(words(name(one.who), ` discards `, cards), one.who, true);
     case 'plays':
       return make(words(name(one.who), ` plays `, cards), one.who, true);
-    // "Best of the Best" changes no roll, nor does "Evasive Manoeuvres" for an unpiloted viper
+    // "Best of the Best" changes no roll, nor does "Evasive Maneuvers" for an unpiloted viper
     case 'playsOnRoll':
       return make(words(name(one.who), ` plays `, cards, one.modifier ? changingTheRoll(one.modifier, context) : ''), one.who, true);
     case 'playsBack':

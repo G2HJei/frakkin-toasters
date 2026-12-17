@@ -32,7 +32,7 @@ export function TipButton({ name, hotkey, note, children, ...button }: TipButton
       tip.hidePopover();
       return;
     }
-    // centred under the button, in the document's coordinates (absolute in the top layer), measured once it shows
+    // centered under the button, in the document's coordinates (absolute in the top layer), measured once it shows
     tip.showPopover();
     const box = anchor.current!.getBoundingClientRect();
     const viewport = document.documentElement.clientWidth;

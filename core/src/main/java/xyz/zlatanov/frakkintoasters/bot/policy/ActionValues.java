@@ -174,9 +174,9 @@ final class ActionValues {
     // to one for them.
     private static final List<CharacterAbility> TOGETHER = List.of(CharacterAbility.CULT_LEADER,
             CharacterAbility.DISCHARGE_OF_A_FIREARM);
-    // "Captain's Cabin": a human names the colour the table draws least of (its share of the draws by CABIN_SUPPLY),
+    // "Captain's Cabin": a human names the color the table draws least of (its share of the draws by CABIN_SUPPLY),
     // and in general Politics before Leadership, Tactics, Engineering and Piloting (cabinPreference), never Treachery;
-    // not the colour named there lately. Piloting counts more with raiders on the fighters in space, Engineering with
+    // not the color named there lately. Piloting counts more with raiders on the fighters in space, Engineering with
     // the locations damaged.
     private static final double CABIN_SUPPLY     = 1.5;
     private static final double CABIN_RECENT     = 0.5;
@@ -454,7 +454,7 @@ final class ActionValues {
     }
 
     /**
-     * What one activation of a viper does: an attack by its hit chance, a launch or a move towards the danger, an
+     * What one activation of a viper does: an attack by its hit chance, a launch or a move toward the danger, an
      * escort of a civilian ship the raiders threaten.
      */
     double activation(ViperActivation activation) {
@@ -708,7 +708,7 @@ final class ActionValues {
         return cylon * MUTINY_ON_CYLON - (1 - cylon) * MUTINY_ON_HUMAN;
     }
 
-    // "Captain's Cabin": a card of the colour to everyone, the revealed Cylons' against the humans.
+    // "Captain's Cabin": a card of the color to everyone, the revealed Cylons' against the humans.
     private double captainsCabin(SkillCardColor color) {
         val human = color == SkillCardColor.TREACHERY ? -TREACHERY_HELD : draw(color);
         double value = 0;
@@ -720,7 +720,7 @@ final class ActionValues {
     }
 
     /**
-     * The colour the seat names at "Captain's Cabin", {@code null} with no card left of any it would name. A hidden
+     * The color the seat names at "Captain's Cabin", {@code null} with no card left of any it would name. A hidden
      * Cylon names Piloting, then Engineering, which the checks count least, and Treachery once he means to reveal; a
      * revealed one Treachery.
      */
@@ -771,7 +771,7 @@ final class ActionValues {
         };
     }
 
-    // The share of each colour in what the characters at the table draw each turn, an option of several colours split
+    // The share of each color in what the characters at the table draw each turn, an option of several colors split
     // among them.
     private Map<SkillCardColor, Double> cabinSupply() {
         val counts = new EnumMap<SkillCardColor, Double>(SkillCardColor.class);
@@ -794,7 +794,7 @@ final class ActionValues {
         return shares;
     }
 
-    // The colours named at "Captain's Cabin" in the last two rounds: the latest in full, each earlier one half as much.
+    // The colors named at "Captain's Cabin" in the last two rounds: the latest in full, each earlier one half as much.
     private Map<SkillCardColor, Double> recentCabins() {
         val since = situation.memory().turn() - 2 * situation.projection().players().size();
         val recent = new EnumMap<SkillCardColor, Double>(SkillCardColor.class);
@@ -832,7 +832,7 @@ final class ActionValues {
         return Math.min(2, left) * draw(SkillCardColor.POLITICS);
     }
 
-    // as "Captain's Cabin" asks: a card of the colour left in its deck or its discard pile
+    // as "Captain's Cabin" asks: a card of the color left in its deck or its discard pile
     private boolean cardsLeft(SkillCardColor color) {
         val id = DeckId.of(color);
         return situation.projection().decks().stream()

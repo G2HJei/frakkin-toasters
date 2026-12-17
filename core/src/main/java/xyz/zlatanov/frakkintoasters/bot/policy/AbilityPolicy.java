@@ -54,7 +54,7 @@ import java.util.Set;
  * The character abilities with a choice and their once-per-game uses (agents/bots.md, "Policies"). An optional
  * ability helps its owner's side, so it is used when it does something: a crisis swapped for the average one when it
  * is worse ("Secret Destiny", "Choose a Different Path"), the other section ("Moral Compass") or a pass ("Mysterious
- * Intuition") when it is better, a card taken out of a check or put into it by what its colour does there, a Mutiny
+ * Intuition") when it is better, a card taken out of a check or put into it by what its color does there, a Mutiny
  * Card to the player who should have it. A once-per-game ability costs its use: kept before the Sleeper Agent phase for
  * a resource or a decisive check, since the bot may still become a Cylon, and used as soon as it fits after it. Each
  * answer is picked for the seat's side ({@link Scored#best}).
@@ -234,7 +234,7 @@ public final class AbilityPolicy implements Policy {
             case MysteriousIntuitionEvent intuition -> intuition(situation, outcomes, intuition.pass());
             case FastLearnerEvent learner -> FAST_LEARNER * (CardsPolicy.drawWorth(situation, learner.color(), 0)
                     + CardsPolicy.drawWorth(situation, learner.color(), 1) + CardsPolicy.drawWorth(situation, learner.color(), 2));
-            // the colour counts 0 in the check: good for the humans on a colour that counts against it
+            // the color counts 0 in the check: good for the humans on a color that counts against it
             case BlindDevotionEvent devotion -> checkColors(situation).contains(devotion.color()) ? -BLIND : BLIND;
             case FriendsInLowPlacesEvent friends -> -friends.adjustment() * PER_STRENGTH * trust(outcomes, checked(situation));
             case NecessaryStepsEvent steps -> -CardValues.mutinyHarm(steps.given()) * (0.5 + outcomes.cylon(steps.drawerPlayerNumber()));

@@ -30,21 +30,21 @@ import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 
 /**
- * Draws and discards (agents/bots.md, "Policies"). A draw offered is taken, and takes the colours the Crisis deck's
- * checks count most, fewer of a colour the hand already holds; a revealed Cylon draws Treachery, or else the colour the
+ * Draws and discards (agents/bots.md, "Policies"). A draw offered is taken, and takes the colors the Crisis deck's
+ * checks count most, fewer of a color the hand already holds; a revealed Cylon draws Treachery, or else the color the
  * checks count least.
  * A discard lets go of what the side's hand misses least ({@link CardWorth}, at the strength a discard counts each card
  * at): a human his Treachery of some strength first, a hidden Cylon his weak matching cards before the strong ones of
- * other colours. The President discards his weakest Quorum
+ * other colors. The President discards his weakest Quorum
  * Cards; of two Mutiny Cards a human keeps the one that harms the humans least, a Cylon the one that harms them most.
  */
 public final class CardsPolicy implements Policy {
 
     public static final String NAME = "cards";
 
-    // how much each card of a colour in hand lowers the worth of drawing another of it
+    // how much each card of a color in hand lowers the worth of drawing another of it
     private static final double BALANCE     = 0.25;
-    // what a revealed Cylon's Treachery draw is worth, against a colour no check counts
+    // what a revealed Cylon's Treachery draw is worth, against a color no check counts
     private static final double TREACHERY   = 1;
     // what a point of strength adds to a card kept, besides its worth in the checks
     private static final double STRENGTH    = 0.12;
@@ -126,9 +126,9 @@ public final class CardsPolicy implements Policy {
     }
 
     /**
-     * What drawing a card of the colour is worth to the seat's side.
+     * What drawing a card of the color is worth to the seat's side.
      *
-     * @param drawn the cards of the colour the same draw takes before it
+     * @param drawn the cards of the color the same draw takes before it
      */
     static double drawWorth(Situation situation, SkillCardColor color, int drawn) {
         if (situation.playing() == Side.REVEALED_CYLON) {

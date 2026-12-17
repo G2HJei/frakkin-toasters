@@ -463,7 +463,7 @@ function targetHandlers(target: Target, onTarget: (target: Target, anchor: { x: 
   };
 }
 
-// like the badges on the players' mats: a chip with its top left and bottom right corners cut, in greys here so it stays
+// like the badges on the players' mats: a chip with its top left and bottom right corners cut, in grays here so it stays
 // out of the way; the board's font is about 0.62 of its size a letter, its letters 0.08 of it apart
 const LABEL_HEIGHT = 30;
 const LABEL_FONT = 15;
@@ -1082,7 +1082,7 @@ function SpaceSectorDefs() {
   );
 }
 
-// A standee is as grey as the location panel it stands on, so it stands off the board: a pale edge along its outline, a
+// A standee is as gray as the location panel it stands on, so it stands off the board: a pale edge along its outline, a
 // dark shadow close under it and a wide soft one (`.standee` in styles.css). In the board's pixels, about 2 a screen
 // pixel.
 function StandeeLiftDef() {
@@ -1112,7 +1112,7 @@ function StandeeLiftDef() {
   );
 }
 
-// a lit space area's glow from its outer side (0) to the centre its lines converge on (1): most of it near the outside
+// a lit space area's glow from its outer side (0) to the center its lines converge on (1): most of it near the outside
 const SECTOR_FADE: [offset: number, opacity: number][] = [
   [0, 1],
   [0.3, 0.35],
@@ -1121,33 +1121,33 @@ const SECTOR_FADE: [offset: number, opacity: number][] = [
 ];
 
 /**
- * Where a space area's glow starts and where it ends: on its outer side, and at the centre its lines converge on (the
+ * Where a space area's glow starts and where it ends: on its outer side, and at the center its lines converge on (the
  * polygon's first point). The outer side runs between the two lines' ends (its second and last points), and the glow
  * crosses it square, so the whole side is as bright.
  */
-function sectorAxis(points: string): { outside: Point; centre: Point } {
+function sectorAxis(points: string): { outside: Point; center: Point } {
   const corners = points.split(' ').map((point) => point.split(',').map(Number));
   const [[cx, cy], [x1, y1], [x2, y2]] = [corners[0], corners[1], corners[corners.length - 1]];
   const [dx, dy] = [x2 - x1, y2 - y1];
   const along = ((cx - x1) * dx + (cy - y1) * dy) / (dx * dx + dy * dy);
-  return { outside: { x: x1 + along * dx, y: y1 + along * dy }, centre: { x: cx, y: cy } };
+  return { outside: { x: x1 + along * dx, y: y1 + along * dy }, center: { x: cx, y: cy } };
 }
 
 /**
- * A lit space area: the whole of it the sector lines cut out, glowing from its outer side and fading out towards the
- * centre the areas converge on, cut off at the ship model it lies around. Its fill takes the click.
+ * A lit space area: the whole of it the sector lines cut out, glowing from its outer side and fading out toward the
+ * center the areas converge on, cut off at the ship model it lies around. Its fill takes the click.
  */
 function SpaceSector({ name, model }: { name: Location; model: ShipModel }) {
   const points = SPACE_SECTORS[name];
   if (!points) {
     return null;
   }
-  const { outside, centre } = sectorAxis(points);
+  const { outside, center } = sectorAxis(points);
   const fade = `url(#space-sector-fade-${name})`;
   return (
     <g className={`space-sector ${model}`} clipPath={`url(#ship-cut-${model})`}>
-      {/* inside the group, so its stops take the group's colour */}
-      <linearGradient id={`space-sector-fade-${name}`} gradientUnits="userSpaceOnUse" x1={outside.x} y1={outside.y} x2={centre.x} y2={centre.y}>
+      {/* inside the group, so its stops take the group's color */}
+      <linearGradient id={`space-sector-fade-${name}`} gradientUnits="userSpaceOnUse" x1={outside.x} y1={outside.y} x2={center.x} y2={center.y}>
         {SECTOR_FADE.map(([offset, opacity]) => (
           <stop key={offset} offset={offset} stopColor="currentColor" stopOpacity={opacity} />
         ))}
@@ -1458,13 +1458,13 @@ export function layOutGalacticaSpace(box: Box, ships: ShipProjection[], keepClea
     if (keepClear) {
       const around = layOutAround(box, groups, scale, keepClear);
       if (around || last) {
-        return around ?? layOut(box, groups, { scale, centred: true });
+        return around ?? layOut(box, groups, { scale, centered: true });
       }
       continue;
     }
     const { rows, total } = rowsOf(box, groups, scale);
     if (rows.length <= 1 || total <= box.height || last) {
-      return layOut(box, groups, { scale, centred: true });
+      return layOut(box, groups, { scale, centered: true });
     }
   }
 }
@@ -1753,26 +1753,26 @@ function centroid(points: Point[]): Point {
   return { x: points.reduce((sum, point) => sum + point.x, 0) / points.length, y: points.reduce((sum, point) => sum + point.y, 0) / points.length };
 }
 
-export function layOut(box: Box, groups: ShipGroup[], { scale = 1, centred = false }: { scale?: number; centred?: boolean } = {}): PlacedGroup[] {
+export function layOut(box: Box, groups: ShipGroup[], { scale = 1, centered = false }: { scale?: number; centered?: boolean } = {}): PlacedGroup[] {
   const rowGap = rowGapOf(scale);
   const { rows, heights, total } = rowsOf(box, groups, scale);
-  let y = centred ? box.y + (box.height - total) / 2 : box.y;
+  let y = centered ? box.y + (box.height - total) / 2 : box.y;
   const tops = heights.map((height) => {
     const top = y;
     y += height + rowGap;
     return top;
   });
-  return placeRows(box, rows, heights, tops, scale, centred);
+  return placeRows(box, rows, heights, tops, scale, centered);
 }
 
-function placeRows(box: Box, rows: SizedPile[][], heights: number[], tops: number[], scale: number, centred: boolean): PlacedGroup[] {
+function placeRows(box: Box, rows: SizedPile[][], heights: number[], tops: number[], scale: number, centered: boolean): PlacedGroup[] {
   const step = PILE_STEP * scale;
   const gap = gapOf(scale);
   return rows.flatMap((row, index) => {
     const width = row.reduce((sum, pile) => sum + pile.outerWidth, 0) + gap * (row.length - 1);
-    let x = centred ? box.x + (box.width - width) / 2 : box.x;
+    let x = centered ? box.x + (box.width - width) / 2 : box.x;
     return row.map((pile) => {
-      const top = centred ? tops[index] + (heights[index] - pile.outerHeight) / 2 : tops[index];
+      const top = centered ? tops[index] + (heights[index] - pile.outerHeight) / 2 : tops[index];
       const placed = { group: pile.group, x: x + pile.pilotLeft, y: top + pile.pilotAbove, width: pile.width, height: pile.height, step };
       x += pile.outerWidth + gap;
       return placed;

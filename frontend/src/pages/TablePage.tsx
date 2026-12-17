@@ -242,7 +242,7 @@ const OUT_OF_THE_GAME: Partial<Record<ConnectionState, string>> = {
   left: 'You left this game.',
   removed: 'The host removed you from this game.',
   banned: 'The host banned you from this game.',
-  cancelled: 'The host cancelled this game.',
+  canceled: 'The host canceled this game.',
 };
 
 interface LiveTableProps {

@@ -904,7 +904,7 @@ function withoutPlaces(context: LabelContext): LabelContext {
   return context.shipNameWithoutPlace ? { ...context, shipName: context.shipNameWithoutPlace } : context;
 }
 
-// Neighbouring plain words of a tone as one part; a player's name stays a part of its own, which knows its player.
+// Neighboring plain words of a tone as one part; a player's name stays a part of its own, which knows its player.
 function merged(parts: Part[]): Part[] {
   const out: Part[] = [];
   const plain = (part: Part) => !part.art && !part.icon && (part.player ?? null) === null && !part.skillColor;

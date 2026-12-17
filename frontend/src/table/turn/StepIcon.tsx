@@ -29,7 +29,7 @@ const ICONS: Record<TurnStep, string> = {
     '<circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
   // the swirl of a jump
   PREPARE_FOR_JUMP: '<path d="M9.5 13.25a2.5 2.5 0 0 1 5 0a5 5 0 0 1-10 0a7.5 7.5 0 0 1 15 0"/>',
-  // a bin
+  // a trash can
   DISCARD: '<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/>',
 };
 

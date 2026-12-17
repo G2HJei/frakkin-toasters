@@ -56,11 +56,11 @@ class DieRollTest {
 
     @Test
     void shouldBeAnOtherRollWithoutALabel() {
-        val unlabelled = new DieRoll(null);
-        unlabelled.roll(5);
+        val unlabeled = new DieRoll(null);
+        unlabeled.roll(5);
 
-        assertEquals(OTHER, unlabelled.kind());
-        assertNull(unlabelled.outcome());
+        assertEquals(OTHER, unlabeled.kind());
+        assertNull(unlabeled.outcome());
     }
 
     // the Cylon Fleet board's areas 1, 2, 3, 4, 5-6 and 7-8

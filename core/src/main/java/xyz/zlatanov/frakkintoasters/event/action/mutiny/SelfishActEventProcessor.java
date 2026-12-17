@@ -17,7 +17,7 @@ public class SelfishActEventProcessor extends MutinyCardEventProcessor<SelfishAc
         return MutinyCard.SELFISH_ACT;
     }
 
-    // The card is out of his hand before the new one comes, so it doesn't count towards the "Brig" (rule 5.2.3.2).
+    // The card is out of his hand before the new one comes, so it doesn't count toward the "Brig" (rule 5.2.3.2).
     @Override
     protected Followup resolve() {
         return all(new PlayerDecisionEvent<>(event.playerNumber(), DrawSkillCardsEvent.class, DRAW_EXACTLY_2),

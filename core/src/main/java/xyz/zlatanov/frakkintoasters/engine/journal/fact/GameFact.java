@@ -23,7 +23,7 @@ public sealed interface GameFact extends Fact {
     record GameStarted(int playerCount, ObjectiveCard objective) implements GameFact {
     }
 
-    // rollFor is null in a journal from before the rolls were labelled
+    // rollFor is null in a journal from before the rolls were labeled
     record DieRollStarted(RollFor rollFor) implements GameFact {
     }
 

@@ -443,7 +443,7 @@ function SkillCheck() {
 // The chips of a check: the colors whose cards count positive, as the card prints them, and what changed how a color
 // counts (a color that counts 0 shows only that), all in the order of SkillCardColor as the decks lie (yellow, green,
 // purple, red, blue, brown), a color's own chip before what changed it; then what counts for every color, in the
-// colors of the Destiny deck; then the rest, in grey, and the emergency last.
+// colors of the Destiny deck; then the rest, in gray, and the emergency last.
 interface Chip {
   text: string;
   title?: string;
@@ -458,15 +458,15 @@ const EFFECT_CHIPS: Record<string, { color?: string; kind: string }> = {
   ENGINEERING_DOUBLED: { color: 'ENGINEERING', kind: 'changed' },
   ONE_STRENGTH_COUNTS_POSITIVE: { kind: 'destiny' },
   ZERO_STRENGTH_ADDS_ONE: { kind: 'destiny' },
-  RECKLESS: { kind: 'grey' },
-  NO_SKILL_CHECK_ABILITIES: { kind: 'grey' },
+  RECKLESS: { kind: 'gray' },
+  NO_SKILL_CHECK_ABILITIES: { kind: 'gray' },
 };
 
 function CheckChips({ check }: { check: SkillCheckProjection }) {
   const colors = check.colors ?? [];
   const zeroed = check.zeroStrengthColor;
   const zeroedChip = zeroed ? { text: `${constantLabel('SkillCardColor', zeroed)} counts 0`, color: zeroed, kind: 'zeroed' } : null;
-  const effects: Chip[] = (check.effects ?? []).map((effect) => ({ text: constantLabel('SkillCheckEffect', effect), ...(EFFECT_CHIPS[effect] ?? { kind: 'grey' }) }));
+  const effects: Chip[] = (check.effects ?? []).map((effect) => ({ text: constantLabel('SkillCheckEffect', effect), ...(EFFECT_CHIPS[effect] ?? { kind: 'gray' }) }));
   const order = enumValues('SkillCardColor');
   const rank = (color: string) => (order.includes(color) ? order.indexOf(color) : order.length);
   const colorChips: Chip[] = [
@@ -485,7 +485,7 @@ function CheckChips({ check }: { check: SkillCheckProjection }) {
     ...colorChips.sort((a, b) => rank(a.color ?? '') - rank(b.color ?? '')),
     ...effects.filter((chip) => chip.kind === 'destiny'),
     ...effects.filter((chip) => !chip.color && chip.kind !== 'destiny'),
-    ...(check.emergencyDeclared ? [{ text: 'Emergency declared', kind: 'grey' }] : []),
+    ...(check.emergencyDeclared ? [{ text: 'Emergency declared', kind: 'gray' }] : []),
   ];
   if (chips.length === 0) {
     return null;

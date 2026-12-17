@@ -57,11 +57,11 @@ class CleanupTest extends BackendTest {
         val cavil = createUser("Cavil");
         lobby.join(old, cavil, Role.PLAYER);
         lobby.kick(old, adama, cavil, true);
-        val cancelled = lobby.host(adama, "Cancelled").id();
-        lobby.cancel(cancelled, adama);
+        val canceled = lobby.host(adama, "Canceled").id();
+        lobby.cancel(canceled, adama);
         val fresh = lobby.host(adama, "Fresh").id();
         val started = startedGame(adama);
-        for (val game : new UUID[]{old, cancelled, started}) {
+        for (val game : new UUID[]{old, canceled, started}) {
             age(game, Duration.ofHours(49));
         }
         moved(started);
@@ -71,7 +71,7 @@ class CleanupTest extends BackendTest {
         assertTrue(bundles.find(old).isEmpty());
         assertEquals(0, rows("participant", old));
         assertEquals(0, rows("game_ban", old));
-        assertTrue(bundles.find(cancelled).isEmpty());
+        assertTrue(bundles.find(canceled).isEmpty());
         assertTrue(bundles.find(fresh).isPresent());
         assertTrue(bundles.find(started).isPresent());
     }
@@ -81,11 +81,11 @@ class CleanupTest extends BackendTest {
         val adama = createUser("Adama");
         val expiring = lobby.host(adama, "Expiring").id();
         chat.post(expiring, adama, "Anyone?");
-        val cancelled = lobby.host(adama, "Cancelled").id();
-        lobby.cancel(cancelled, adama);
+        val canceled = lobby.host(adama, "Canceled").id();
+        lobby.cancel(canceled, adama);
         val fresh = lobby.host(adama, "Fresh").id();
         val started = startedGame(adama);
-        for (val game : new UUID[]{expiring, cancelled, started}) {
+        for (val game : new UUID[]{expiring, canceled, started}) {
             age(game, Duration.ofHours(25));
         }
         moved(started);
@@ -103,7 +103,7 @@ class CleanupTest extends BackendTest {
         // the page names the site's own line: only the user's is in the log's names
         assertEquals(java.util.Set.of(lines.getFirst().userId()), log.names().keySet());
         assertEquals("This lobby will be deleted in less than 23 hours if its game hasn't started by then.", warning.text());
-        for (val game : new UUID[]{cancelled, fresh, started}) {
+        for (val game : new UUID[]{canceled, fresh, started}) {
             assertEquals(List.of(), adminLines(game));
         }
     }

@@ -297,7 +297,7 @@ function PicksStage({ stage, view }: { stage: Extract<Stage, { kind: 'picks' }>;
             onHover={setHover}
           />
         )}
-        {/* every kind's hint laid out at once, the hovered one seen: a hint that came and went would move the centred
+        {/* every kind's hint laid out at once, the hovered one seen: a hint that came and went would move the centered
             buttons from under the pointer, which would take it away again */}
         {hints.length > 0 && (
           <p className="cr-hint cr-hints">

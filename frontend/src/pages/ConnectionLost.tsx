@@ -4,7 +4,7 @@ import { DOWN_NOTICE } from '../labels/connection';
 import type { DownState } from '../live/GameSocket';
 
 /**
- * A connection that is down, over the lobby or the table: a modal dialog whose backdrop greys out the page, which stands
+ * A connection that is down, over the lobby or the table: a modal dialog whose backdrop grays out the page, which stands
  * still until it connects again. It stays until then, so the only ways on are connecting again and leaving the game.
  */
 export function ConnectionLost({ connection, onReconnect }: { connection: DownState; onReconnect: () => void }) {

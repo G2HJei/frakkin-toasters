@@ -18,7 +18,7 @@ public enum Side {
     // plays for the Cylons and against his exposure
     HIDDEN_CYLON,
     REVEALED_CYLON,
-    // plays the side his Motive Cards favour
+    // plays the side his Motive Cards favor
     CYLON_LEADER;
 
     public boolean cylon() {
@@ -42,7 +42,7 @@ public enum Side {
 
     /**
      * The team a Cylon Leader plays for: the allegiance of most of his Motive Cards, a revealed one counting twice, since
-     * he wins with the team that two of his revealed cards favour (rule 16.3.2); the Cylons on a tie.
+     * he wins with the team that two of his revealed cards favor (rule 16.3.2); the Cylons on a tie.
      */
     public static Team leaderTeam(PlayerProjection leader) {
         int humans = 0;

@@ -1,4 +1,4 @@
-// The four resources: their icons (flat drawings in one colour, like the board's printed icons: a battlestar for fuel,
+// The four resources: their icons (flat drawings in one color, like the board's printed icons: a battlestar for fuel,
 // crates for food, a phoenix for morale, people for population), their red zones, and the resources a civilian ship
 // costs when it is destroyed.
 import type { Cargo } from '../../wire/types';

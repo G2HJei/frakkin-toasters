@@ -10,13 +10,13 @@ export const FACEDOWN_DISCARDS = new Set(['CIVILIAN_SHIPS', 'GALACTICA_DAMAGE', 
 
 export const SKILL_DECKS = new Set(['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING', 'TREACHERY']);
 
-// the decks of Skill Cards, which show the Skill Cards' back: the colours and the Destiny deck
+// the decks of Skill Cards, which show the Skill Cards' back: the colors and the Destiny deck
 export function hasSkillBack(deck: string): boolean {
   return SKILL_DECKS.has(deck) || deck === 'DESTINY';
 }
 
 // The decks dialog's rows, as the deck rack laid them out before it left the board: the decks of its top row, then
-// the Mission deck and the player cards, then the five skill colours, then the Ionian Nebula's decks.
+// the Mission deck and the player cards, then the five skill colors, then the Ionian Nebula's decks.
 const DECK_ROWS = [
   ['DESTINATION', 'CRISIS', 'SUPER_CRISIS', 'QUORUM', 'MUTINY'],
   ['MISSION', 'LOYALTY', 'MOTIVE', 'DESTINY', 'TREACHERY'],

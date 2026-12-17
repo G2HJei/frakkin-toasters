@@ -28,8 +28,8 @@ class CalculationsChangesOutcomeTest {
 
     @Test
     void shouldNotTellBeforeTheRollOrWithoutSteps() {
-        val labelled = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null));
-        assertNull(calculationsChangesOutcome(labelled));
+        val labeled = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null));
+        assertNull(calculationsChangesOutcome(labeled));
 
         val other = new DieRoll(RollFor.OTHER);
         other.roll(4);

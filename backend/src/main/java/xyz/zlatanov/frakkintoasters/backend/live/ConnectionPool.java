@@ -30,7 +30,7 @@ public class ConnectionPool implements ProjectionSink {
     public static final CloseStatus LEFT         = new CloseStatus(4003, "Left the game");
     public static final CloseStatus REMOVED      = new CloseStatus(4004, "Removed by the host");
     public static final CloseStatus BANNED       = new CloseStatus(4005, "Banned by the host");
-    public static final CloseStatus CANCELLED    = new CloseStatus(4006, "Cancelled by the host");
+    public static final CloseStatus CANCELLED    = new CloseStatus(4006, "Canceled by the host");
     public static final CloseStatus DELETED      = new CloseStatus(4007, "The game was deleted");
     // the user opened games in two other tabs or windows since: a user has at most CONNECTIONS_PER_USER at a time
     public static final CloseStatus REPLACED     = new CloseStatus(4008, "Opened elsewhere");

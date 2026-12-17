@@ -53,7 +53,7 @@ describe('the auto-pass toggles', () => {
         .filter((group) => !group.closest('.auto-pass-contexts'))
         .map((group) => group.getAttribute('aria-label'))
         .filter((name) => name !== `${section}: all`);
-    expect(names('Interrupt cards').sort()).toEqual(['Best of the Best', 'Calculations', 'Change of Plans', 'Declare Emergency', 'Evasive Manoeuvres', 'Major Victory', 'Political Prowess', 'Run Interference', 'Strategic Planning']);
+    expect(names('Interrupt cards').sort()).toEqual(['Best of the Best', 'Calculations', 'Change of Plans', 'Declare Emergency', 'Evasive Maneuvers', 'Major Victory', 'Political Prowess', 'Run Interference', 'Strategic Planning']);
     expect(names('Before a skill check').sort()).toEqual([
       'A Second Chance',
       'At Any Cost',

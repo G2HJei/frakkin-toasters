@@ -54,7 +54,7 @@ final class Board {
     // vipers launch into the areas of Galactica's launch tubes
     static final List<Location> LAUNCH_AREAS = List.of(Location.GALACTICA_SPACE_2, Location.GALACTICA_SPACE_4);
     // a civilian ship's chance of being lost to the raiders before the humans act again: raiders of its area that a
-    // fighter holds off reach it once the fighter falls, raiders next to it move in on one activation (towards the
+    // fighter holds off reach it once the fighter falls, raiders next to it move in on one activation (toward the
     // nearest civilian ship) and destroy it on the next, and with a Cylon ship anywhere in space, a later launch may
     // come for it
     private static final double HELD_DANGER     = 0.2;
@@ -68,7 +68,7 @@ final class Board {
     private static final double PRESSED         = 0.5;
     private static final int    LOW_POPULATION  = 5;
     private static final double LOW_PRESSED     = 1.5;
-    // a raider moves an area an activation, towards the nearest civilian ship: each area between them halves its
+    // a raider moves an area an activation, toward the nearest civilian ship: each area between them halves its
     // reach; one that a fighter of its area holds off attacks the fighter first
     private static final double FALLOFF         = 0.5;
     private static final double HELD_REACH      = 1 / 3.0;

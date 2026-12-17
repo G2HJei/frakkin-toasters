@@ -397,7 +397,7 @@ describe('the board', () => {
         const pile = (id: string, which: string) => cell(id).querySelector(`[data-pile="${which}"]`)!;
 
         // the rack's rows: Destination before Crisis, the player cards next (no Motive Cards in this game), then the
-        // colours; the civilian ships lie on the board
+        // colors; the civilian ships lie on the board
         expect([...dialog.querySelectorAll('.decks-row')].map((row) =>
             [...row.querySelectorAll('[data-deck]')].map((each) => each.getAttribute('data-deck')))).toEqual([
             ['DESTINATION', 'CRISIS', 'QUORUM'],
@@ -534,7 +534,7 @@ describe('the board under Earth', () => {
         expect(kobol.querySelector('[data-label="cylonLocations"]')).not.toBeNull();
     });
 
-    it('swaps the two boards, the button showing who is aboard, the shown one named and in its side colours', () => {
+    it('swaps the two boards, the button showing who is aboard, the shown one named and in its side colors', () => {
         const board = renderBoard(NO_OFFER, earth({rebelBasestar: rebels('CYLON')}));
         const button = () => board.querySelector('[data-ship-button]')!;
         const shown = () => board.querySelector('.ship-box')!;

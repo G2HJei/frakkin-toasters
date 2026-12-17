@@ -141,7 +141,7 @@ public final class SkillCheckPolicy implements Policy {
                     && (card.type().color() != SkillCardColor.TREACHERY || Math.abs(stakes) >= DECISIVE || revealing);
             default -> card -> odds.strength(card) != 0;
         };
-        // "Scientific Research" and "At Any Cost" make a colour count
+        // "Scientific Research" and "At Any Cost" make a color count
         val colors = CheckOdds.counted(active);
         val drewTheColor = drewTheColor(situation, colors);
         val cover = situation.playing() == Side.HIDDEN_CYLON && !revealing
@@ -272,7 +272,7 @@ public final class SkillCheckPolicy implements Policy {
                 : Math.max(1, (int) Math.ceil(mild * share));
     }
 
-    // He drew two cards or more of the check's colours in the round before it: keeping them out says something.
+    // He drew two cards or more of the check's colors in the round before it: keeping them out says something.
     private static boolean drewTheColor(Situation situation, List<SkillCardColor> colors) {
         val turn = situation.projection().turn().number();
         val round = situation.projection().players().size();
@@ -364,7 +364,7 @@ public final class SkillCheckPolicy implements Policy {
                 // the cards go in face up: a Cylon still to play doesn't sabotage in sight of everyone
                 case INVESTIGATIVE_COMMITTEE -> Outcomes.expected(odds.inSight().odds(), results) - now;
                 case JURY_RIGGED -> Outcomes.expected(odds.odds(List.of(), JURY_RIGGED_REDUCTION), results) - now;
-                // the colour counts for the check: the Destiny cards and a Cylon's cards of it, and the seat's own
+                // the color counts for the check: the Destiny cards and a Cylon's cards of it, and the seat's own
                 case SCIENTIFIC_RESEARCH -> counting(card, SkillCardColor.ENGINEERING) - now;
                 case AT_ANY_COST -> counting(card, SkillCardColor.TREACHERY) - now;
                 case GUTS_AND_INITIATIVE -> Outcomes.expected(odds.withoutDestiny().odds(), results) - now;
@@ -385,7 +385,7 @@ public final class SkillCheckPolicy implements Policy {
                     .filter(player -> player.number() != situation.seat() && !player.revealedCylon());
         }
 
-        // the seat puts in its share of its own cards of the colour, all of its Treachery cards
+        // the seat puts in its share of its own cards of the color, all of its Treachery cards
         private double counting(SkillCard played, SkillCardColor color) {
             val own = situation.me().skillCards().cards().stream()
                     .filter(card -> card.type().color() == color)

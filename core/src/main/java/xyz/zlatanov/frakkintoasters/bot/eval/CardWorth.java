@@ -13,12 +13,12 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * What a Skill Card is worth to keep (agents/bots.md, "Policies"), in resources at 8: to the humans its strength in
- * the checks that count its colour, by how many of the Crisis deck's checks do, and its ability; to a Cylon its
+ * the checks that count its color, by how many of the Crisis deck's checks do, and its ability; to a Cylon its
  * strength against the checks, Treachery's against nearly all of them.
  */
 public final class CardWorth {
 
-    // the share of the Crisis Cards' checks that count each colour
+    // the share of the Crisis Cards' checks that count each color
     private static final Map<SkillCardColor, Double> NEED = new EnumMap<>(SkillCardColor.class);
     // a card's strength in a check that counts it, against what an average card adds
     private static final double                      STRENGTH = 0.06;
@@ -44,14 +44,14 @@ public final class CardWorth {
     }
 
     /**
-     * The share of the Crisis deck's checks that count the colour: 0 for Treachery, which counts against them.
+     * The share of the Crisis deck's checks that count the color: 0 for Treachery, which counts against them.
      */
     public static double need(SkillCardColor color) {
         return NEED.get(color);
     }
 
     /**
-     * What the card is worth to the humans in hand: its strength where its colour counts, and its ability.
+     * What the card is worth to the humans in hand: its strength where its color counts, and its ability.
      */
     public static double human(SkillCard card) {
         val color = card.type().color();
@@ -69,7 +69,7 @@ public final class CardWorth {
     }
 
     /**
-     * What the card is worth to a Cylon: its strength against the checks that don't count its colour.
+     * What the card is worth to a Cylon: its strength against the checks that don't count its color.
      */
     public static double cylon(SkillCard card) {
         val color = card.type().color();

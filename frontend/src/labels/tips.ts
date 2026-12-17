@@ -12,7 +12,7 @@ export const TIPS: readonly string[] = [
     'A player stopped playing? "Vote to hand over" under "Seats" in the settings frees their seat for someone else.',
     'A misclick? The host can take it back with "Undo" in the settings.',
     '"Auto-pass" at the top of this panel stops this game asking about the cards and abilities you never play.',
-    'Tick "Auto-pass in the future" beside a Pass, and the game stops asking you that.',
+    'Check "Auto-pass in the future" beside a Pass, and the game stops asking you that.',
     'While others put cards into a skill check, "Auto-play cards into the skill check" lets you pick yours ahead.',
     'While others put cards into a skill check, "Don\'t play cards into this skill check" passes yours for you.',
     'Press R for the reference: the cards, the characters, the rules and the cheat sheets.',

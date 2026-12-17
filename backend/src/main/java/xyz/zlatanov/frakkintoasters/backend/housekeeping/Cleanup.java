@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Deletes the games nobody will play: a lobby that didn't start within two days (a cancelled one too), a running game
+ * Deletes the games nobody will play: a lobby that didn't start within two days (a canceled one too), a running game
  * that had no move for two days (a problem reported from it goes with it), and a sandbox that is finished or had no
  * move for a day. A sandbox goes only while nobody has it open, so its user can look at its end, and never once someone
  * reported a problem from it: the report needs its journal. A lobby's and a running game's chat say so once, an admin
@@ -46,7 +46,7 @@ public class Cleanup {
     private static final String EXPIRED_LOBBY = """
             mode = 'STANDARD' AND player_count IS NULL AND (status = 'LOBBY' OR end_reason = 'CANCELLED')
             AND created_at < :before""";
-    // An open lobby: a cancelled one can't start. The warning is the only admin line a lobby's chat gets.
+    // An open lobby: a canceled one can't start. The warning is the only admin line a lobby's chat gets.
     private static final String EXPIRING_LOBBY = """
             mode = 'STANDARD' AND player_count IS NULL AND status = 'LOBBY' AND created_at < :before
             AND NOT EXISTS (SELECT 1 FROM chat_message c WHERE c.game_bundle_id = game_bundle.id AND c.user_id IS NULL)""";

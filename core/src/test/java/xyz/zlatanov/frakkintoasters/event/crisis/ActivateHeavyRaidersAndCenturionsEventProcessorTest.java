@@ -35,7 +35,7 @@ class ActivateHeavyRaidersAndCenturionsEventProcessorTest extends EventTestHarne
     }
 
     @Test
-    void shouldMoveHeavyRaiderTowardsNearestLaunchIcon() {
+    void shouldMoveHeavyRaiderTowardNearestLaunchIcon() {
         place(GALACTICA_SPACE_1, heavyRaider);
         execute(event);
         assertEquals(GALACTICA_SPACE_2, locate(heavyRaider));

@@ -60,9 +60,9 @@ needs it), any other record is a civilian ship.
   user opened games in two other tabs or windows) and a `4009` `idle` (30 minutes without the user: each ping says
   whether he used the page since the last, `active`, from `pointerdown`, `pointermove`, `keydown` and `wheel`). These
   are `isDown`: a modal dialog over the lobby or the table (`pages/ConnectionLost.tsx`, which Escape doesn't close)
-  says why (`labels/connection.ts`), its backdrop greys out the page, which stands still meanwhile, and it offers
+  says why (`labels/connection.ts`), its backdrop grays out the page, which stands still meanwhile, and it offers
   "Reconnect" (`connect()`, which tries 3 times again) and the way back to the games. After `4003`,
-  `4004`, `4005`, `4006` or `4007` the user is out of the game (`left`, `removed`, `banned`, `cancelled`, `deleted`: a
+  `4004`, `4005`, `4006` or `4007` the user is out of the game (`left`, `removed`, `banned`, `canceled`, `deleted`: a
   lobby that didn't start within two days, a running game two days without a move, a sandbox its user deleted; the
   notice words it by the room's last mode and status, and a sandbox's by whether the viewer is its user), and the page
   gives way to one that says why. Its
@@ -322,7 +322,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   a modal tip asks him to change it, with "Go to settings" (`NameTip`, closed until the page opens again); under the
   title the notices in notched labels of one fill: the announcements together in one, a rule between them, the beta's
   warning that a game may be deleted unfinished and the invitation to the Discord to find games or help test, and under
-  it in its own the site's last game played to its end. The colour is only in their kickers: the beta in red, the
+  it in its own the site's last game played to its end. The color is only in their kickers: the beta in red, the
   Discord in blue, the last game in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
   (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name) with
@@ -330,7 +330,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   beside it, each explained by a tip under it while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all
   games, mine too: the open lobbies, the newest first, with "Host a game" (`HostButton`), under a rule the running
   games, the last started first, and under another the active sandboxes, everyone's. "Hide practice games" beside "Host
-  a game" (small grey text, amber under the pointer, that turns into "Show practice games") hides the practice games
+  a game" (small gray text, amber under the pointer, that turns into "Show practice games") hides the practice games
   among the lobbies and the running games: until the user sets it, they show only while no other game is open or
   running. A practice game has a "practice" chip
   beside its name, in my games too, where it always shows. "Host a game" and "Practice vs
@@ -372,7 +372,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   "… left the table.").
 
 The table page shows why it doesn't open a game: the server's refusal (no such game, saved by
-another version) or its close (cancelled by the host, banned). A running game the user isn't in shows only its room,
+another version) or its close (canceled by the host, banned). A running game the user isn't in shows only its room,
 "Joining as an observer…" until the tab has joined it (or why the server refused; a finished one anyone watches).
 Only the external links (GitHub, the Discord, the publisher) and the rulebook's PDF (`RuleLink`) open a new tab
 (`target="_blank"`, `rel="noreferrer"`): the links to a game, hosting, a new or imported sandbox and a sandbox's

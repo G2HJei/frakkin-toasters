@@ -25,7 +25,7 @@ public sealed interface InterruptWindow {
 
     /**
      * @return what the roll a window starts decides, null in a window that starts none, or in a journal from before
-     * the rolls were labelled
+     * the rolls were labeled
      */
     default RollFor rollFor() {
         return null;

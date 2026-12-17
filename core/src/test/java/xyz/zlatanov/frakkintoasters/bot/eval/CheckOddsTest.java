@@ -46,7 +46,7 @@ class CheckOddsTest extends TestHarness {
                 List.of(new Cards(3, 0.1)), null));
 
         assertTrue(odds.odds().pass() > 0.75, "pass " + odds.odds().pass());
-        assertTrue(odds.odds(List.of(new SkillCard(3, REPAIR))).pass() < odds.odds().pass(), "a card of another colour");
+        assertTrue(odds.odds(List.of(new SkillCard(3, REPAIR))).pass() < odds.odds().pass(), "a card of another color");
     }
 
     @Test
@@ -110,9 +110,9 @@ class CheckOddsTest extends TestHarness {
         assertTrue(CheckOdds.of(projection, new BotMemory(1), 1, BotPreset.STEADY.tuning(), player -> 0).isEmpty());
     }
 
-    // The Destiny cards count nothing to a check of three colours, 2 against one of fewer and 2 for one of more.
+    // The Destiny cards count nothing to a check of three colors, 2 against one of fewer and 2 for one of more.
     @Test
-    void theDestinyCardsCountByTheCheckColours() {
+    void theDestinyCardsCountByTheCheckColors() {
         assertEquals(-2, CheckOdds.destiny(List.of(POLITICS)));
         assertEquals(-2, CheckOdds.destiny(COLORS));
         assertEquals(0, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, SkillCardColor.TACTICS)));

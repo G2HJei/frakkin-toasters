@@ -114,7 +114,7 @@ class TurnPolicyTest extends PolicyHarness {
     }
 
     // A move to Colonial One costs a card: a human pays with his Treachery, which counts only against the checks,
-    // rather than a weaker card of his own colours.
+    // rather than a weaker card of his own colors.
     @Test
     void aHumanPaysForAMoveWithHisTreachery() {
         val treachery = new SkillCard(3, SkillCardType.PERSONAL_VICES);
@@ -587,10 +587,10 @@ class TurnPolicyTest extends PolicyHarness {
         assertEquals(near, value(GAETA, new MoveEvent(GAETA, ARMORY, null)), 1e-9);
     }
 
-    // At the "Captain's Cabin" a human names a colour the table draws little of, never Treachery, and not the one
+    // At the "Captain's Cabin" a human names a color the table draws little of, never Treachery, and not the one
     // named there last.
     @Test
-    void aHumanNamesAnotherColourAtTheCaptainsCabinThanLastTime() {
+    void aHumanNamesAnotherColorAtTheCaptainsCabinThanLastTime() {
         val first = cabinColor(GAETA);
         assertNotEquals(SkillCardColor.TREACHERY, first);
 
@@ -629,7 +629,7 @@ class TurnPolicyTest extends PolicyHarness {
         return new ActionValues(situation, new Outcomes(situation)).cabinColor();
     }
 
-    // A "Captain's Cabin" as the log shows it: everyone draws a card of the colour.
+    // A "Captain's Cabin" as the log shows it: everyone draws a card of the color.
     private void cabin(int seat, SkillCardColor color) {
         journal.openScope(new CaptainsCabinEvent(seat, color), seat, Journal.ROOT_SCOPE);
         for (int player = 1; player <= 4; player++) {

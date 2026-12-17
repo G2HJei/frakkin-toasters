@@ -129,13 +129,13 @@ public final class BotMemory {
     }
 
     /**
-     * The Skill Cards a player drew from the deck of a colour.
+     * The Skill Cards a player drew from the deck of a color.
      */
     public record Draw(int player, SkillCardColor color, int count, int turn) {
     }
 
     /**
-     * The colour a player named at "Captain's Cabin", which everyone drew.
+     * The color a player named at "Captain's Cabin", which everyone drew.
      */
     public record Cabin(SkillCardColor color, int turn) {
     }
@@ -341,7 +341,7 @@ public final class BotMemory {
         if (scope.event() == MoveEvent.class && scope.actor() == seat) {
             moved(scope);
         }
-        // everyone draws the colour named, from the deck everyone sees
+        // everyone draws the color named, from the deck everyone sees
         if (scope.event() == CaptainsCabinEvent.class && draws.size() > drawn) {
             cabins.add(new Cabin(draws.get(drawn).color(), turn));
         }
@@ -538,7 +538,7 @@ public final class BotMemory {
         return null;
     }
 
-    // the colour of a Skill Card deck, null for any other deck
+    // the color of a Skill Card deck, null for any other deck
     private static SkillCardColor color(DeckId deck) {
         return switch (deck) {
             case POLITICS -> SkillCardColor.POLITICS;

@@ -339,12 +339,12 @@ space areas' numbers (`AREA_NUMBERS`, by the lines' ends and halfway down the si
 the old picture, holds where everything lies; `layout.ts` reads it (a place for every `Location`, which a test checks,
 the title panels, the space areas' sectors (`SPACE_SECTORS`), the outlines of the Galactica and basestar models
 (`SHIP_OUTLINES`), the tracks, the resources, the launch tubes) and adds the free starfield (`SLOTS`). Name panels are
-grey on human locations and the Cylons' red on Cylon ones, in the images. The Cylon locations are an overlay of their
+gray on human locations and the Cylons' red on Cylon ones, in the images. The Cylon locations are an overlay of their
 own, as on the table: `cylon-locations.webp`, cut along the cards' outline, measured in its own pixels
 (`cylon-locations.layout.json`). Where it lies and its label depend on the objective, and so does the Cylon reserves'
 frame, which the board draws as it draws the damaged vipers' and ship reserves' (`ReservesFrame`), with the supply's
 piles at offsets inside it (`CYLON_SUPPLY`). `layoutFor(objective)` gives a game's places, the same for all of the
-board (under Kobol the frame above the overlay's right end and the overlay on the basestar's centre line, under Earth
+board (under Kobol the frame above the overlay's right end and the overlay on the basestar's center line, under Earth
 the overlay at the top and the frame on the Cylon Fleet board), and `layout.test.ts` checks each objective's.
 Under Earth the ship box under the overlay (`slots.shipBox`, `ShipBox.tsx`) shows Demetrius or the Rebel Basestar in
 full, each at the box's bottom and measured in its own image (`demetrius.layout.json`, `rebel-basestar.layout.json`),
@@ -491,7 +491,7 @@ keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over 
   token's slot (empty, face down, face up, or "chooses at the reveal" for a player without trauma at the deal), a line,
   the trauma stack (backs with the count, faces to their owner, the chips closing up where the seat is tight), and its
   state ("deciding", "ready", "resolving", "done"). From the Trial's second step the stack is what is left of it, the
-  highest count lit. An eliminated seat is greyed but for its name and its "Eliminated" badge, as his mat.
+  highest count lit. An eliminated seat is grayed but for its name and its "Eliminated" badge, as his mat.
 - The step track: "Battle of the Ionian Nebula" (its ships in short), "Crossroads", "Trial", notched plates with their
   edge along the cuts, the current one lit amber and the done ones brighter, under the board's head, which says what is
   happening (`WHAT`).

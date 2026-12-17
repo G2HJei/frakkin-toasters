@@ -30,7 +30,7 @@ export function PlayPage() {
     <main className="page wide play">
       <header className="page-head">
         <h1 className="label">Play</h1>
-        <p className="flavour">The Cylons were created by man. They rebelled. They evolved. … And they have a plan.</p>
+        <p className="flavor">The Cylons were created by man. They rebelled. They evolved. … And they have a plan.</p>
       </header>
       <div className="notice-boxes">
         <section className="notices" aria-label="Announcements">

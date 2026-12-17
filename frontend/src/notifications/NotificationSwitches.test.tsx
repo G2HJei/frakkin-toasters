@@ -227,7 +227,7 @@ describe("the pushes in a phone's browser", () => {
     expect(push.subscribed).toBeNull();
   });
 
-  it('open the browser’s prompt, once for each event, and tick the step off once it is installed', async () => {
+  it('open the browser’s prompt, once for each event, and check the step off once it is installed', async () => {
     openOn('android');
     stubServer();
     watchInstall();

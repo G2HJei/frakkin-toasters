@@ -80,6 +80,9 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     MISSION_THE_RED_STRIPES: 'The Red Stripes',
     MISSION_THE_SEARCH_FOR_HOME: 'The Search for Home',
   },
+  SkillCardType: {
+    EVASIVE_MANOEUVRES: 'Evasive Maneuvers',
+  },
   DestinationCard: {
     LIONS_HEAD_NEBULA: "Lion's Head Nebula",
   },

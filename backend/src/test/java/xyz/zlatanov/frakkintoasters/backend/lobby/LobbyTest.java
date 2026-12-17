@@ -356,14 +356,14 @@ class LobbyTest extends BackendTest {
         // abandoned after it: not played to its end
         val abandoned = started(me, "Abandoned", me);
         lobby.vote(abandoned, me, VoteKind.ABANDON, 0);
-        val cancelled = lobby.host(me, "Cancelled").id();
-        lobby.cancel(cancelled, me);
+        val canceled = lobby.host(me, "Canceled").id();
+        lobby.cancel(canceled, me);
 
         val games = lobby.games(me);
 
         val listed = Stream.of(games.open(), games.mine(), games.running()).flatMap(List::stream)
                 .map(Lobby.GameSummary::id).toList();
-        for (val finished : List.of(won, abandoned, cancelled)) {
+        for (val finished : List.of(won, abandoned, canceled)) {
             assertFalse(listed.contains(finished));
         }
         val last = games.lastGame();

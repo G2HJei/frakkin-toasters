@@ -48,10 +48,10 @@ class CardsPolicyTest extends PolicyHarness {
         return ((DiscardSkillCardsEvent) ((BotMove.Submit) move(situation)).event()).cards();
     }
 
-    // Gaeta draws from Tactics, Engineering, Leadership and Politics: a hand full of the colour the checks count most
+    // Gaeta draws from Tactics, Engineering, Leadership and Politics: a hand full of the color the checks count most
     // turns his draw to another one.
     @Test
-    void aHumanDrawsTheColoursTheChecksCountAndBalancesHisHand() {
+    void aHumanDrawsTheColorsTheChecksCountAndBalancesHisHand() {
         val colors = List.of(SkillCardColor.TACTICS, SkillCardColor.ENGINEERING, SkillCardColor.LEADERSHIP,
                 SkillCardColor.POLITICS);
         val most = colors.stream().max(Comparator.comparingDouble(CardWorth::need)).orElseThrow();
@@ -103,7 +103,7 @@ class CardsPolicyTest extends PolicyHarness {
 
     // "Establish Network" has no strength, yet a discard counts it at 3.
     @Test
-    void aDiscardKeepsEstablishNetworkOverAWeakCardOfItsColour() {
+    void aDiscardKeepsEstablishNetworkOverAWeakCardOfItsColor() {
         hand(GAETA, new SkillCard(0, ESTABLISH_NETWORK), new SkillCard(1, CALCULATIONS));
 
         assertEquals(List.of(new SkillCard(1, CALCULATIONS)),

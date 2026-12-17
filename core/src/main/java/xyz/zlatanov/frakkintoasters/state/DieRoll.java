@@ -28,7 +28,7 @@ public class DieRoll implements DieRollView {
     private       boolean                replaced;
     private       boolean                fixed;
 
-    // a journal from before the rolls were labelled starts them without one
+    // a journal from before the rolls were labeled starts them without one
     public DieRoll(RollFor rollFor) {
         this.rollFor = rollFor == null ? RollFor.OTHER : rollFor;
     }

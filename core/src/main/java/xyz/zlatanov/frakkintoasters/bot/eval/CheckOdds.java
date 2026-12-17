@@ -35,7 +35,7 @@ public final class CheckOdds {
     // the Destiny deck: two cards of each of these
     private static final List<SkillCardColor> DESTINY_COLORS = List.of(SkillCardColor.POLITICS,
             SkillCardColor.LEADERSHIP, SkillCardColor.TACTICS, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
-    // the Destiny cards' total in a check of three colours is taken as even, this much off with fewer or more
+    // the Destiny cards' total in a check of three colors is taken as even, this much off with fewer or more
     private static final int    EVEN_COLORS   = 3;
     private static final double DESTINY_SHIFT = 2;
 
@@ -66,7 +66,7 @@ public final class CheckOdds {
     /**
      * What the estimate is made of.
      *
-     * @param zeroColor the colour that counts 0 in this check, {@code null} for none
+     * @param zeroColor the color that counts 0 in this check, {@code null} for none
      * @param own       the bot's own cards in the check
      * @param others    the other cards, but the Destiny cards
      * @param known     the strength, once the cards are divided
@@ -117,7 +117,7 @@ public final class CheckOdds {
     }
 
     /**
-     * What the two Destiny cards add to a check of these colours: nothing to one of three, 2 less to one of fewer and 2
+     * What the two Destiny cards add to a check of these colors: nothing to one of three, 2 less to one of fewer and 2
      * more to one of more. Their spread stays the decks'.
      */
     static double destiny(List<SkillCardColor> colors) {
@@ -126,7 +126,7 @@ public final class CheckOdds {
     }
 
     /**
-     * The colours that count for the active check: its own, and those a card played before it or an ability makes
+     * The colors that count for the active check: its own, and those a card played before it or an ability makes
      * count ("Scientific Research", "At Any Cost", the Politics of "Chief of Staff").
      */
     public static List<SkillCardColor> counted(GameProjection.SkillCheckProjection active) {
@@ -238,7 +238,7 @@ public final class CheckOdds {
     }
 
     /**
-     * The same estimate with the colour counting for the check too ("Scientific Research", "At Any Cost").
+     * The same estimate with the color counting for the check too ("Scientific Research", "At Any Cost").
      */
     public CheckOdds counting(SkillCardColor color) {
         val colors = new ArrayList<>(check.colors());
@@ -293,7 +293,7 @@ public final class CheckOdds {
     }
 
     /**
-     * What a card adds to this check: its strength for a colour the check counts, against it otherwise.
+     * What a card adds to this check: its strength for a color the check counts, against it otherwise.
      */
     public double strength(SkillCard card) {
         val color = card.type().color();

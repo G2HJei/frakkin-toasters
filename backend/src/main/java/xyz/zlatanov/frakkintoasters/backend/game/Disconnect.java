@@ -11,7 +11,7 @@ public enum Disconnect {
     LEFT,
     REMOVED,
     BANNED,
-    // the host cancelled the lobby: everyone's connection closes
+    // the host canceled the lobby: everyone's connection closes
     CANCELLED,
     // a lobby that never started, or a sandbox that is done with (housekeeping's Cleanup), or that its user deleted:
     // everyone's

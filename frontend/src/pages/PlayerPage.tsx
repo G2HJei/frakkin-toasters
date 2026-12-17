@@ -26,7 +26,7 @@ export function PlayerPage() {
         <>
           <header className="page-head">
             <h1 className="label">{profile.data.name}</h1>
-            <p className="flavour">
+            <p className="flavor">
               {`Joined ${new Date(profile.data.createdAt).toLocaleDateString()} · `}
               {games.length === 0 ? 'No finished game yet.' : `${games.length} finished ${games.length === 1 ? 'game' : 'games'}, ${won} won.`}
               {mine && (

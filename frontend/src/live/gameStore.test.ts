@@ -324,7 +324,7 @@ describe('the game store, fed by a socket', () => {
     [4003, 'left'],
     [4004, 'removed'],
     [4005, 'banned'],
-    [4006, 'cancelled'],
+    [4006, 'canceled'],
     [4007, 'deleted'],
   ])('stays closed and says why once the user is out of the game (%i)', (code, state) => {
     sockets[0].drop(code);

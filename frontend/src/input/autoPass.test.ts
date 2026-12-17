@@ -54,7 +54,7 @@ describe('the catalog', () => {
 
   it('names when they pass', () => {
     expect(toggleLabel(onRaiders)).toBe("Strategic Planning on a raider's attack");
-    expect(toggleLabel(contextToggle(cardToggle('EVASIVE_MANOEUVRES'), MISSED))).toBe('Evasive Manoeuvres when the attack missed');
+    expect(toggleLabel(contextToggle(cardToggle('EVASIVE_MANOEUVRES'), MISSED))).toBe('Evasive Maneuvers when the attack missed');
     expect(toggleLabel(contextToggle(strategic, 'RollKind:OTHER'))).toBe('Strategic Planning on any other roll');
   });
 });

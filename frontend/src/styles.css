@@ -917,7 +917,7 @@ details[open] > summary::before {
 }
 
 /* a connection that is down, over the lobby or the table (pages/ConnectionLost.tsx): a modal dialog whose backdrop
-   greys out the page that stands still behind it */
+   grays out the page that stands still behind it */
 .connection-lost {
     width: min(440px, calc(100vw - 32px));
     padding: 0;
@@ -1299,7 +1299,7 @@ details[open] > summary::before {
     stroke: var(--alert);
 }
 
-/* the board's section labels: like the badges on the players' mats, in greys so they stay out of the way */
+/* the board's section labels: like the badges on the players' mats, in grays so they stay out of the way */
 .board-svg .section-label polygon {
     fill: #0d131d;
     stroke: #56606c;
@@ -1701,7 +1701,7 @@ details[open] > summary::before {
     stroke-opacity: 1;
 }
 
-/* a lit space area (SpaceSector): it glows from its outer side and fades out towards the centre, in its colour; the
+/* a lit space area (SpaceSector): it glows from its outer side and fades out toward the center, in its color; the
    fill takes the click */
 .board-svg .space-sector {
     color: var(--amber);
@@ -3007,8 +3007,8 @@ details[open] > summary::before {
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chip) 80%, white);
 }
 
-/* what changes the check without being about a color: grey */
-.table-page .check-chip.grey {
+/* what changes the check without being about a color: gray */
+.table-page .check-chip.gray {
     --chip: #8a939e;
 }
 
@@ -5964,8 +5964,8 @@ button.playable.picked .art {
     gap: 6px;
 }
 
-/* a tab button's tip (TipButton): its name, what needs the players in amber, and its hotkey in grey under them. In the
-   top layer, placed under the button; the popover's own box (centred, bordered) undone, edged as the popovers */
+/* a tab button's tip (TipButton): its name, what needs the players in amber, and its hotkey in gray under them. In the
+   top layer, placed under the button; the popover's own box (centered, bordered) undone, edged as the popovers */
 .tip-pop {
     --pop-edge: rgba(143, 208, 255, 0.55);
     --pop-cut: 8px;
@@ -6532,7 +6532,7 @@ button.playable.picked .art {
 }
 
 .deck-cell.skill figcaption {
-    color: var(--deck-colour);
+    color: var(--deck-color);
 }
 
 .deck-piles {
@@ -6565,7 +6565,7 @@ button.playable.picked .art {
 }
 
 .deck-cell.skill .deck-pile.draw .art {
-    box-shadow: 0 0 0 3px var(--deck-colour), 0 2px 8px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 0 0 3px var(--deck-color), 0 2px 8px rgba(0, 0, 0, 0.7);
 }
 
 .deck-pile.face-down .art {
@@ -7603,18 +7603,18 @@ select:not([multiple]),
 
 /* a line from the series stands at the right of the title, set apart from the copy like an epigraph; under it on a
    narrow screen */
-.page-head:has(.flavour) {
+.page-head:has(.flavor) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 22px;
 }
 
-.site .page-head:has(.flavour) h1.label {
+.site .page-head:has(.flavor) h1.label {
     margin: 0;
 }
 
-.page-head .flavour {
+.page-head .flavor {
     max-width: none;
     padding: 2px 0 2px 16px;
     border-left: 2px solid #ffffff26;
@@ -7686,7 +7686,7 @@ select:not([multiple]),
     margin-left: auto;
 }
 
-/* in the top layer, placed under its button by useInfoTip; the popover's own box (centred, bordered) undone */
+/* in the top layer, placed under its button by useInfoTip; the popover's own box (centered, bordered) undone */
 .site .info-tip-pop {
     --c: 10px;
     --edge: var(--steel-500);
@@ -8147,7 +8147,7 @@ select:not([multiple]),
     --edge: var(--steel-300);
 }
 
-/* "Show practice games" beside "Host a game": small grey text, so that hosting stays the one button there */
+/* "Show practice games" beside "Host a game": small gray text, so that hosting stays the one button there */
 .site button.link.practice-filter {
     padding: 0;
     color: var(--steel-300);
@@ -8323,7 +8323,7 @@ a.announcement-name:hover {
 }
 
 /* the notices under the play page's title, in notched labels of one fill with a steel edge: the announcements in one,
-   a rule between them, and under it the last game in its own. The colour is only in their kickers: the beta's warning
+   a rule between them, and under it the last game in its own. The color is only in their kickers: the beta's warning
    in red, the invitation to the Discord in the dradis blue (its link at the right, under the line on a narrow screen),
    the last game in amber like its winners */
 .site .notice-boxes {
@@ -8386,7 +8386,7 @@ a.announcement-name:hover {
 }
 
 /* the lobby's objective: the host's radios are tiles of the Objective Cards, the checked one amber as in the settings'
-   segmented controls, the radios themselves out of sight. One the engine doesn't play has an empty card and is greyed
+   segmented controls, the radios themselves out of sight. One the engine doesn't play has an empty card and is grayed
    out. Everyone else sees the pick alone, amber as it is checked */
 .room .objectives {
     display: flex;
@@ -9395,12 +9395,12 @@ a.announcement-name:hover {
     --marker: 60px;
 }
 
-/* a jump the fleet has made: amber like Kobol's, ticked off instead of numbered */
+/* a jump the fleet has made: amber like Kobol's, checked off instead of numbered */
 .waypoint.reached .waypoint-marker > span {
     color: var(--amber);
 }
 
-.waypoint-tick {
+.waypoint-check {
     width: 22px;
     height: 22px;
     fill: none;
@@ -9549,7 +9549,7 @@ a.announcement-name:hover {
     transform: rotate(17deg) translateY(48px);
 }
 
-/* the objectives: a chart of courses from Kobol, in the colours of their rules */
+/* the objectives: a chart of courses from Kobol, in the colors of their rules */
 .scene-chart {
     width: min(100%, 420px);
     height: auto;
@@ -10302,7 +10302,7 @@ a.announcement-name:hover {
         height: 20px;
     }
 
-    .waypoint-tick {
+    .waypoint-check {
         width: 18px;
         height: 18px;
     }
@@ -10706,7 +10706,7 @@ a.announcement-name:hover {
     --pop-glow: drop-shadow(0 0 8px rgba(242, 180, 65, 0.5));
 }
 
-/* greyed out but his name and the "Eliminated" badge, as his mat */
+/* grayed out but his name and the "Eliminated" badge, as his mat */
 .crossroads-board .cr-seat.out :is(.cr-portrait, .cr-badges > :not(.eliminated), .cr-slots, .cr-state) {
     filter: grayscale(1) brightness(0.55);
 }

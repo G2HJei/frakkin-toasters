@@ -522,7 +522,7 @@ final class Outcomes {
                 : player.character().skillSet().stream().mapToInt(SkillSetOption::count).sum();
     }
 
-    // how far the fleet is towards its final jump, 0 to 1
+    // how far the fleet is toward its final jump, 0 to 1
     double progress() {
         return Math.clamp(position.level(Measure.DISTANCE) / position.objective().finalJumpDistance(), 0, 1);
     }

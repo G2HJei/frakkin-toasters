@@ -21,7 +21,7 @@ public final class PositionValue {
     /**
      * @param resourceScale how quickly a resource's worth falls as it grows: the lower, the more concave
      * @param cliff         a lost game, against the humans' other assets
-     * @param distance      a unit of distance at the start; it grows towards the final jump
+     * @param distance      a unit of distance at the start; it grows toward the final jump
      */
     public record Weights(double resourceScale,
                           double cliff,

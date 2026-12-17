@@ -112,7 +112,7 @@ describe('the Cylon locations', () => {
     return { top: caprica.y, bottom: caprica.y + caprica.height };
   };
 
-  it("lie on the basestar's centre line under Kobol, and at the top under Earth", () => {
+  it("lie on the basestar's center line under Kobol, and at the top under Earth", () => {
     const kobol = middle('KOBOL');
     expect((kobol.top + kobol.bottom) / 2).toBe(371);
     expect(middle('EARTH')).toEqual({ top: 70, bottom: 312 });

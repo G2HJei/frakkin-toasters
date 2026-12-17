@@ -212,7 +212,7 @@ public class Lobby {
                 throw refused(HttpStatus.FORBIDDEN, "Nobody else can join a sandbox");
             }
             if (bundle.endReason() == EndReason.CANCELLED) {
-                throw refused(HttpStatus.CONFLICT, "The host cancelled this game");
+                throw refused(HttpStatus.CONFLICT, "The host canceled this game");
             }
             requireNotOver(bundle);
             if (seats.banned(gameBundleId, userId)) {
@@ -332,7 +332,7 @@ public class Lobby {
             val bundle = lock(gameBundleId);
             requireHost(bundle, hostId, "Only the host cancels the game");
             if (bundle.status() != GameStatus.LOBBY) {
-                throw refused(HttpStatus.CONFLICT, "Only a game that hasn't started can be cancelled");
+                throw refused(HttpStatus.CONFLICT, "Only a game that hasn't started can be canceled");
             }
             bundles.end(gameBundleId, EndReason.CANCELLED);
             return Change.everyone(Disconnect.CANCELLED);

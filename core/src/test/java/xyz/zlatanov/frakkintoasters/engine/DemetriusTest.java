@@ -155,9 +155,9 @@ class DemetriusTest {
         assertEquals(CYLON_CIVIL_WAR, game().decks().<MissionCard>deck(DeckId.MISSION).cards().getLast());
     }
 
-    // "Captain's Cabin": everyone draws a card of the colour he names.
+    // "Captain's Cabin": everyone draws a card of the color he names.
     @Test
-    void captainsCabinGivesEveryoneACardOfTheColour() {
+    void captainsCabinGivesEveryoneACardOfTheColor() {
         start(EARTH, all(setUp(), at(CAPTAINS_CABIN), single(new ActionStepEvent()), CYLONS_WIN));
 
         act(1);
