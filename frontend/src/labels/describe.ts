@@ -791,7 +791,7 @@ export function inSentence(label: string): string {
 
 // A constant's label as a common noun: "Assault Raptor" → "assault raptor"; a short or all-capitals word stays as it
 // is: "viper Mk VII".
-function commonNoun(enumName: string, constant: string): string {
+export function commonNoun(enumName: string, constant: string): string {
   return constantLabel(enumName, constant).replace(/\b[A-Z][a-z]{2,}\b/g, (word) => word.toLowerCase());
 }
 

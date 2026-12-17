@@ -1,14 +1,28 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection, GameReport } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
 import { ResultsDialog, useResults } from './ResultsDialog';
 
-const stats = { skillCardsGained: 9, cardsIntoChecks: 4, strengthIntoChecks: 11, skillCardsPlayed: 1, crisisCards: 3, abilitiesUsed: 2, sentToBrig: 0 };
+const stats = {
+  skillCardsGained: 9,
+  cardsIntoChecks: 4,
+  strengthIntoChecks: 11,
+  skillCardsPlayed: 1,
+  skillCardsDiscarded: 6,
+  crisisCards: 3,
+  abilitiesUsed: 2,
+  executiveOrders: 5,
+  rollsChanged: 7,
+  sentToBrig: 0,
+  sentToSickbay: 8,
+  turnsStartedInSickbay: 1,
+};
+const noMoment = { playerNumber: null, character: null, destination: null, distance: null, superCrisis: null, mission: null, allegiance: null, winner: null };
 
 const report: GameReport = {
   winner: 'CYLONS',
@@ -16,19 +30,40 @@ const report: GameReport = {
   turns: 9,
   distance: 3,
   players: [
-    { number: 1, character: 'WILLIAM_ADAMA', formerCharacters: [], loyaltyCards: ['NOT_CYLON'], motiveCards: [], cylon: false, revealedOnTurn: null, turns: 5, statistics: stats },
-    { number: 2, character: 'GAIUS_BALTAR', formerCharacters: [], loyaltyCards: ['NOT_CYLON'], motiveCards: [], cylon: true, revealedOnTurn: 6, turns: 4, statistics: stats },
+    { number: 1, character: 'WILLIAM_ADAMA', formerCharacters: [], loyaltyCards: ['NOT_CYLON'], motiveCards: [], cylon: false, revealedOnTurn: null, eliminated: false, statistics: stats },
+    { number: 2, character: 'GAIUS_BALTAR', formerCharacters: [], loyaltyCards: ['NOT_CYLON'], motiveCards: [], cylon: true, revealedOnTurn: 6, eliminated: false, statistics: { ...stats, rollsChanged: 12 } },
   ],
-  statistics: { crisisCards: 8, skillChecks: { PASS: 3, FAIL: 2 }, jumps: 1, shipsLost: { VIPER: 2 }, vipersDamaged: 1, locationsDamaged: 4, nukesUsed: 0 },
+  statistics: {
+    crisisCards: 8,
+    crisisCardsWithoutJumpIcon: 3,
+    skillChecks: { PASS: 3, FAIL: 2 },
+    jumps: 1,
+    jumpPreparationLost: 2,
+    shipsLost: { VIPER: 2, CIVILIAN: 4, RAPTOR: 2 },
+    vipersDamaged: 1,
+    locationsDamaged: 4,
+    nukesUsed: 0,
+  },
   resources: [
     { turn: 1, end: false, fuel: 8, food: 8, morale: 10, population: 12, distance: 0 },
-    { turn: 2, end: false, fuel: 7, food: 8, morale: 9, population: 12, distance: 0 },
+    { turn: 4, end: false, fuel: 7, food: 8, morale: 9, population: 12, distance: 0 },
     { turn: 9, end: true, fuel: 2, food: 5, morale: 0, population: 6, distance: 3 },
   ],
+  titles: [
+    { turn: 0, title: 'ADMIRAL', playerNumber: 1, character: 'WILLIAM_ADAMA' },
+    { turn: 0, title: 'PRESIDENT', playerNumber: 1, character: 'WILLIAM_ADAMA' },
+    { turn: 4, title: 'PRESIDENT', playerNumber: 2, character: 'GAIUS_BALTAR' },
+  ],
   story: [
-    { turn: 4, kind: 'JUMPED', playerNumber: null, character: null, destination: 'RAGNAR_ANCHORAGE', distance: 3, winner: null },
-    { turn: 6, kind: 'CYLON_REVEALED', playerNumber: 2, character: 'GAIUS_BALTAR', destination: null, distance: null, winner: null },
-    { turn: 9, kind: 'GAME_ENDED', playerNumber: null, character: null, destination: null, distance: null, winner: 'CYLONS' },
+    { ...noMoment, turn: 2, kind: 'MISSION_COMPLETED', mission: 'RESCUE_HERA' },
+    { ...noMoment, turn: 3, kind: 'CYLON_CIVIL_WAR', allegiance: 'HUMAN' },
+    { ...noMoment, turn: 4, kind: 'JUMPED', destination: 'RAGNAR_ANCHORAGE', distance: 3 },
+    { ...noMoment, turn: 4, kind: 'LEGENDARY_DISCOVERY', distance: 4 },
+    { ...noMoment, turn: 5, kind: 'BRIGGED', playerNumber: 2, character: 'GAIUS_BALTAR' },
+    { ...noMoment, turn: 6, kind: 'CYLON_REVEALED', playerNumber: 2, character: 'GAIUS_BALTAR' },
+    { ...noMoment, turn: 7, kind: 'SUPER_CRISIS', playerNumber: 2, character: 'GAIUS_BALTAR', superCrisis: 'BOMB_ON_COLONIAL_1' },
+    { ...noMoment, turn: 8, kind: 'EXECUTED', playerNumber: 1, character: 'SAUL_TIGH' },
+    { ...noMoment, turn: 9, kind: 'GAME_ENDED', winner: 'CYLONS' },
   ],
 } as unknown as GameReport;
 
@@ -69,22 +104,23 @@ function renderResults(myId: string, theRoom: Room = room) {
   );
 }
 
+const playerRows = () => within(screen.getByRole('region', { name: 'players' })).getAllByRole('listitem');
+
 afterEach(() => {
   useGameStore.getState().reset();
   useResults.getState().hide();
 });
 
 describe('ResultsDialog', () => {
-  it('opens once the report comes, with the winners by every user who held their seat, and the rematch', () => {
+  it('opens once the report comes, with every user who held a seat, the winners marked, and the rematch', () => {
     useGameStore.setState({ report });
     renderResults('adama');
 
     const dialog = screen.getByRole('dialog', { name: 'results' });
     expect(within(dialog).getByRole('heading', { name: 'The Cylons win' })).toBeVisible();
-    const winners = within(dialog).getByRole('region', { name: 'winners' });
-    expect(winners).toHaveTextContent('Gaius Baltar');
-    expect(winners).toHaveTextContent('Gaius, then Dee');
-    const rows = within(within(dialog).getByRole('region', { name: 'players' })).getAllByRole('row').slice(1);
+    const rows = playerRows();
+    expect(rows[1]).toHaveTextContent('Gaius Baltar');
+    expect(rows[1]).toHaveTextContent('Gaius, then Dee');
     expect(rows.map((row) => within(row).queryByRole('img', { name: 'Winner' }) !== null)).toEqual([false, true]);
     expect(within(rows[1]).getByText('Cylon, revealed on turn 6')).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Rematch with the same seats' })).toBeVisible();
@@ -95,9 +131,90 @@ describe('ResultsDialog', () => {
     useGameStore.setState({ report: { ...report, players: [{ ...adama, eliminated: true }, { ...baltar, eliminated: false }] } as GameReport });
     renderResults('adama');
 
-    const rows = within(screen.getByRole('region', { name: 'players' })).getAllByRole('row').slice(1);
+    const rows = playerRows();
     expect(rows.map((row) => within(row).queryByText('eliminated') !== null)).toEqual([true, false]);
     expect(within(rows[0]).queryByRole('img', { name: 'Winner' })).toBeNull();
+  });
+
+  it('names a player without a character at the end by the last one he had', () => {
+    const [adama, baltar] = report.players ?? [];
+    useGameStore.setState({ report: { ...report, players: [{ ...adama, character: null, formerCharacters: ['SAUL_TIGH', 'WILLIAM_ADAMA'], eliminated: true }, baltar] } as GameReport });
+    renderResults('adama');
+
+    expect(playerRows()[0]).toHaveTextContent('William Adama before: Saul Tigh');
+    expect(screen.getByRole('columnheader', { name: 'William Adama' })).toBeVisible();
+  });
+
+  it('rings the portrait of a Cylon wherever it is, and nobody else', () => {
+    useGameStore.setState({ report });
+    renderResults('adama');
+
+    const dialog = screen.getByRole('dialog', { name: 'results' });
+    const portraits = [...dialog.querySelectorAll('.results-portrait')];
+    const ringed = portraits.filter((portrait) => portrait.classList.contains('cylon'));
+    const names = (found: Element[]) => new Set(found.map((portrait) => portrait.querySelector('img')?.getAttribute('alt')));
+    // his row, his column, and the story's "Brig", reveal and Super Crisis Card
+    expect(ringed).toHaveLength(5);
+    expect(names(ringed)).toEqual(new Set(['Gaius Baltar']));
+    expect(names(portraits.filter((portrait) => !ringed.includes(portrait)))).toEqual(new Set(['William Adama', 'Saul Tigh']));
+    expect(dialog.querySelectorAll('.title-lane .cylon-ring')).toHaveLength(1);
+  });
+
+  it('tells the story without the changes of the titles', () => {
+    useGameStore.setState({ report });
+    renderResults('adama');
+
+    const moments = within(screen.getByRole('region', { name: 'story' })).getAllByRole('listitem');
+    expect(moments.map((moment) => moment.textContent)).toEqual([
+      '2The mission Rescue Hera is completed',
+      '3Cylon Civil War: the Rebel Basestar sides with the humans',
+      '4The fleet jumps to Ragnar Anchorage: distance 3',
+      '4The fleet makes a Legendary Discovery: distance 4',
+      "5Gaius Baltar is sent to the “Brig” from the Admiral's Quarters",
+      '6Gaius Baltar reveals a Cylon Loyalty Card',
+      '7Gaius Baltar plays the Super Crisis Card Bomb on Colonial 1',
+      '8Saul Tigh is executed',
+      '9The Cylons win',
+    ]);
+  });
+
+  it('groups the statistics, a column per player and a row per number', () => {
+    useGameStore.setState({ report });
+    renderResults('adama');
+
+    const statistics = screen.getByRole('region', { name: 'player statistics' });
+    expect(within(statistics).getAllByRole('rowheader').map((header) => header.textContent)).toEqual([
+      'Skill Cards', 'Gained', 'Into checks (strength)', 'Played for their text', 'Discarded',
+      'Actions and crises', 'Crisis Cards', 'Abilities used', 'Die roll saves', 'Targeted by XO',
+      'Brig and Sickbay', 'Sent to the “Brig”', 'Sent to “Sickbay”', 'Turns begun in “Sickbay”',
+    ]);
+    const cells = (name: string) => within(within(statistics).getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells('Into checks')).toEqual(['4 (11)', '4 (11)']);
+    expect(cells('Die roll saves')).toEqual(['7', '12']);
+    expect(cells('Sent to the “Brig”')).toEqual(['0', '0']);
+    const game = screen.getByRole('region', { name: 'game statistics' });
+    expect(game).toHaveTextContent('8 drawn38% without a jump icon');
+    expect(game).toHaveTextContent('Ships lost4 civilian ships2 raptors2 vipers');
+    expect(game).toHaveTextContent('1 made2 jump preparation lost');
+  });
+
+  it('shows the jumps and who took the titles in the chart, and both in the tooltip of their turn', () => {
+    useGameStore.setState({ report });
+    renderResults('adama');
+
+    const chart = screen.getByRole('img', { name: 'The resources over the turns, the jumps and who held the titles' });
+    expect([...chart.querySelectorAll('.jump text')].map((distance) => distance.textContent)).toEqual(['3']);
+    const holders = [...chart.querySelectorAll('.title-lane')].map((lane) => [...lane.querySelectorAll('.holder title')].map((holder) => holder.textContent));
+    expect(holders).toEqual([['William Adama', 'Gaius Baltar'], ['William Adama'], []]);
+    expect(screen.queryByText('As a table')).toBeNull();
+
+    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 1000 } as DOMRect);
+    // jsdom's pointer events have no place
+    fireEvent(chart, new MouseEvent('pointermove', { bubbles: true, clientX: 474 }));
+    const tooltip = screen.getByRole('status');
+    expect(tooltip).toHaveTextContent('Turn 4');
+    expect(tooltip).toHaveTextContent('The fleet jumps to Ragnar Anchorage: distance 3');
+    expect(tooltip).toHaveTextContent('Gaius Baltar becomes the President');
   });
 
   it('names only the seats of an abandoned game, and the rematch once the host opened it', () => {

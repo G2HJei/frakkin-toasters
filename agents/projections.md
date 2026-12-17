@@ -56,13 +56,19 @@ the frontend owns the wording.
 - `GameReport.of(journal)` tells a finished game whole, for its results (empty while it goes on): the winner and
   winners, every player's character (and the ones he lost), all his Loyalty and Motive Cards, whether he ended a Cylon
   (a Cylon Loyalty Card, hidden or revealed, or a Cylon Leader, infiltrating or not: not the rules' `isHuman`) and the
-  turn he revealed it, his turns and statistics (Skill Cards gained, played into checks with their printed
-  strength, played for their text, Crisis Cards on his turns, abilities used, times in the "Brig"), the game's
-  statistics (Crisis Cards, skill checks by result, jumps, ships lost by type, vipers and locations damaged, nukes), the
-  resources at each turn's start and at the end, and the story (`Moment`s: jumps, Cylon reveals, characters leaving,
-  title changes after the setup, Pegasus destroyed, the end). `GameReporter` applies the facts one by one to a game of
-  its own, as a restore does, and tallies each with the game as it stood then. Everything is public once the game has
-  ended, so it is one report for every viewer; `GameReportTest` plays seeded random games to their end and checks it.
+  turn he revealed it, his statistics (Skill Cards gained, played into checks with their printed strength, played for
+  their text and discarded from the hand, Crisis Cards on his turns, abilities used, Executive Orders played on him, die
+  rolls he changed, times sent to the "Brig" and to "Sickbay", turns begun in "Sickbay"), the game's statistics (Crisis
+  Cards and those without a printed jump icon, skill checks by result, jumps, steps of jump preparation lost but to a
+  jump, ships lost by type, vipers and locations damaged, nukes), the resources at each turn's start and at the end, who
+  took each title when (turn 0 is the setup), and the story (`Moment`s: jumps, "Legendary Discovery", missions
+  completed, the Cylon Civil War, Cylon reveals, Super Crisis Cards, who the Admiral's Quarters sent to the "Brig",
+  executions, eliminations, Pegasus destroyed, the end). `GameReporter` applies the facts one by one to a game of its
+  own, as a restore does, and tallies each with the game as it stood then; what no fact says (an execution, why a
+  player went to the "Brig") it reads from the scopes of the events. `ChangedRolls` judges each card and ability of a die
+  roll by the finished roll without it: one that changed the outcome counts, for better or worse. Everything is public
+  once the game has ended, so it is one report for every viewer. `GameReportTest` plays seeded random games to their end
+  and checks it, `GameReporterTest` a scripted game per thing it counts or tells.
 - What a player learns is a fact (backend decision 8): a player who looks at cards he doesn't take records
   `PlayerFact.CardsSeen` (`PlayerOps.see`), which applies nothing, like `LoyaltyCardSeen` and `CivilianShipRevealed`.
   `LoyaltyCardSeen` shows to the looker and to the owner, who may know which of his cards is looked at (FAQ).

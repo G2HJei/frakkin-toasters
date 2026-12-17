@@ -102,6 +102,17 @@ public class DieRoll implements DieRollView {
             return null;
         }
         val result = fixed ? value : Math.clamp(value + modifier + extraModifier, LOWEST, HIGHEST);
+        return outcomeOf(steps, result);
+    }
+
+    @Override
+    public boolean differsFrom(int face, int modifier) {
+        val steps = steps();
+        val other = Math.clamp(face + modifier, LOWEST, HIGHEST);
+        return steps == null ? other != result() : outcomeOf(steps, other) != outcomeOf(steps, result());
+    }
+
+    private static int outcomeOf(List<Integer> steps, int result) {
         return (int) steps.stream().filter(step -> step <= result).count();
     }
 

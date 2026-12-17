@@ -6,10 +6,10 @@ import { ArtImg } from '../../art/Art';
 import { WinnerMark } from '../../art/Glyph';
 import { cardArt, characterArt } from '../../art/images';
 import { constantLabel } from '../../labels/describe';
-import { endingHeading, gameSummary, momentLabel, PLAYER_STATISTICS, teamLabel } from '../../labels/results';
+import { endingHeading, gameFigures, gameSummary, momentLabel, STATISTIC_GROUPS, teamLabel, type StatisticRow } from '../../labels/results';
 import { useGameStore } from '../../live/gameStore';
 import { useRoomStore } from '../../live/roomStore';
-import type { GameReport, PlayerReport } from '../../wire/types';
+import type { GameReport, GameStatistics, Moment, PlayerReport, PlayerStatistics } from '../../wire/types';
 import { RevealingTiles } from '../reveal';
 import { useTable } from '../tableContext';
 import { ResourcesChart } from './ResourcesChart';
@@ -60,13 +60,20 @@ export function ResultsDialog({ gameId, room, myId }: ResultsDialogProps) {
           <button type="button" className="modal-close" aria-label="Close" title="Back to the table" onClick={() => useResults.getState().hide()}>
             ✕
           </button>
-          <div>
+          <div className="results-ending">
             <h2>{endingHeading(report?.winner, abandoned)}</h2>
             {report && <p className="muted">{gameSummary(report)}</p>}
           </div>
         </header>
-        <div className="results-body">
-          {report ? <Report report={report} room={room} /> : <Abandoned room={room} />}
+        <div className={report ? 'results-body columns' : 'results-body'}>
+          {report ? (
+            <>
+              <Statistics report={report} room={room} />
+              <Story story={report.story ?? []} cylons={cylonsOf(report)} />
+            </>
+          ) : (
+            <Abandoned room={room} />
+          )}
         </div>
         <Actions room={room} myId={myId} />
       </section>
@@ -84,146 +91,185 @@ function holdersOf(room: Room | null, seat: number): string {
   return names.join(', then ');
 }
 
-function Report({ report, room }: { report: GameReport; room: Room | null }) {
+function playersOf(report: GameReport): PlayerReport[] {
+  return report.players ?? [];
+}
+
+// who has no character at the end, e.g. eliminated by the Trial, is the last one he had
+function characterOf(player: PlayerReport) {
+  return player.character ?? (player.formerCharacters ?? []).at(-1) ?? null;
+}
+
+// The characters of the players who ended as Cylons, whose portraits are ringed wherever they are. Not the ones they
+// had before: an executed character was proven human (rule 7.1).
+function cylonsOf(report: GameReport): ReadonlySet<string | null> {
+  return new Set(playersOf(report).filter((player) => player.cylon).map(characterOf));
+}
+
+function hasWon(report: GameReport, player: PlayerReport): boolean {
+  return (report.winners ?? []).includes(player.number);
+}
+
+function Story({ story, cylons }: { story: Moment[]; cylons: ReadonlySet<string | null> }) {
   const table = useTable();
-  const players = report.players ?? [];
-  const winners = players.filter((player) => (report.winners ?? []).includes(player.number));
-  const statistics = report.statistics;
   return (
-    <>
-      <section aria-label="winners" className="results-winners">
-        {winners.map((player) => (
-          <span key={player.number} className="winner">
-            <Portrait character={player.character} />
-            <span>
-              <strong>{constantLabel('Character', player.character)}</strong>
-              <span className="muted"> {holdersOf(room, player.number)}</span>
+    <section aria-label="story" className="results-story">
+      <h3>The story</h3>
+      <ol>
+        {story.map((moment, index) => (
+          <li key={index} className={`moment ${moment.kind?.toLowerCase() ?? ''}`}>
+            <span className="moment-turn" title={`Turn ${moment.turn}`}>
+              {moment.turn}
             </span>
-          </span>
+            {moment.character && <Portrait character={moment.character} cylon={cylons.has(moment.character)} />}
+            <span className="moment-words">{momentLabel(moment, table)}</span>
+          </li>
         ))}
-      </section>
+      </ol>
+    </section>
+  );
+}
+
+function Statistics({ report, room }: { report: GameReport; room: Room | null }) {
+  return (
+    <div className="results-statistics">
       <section aria-label="players">
         <h3>Players</h3>
-        <div className="results-scroll">
-          <table className="results-players">
-            <thead>
-              <tr>
-                <th scope="col">Player</th>
-                <th scope="col">Loyalty</th>
-                <th scope="col">Motive</th>
-                <th scope="col">Turns</th>
-                {PLAYER_STATISTICS.map((statistic) => (
-                  <th key={statistic.key} scope="col" title={statistic.title}>
-                    {statistic.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {players.map((player) => (
-                <PlayerRow key={player.number} player={player} users={holdersOf(room, player.number)} won={(report.winners ?? []).includes(player.number)} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      {statistics && (
-        <section aria-label="game statistics">
-          <h3>The game</h3>
-          <dl className="results-tiles">
-            <Tile label="Crisis Cards" value={statistics.crisisCards} />
-            <Tile label="Skill checks passed" value={statistics.skillChecks?.PASS ?? 0} />
-            <Tile label="Partly passed" value={statistics.skillChecks?.PARTIAL_PASS ?? 0} />
-            <Tile label="Failed" value={statistics.skillChecks?.FAIL ?? 0} />
-            <Tile label="Jumps" value={statistics.jumps} />
-            {Object.entries(statistics.shipsLost ?? {}).map(([type, count]) => (
-              <Tile key={type} label={`${constantLabel('ShipType', type)} lost`} value={count ?? 0} />
-            ))}
-            <Tile label="Vipers damaged" value={statistics.vipersDamaged} />
-            <Tile label="Locations damaged" value={statistics.locationsDamaged} />
-            <Tile label="Nukes used" value={statistics.nukesUsed} />
-          </dl>
-        </section>
-      )}
-      <ResourcesChart resources={report.resources ?? []} />
-      <section aria-label="story">
-        <h3>The story</h3>
-        <ol className="results-story">
-          {(report.story ?? []).map((moment, index) => (
-            <li key={index} className={`moment ${moment.kind?.toLowerCase() ?? ''}`}>
-              <span className="moment-turn">Turn {moment.turn}</span>
-              {moment.character && <Portrait character={moment.character} />}
-              <span>{momentLabel(moment, table)}</span>
-            </li>
+        <ul className="results-players">
+          {playersOf(report).map((player) => (
+            <Player key={player.number} player={player} users={holdersOf(room, player.number)} won={hasWon(report, player)} />
           ))}
-        </ol>
+        </ul>
       </section>
-    </>
-  );
-}
-
-function PlayerRow({ player, users, won }: { player: PlayerReport; users: string; won: boolean }) {
-  return (
-    <tr className={won ? 'won' : undefined}>
-      <th scope="row">
-        <span className="results-player">
-          <Portrait character={player.character} />
-          <span>
-            <strong>{constantLabel('Character', player.character)}</strong>
-            {won && <WinnerMark />}
-            {(player.formerCharacters ?? []).length > 0 && (
-              <span className="muted"> before: {(player.formerCharacters ?? []).map((character) => constantLabel('Character', character)).join(', ')}</span>
-            )}
-            <span className="muted results-users">{users}</span>
-            <span className={player.cylon ? 'team cylon' : 'team human'}>{teamLabel(player.cylon, player.revealedOnTurn)}</span>
-            {/* the Trial put him out of the game, which loses whatever his side (rule 16.4) */}
-            {player.eliminated && <span className="eliminated">eliminated</span>}
-          </span>
-        </span>
-      </th>
-      {/* data-label names a cell where a narrow window lays the row out as a card, without the table's head */}
-      <td data-label="Loyalty">
-        <RevealingTiles
-          id={`results-loyalty-${player.number}`}
-          title={`${constantLabel('Character', player.character)}: Loyalty Cards`}
-          cards={(player.loyaltyCards ?? []).map((card) => ({ art: cardArt('LoyaltyCard', card), label: constantLabel('LoyaltyCard', card) }))}
-          className="cards"
-        />
-      </td>
-      <td data-label="Motive">
-        {(player.motiveCards ?? []).length === 0 ? (
-          <span className="muted">—</span>
-        ) : (
-          <RevealingTiles
-            id={`results-motives-${player.number}`}
-            title={`${constantLabel('Character', player.character)}: Motive Cards`}
-            cards={(player.motiveCards ?? []).map((card) => ({ art: cardArt('MotiveCard', card), label: constantLabel('MotiveCard', card) }))}
-            className="cards"
+      <div className="results-figures">
+        <PlayerStatisticsTable report={report} />
+        <div className="results-fleet">
+          {report.statistics && <GameFigures statistics={report.statistics} />}
+          <ResourcesChart
+            resources={report.resources ?? []}
+            titles={report.titles ?? []}
+            jumps={(report.story ?? []).filter((moment) => moment.kind === 'JUMPED')}
+            cylons={cylonsOf(report)}
           />
-        )}
-      </td>
-      <td data-label="Turns">{player.turns}</td>
-      {PLAYER_STATISTICS.map((statistic) => (
-        <td key={statistic.key} data-label={statistic.label}>
-          {player.statistics?.[statistic.key] ?? 0}
-        </td>
-      ))}
-    </tr>
-  );
-}
-
-function Portrait({ character }: { character: string | null | undefined }) {
-  const art = characterArt(character);
-  return <span className="results-portrait">{art ? <ArtImg art={art} /> : null}</span>;
-}
-
-function Tile({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="tile-stat">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
+        </div>
+      </div>
     </div>
   );
+}
+
+function Player({ player, users, won }: { player: PlayerReport; users: string; won: boolean }) {
+  const character = characterOf(player);
+  const name = constantLabel('Character', character);
+  const before = (player.formerCharacters ?? []).filter((former) => former !== character);
+  const motives = player.motiveCards ?? [];
+  return (
+    <li className={won ? 'won' : undefined}>
+      <Portrait character={character} cylon={player.cylon} />
+      <span className="results-player">
+        <strong>{name}</strong>
+        {won && <WinnerMark />}
+        {before.length > 0 && <span className="muted"> before: {before.map((former) => constantLabel('Character', former)).join(', ')}</span>}
+        <span className="results-side">
+          {users && <span className="muted">{users}</span>}
+          <span className={player.cylon ? 'team cylon' : 'team human'}>{teamLabel(player.cylon, player.revealedOnTurn)}</span>
+          {/* the Trial put him out of the game, which loses whatever his side (rule 16.4) */}
+          {player.eliminated && <span className="eliminated">eliminated</span>}
+        </span>
+      </span>
+      <RevealingTiles
+        id={`results-loyalty-${player.number}`}
+        title={`${name}: Loyalty Cards`}
+        cards={(player.loyaltyCards ?? []).map((card) => ({ art: cardArt('LoyaltyCard', card), label: constantLabel('LoyaltyCard', card) }))}
+        className="cards"
+      />
+      {motives.length > 0 && (
+        <RevealingTiles
+          id={`results-motives-${player.number}`}
+          title={`${name}: Motive Cards`}
+          cards={motives.map((card) => ({ art: cardArt('MotiveCard', card), label: constantLabel('MotiveCard', card) }))}
+          className="cards"
+        />
+      )}
+    </li>
+  );
+}
+
+// A column per player and a row per statistic: seven players fit a phone, and a row compares them.
+function PlayerStatisticsTable({ report }: { report: GameReport }) {
+  const players = playersOf(report);
+  return (
+    <section aria-label="player statistics">
+      <h3>Statistics</h3>
+      <table className="results-matrix">
+        <thead>
+          <tr>
+            <td />
+            {players.map((player) => (
+              <th key={player.number} scope="col" aria-label={constantLabel('Character', characterOf(player))}>
+                <Portrait character={characterOf(player)} cylon={player.cylon} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        {STATISTIC_GROUPS.map((group) => (
+          <tbody key={group.label}>
+            <tr className="group">
+              <th scope="rowgroup" colSpan={players.length + 1}>
+                {group.label}
+              </th>
+            </tr>
+            {group.rows.map((row) => (
+              <tr key={row.label}>
+                <th scope="row" title={row.title}>
+                  {row.label}
+                </th>
+                {players.map((player) => (
+                  <Figure key={player.number} row={row} statistics={player.statistics} />
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </section>
+  );
+}
+
+function Figure({ row, statistics }: { row: StatisticRow; statistics: PlayerStatistics | null }) {
+  const value = statistics ? row.value(statistics) : 0;
+  return (
+    <td className={value === 0 ? 'none' : undefined}>
+      {value}
+      {statistics && row.of && value > 0 && <small> ({row.of(statistics)})</small>}
+    </td>
+  );
+}
+
+function GameFigures({ statistics }: { statistics: GameStatistics }) {
+  return (
+    <section aria-label="game statistics">
+      <h3>The game</h3>
+      <dl className="results-game">
+        {gameFigures(statistics).map((line) => (
+          <div key={line.label}>
+            <dt>{line.label}</dt>
+            <dd>
+              {line.figures.map((figure, index) => (
+                <span key={index}>
+                  <b>{figure.value}</b> {figure.label}
+                </span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function Portrait({ character, cylon }: { character: string | null; cylon: boolean }) {
+  const art = characterArt(character);
+  return <span className={cylon ? 'results-portrait cylon' : 'results-portrait'}>{art ? <ArtImg art={art} /> : null}</span>;
 }
 
 // An abandoned game shows nothing of what was hidden: only who held each seat.

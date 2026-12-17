@@ -31,6 +31,8 @@ public enum ComponentRole {
             // the report of a finished game (GameReport)
             "distance", "crisisCards", "jumps", "vipersDamaged", "locationsDamaged", "nukesUsed", "revealedOnTurn",
             "skillCardsGained", "cardsIntoChecks", "strengthIntoChecks", "skillCardsPlayed", "abilitiesUsed", "sentToBrig", "needed",
+            "skillCardsDiscarded", "sentToSickbay", "turnsStartedInSickbay", "executiveOrders", "rollsChanged",
+            "crisisCardsWithoutJumpIcon", "jumpPreparationLost",
             // the seats the host closed in a lobby (the backend's Room)
             "closedSeats");
 

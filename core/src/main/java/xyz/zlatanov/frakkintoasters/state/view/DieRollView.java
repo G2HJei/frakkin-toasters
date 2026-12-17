@@ -61,4 +61,10 @@ public interface DieRollView {
      * @return the outcome were the modifier added too, e.g. a "Calculations" card's
      */
     Integer outcomeWith(int extraModifier);
+
+    /**
+     * @return whether the roll would have come to something else on that face with that modifier in place of its own.
+     * Without steps any other result counts
+     */
+    boolean differsFrom(int face, int modifier);
 }

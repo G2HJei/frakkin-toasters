@@ -148,7 +148,7 @@ the player it names ("Choose the top option of Riots").
   after a die roll what the roll is for (`windowParts`: "Interrupt cards may be played before the die roll for Food
   Rationing", "Someone may play an interrupt card or use an ability after the die roll for the Armory"); the window
   before carries its `RollFor`, the one after reads the turn's.
-- `results.ts`: the words of the results (the ending, each `Moment`, the statistics' names).
+- `results.ts`: the words of the results (the ending, each `Moment` and title change, the statistics' names and groups).
 - `tips.ts`: static tips about the site, the table and the game (some from the bots' policies). While the game waits
   for someone else (a `WaitingFor` or a `Waiting`, not in a sandbox) the input panel's body ends with one
   (`input/WaitingTip.tsx`): the next in an order shuffled once per page, each wait and every 20 seconds of it.

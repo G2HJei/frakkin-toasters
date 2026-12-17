@@ -343,9 +343,10 @@ export function ArtStrip({ refs, className = '' }: { refs: ArtRef[]; className?:
 
 /**
  * An image inside the board's SVG, with the same preview unless what it is part of shows more on hover, and what the
- * preview shows beside it. Its name is a tooltip, but inside a target, whose hint shows instead.
+ * preview shows beside it. Its name is a tooltip, but inside a target, whose hint shows instead. It lies whole in its
+ * box, or fills it from the top (`cover`), as a portrait in a circle does.
  */
-export function SvgArt({ art, x, y, width, height, className, title, preview = true, previewExtra, transform }: {
+export function SvgArt({ art, x, y, width, height, className, title, preview = true, previewExtra, transform, cover = false }: {
   art: ArtRef;
   x: number;
   y: number;
@@ -356,6 +357,7 @@ export function SvgArt({ art, x, y, width, height, className, title, preview = t
   preview?: boolean;
   previewExtra?: ReactNode;
   transform?: string;
+  cover?: boolean;
 }) {
   const inTarget = useContext(InTarget);
   const name = title ?? art.label;
@@ -366,7 +368,7 @@ export function SvgArt({ art, x, y, width, height, className, title, preview = t
       y={y}
       width={width}
       height={height}
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio={cover ? 'xMidYMin slice' : 'xMidYMid meet'}
       className={className}
       transform={transform}
       data-art={art.key}

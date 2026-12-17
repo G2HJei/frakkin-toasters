@@ -7312,6 +7312,17 @@
           }
         }
       }, {
+        "name" : "titles",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "TitleChange"
+          }
+        }
+      }, {
         "name" : "story",
         "type" : {
           "nullable" : true,
@@ -7336,6 +7347,13 @@
           "role" : "count"
         }
       }, {
+        "name" : "crisisCardsWithoutJumpIcon",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
         "name" : "skillChecks",
         "type" : {
           "nullable" : true,
@@ -7353,6 +7371,13 @@
         }
       }, {
         "name" : "jumps",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "jumpPreparationLost",
         "type" : {
           "t" : "int",
           "nullable" : false,
@@ -9380,6 +9405,27 @@
           "role" : "count"
         }
       }, {
+        "name" : "superCrisis",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "SuperCrisisCard"
+        }
+      }, {
+        "name" : "mission",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "MissionCard"
+        }
+      }, {
+        "name" : "allegiance",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Allegiance"
+        }
+      }, {
         "name" : "winner",
         "type" : {
           "nullable" : true,
@@ -9390,7 +9436,7 @@
     },
     "MomentKind" : {
       "kind" : "enum",
-      "values" : [ "JUMPED", "CYLON_REVEALED", "CHARACTER_REMOVED", "PRESIDENT", "ADMIRAL", "CAG", "PEGASUS_DESTROYED", "GAME_ENDED" ]
+      "values" : [ "JUMPED", "LEGENDARY_DISCOVERY", "MISSION_COMPLETED", "CYLON_CIVIL_WAR", "CYLON_REVEALED", "SUPER_CRISIS", "BRIGGED", "EXECUTED", "ELIMINATED", "PEGASUS_DESTROYED", "GAME_ENDED" ]
     },
     "MoralCompassEvent" : {
       "kind" : "record",
@@ -11634,13 +11680,6 @@
           "role" : "count"
         }
       }, {
-        "name" : "turns",
-        "type" : {
-          "t" : "int",
-          "nullable" : false,
-          "role" : "count"
-        }
-      }, {
         "name" : "statistics",
         "type" : {
           "nullable" : true,
@@ -11688,6 +11727,13 @@
           "role" : "count"
         }
       }, {
+        "name" : "skillCardsDiscarded",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
         "name" : "crisisCards",
         "type" : {
           "t" : "int",
@@ -11702,7 +11748,35 @@
           "role" : "count"
         }
       }, {
+        "name" : "executiveOrders",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "rollsChanged",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
         "name" : "sentToBrig",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "sentToSickbay",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "turnsStartedInSickbay",
         "type" : {
           "t" : "int",
           "nullable" : false,
@@ -15965,6 +16039,40 @@
     "Title" : {
       "kind" : "enum",
       "values" : [ "PRESIDENT", "ADMIRAL", "CAG" ]
+    },
+    "TitleChange" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "turn",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "title",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Title"
+        }
+      }, {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      }, {
+        "name" : "character",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Character"
+        }
+      } ]
     },
     "TitleFact" : {
       "kind" : "union",

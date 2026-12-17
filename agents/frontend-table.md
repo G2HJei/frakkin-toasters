@@ -298,18 +298,28 @@ player's name in amber with the trophy, the character; then "Results", a row as 
 answer's (`.results-row`, the trophy in its slot).
 
 `table/results/ResultsDialog.tsx` lies over the table once the game has ended (the `report` in `gameStore`) or was
-abandoned, until its ✕ at the top left, and opens again from the input panel's "Results" row (or the settings' seats): the ending
-and its summary, the winners by every user who held their seat (`seatHistory`: "Gaius, then Dee"), a row per player
-(his character and the ones before, a winner's in amber with a trophy (`WinnerMark`), the users, Cylon or human and
-when revealed, "eliminated" when the Trial put him out, which loses whatever his side (`PlayerReport.eliminated`, rule
-16.4), his Loyalty and Motive Cards, turns and statistics), the game's statistics, the resources over the turns (`ResourcesChart`) and the story. An abandoned game
-names only who held each seat. Its actions: copy the link (the table's URL: anyone logged in watches a finished game),
+abandoned, until its ✕ at the top left, and opens again from the input panel's "Results" row (or the settings' seats).
+Its head has the ending and its summary, in the middle. Under it the story is a column of its own at the left, and the
+rest one at the right, each scrolling for itself. The portrait of a player who ended a Cylon is ringed in red everywhere
+in it, also before he was revealed; a winner is marked only in his row of the players:
+
+- **The players**, two in a row: his character (the last he had where he has none at the end) and the ones before, a
+  winner's name in amber with a trophy (`WinnerMark`), every user who held the seat (`seatHistory`: "Gaius, then Dee"),
+  Cylon or human and when revealed, "eliminated" when the
+  Trial put him out, which loses whatever his side (`PlayerReport.eliminated`, rule 16.4), his Loyalty and Motive Cards.
+- **Their statistics** (`STATISTIC_GROUPS`), a column per player under his token and a row per number, in three groups:
+  Skill Cards, actions and crises, "Brig" and "Sickbay".
+- **The game's statistics**, a line for each thing they tell of (`gameFigures`), beside them, and under these
+- **the chart** (`ResourcesChart`): the resources at the start of each turn, a dashed line across them per jump with the
+  distance it came to, and under the axis a lane per title with the token of whoever took it, from the setup (left of
+  turn 1) on. The story doesn't tell the titles. The tooltip of a turn names its jumps and titles.
+
+An abandoned game names only who held each seat. Its actions: copy the link (the table's URL: anyone logged in watches a finished game),
 the host's "Rematch with the same seats" (a room command: the host goes to the rematch once the room names it) and
 everyone's "Go to the rematch". The words are in `labels/results.ts`. It is never wider than the window (the backdrop's
-column): the players' table scrolls across, and on a phone (720px and under) each row lies as a card, the player, then
-his cards, then his numbers four in a row, each under its column's name (`data-label`). A window under 500px high
-scrolls the whole dialog in its backdrop. The chart draws at its frame's width under 640px, so its text keeps its
-size; a finger sliding across it picks the turns, one sliding up or down scrolls, and a tap shows a turn.
+column): at 900px and under it is one column that scrolls, the story last, and the statistics' seven columns fit a
+phone. A window under 500px high scrolls the whole dialog in its backdrop. The chart draws at its frame's width, so its
+text keeps its size; a finger sliding across it picks the turns, one sliding up or down scrolls, and a tap shows a turn.
 
 ## Animations
 

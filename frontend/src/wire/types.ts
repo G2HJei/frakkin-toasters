@@ -2058,13 +2058,16 @@ export interface GameReport {
   players: Array<PlayerReport> | null;
   statistics: GameStatistics | null;
   resources: Array<TurnResources> | null;
+  titles: Array<TitleChange> | null;
   story: Array<Moment> | null;
 }
 
 export interface GameStatistics {
   crisisCards: number;
+  crisisCardsWithoutJumpIcon: number;
   skillChecks: Partial<Record<SkillCheckResult, number>> | null;
   jumps: number;
+  jumpPreparationLost: number;
   shipsLost: Partial<Record<ShipType, number>> | null;
   vipersDamaged: number;
   locationsDamaged: number;
@@ -2663,11 +2666,14 @@ export interface Moment {
   character: Character | null;
   destination: DestinationCard | null;
   distance: number | null;
+  superCrisis: SuperCrisisCard | null;
+  mission: MissionCard | null;
+  allegiance: Allegiance | null;
   winner: Team | null;
 }
 
-export type MomentKind = 'JUMPED' | 'CYLON_REVEALED' | 'CHARACTER_REMOVED' | 'PRESIDENT' | 'ADMIRAL' | 'CAG' | 'PEGASUS_DESTROYED' | 'GAME_ENDED';
-export const MomentKind_VALUES: readonly MomentKind[] = ['JUMPED', 'CYLON_REVEALED', 'CHARACTER_REMOVED', 'PRESIDENT', 'ADMIRAL', 'CAG', 'PEGASUS_DESTROYED', 'GAME_ENDED'];
+export type MomentKind = 'JUMPED' | 'LEGENDARY_DISCOVERY' | 'MISSION_COMPLETED' | 'CYLON_CIVIL_WAR' | 'CYLON_REVEALED' | 'SUPER_CRISIS' | 'BRIGGED' | 'EXECUTED' | 'ELIMINATED' | 'PEGASUS_DESTROYED' | 'GAME_ENDED';
+export const MomentKind_VALUES: readonly MomentKind[] = ['JUMPED', 'LEGENDARY_DISCOVERY', 'MISSION_COMPLETED', 'CYLON_CIVIL_WAR', 'CYLON_REVEALED', 'SUPER_CRISIS', 'BRIGGED', 'EXECUTED', 'ELIMINATED', 'PEGASUS_DESTROYED', 'GAME_ENDED'];
 
 export interface MoralCompassEvent {
   kind: 'MoralCompassEvent';
@@ -3303,7 +3309,6 @@ export interface PlayerReport {
   motiveCards: Array<MotiveCard> | null;
   cylon: boolean;
   revealedOnTurn: number | null;
-  turns: number;
   statistics: PlayerStatistics | null;
   eliminated: boolean;
 }
@@ -3313,9 +3318,14 @@ export interface PlayerStatistics {
   cardsIntoChecks: number;
   strengthIntoChecks: number;
   skillCardsPlayed: number;
+  skillCardsDiscarded: number;
   crisisCards: number;
   abilitiesUsed: number;
+  executiveOrders: number;
+  rollsChanged: number;
   sentToBrig: number;
+  sentToSickbay: number;
+  turnsStartedInSickbay: number;
 }
 
 export interface PlayerViewer {
@@ -4553,6 +4563,13 @@ export interface TiebreakInterruptCardsEvent {
 
 export type Title = 'PRESIDENT' | 'ADMIRAL' | 'CAG';
 export const Title_VALUES: readonly Title[] = ['PRESIDENT', 'ADMIRAL', 'CAG'];
+
+export interface TitleChange {
+  turn: number;
+  title: Title | null;
+  playerNumber: number | null;
+  character: Character | null;
+}
 
 export type TitleFact = TitleFact_AdmiralAssigned | TitleFact_CagAssigned | TitleFact_PresidentAssigned | TitleFact_PresidentQuorumCardGained | TitleFact_PresidentQuorumCardsLost | TitleFact_QuorumCardLeftPlay | TitleFact_QuorumCardPutInPlay;
 

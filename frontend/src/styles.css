@@ -6634,7 +6634,7 @@ button.playable.picked .art {
     outline: 2px solid rgba(143, 208, 255, 0.55);
 }
 
-/* a column as wide as the window, not as the players' table: that scrolls, or lies as cards on a phone */
+/* a column as wide as the window, not as what lies in it */
 .results-backdrop {
     position: fixed;
     inset: 0;
@@ -6647,7 +6647,7 @@ button.playable.picked .art {
 }
 
 .table-page .results {
-    width: min(1100px, 100%);
+    width: min(1280px, 100%);
     max-height: calc(100vh - 48px);
     max-height: calc(100dvh - 48px);
     display: flex;
@@ -6655,10 +6655,19 @@ button.playable.picked .art {
     gap: 10px;
 }
 
+/* the ending in the middle of the dialog, whatever the ✕ takes */
 .table-page .results-head {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+}
+
+.table-page .results-head .modal-close {
+    justify-self: start;
+}
+
+.table-page .results-ending {
+    text-align: center;
 }
 
 .table-page .results-head h2 {
@@ -6680,25 +6689,39 @@ button.playable.picked .art {
     scrollbar-color: var(--steel-500) transparent;
 }
 
+/* the story in a column of its own at the left of the statistics, each scrolling for itself */
+.table-page .results-body.columns {
+    display: grid;
+    grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+}
+
+.table-page .results-body.columns > * {
+    overflow-y: auto;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel-500) transparent;
+}
+
+.table-page .results-body.columns > .results-story {
+    grid-area: 1 / 1;
+    padding-right: 12px;
+    border-right: 1px solid #ffffff1f;
+}
+
+.table-page .results-statistics {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
 .table-page .results h3 {
     font: 600 12px var(--display);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--steel-300);
     margin: 0 0 6px;
-}
-
-.table-page .results-winners {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 18px;
-}
-
-.table-page .results-winners .winner,
-.table-page .results-player {
-    display: flex;
-    align-items: center;
-    gap: 8px;
 }
 
 .table-page .results-portrait {
@@ -6715,43 +6738,43 @@ button.playable.picked .art {
     display: block;
 }
 
-.table-page .results-scroll {
-    overflow-x: auto;
+.table-page .results-portrait.cylon img {
+    box-shadow: 0 0 0 2px var(--cylon);
 }
 
+/* the players, two in a row where there is room: who, then his cards */
 .table-page .results-players {
-    border-collapse: collapse;
-    width: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+    gap: 0 24px;
     font-size: 14px;
 }
 
-.table-page .results-players :is(th, td) {
-    padding: 6px 8px;
+/* room at the left for a Cylon's ring, which the scrolling column would cut */
+.table-page .results-players li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0 3px 2px;
     border-bottom: 1px solid #ffffff14;
-    text-align: left;
-    vertical-align: middle;
-    font-variant-numeric: tabular-nums;
 }
 
-.table-page .results-players thead th {
-    font: 600 11px var(--display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--steel-300);
-    white-space: nowrap;
+.table-page .results-player {
+    flex: 1;
+    min-width: 0;
 }
 
-.table-page .results-players td:nth-child(n + 4) {
-    text-align: right;
-}
-
-.table-page .results-players tr.won th strong {
+.table-page .results-players li.won strong {
     color: var(--amber);
 }
 
-.table-page .results-players .results-users,
-.table-page .results-players .team {
-    display: block;
+.table-page .results-players .results-side {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
     font-size: 12px;
 }
 
@@ -6760,8 +6783,6 @@ button.playable.picked .art {
 }
 
 .table-page .results-players .eliminated {
-    display: block;
-    font-size: 12px;
     color: var(--steel-300);
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -6769,41 +6790,119 @@ button.playable.picked .art {
 
 .table-page .results-players .cards {
     display: flex;
-    width: fit-content;
+    flex: none;
     gap: 4px;
 }
 
-.table-page .results-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 8px;
-    margin: 0;
+.table-page .results-players .cards .art {
+    height: 36px;
 }
 
-.table-page .tile-stat {
-    padding: 6px 10px;
-    border: 1px solid #ffffff1f;
+/* the game's numbers and the chart beside the players' numbers, under them where there is no room */
+.table-page .results-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 32px;
 }
 
-.table-page .tile-stat dt {
-    font-size: 12px;
+.table-page .results-fleet {
+    flex: 1 1 360px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.table-page .results-matrix {
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.table-page .results-matrix :is(th, td) {
+    padding: 2px 5px;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.table-page .results-matrix td {
+    min-width: 44px;
+    white-space: nowrap;
+}
+
+.table-page .results-matrix thead :is(th, td) {
+    min-width: 0;
+    padding-bottom: 4px;
+}
+
+.table-page .results-matrix thead .results-portrait {
+    display: block;
+    margin: auto;
+}
+
+.table-page .results-matrix tbody th {
+    padding-left: 0;
+    font-weight: 400;
+    text-align: left;
+    color: var(--steel-100);
+}
+
+.table-page .results-matrix .group th {
+    padding-top: 7px;
+    font: 600 11px var(--display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--steel-300);
+    border-bottom: 1px solid #ffffff1f;
+}
+
+.table-page .results-matrix .none {
+    color: var(--steel-500);
+}
+
+.table-page .results-matrix small {
+    font-size: 11px;
     color: var(--steel-300);
 }
 
-.table-page .tile-stat dd {
+.table-page .results-game {
     margin: 0;
-    font: 600 22px var(--display);
+    font-size: 13px;
+}
+
+.table-page .results-game > div {
+    display: flex;
+    gap: 10px;
+    padding: 2px 0;
+    border-bottom: 1px solid #ffffff14;
+}
+
+.table-page .results-game dt {
+    flex: 0 0 92px;
+    color: var(--steel-300);
+}
+
+.table-page .results-game dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+}
+
+.table-page .results-game b {
+    font: 600 15px var(--display);
     color: var(--steel-100);
     font-variant-numeric: tabular-nums;
 }
 
-.table-page .results-story {
+.table-page .results-story ol {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
+    font-size: 13px;
 }
 
 .table-page .results-story li {
@@ -6812,19 +6911,31 @@ button.playable.picked .art {
     gap: 8px;
 }
 
+/* the turn, as the axis of the chart names it */
 .table-page .results-story .moment-turn {
     flex: none;
-    width: 4.5rem;
+    width: 1.4rem;
+    text-align: right;
     color: var(--steel-300);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
 }
 
-.table-page .results-story .moment.cylon_revealed span:last-child {
+.table-page .results-story .moment-words {
+    text-wrap: pretty;
+}
+
+.table-page .results-story .results-portrait,
+.table-page .results-story .results-portrait img {
+    width: 24px;
+    height: 24px;
+}
+
+.table-page .results-story .moment.cylon_revealed .moment-words {
     color: var(--cylon);
 }
 
-.table-page .results-story .moment.game_ended span:last-child {
+.table-page .results-story .moment.game_ended .moment-words {
     color: var(--amber);
     font-weight: 600;
 }
@@ -6839,8 +6950,25 @@ button.playable.picked .art {
     padding-top: 10px;
 }
 
-/* a phone: less margin around the results, and a player's row as a card: who, his cards, then his numbers four in a
-   row, each under its column's name (data-label), as the table's head is gone */
+/* no room for two columns, or a phone on its side: one that scrolls, the story last */
+@media (max-width: 900px), (max-height: 500px) {
+    .table-page .results-body.columns {
+        display: flex;
+        overflow: hidden auto;
+    }
+
+    .table-page .results-body.columns > * {
+        overflow: visible;
+        flex: none;
+    }
+
+    .table-page .results-body.columns > .results-story {
+        padding: 0;
+        border: 0;
+    }
+}
+
+/* a phone: less margin around the results, and the players' numbers as wide as it is */
 @media (max-width: 720px) {
     .results-backdrop {
         padding: 8px;
@@ -6855,61 +6983,26 @@ button.playable.picked .art {
         font-size: 22px;
     }
 
-    .table-page .results-players thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
+    .table-page .results-figures > * {
+        flex: 1 1 100%;
     }
 
-    .table-page .results-players :is(tbody, tr, th, td) {
-        display: block;
+    .table-page .results-matrix {
+        width: 100%;
     }
 
-    .table-page .results-players tr {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px 6px;
-        padding: 10px 0;
-        border-bottom: 1px solid #ffffff14;
+    .table-page .results-matrix :is(th, td) {
+        padding: 2px;
     }
 
-    .table-page .results-players :is(th, td) {
-        padding: 0;
-        border: 0;
+    .table-page .results-matrix td {
+        min-width: 0;
     }
 
-    .table-page .results-players th[scope='row'] {
-        grid-column: 1 / -1;
-    }
-
-    .table-page .results-players td {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 2px;
-    }
-
-    .table-page .results-players td:nth-child(n + 4) {
-        text-align: left;
-    }
-
-    .table-page .results-players td:is(:nth-child(2), :nth-child(3)) {
-        grid-column: span 2;
-        justify-content: flex-start;
-    }
-
-    .table-page .results-players td::before {
-        content: attr(data-label);
-        font: 600 10px var(--display);
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--steel-300);
-    }
-
-    .table-page .results-story .moment-turn {
-        width: 3.5rem;
+    .table-page .results-matrix thead .results-portrait,
+    .table-page .results-matrix thead .results-portrait img {
+        width: 26px;
+        height: 26px;
     }
 }
 
@@ -7042,6 +7135,42 @@ button.playable.picked .art {
     stroke: var(--series-population);
 }
 
+/* a jump goes through the plot, dashed as no resource is */
+.resources-chart .jump line {
+    stroke: var(--steel-300);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.resources-chart .jump text {
+    fill: var(--steel-100);
+    font-size: 11px;
+}
+
+.resources-chart .swatch.jump {
+    width: 0;
+    height: 12px;
+    border-left: 1px dashed var(--steel-300);
+    border-radius: 0;
+    background: none;
+}
+
+/* who holds a title, from the token of whoever took it on */
+.resources-chart .title-lane line {
+    stroke: var(--steel-500);
+    stroke-width: 2;
+}
+
+.resources-chart .title-lane .holder {
+    clip-path: circle(50%);
+}
+
+.resources-chart .title-lane .cylon-ring {
+    fill: none;
+    stroke: var(--cylon);
+    stroke-width: 2;
+}
+
 .resources-chart .end-label {
     fill: var(--steel-100);
     font-size: 11px;
@@ -7088,29 +7217,25 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
+.resources-chart .tooltip-event {
+    max-width: 210px;
+    white-space: normal;
+    color: var(--steel-300);
+}
+
+/* half of a phone's chart, so the tooltip stays in it beside a crosshair in the middle */
+@media (max-width: 720px) {
+    .resources-chart .tooltip-event {
+        max-width: 145px;
+    }
+}
+
 .resources-chart .chart-tooltip.right {
     transform: translateX(8px);
 }
 
 .resources-chart .chart-tooltip.left {
     transform: translateX(calc(-100% - 8px));
-}
-
-.resources-chart .chart-table summary {
-    cursor: pointer;
-    font-size: 12px;
-    color: var(--steel-300);
-}
-
-.resources-chart .chart-table table {
-    border-collapse: collapse;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-}
-
-.resources-chart .chart-table :is(th, td) {
-    padding: 2px 8px;
-    text-align: right;
 }
 
 /* the player's notes: a drawer over the mats, in their grid column and so as wide as it in every layout. Out of the
