@@ -13,7 +13,8 @@ import java.util.UUID;
  *
  * @param formatVersion          the journal's, set by the start with its first entries: none in the lobby
  * @param seed                   a restore needs it to go on like the original
- * @param waitingForPlayerNumbers a secret input's too: the lobby only tells a user whether a game waits for him
+ * @param waitingForPlayerNumbers a secret input's too, whose players the lobby names to nobody: it only tells a user
+ *                               whether the game waits for him
  * @param startedAt              when it left its lobby, none before
  * @param endedAt                none while it runs
  * @param objective              the host's choice in the lobby, which the game starts with

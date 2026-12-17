@@ -30,7 +30,10 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -97,11 +100,22 @@ public class Lobby {
      * @param startedAt   when it left its lobby, none before
      * @param newChat     its chat has a line of someone else's, or of the site's, since the user, who holds a seat, last
      *                    had the game open; never while he has
+     * @param character   the one the user's seat plays, none before it picked one, nor without a seat
+     * @param waitingFor  whom a running standard game waits for, as its table tells everyone: none while it asks in
+     *                    secret
      */
     public record GameSummary(UUID id, String name, GameStatus status, GameMode mode, int turn, UUID hostUserId,
                               String hostName, int players, int seats, boolean participant, Integer myPlayerNumber,
                               boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats,
-                              Instant createdAt, Instant startedAt, boolean practice, boolean newChat) {
+                              Instant createdAt, Instant startedAt, boolean practice, boolean newChat,
+                              ObjectiveCard objective, Character character, WaitingFor waitingFor) {
+    }
+
+    /**
+     * @param userId    the seat's holder, with his name: none for a vacant seat
+     * @param character none before the seat picked one
+     */
+    public record WaitingFor(int playerNumber, UUID userId, String name, Character character) {
     }
 
     /**
@@ -610,10 +624,20 @@ public class Lobby {
                                me.user_id AS my_user_id, me.player_number AS my_player_number,
                                me.player_number IS NOT NULL AND EXISTS (
                                    SELECT 1 FROM chat_message c WHERE c.game_bundle_id = g.id
-                                   AND c.user_id IS DISTINCT FROM me.user_id AND c.created_at > me.last_seen_at) AS new_chat
+                                   AND c.user_id IS DISTINCT FROM me.user_id AND c.created_at > me.last_seen_at) AS new_chat,
+                               mine.character AS my_character, asked.player_number AS asked_player_number,
+                               holder.id AS asked_user_id, holder.name AS asked_name, theirs.character AS asked_character
                         FROM game_bundle g
                         JOIN app_user h ON h.id = g.host_user_id
                         LEFT JOIN participant me ON me.game_bundle_id = g.id AND me.user_id = :user
+                        LEFT JOIN seat_result mine ON mine.game_bundle_id = g.id AND mine.player_number = me.player_number
+                        -- a public input asks one player
+                        CROSS JOIN LATERAL (SELECT CASE WHEN g.mode = 'STANDARD' AND NOT g.waiting_in_secret
+                                                        THEN g.waiting_for_player_numbers[1] END AS player_number) asked
+                        LEFT JOIN participant seat ON seat.game_bundle_id = g.id AND seat.player_number = asked.player_number
+                        LEFT JOIN app_user holder ON holder.id = seat.user_id
+                        LEFT JOIN seat_result theirs ON theirs.game_bundle_id = g.id
+                                                     AND theirs.player_number = asked.player_number
                         WHERE g.status IN ('LOBBY', 'RUNNING')
                         ORDER BY (me.player_number IS NOT NULL OR me.user_id IS NOT NULL AND g.mode = 'SANDBOX') DESC,
                                  g.updated_at DESC
@@ -635,7 +659,8 @@ public class Lobby {
                             bundle.hostUserId(), row.getString("host_name"), players, seats, participant, seat, waitingForMe,
                             bundle.updatedAt(), bundle.openable(), vacant,
                             bundle.createdAt(), bundle.startedAt(), bundle.practice(),
-                            row.getBoolean("new_chat") && !presence.online(bundle.id()).contains(userId));
+                            row.getBoolean("new_chat") && !presence.online(bundle.id()).contains(userId),
+                            bundle.objective(), character(row, "my_character"), waitingFor(row));
                 })
                 .list();
         val standard = summaries.stream().filter(game -> game.mode() == GameMode.STANDARD).toList();
@@ -649,6 +674,19 @@ public class Lobby {
                 summaries.stream().filter(game -> game.mode() == GameMode.SANDBOX)
                         .sorted(Comparator.comparing(GameSummary::updatedAt).reversed()).toList(),
                 history.lastGame().orElse(null));
+    }
+
+    private static WaitingFor waitingFor(ResultSet row) throws SQLException {
+        val asked = (Integer) row.getObject("asked_player_number");
+        return asked == null
+                ? null
+                : new WaitingFor(asked, row.getObject("asked_user_id", UUID.class), row.getString("asked_name"),
+                        character(row, "asked_character"));
+    }
+
+    private static Character character(ResultSet row, String column) throws SQLException {
+        val character = row.getString(column);
+        return character == null ? null : Character.valueOf(character);
     }
 
     // The change runs in a transaction that locks the game's row; what it leaves to do runs once it is committed.

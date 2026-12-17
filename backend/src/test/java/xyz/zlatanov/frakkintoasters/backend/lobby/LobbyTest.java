@@ -351,7 +351,7 @@ class LobbyTest extends BackendTest {
         val me = createUser("Gaeta");
         val cain = createUser("Cain");
         val won = started(cain, "Won", cain, me);
-        bundles.updateSummary(won, GameStatus.FINISHED, 9, Team.CYLONS, List.of());
+        bundles.updateSummary(won, GameStatus.FINISHED, 9, Team.CYLONS, List.of(), false);
         // the result of seat 2, whose character the start recorded
         jdbc.sql("""
                         UPDATE seat_result SET character = 'GAIUS_BALTAR', won = true, cylon = true
@@ -443,13 +443,76 @@ class LobbyTest extends BackendTest {
         lobby.join(room.id(), tigh, Role.PLAYER);
         lobby.start(room.id(), adama);
 
-        bundles.updateSummary(room.id(), GameStatus.RUNNING, 1, null, List.of(2, 3));
+        bundles.updateSummary(room.id(), GameStatus.RUNNING, 1, null, List.of(2, 3), true);
 
         assertEquals(List.of(false, true, true), Stream.of(adama, roslin, tigh)
                 .map(user -> lobby.games(user).mine().stream()
                         .filter(game -> game.id().equals(room.id()))
                         .findFirst().orElseThrow().waitingForMe())
                 .toList());
+    }
+
+    // Whom a public input asks, with his character, as the table shows everyone, and the user's own character.
+    @Test
+    void theListNamesWhomARunningGameWaitsForAndTheCharacterTheUserPlays() {
+        val adama = createUser("Adama");
+        val roslin = createUser("Roslin");
+        val game = lobby.host(adama, "Waits").id();
+        lobby.objective(game, adama, ObjectiveCard.EARTH);
+        lobby.join(game, roslin, Role.PLAYER);
+        lobby.join(game, createUser("Tigh"), Role.PLAYER);
+        val inLobby = summary(lobby.games(adama).mine(), game);
+        assertEquals(ObjectiveCard.EARTH, inLobby.objective());
+        assertNull(inLobby.waitingFor());
+        assertNull(inLobby.character());
+        lobby.start(game, adama);
+        character(game, 1, Character.WILLIAM_ADAMA);
+        character(game, 2, Character.LAURA_ROSLIN);
+
+        bundles.updateSummary(game, GameStatus.RUNNING, 1, null, List.of(2), false);
+
+        val mine = summary(lobby.games(adama).mine(), game);
+        assertEquals(ObjectiveCard.EARTH, mine.objective());
+        assertEquals(Character.WILLIAM_ADAMA, mine.character());
+        val name = lobby.room(game).players().get(1).name();
+        val asked = new Lobby.WaitingFor(2, roslin, name, Character.LAURA_ROSLIN);
+        assertEquals(asked, mine.waitingFor());
+        val watched = summary(lobby.games(createUser("Gaeta")).running(), game);
+        assertEquals(asked, watched.waitingFor(), "the same for everyone");
+        assertNull(watched.character(), "he holds no seat");
+
+        // the game waits for the seat all the same once nobody holds it
+        lobby.leave(game, roslin);
+        bundles.updateSummary(game, GameStatus.RUNNING, 1, null, List.of(2), false);
+        assertEquals(new Lobby.WaitingFor(2, null, null, Character.LAURA_ROSLIN),
+                summary(lobby.games(adama).mine(), game).waitingFor());
+    }
+
+    // Who is asked in secret tells who may hold a card: the list names nobody, not even to the player it asks.
+    @Test
+    void theListNamesNobodyWhileAGameAsksInSecret() {
+        val adama = createUser("Adama");
+        val roslin = createUser("Roslin");
+        val game = started(adama, "Secret", adama, roslin);
+
+        bundles.updateSummary(game, GameStatus.RUNNING, 1, null, List.of(2), true);
+
+        assertNull(summary(lobby.games(adama).mine(), game).waitingFor());
+        val asked = summary(lobby.games(roslin).mine(), game);
+        assertNull(asked.waitingFor());
+        assertTrue(asked.waitingForMe());
+    }
+
+    @Test
+    void aSandboxNamesNobodyItWaitsFor() {
+        val me = createUser("Gaeta");
+        val sandbox = sandboxes.start(me, 3, 1L, null);
+
+        val listed = summary(lobby.games(me).mine(), sandbox);
+
+        assertNull(listed.waitingFor());
+        assertNull(listed.character(), "he plays every seat");
+        assertTrue(listed.waitingForMe());
     }
 
     // a game of three players: the host and the others given, filled up with new users
@@ -465,6 +528,14 @@ class LobbyTest extends BackendTest {
         }
         lobby.start(game, host);
         return game;
+    }
+
+    private void character(UUID game, int seat, Character character) {
+        jdbc.sql("UPDATE seat_result SET character = :character WHERE game_bundle_id = :game AND player_number = :seat")
+                .param("character", character.name())
+                .param("game", game)
+                .param("seat", seat)
+                .update();
     }
 
     private void hoursAgo(UUID game, String column, int hours) {

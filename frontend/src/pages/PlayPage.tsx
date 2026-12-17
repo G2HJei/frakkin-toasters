@@ -1,8 +1,10 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useGames, useHostGame, usePractice, type GameSummary } from '../api/queries';
+import { useGames, useHostGame, usePractice, type AskedSeat, type GameSummary } from '../api/queries';
+import { CharacterToken } from '../art/Art';
 import { Glyph } from '../art/Glyph';
 import { timeAgo } from '../labels/clock';
+import { constantLabel } from '../labels/describe';
 import { LastGameAnnouncement } from './FinishedGames';
 import { GameNameDialog } from './GameNameDialog';
 import { useInfoTip } from './InfoTip';
@@ -223,8 +225,9 @@ function GamePanel({ title, filter, tools, children }: GamePanelProps) {
 }
 
 // A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
-// else's sandbox he watches without joining it. Among his own games a chip marks the sandboxes, which lie among them, and
-// an envelope those whose chat has something new; a chip marks a practice game wherever it is.
+// else's sandbox he watches without joining it. Among his own games the token of the character he plays leads the row, a
+// chip marks the sandboxes, which lie among them, and an envelope those whose chat has something new; a chip marks a
+// practice game wherever it is.
 function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; now: number; empty: string; mine?: boolean }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
@@ -232,7 +235,8 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
   return (
     <ul className="games">
       {games.map((game) => (
-        <li key={game.id} className="game-row">
+        <li key={game.id} className={`game-row${mine ? ' my-game' : ''}`}>
+          {mine && <CharacterToken character={game.character} cylon={null} />}
           <div className="game-name">
             <Link className="game-link" to={`/games/${game.id}`}>
               {game.name}
@@ -241,13 +245,7 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
             {game.practice && <span className="status-chip practice">practice</span>}
           </div>
           <div className="game-facts muted">
-            {/* a lobby's seats, the closed ones left out, which its vacant seats' badge counts too */}
-            {game.status === 'LOBBY' && game.mode === 'STANDARD' ? `${game.players}/${game.seats}` : game.players} players · host{' '}
-            <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>
-            {game.status !== 'LOBBY' ? ` · turn ${game.turn}` : ''}
-            {' · '}
-            <Since game={game} now={now} />
-            {!game.openable ? ' · saved by another version' : ''}
+            <GameFacts game={game} now={now} mine={mine} />
           </div>
           <div className="game-actions">
             {mine && game.newChat && (
@@ -265,13 +263,64 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
   );
 }
 
-// a lobby since it was hosted, a game since it left its lobby
+// A running game tells whom it waits for, not who hosts it. A sandbox keeps its host: he is the user who plays it.
+function GameFacts({ game, now, mine }: { game: GameSummary; now: number; mine: boolean }) {
+  const lobby = game.status === 'LOBBY';
+  const standard = game.mode === 'STANDARD';
+  const facts: ReactNode[] = [
+    mine && game.character && constantLabel('Character', game.character),
+    constantLabel('ObjectiveCard', game.objective),
+    // a lobby's seats, the closed ones left out, which its vacant seats' badge counts too
+    `${lobby && standard ? `${game.players}/${game.seats}` : game.players} players`,
+    (lobby || !standard) && (
+      <>
+        host <Link to={`/users/${game.hostUserId}`}>{game.hostName}</Link>
+      </>
+    ),
+    !lobby && `turn ${game.turn}`,
+    <Since game={game} now={now} />,
+    !lobby && standard && <WaitingFor seat={game.waitingFor} />,
+    !game.openable && 'saved by another version',
+  ];
+  return facts.filter(Boolean).map((fact, index) => (
+    <Fragment key={index}>
+      {index > 0 && ' · '}
+      {fact}
+    </Fragment>
+  ));
+}
+
+// a lobby since it was hosted, a game since its last move
 function Since({ game, now }: { game: GameSummary; now: number }) {
   const lobby = game.status === 'LOBBY';
-  const at = (lobby ? null : game.startedAt) ?? game.createdAt;
+  const at = lobby ? game.createdAt : game.updatedAt;
   return (
     <time dateTime={at} title={new Date(at).toLocaleString()}>
-      {`${lobby ? 'created' : 'started'} ${timeAgo(now - Date.parse(at))}`}
+      {`${lobby ? 'created' : 'last active'} ${timeAgo(now - Date.parse(at))}`}
     </time>
+  );
+}
+
+// the player by his character; "someone" while the game asks in secret, as its table names nobody then either
+function WaitingFor({ seat }: { seat: AskedSeat | null }) {
+  if (!seat) {
+    return 'waiting for someone';
+  }
+  const token = seat.character && <CharacterToken character={seat.character} cylon={null} />;
+  return (
+    <>
+      waiting for{' '}
+      {seat.userId ? (
+        <Link className="game-waiting" to={`/users/${seat.userId}`} title={seat.character ? constantLabel('Character', seat.character) : undefined}>
+          {token}
+          {seat.name}
+        </Link>
+      ) : (
+        <span className="game-waiting">
+          {token}
+          Seat {seat.playerNumber}
+        </span>
+      )}
+    </>
   );
 }

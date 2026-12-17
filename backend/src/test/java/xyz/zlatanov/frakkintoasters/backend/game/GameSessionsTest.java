@@ -241,10 +241,12 @@ class GameSessionsTest extends BackendTest {
         sessions.start(game, TestEngines.start(3, Randomness.seeded(1), new ScriptEvent(all(
                 single(new PlayerDecisionEvent<>(1, NoOpEvent.class)), single(set), single(new CylonsWinEvent())))));
         val beforeTheSet = sessions.status(game, Viewer.player(3)).token();
+        assertFalse(waitingInSecret());
         assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(1),
                 sessions.status(game, Viewer.player(1)).token(), codec.writeEvent(new NoOpEvent(1))));
         val second = sessions.status(game, Viewer.player(2)).token();
         assertEquals(List.of(2, 3), bundles.find(game).orElseThrow().waitingForPlayerNumbers());
+        assertTrue(waitingInSecret());
 
         val stale = (Rejected) sessions.submit(game, Viewer.player(3), beforeTheSet,
                 codec.writeEvent(new SecretTestEvent(3, false)));
@@ -400,11 +402,11 @@ class GameSessionsTest extends BackendTest {
     @Test
     void aGameOfAnotherFormatVersionIsNotOpened() {
         val old = bundles.create("old", createUser("host"));
-        bundles.updateSummary(old, GameStatus.RUNNING, 3, null, List.of(1));
+        bundles.updateSummary(old, GameStatus.RUNNING, 3, null, List.of(1), false);
         bundles.formatVersion(old, JournalCodec.FORMAT_VERSION + 1);
         // started without a format, by a version from before V15 during the rollback of a failed deploy
         val unknown = bundles.create("unknown", createUser("host"));
-        bundles.updateSummary(unknown, GameStatus.RUNNING, 3, null, List.of(1));
+        bundles.updateSummary(unknown, GameStatus.RUNNING, 3, null, List.of(1), false);
 
         val failure = assertThrows(GameNotAvailableException.class, () -> sessions.status(old, Viewer.observer()));
 
@@ -465,6 +467,13 @@ class GameSessionsTest extends BackendTest {
                 .map(ScopeLog.class::cast)
                 .map(ScopeLog::at)
                 .toList();
+    }
+
+    private boolean waitingInSecret() {
+        return jdbc.sql("SELECT waiting_in_secret FROM game_bundle WHERE id = :game")
+                .param("game", game)
+                .query(Boolean.class)
+                .single();
     }
 
     private int rows() {

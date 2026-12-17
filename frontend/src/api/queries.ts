@@ -50,12 +50,26 @@ export interface GameSummary {
   // of a lobby or a running standard game, never a closed one
   vacantSeats: number;
   createdAt: string;
-  // when it left its lobby, none before
+  // when it left its lobby, none before: the running games go by it
   startedAt: string | null;
   // hosted with "Practice vs bots", or a rematch of one
   practice: boolean;
   // its chat has something new since the user, who holds a seat, last had it open; never while he has
   newChat: boolean;
+  objective: ObjectiveCard;
+  // the one the user's seat plays, none before it picked one, nor without a seat
+  character: Character | null;
+  // whom a running standard game waits for, as its table tells everyone: none while it asks in secret
+  waitingFor: AskedSeat | null;
+}
+
+export interface AskedSeat {
+  playerNumber: number;
+  // none for a vacant seat
+  userId: string | null;
+  name: string | null;
+  // none before the seat picked one
+  character: Character | null;
 }
 
 export interface Games {

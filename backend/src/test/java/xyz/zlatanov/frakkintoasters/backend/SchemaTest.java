@@ -48,7 +48,8 @@ class SchemaTest {
                 "started_at timestamp with time zone YES",
                 "ended_at timestamp with time zone YES", "objective character varying NO",
                 "practice boolean NO",
-                "closed_seats integer NO"), columns("game_bundle"));
+                "closed_seats integer NO",
+                "waiting_in_secret boolean NO"), columns("game_bundle"));
         assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO", "player_number integer YES",
                 "auto_pass jsonb NO", "notified_to_move boolean NO", "last_seen_at timestamp with time zone NO"),
                 columns("participant"));

@@ -329,7 +329,8 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   it in its own the site's last game played to its end. The color is only in their kickers: the beta in red, the
   Discord in blue, the last game in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
-  (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name; an
+  (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name; the
+  token of the character I play leads each, an empty ring where I play none, and his name its facts; an
   envelope in a red chip, "new chat message", marks one whose chat has something new, `newChat`) with
   "Practice vs bots" (`PracticeButton`: `POST /api/practice` opens a lobby of the user and two bots) and "New sandbox"
   beside it, each explained by a tip under it while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all
@@ -342,10 +343,13 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   bots" ask for the game's name first, in a modal (`GameNameDialog`, the name tip's frame, `.site-modal`), which suggests
   none: a name of 8 characters at least, the spaces around it not counted (only the dialog asks, the server takes any);
   the server's refusal shows in it, and Escape, its ✕ or a click outside (one that started there) close it. A game is a row: its
-  players (a lobby's of its seats, the closed ones left out: "3/6 players"), its host's name, its turn, how long ago it
-  was created (a lobby) or started, and at its right "your move", its vacant seats (a lobby's too, never a closed one)
-  and its status, last. The facts are 13.5px. Its name links to the game, and the rest of the row with it (lit under the pointer,
-  but the host's name, which opens his page); someone else's sandbox too, which a visitor watches without joining it,
+  objective, its players (a lobby's of its seats, the closed ones left out: "3/6 players"), the host's name of a lobby or
+  a sandbox, never of a running game, its turn, how long ago a lobby was created or a game or sandbox was last active (its
+  last move), and whom a running game waits for, by his character's small token and his name ("Seat 3" while it is
+  vacant, "someone" while the game asks in secret: `GameSummary.waitingFor` names nobody then, as its table doesn't). At
+  the right of its name "your move", its vacant seats (a lobby's too, never a closed one)
+  and its status, last; on a phone under its facts. The facts are 13.5px. Its name links to the game, and the rest of the row with it (lit under the pointer,
+  but the host's name and the name of whom it waits for, which open their pages); someone else's sandbox too, which a visitor watches without joining it,
   seeing every card as its user does.
   Opening a game that isn't over makes a visitor its observer, a lobby until he takes a seat: the tab joins over its
   socket once the room comes, unless the user is in the game (`useJoinOnOpen`; a link's `?join=player` joins a seat, a
@@ -359,7 +363,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   red for a Cylon) and side, and how the seat ended, won (with the trophy), lost or left before the end
   (`labels/results.ts`), its name a
   link to the table; his own page leads to `/settings`). A user's name opens his page
-  in the users, the play page's chat and hosts, and a game's lobby,
+  in the users, the play page's chat, hosts and players waited for, and a game's lobby,
   `SettingsPage` (`/settings`: the name, and the email read only, with the [notifications](#notifications) under them
   (`#notifications`, which a notification mail links to and the page scrolls to), beside the auto-pass defaults, above
   them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy

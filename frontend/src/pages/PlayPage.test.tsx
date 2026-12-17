@@ -25,6 +25,9 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   startedAt: '2026-11-26T12:00:00Z',
   practice: false,
   newChat: false,
+  objective: 'KOBOL',
+  character: null,
+  waitingFor: null,
   ...changes,
 });
 
@@ -313,8 +316,8 @@ describe('the play page', () => {
       expect(link).not.toHaveAttribute('target');
     }
     expect(screen.queryByRole('link', { name: /^(Open|Join|Observe|Watch)$/ })).toBeNull();
-    const pegasus = within(screen.getByRole('region', { name: 'Running games' })).getByRole('link', { name: 'Pegasus' }).closest('li')!;
-    expect(within(pegasus).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
+    const caprica = within(screen.getByRole('region', { name: 'Open lobbies' })).getByRole('link', { name: 'Caprica' }).closest('li')!;
+    expect(within(caprica).getByRole('link', { name: 'Adama' })).toHaveAttribute('href', '/users/adama');
     // no box for a last game when there is none
     expect(screen.queryByRole('region', { name: 'Last game' })).toBeNull();
   });
@@ -346,11 +349,11 @@ describe('the play page', () => {
     expect(within(sandboxes).getByText('No sandbox is active right now.')).toBeVisible();
   });
 
-  it('shows how long ago a lobby was created and a game started, and its badges at its right, the status last', async () => {
+  it('shows how long ago a lobby was created and a game had its last move, and its badges at its right, the status last', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime('2026-11-26T15:00:00Z');
     stubServer({
-      mine: [game('s1', 'Scenario', 'SANDBOX', true, { startedAt: '2026-11-26T14:59:30Z' })],
+      mine: [game('s1', 'Scenario', 'SANDBOX', true, { updatedAt: '2026-11-26T14:59:30Z' })],
       open: [lobby('l1', 'Caprica', '2026-11-26T14:55:00Z')],
       running: [game('g2', 'Pegasus', 'STANDARD', false, { vacantSeats: 1 }), game('g3', 'Kobol', 'STANDARD', false, { vacantSeats: 2 })],
       sandboxes: [],
@@ -360,9 +363,9 @@ describe('the play page', () => {
 
     const row = async (name: string) => (await screen.findByRole('link', { name })).closest('li') as HTMLElement;
     expect(within(await row('Caprica')).getByText('created 5 minutes ago')).toHaveAttribute('dateTime', '2026-11-26T14:55:00Z');
-    expect(within(await row('Scenario')).getByText('started just now')).toBeVisible();
+    expect(within(await row('Scenario')).getByText('last active just now')).toBeVisible();
     const pegasus = await row('Pegasus');
-    expect(within(pegasus).getByText('started 3 hours ago')).toBeVisible();
+    expect(within(pegasus).getByText('last active 3 hours ago')).toBeVisible();
     const badges = [...(pegasus.querySelector('.game-actions')?.children ?? [])].map((badge) => badge.textContent);
     expect(badges).toEqual(['vacant seat', 'running']);
     expect(within(await row('Kobol')).getByText('2 vacant seats')).toBeVisible();
@@ -383,12 +386,87 @@ describe('the play page', () => {
 
     const row = async (name: string) => (await screen.findByRole('link', { name })).closest('li') as HTMLElement;
     const caprica = await row('Caprica');
-    expect(caprica.querySelector('.game-facts')).toHaveTextContent(/^3\/6 players · host Adama/);
+    expect(caprica.querySelector('.game-facts')).toHaveTextContent(/^Kobol · 3\/6 players · host Adama · created /);
     expect(within(caprica).getByText('3 vacant seats')).toBeVisible();
     const picon = await row('Picon');
-    expect(picon.querySelector('.game-facts')).toHaveTextContent(/^4\/4 players/);
+    expect(picon.querySelector('.game-facts')).toHaveTextContent(/^Kobol · 4\/4 players/);
     expect(within(picon).queryByText(/vacant seat/)).toBeNull();
-    expect((await row('Pegasus')).querySelector('.game-facts')).toHaveTextContent(/^4 players · host Adama/);
+    expect((await row('Pegasus')).querySelector('.game-facts')).toHaveTextContent(/^Kobol · 4 players · turn 3 · last active /);
+  });
+
+  it("tells each game's objective, and the host of a lobby or a sandbox, never of a running game", async () => {
+    const pegasus = game('g2', 'Pegasus', 'STANDARD', true, { objective: 'IONIAN_NEBULA' });
+    stubServer({
+      mine: [pegasus],
+      open: [lobby('l1', 'Caprica', '2026-11-26T14:55:00Z', { objective: 'EARTH' })],
+      running: [pegasus],
+      sandboxes: [game('s1', 'Scenario', 'SANDBOX', false)],
+      lastGame: null,
+    });
+    renderPage();
+
+    const facts = async (list: string, name: string) =>
+      (await within(screen.getByRole('region', { name: list })).findByRole('link', { name })).closest('li')!.querySelector('.game-facts');
+    expect(await facts('Open lobbies', 'Caprica')).toHaveTextContent(/^Earth · .* · host Adama/);
+    expect(await facts('Active sandboxes', 'Scenario')).toHaveTextContent(/^Kobol · .* · host Adama/);
+    for (const list of ['My games', 'Running games']) {
+      expect(await facts(list, 'Pegasus')).toHaveTextContent(/^Ionian Nebula · /);
+      expect(await facts(list, 'Pegasus')).not.toHaveTextContent('Adama');
+    }
+  });
+
+  it('shows the character I play among my games alone, an empty ring where I play none yet', async () => {
+    const galactica = game('g1', 'Galactica', 'STANDARD', true, { character: 'LAURA_ROSLIN' });
+    stubServer({
+      mine: [galactica, lobby('l1', 'Caprica', '2026-11-26T14:55:00Z')],
+      open: [],
+      running: [galactica],
+      sandboxes: [],
+      lastGame: null,
+    });
+    renderPage();
+
+    const row = async (list: string, name: string) =>
+      (await within(screen.getByRole('region', { name: list })).findByRole('link', { name })).closest('li')!;
+    const mine = await row('My games', 'Galactica');
+    expect(mine.querySelector('.history-portrait img')).toHaveAttribute('alt', 'Laura Roslin');
+    expect(mine.querySelector('.game-facts')).toHaveTextContent(/^Laura Roslin · Kobol · /);
+    expect((await row('My games', 'Caprica')).querySelector('.history-portrait')).toBeEmptyDOMElement();
+    const listed = await row('Running games', 'Galactica');
+    expect(listed.querySelector('.history-portrait')).toBeNull();
+    expect(listed).not.toHaveTextContent('Laura Roslin');
+  });
+
+  it('names whom a running game waits for by his character, his seat while it is vacant, and nobody while it asks in secret', async () => {
+    stubServer({
+      mine: [],
+      open: [lobby('l1', 'Caprica', '2026-11-26T14:55:00Z')],
+      running: [
+        game('g1', 'Galactica', 'STANDARD', false, { waitingFor: { playerNumber: 2, userId: 'tigh', name: 'Tigh', character: 'SAUL_TIGH' } }),
+        game('g2', 'Pegasus', 'STANDARD', false, { waitingFor: { playerNumber: 3, userId: null, name: null, character: 'LAURA_ROSLIN' } }),
+        game('g3', 'Setup', 'STANDARD', false, { waitingFor: { playerNumber: 1, userId: 'helo', name: 'Helo', character: null } }),
+        game('g4', 'Secret', 'STANDARD', false),
+      ],
+      sandboxes: [game('s1', 'Scenario', 'SANDBOX', false)],
+      lastGame: null,
+    });
+    renderPage();
+
+    const facts = async (name: string) => (await screen.findByRole('link', { name })).closest('li')!.querySelector<HTMLElement>('.game-facts')!;
+    const galactica = await facts('Galactica');
+    expect(galactica).toHaveTextContent(/ · waiting for Tigh$/);
+    const tigh = within(galactica).getByRole('link', { name: 'Tigh' });
+    expect(tigh).toHaveAttribute('href', '/users/tigh');
+    expect(tigh.querySelector('.history-portrait img')).toHaveAttribute('alt', 'Saul Tigh');
+    const pegasus = await facts('Pegasus');
+    expect(pegasus).toHaveTextContent(/ · waiting for Seat 3$/);
+    expect(pegasus.querySelector('.history-portrait img')).toHaveAttribute('alt', 'Laura Roslin');
+    const setup = await facts('Setup');
+    expect(setup).toHaveTextContent(/ · waiting for Helo$/);
+    expect(setup.querySelector('.history-portrait')).toBeNull();
+    expect(await facts('Secret')).toHaveTextContent(/ · waiting for someone$/);
+    expect(await facts('Caprica')).not.toHaveTextContent('waiting');
+    expect(await facts('Scenario')).not.toHaveTextContent('waiting');
   });
 
   it('shows the beta and the Discord together in one box under the title, and the last game in its own box under it', async () => {

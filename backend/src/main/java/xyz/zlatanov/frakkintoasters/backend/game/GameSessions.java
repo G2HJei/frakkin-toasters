@@ -749,11 +749,13 @@ public class GameSessions {
     private void updateSummary(GameSession session) {
         val view = session.view();
         val outcome = view.outcome();
+        val input = session.engine().pendingInput();
         bundles.updateSummary(session.gameBundleId(),
                 outcome.isPresent() ? GameStatus.FINISHED : GameStatus.RUNNING,
                 view.turn().number(),
                 outcome.orElse(null),
-                session.engine().pendingInput().map(PendingInput::players).orElse(List.of()));
+                input.map(PendingInput::players).orElse(List.of()),
+                input.map(PendingInput::secret).orElse(false));
         if (outcome.isPresent()) {
             session.report().ifPresent(report -> results.won(session.gameBundleId(), report));
         } else {

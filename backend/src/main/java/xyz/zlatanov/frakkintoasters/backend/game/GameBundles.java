@@ -76,13 +76,15 @@ public class GameBundles {
     /**
      * The first summary is the start's, and the one of the command that ends the game is the last: a finished game takes
      * no command.
+     *
+     * @param waitingInSecret whether the input those players are asked for is secret, which hides who they are
      */
     public void updateSummary(UUID id, GameStatus status, int turn, Team winnerTeam,
-                              List<Integer> waitingForPlayerNumbers) {
+                              List<Integer> waitingForPlayerNumbers, boolean waitingInSecret) {
         jdbc.sql("""
                         UPDATE game_bundle
                         SET status = :status, turn = :turn, winner_team = :winner, waiting_for_player_numbers = :waiting,
-                            updated_at = :now,
+                            waiting_in_secret = :secret, updated_at = :now,
                             started_at = COALESCE(started_at, :now),
                             end_reason = CASE WHEN :status = 'FINISHED' THEN 'WON' END,
                             ended_at = CASE WHEN :status = 'FINISHED' THEN CAST(:now AS timestamptz) END
@@ -92,6 +94,7 @@ public class GameBundles {
                 .param("turn", turn)
                 .param("winner", winnerTeam == null ? null : winnerTeam.name())
                 .param("waiting", waitingForPlayerNumbers.toArray(Integer[]::new))
+                .param("secret", waitingInSecret)
                 .param("now", Timestamp.from(Instant.now()))
                 .update();
     }

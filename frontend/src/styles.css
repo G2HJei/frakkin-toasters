@@ -8013,9 +8013,11 @@ select:not([multiple]),
     padding-bottom: 2px;
 }
 
-/* a game of the play page's lists: its name opens it, and so does the rest of the row (but the host's name, over it,
-   which opens his page), lit under the pointer a little wider than its text */
+/* a game of the play page's lists: its name opens it, and so does the rest of the row (but the host's name, or whom it
+   waits for, over it, which open their pages), lit under the pointer a little wider than its text. Its facts run under
+   its badges too */
 .site .games li.game-row {
+    grid-template-areas: 'name actions' 'facts facts';
     position: relative;
     isolation: isolate;
 }
@@ -8197,6 +8199,12 @@ a.lobby-chat-name {
     grid-template-areas: 'portrait name actions' 'portrait facts actions';
 }
 
+/* one of my games on the play page, led by the token of the character I play */
+.site .games li.my-game {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas: 'portrait name actions' 'portrait facts facts';
+}
+
 .history-portrait {
     grid-area: portrait;
     width: 36px;
@@ -8216,6 +8224,23 @@ a.lobby-chat-name {
     box-sizing: border-box;
     border: 1px solid var(--steel-500);
     border-radius: 50%;
+}
+
+/* whom a running game waits for, among its facts: his character's token, as small as the line, before his name */
+.game-waiting {
+    white-space: nowrap;
+}
+
+.game-waiting .history-portrait {
+    display: inline-block;
+    margin: -3px 5px -3px 1px;
+    vertical-align: middle;
+}
+
+.game-waiting .history-portrait,
+.game-waiting .history-portrait img {
+    width: 20px;
+    height: 20px;
 }
 
 /* a Cylon's token ringed in red, as the results mark the Cylons */
@@ -10469,12 +10494,13 @@ a.announcement-name:hover {
 
     /* a game's actions under its name and facts, so a long name keeps the panel's width, and wraps rather than lose
        its end */
-    .site .games li {
+    .site .games li,
+    .site .games li.game-row {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: 'name' 'facts' 'actions';
     }
 
-    .site .games li.finished-game {
+    .site .games li:is(.finished-game, .my-game) {
         grid-template-columns: 36px minmax(0, 1fr);
         grid-template-areas: 'portrait name' 'portrait facts' 'portrait actions';
     }

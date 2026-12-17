@@ -74,9 +74,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   draws 3 starting Skill Cards as Athena does (A3.9 gives the reason: she starts Infiltrating).
 - Motive Cards are revealed at a pause: a requirement met only between two pauses can't be caught. Four cards can be
   revealed during the game; the ten that only count once the game is over wait for the end.
-- "Remove the Threat", the 14th Motive Card, has no scan: its name and text come from players' lists (a Paradox forum
-  thread, two on BoardGameGeek), and its image is a stand-in that says so. It counts vipers as "Sacrifice" does, so
-  the 4 Mark VIIs that start damaged meet it until one is repaired.
+- The Motive Card "Remove the Threat" counts vipers as "Sacrifice" does, so the 4 Mark VIIs that start damaged meet it
+  until one is repaired.
 - Several Final Five cards seen at once resolve in the order the current player picks. "You Are Executed" leaves the
   game before the execution, so that execution doesn't resolve it again. A look at one's own cards triggers nothing.
 - A hidden Cylon may reveal a Personal Goal, a revealed one can't. "Selfish" takes at least 20 strength. "Sacrifice"
