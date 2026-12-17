@@ -47,6 +47,19 @@ describe('logStory', () => {
     expect(lines[0].art).toEqual([]);
   });
 
+  it('says who the starting player is by his user, as nobody has a character yet', () => {
+    const passes = shown({ kind: 'GameFact.CurrentPlayerChanged', playerNumber: 3 });
+    const setup = { ...scope(1, 'StartGameEvent', null, shown({ kind: 'GameFact.GameStarted', playerCount: 4, objective: 'KOBOL' }), passes), details: { kind: 'StartGameEvent' } } as unknown as LogEntry;
+    const chooses = scope(2, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber: 3, character: 'WILLIAM_ADAMA' }));
+    const endsTurn = scope(3, 'EndTurnEvent', null, shown({ kind: 'GameFact.CurrentPlayerChanged', playerNumber: 1 }));
+    const lines = logStory([setup, chooses, endsTurn], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    const starting = lines.filter((line) => lineText(line) === 'is the starting player');
+    expect(starting).toEqual([lines[1]]);
+    expect(starting[0]).toMatchObject({ actor: 3, character: null, namesUser: true, told: [passes] });
+    expect(lines[0].told).not.toContain(passes);
+  });
+
   it("names a title by its insignia, never its holder's portrait", () => {
     const lines = logStory(
       [
@@ -426,10 +439,10 @@ describe('logStory', () => {
       expect(sentences.filter((text) => text.includes('shuffled'))).toEqual([]);
     });
 
-    it("is what the setup's line says", () => {
+    it('has no line when the setup builds it', () => {
       const lines = linesOf({ ...scope(1, 'CreateDestinyDeckEvent', null, ...rebuild), details: { kind: 'CreateDestinyDeckEvent' } } as LogEntry);
 
-      expect(lines.map(lineText)).toEqual(['The Destiny deck is built']);
+      expect(lines).toEqual([]);
     });
 
     it('is not Treachery cards shuffled into a deck that still holds cards', () => {

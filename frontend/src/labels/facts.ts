@@ -37,8 +37,6 @@ export interface Sentence {
   facts: FactProjection[];
   // ships that moved alike, which the next such sentence may join
   ships?: { names: Part[]; move: ShipMove };
-  // the Destiny deck built anew, which the setup's line says already
-  rebuilt?: boolean;
 }
 
 export type FactContext = LabelContext;
@@ -752,7 +750,7 @@ function sentence(one: Draft, context: FactContext): Sentence {
     case 'crisis':
       return make(words('The Crisis Card is ', cards), null);
     case 'rebuilt':
-      return { ...make(capitalizedParts(words(deckParts(one.deck), ' is rebuilt')), null), rebuilt: true };
+      return make(capitalizedParts(words(deckParts(one.deck), ' is rebuilt')), null);
     case 'shuffled':
       return make(
         one.decks.length === 1 ? capitalizedParts(words(deckParts(one.decks[0]), ' is shuffled')) : words('The ', joinParts(one.decks.map((deck) => [deckNamePart(deck)])), ' decks are shuffled'),

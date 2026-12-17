@@ -22,6 +22,7 @@ import {
   skillCheckOutcomeParts,
   skillCheckTitleParts,
   sourcePart,
+  STARTING_PLAYER_WORDS,
   startingTraumaParts,
   traumaDrawParts,
   treacheryShuffledParts,
@@ -47,7 +48,7 @@ export interface LogLine {
   // the actor's character when it happened, which names him and leads the line with its portrait: an executed player
   // has none until he chooses the next
   character: string | null;
-  // named above it by the user in his seat instead of his character: the choice of a character
+  // named above it by the user in his seat instead of his character: the starting player and the choice of a character
   namesUser?: boolean;
   // named above it so instead: the host who undid from his seat, led by the undo arrow
   namedAs?: string;
@@ -1071,6 +1072,10 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (SECRET_ANSWERS.has(kind)) {
     return [];
   }
+  // part of "The game is set up", and its facts would tell it as a rebuild
+  if (kind === 'CreateDestinyDeckEvent') {
+    return [];
+  }
   // the action whose cost an ability makes him pay first: the same event follows once he has, and tells the action
   if (costPaid(facts) != null) {
     return [];
@@ -1166,8 +1171,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const line = actor !== null && !chosen ? (withoutSubject(words, context.playerName(actor)) ?? words) : words;
   const named = namedCards(details);
   const source = unnamedSource(kind, details, words, context);
-  // the setup's "The Destiny deck is built" is what its facts tell as a rebuild
-  const said = (one: Sentence) => repeats(one, line, named, actor, context) || (kind === 'CreateDestinyDeckEvent' && one.rebuilt === true);
+  const said = (one: Sentence) => repeats(one, line, named, actor, context);
   const revealed = sentences.filter(revealsLoyaltyCards).flatMap((one) => one.given);
   const unnamedPlace = (one: Sentence) => {
     const place = placeHitOrInjured(one);
@@ -1176,7 +1180,8 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   const destroysHitShip = (one: Sentence) => SAY_ONLY_THE_HIT.has(kind) && one.ships !== undefined;
   const ownLine = (one: Sentence) => toldApart(one) || losesTrauma(one, kind) || revealsUnnamedFinalFive(one, [...named, ...revealed]) || unnamedPlace(one) || destroysHitShip(one);
   const ownLines = sentences.filter((one) => ownLine(one) && !said(one));
-  const apart = new Set(ownLines.flatMap((one) => one.facts));
+  const starting = kind === 'StartGameEvent' ? startingPlayerLines(facts, key, base) : [];
+  const apart = new Set([...ownLines.flatMap((one) => one.facts), ...starting.flatMap((one) => one.told)]);
   // a card a line of its own shows isn't pictured on this one again: the Loyalty Cards an execution reveals, which it
   // then discards face down or removes from the game
   const loyaltyBack = ownLines.some(revealsLoyaltyCards) ? deckBackArt('LOYALTY') : null;
@@ -1197,7 +1202,18 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       art: [...keptArt, ...tokensSpent(kept)],
     },
     ...ownLines.map((one, at) => toldLine(one, `${key}-apart-${at}`, base, context)),
+    ...starting,
   ];
+}
+
+// Who the setup gives the current player token: he chooses his character first and takes the first turn. Nobody has a
+// character yet, so he goes by his user.
+function startingPlayerLines(facts: FactProjection[], key: string, base: { entry: LogEntry; automatic: boolean }): StoryLine[] {
+  return facts.flatMap((fact) =>
+    fact.kind === 'Shown' && factKind(fact) === 'GameFact.CurrentPlayerChanged'
+      ? [{ ...base, key: `${key}-starting`, actor: (fact.fact as unknown as { playerNumber: number }).playerNumber, namesUser: true, words: [{ text: STARTING_PLAYER_WORDS }], source: null, told: [fact], art: [] }]
+      : [],
+  );
 }
 
 // the ships moved back into the "Reserves": a repair, from the damaged ones or from out of the game

@@ -125,8 +125,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   lines, holding the title in place (`useFollowBottom`'s `keep`). While it is folded, the chat said during the check
   shows after it, and the red line above it.
 - The choice of a character names the user in the seat ("User123 chooses William Adama", `namesUser`, "Player n" in a
-  sandbox). An undo's trace (`UndoLog`) is a line of its own where the undo went back to: "Host used undo to rollback
-  the game", "Host" in the name's place (`namedAs`); the lines of what it undid are gone.
+  sandbox), and so does the setup's line of who starts, after "The game is set up" ("User123 is the starting player",
+  from `StartGameEvent`'s `CurrentPlayerChanged`, which is told nowhere else). An undo's trace (`UndoLog`) is a line of
+  its own where the undo went back to: "Host used undo to rollback the game", "Host" in the name's place (`namedAs`);
+  the lines of what it undid are gone.
 - A title shows its insignia in front of its name, never its holder's portrait ("The [insignia] President draws a
   Quorum Card", `titlePart`). A ship's space area is the one at the time of the line: every move names
   where the ship leaves, the area it is in ("Raider moves from Space 3 to Space 4", "moves Viper from Space 2 to Space
@@ -166,8 +168,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   built anew once a draw empties it is
   one sentence, "The Destiny deck is rebuilt" (`factSentences`, `rebuildLength`: its shuffle holds only the cards just
   put on it, unlike Treachery cards shuffled in), told after the draws it comes between, which still say where their
-  cards went ("2 Destiny cards go into the skill check"). A Skill Card deck reshuffled to build it says so, and the
-  setup's "The Destiny deck is built" says it already.
+  cards went ("2 Destiny cards go into the skill check"). A Skill Card deck reshuffled to build it says so. The
+  setup's first build (`CreateDestinyDeckEvent`) has no line.
 - An only answer the server took is marked "automatic"; a tag names the card or ability a line comes from when its
   words don't. A look at the top card joins the line of what queued it where that line says it already (Recon's
   "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and pictures its card. A launch

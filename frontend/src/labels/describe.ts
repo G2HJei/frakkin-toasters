@@ -129,6 +129,9 @@ export const NO_CONTEXT: LabelContext = { playerName: (playerNumber) => `Player 
 export const UNDO_BY = 'Host';
 export const UNDO_WORDS = 'used undo to rollback the game';
 
+// The setup's line of the random player who gets the current player token (rule A3.7.1), under his name.
+export const STARTING_PLAYER_WORDS = 'is the starting player';
+
 // The line of a skill check's end, whatever cards it sends to their discard piles.
 export const SKILL_CHECK_DISCARDED = 'The skill check cards are discarded';
 
