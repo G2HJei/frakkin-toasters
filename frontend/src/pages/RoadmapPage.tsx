@@ -74,7 +74,7 @@ const WAYPOINTS: Waypoint[] = [
         title: 'A mobile app',
         text: 'Install the site on your phone today, from its Settings page, and it pings you when a game needs you. A proper app comes next.',
         details: [
-            {title: 'More push notifications', text: 'A vote at your table and a game you joined starting, beside your move and the chat.'},
+            {title: 'More push notifications', text: 'A vote at your table and a game you joined starting, beside your move.'},
             {title: 'Made for a phone', text: 'The board, your hand and your answers laid out for a small screen.'},
             {title: 'Your games at hand', text: 'The lobby, your seats and the chat, a tap away.'},
         ],

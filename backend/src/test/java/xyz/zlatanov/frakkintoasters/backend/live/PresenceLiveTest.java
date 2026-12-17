@@ -147,31 +147,6 @@ class PresenceLiveTest {
         assertEquals(1, timesLeft(game, 1));
     }
 
-    // One notification of the chat per absence: the next one only after he opened the game again.
-    @Test
-    void theChatTellsAnAbsentUserOnceUntilHeIsBack() {
-        val game = lobby();
-        val roslin = users.get(1);
-        clients.get(1).leavePage();
-        clients.get(0).awaitRoom(room -> online(room).size() == 2);
-
-        assertTrue(presence.claimChat(game, roslin));
-        assertFalse(presence.claimChat(game, roslin));
-        presence.releaseChat(game, roslin);
-        assertTrue(presence.claimChat(game, roslin));
-        val seen = presence.lastSeen(game, roslin);
-
-        clients.get(1).connect(game);
-        clients.get(0).awaitRoom(room -> online(room).size() == 3);
-
-        assertTrue(presence.lastSeen(game, roslin).isAfter(seen));
-        assertTrue(presence.claimChat(game, roslin));
-        // one who was never here since the start is told once too
-        val stranger = UUID.randomUUID();
-        assertTrue(presence.claimChat(game, stranger));
-        assertFalse(presence.claimChat(game, stranger));
-    }
-
     private long timesLeft(UUID game, int index) {
         return leaving.all.stream().filter(new Presence.Left(game, users.get(index))::equals).count();
     }

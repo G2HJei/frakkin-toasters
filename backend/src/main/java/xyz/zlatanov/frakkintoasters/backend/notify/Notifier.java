@@ -9,12 +9,10 @@ import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.GameAdvanced;
 import xyz.zlatanov.frakkintoasters.backend.game.MoveNotices;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Presence;
 import xyz.zlatanov.frakkintoasters.backend.notify.PushSender.Delivery;
-import xyz.zlatanov.frakkintoasters.backend.notify.Recipients.Line;
 import xyz.zlatanov.frakkintoasters.backend.notify.Recipients.Recipient;
 
 import java.time.Duration;
@@ -23,7 +21,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -34,9 +31,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Tells who is away from a running game that it waits for him, or that its chat goes on, by a push to his apps and an
- * email. He is told of a move once until he takes one ({@link MoveNotices}), and of the chat once until he opens the
- * game again ({@link Presence#claimChat}).
+ * Tells who is away from a running game that it waits for him, by a push to his apps and an email: once until he takes a
+ * move ({@link MoveNotices}).
  * <p>
  * Everything is looked at only after a delay, so a connection that closes and opens within seconds (the start, a seat
  * that changes hands, a network that blinks) tells nobody. Who locked his phone counts as there until the server gives
@@ -59,7 +55,7 @@ public class Notifier {
 
     // since when each game waits for its seats: the asked ones, and those who may choose their cards ahead
     private final Map<UUID, Map<Integer, Instant>> waits   = new ConcurrentHashMap<>();
-    // the checks, one at a time in their order: of two lines said at once, the first tells
+    // the checks, one at a time in their order
     private final ScheduledExecutorService         checks  = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("notifier").factory());
     // a mail server that doesn't answer holds up only its own mail
@@ -119,19 +115,6 @@ public class Notifier {
                 checkMove(game, seat);
             }
         }));
-    }
-
-    @EventListener
-    void said(Chat.Said said) {
-        later(() -> checkChat(said.gameBundleId(), said.line().id()));
-    }
-
-    // The site's own line, a warning that the game is deleted soon. A seat line tells nobody.
-    @EventListener
-    void posted(Chat.Posted posted) {
-        if (posted.line().admin()) {
-            later(() -> checkChat(posted.gameBundleId(), posted.line().id()));
-        }
     }
 
     @EventListener
@@ -226,23 +209,9 @@ public class Notifier {
         seated.stream().filter(one -> one.seat() == seat).findFirst().ifPresent(one -> tellMove(one, since));
     }
 
-    private void checkChat(UUID game, long line) {
-        recipients.line(line).ifPresent(said -> recipients.of(game).forEach(one -> tellChat(one, said)));
-    }
-
     private void checkWhoLeft(UUID game, UUID userId) {
-        val one = recipientOf(game, userId);
-        if (one.isEmpty()) {
-            return;
-        }
-        checkMove(game, one.get().seat());
-        // read again: told of his move just now, he isn't told of the chat too
-        recipientOf(game, userId).ifPresent(left ->
-                recipients.newestLine(game, userId).ifPresent(said -> tellChat(left, said)));
-    }
-
-    private Optional<Recipient> recipientOf(UUID game, UUID userId) {
-        return recipients.of(game).stream().filter(one -> one.userId().equals(userId)).findFirst();
+        recipients.of(game).stream().filter(one -> one.userId().equals(userId)).findFirst()
+                .ifPresent(one -> checkMove(game, one.seat()));
     }
 
     private boolean awaySince(Recipient one, Instant since) {
@@ -260,18 +229,6 @@ public class Notifier {
         }
         send(one, channels, Notification.yourMove(one.gameBundleId(), one.gameName()),
                 () -> notices.release(one.gameBundleId(), one.userId())); // the sweep tries again
-    }
-
-    private void tellChat(Recipient one, Line said) {
-        if (one.userId().equals(said.writerId()) || one.toldToMove() || !awaySince(one, said.at())) {
-            return;
-        }
-        val channels = channels(one);
-        if (channels.none() || !presence.claimChat(one.gameBundleId(), one.userId())) {
-            return;
-        }
-        send(one, channels, Notification.chat(one.gameBundleId(), one.gameName(), said.writer(), said.text()),
-                () -> presence.releaseChat(one.gameBundleId(), one.userId()));
     }
 
     /**
@@ -311,7 +268,7 @@ public class Notifier {
     private boolean goesOut(Recipient one, Channels channels, Notification notification) {
         var sent = false;
         for (val app : channels.apps()) {
-            val delivery = push.send(app, notification.push(), notification.urgency());
+            val delivery = push.send(app, notification.push());
             sent |= delivery == Delivery.SENT;
             if (delivery == Delivery.GONE) {
                 apps.remove(one.userId(), app.endpoint());

@@ -5,12 +5,6 @@ package xyz.zlatanov.frakkintoasters.backend.notify;
  */
 public interface PushSender {
 
-    // what a phone that saves its battery is woken for (RFC 8030 5.3)
-    enum Urgency {
-        HIGH,
-        NORMAL
-    }
-
     enum Delivery {
         SENT,
         // the app was uninstalled, or its user took the permission back: the subscription never works again
@@ -23,5 +17,5 @@ public interface PushSender {
      */
     String publicKey();
 
-    Delivery send(PushSubscription app, String payload, Urgency urgency);
+    Delivery send(PushSubscription app, String payload);
 }

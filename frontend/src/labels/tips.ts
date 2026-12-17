@@ -5,7 +5,7 @@ export const TIPS: readonly string[] = [
     'You can practice against bots while learning to play.',
     'Set your auto-pass defaults on the Settings page.',
     'Sound, push and email notifications are set on the Settings page.',
-    'You can see your finished in your profile.',
+    'You can see your finished games in your profile.',
     // the table
     'In a running game, the host can give a vacant seat to a bot under "Seats" in the settings.',
     'Need to go? "Leave and let a bot play" under "Seats" in the settings hands your seat to a bot.',

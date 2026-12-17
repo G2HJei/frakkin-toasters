@@ -2,6 +2,9 @@
 
 **Phases 1 to 3 are built (2026-12-16). Left: phase 4, your setup; after it this file goes.**
 
+**The chat's notifications are removed again (2026-12-17): only a move is told, by email and push. What the phases and
+the decisions below say of the chat no longer holds.**
+
 ## Context
 
 Today only an open game tab notifies, and only from the browser:
@@ -51,13 +54,7 @@ A notification is a push, an email or the sound. A push and an email go out toge
     - a push goes to each installed app the user turned push on in, if push is on (decision 13);
     - an email goes out, if email is on and the account has an address;
     - either one sets the flag (decision 3). With neither to send, the flag stays false.
-- **Chat** (rules 1, 2, 5)
-  - It is checked `delay` after a person's message, or a site warning, for each seated person but the writer.
-  - It is checked again `delay` after a seated person's last socket to the game closes, for the newest such line since
-    his last seen (decision 12).
-  - The conditions are the same: such a game, offline in it, not seen since the message, flag false.
-  - Only the first message since he was last seen notifies (decision 2), and it never sets the flag.
-- **The mails** carry an unsubscribe link to `/settings#notifications` (rule 3), the chat's too.
+- **The mails** carry an unsubscribe link to `/settings#notifications` (rule 3).
 - **Sound** (rule 4): played in the game's tab when Sound is on and a your-move starts, while the page isn't in front
   (`document.hidden || !document.hasFocus()`).
 
@@ -410,7 +407,7 @@ and logs the mails (`DevNotificationMail`).
      The site URL by default.
 3. **Mail (Amazon SES, already set up for the login codes).**
    - Check that the account is out of the SES sandbox, and that its daily quota covers the notifications: a mail per
-     absent player and game until he moves, plus a chat's first message.
+     absent player and game until he moves.
    - The notifications come from `FRAKKIN_MAILFROM`, as the codes do, both under the name "Frakkin Toasters" whatever
      name the secret has. If that reads `login@…`, consider an address such as `notifications@…` at the same verified
      domain.
@@ -446,7 +443,7 @@ and logs the mails (`DevNotificationMail`).
     the table.
   - `/settings` on the computer points to the phone for push. With the browser's phone emulation it shows the steps.
   - Nothing more comes for that game until B moves. After B's move, the next wait notifies again.
-  - A writes twice in the chat while B is away: one notification.
+  - A writes in the chat while B is away: nothing.
   - With B's game tab open in the background: no mail, and the sound plays. None plays while the tab is in front.
   - The table's settings have no Notifications section, and the waiting tips name the Settings page.
   - A practice game sends nothing.

@@ -179,10 +179,9 @@ for the email login (`SmtpLoginMail`).
   games and sandboxes nobody has open. Games that last weeks may want an idle running game dropped again and restored
   from its journal on the next request, which loses only those cards.
 - **"Your move" by mail**: built (2026-12-16, [backend.md](agents/backend.md), `notify/`). Who has no connection to a
-  game that waits for them is mailed a link to the table, once per game until they take a move, and of the chat's first
-  line they missed; on or off for all games on the settings page, which every mail links to. Left: a daily digest of
-  every game that waits for them instead, and the setting per game. The answer is given at the table, like any other
-  (Principles).
+  game that waits for them is mailed a link to the table, once per game until they take a move; on or off for all games on
+  the settings page, which every mail links to. Left: a daily digest of every game that waits for them instead, and the
+  setting per game. The answer is given at the table, like any other (Principles).
 - **Deadlines and silent seats**: a reminder before a move's deadline. Once it passes, the room puts the vote to vacate
   the seat (`VACATE`, D's seats) to the other players, or a bot takes the seat (as the host's `addBot` seats one in a
   vacant seat today) instead of the game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
@@ -274,7 +273,7 @@ They come after ranked play (L), so that they reward what a game shows rather th
 
 ### N. Mobile app and push notifications
 
-- **Push notifications**: built for the move and the chat (2026-12-16, [frontend.md](agents/frontend.md#notifications)),
+- **Push notifications**: built for the move (2026-12-16, [frontend.md](agents/frontend.md#notifications)),
   beside the mail and by the same rules, to the app installed on a phone or tablet only: not to a computer or a
   browser's tab. Left: a vote on their table, and a game they joined starting.
 - **An installable app**: the site installs as one (a web app manifest and a service worker, a PWA), and its settings

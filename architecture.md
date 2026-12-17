@@ -257,13 +257,13 @@ gets only what he may see: the `projection/` package of `core` builds the game a
 The same events tell whoever is away:
 
 ```text
-  GameSessions          GameSocketHandler, Cleanup        Presence
-       |                             |                        |
-       | GameAdvanced: who is        | Chat.Said, Posted:     | Left: a user's last connection
-       | asked, who may choose       | a chat line            | to the game closed
-       | his cards ahead             |                        |
-       v                             v                        v
-+------+-----------------------------+------------------------+------+
+  GameSessions                                            Presence
+       |                                                      |
+       | GameAdvanced: who is                                 | Left: a user's last connection
+       | asked, who may choose                                | to the game closed
+       | his cards ahead                                      |
+       v                                                      v
++------+------------------------------------------------------+------+
 | Notifier                                                           |
 | after a delay: whose seat is it, is he away, was he last seen      |
 | before it, and not told yet?  A sweep finds what a restart lost    |

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import xyz.zlatanov.frakkintoasters.backend.notify.PushSender.Delivery;
-import xyz.zlatanov.frakkintoasters.backend.notify.PushSender.Urgency;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -47,31 +46,28 @@ class WebPushSenderTest {
 
     @Test
     void aPushIsPostedEncryptedAndSigned() {
-        assertEquals(Delivery.SENT, sender.send(app(201), "{\"title\":\"Your move\"}", Urgency.HIGH));
+        assertEquals(Delivery.SENT, sender.send(app(201), "{\"title\":\"Your move\"}"));
 
         assertEquals("aes128gcm", headers.get("content-encoding"));
         assertEquals("86400", headers.get("ttl"));
         assertEquals("high", headers.get("urgency"));
         assertTrue(headers.get("authorization").endsWith(", k=" + keys.publicKey()), headers.get("authorization"));
         assertFalse(new String(body).contains("Your move"));
-
-        sender.send(app(201), "{}", Urgency.NORMAL);
-        assertEquals("normal", headers.get("urgency"));
     }
 
     @Test
     void theServicesAnswerTellsWhetherTheAppIsGone() {
-        assertEquals(Delivery.GONE, sender.send(app(404), "{}", Urgency.HIGH));
-        assertEquals(Delivery.GONE, sender.send(app(410), "{}", Urgency.HIGH));
-        assertEquals(Delivery.FAILED, sender.send(app(403), "{}", Urgency.HIGH));
-        assertEquals(Delivery.FAILED, sender.send(app(500), "{}", Urgency.HIGH));
+        assertEquals(Delivery.GONE, sender.send(app(404), "{}"));
+        assertEquals(Delivery.GONE, sender.send(app(410), "{}"));
+        assertEquals(Delivery.FAILED, sender.send(app(403), "{}"));
+        assertEquals(Delivery.FAILED, sender.send(app(500), "{}"));
 
         // a key of the right length that is no point of the curve
         val app = app(201);
-        assertEquals(Delivery.FAILED, sender.send(new PushSubscription(app.endpoint(), NO_POINT, app.auth()), "{}", Urgency.HIGH));
+        assertEquals(Delivery.FAILED, sender.send(new PushSubscription(app.endpoint(), NO_POINT, app.auth()), "{}"));
 
         service.stop(0);
-        assertEquals(Delivery.FAILED, sender.send(app, "{}", Urgency.HIGH));
+        assertEquals(Delivery.FAILED, sender.send(app, "{}"));
     }
 
     // off until the server has its keys and an address; the dev profile makes itself a pair

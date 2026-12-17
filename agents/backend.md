@@ -105,18 +105,16 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     after `frakkin.notifications.delay` (30 s), so a connection that closes and opens within seconds tells nobody. He is
     told once until he takes a move (`MoveNotices.claim`), whichever channel it went out on; with none, or with every
     one failed, he stays untold.
-  - **The chat**: a person's line (`Chat.Said`, the socket's `say`) and the site's own (an admin `Chat.Posted`, never a
-    seat line) are checked after the same delay, for everyone but the writer who wasn't told of his move: the first
-    line since he was last seen, then nothing until he opens the game again (`Presence.claimChat`). The checks run one
-    at a time, in their order; only the sending has threads of its own, so a slow mail server holds up nothing else.
-  - **Who leaves** (`Presence.Left`) is checked once more after the delay: his wait, and the newest line. A phone that
+    The checks run one at a time; only the sending has threads of its own, so a slow mail server holds up nothing else.
+    The chat tells nobody, nor does the site's warning in it that the game is deleted soon.
+  - **Who leaves** (`Presence.Left`) while the game waits for him is checked once more after the delay. A phone that
     locks keeps its connection until `frakkin.socket-silence`, so what happened meanwhile found him online.
   - `sweep()` (`frakkin.notifications.sweep`, 5 min; `frakkin.notifications.sweeping`, off in the tests as the bots' is)
     looks at every asked seat that wasn't told: the checks a restart lost (the waits and `Presence` are in memory, so it
     measures from `game_bundle.updated_at`), and what didn't go out.
   - `NotificationMail`: `SmtpNotificationMail` with `spring.mail.host` and `frakkin.site-url`, the base of the links,
     from `frakkin.mail-from`; the `dev` profile's `DevNotificationMail` logs them and keeps them for the tests.
-    `Notification` holds the texts of both channels: a move names the game, never the step or a card, and every mail
+    `Notification` holds the texts of both channels: they name the game, never the step or a card, and every mail
     ends with the link to `/settings#notifications`.
   - `PushSender`: `WebPushSender` posts to the app's push service, encrypted by `WebPush` (RFC 8291, on the JDK alone)
     and signed by `VapidKeys` (RFC 8292). It is on with `frakkin.push.public-key` and `private-key` (a pair `./gradlew
@@ -193,8 +191,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     seen in each game (`lastSeen`, the epoch before his first connection since the server started): `GameSocketHandler`
     stamps it as a connection opens and as it closes, with the close's time when the page closed it (1000, 1001, 1005)
     and otherwise with the time the server last heard from it, so a phone that locked was there until its page stopped.
-    It keeps whether a notification of the game's chat went out to him (`claimChat`, `releaseChat`), which the next
-    stamp forgets, and publishes `Presence.Left` once his last connection to the game closed.
+    It publishes `Presence.Left` once his last connection to the game closed.
     `ConnectionPool.online(userId)` says whether he has any game open; no rule reads it.
   - `GameSessions.abandon`: `FINISHED` as `ABANDONED`, the session `closed()` (also once restored from the rows), so it
     refuses every command and projects no input and no `anytime`. The engine stays as it was: nothing is revealed.
@@ -366,7 +363,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   lobby's and a running game's connections read and the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
   each sees only its own connections), `ProfileControllerTest` a user's page, `NotificationSettingsTest` the
-  notification settings, `NotifierTest` who is told of a move or the chat and when, `LockedPhoneTest` who is told once
+  notification settings, `NotifierTest` who is told of a move and when, `LockedPhoneTest` who is told once
   a silent connection is given up, `WebPushTest` the encryption (the RFC's example) and the signature,
   `WebPushSenderTest`, `PushSubscriptionsTest` and `NotificationMailTest` the rest of `notify/`, `PresenceLiveTest` who is
   online, when he was last seen, the silent and the idle close and the two connections per user, `SeatsLiveTest` the reconnect on a seat change, the

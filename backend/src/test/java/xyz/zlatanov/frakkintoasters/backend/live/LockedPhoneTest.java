@@ -7,13 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.socket.CloseStatus;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
-import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
@@ -58,11 +56,7 @@ class LockedPhoneTest {
     @Autowired
     Participants              participants;
     @Autowired
-    Chat                      chat;
-    @Autowired
     JournalCodec              codec;
-    @Autowired
-    ApplicationEventPublisher events;
     @Autowired
     JdbcClient                jdbc;
 
@@ -108,22 +102,6 @@ class LockedPhoneTest {
         awaitAMail();
 
         assertEquals(List.of("Your move in Colonial One"), subjects());
-    }
-
-    @Test
-    void theChatIsToldOnceTheServerGivesTheConnectionUp() throws Exception {
-        for (val text : List.of("Jump!", "Jump now!")) {
-            events.publishEvent(new Chat.Said(game, chat.post(game, adama, text)));
-        }
-        awaitChecks();
-        assertFalse(phone.closedByServer());
-        assertEquals(List.of(), subjects());
-
-        assertEquals(CloseStatus.SESSION_NOT_RELIABLE.getCode(), phone.awaitClose());
-        awaitAMail();
-
-        assertEquals(1, subjects().size());
-        assertTrue(mail.sentTo(email()).getFirst().text().contains("Jump now!"), "the newest line");
     }
 
     private void awaitAMail() throws InterruptedException {

@@ -12,7 +12,6 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Locale;
 
 /**
  * Pushes through the browser's push service (RFC 8030), which wakes the app's service worker.
@@ -36,7 +35,7 @@ class WebPushSender implements PushSender {
     }
 
     @Override
-    public Delivery send(PushSubscription app, String payload, Urgency urgency) {
+    public Delivery send(PushSubscription app, String payload) {
         val endpoint = URI.create(app.endpoint());
         try {
             val message = WebPush.encrypt(payload.getBytes(StandardCharsets.UTF_8), WebPush.decode(app.p256dh()),
@@ -47,7 +46,7 @@ class WebPushSender implements PushSender {
                     .header("Content-Encoding", "aes128gcm")
                     .header("Content-Type", "application/octet-stream")
                     .header("TTL", String.valueOf(KEPT.toSeconds()))
-                    .header("Urgency", urgency.name().toLowerCase(Locale.ROOT))
+                    .header("Urgency", "high") // it wakes a phone that saves its battery (RFC 8030 5.3)
                     .POST(HttpRequest.BodyPublishers.ofByteArray(message))
                     .build(), BodyHandlers.ofString());
             if (response.statusCode() / 100 == 2) {

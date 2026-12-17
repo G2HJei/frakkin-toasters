@@ -3,7 +3,7 @@ import {Link, useLocation} from 'react-router';
 import {DISCORD_URL, REPOSITORY_URL} from './Site';
 
 const FANTASY_FLIGHT_URL = 'https://www.fantasyflightgames.com';
-const UPDATED = '16 December 2026';
+const UPDATED = '17 December 2026';
 
 export function AboutPage() {
     const {hash} = useLocation();
@@ -118,8 +118,8 @@ export function AboutPage() {
                     </dd>
                     <dt>Notifications</dt>
                     <dd>
-                        When a game waits for you, or its chat goes on while you are away, we email you through our mail
-                        provider, with the game's name and the chat message, unless you turn it off in
+                        When a game waits for you while you are away, we email you through our mail provider, with the
+                        game's name, unless you turn it off in
                         your <Link to="/settings#notifications">settings</Link>. Push notifications say the same. They
                         come only to an app you turned them on in, through its browser's push service (Google's, Apple's,
                         Mozilla's or Microsoft's), which gets them encrypted and can't read them.

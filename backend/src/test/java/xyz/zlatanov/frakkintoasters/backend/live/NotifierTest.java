@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -18,7 +17,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.JsonNode;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
-import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
@@ -77,7 +75,7 @@ class NotifierTest {
     private static final NotificationSettings ALL  = new NotificationSettings(true, true, true);
     private static final NotificationSettings NONE = new NotificationSettings(true, false, false);
 
-    record Pushed(String endpoint, JsonNode payload, PushSender.Urgency urgency) {
+    record Pushed(String endpoint, JsonNode payload) {
     }
 
     // the phones' push service
@@ -92,8 +90,8 @@ class NotifierTest {
         }
 
         @Override
-        public Delivery send(PushSubscription app, String payload, Urgency urgency) {
-            pushed.add(new Pushed(app.endpoint(), JournalCodec.parse(payload), urgency));
+        public Delivery send(PushSubscription app, String payload) {
+            pushed.add(new Pushed(app.endpoint(), JournalCodec.parse(payload)));
             return answers.getOrDefault(app.endpoint(), Delivery.SENT);
         }
     }
@@ -129,11 +127,7 @@ class NotifierTest {
     @Autowired
     Participants              participants;
     @Autowired
-    Chat                      chat;
-    @Autowired
     JournalCodec              codec;
-    @Autowired
-    ApplicationEventPublisher events;
     @Autowired
     JdbcClient                jdbc;
 
@@ -180,7 +174,6 @@ class NotifierTest {
         val push = pushed(app).getFirst();
         assertEquals("Colonial One waits for you", push.payload().get("body").stringValue());
         assertEquals("/games/" + game, push.payload().get("url").stringValue());
-        assertEquals(PushSender.Urgency.HIGH, push.urgency());
         assertEquals(1, pushed(app).size());
         assertTrue(told(2));
 
@@ -220,12 +213,10 @@ class NotifierTest {
         start();
 
         move(1);
-        said(1, "Anyone there?");
 
         assertEquals(List.of(), mails(2));
         assertEquals(List.of(), pushed(app));
         assertFalse(told(2));
-        assertEquals(1, mails(3).size());
     }
 
     // with a socket open to this game, or seen at it since the game asked him
@@ -269,7 +260,6 @@ class NotifierTest {
         jdbc.sql("UPDATE game_bundle SET practice = true WHERE id = :game").param("game", game).update();
         start();
         move(1);
-        said(1, "Anyone there?");
         assertEquals(List.of(), List.of(mails(1), mails(2), mails(3)).stream().flatMap(List::stream).toList());
 
         jdbc.sql("UPDATE game_bundle SET practice = false, mode = 'SANDBOX' WHERE id = :game").param("game", game).update();
@@ -298,80 +288,6 @@ class NotifierTest {
         assertEquals(1, mails(2).size());
         assertEquals(1, mails(3).size());
         assertTrue(told(3));
-    }
-
-    @Test
-    void theChatTellsWhoIsAwayOfItsFirstLineOnly() {
-        start();
-        val adama = clients.getFirst();
-        adama.connect(game);
-        adama.nextGame();
-        val app = app(3);
-        settings(3, ALL);
-
-        adama.say("So say we all");
-        adama.awaitChat(line -> line.path("text").asString("").equals("So say we all"));
-        awaitUntil(() -> mails(3).size() == 1);
-        awaitChecks();
-
-        assertEquals(names.getFirst() + " in Colonial One", mails(3).getFirst().subject());
-        assertTrue(mails(3).getFirst().text().contains("    So say we all\n"), mails(3).getFirst().text());
-        assertEquals("So say we all", pushed(app).getFirst().payload().get("body").stringValue());
-        assertEquals(PushSender.Urgency.NORMAL, pushed(app).getFirst().urgency());
-        assertFalse(told(3), "he hears of his next move all the same");
-        said(1, "So say we all!");
-        assertEquals(1, mails(3).size());
-
-        // he looked: the next line is the first again
-        clients.get(2).connect(game);
-        clients.get(2).nextGame();
-        clients.get(2).leavePage();
-        awaitAway(3);
-        assertEquals(1, mails(3).size());
-        said(1, "Anyone there?");
-        assertEquals(2, mails(3).size());
-    }
-
-    @Test
-    void ofTwoLinesAtOnceTheFirstTells() {
-        start();
-
-        for (val text : List.of("Action stations!", "Set condition one throughout the ship!")) {
-            events.publishEvent(new Chat.Said(game, chat.post(game, id(1), text)));
-        }
-        awaitChecks();
-
-        assertEquals(1, mails(3).size());
-        assertTrue(mails(3).getFirst().text().contains("Action stations!"), mails(3).getFirst().text());
-    }
-
-    // Not the writer, though he is away again, nor who knows that the game waits for him.
-    @Test
-    void theChatLeavesOutItsWriterAndWhoWasTold() {
-        start();
-        move(1);
-        assertTrue(told(2));
-
-        said(3, "Where is everyone?");
-
-        assertEquals(List.of(), mails(3));
-        assertEquals(1, mails(2).size());
-        // player 1, told at the start, moved since
-        assertEquals(List.of("Your move in Colonial One", names.get(2) + " in Colonial One"),
-                mails(1).stream().map(Sent::subject).toList());
-    }
-
-    @Test
-    void theSitesLineTellsAndASeatLineDoesNot() {
-        start();
-
-        events.publishEvent(new Chat.Posted(game, chat.seatChanged(game, id(1), 1, Chat.SeatChange.LEFT)));
-        awaitChecks();
-        assertEquals(List.of(), mails(3));
-
-        events.publishEvent(new Chat.Posted(game, chat.announce(game, "This game will be deleted")));
-        awaitChecks();
-        assertEquals(List.of("Frakkin Toasters in Colonial One"), mails(3).stream().map(Sent::subject).toList());
     }
 
     // The service no longer knows one phone and can't be reached for the other: nothing went out, so the sweep tries
@@ -461,12 +377,6 @@ class NotifierTest {
     private Object submit(int seat, Event event) {
         val viewer = Viewer.player(seat);
         return sessions.submit(game, viewer, sessions.status(game, viewer).token(), codec.writeEvent(event));
-    }
-
-    // as the socket's say does
-    private void said(int seat, String text) {
-        events.publishEvent(new Chat.Said(game, chat.post(game, id(seat), text)));
-        awaitChecks();
     }
 
     private void settings(int seat, NotificationSettings settings) {

@@ -168,7 +168,7 @@
         <mxCell id="7r84szp6VBJ8uVlC0o-u-104" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-79" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="7r84szp6VBJ8uVlC0o-u-100" value="GameAdvanced">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="7r84szp6VBJ8uVlC0o-u-105" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="7r84szp6VBJ8uVlC0o-u-100" value="a chat line /&lt;br&gt;who left">
+        <mxCell id="7r84szp6VBJ8uVlC0o-u-105" edge="1" parent="1" source="7r84szp6VBJ8uVlC0o-u-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="7r84szp6VBJ8uVlC0o-u-100" value="who left">
           <mxGeometry relative="1" as="geometry">
             <Array as="points"><mxPoint x="806" y="500" /><mxPoint x="1050" y="500" /></Array>
           </mxGeometry>

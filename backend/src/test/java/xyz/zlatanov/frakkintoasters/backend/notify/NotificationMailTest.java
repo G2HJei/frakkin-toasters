@@ -36,42 +36,11 @@ class NotificationMailTest {
         assertEquals("move-" + game, push.get("tag").stringValue());
     }
 
-    @Test
-    void aChatLineCarriesItsWriterAndItsText() {
-        val notification = Notification.chat(game, "Colonial One", "Roslin", "Who jumps\nthe fleet?");
-
-        assertEquals("Roslin in Colonial One", notification.subject());
-        assertEquals("""
-                Roslin wrote in the chat of "Colonial One":
-
-                    Who jumps
-                    the fleet?
-
-                %s/games/%s
-
-                Unsubscribe: %s/settings#notifications
-                """.formatted(SITE, game, SITE), notification.mail(SITE));
-        assertEquals("chat-" + game, JournalCodec.parse(notification.push()).get("tag").stringValue());
-        // the site's own line
-        assertEquals("Frakkin Toasters in Colonial One",
-                Notification.chat(game, "Colonial One", null, "This game will be deleted").subject());
-    }
-
-    @Test
-    void aPushShowsTheStartOfALongLine() {
-        val body = JournalCodec.parse(Notification.chat(game, "Colonial One", "Roslin", "🚀".repeat(250)).push())
-                .get("body").stringValue();
-
-        assertEquals("🚀".repeat(Notification.PUSHED_TEXT - 1) + "…", body);
-    }
-
     // a name is its user's own, and the subject is a header
     @Test
     void aLineBreakInANameStartsNoHeader() {
         assertEquals("Your move in Galactica Bcc: all@example.com",
                 Notification.yourMove(game, "Galactica\r\nBcc: all@example.com").subject());
-        assertEquals("Baltar Bcc: all@example.com in Galactica",
-                Notification.chat(game, "Galactica", "Baltar\nBcc: all@example.com", "So say we all").subject());
     }
 
     @Test

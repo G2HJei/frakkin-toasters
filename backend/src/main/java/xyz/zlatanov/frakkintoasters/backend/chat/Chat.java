@@ -81,12 +81,6 @@ public class Chat {
     public record Posted(UUID gameBundleId, ChatLine line) {
     }
 
-    /**
-     * An application event: a person wrote a line, which the tables have. A listener only queues what it does.
-     */
-    public record Said(UUID gameBundleId, ChatLine line) {
-    }
-
     public static final class Refused extends RuntimeException {
 
         public Refused(String message) {
