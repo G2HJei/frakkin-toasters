@@ -9,6 +9,8 @@ import xyz.zlatanov.frakkintoasters.event.action.CharacterMovementEvent;
 import xyz.zlatanov.frakkintoasters.event.action.CharacterMovements;
 import xyz.zlatanov.frakkintoasters.event.action.GrantEvent.GrantedBy;
 import xyz.zlatanov.frakkintoasters.event.action.character.EndRemoteActionEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForLoveEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.OfferForwardThinkerEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.OfferAllyEncounterEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.OfferMoveAnywhereEvent;
@@ -27,6 +29,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FORWARD_THINKER;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FOR_LOVE;
 
 /**
  * Every event that exists for one character ability, and every offer, names its {@link Source}, so the table can say
@@ -51,6 +54,13 @@ class EventSourcesTest {
         assertEquals(Optional.of(SkillCardType.EXECUTIVE_ORDER), EventSources.of(GrantedBy.EXECUTIVE_ORDER));
         assertEquals(Optional.empty(), EventSources.of(EndRemoteActionEvent.class));
         assertEquals(Optional.of(QuorumCard.ASSIGN_ARBITRATOR), EventSources.of(UseArbitratorEvent.class));
+    }
+
+    @Test
+    void onlyAnEventThatNamesItsPlayerUsesItsSource() {
+        assertEquals(Optional.of(FOR_LOVE), EventSources.usedWith(ForLoveEvent.class));
+        assertEquals(Optional.of(FOR_LOVE), EventSources.of(ForcedDiscardEvent.class));
+        assertEquals(Optional.empty(), EventSources.usedWith(ForcedDiscardEvent.class));
     }
 
     @Test

@@ -1,7 +1,7 @@
 // What the game waits for, in words: who is asked, and what about. The topic is the event that queued the input, as the
 // log shows it (`Topic` in the projection); a secret input says only that someone may play a card, and what for.
 import { eventParts, partsText, typeLabel, unnamedSource, windowParts, type LabelContext, type Part, type WindowWords } from './describe';
-import type { InputProjection, Topic } from '../wire/types';
+import type { InputProjection, PublicOffer, Topic } from '../wire/types';
 
 // what a topic is about, where the event's own words would read oddly as a reason to wait
 const TOPICS: Record<string, string> = {
@@ -120,7 +120,7 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
       // a choice has no action
       return input.action
         ? { heading: `Waiting for ${name}`, player: input.player, line: decisionLine(input.action, input.topic, context), location }
-        : { heading: `Waiting for ${name} to choose`, player: input.player, line: choiceLine(input.topic, context), location };
+        : { heading: `Waiting for ${name} to choose`, player: input.player, line: choiceLine(input.offers, input.topic, context), location };
     }
     case 'Waiting':
       // who holds a card stays unknown: the topic is the same for everyone asked
@@ -141,8 +141,16 @@ function decisionLine(action: string | null, topic: Topic | null | undefined, co
   return asked && about ? [...asked, { text: ' · ' }, ...about] : (asked ?? about);
 }
 
-function choiceLine(topic: Topic | null | undefined, context: LabelContext): Part[] | null {
+// "May use Secret Destiny · Crisis step": the abilities and the Quorum Cards in play it offers, where the topic doesn't
+// name them
+function choiceLine(offers: PublicOffer[] | null | undefined, topic: Topic | null | undefined, context: LabelContext): Part[] | null {
   const asks = topic?.event ? CHOICES[topic.event] : undefined;
-  return asks ? [{ text: asks }] : topicParts(topic, context);
+  const about = asks ? [{ text: asks }] : topicParts(topic, context);
+  const offered = (offers ?? []).flatMap((offer) => {
+    const source = offer.event ? unnamedSource(offer.event, null, about ?? [], context) : null;
+    return source ? [offer.optional ? [{ text: 'May use ' }, source] : [source]] : [];
+  });
+  const said = about ? [...offered, about] : offered;
+  return said.length > 0 ? said.flatMap((parts, index) => (index === 0 ? parts : [{ text: ' · ' }, ...parts])) : null;
 }
 

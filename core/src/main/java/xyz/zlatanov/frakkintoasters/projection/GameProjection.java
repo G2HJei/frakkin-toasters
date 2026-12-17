@@ -392,8 +392,20 @@ public record GameProjection(
 
     /**
      * @param action the decision he is asked, {@code null} for a choice
+     * @param offers what a choice offers him to use, as far as everyone may know it: nothing of its other options
      */
-    public record WaitingFor(int player, Class<? extends Event> action, Topic topic) implements InputProjection {
+    public record WaitingFor(int player, Class<? extends Event> action, List<PublicOffer> offers, Topic topic)
+            implements InputProjection {
+    }
+
+    /**
+     * A character ability or a Quorum Card held in play that a choice offers: the sheet, its miracle tokens and the card
+     * lie open on the table, so naming it tells nothing the chooser hides.
+     *
+     * @param event    the event that uses it, which names it ({@code @Source})
+     * @param optional whether he may choose without using it
+     */
+    public record PublicOffer(Class<? extends Event> event, boolean optional) {
     }
 
     public record AnytimeAnswers(int player, LegalAnswers answers) {

@@ -594,7 +594,7 @@ class LocationSkillCheckTest {
         }
         // "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."
         assertTrue(engine.view().activeSkillCheck().passResultReplaced());
-        assertEquals(new WaitingFor(1, DrawSkillCardsEvent.class, new Topic(CloseInterruptWindowEvent.class, new CloseInterruptWindowEvent())),
+        assertEquals(new WaitingFor(1, DrawSkillCardsEvent.class, List.of(), new Topic(CloseInterruptWindowEvent.class, new CloseInterruptWindowEvent())),
                 GameProjection.of(engine.view(), engine.pendingInput(), engine.pendingScope(), Viewer.observer()).input());
     }
 

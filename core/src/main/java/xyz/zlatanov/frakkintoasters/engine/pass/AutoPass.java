@@ -193,8 +193,9 @@ public final class AutoPass {
     /**
      * The offer of an optional ability or of a Quorum Card held in play: answers that use the one source, and a single
      * other to go on without it (a {@code NoOpEvent}, or the event that follows, e.g. the Crisis Card "Secret Destiny"
-     * would replace). What comes after a use is no offer, though it looks alike: an input the use itself queued (the
-     * cards "Fast Learner" took, into the check or not), and a miracle ability's once its player has no token left.
+     * would replace or the discard "For Love" would make smaller). What comes after a use is no offer, though it looks
+     * alike: an input the use itself queued (the cards "Fast Learner" took, into the check or not), and a miracle
+     * ability's once its player has no token left.
      */
     private static Optional<PassOffer> abilityPass(GameView game, int player, List<Move> all, Event topic,
                                                    DieRollView roll) {
@@ -235,7 +236,7 @@ public final class AutoPass {
         if (type == null) {
             return Optional.empty();
         }
-        val source = EventSources.of(type).filter(named -> PassToggles.of(named).isPresent());
+        val source = EventSources.usedWith(type).filter(named -> PassToggles.of(named).isPresent());
         if (source.isPresent() || move.event() == null || !type.isRecord()) {
             return source;
         }
@@ -268,7 +269,7 @@ public final class AutoPass {
         if (topic == null || topic.getClass().getSimpleName().startsWith("Offer")) {
             return false;
         }
-        return EventSources.of(topic.getClass()).filter(source::equals).isPresent();
+        return EventSources.usedWith(topic.getClass()).filter(source::equals).isPresent();
     }
 
     // a toggle's offer with the narrower toggles that apply to the turn's roll

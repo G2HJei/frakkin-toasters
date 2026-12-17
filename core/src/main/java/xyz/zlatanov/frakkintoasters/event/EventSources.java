@@ -27,6 +27,14 @@ public final class EventSources {
         return Optional.of(named.getFirst());
     }
 
+    /**
+     * @return the card or ability the event's player uses with it. An event that names no player can have a source too,
+     * but nobody uses it: the discard "For Love" would make smaller goes on without her ability
+     */
+    public static Optional<Enum<?>> usedWith(Class<?> event) {
+        return PlayerEvent.class.isAssignableFrom(event) ? of(event) : Optional.empty();
+    }
+
     public static Optional<Enum<?>> of(Enum<?> constant) {
         try {
             return of(constant.getDeclaringClass().getField(constant.name()));

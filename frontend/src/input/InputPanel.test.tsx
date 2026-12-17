@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePreview } from '../art/Art';
 import { useResults } from '../table/results/ResultsDialog';
 import { InputPanel } from './InputPanel';
 import { CARDS_INTO_CHECK, cardToggle, contextToggle, RECOMMENDED, useAutoPass } from './autoPass';
@@ -603,6 +604,15 @@ describe('The pause line', () => {
 
     renderPause(moving('ActionStepEvent'));
     expect(line()!.querySelector('.pause-location')).toBeNull();
+  });
+
+  it('names the ability the player it waits for may use, its sheet on hover', () => {
+    const crisis = moving('CrisisStepEvent');
+    renderPause({ ...crisis, input: { ...crisis.input, offers: [{ event: 'SecretDestinyEvent', optional: true }] } } as unknown as GameProjection);
+
+    expect(line()).toHaveTextContent(/^May use Secret Destiny · Crisis step/);
+    fireEvent.pointerEnter(within(line() as HTMLElement).getByText('Secret Destiny', { selector: '.named' }));
+    expect(usePreview.getState().art?.key).toBe('Character/card/KARA_STARBUCK_THRACE');
   });
 });
 

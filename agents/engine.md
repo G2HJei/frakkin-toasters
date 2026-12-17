@@ -102,7 +102,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   in `run`), so a check decided before its player was asked doesn't leave it to pass the next one. `AutoPass.offer`
   judges a pause from its `LegalAnswers`: an interrupt window passed without a card, the cards before a check passed
   with none, the cards into a check passed with none where he could put one in, or a choice between one card's or ability's use and going
-  on without it (not a miracle ability without its token, nor what the use itself queued). It gives the pass (an
+  on without it (not a miracle ability without its token, nor what the use itself queued; a use is a `PlayerEvent`,
+  `EventSources.usedWith`, so the `ForcedDiscardEvent` beside "For Love" is its pass). It gives the pass (an
   answer, or a choice's option) and each offer's toggles, most specific first; `AutoPass.skipped` passes when each
   offer has a toggle that doesn't ask. The run loop passes after it looks for an only answer: a decision, each
   player's first one in a set, and a choice, by the chooser's toggles. `JournalEntry.AutoPassed(scopeId)` comes before

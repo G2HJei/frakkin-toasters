@@ -3422,6 +3422,11 @@ export interface ProtectTheFleetEvent {
   activation: ViperActivation | null;
 }
 
+export interface PublicOffer {
+  event: string | null;
+  optional: boolean;
+}
+
 export type Pursuit = 'START' | 'ONE_CIVILIAN_SHIP' | 'POSITION_2' | 'TWO_CIVILIAN_SHIPS' | 'AUTO_ATTACK';
 export const Pursuit_VALUES: readonly Pursuit[] = ['START', 'ONE_CIVILIAN_SHIP', 'POSITION_2', 'TWO_CIVILIAN_SHIPS', 'AUTO_ATTACK'];
 
@@ -4863,6 +4868,7 @@ export interface WaitingFor {
   kind: 'WaitingFor';
   player: number;
   action: string | null;
+  offers: Array<PublicOffer> | null;
   topic: Topic | null;
 }
 

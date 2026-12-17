@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassOffer;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.EventSources;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEventProcessor;
@@ -26,6 +27,7 @@ import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.damage.BasestarDamage;
 import xyz.zlatanov.frakkintoasters.state.damage.GalacticaDamage;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
@@ -72,8 +74,9 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.*;
  *     <li>the cards played before a skill check: the count per player, until they are revealed. The pile the cards are
  *     played into: the count</li>
  *     <li>the cards in an open interrupt window: the player who played them. The others count them in his hand</li>
- *     <li>the pending input: the player who answers it, with its legal answers. The others learn who is asked, and
- *     while it is secret only what about. A set of decisions is secret: each player it asks sees only his own</li>
+ *     <li>the pending input: the player who answers it, with its legal answers. The others learn who is asked and
+ *     which abilities and Quorum Cards in play a choice offers him, and while it is secret only what about. A set of
+ *     decisions is secret: each player it asks sees only his own</li>
  *     <li>what a player may do at any pause ({@code AnytimeEvent}s): only he</li>
  *     <li>the cards a player may choose ahead for a skill check, and the ones he chose: only he</li>
  *     <li>everything, once the game has ended, and to the user of a sandbox, who sees the draw piles in order too</li>
@@ -504,7 +507,8 @@ final class GameProjector {
                 // a sandbox's observer waits for whom its user answers
                 val waiting = viewer.seesEverything() ? answeredInSandbox(input) : input;
                 Class<? extends Event> action = waiting instanceof AwaitingDecision(var decision) ? eventClass(decision.action()) : null;
-                return new WaitingFor(waiting.players().getFirst(), action, topic());
+                val offers = waiting instanceof AwaitingChoice choice ? publicOffers(choice.options()) : List.<PublicOffer>of();
+                return new WaitingFor(waiting.players().getFirst(), action, offers, topic());
             }
             return switch (asked.get()) {
                 case AwaitingDecision(var decision) -> {
@@ -535,6 +539,26 @@ final class GameProjector {
 
     private static PendingInput answeredInSandbox(PendingInput input) {
         return input instanceof AwaitingDecisions set ? set.first() : input;
+    }
+
+    private static List<PublicOffer> publicOffers(Set<Followup> options) {
+        val used = options.stream().map(GameProjector::publicUse).toList();
+        return used.stream()
+                .flatMap(Optional::stream)
+                .distinct()
+                .map(event -> new PublicOffer(event, used.stream().anyMatch(use -> !use.equals(Optional.of(event)))))
+                .toList();
+    }
+
+    // The event with which an option uses a character ability or a Quorum Card held in play.
+    private static Optional<Class<? extends Event>> publicUse(Followup option) {
+        if (!(option instanceof Followup.Single(Event event))) {
+            return Optional.empty();
+        }
+        Class<?> used = event instanceof PlayerDecisionEvent<?> decision ? decision.action() : event.getClass();
+        return EventSources.usedWith(used)
+                .filter(source -> source instanceof CharacterAbility || source instanceof QuorumCard)
+                .map(source -> eventClass(used));
     }
 
     private Choose choose(int player, List<Followup> options) {

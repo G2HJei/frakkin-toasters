@@ -72,14 +72,12 @@ export function PlayPage() {
         <div className="play-column">
           <GamePanel
             title="All games"
-            tools={
-              <>
-                <button type="button" className="link practice-filter" onClick={() => setPracticeChosen(!showPractice)}>
-                  {showPractice ? 'Hide practice games' : 'Show practice games'}
-                </button>
-                <HostButton />
-              </>
+            filter={
+              <button type="button" className="link practice-filter" onClick={() => setPracticeChosen(!showPractice)}>
+                {showPractice ? 'Hide practice games' : 'Show practice games'}
+              </button>
             }
+            tools={<HostButton />}
           >
             <section aria-labelledby={lobbiesId}>
               <h3 className="games-divider" id={lobbiesId}>
@@ -205,15 +203,17 @@ function HostButton() {
 
 interface GamePanelProps {
   title: string;
+  filter?: ReactNode;
   tools?: ReactNode;
   children: ReactNode;
 }
 
-function GamePanel({ title, tools, children }: GamePanelProps) {
+function GamePanel({ title, filter, tools, children }: GamePanelProps) {
   return (
     <section className="panel cf" aria-label={title}>
       <div className="panel-head">
         <h2>{title}</h2>
+        {filter}
         {tools && <div className="panel-tools">{tools}</div>}
       </div>
       {children}

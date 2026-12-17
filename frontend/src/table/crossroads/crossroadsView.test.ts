@@ -122,7 +122,7 @@ describe('crossroadsView', () => {
           seat(3, { shown: ['BENEVOLENT'], discarded: ['BENEVOLENT'] }),
           seat(4, { shown: ['BENEVOLENT', 'BENEVOLENT', 'ANTAGONISTIC', 'ANTAGONISTIC', 'BENEVOLENT'], discarded: ['BENEVOLENT', 'BENEVOLENT', 'BENEVOLENT', 'ANTAGONISTIC', 'ANTAGONISTIC'] }),
         ],
-        input: { kind: 'WaitingFor', player: 2, action: 'ChooseTrialEliminationEvent', topic: null },
+        input: { kind: 'WaitingFor', player: 2, action: 'ChooseTrialEliminationEvent', offers: [], topic: null },
       }),
       false,
       null,
@@ -168,7 +168,7 @@ describe('crossroadsView', () => {
     expect(needsMainBoard(decide('ScanRaidersEvent'))).toBe(true);
     expect(needsMainBoard(decide('DamageChosenBasestarEvent'))).toBe(true);
     expect(needsMainBoard(decide('CrossroadsTargetEvent'))).toBe(false);
-    expect(needsMainBoard({ kind: 'WaitingFor', player: 1, action: 'ScanRaidersEvent', topic: null })).toBe(false);
+    expect(needsMainBoard({ kind: 'WaitingFor', player: 1, action: 'ScanRaidersEvent', offers: [], topic: null })).toBe(false);
     expect(needsMainBoard(null)).toBe(false);
   });
 });

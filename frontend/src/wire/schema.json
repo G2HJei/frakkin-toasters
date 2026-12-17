@@ -12053,6 +12053,25 @@
         }
       } ]
     },
+    "PublicOffer" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "event",
+        "type" : {
+          "nullable" : true,
+          "t" : "class",
+          "of" : "Event"
+        }
+      }, {
+        "name" : "optional",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      } ]
+    },
     "Pursuit" : {
       "kind" : "enum",
       "values" : [ "START", "ONE_CIVILIAN_SHIP", "POSITION_2", "TWO_CIVILIAN_SHIPS", "AUTO_ATTACK" ]
@@ -17132,6 +17151,17 @@
           "nullable" : true,
           "t" : "class",
           "of" : "Event"
+        }
+      }, {
+        "name" : "offers",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "PublicOffer"
+          }
         }
       }, {
         "name" : "topic",

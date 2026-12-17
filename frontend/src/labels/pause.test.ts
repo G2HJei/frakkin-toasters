@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InputProjection, Topic } from '../wire/types';
+import type { InputProjection, PublicOffer, Topic } from '../wire/types';
 import { partsText } from './describe';
 import { pauseOf, type Pause } from './pause';
 
@@ -13,8 +13,8 @@ function topic(event: string): Topic {
   return { event, details: { kind: event } as unknown as Topic['details'] };
 }
 
-function waitingFor(action: string | null, about: Topic | null): InputProjection {
-  return { kind: 'WaitingFor', player: 2, action, topic: about };
+function waitingFor(action: string | null, about: Topic | null, offers: PublicOffer[] = []): InputProjection {
+  return { kind: 'WaitingFor', player: 2, action, offers, topic: about };
 }
 
 function said(input: InputProjection): [string, string | null] {
@@ -61,6 +61,22 @@ describe('pauseOf', () => {
     expect(said(waitingFor(null, topic('ActivateRaiderEvent')))).toEqual(['Waiting for Player 2 to choose', "Choose the raider's target"]);
     expect(said(waitingFor(null, topic('DamageBattlestarEvent')))).toEqual(['Waiting for Player 2 to choose', 'A hit on the battlestars']);
     expect(said(waitingFor(null, null))).toEqual(['Waiting for Player 2 to choose', null]);
+  });
+
+  it('names the ability or the Quorum Card in play a choice offers, where the topic does not', () => {
+    const chooses = (event: string, optional: boolean, about: Topic) => said(waitingFor(null, about, [{ event, optional }]))[1];
+
+    expect(said(waitingFor(null, topic('CrisisStepEvent'), [{ event: 'SecretDestinyEvent', optional: true }]))).toEqual([
+      'Waiting for Player 2 to choose',
+      'May use Secret Destiny · Crisis step',
+    ]);
+    expect(chooses('BlindDevotionEvent', true, topic('ResolveCardsBeforeSkillCheckEvent'))).toBe('May use Blind Devotion · The skill check');
+    expect(chooses('UseChiefOfStaffEvent', true, topic('ResolveCardsBeforeSkillCheckEvent'))).toBe('May use Assign Chief of Staff · The skill check');
+    // she always uses it, and chooses how
+    expect(chooses('ReligiousVisionsEvent', false, topic('CrisisStepEvent'))).toBe('Religious Visions · Crisis step');
+    const forcedDiscard = { kind: 'ForcedDiscardEvent', discarderPlayerNumber: 1, discard: 'CHOSEN', count: 2, forLoveAsked: false };
+    expect(chooses('ForLoveEvent', true, { event: 'ForcedDiscardEvent', details: forcedDiscard } as unknown as Topic)).toBe('For Love: Player 1 has to discard');
+    expect(said(waitingFor(null, null, [{ event: 'EscortEvent', optional: true }]))[1]).toBe('May use Escort');
   });
 
   it("shows where the player stands in his Movement step, to him and to whoever waits, and nowhere else", () => {

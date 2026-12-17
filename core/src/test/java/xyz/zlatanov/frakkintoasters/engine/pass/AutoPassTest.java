@@ -28,8 +28,16 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.Followup.OneOf;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.MeticulousEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ChooseADifferentPathEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForLoveEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForLoveOnPaidDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.character.MoralCompassEvent;
+import xyz.zlatanov.frakkintoasters.event.character.PaidDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ReconEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ResolveDifferentPathEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaidersEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
@@ -37,6 +45,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
+import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
@@ -58,10 +67,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.PASS;
 import static xyz.zlatanov.frakkintoasters.engine.pass.PassMode.PASS_ONCE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.CHOSEN;
+import static xyz.zlatanov.frakkintoasters.event.player.DiscardKind.HAND;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.RESURRECTION_SHIP;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
+import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.RIOTS_NO_JUMP;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
@@ -164,6 +176,43 @@ class AutoPassTest {
         engine = choosing(two);
 
         assertEquals(Optional.empty(), choiceOffer(two, null));
+    }
+
+    // "For Love": the discard that goes on without it has the same source, but names nobody who would use it.
+    @Test
+    void aDiscardWithoutForLoveIsItsPass() {
+        val inFull = new ForcedDiscardEvent(2, CHOSEN, 2, true);
+        val forced = one(new ForLoveEvent(1, 2, CHOSEN, 2), inFull);
+        engine = choosing(forced);
+        assertEquals(Optional.of(new OptionPass(single(inFull), List.of(new Offer(PassToggles.ability(FOR_LOVE), List.of())))),
+                choiceOffer(forced, new ForcedDiscardEvent(2, CHOSEN, 2, false)));
+
+        val paidInFull = new PaidDiscardEvent(2, List.of(PLANNING), true);
+        val paid = one(new ForLoveOnPaidDiscardEvent(1, 2, List.of(PLANNING)), paidInFull);
+        engine = choosing(paid);
+        assertEquals(Optional.of(new OptionPass(single(paidInFull), List.of(new Offer(PassToggles.ability(FOR_LOVE), List.of())))),
+                choiceOffer(paid, new PaidDiscardEvent(2, List.of(PLANNING), false)));
+    }
+
+    // An ally's "draw 2 trauma tokens or discard 3 Skill Cards": whoever chooses the discard doesn't use "For Love".
+    @Test
+    void aDiscardThatForLoveMayMakeSmallerIsNoOfferOfIt() {
+        val ally = one(new DrawTraumaEvent(1, 2), new ForcedDiscardEvent(1, CHOSEN, 3, false));
+        engine = choosing(ally);
+
+        assertEquals(Optional.empty(), choiceOffer(ally, null));
+    }
+
+    // "Moral Compass" on a path that "Choose a Different Path" changed: to let the path stand is no use of it.
+    @Test
+    void aDifferentPathThatStandsIsThePassOfMoralCompass() {
+        val stands = new ResolveDifferentPathEvent(RIOTS_NO_JUMP);
+        val change = one(new MoralCompassEvent(1, RIOTS_NO_JUMP, Section.TOP), new MoralCompassEvent(1, RIOTS_NO_JUMP, Section.BOTTOM),
+                stands);
+        engine = choosing(change);
+
+        assertEquals(Optional.of(new OptionPass(single(stands), List.of(new Offer(PassToggles.ability(MORAL_COMPASS), List.of())))),
+                choiceOffer(change, new ChooseADifferentPathEvent(2, RIOTS_NO_JUMP)));
     }
 
     // The interrupt cards are those of the windows, and every toggle is known.
@@ -306,6 +355,28 @@ class AutoPassTest {
         assertEquals(new ChoiceMade(((AutoPassed) entries.get(mark)).scopeId(), 1, single(new NoOpEvent(1))),
                 entries.get(mark + 1));
         assertInstanceOf(EngineStatus.Finished.class, engine.status(1));
+        assertEquals(GameSnapshot.of((Game) engine.view()), GameSnapshot.of((Game) GameEngine.restore(engine.journal()).view()));
+    }
+
+    // "For Love": Sharon "Athena" Agathon isn't asked, and Laura Roslin discards her hand in full.
+    @Test
+    void theEnginePassesForLove() {
+        // a Cylon Leader needs 4 players
+        engine = TestEngines.start(4, 42, new ScriptEvent(all(
+                all(new SelectCharacterEvent(1, LAURA_ROSLIN), new SelectCharacterEvent(2, SHARON_ATHENA_AGATHON),
+                        new SelectCharacterEvent(3, SAUL_TIGH), new SelectCharacterEvent(4, KARA_STARBUCK_THRACE)),
+                give(1, 1),
+                single(new ForcedDiscardEvent(1, HAND, 0, false)),
+                single(new CylonsWinEvent()))));
+        assertEquals(new AwaitingChoice(2, Set.of(single(new ForLoveEvent(2, 1, HAND, 0)), single(new ForcedDiscardEvent(1, HAND, 0, true)))),
+                engine.pendingInput().orElseThrow());
+
+        engine.changePassModes(2, modes(PassToggles.ability(FOR_LOVE), PASS));
+
+        assertNotNull(passedMark());
+        assertInstanceOf(EngineStatus.Finished.class, engine.status(1));
+        assertEquals(0, engine.view().player(1).skillCards().size());
+        assertFalse(engine.view().turn().hasUsed(2, FOR_LOVE));
         assertEquals(GameSnapshot.of((Game) engine.view()), GameSnapshot.of((Game) GameEngine.restore(engine.journal()).view()));
     }
 

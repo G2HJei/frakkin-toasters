@@ -136,7 +136,9 @@ the player it names ("Choose the top option of Riots").
   Riots"), the same for the player asked and whoever waits for him, led by the card or ability the topic comes from when
   its words don't name it (`unnamedSource`: "Forward Thinker: Lee Adama may activate his location"). Only the chooser
   sees a choice's options, which may tell what he holds, so whoever waits for it reads its topic, or what it asks where
-  the topic doesn't say (`CHOICES`: "Move or pass" for the Movement step's). The Movement step's pauses also show where
+  the topic doesn't say (`CHOICES`: "Move or pass" for the Movement step's), led by the abilities and the Quorum Cards
+  in play it offers (`WaitingFor.offers`), where the topic doesn't name them: "May use Secret Destiny · Crisis step", or
+  "Religious Visions · Crisis step" where he can't go on without it. The Movement step's pauses also show where
   their player stands (`PLACED_TOPICS`, `Pause.location` from the context's `locationOf`), which the input panel draws
   after the line as the mats do, at the map pin, its card on hover. A secret input says only that someone may play a card, and what for by its topic (`SECRET_TOPICS`:
   an interrupt card or an ability, the cards before a skill check; `SECRET_WINDOWS`: the windows of a skill check,
@@ -329,10 +331,10 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   "Practice vs bots" (`PracticeButton`: `POST /api/practice` opens a lobby of the user and two bots) and "New sandbox"
   beside it, each explained by a tip under it while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all
   games, mine too: the open lobbies, the newest first, with "Host a game" (`HostButton`), under a rule the running
-  games, the last started first, and under another the active sandboxes, everyone's. "Hide practice games" beside "Host
-  a game" (small gray text, amber under the pointer, that turns into "Show practice games") hides the practice games
-  among the lobbies and the running games: until the user sets it, they show only while no other game is open or
-  running. A practice game has a "practice" chip
+  games, the last started first, and under another the active sandboxes, everyone's. "Hide practice games" beside the
+  title "All games" (small gray text, amber under the pointer, that turns into "Show practice games") hides the
+  practice games among the lobbies and the running games: until the user sets it, they show only while no other game
+  is open or running. A practice game has a "practice" chip
   beside its name, in my games too, where it always shows. "Host a game" and "Practice vs
   bots" ask for the game's name first, in a modal (`GameNameDialog`, the name tip's frame, `.site-modal`), which suggests
   none: a name of 8 characters at least, the spaces around it not counted (only the dialog asks, the server takes any);

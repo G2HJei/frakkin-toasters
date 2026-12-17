@@ -28,7 +28,11 @@ the frontend owns the wording.
   `Topic` (`GameProjection.of(view, pendingInput, pendingScope, viewer)`: the event that queued it, a `SecretEvent` only
   to its actor and its fields only when public, as the log shows the scope; a secret input is a `Waiting` with its topic
   and no player, as one event asks every player it asks; a set of decisions shows each of its players his own decision, a
-  sandbox the first one left, and everyone else, a player of it who has answered too, a `Waiting`; a sandbox's
+  sandbox the first one left, and everyone else, a player of it who has answered too, a `Waiting`; the others don't see
+  a choice's options, only the character abilities and the Quorum Cards in play among them, which lie open on the table
+  (`WaitingFor.offers`, a `PublicOffer` each: the event that uses it, and whether he may go on without it. Only a
+  `PlayerEvent` with a `@Source` is a use, `EventSources.usedWith`: the event that goes on without it, e.g.
+  `ForcedDiscardEvent`, names nobody); a sandbox's
   observer answers nothing, so he gets a `WaitingFor` that names the seat its user answers, a secret input's too) and with its legal
   answers (`Decide.answers`, and `Choose.answers`: an `OptionAnswers` per option that asks the chooser a decision at
   once, e.g. the action of the Action step) and the pass the auto-pass toggles would give (`Decide.pass`, the answer;

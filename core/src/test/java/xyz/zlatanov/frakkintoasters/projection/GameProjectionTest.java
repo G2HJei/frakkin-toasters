@@ -11,12 +11,23 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ChooseADifferentPathEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForLoveEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.character.HumanDelusionEvent;
+import xyz.zlatanov.frakkintoasters.event.character.ReligiousVisionsEvent;
+import xyz.zlatanov.frakkintoasters.event.character.SecretDestinyEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ResolveCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.OpenInterruptWindowEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DiscardKind;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.UseChiefOfStaffEvent;
+import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassToggles;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
@@ -38,6 +49,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +57,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
+import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
 import static xyz.zlatanov.frakkintoasters.state.RollKind.RAIDER_ATTACK;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.ADMIRALS_QUARTERS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.FTL_CONTROL;
@@ -54,6 +68,8 @@ import static xyz.zlatanov.frakkintoasters.state.board.Resource.FOOD;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.RIOTS_NO_JUMP;
+import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.WATER_SABOTAGED;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
@@ -454,15 +470,44 @@ class GameProjectionTest extends TestHarness {
 
         val moves = LegalAnswers.of(game, decision.decision());
         assertEquals(new Decide(1, MoveEvent.class, List.of(), moves, null, List.of(), null), projection(HOLDER, decision).input());
-        assertEquals(new WaitingFor(1, MoveEvent.class, null), projection(OTHER, decision).input());
-        assertEquals(new WaitingFor(1, MoveEvent.class, null), projection(OBSERVER, decision).input());
+        assertEquals(new WaitingFor(1, MoveEvent.class, List.of(), null), projection(OTHER, decision).input());
+        assertEquals(new WaitingFor(1, MoveEvent.class, List.of(), null), projection(OBSERVER, decision).input());
 
         // the second option asks for the move: its answers come with it
         val options = new LinkedHashSet<Followup>(List.of(single(new NoOpEvent(1)), single(new PlayerDecisionEvent<>(1, MoveEvent.class))));
         assertEquals(new Choose(1, List.copyOf(options), List.of(new OptionAnswers(1, moves)), null, List.of(), null),
                 projection(HOLDER, new AwaitingChoice(1, options)).input());
         // the others learn that he chooses, not between what
-        assertEquals(new WaitingFor(1, null, null), projection(OTHER, new AwaitingChoice(1, options)).input());
+        assertEquals(new WaitingFor(1, null, List.of(), null), projection(OTHER, new AwaitingChoice(1, options)).input());
+    }
+
+    @Test
+    void aChoiceNamesTheAbilitiesAndTheQuorumCardsInPlayItOffers() {
+        // "Secret Destiny", and the Crisis Card resolves without it
+        assertEquals(List.of(new PublicOffer(SecretDestinyEvent.class, true)),
+                offers(new SecretDestinyEvent(1, RIOTS_NO_JUMP), new ResolveCrisisCardEvent(RIOTS_NO_JUMP)));
+        // beside the sections of a card, which stay his
+        assertEquals(List.of(new PublicOffer(ChooseADifferentPathEvent.class, true)),
+                offers(new ChooseCrisisSectionEvent(1, RIOTS_NO_JUMP, TOP), new ChooseCrisisSectionEvent(1, RIOTS_NO_JUMP, BOTTOM),
+                        new ChooseADifferentPathEvent(1, RIOTS_NO_JUMP)));
+        // no miracle, and asked as a decision
+        assertEquals(List.of(new PublicOffer(HumanDelusionEvent.class, true)),
+                offers(new PlayerDecisionEvent<>(1, HumanDelusionEvent.class), new NoOpEvent(1)));
+        // she always uses it: she only picks the card
+        assertEquals(List.of(new PublicOffer(ReligiousVisionsEvent.class, false)),
+                offers(new ReligiousVisionsEvent(1, RIOTS_NO_JUMP, WATER_SABOTAGED),
+                        new ReligiousVisionsEvent(1, WATER_SABOTAGED, RIOTS_NO_JUMP)));
+        assertEquals(List.of(new PublicOffer(UseChiefOfStaffEvent.class, true)),
+                offers(new UseChiefOfStaffEvent(1), new NoOpEvent(1)));
+        assertEquals(List.of(new PublicOffer(ForLoveEvent.class, true)),
+                offers(new ForLoveEvent(1, 2, DiscardKind.CHOSEN, 3), new ForcedDiscardEvent(2, DiscardKind.CHOSEN, 3, true)));
+        // whoever chooses a discard that "For Love" may make smaller doesn't use it himself
+        assertEquals(List.of(), offers(new DrawTraumaEvent(1, 2), new ForcedDiscardEvent(1, DiscardKind.CHOSEN, 3, false)));
+    }
+
+    private List<PublicOffer> offers(Event... options) {
+        val choice = new AwaitingChoice(1, new LinkedHashSet<>(Arrays.stream(options).map(Followup::single).toList()));
+        return ((WaitingFor) projection(OTHER, choice).input()).offers();
     }
 
     @Test
@@ -472,7 +517,7 @@ class GameProjectionTest extends TestHarness {
 
         val topic = new Topic(NoOpEvent.class, new NoOpEvent(2));
         assertEquals(topic, ((Decide) projection(HOLDER, decision, pass).input()).topic());
-        assertEquals(new WaitingFor(1, MoveEvent.class, topic), projection(OBSERVER, decision, pass).input());
+        assertEquals(new WaitingFor(1, MoveEvent.class, List.of(), topic), projection(OBSERVER, decision, pass).input());
 
         // a secret scope shows only to its actor, and to a sandbox
         val secret = new ScopeOpened(8, 0, PlayInterruptCardEvent.pass(2), 2);
@@ -639,14 +684,14 @@ class GameProjectionTest extends TestHarness {
         assertEquals(sandbox.turn(), watched.turn());
         assertEquals(civilianShip(Viewer.sandbox()).cargo(), civilianShip(observer).cargo());
         // a secret input names its player to him, with the scope that queued it in full
-        assertEquals(new WaitingFor(3, PlayInterruptCardEvent.class, new Topic(PlayInterruptCardEvent.class, PlayInterruptCardEvent.pass(2))),
+        assertEquals(new WaitingFor(3, PlayInterruptCardEvent.class, List.of(), new Topic(PlayInterruptCardEvent.class, PlayInterruptCardEvent.pass(2))),
                 watched.input());
         assertFalse(sandbox.anytime().isEmpty());
         assertEquals(List.of(), watched.anytime());
         // a set: the one its user answers first
         val set = new AwaitingDecisions(List.of(new PlayerDecisionEvent<>(2, PlayInterruptCardEvent.class),
                 new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)));
-        assertEquals(new WaitingFor(2, PlayInterruptCardEvent.class, null), projection(observer, set).input());
+        assertEquals(new WaitingFor(2, PlayInterruptCardEvent.class, List.of(), null), projection(observer, set).input());
     }
 
     private GameProjection projection(Viewer viewer) {

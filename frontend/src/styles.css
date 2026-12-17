@@ -8149,7 +8149,7 @@ select:not([multiple]),
     --edge: var(--steel-300);
 }
 
-/* "Show practice games" beside "Host a game": small gray text, so that hosting stays the one button there */
+/* "Show practice games" beside the title "All games": small gray text, so that hosting stays the one button there */
 .site button.link.practice-filter {
     padding: 0;
     color: var(--steel-300);
