@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.engine;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.CrossroadsFact;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -10,12 +11,15 @@ import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
 import xyz.zlatanov.frakkintoasters.event.board.LoseResourceEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.CrossroadsPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
+import xyz.zlatanov.frakkintoasters.event.crossroads.PlayCrossroadsTokenEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndTurnEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
@@ -27,6 +31,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -121,6 +126,22 @@ class EliminationTest {
 
         assertTrue(game().outcome().isPresent());
         assertEquals(0, game().player(2).mutinyCards().size());
+    }
+
+    @Test
+    void hisQueuedDecisionsAreSkipped() {
+        start(eliminate(2), single(new PlayerDecisionEvent<>(2, MoveEvent.class)), CYLONS_WIN);
+
+        assertTrue(game().outcome().isPresent());
+    }
+
+    @Test
+    void aSetOfDecisionsAsksTheOthers() {
+        val left = new PlayerDecisionEvent<>(3, PlayCrossroadsTokenEvent.class);
+        start(eliminate(2), FollowupUtils.simultaneous(List.of(new PlayerDecisionEvent<>(2, PlayCrossroadsTokenEvent.class), left)),
+                CYLONS_WIN);
+
+        assertEquals(Optional.of(new AwaitingDecisions(List.of(left))), engine.pendingInput());
     }
 
     // "Emotionally Fragile" isn't offered for the morale her own elimination cost.

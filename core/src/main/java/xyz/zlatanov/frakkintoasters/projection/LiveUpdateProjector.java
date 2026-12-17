@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.*;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -86,7 +87,9 @@ final class LiveUpdateProjector {
             case ScopeOpened opened -> {
                 openScope = opened;
                 openScopeAt = at;
-                openScopeHidden = opened.event() != null && Disclosure.isSecret(opened.event()) && !sees(opened.actor());
+                // a decision the engine skipped is its scope's event: nothing happened, and it may have been a secret one
+                openScopeHidden = opened.event() instanceof PlayerDecisionEvent<?>
+                        || opened.event() != null && Disclosure.isSecret(opened.event()) && !sees(opened.actor());
                 openScopeAutomatic = nextScopeAutomatic && sees(opened.actor());
                 nextScopeAutomatic = false;
                 facts = new ArrayList<>();

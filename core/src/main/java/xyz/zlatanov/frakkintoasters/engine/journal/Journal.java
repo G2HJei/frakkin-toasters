@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 
 import java.util.ArrayList;
@@ -122,6 +123,21 @@ public class Journal {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * @return whether a sandbox's setup was injected after the scope closed
+     */
+    public boolean setUpSince(int scopeId) {
+        for (int at = entries.size() - 1; at >= 0; at--) {
+            if (entries.get(at) instanceof EventInjected(SandboxEvent ignored)) {
+                return true;
+            }
+            if (entries.get(at) instanceof ScopeClosed closed && closed.scopeId() == scopeId) {
+                return false;
+            }
+        }
+        return false;
     }
 
     public List<JournalEntry> entries() {

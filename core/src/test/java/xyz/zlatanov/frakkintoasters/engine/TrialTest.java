@@ -3,11 +3,15 @@ package xyz.zlatanov.frakkintoasters.engine;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.CrossroadsFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.DrawAllyEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.PlaceTraumaOnAllyEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.ChooseTrialEliminationEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.CrossroadsPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
@@ -19,22 +23,31 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.AddReachedDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveTraumaTokenEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceAllyEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetLocationTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.EndTurnEvent;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
+import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsStep;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
@@ -42,12 +55,14 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_SEND_TO_BRIG;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.ALLY;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.DESTINATION;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY;
 import static xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.ANTAGONISTIC;
 import static xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.BENEVOLENT;
@@ -64,6 +79,9 @@ class TrialTest {
 
     // Only the end of the game empties the agenda, so the script ends it.
     private static final Followup CYLONS_WIN = single(new CylonsWinEvent());
+
+    private static final PlayerDecisionEvent<?> ALLYS_TOKEN = new PlayerDecisionEvent<>(1, PlaceTraumaOnAllyEvent.class);
+    private static final Followup.OneOf         NEXT        = (Followup.OneOf) one(new DrawMutinyCardEvent(2), new NoOpEvent(2));
 
     private GameEngine engine;
 
@@ -179,6 +197,60 @@ class TrialTest {
 
         assertTrue(facts().contains(new CrossroadsFact.PhaseStarted(List.of(), List.of(1))));
         assertEquals(List.of(new PlayerFact.Eliminated(1)), facts(PlayerFact.Eliminated.class));
+    }
+
+    // A setup begins the phase while Kara puts a token on an ally, and the Trial eliminates her: nobody is asked for the
+    // token any more, the log says nothing of it, and an undo asks her again.
+    @Test
+    void anEliminatedPlayersPendingDecisionIsSkipped() {
+        startAtAnAllysToken(give(1, A, A, A, B));
+        val asked = engine.pendingInput();
+        assertEquals(Optional.of(new AwaitingDecision(ALLYS_TOKEN)), asked);
+
+        reachTheCrossroads();
+
+        assertTrue(game().player(1).eliminated());
+        assertEquals(Optional.of(new AwaitingChoice(2, NEXT.options())), engine.pendingInput());
+        assertTrue(LiveUpdateProjection.of(engine.journal().entries(), Viewer.sandbox()).entries().stream()
+                .noneMatch(entry -> entry instanceof ScopeLog log && log.event() == PlayerDecisionEvent.class));
+
+        play(GameEngine::undo);
+
+        assertEquals(asked, engine.pendingInput());
+    }
+
+    // She stays in the game, but the Trial took the tokens and the allies, so she has nothing to answer with.
+    @Test
+    void aPendingDecisionASetupLeftWithoutAnAnswerIsSkipped() {
+        startAtAnAllysToken(give(1, A, B));
+
+        reachTheCrossroads();
+
+        assertFalse(game().player(1).eliminated());
+        assertEquals(Optional.of(new AwaitingChoice(2, NEXT.options())), engine.pendingInput());
+    }
+
+    // Without a setup a decision nobody can answer is a bug, which the fuzzer finds by the game that waits.
+    @Test
+    void aDecisionQueuedWithoutAnAnswerStays() {
+        start(NONE, single(ALLYS_TOKEN));
+
+        assertEquals(Optional.of(new AwaitingDecision(ALLYS_TOKEN)), engine.pendingInput());
+    }
+
+    // Kara draws an ally and is asked for her token on it; Adama's choice comes next.
+    private void startAtAnAllysToken(Followup tokens) {
+        start(all(tokens, single(new StackDeckEvent(ALLY, List.of(AllyCard.BILLY_KEIKEYA))), single(new DrawAllyEvent(1, true)),
+                NEXT), NONE);
+    }
+
+    private void reachTheCrossroads() {
+        while (game().crossroads() == null) {
+            val farthest = game().decks().<DestinationCard>deck(DESTINATION).cards().stream()
+                    .max(Comparator.comparingInt(DestinationCard::distance))
+                    .orElseThrow();
+            play(engine -> engine.inject(new AddReachedDestinationEvent(farthest)));
+        }
     }
 
     private void start(Followup beforeThePhase, Followup afterThePhase) {

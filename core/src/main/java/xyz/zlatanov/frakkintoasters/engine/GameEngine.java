@@ -306,7 +306,8 @@ public class GameEngine {
     }
 
     /**
-     * A pending choice keeps the options it was built with, even when the setup makes them stale.
+     * A pending choice keeps the options it was built with, even when the setup makes them stale. A pending decision it
+     * leaves without a legal answer is skipped, see {@link #isMoot}.
      */
     public void inject(SandboxEvent event) {
         runAhead(event);
@@ -470,6 +471,7 @@ public class GameEngine {
         while (!agenda.isEmpty()) {
             val frame = agenda.top().orElseThrow();
             switch (frame.followup()) {
+                case Single(PlayerDecisionEvent<?> decision) when isMoot(decision, frame) -> skip(decision, frame);
                 case Single(PlayerDecisionEvent<?> decision) -> {
                     requireCarriesConstraints(decision);
                     val ahead = cardsAheadFor(decision);
@@ -489,6 +491,11 @@ public class GameEngine {
                 case Single(SimultaneousDecisionsEvent set) -> {
                     requireSecret(set);
                     set.decisions().forEach(GameEngine::requireCarriesConstraints);
+                    val moot = mootOf(set, frame);
+                    if (moot.isPresent()) {
+                        skip(moot.get(), frame);
+                        continue;
+                    }
                     val only = takesOnlyAnswers ? onlyAnswer(set) : Optional.<Map.Entry<PlayerDecisionEvent<?>, Event>>empty();
                     if (only.isPresent()) {
                         takeOnlyAnswer(only.get().getKey(), only.get().getValue(), frame);
@@ -528,6 +535,33 @@ public class GameEngine {
         }
         agenda.take();
         run(processor, event, ScopeActor.ofQueued(game, event), parentScope);
+    }
+
+    /**
+     * Nobody can answer the decision any more, so the game would wait for it forever: its player was eliminated since
+     * (a queued event of his does nothing either, rule 15.4.1.1), or a sandbox's setup took its answers away, e.g. a
+     * Crossroads phase begun while a player puts a token on an ally, whose Trial takes the tokens and the allies. Any
+     * other decision without an answer is a bug, and stays.
+     */
+    private boolean isMoot(PlayerDecisionEvent<?> decision, Agenda.Frame frame) {
+        return game.player(decision.playerNumber()).eliminated()
+                || journal.setUpSince(frame.parentScope())
+                && completeAnswers(decision).filter(LegalAnswers::isEmpty).isPresent();
+    }
+
+    // Of the decision each player answers now, as for the only answers.
+    private Optional<PlayerDecisionEvent<?>> mootOf(SimultaneousDecisionsEvent set, Agenda.Frame frame) {
+        return new AwaitingDecisions(set.decisions()).players().stream()
+                .<PlayerDecisionEvent<?>>map(player -> Agenda.decisionOf(set, player).orElseThrow())
+                .filter(decision -> isMoot(decision, frame))
+                .findFirst();
+    }
+
+    // Its scope holds the decision itself and nothing else, which tells AgendaReplayer that nobody answered it.
+    private void skip(PlayerDecisionEvent<?> decision, Agenda.Frame frame) {
+        takeOff(frame, decision.playerNumber());
+        journal.openScope(decision, decision.playerNumber(), frame.parentScope());
+        journal.closeScope(NONE);
     }
 
     // A search that couldn't judge a class may have missed an answer, so the player is asked.

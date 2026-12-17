@@ -37,6 +37,10 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   `EventProcessor.prepareQueued`, which skips the check of one whose player was eliminated since and runs it as
   nothing (the Ionian Nebula, rule 15.4.1.1). Every concrete event class has to
   have a processor, and `ProcessorRegistry.create` asserts it, also without asserts (`ProcessorRegistryTest`).
+- A decision nobody can answer any more is skipped as it comes to the top, also one in a set (`isMoot`): its player was
+  eliminated since, or a setup injected since it was queued (`Journal.setUpSince`) left it without a legal answer. Its
+  scope holds the `PlayerDecisionEvent` itself and nothing else, which `AgendaReplayer` takes as no input and the log
+  leaves out. Any other decision without an answer is a bug and stays pending, so the fuzzer finds it.
 - Rollback: anything thrown after an input was accepted rolls the call back, and the engine rethrows it as a
   `FrakCallTheAdmiralException`. `advance` notes the journal's size, and on failure `rebuild`s the engine from the
   entries before it. The same input stays pending. `view()` and `journal()` return new objects
@@ -53,7 +57,7 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   `pendingScope()` the `ScopeOpened` of the event that queued it (the agenda frame's parent, `Journal.scope`).
 - Sandbox: `inject(SandboxEvent)` runs a setup event at once, ahead of the pending input, through the same run loop
   (win checks included). `JournalEntry.EventInjected(event)` before its scope tells `AgendaReplayer` to push it, with
-  the root as its parent. `submit` never takes a `SandboxEvent`.
+  the root as its parent. `submit` never takes a `SandboxEvent`. A choice the setup makes stale keeps its options.
 - Undo (the sandbox's and the host's, see [Backend](backend.md), which takes none once the game is over):
   `undo(playerNumber)` goes back input by input to the
   last pause that asks a player for one of at least two answers: a choice of two options or more, or a decision that

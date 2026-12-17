@@ -78,7 +78,7 @@ public final class AgendaReplayer {
         } else {
             val frame = agenda.top().orElseThrow(() -> new IllegalArgumentException("Nothing was pending for " + opened));
             require(frame.parentScope() == opened.parentId() && runs(frame, opened), opened + " doesn't run " + frame);
-            if (isDecision(frame) && taken == null) {
+            if (isDecision(frame) && taken == null && !skips(opened)) {
                 inputStarts.add(index);
             }
             if (frame.followup() instanceof Single(SimultaneousDecisionsEvent ignored)) {
@@ -95,13 +95,22 @@ public final class AgendaReplayer {
     private static boolean runs(Agenda.Frame frame, ScopeOpened opened) {
         val event = opened.event();
         return switch (frame.followup()) {
-            case Single(PlayerDecisionEvent<?> decision) -> decision.action().isInstance(event);
+            case Single(PlayerDecisionEvent<?> decision) -> answersOrSkips(event, decision);
             case Single(SimultaneousDecisionsEvent set) -> Agenda.decisionOf(set, opened.actor())
-                    .filter(decision -> decision.action().isInstance(event))
+                    .filter(decision -> answersOrSkips(event, decision))
                     .isPresent();
             case Single(Event queued) -> queued.equals(event);
             default -> false;
         };
+    }
+
+    private static boolean answersOrSkips(Event event, PlayerDecisionEvent<?> decision) {
+        return decision.action().isInstance(event) || decision.equals(event);
+    }
+
+    // The engine skipped a decision nobody could answer any more, so its scope is no input.
+    private static boolean skips(ScopeOpened opened) {
+        return opened.event() instanceof PlayerDecisionEvent<?>;
     }
 
     private static boolean isDecision(Agenda.Frame frame) {
