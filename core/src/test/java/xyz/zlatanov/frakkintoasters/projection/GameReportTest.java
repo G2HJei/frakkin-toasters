@@ -9,7 +9,9 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.action.character.PrimacyEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
@@ -17,15 +19,25 @@ import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerReport;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerStatistics;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
+import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.Title;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
+import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
+import xyz.zlatanov.frakkintoasters.state.ship.Raider;
+import xyz.zlatanov.frakkintoasters.state.ship.Ship;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
@@ -94,6 +106,7 @@ class GameReportTest {
     @Test
     void theCountsAgreeWithTheJournal() {
         var executions = 0;
+        var abilities = 0;
         var discards = 0;
         var turnsInSickbay = 0;
         for (long seed = 1; seed <= 12; seed++) {
@@ -113,6 +126,14 @@ class GameReportTest {
             assertEquals(executed, story(report.get(), MomentKind.EXECUTED).size(), "seed " + seed);
             executions += (int) executed;
 
+            // a "Blind Jump" is told by its jump
+            val miracles = facts.stream().filter(fact -> fact instanceof PlayerFact.AbilityUsed(int ignored, var ability)
+                    && ability.isMiracle()).count();
+            val told = story(report.get(), MomentKind.MIRACLE_USED).size()
+                    + story(report.get(), MomentKind.JUMPED).stream().filter(jump -> jump.ability() != null).count();
+            assertEquals(miracles, told, "seed " + seed);
+            abilities += (int) miracles;
+
             // a Skill Card leaves the game's hands into a check, for its text, as a discard, or to another player or deck
             for (val player : report.get().players()) {
                 val lost = facts.stream().filter(PlayerFact.CardsLost.class::isInstance).map(PlayerFact.CardsLost.class::cast)
@@ -125,7 +146,83 @@ class GameReportTest {
                 turnsInSickbay += statistics.turnsStartedInSickbay();
             }
         }
-        assertTrue(executions > 0 && discards > 0 && turnsInSickbay > 0);
+        assertTrue(executions > 0 && abilities > 0 && discards > 0 && turnsInSickbay > 0);
+    }
+
+    // The fights and the dice, against the journal's facts.
+    @Test
+    void theShipsTheDiceAndTheBrigAgreeWithTheJournal() {
+        var raiders = 0;
+        var basestars = 0;
+        var turnsInBrig = 0;
+        var raiderHits = 0;
+        for (long seed = 1; seed <= 12; seed++) {
+            val engine = play(4, seed);
+            val ended = GameReport.of(engine.journal().entries());
+            if (ended.isEmpty()) {
+                continue;
+            }
+            val report = ended.get();
+            val facts = engine.journal().facts();
+
+            val faces = facts.stream().filter(GameFact.DieRolled.class::isInstance).map(GameFact.DieRolled.class::cast)
+                    .mapToInt(GameFact.DieRolled::value).summaryStatistics();
+            val dice = report.statistics().dice();
+            assertEquals(faces.getCount(), dice.rolls());
+            assertEquals(faces.getSum(), dice.faces());
+            assertTrue(dice.raiderHits() <= dice.raiderAttacks() && dice.viperHits() <= dice.viperAttacks());
+            raiderHits += dice.raiderHits();
+            val raiderRolls = facts.stream().filter(fact -> fact instanceof GameFact.DieRollStarted(var rollFor)
+                    && rollFor.kind() == RollKind.RAIDER_ATTACK).count();
+            assertEquals(raiderRolls, dice.raiderAttacks(), "seed " + seed);
+
+            // every basestar that goes is told once, by the nuke that took it or on its own, but for the ones "Primacy"
+            // takes back
+            val takenBack = scopesOpened(engine).stream()
+                    .filter(event -> event instanceof PrimacyEvent primacy && primacy.removedBasestarId() != null).count();
+            val gone = shipsGoneFromSpace(engine, Basestar.class) - takenBack;
+            val told = story(report, MomentKind.BASESTAR_DESTROYED).size() + story(report, MomentKind.NUKE_LAUNCHED).stream()
+                    .mapToInt(nuke -> nuke.destroyed().getOrDefault(ShipType.BASESTAR, 0)).sum();
+            assertEquals(gone, told, "seed " + seed);
+            assertTrue(sum(report, PlayerStatistics::basestarsDestroyed) <= gone);
+            assertTrue(sum(report, PlayerStatistics::raidersDestroyed) <= shipsGoneFromSpace(engine, Raider.class));
+            basestars += told;
+            raiders += sum(report, PlayerStatistics::raidersDestroyed);
+
+            val inBrig = turnsStartedInTheBrig(engine);
+            for (val player : report.players()) {
+                assertEquals(inBrig.getOrDefault(player.number(), 0), player.statistics().turnsStartedInBrig(), "seed " + seed);
+            }
+            turnsInBrig += sum(report, PlayerStatistics::turnsStartedInBrig);
+        }
+        assertTrue(raiders > 0 && basestars > 0 && turnsInBrig > 0 && raiderHits > 0,
+                List.of(raiders, basestars, turnsInBrig, raiderHits).toString());
+    }
+
+    private static int shipsGoneFromSpace(GameEngine engine, Class<? extends Ship> type) {
+        val game = engine.view();
+        val ids = Stream.of(game.cylonShips().ships(), game.boards().galactica().shipsInSpace().keySet(),
+                        game.boards().cylonFleet().shipsInSpace().keySet())
+                .flatMap(Collection::stream).filter(type::isInstance).map(Ship::id).toList();
+        return (int) engine.journal().facts().stream().filter(fact -> fact instanceof ShipFact.ShipMoved(int id, var from, var to, var ignored)
+                && ids.contains(id) && from == ShipZone.GALACTICA_SPACE && to == ShipZone.CYLON_SUPPLY).count();
+    }
+
+    private static Map<Integer, Integer> turnsStartedInTheBrig(GameEngine engine) {
+        val turns = new HashMap<Integer, Integer>();
+        val characters = new HashMap<Integer, Character>();
+        val locations = new HashMap<Character, Location>();
+        for (val fact : engine.journal().facts()) {
+            switch (fact) {
+                case PlayerFact.CharacterSelected(int player, var character) -> characters.put(player, character);
+                case PlayerFact.CharacterMoved(var character, var to) -> locations.put(character, to);
+                case PlayerFact.OwnTurnStarted(int player) when locations.get(characters.get(player)) == Location.BRIG ->
+                        turns.merge(player, 1, Integer::sum);
+                default -> {
+                }
+            }
+        }
+        return turns;
     }
 
     @Test

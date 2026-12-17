@@ -70,8 +70,8 @@ an undo: fold anew from 0). It holds:
   back (`leftThisTurn`);
 - the colours named at "Captain's Cabin" (`Cabin`, from the deck everyone drew from in its scope).
 
-`BotMemoryTest` checks a seat's counts against the game's report, and that a log folded at once gives what folding it
-as it went gave.
+`BotMemoryTest` checks a seat's counts against the game's report and journal, and that a log folded at once gives what
+folding it as it went gave.
 
 ## Evaluation
 

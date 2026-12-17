@@ -30,9 +30,11 @@ public enum ComponentRole {
             "steps", "outcome",
             // the report of a finished game (GameReport)
             "distance", "crisisCards", "jumps", "vipersDamaged", "locationsDamaged", "nukesUsed", "revealedOnTurn",
-            "skillCardsGained", "cardsIntoChecks", "strengthIntoChecks", "skillCardsPlayed", "abilitiesUsed", "sentToBrig", "needed",
-            "skillCardsDiscarded", "sentToSickbay", "turnsStartedInSickbay", "executiveOrders", "rollsChanged",
-            "crisisCardsWithoutJumpIcon", "jumpPreparationLost",
+            "skillCardsGained", "cardsIntoChecks", "strengthForChecks", "strengthAgainstChecks", "skillCardsPlayed", "abilitiesUsed",
+            "needed", "skillCardsDiscarded", "raidersDestroyed", "heavyRaidersDestroyed", "basestarsDestroyed",
+            "turnsStartedInBrig", "sentToSickbay", "turnsStartedInSickbay", "executiveOrders", "rollsChanged", "cylonSinceTurn",
+            "crisisCardsWithoutJumpIcon", "jumpPreparationLost", "rolls", "faces", "raiderAttacks", "raiderHits", "viperAttacks",
+            "viperHits",
             // the seats the host closed in a lobby (the backend's Room)
             "closedSeats");
 

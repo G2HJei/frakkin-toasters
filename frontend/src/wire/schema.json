@@ -1752,6 +1752,75 @@
         }
       } ]
     },
+    "Cause" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "crisis",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CrisisCard"
+        }
+      }, {
+        "name" : "superCrisis",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "SuperCrisisCard"
+        }
+      }, {
+        "name" : "mission",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "MissionCard"
+        }
+      }, {
+        "name" : "destination",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "DestinationCard"
+        }
+      }, {
+        "name" : "quorumCard",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "QuorumCard"
+        }
+      }, {
+        "name" : "finalFive",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "LoyaltyCard"
+        }
+      }, {
+        "name" : "ability",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CharacterAbility"
+        }
+      }, {
+        "name" : "location",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Location"
+        }
+      }, {
+        "name" : "trauma",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "TraumaToken"
+        }
+      } ]
+    },
     "CenturionProjection" : {
       "kind" : "record",
       "tagged" : false,
@@ -4946,6 +5015,54 @@
       "interfaces" : [ "Event" ],
       "components" : [ ]
     },
+    "DiceStatistics" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "rolls",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "faces",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "raiderAttacks",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "raiderHits",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "viperAttacks",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "viperHits",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
+    },
     "DieRollProjection" : {
       "kind" : "record",
       "tagged" : false,
@@ -5785,6 +5902,10 @@
       "tagged" : true,
       "interfaces" : [ "Event" ],
       "components" : [ ]
+    },
+    "Ending" : {
+      "kind" : "enum",
+      "values" : [ "OBJECTIVE_REACHED", "RESOURCES_DEPLETED", "GALACTICA_DESTROYED", "GALACTICA_BOARDED", "NO_HUMAN_LEFT", "NO_CHARACTER_LEFT" ]
     },
     "EngineRoomEvent" : {
       "kind" : "record",
@@ -7419,6 +7540,13 @@
           "t" : "int",
           "nullable" : false,
           "role" : "count"
+        }
+      }, {
+        "name" : "dice",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "DiceStatistics"
         }
       } ]
     },
@@ -9405,6 +9533,28 @@
           "role" : "count"
         }
       }, {
+        "name" : "early",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "losses",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Resource"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
         "name" : "superCrisis",
         "type" : {
           "nullable" : true,
@@ -9426,17 +9576,103 @@
           "name" : "Allegiance"
         }
       }, {
+        "name" : "personalGoal",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "LoyaltyCard"
+        }
+      }, {
+        "name" : "motiveCard",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "MotiveCard"
+        }
+      }, {
+        "name" : "ability",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "CharacterAbility"
+        }
+      }, {
+        "name" : "causes",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "Cause"
+          }
+        }
+      }, {
+        "name" : "destroyed",
+        "type" : {
+          "nullable" : true,
+          "t" : "map",
+          "key" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "ShipType"
+          },
+          "value" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "count"
+          }
+        }
+      }, {
+        "name" : "basestarDamaged",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "furthest",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "BoardingParty"
+        }
+      }, {
         "name" : "winner",
         "type" : {
           "nullable" : true,
           "t" : "enum",
           "name" : "Team"
         }
+      }, {
+        "name" : "ending",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Ending"
+        }
+      }, {
+        "name" : "depleted",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "enum",
+            "name" : "Resource"
+          }
+        }
+      }, {
+        "name" : "objective",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "ObjectiveCard"
+        }
       } ]
     },
     "MomentKind" : {
       "kind" : "enum",
-      "values" : [ "JUMPED", "LEGENDARY_DISCOVERY", "MISSION_COMPLETED", "CYLON_CIVIL_WAR", "CYLON_REVEALED", "SUPER_CRISIS", "BRIGGED", "EXECUTED", "ELIMINATED", "PEGASUS_DESTROYED", "GAME_ENDED" ]
+      "values" : [ "JUMPED", "LEGENDARY_DISCOVERY", "MISSION_COMPLETED", "CYLON_CIVIL_WAR", "CYLON_REVEALED", "SUPER_CRISIS", "BRIGGED", "EXECUTED", "ELIMINATED", "PERSONAL_GOAL_REVEALED", "MOTIVE_CARD_REVEALED", "MIRACLE_USED", "NUKE_LAUNCHED", "BASESTAR_DESTROYED", "GALACTICA_BOARDED", "PEGASUS_DESTROYED", "WORST_TURN", "GAME_ENDED" ]
     },
     "MoralCompassEvent" : {
       "kind" : "record",
@@ -11673,6 +11909,13 @@
           "nullable" : false
         }
       }, {
+        "name" : "cylonSinceTurn",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "count"
+        }
+      }, {
         "name" : "revealedOnTurn",
         "type" : {
           "t" : "int",
@@ -11713,7 +11956,14 @@
           "role" : "count"
         }
       }, {
-        "name" : "strengthIntoChecks",
+        "name" : "strengthForChecks",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "strengthAgainstChecks",
         "type" : {
           "t" : "int",
           "nullable" : false,
@@ -11762,7 +12012,28 @@
           "role" : "count"
         }
       }, {
-        "name" : "sentToBrig",
+        "name" : "raidersDestroyed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "heavyRaidersDestroyed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "basestarsDestroyed",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "turnsStartedInBrig",
         "type" : {
           "t" : "int",
           "nullable" : false,

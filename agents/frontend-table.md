@@ -305,10 +305,10 @@ in it, also before he was revealed; a winner is marked only in his row of the pl
 
 - **The players**, two in a row: his character (the last he had where he has none at the end) and the ones before, a
   winner's name in amber with a trophy (`WinnerMark`), every user who held the seat (`seatHistory`: "Gaius, then Dee"),
-  Cylon or human and when revealed, "eliminated" when the
-  Trial put him out, which loses whatever his side (`PlayerReport.eliminated`, rule 16.4), his Loyalty and Motive Cards.
-- **Their statistics** (`STATISTIC_GROUPS`), a column per player under his token and a row per number, in three groups:
-  Skill Cards, actions and crises, "Brig" and "Sickbay".
+  human or since when a Cylon and when revealed ("Cylon since turn 18, never revealed"), "eliminated" when the Trial put
+  him out, which loses whatever his side (`PlayerReport.eliminated`, rule 16.4), his Loyalty and Motive Cards.
+- **Their statistics** (`STATISTIC_GROUPS`), a column per player under his token and a row per number, in four groups:
+  Skill Cards, actions and crises, ships shot down, "Brig" and "Sickbay".
 - **The game's statistics**, a line for each thing they tell of (`gameFigures`), beside them, and under these
 - **the chart** (`ResourcesChart`): the resources at the start of each turn, a dashed line across them per jump with the
   distance it came to, and under the axis a lane per title with the token of whoever took it, from the setup (left of

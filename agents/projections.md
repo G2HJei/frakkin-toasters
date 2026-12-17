@@ -55,20 +55,34 @@ the frontend owns the wording.
   (`revealed`, from the check's `CardsPlayedBefore` facts), so the log can say what the reveal showed.
 - `GameReport.of(journal)` tells a finished game whole, for its results (empty while it goes on): the winner and
   winners, every player's character (and the ones he lost), all his Loyalty and Motive Cards, whether he ended a Cylon
-  (a Cylon Loyalty Card, hidden or revealed, or a Cylon Leader, infiltrating or not: not the rules' `isHuman`) and the
-  turn he revealed it, his statistics (Skill Cards gained, played into checks with their printed strength, played for
-  their text and discarded from the hand, Crisis Cards on his turns, abilities used, Executive Orders played on him, die
-  rolls he changed, times sent to the "Brig" and to "Sickbay", turns begun in "Sickbay"), the game's statistics (Crisis
-  Cards and those without a printed jump icon, skill checks by result, jumps, steps of jump preparation lost but to a
-  jump, ships lost by type, vipers and locations damaged, nukes), the resources at each turn's start and at the end, who
-  took each title when (turn 0 is the setup), and the story (`Moment`s: jumps, "Legendary Discovery", missions
-  completed, the Cylon Civil War, Cylon reveals, Super Crisis Cards, who the Admiral's Quarters sent to the "Brig",
-  executions, eliminations, Pegasus destroyed, the end). `GameReporter` applies the facts one by one to a game of its
-  own, as a restore does, and tallies each with the game as it stood then; what no fact says (an execution, why a
-  player went to the "Brig") it reads from the scopes of the events. `ChangedRolls` judges each card and ability of a die
-  roll by the finished roll without it: one that changed the outcome counts, for better or worse. Everything is public
-  once the game has ended, so it is one report for every viewer. `GameReportTest` plays seeded random games to their end
-  and checks it, `GameReporterTest` a scripted game per thing it counts or tells.
+  (a Cylon Loyalty Card, hidden or revealed, or a Cylon Leader, infiltrating or not: not the rules' `isHuman`), the
+  turns he got that card and revealed it, his statistics (Skill Cards gained, played into checks, played for their text
+  and discarded from the hand, the strength his cards added to the checks' totals and took from them, Crisis Cards on his
+  turns, abilities used, Executive Orders played on him, die rolls he changed, raiders, heavy raiders and basestars he
+  destroyed, times sent to "Sickbay", turns begun there and in the "Brig"), the game's statistics (Crisis Cards and those
+  without a printed jump icon, skill checks by result, jumps, steps of jump preparation lost but to a jump, ships lost by
+  type, vipers and locations damaged, nukes launched, the dice), the resources at each turn's start and at the end, who
+  took each title when (turn 0 is the setup), and the story. `GameReporter` applies the facts one by one to a game of
+  its own, as a restore does, and tallies each with the game as it stood then. Everything is public once the game has
+  ended, so it is one report for every viewer. Beside it:
+  - `ScopeTrail`: the scopes as the walk passes them, for what no fact says (an execution, why a player went to the
+    "Brig") and for whose attack destroys a Cylon ship: nobody's for a skill check's result, a Destination Card or the
+    Crossroads phase. A heavy raider whose centurion boards and the basestar "Primacy" takes back aren't destroyed.
+    `cause` is the nearest card, ability, location or trauma disaster that led to a scope, none for what a step of the
+    turn does (the Cylon ships that activate after the Crisis Card).
+  - `GameStory`: the `Moment`s: jumps (an early one with what it cost), "Legendary Discovery", missions completed, the
+    Cylon Civil War, Cylon reveals, Personal Goals and Motive Cards revealed by choice, miracle abilities used with the
+    card they were used on (a "Blind Jump" by its jump), Super Crisis Cards, who the
+    Admiral's Quarters sent to the "Brig", executions, eliminations, nukes with what they destroyed, basestars destroyed
+    otherwise, the first boarding of Galactica with the furthest any centurion got in the game, Pegasus destroyed, the
+    turn that cost the most resources (from 3 on, told at its end), and the end with how it came to it (`Ending`).
+    Executions, basestars, the boarding, Pegasus, the worst turn and the end name what they came from (`Cause`): the end
+    what took the last of each resource.
+  - `ChangedRolls`: each card and ability of a die roll, judged by the finished roll without it: one that changed the
+    outcome counts, for better or worse. `DiceTally`: the faces rolled, and how many attacks of raiders and vipers hit.
+
+  `GameReportTest` plays seeded random games to their end and checks the report, `GameReporterTest` a scripted game per
+  thing it counts or tells.
 - What a player learns is a fact (backend decision 8): a player who looks at cards he doesn't take records
   `PlayerFact.CardsSeen` (`PlayerOps.see`), which applies nothing, like `LoyaltyCardSeen` and `CivilianShipRevealed`.
   `LoyaltyCardSeen` shows to the looker and to the owner, who may know which of his cards is looked at (FAQ).

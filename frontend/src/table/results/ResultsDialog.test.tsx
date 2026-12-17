@@ -11,18 +11,25 @@ import { ResultsDialog, useResults } from './ResultsDialog';
 const stats = {
   skillCardsGained: 9,
   cardsIntoChecks: 4,
-  strengthIntoChecks: 11,
+  strengthForChecks: 11,
+  strengthAgainstChecks: 3,
   skillCardsPlayed: 1,
   skillCardsDiscarded: 6,
   crisisCards: 3,
   abilitiesUsed: 2,
   executiveOrders: 5,
   rollsChanged: 7,
-  sentToBrig: 0,
+  raidersDestroyed: 2,
+  heavyRaidersDestroyed: 0,
+  basestarsDestroyed: 1,
+  turnsStartedInBrig: 0,
   sentToSickbay: 8,
   turnsStartedInSickbay: 1,
 };
-const noMoment = { playerNumber: null, character: null, destination: null, distance: null, superCrisis: null, mission: null, allegiance: null, winner: null };
+const noMoment = {
+  playerNumber: null, character: null, destination: null, distance: null, early: false, losses: {}, superCrisis: null, mission: null, allegiance: null,
+  personalGoal: null, motiveCard: null, destroyed: {}, basestarDamaged: false, furthest: null, winner: null, ending: null, depleted: [], objective: null,
+};
 
 const report: GameReport = {
   winner: 'CYLONS',
@@ -30,8 +37,8 @@ const report: GameReport = {
   turns: 9,
   distance: 3,
   players: [
-    { number: 1, character: 'WILLIAM_ADAMA', formerCharacters: [], loyaltyCards: ['NOT_CYLON'], motiveCards: [], cylon: false, revealedOnTurn: null, eliminated: false, statistics: stats },
-    { number: 2, character: 'GAIUS_BALTAR', formerCharacters: [], loyaltyCards: ['NOT_CYLON'], motiveCards: [], cylon: true, revealedOnTurn: 6, eliminated: false, statistics: { ...stats, rollsChanged: 12 } },
+    { number: 1, character: 'WILLIAM_ADAMA', formerCharacters: [], loyaltyCards: ['NOT_CYLON'], motiveCards: [], cylon: false, cylonSinceTurn: null, revealedOnTurn: null, eliminated: false, statistics: stats },
+    { number: 2, character: 'GAIUS_BALTAR', formerCharacters: [], loyaltyCards: ['NOT_CYLON'], motiveCards: [], cylon: true, cylonSinceTurn: 0, revealedOnTurn: 6, eliminated: false, statistics: { ...stats, rollsChanged: 12 } },
   ],
   statistics: {
     crisisCards: 8,
@@ -43,6 +50,7 @@ const report: GameReport = {
     vipersDamaged: 1,
     locationsDamaged: 4,
     nukesUsed: 0,
+    dice: { rolls: 8, faces: 35, raiderAttacks: 4, raiderHits: 1, viperAttacks: 0, viperHits: 0 },
   },
   resources: [
     { turn: 1, end: false, fuel: 8, food: 8, morale: 10, population: 12, distance: 0 },
@@ -63,7 +71,7 @@ const report: GameReport = {
     { ...noMoment, turn: 6, kind: 'CYLON_REVEALED', playerNumber: 2, character: 'GAIUS_BALTAR' },
     { ...noMoment, turn: 7, kind: 'SUPER_CRISIS', playerNumber: 2, character: 'GAIUS_BALTAR', superCrisis: 'BOMB_ON_COLONIAL_1' },
     { ...noMoment, turn: 8, kind: 'EXECUTED', playerNumber: 1, character: 'SAUL_TIGH' },
-    { ...noMoment, turn: 9, kind: 'GAME_ENDED', winner: 'CYLONS' },
+    { ...noMoment, turn: 9, kind: 'GAME_ENDED', winner: 'CYLONS', ending: 'RESOURCES_DEPLETED', depleted: ['MORALE'] },
   ],
 } as unknown as GameReport;
 
@@ -122,7 +130,7 @@ describe('ResultsDialog', () => {
     expect(rows[1]).toHaveTextContent('Gaius Baltar');
     expect(rows[1]).toHaveTextContent('Gaius, then Dee');
     expect(rows.map((row) => within(row).queryByRole('img', { name: 'Winner' }) !== null)).toEqual([false, true]);
-    expect(within(rows[1]).getByText('Cylon, revealed on turn 6')).toBeVisible();
+    expect(within(rows[1]).getByText('Cylon from the start, revealed on turn 6')).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Rematch with the same seats' })).toBeVisible();
   });
 
@@ -174,7 +182,7 @@ describe('ResultsDialog', () => {
       '6Gaius Baltar reveals a Cylon Loyalty Card',
       '7Gaius Baltar plays the Super Crisis Card Bomb on Colonial 1',
       '8Saul Tigh is executed',
-      '9The Cylons win',
+      '9The Cylons win: morale ran out',
     ]);
   });
 
@@ -184,18 +192,24 @@ describe('ResultsDialog', () => {
 
     const statistics = screen.getByRole('region', { name: 'player statistics' });
     expect(within(statistics).getAllByRole('rowheader').map((header) => header.textContent)).toEqual([
-      'Skill Cards', 'Gained', 'Into checks (strength)', 'Played for their text', 'Discarded',
+      'Skill Cards', 'Gained', 'Into checks', 'Helped checks by', 'Hurt checks by', 'Played for their text', 'Discarded',
       'Actions and crises', 'Crisis Cards', 'Abilities used', 'Die roll saves', 'Targeted by XO',
-      'Brig and Sickbay', 'Sent to the “Brig”', 'Sent to “Sickbay”', 'Turns begun in “Sickbay”',
+      'Ships shot down', 'Raiders', 'Heavy raiders', 'Basestars',
+      'Brig and Sickbay', 'Turns begun in the “Brig”', 'Sent to “Sickbay”', 'Turns begun in “Sickbay”',
     ]);
     const cells = (name: string) => within(within(statistics).getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell').map((cell) => cell.textContent);
-    expect(cells('Into checks')).toEqual(['4 (11)', '4 (11)']);
+    expect(cells('Into checks')).toEqual(['4', '4']);
+    expect(cells('Helped checks by')).toEqual(['11', '11']);
+    expect(cells('Hurt checks by')).toEqual(['3', '3']);
     expect(cells('Die roll saves')).toEqual(['7', '12']);
-    expect(cells('Sent to the “Brig”')).toEqual(['0', '0']);
+    expect(cells('Turns begun in the “Brig”')).toEqual(['0', '0']);
     const game = screen.getByRole('region', { name: 'game statistics' });
     expect(game).toHaveTextContent('8 drawn38% without a jump icon');
     expect(game).toHaveTextContent('Ships lost4 civilian ships2 raptors2 vipers');
     expect(game).toHaveTextContent('1 made2 jump preparation lost');
+    // no viper attacked
+    expect(game).toHaveTextContent('Dice4.4 average roll25% of raider attacks hit');
+    expect(game).not.toHaveTextContent('of viper attacks hit');
   });
 
   it('shows the jumps and who took the titles in the chart, and both in the tooltip of their turn', () => {

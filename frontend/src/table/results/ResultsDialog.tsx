@@ -6,10 +6,10 @@ import { ArtImg } from '../../art/Art';
 import { WinnerMark } from '../../art/Glyph';
 import { cardArt, characterArt } from '../../art/images';
 import { constantLabel } from '../../labels/describe';
-import { endingHeading, gameFigures, gameSummary, momentLabel, STATISTIC_GROUPS, teamLabel, type StatisticRow } from '../../labels/results';
+import { endingHeading, gameFigures, gameSummary, momentLabel, STATISTIC_GROUPS, teamLabel } from '../../labels/results';
 import { useGameStore } from '../../live/gameStore';
 import { useRoomStore } from '../../live/roomStore';
-import type { GameReport, GameStatistics, Moment, PlayerReport, PlayerStatistics } from '../../wire/types';
+import type { GameReport, GameStatistics, Moment, PlayerReport } from '../../wire/types';
 import { RevealingTiles } from '../reveal';
 import { useTable } from '../tableContext';
 import { ResourcesChart } from './ResourcesChart';
@@ -171,7 +171,7 @@ function Player({ player, users, won }: { player: PlayerReport; users: string; w
         {before.length > 0 && <span className="muted"> before: {before.map((former) => constantLabel('Character', former)).join(', ')}</span>}
         <span className="results-side">
           {users && <span className="muted">{users}</span>}
-          <span className={player.cylon ? 'team cylon' : 'team human'}>{teamLabel(player.cylon, player.revealedOnTurn)}</span>
+          <span className={player.cylon ? 'team cylon' : 'team human'}>{teamLabel(player)}</span>
           {/* the Trial put him out of the game, which loses whatever his side (rule 16.4) */}
           {player.eliminated && <span className="eliminated">eliminated</span>}
         </span>
@@ -223,25 +223,20 @@ function PlayerStatisticsTable({ report }: { report: GameReport }) {
                 <th scope="row" title={row.title}>
                   {row.label}
                 </th>
-                {players.map((player) => (
-                  <Figure key={player.number} row={row} statistics={player.statistics} />
-                ))}
+                {players.map((player) => {
+                  const value = player.statistics ? row.value(player.statistics) : 0;
+                  return (
+                    <td key={player.number} className={value === 0 ? 'none' : undefined}>
+                      {value}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
         ))}
       </table>
     </section>
-  );
-}
-
-function Figure({ row, statistics }: { row: StatisticRow; statistics: PlayerStatistics | null }) {
-  const value = statistics ? row.value(statistics) : 0;
-  return (
-    <td className={value === 0 ? 'none' : undefined}>
-      {value}
-      {statistics && row.of && value > 0 && <small> ({row.of(statistics)})</small>}
-    </td>
   );
 }
 

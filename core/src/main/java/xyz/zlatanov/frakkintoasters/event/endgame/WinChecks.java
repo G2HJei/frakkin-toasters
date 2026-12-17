@@ -24,11 +24,18 @@ public final class WinChecks {
         if (game.outcome().isPresent()) {
             return NONE;
         }
-        val galactica = game.boards().galactica();
-        val boarded = galactica.boardingPartyTrack().containsValue(HUMANS_LOSE);
-        val damagedLocations = GALACTICA.locations().stream().filter(galactica::isDamaged).count();
-        return boarded || damagedLocations >= DAMAGED_LOCATIONS_TO_DESTROY_GALACTICA
-                ? single(new CylonsWinEvent())
-                : NONE;
+        return isBoarded(game) || isGalacticaDestroyed(game) ? single(new CylonsWinEvent()) : NONE;
+    }
+
+    /**
+     * @return whether a centurion reached the end of the Boarding Party track
+     */
+    public static boolean isBoarded(GameView game) {
+        return game.boards().galactica().boardingPartyTrack().containsValue(HUMANS_LOSE);
+    }
+
+    public static boolean isGalacticaDestroyed(GameView game) {
+        val damagedLocations = GALACTICA.locations().stream().filter(game.boards().galactica()::isDamaged).count();
+        return damagedLocations >= DAMAGED_LOCATIONS_TO_DESTROY_GALACTICA;
     }
 }

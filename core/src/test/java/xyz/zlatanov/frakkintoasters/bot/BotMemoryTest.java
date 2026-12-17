@@ -3,10 +3,12 @@ package xyz.zlatanov.frakkintoasters.bot;
 import lombok.val;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.character.Character;
 
 import java.util.HashMap;
 import java.util.List;
@@ -82,6 +84,8 @@ class BotMemoryTest {
 
     @Test
     void eachSeatRemembersWhoWentToTheBrigAndWhy() {
+        val sent = sentToTheBrig();
+        assertFalse(sent.isEmpty());
         for (int seat = 1; seat <= PLAYERS; seat++) {
             val brig = new HashMap<Integer, Integer>();
             for (val confinement : play.memories[seat].confinements()) {
@@ -90,11 +94,22 @@ class BotMemoryTest {
                     assertFalse(confinement.causes().isEmpty(), "a cause for " + confinement);
                 }
             }
-            for (val player : report.players()) {
-                assertEquals(player.statistics().sentToBrig(), brig.getOrDefault(player.number(), 0),
-                        "seat " + seat + ", player " + player.number());
+            assertEquals(sent, brig, "seat " + seat);
+        }
+    }
+
+    // how often each player went there, by the journal
+    private static Map<Integer, Integer> sentToTheBrig() {
+        val sent = new HashMap<Integer, Integer>();
+        val playedBy = new HashMap<Character, Integer>();
+        for (val fact : play.engine.journal().facts()) {
+            if (fact instanceof PlayerFact.CharacterSelected(int player, var character)) {
+                playedBy.put(character, player);
+            } else if (fact instanceof PlayerFact.CharacterMoved(var character, var to) && to == Location.BRIG) {
+                sent.merge(playedBy.get(character), 1, Integer::sum);
             }
         }
+        return sent;
     }
 
     // Everyone sees which deck a player draws from, and every crisis with a choice names its chooser.

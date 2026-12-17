@@ -11,23 +11,17 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
-import xyz.zlatanov.frakkintoasters.engine.journal.fact.MissionFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TitleFact;
-import xyz.zlatanov.frakkintoasters.event.Event;
-import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.action.character.PrimacyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.skillcard.ExecutiveOrderEvent;
-import xyz.zlatanov.frakkintoasters.event.crisis.ResolveSuperCrisisCardEvent;
-import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
-import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
+import xyz.zlatanov.frakkintoasters.event.crisis.ActivateHeavyRaidersAndCenturionsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceInSetupLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.GameStatistics;
-import xyz.zlatanov.frakkintoasters.projection.GameReport.Moment;
-import xyz.zlatanov.frakkintoasters.projection.GameReport.Moment.MomentBuilder;
-import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerReport;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.PlayerStatistics;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.TitleChange;
@@ -37,10 +31,7 @@ import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.Title;
-import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
-import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
-import xyz.zlatanov.frakkintoasters.state.card.MissionOutcome;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
@@ -48,8 +39,8 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
-import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
@@ -76,8 +67,8 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 final class GameReporter {
 
     enum Count {
-        GAINED, INTO_CHECKS, STRENGTH, PLAYED, DISCARDED, CRISES, ABILITIES, EXECUTIVE_ORDERS, TO_BRIG, TO_SICKBAY,
-        TURNS_IN_SICKBAY
+        GAINED, INTO_CHECKS, STRENGTH_FOR_CHECKS, STRENGTH_AGAINST_CHECKS, PLAYED, DISCARDED, CRISES, ABILITIES,
+        EXECUTIVE_ORDERS, RAIDERS, HEAVY_RAIDERS, BASESTARS, TURNS_IN_BRIG, TO_SICKBAY, TURNS_IN_SICKBAY
     }
 
     private final List<JournalEntry> journal;
@@ -85,10 +76,12 @@ final class GameReporter {
     private int                                     turn;
     private Integer                                 currentPlayer;
     private final Map<Integer, Map<Count, Integer>> counts         = new HashMap<>();
+    private final ScopeTrail                        scopes         = new ScopeTrail();
+    private final GameStory                         story          = new GameStory(scopes);
     private final ChangedRolls                      changedRolls   = new ChangedRolls();
-    private final Map<Integer, Integer>             revealedOnTurn = new HashMap<>();
+    private final DiceTally                         dice           = new DiceTally();
+    private final Map<Integer, Integer>             cylonSinceTurn = new HashMap<>();
     private final Map<Integer, List<Character>>     former         = new HashMap<>();
-    private final List<Moment>                      story          = new ArrayList<>();
     private final List<TitleChange>                 titles         = new ArrayList<>();
     private final List<TurnResources>               resources      = new ArrayList<>();
     private final Map<SkillCheckResult, Integer>    skillChecks    = new EnumMap<>(SkillCheckResult.class);
@@ -102,9 +95,8 @@ final class GameReporter {
     private int                                     nukesUsed;
     // a Skill Card that just left a hand: the next fact says whether it was played into the check or discarded
     private PlayerFact.CardsLost                    leftHand;
-    private Event                                   scopeEvent;
-    // the character an execution's scope opened on: he has left the game when it closes
-    private Character                               executed;
+    // the Skill Cards each player put into the skill check that goes on
+    private final Map<Integer, List<SkillCard>>     intoCheck      = new HashMap<>();
     private Set<Character>                          inSickbay      = Set.of();
 
     GameReporter(List<JournalEntry> journal) {
@@ -127,7 +119,7 @@ final class GameReporter {
                 .build();
         for (val entry : journal) {
             switch (entry) {
-                case ScopeOpened opened -> open(game, opened.event());
+                case ScopeOpened opened -> open(game, opened);
                 case FactRecorded(int ignored, GameStarted ignoredFact) -> {
                 }
                 case FactRecorded(int ignored, Fact fact) -> {
@@ -135,8 +127,12 @@ final class GameReporter {
                     FactApplier.apply(game, fact);
                     tally(game, fact);
                     tallySickbay(game);
+                    story.read(game, fact);
                 }
-                case ScopeClosed closed -> close(closed.followup());
+                case ScopeClosed closed -> {
+                    story.close(game, closed.followup());
+                    scopes.close();
+                }
                 default -> {
                 }
             }
@@ -148,14 +144,14 @@ final class GameReporter {
         resources.add(resourcesOf(game, game.turn().number(), true));
         val players = game.allPlayers().stream()
                 .map(player -> {
-                    val loyaltyCards = Stream.concat(player.loyaltyCards().revealedCards().stream(),
-                            player.loyaltyCards().cards().stream()).toList();
+                    val loyaltyCards = loyaltyCardsOf(player).toList();
                     return new PlayerReport(player.number(), player.character(),
                             List.copyOf(former.getOrDefault(player.number(), List.of())),
                             loyaltyCards,
                             Stream.concat(player.motiveCards().revealedCards().stream(), player.motiveCards().cards().stream()).toList(),
                             isCylonLeader(player) || loyaltyCards.stream().anyMatch(LoyaltyCard::isCylon),
-                            revealedOnTurn.get(player.number()),
+                            cylonSinceTurn.get(player.number()),
+                            story.revealedOnTurn(player.number()),
                             statisticsOf(player.number()),
                             player.eliminated());
                 })
@@ -163,45 +159,30 @@ final class GameReporter {
         return Optional.of(new GameReport(game.outcome().get(), game.winners(), game.turn().number(),
                 game.distanceTraveled(), players,
                 new GameStatistics(crisisCards, crisisCardsWithoutJumpIcon, Map.copyOf(skillChecks), jumps,
-                        jumpPreparationLost, Map.copyOf(shipsLost), vipersDamaged, locationsDamaged, nukesUsed),
-                List.copyOf(resources), List.copyOf(titles), List.copyOf(story)));
+                        jumpPreparationLost, Map.copyOf(shipsLost), vipersDamaged, locationsDamaged, nukesUsed,
+                        dice.statistics()),
+                List.copyOf(resources), List.copyOf(titles), story.told()));
     }
 
-    private void open(GameView game, Event event) {
-        scopeEvent = event;
-        switch (event) {
-            case ExecuteEvent(int player, var ignored, var ignoredHand) -> executed = game.player(player).character();
-            case ResolveSuperCrisisCardEvent(int player, var card) ->
-                    tell(by(game, MomentKind.SUPER_CRISIS, player).superCrisis(card));
-            case null, default -> {
-            }
+    private void open(GameView game, ScopeOpened scope) {
+        scopes.open(scope);
+        story.open(game, scope.event());
+        dice.open(game, scope.event());
+        if (scope.event() instanceof NukeResultEvent) {
+            nukesUsed++;
         }
-    }
-
-    private void close(Followup followup) {
-        // an execution that asks for "For Love" first comes again after the answer
-        if (scopeEvent instanceof ExecuteEvent(int player, boolean withoutMoraleLoss, var ignored) && executed != null
-                && !queues(followup, new ExecuteEvent(player, withoutMoraleLoss, true))) {
-            tell(Moment.builder().kind(MomentKind.EXECUTED).playerNumber(player).character(executed));
-        }
-        scopeEvent = null;
-        executed = null;
-    }
-
-    private static boolean queues(Followup followup, Event event) {
-        return followup instanceof Followup.AllOf(var followups) && followups.contains(Followup.single(event));
     }
 
     // What a fact changes is read from the game before it applies.
     private void readBefore(GameView game, Fact fact) {
         changedRolls.read(game, fact);
+        dice.read(fact);
+        story.readBefore(game, fact);
         switch (fact) {
-            case PlayerFact.CharacterMoved(var character, var to) when to == BRIG && playerOf(game, character) != null -> {
-                int player = playerOf(game, character);
-                count(player, TO_BRIG, 1);
-                if (isSentByTheAdmiralsQuarters(game, player)) {
-                    tell(by(game, MomentKind.BRIGGED, player));
-                }
+            case ShipFact.ShipMoved(int shipId, var from, var to, var ignored) when isDestroyedInSpace(from, to) -> {
+                val ship = ShipType.of(game.boards().galactica().shipInSpace(shipId, Ship.class).getClass());
+                story.destroyed(game, ship);
+                scopes.attacker().ifPresent(player -> countDestroyed(player, ship));
             }
             case BoardFact.JumpPreparationDecreased ignored
                     when game.boards().galactica().jumpPreparation() != JumpPreparation.START -> jumpPreparationLost++;
@@ -210,11 +191,22 @@ final class GameReporter {
         }
     }
 
-    private static boolean isSentByTheAdmiralsQuarters(GameView game, int player) {
-        val skillCheck = game.activeSkillCheck();
-        return skillCheck != null && skillCheck.type() == SkillCheckType.ADMIRALS_QUARTERS
-                && skillCheck.result() == SkillCheckResult.PASS
-                && Objects.equals(skillCheck.targetPlayerNumber(), player);
+    // A Cylon ship goes back to the supply, also the heavy raider whose centurion boards Galactica and the basestar
+    // "Primacy" takes off the board, which nobody destroyed.
+    private boolean isDestroyedInSpace(ShipZone from, ShipZone to) {
+        return from == ShipZone.GALACTICA_SPACE && (to == ShipZone.REMOVED || to == ShipZone.CYLON_SUPPLY)
+                && !(scopes.event() instanceof ActivateHeavyRaidersAndCenturionsEvent)
+                && !(scopes.event() instanceof PrimacyEvent);
+    }
+
+    private void countDestroyed(int player, ShipType ship) {
+        switch (ship) {
+            case RAIDER -> count(player, RAIDERS, 1);
+            case HEAVY_RAIDER -> count(player, HEAVY_RAIDERS, 1);
+            case BASESTAR -> count(player, BASESTARS, 1);
+            case ASSAULT_RAPTOR, RAPTOR, VIPER, VIPER_MARK_VII, CIVILIAN -> {
+            }
+        }
     }
 
     private void tally(GameView game, Fact fact) {
@@ -235,27 +227,20 @@ final class GameReporter {
                     count(currentPlayer, CRISES, 1);
                 }
             }
-            case GameFact.CrisisCardKeptInPlay(var type) when type == SkillCheckType.LEGENDARY_DISCOVERY ->
-                    tell(Moment.builder().kind(MomentKind.LEGENDARY_DISCOVERY).distance(game.distanceTraveled()));
-            case GameFact.DestinationReached(var card) -> {
-                jumps++;
-                tell(Moment.builder().kind(MomentKind.JUMPED).destination(card).distance(game.distanceTraveled()));
-            }
-            case MissionFact.Resolved(var outcome) -> mission(game, game.missions().active(), outcome);
+            case GameFact.DestinationReached ignored -> jumps++;
             case GameFact.SkillCardPlayed(int player, var card) -> {
                 count(player, PLAYED, 1);
-                if (card.type() == SkillCardType.EXECUTIVE_ORDER && scopeEvent instanceof ExecutiveOrderEvent order) {
+                if (card.type() == SkillCardType.EXECUTIVE_ORDER && scopes.event() instanceof ExecutiveOrderEvent order) {
                     count(order.targetPlayerNumber(), EXECUTIVE_ORDERS, 1);
                 }
             }
-            case GameFact.NukeDiscarded ignored -> nukesUsed++;
-            case GameFact.GameEnded(var winner, var ignored) ->
-                    tell(Moment.builder().kind(MomentKind.GAME_ENDED).winner(winner));
+            case SkillCheckFact.SkillCheckStarted ignored -> intoCheck.clear();
+            case SkillCheckFact.TotalStrengthDetermined ignored -> tallyStrength(game);
             case SkillCheckFact.ResultDetermined(var result) -> skillChecks.merge(result, 1, Integer::sum);
             case SkillCheckFact.CardsPlaced(var ignored, var cards, var onTop) -> {
                 if (cameFromHand != null && cameFromHand.cards().equals(cards)) {
                     count(cameFromHand.playerNumber(), INTO_CHECKS, cards.size());
-                    count(cameFromHand.playerNumber(), STRENGTH, cards.stream().mapToInt(SkillCard::value).sum());
+                    intoCheck.computeIfAbsent(cameFromHand.playerNumber(), player -> new ArrayList<>()).addAll(cards);
                 }
             }
             case PlayerFact.CardsGained(int player, var pile, var cards) when pile == PlayerPile.SKILL ->
@@ -266,23 +251,19 @@ final class GameReporter {
             case DeckFact.CardsDiscarded ignored when cameFromHand != null ->
                     count(cameFromHand.playerNumber(), DISCARDED, cameFromHand.cards().size());
             case PlayerFact.AbilityUsed(int player, var ignored) -> count(player, ABILITIES, 1);
-            case PlayerFact.OwnTurnStarted(int player) when inSickbay.contains(game.player(player).character()) ->
+            case PlayerFact.OwnTurnStarted(int player) -> {
+                val character = game.player(player).character();
+                if (inSickbay.contains(character)) {
                     count(player, TURNS_IN_SICKBAY, 1);
-            case PlayerFact.LoyaltyCardRevealed(int player, LoyaltyCard card) when card.isCylon()
-                    && !revealedOnTurn.containsKey(player) -> {
-                revealedOnTurn.put(player, turn);
-                tell(by(game, MomentKind.CYLON_REVEALED, player));
-            }
-            case PlayerFact.CharacterRemoved(int player, var character) -> {
-                former.computeIfAbsent(player, ignored -> new ArrayList<>()).add(character);
-                if (scopeEvent instanceof EliminatePlayerEvent) {
-                    tell(Moment.builder().kind(MomentKind.ELIMINATED).playerNumber(player).character(character));
+                } else if (game.boards().galactica().charactersIn(BRIG).contains(character)) {
+                    count(player, TURNS_IN_BRIG, 1);
                 }
             }
+            case PlayerFact.CharacterRemoved(int player, var character) ->
+                    former.computeIfAbsent(player, ignored -> new ArrayList<>()).add(character);
             case TitleFact.PresidentAssigned(var character) -> title(game, Title.PRESIDENT, character);
             case TitleFact.AdmiralAssigned(var character) -> title(game, Title.ADMIRAL, character);
             case TitleFact.CagAssigned(var character) -> title(game, Title.CAG, character);
-            case BoardFact.PegasusDestroyed ignored -> tell(Moment.builder().kind(MomentKind.PEGASUS_DESTROYED));
             case BoardFact.LocationDamaged ignored -> locationsDamaged++;
             case ShipFact.ShipMoved(int shipId, var from, var to, var ignored) -> {
                 if (to == ShipZone.REMOVED) {
@@ -294,13 +275,35 @@ final class GameReporter {
             default -> {
             }
         }
+        if (fact instanceof PlayerFact) {
+            game.allPlayers().forEach(this::tallyAllegiance);
+        }
+    }
+
+    // He may lose his last Cylon Loyalty Card again, by an execution or to another player.
+    private void tallyAllegiance(PlayerView player) {
+        if (loyaltyCardsOf(player).anyMatch(LoyaltyCard::isCylon)) {
+            cylonSinceTurn.putIfAbsent(player.number(), turn);
+        } else {
+            cylonSinceTurn.remove(player.number());
+        }
+    }
+
+    // Each player's cards as they count in the total: of the ones he put in, those the abilities left on the piles.
+    private void tallyStrength(GameView game) {
+        val skillCheck = game.activeSkillCheck();
+        val counted = new ArrayList<>(skillCheck.dividedCards());
+        intoCheck.forEach((player, cards) -> cards.stream().filter(counted::remove).forEach(card -> {
+            val helps = skillCheck.pileOf(card, game.oneStrengthCountsPositive()) == SkillCheckPile.MATCHING;
+            count(player, helps ? STRENGTH_FOR_CHECKS : STRENGTH_AGAINST_CHECKS, skillCheck.strength(card));
+        }));
     }
 
     // However he gets there: "Bomb on Colonial 1" moves whoever is on the ship without a fact of his own. A character who
     // starts there because his own location is gone (rule 7.4) wasn't sent.
     private void tallySickbay(GameView game) {
         val now = game.boards().galactica().charactersIn(SICKBAY);
-        if (!(scopeEvent instanceof SelectCharacterEvent) && !(scopeEvent instanceof PlaceInSetupLocationEvent)) {
+        if (!(scopes.event() instanceof SelectCharacterEvent) && !(scopes.event() instanceof PlaceInSetupLocationEvent)) {
             now.stream()
                     .filter(character -> !inSickbay.contains(character))
                     .map(character -> playerOf(game, character))
@@ -310,28 +313,8 @@ final class GameReporter {
         inSickbay = Set.copyOf(now);
     }
 
-    // "Cylon Civil War" tells who it puts the Rebel Basestar with, passed or failed; of the others only a pass counts.
-    private void mission(GameView game, MissionCard mission, MissionOutcome outcome) {
-        val passed = outcome == MissionOutcome.PASSED;
-        if (mission == MissionCard.CYLON_CIVIL_WAR) {
-            tell(Moment.builder().kind(MomentKind.CYLON_CIVIL_WAR).mission(mission)
-                    .allegiance(passed ? Allegiance.HUMAN : Allegiance.CYLON));
-        } else if (passed) {
-            tell(Moment.builder().kind(MomentKind.MISSION_COMPLETED).mission(mission)
-                    .distance(mission.distance() > 0 ? game.distanceTraveled() : null));
-        }
-    }
-
     private void title(GameView game, Title title, Character character) {
         titles.add(new TitleChange(turn, title, character == null ? null : playerOf(game, character), character));
-    }
-
-    private static MomentBuilder by(GameView game, MomentKind kind, int player) {
-        return Moment.builder().kind(kind).playerNumber(player).character(game.player(player).character());
-    }
-
-    private void tell(MomentBuilder moment) {
-        story.add(moment.turn(turn).build());
     }
 
     private void count(int player, Count count, int amount) {
@@ -341,10 +324,11 @@ final class GameReporter {
     private PlayerStatistics statisticsOf(int player) {
         val of = counts.getOrDefault(player, Map.of());
         return new PlayerStatistics(of.getOrDefault(GAINED, 0), of.getOrDefault(INTO_CHECKS, 0),
-                of.getOrDefault(STRENGTH, 0), of.getOrDefault(PLAYED, 0), of.getOrDefault(DISCARDED, 0),
-                of.getOrDefault(CRISES, 0), of.getOrDefault(ABILITIES, 0), of.getOrDefault(EXECUTIVE_ORDERS, 0),
-                changedRolls.by(player), of.getOrDefault(TO_BRIG, 0), of.getOrDefault(TO_SICKBAY, 0),
-                of.getOrDefault(TURNS_IN_SICKBAY, 0));
+                of.getOrDefault(STRENGTH_FOR_CHECKS, 0), of.getOrDefault(STRENGTH_AGAINST_CHECKS, 0),
+                of.getOrDefault(PLAYED, 0), of.getOrDefault(DISCARDED, 0), of.getOrDefault(CRISES, 0),
+                of.getOrDefault(ABILITIES, 0), of.getOrDefault(EXECUTIVE_ORDERS, 0), changedRolls.by(player),
+                of.getOrDefault(RAIDERS, 0), of.getOrDefault(HEAVY_RAIDERS, 0), of.getOrDefault(BASESTARS, 0),
+                of.getOrDefault(TURNS_IN_BRIG, 0), of.getOrDefault(TO_SICKBAY, 0), of.getOrDefault(TURNS_IN_SICKBAY, 0));
     }
 
     // also one the Trial eliminated, who has no character left
@@ -353,7 +337,12 @@ final class GameReporter {
                 .anyMatch(character -> character.type() == CharacterType.CYLON_LEADER);
     }
 
-    private static Integer playerOf(GameView game, Character character) {
+    // the revealed ones first
+    private static Stream<LoyaltyCard> loyaltyCardsOf(PlayerView player) {
+        return Stream.concat(player.loyaltyCards().revealedCards().stream(), player.loyaltyCards().cards().stream());
+    }
+
+    static Integer playerOf(GameView game, Character character) {
         return game.players().stream()
                 .filter(player -> player.character() == character)
                 .map(player -> player.number())

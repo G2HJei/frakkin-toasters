@@ -602,6 +602,18 @@ export interface Cargo {
   population: number;
 }
 
+export interface Cause {
+  crisis: CrisisCard | null;
+  superCrisis: SuperCrisisCard | null;
+  mission: MissionCard | null;
+  destination: DestinationCard | null;
+  quorumCard: QuorumCard | null;
+  finalFive: LoyaltyCard | null;
+  ability: CharacterAbility | null;
+  location: Location | null;
+  trauma: TraumaToken | null;
+}
+
 export interface CenturionProjection {
   id: number;
   position: BoardingParty | null;
@@ -1372,6 +1384,15 @@ export interface DetermineSkillCheckResultEvent {
   kind: 'DetermineSkillCheckResultEvent';
 }
 
+export interface DiceStatistics {
+  rolls: number;
+  faces: number;
+  raiderAttacks: number;
+  raiderHits: number;
+  viperAttacks: number;
+  viperHits: number;
+}
+
 export interface DieRollProjection {
   value: number | null;
   cards: Array<SkillCardType> | null;
@@ -1631,6 +1652,9 @@ export interface EndSkillCheckEvent {
 export interface EndTurnEvent {
   kind: 'EndTurnEvent';
 }
+
+export type Ending = 'OBJECTIVE_REACHED' | 'RESOURCES_DEPLETED' | 'GALACTICA_DESTROYED' | 'GALACTICA_BOARDED' | 'NO_HUMAN_LEFT' | 'NO_CHARACTER_LEFT';
+export const Ending_VALUES: readonly Ending[] = ['OBJECTIVE_REACHED', 'RESOURCES_DEPLETED', 'GALACTICA_DESTROYED', 'GALACTICA_BOARDED', 'NO_HUMAN_LEFT', 'NO_CHARACTER_LEFT'];
 
 export interface EngineRoomEvent {
   kind: 'EngineRoomEvent';
@@ -2072,6 +2096,7 @@ export interface GameStatistics {
   vipersDamaged: number;
   locationsDamaged: number;
   nukesUsed: number;
+  dice: DiceStatistics | null;
 }
 
 export type GameStatus = 'LOBBY' | 'RUNNING' | 'FINISHED';
@@ -2666,14 +2691,26 @@ export interface Moment {
   character: Character | null;
   destination: DestinationCard | null;
   distance: number | null;
+  early: boolean;
+  losses: Partial<Record<Resource, number>> | null;
   superCrisis: SuperCrisisCard | null;
   mission: MissionCard | null;
   allegiance: Allegiance | null;
+  personalGoal: LoyaltyCard | null;
+  motiveCard: MotiveCard | null;
+  ability: CharacterAbility | null;
+  causes: Array<Cause> | null;
+  destroyed: Partial<Record<ShipType, number>> | null;
+  basestarDamaged: boolean;
+  furthest: BoardingParty | null;
   winner: Team | null;
+  ending: Ending | null;
+  depleted: Array<Resource> | null;
+  objective: ObjectiveCard | null;
 }
 
-export type MomentKind = 'JUMPED' | 'LEGENDARY_DISCOVERY' | 'MISSION_COMPLETED' | 'CYLON_CIVIL_WAR' | 'CYLON_REVEALED' | 'SUPER_CRISIS' | 'BRIGGED' | 'EXECUTED' | 'ELIMINATED' | 'PEGASUS_DESTROYED' | 'GAME_ENDED';
-export const MomentKind_VALUES: readonly MomentKind[] = ['JUMPED', 'LEGENDARY_DISCOVERY', 'MISSION_COMPLETED', 'CYLON_CIVIL_WAR', 'CYLON_REVEALED', 'SUPER_CRISIS', 'BRIGGED', 'EXECUTED', 'ELIMINATED', 'PEGASUS_DESTROYED', 'GAME_ENDED'];
+export type MomentKind = 'JUMPED' | 'LEGENDARY_DISCOVERY' | 'MISSION_COMPLETED' | 'CYLON_CIVIL_WAR' | 'CYLON_REVEALED' | 'SUPER_CRISIS' | 'BRIGGED' | 'EXECUTED' | 'ELIMINATED' | 'PERSONAL_GOAL_REVEALED' | 'MOTIVE_CARD_REVEALED' | 'MIRACLE_USED' | 'NUKE_LAUNCHED' | 'BASESTAR_DESTROYED' | 'GALACTICA_BOARDED' | 'PEGASUS_DESTROYED' | 'WORST_TURN' | 'GAME_ENDED';
+export const MomentKind_VALUES: readonly MomentKind[] = ['JUMPED', 'LEGENDARY_DISCOVERY', 'MISSION_COMPLETED', 'CYLON_CIVIL_WAR', 'CYLON_REVEALED', 'SUPER_CRISIS', 'BRIGGED', 'EXECUTED', 'ELIMINATED', 'PERSONAL_GOAL_REVEALED', 'MOTIVE_CARD_REVEALED', 'MIRACLE_USED', 'NUKE_LAUNCHED', 'BASESTAR_DESTROYED', 'GALACTICA_BOARDED', 'PEGASUS_DESTROYED', 'WORST_TURN', 'GAME_ENDED'];
 
 export interface MoralCompassEvent {
   kind: 'MoralCompassEvent';
@@ -3308,6 +3345,7 @@ export interface PlayerReport {
   loyaltyCards: Array<LoyaltyCard> | null;
   motiveCards: Array<MotiveCard> | null;
   cylon: boolean;
+  cylonSinceTurn: number | null;
   revealedOnTurn: number | null;
   statistics: PlayerStatistics | null;
   eliminated: boolean;
@@ -3316,14 +3354,18 @@ export interface PlayerReport {
 export interface PlayerStatistics {
   skillCardsGained: number;
   cardsIntoChecks: number;
-  strengthIntoChecks: number;
+  strengthForChecks: number;
+  strengthAgainstChecks: number;
   skillCardsPlayed: number;
   skillCardsDiscarded: number;
   crisisCards: number;
   abilitiesUsed: number;
   executiveOrders: number;
   rollsChanged: number;
-  sentToBrig: number;
+  raidersDestroyed: number;
+  heavyRaidersDestroyed: number;
+  basestarsDestroyed: number;
+  turnsStartedInBrig: number;
   sentToSickbay: number;
   turnsStartedInSickbay: number;
 }

@@ -226,8 +226,9 @@ The arena (`./gradlew :core:arena`) plays them against each other and writes `bo
 
 What a player has done over his finished games, on his page (`PlayerPage`), before any of it counts for a rating (L).
 It needs neither replays nor a rule: the results already count each player's play (`GameReport`'s
-`PlayerStatistics`: Skill Cards into checks and their strength, cards gained, played and discarded, Crisis Cards,
-abilities used, die rolls changed, Executive Orders played on him, times sent to the "Brig" and to "Sickbay"), and `seat_result` keeps each seat's character, side and outcome.
+`PlayerStatistics`: Skill Cards into checks and the strength they added and took, cards gained, played and discarded,
+Crisis Cards, abilities used, die rolls changed, Executive Orders played on him, Cylon ships shot down, times sent to
+"Sickbay", turns begun there and in the "Brig"), and `seat_result` keeps each seat's character, side and outcome.
 
 - **His record**: his finished games, won, lost and left before the end, and how often he won as a human and as a
   Cylon, by objective and by the number of players. Today his page counts only his games and wins.
