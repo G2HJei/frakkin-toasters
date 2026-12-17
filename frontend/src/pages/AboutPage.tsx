@@ -97,7 +97,7 @@ export function AboutPage() {
                         tablet and turned push notifications on in, the address its browser gave us to send them to. The
                         login code we email you, until it is used or expires. Your games: the games you host, join or
                         watch, every move in them, your seats and votes, your chat messages and the problems you report,
-                        with their times. Your login session.
+                        with their times, and the notes you save in them. Your login session.
                     </dd>
                     <dt>Why</dt>
                     <dd>
@@ -108,7 +108,7 @@ export function AboutPage() {
                     <dd>
                         Logged in users see your display name in the user list, the lobbies and the games. The players
                         and observers of a game see its moves and chat; the rules decide what each of them sees of the
-                        hidden cards. Nobody else sees your email address.
+                        hidden cards. Your notes in a game show to no other player. Nobody else sees your email address.
                     </dd>
                     <dt>Cookies and browser storage</dt>
                     <dd>

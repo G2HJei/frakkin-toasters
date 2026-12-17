@@ -1040,6 +1040,8 @@ details[open] > summary::before {
 .table-main {
     flex: 1;
     min-height: 0;
+    /* the notes are placed in its grid (.notes) */
+    position: relative;
     container-type: size;
     display: grid;
     grid-template-columns: minmax(340px, 520px) auto minmax(300px, 440px);
@@ -2835,6 +2837,51 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
+/* at the bottom right of the viewer's own mat: his notes, cut like the log's button; amber while some aren't saved */
+.table-page .mat-body:has(> .notes-open) {
+    display: flex;
+    flex-direction: column;
+}
+
+.table-page .mat-body > :has(+ .notes-open) {
+    margin-bottom: 8px;
+}
+
+.table-page .mat .notes-open {
+    --c: 6px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    align-self: flex-end;
+    margin-top: auto;
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 0;
+    font: 600 11px/1 var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--steel-100);
+}
+
+.table-page .mat .notes-open.unsaved {
+    --edge: var(--amber);
+    color: var(--amber);
+}
+
+.table-page .mat .notes-open:is(:hover, :focus-visible) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+    outline: none;
+}
+
+.table-page .mat .notes-open .glyph {
+    width: 14px;
+    height: 14px;
+}
+
 /* the Ionian Nebula's trauma tokens on a mat */
 .table-page .mat .trauma-token {
     width: 22px;
@@ -4040,7 +4087,7 @@ details[open] > summary::before {
    arrow: steel at rest, lit like the dradis under the pointer or the keyboard. The edge is the background and the fill
    a layer inset by --bw, as in .cf. Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
-.table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button) {
+.table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button) {
     --c: 6px;
     --edge: var(--steel-500);
     --fill: #1a2129;
@@ -4055,7 +4102,7 @@ details[open] > summary::before {
 }
 
 .table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
-.table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar) :where(button, .button)::before {
+.table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button)::before {
     content: '';
     position: absolute;
     inset: var(--bw);
@@ -4073,7 +4120,7 @@ details[open] > summary::before {
 }
 
 /* the button that sends (the sandbox's Inject too): amber, like the arrow over new entries, in printed letters */
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .sandbox, .session, .results, .problem) .primary {
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .sandbox, .session, .results, .problem, .notes) .primary {
     --edge: var(--amber);
     --fill: #3b2d10;
     color: var(--amber);
@@ -4127,7 +4174,7 @@ details[open] > summary::before {
 }
 
 /* the amber ones brighten instead */
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .sandbox) .primary:is(:hover, :focus-visible):not(:disabled),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .sandbox, .notes) .primary:is(:hover, :focus-visible):not(:disabled),
 .table-page .answer-section.open > .section-head:is(:hover, :focus-visible),
 .table-page .reference-tabs button.on:is(:hover, :focus-visible) {
     filter: brightness(1.3);
@@ -7060,6 +7107,87 @@ button.playable.picked .art {
 .resources-chart .chart-table :is(th, td) {
     padding: 2px 8px;
     text-align: right;
+}
+
+/* the player's notes: a drawer over the mats, in their grid column and so as wide as it in every layout. Out of the
+   flow, as a placed item would push the mats to another cell. It takes the side's room for the shadows too, where the
+   mats' scrollbar lies */
+
+.table-page .notes {
+    --edge: var(--dradis);
+    position: absolute;
+    grid-column: -2 / -1;
+    grid-row: 1;
+    inset: 12px -6px 16px;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.table-main.mobile > .notes {
+    inset: 0;
+}
+
+/* no mats' column there: at the screen's side, as wide as it is at most beside the board */
+.table-main.stacked > .notes {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 45;
+    width: min(440px, 100vw);
+}
+
+.notes-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.table-page .notes-head h2 {
+    margin: 0;
+}
+
+.notes-head .muted {
+    margin-left: auto;
+}
+
+.notes form {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.notes textarea {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    resize: none;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    scrollbar-width: thin;
+    scrollbar-color: var(--steel-500) transparent;
+}
+
+.notes textarea:focus-visible {
+    outline: none;
+    border-color: var(--dradis-glow);
+}
+
+.notes .error {
+    margin: 0;
+}
+
+.notes-left {
+    margin-left: auto;
+}
+
+/* beside the panel switch, and the box above it */
+.table-main.mobile > .notes .toolbar {
+    min-height: calc(var(--switch-room) - 12px);
+    margin-right: calc(var(--switch-room) - 6px);
 }
 
 /* "Report a problem": a small drawer at the bottom right */

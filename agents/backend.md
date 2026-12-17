@@ -218,7 +218,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
-  option index), `say` (in a lobby too), `undo`, `inject`, `reportProblem` (see `problem/`), `autoPass {modes}` (every
+  option index), `say` (in a lobby too), `undo`, `inject`, `reportProblem` (see `problem/`), `saveNotes` (see `notes/`), `autoPass {modes}` (every
   toggle of the player's, no token: a setting, not an answer; an unknown toggle, or a mode it doesn't take
   (`PassToggles.allows`), is `INVALID`), `cardsAhead {event}` (the `PlayCardsIntoSkillCheckEvent` the engine answers
   the player's queued decision with, none to take it back; no token, a seat's player only, `INVALID` when the engine
@@ -226,10 +226,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   projection), `update`, `log`, `report` (the `GameReport` of an ended game: on a new connection after the log, and to
   everyone with the command whose entries hold `GameEnded`; `GameSession.report()` reads it once per sequence, so an
   undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by
-  Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`, `autoPass {modes}` (a player's or a sandbox
+  Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`, `notes`, `notesRefused`, `autoPass {modes}` (a player's or a sandbox
   user's toggles in the game, to his connection, under the game's lock so they arrive in the order they changed). A new
   connection at the table gets `game`, then `log` (then `report`), then `autoPass` (a player or a sandbox's user), then
-  `chatLog`, then `room`; in a lobby, the `room`, then `chatLog`. The socket is the only way
+  `notes` (a player), then `chatLog`, then `room`; in a lobby, the `room`, then `chatLog`. The socket is the only way
   the page hears of the room (a rename isn't pushed). `RoomBroadcast` sends `room` to every connection of the game on a `RoomChanged` event: `Lobby` publishes one
   after each change it commits, `GameSessions` when a command ends the game, and the handler when a user's first
   connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is online). It builds and queues a
@@ -279,6 +279,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   text (1 to 1000 characters), the game, the user and the journal's last sequence in `problem_report`
   (`V6__problem_report.sql`), and answers `problemReported {id}` or `problemRefused` with why; whoever can open the
   table may report, 20 times per game at most.
+- `notes/` - `PlayerNotes`: what a player writes down for himself in a game, one text per user and game in
+  `player_notes` (`V43`), at most 5000 characters. They are the user's, not the seat's: whoever takes his seat after him
+  doesn't get them, and they are there again once he has a seat anew. A seat's player gets `notes {text}` at the table's
+  connection, after `autoPass` (empty when he wrote none), and in every tab he has the game open in after each
+  `saveNotes {text}`, all of his notes in place of the saved ones; a refusal (too long, not a seat's player) goes back as
+  `notesRefused`. Saving goes on in a finished game, and is no move.
 - `sandbox/` - `POST /api/sandbox {playerCount, seed?, objective?}` starts a sandbox (`game_bundle.mode = SANDBOX`, a seeded
   engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked, a set's
   players in its order; anyone else watches it as a `SandboxObserver`, who sees every card as its user does but isn't
@@ -366,7 +372,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   notification settings, `NotifierTest` who is told of a move and when, `LockedPhoneTest` who is told once
   a silent connection is given up, `WebPushTest` the encryption (the RFC's example) and the signature,
   `WebPushSenderTest`, `PushSubscriptionsTest` and `NotificationMailTest` the rest of `notify/`, `PresenceLiveTest` who is
-  online, when he was last seen, the silent and the idle close and the two connections per user, `SeatsLiveTest` the reconnect on a seat change, the
+  online, when he was last seen, the silent and the idle close and the two connections per user, `NotesLiveTest` a player's notes (every tab of his, nobody else, their limit, a seat's next holder), `SeatsLiveTest` the reconnect on a seat change, the
   room pushes, the closes of a user out of the game, an outsider of a running game and the read-only link,
   `LobbyLiveTest` the lobby over the socket (joining, a refusal, the start's reconnect, the cancel, a ban, the
   rematch), `NewBuildLiveTest` the close of a page of another build. `TestClient.lobby` and `start` set a game up

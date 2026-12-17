@@ -3073,7 +3073,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "SaveNotesMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -9724,6 +9724,30 @@
       "interfaces" : [ "Followup" ],
       "components" : [ ]
     },
+    "NotesMessage" : {
+      "kind" : "record",
+      "type" : "notes",
+      "interfaces" : [ "ServerMessage" ],
+      "components" : [ {
+        "name" : "text",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
+    "NotesRefusedMessage" : {
+      "kind" : "record",
+      "type" : "notesRefused",
+      "interfaces" : [ "ServerMessage" ],
+      "components" : [ {
+        "name" : "message",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
     "NukeBasestarEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -13970,6 +13994,18 @@
       "interfaces" : [ "Viewer" ],
       "components" : [ ]
     },
+    "SaveNotesMessage" : {
+      "kind" : "record",
+      "type" : "saveNotes",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "text",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
     "SayMessage" : {
       "kind" : "record",
       "type" : "say",
@@ -14372,7 +14408,7 @@
     "ServerMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AutoPassMessage", "BotAnsweredMessage", "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
+      "members" : [ "AutoPassMessage", "BotAnsweredMessage", "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "NotesMessage", "NotesRefusedMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
     },
     "SetATrapPassEvent" : {
       "kind" : "record",
@@ -17326,6 +17362,8 @@
     "kick" : "KickMessage",
     "leave" : "LeaveMessage",
     "log" : "LogMessage",
+    "notes" : "NotesMessage",
+    "notesRefused" : "NotesRefusedMessage",
     "objective" : "ObjectiveMessage",
     "ping" : "PingMessage",
     "pong" : "PongMessage",
@@ -17338,6 +17376,7 @@
     "report" : "ReportMessage",
     "reportProblem" : "ReportProblemMessage",
     "room" : "RoomMessage",
+    "saveNotes" : "SaveNotesMessage",
     "say" : "SayMessage",
     "start" : "StartMessage",
     "status" : "StatusMessage",

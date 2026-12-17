@@ -134,6 +134,20 @@ public class Messages {
         return JournalCodec.stringify(message);
     }
 
+    public String notes(String text) {
+        val message = NODES.objectNode();
+        message.put("type", "notes");
+        message.put("text", text);
+        return JournalCodec.stringify(message);
+    }
+
+    public String notesRefused(String text) {
+        val message = NODES.objectNode();
+        message.put("type", "notesRefused");
+        message.put("message", text);
+        return JournalCodec.stringify(message);
+    }
+
     public String autoPass(PassModes modes) {
         val message = NODES.objectNode();
         message.put("type", "autoPass");

@@ -29,6 +29,7 @@ import { readLastSeen, seenKey, writeLastSeen } from '../table/lastSeen';
 import { useLayout } from '../table/layout';
 import { LogPanel } from '../table/log/LogPanel';
 import { PanelSwitch, useMobilePanel, type MobilePanel } from '../table/MobilePanels';
+import { isNotesMessage, NotesDrawer, useNotes } from '../table/notes/NotesDrawer';
 import { PlayersPanel } from '../table/players/PlayersPanel';
 import { RevealLayer } from '../table/reveal';
 import { DecksDialog } from '../table/board/DecksDialog';
@@ -119,6 +120,7 @@ function useGameSocket(gameId: string): Socket {
     useRoomStore.getState().reset();
     useAutoPass.getState().reset();
     useBotAnswer.getState().reset();
+    useNotes.getState().reset();
     const live = new GameSocket(
       gameId,
       (message) => {
@@ -131,6 +133,8 @@ function useGameSocket(gameId: string): Socket {
           useChatStore.getState().receive(message);
         } else if (isProblemMessage(message)) {
           useProblem.getState().receive(message);
+        } else if (isNotesMessage(message)) {
+          useNotes.getState().receive(message);
         } else if (isBotAnswerMessage(message)) {
           useBotAnswer.getState().receive(message);
         } else if (isChatMessage(message)) {
@@ -443,6 +447,10 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               <div className="table-side right" hidden={mobile && panel !== 'players'}>
                 <PlayersPanel />
               </div>
+              {/* among the columns, as it lies over the mats' and is as wide; gone once the viewer left his seat */}
+              {viewer === 'PlayerViewer' && (
+                <NotesDrawer hidden={mobile && panel !== 'players'} save={(text) => send({ type: 'saveNotes', text })} />
+              )}
             </div>
           )}
           {game && mobile && (

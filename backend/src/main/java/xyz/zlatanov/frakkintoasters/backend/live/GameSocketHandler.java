@@ -32,6 +32,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Presence;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.backend.notes.PlayerNotes;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.backend.wire.FrontendBuild;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
@@ -72,6 +73,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private final RoomBroadcast                        rooms;
     private final Chat                                 chat;
     private final ProblemReports                       problems;
+    private final PlayerNotes                          notes;
     private final Messages                             messages;
     private final FrontendBuild                        frontend;
     private final BotDriver                            bots;
@@ -121,6 +123,9 @@ public class GameSocketHandler extends TextWebSocketHandler {
             });
             sessions.passModes(connection.gameBundleId(), connection.viewer(), connection.userId(),
                     modes -> connection.send(messages.autoPass(modes)));
+            if (keepsNotes(connection)) {
+                connection.send(messages.notes(notes.of(connection.gameBundleId(), connection.userId())));
+            }
             // read once the connection is in the pool, so a message that comes meanwhile is in both: the client keeps
             // each once
             connection.send(messages.chatLog(readsChat(connection) ? chat.history(connection.gameBundleId()) : Chat.ChatLog.EMPTY));
@@ -202,6 +207,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
                 }
             }
             case "reportProblem" -> atTable(connection, viewer -> reportProblem(connection, message));
+            case "saveNotes" -> atTable(connection, viewer -> saveNotes(connection, message));
             case "undo" -> atTable(connection, viewer -> reply(connection, sessions.undo(game, viewer, user, token(message))));
             case "inject" -> atTable(connection, viewer -> reply(connection, sessions.inject(game, viewer, token(message), message.get("event"))));
             // the sandbox's user lets the bot answer the asked seat once, and hears why it answered so
@@ -269,6 +275,27 @@ public class GameSocketHandler extends TextWebSocketHandler {
         } catch (ResponseStatusException e) {
             connection.send(messages.problemRefused(e.getReason()));
         }
+    }
+
+    // Every tab he has the game open in gets them, as each shows them.
+    private void saveNotes(LiveConnection connection, JsonNode message) {
+        if (!keepsNotes(connection)) {
+            connection.send(messages.notesRefused("Only a player keeps notes"));
+            return;
+        }
+        val text = message.path("text").asString("");
+        try {
+            notes.save(connection.gameBundleId(), connection.userId(), text);
+            pool.broadcast(connection.gameBundleId(),
+                    other -> keepsNotes(other) && other.userId().equals(connection.userId()), messages.notes(text));
+        } catch (ResponseStatusException e) {
+            connection.send(messages.notesRefused(e.getReason()));
+        }
+    }
+
+    // A seat's player: an observer and a sandbox's user have no mat of their own, where the notes are.
+    private static boolean keepsNotes(LiveConnection connection) {
+        return connection.viewer() instanceof Viewer.PlayerViewer;
     }
 
     // An accepted command reached everyone through the pool already.

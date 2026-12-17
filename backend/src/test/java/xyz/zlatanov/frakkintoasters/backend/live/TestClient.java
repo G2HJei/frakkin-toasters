@@ -39,6 +39,8 @@ final class TestClient implements AutoCloseable {
     private final LinkedBlockingQueue<JsonNode> rooms   = new LinkedBlockingQueue<>();
     // and the auto-pass toggles, which come at the table's connection and after each change
     private final LinkedBlockingQueue<JsonNode> passes  = new LinkedBlockingQueue<>();
+    // and the player's notes, which come there and after each save
+    private final LinkedBlockingQueue<JsonNode> notes   = new LinkedBlockingQueue<>();
     private final List<JsonNode>               received = new ArrayList<>();
     private       int                          port;
     private       WebSocket                    socket;
@@ -146,6 +148,7 @@ final class TestClient implements AutoCloseable {
         chats.clear();
         rooms.clear();
         passes.clear();
+        notes.clear();
         closeCode = new CompletableFuture<>();
         port = serverPort;
         val cookieHeader = cookies.getCookieStore().getCookies().stream()
@@ -253,6 +256,31 @@ final class TestClient implements AutoCloseable {
         message.put("type", "say");
         message.put("text", text);
         send(message);
+    }
+
+    void saveNotes(String text) {
+        send(command("saveNotes").put("text", text));
+    }
+
+    /**
+     * @return the text of a {@code notes}, why of a {@code notesRefused}
+     */
+    @SneakyThrows
+    String nextNotes(String type) {
+        val message = notes.poll(10, TimeUnit.SECONDS);
+        if (message == null) {
+            throw new AssertionError("No " + type + " message came");
+        }
+        assertEquals(type, message.get("type").stringValue());
+        return message.get(type.equals("notes") ? "text" : "message").stringValue();
+    }
+
+    @SneakyThrows
+    void assertNoNotes() {
+        val message = notes.poll(500, TimeUnit.MILLISECONDS);
+        if (message != null) {
+            throw new AssertionError("No notes should have come, but got " + message);
+        }
     }
 
     @SneakyThrows
@@ -500,6 +528,8 @@ final class TestClient implements AutoCloseable {
                     rooms.add(message);
                 } else if (message.get("type").stringValue().equals("autoPass")) {
                     passes.add(message);
+                } else if (message.get("type").stringValue().startsWith("notes")) {
+                    notes.add(message);
                 } else {
                     inbox.add(message);
                 }

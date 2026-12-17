@@ -70,6 +70,13 @@ public final class WireMessages {
     public record ProblemRefusedMessage(String message) implements ServerMessage {
     }
 
+    // the player's own notes in this game: at the table's connection, and after each save
+    public record NotesMessage(String text) implements ServerMessage {
+    }
+
+    public record NotesRefusedMessage(String message) implements ServerMessage {
+    }
+
     // what the bot answered for a sandbox's asked seat, and why
     public record BotAnsweredMessage(String policy, String reason) implements ServerMessage {
     }
@@ -171,6 +178,10 @@ public final class WireMessages {
     public record ReportProblemMessage(String text) implements ClientMessage {
     }
 
+    // all of the player's notes, in place of those he saved before
+    public record SaveNotesMessage(String text) implements ClientMessage {
+    }
+
     public static final java.util.Map<Class<?>, String> TYPES = java.util.Map.ofEntries(
             java.util.Map.entry(GameMessage.class, "game"),
             java.util.Map.entry(UpdateMessage.class, "update"),
@@ -185,6 +196,8 @@ public final class WireMessages {
             java.util.Map.entry(RefusedMessage.class, "refused"),
             java.util.Map.entry(ProblemReportedMessage.class, "problemReported"),
             java.util.Map.entry(ProblemRefusedMessage.class, "problemRefused"),
+            java.util.Map.entry(NotesMessage.class, "notes"),
+            java.util.Map.entry(NotesRefusedMessage.class, "notesRefused"),
             java.util.Map.entry(BotAnsweredMessage.class, "botAnswered"),
             java.util.Map.entry(AutoPassMessage.class, "autoPass"),
             java.util.Map.entry(CardsAheadMessage.class, "cardsAhead"),
@@ -210,6 +223,7 @@ public final class WireMessages {
             java.util.Map.entry(RematchMessage.class, "rematch"),
             java.util.Map.entry(ObjectiveMessage.class, "objective"),
             java.util.Map.entry(CloseSeatsMessage.class, "closeSeats"),
-            java.util.Map.entry(ReportProblemMessage.class, "reportProblem"));
+            java.util.Map.entry(ReportProblemMessage.class, "reportProblem"),
+            java.util.Map.entry(SaveNotesMessage.class, "saveNotes"));
 
 }

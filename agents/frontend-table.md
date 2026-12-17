@@ -252,6 +252,17 @@ The red line counts what others said since the viewer's last move as new (`saidS
   page opens while the game waits, never in a sandbox; in a practice game too. A browser plays nothing before the page's
   first click.
 
+## Notes
+
+A player's own notes in the game (`table/notes/NotesDrawer.tsx`), which only he sees ([backend.md](backend.md),
+`notes/`). "Notes" at the end of his own mat (`NotesButton`, once the server sent them, so neither an observer nor a
+sandbox has it, nor a mat in a standee's preview) opens a drawer over the mats, placed in their grid column
+(`.table-main > .notes`) and so as wide as it in every layout; stacked, where there is none, it lies at the screen's
+side, and in the mobile layout it shows with the mats' panel only. No modal: the board and the decision stay in use.
+A box of 5000 characters at most and "Save", over the game's socket. The store (`useNotes`) keeps what the box holds
+while it isn't saved (`draft`), over a close of the drawer and a reconnect, but not a reload: the button then says
+"unsaved", in amber. Escape and its ✕ close it.
+
 ## Report a problem
 
 "Report a problem" in the settings (`table/problem/ProblemDrawer.tsx`): a box of 1000 characters at most, sent over the

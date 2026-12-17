@@ -104,6 +104,22 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await expect(host.page.getByRole('region', { name: 'chat' })).toContainText('Starbuck looks nervous');
   await expect(roslin.page.getByRole('region', { name: 'chat' })).toContainText('observer');
 
+  // Starbuck's notes: a drawer over the mats, as wide as they are, and saved ones are there after a reload
+  const notesOf = (someone: { page: Page }) => someone.page.locator('.player .notes-open');
+  const notes = starbuck.page.getByRole('dialog', { name: 'notes' });
+  const mat = (await starbuck.page.locator('.player[data-player="3"]').boundingBox())!;
+  await notesOf(starbuck).click();
+  const drawer = (await notes.boundingBox())!;
+  expect(Math.abs(drawer.width - mat.width)).toBeLessThanOrEqual(12);
+  expect(Math.abs(drawer.x + drawer.width / 2 - (mat.x + mat.width / 2))).toBeLessThanOrEqual(1);
+  await notes.getByLabel('your notes').fill('Roslin knows\nsomething');
+  await notes.getByRole('button', { name: 'Save' }).click();
+  await expect(notes.getByRole('status')).toHaveText('Saved');
+  await starbuck.page.reload();
+  await notesOf(starbuck).click();
+  await expect(notes.getByLabel('your notes')).toHaveValue('Roslin knows\nsomething');
+  await expect(notesOf(dualla)).toHaveCount(0);
+
   // Starbuck goes away: her mat says so, a vote and the host hand her seat to Dualla, who then sees it as her own
   await starbuck.context.close();
   await expect(host.page.locator('.player[data-player="3"]').locator('.presence-chip')).toHaveText('away', { timeout: 15_000 });
@@ -119,6 +135,12 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await seat(dualla.page, 3).getByRole('button', { name: 'Take this seat' }).click();
   await expect(dualla.page.locator('.player[data-player="3"] .you')).toBeVisible();
   await expect(host.page.locator('.player[data-player="3"] .user')).toHaveText(`Dualla ${suffix}`);
+  // the notes stay Starbuck's
+  await closeSettings(dualla.page);
+  await notesOf(dualla).click();
+  await expect(dualla.page.getByLabel('your notes')).toHaveValue('');
+  await dualla.page.keyboard.press('Escape');
+  await expect(dualla.page.getByRole('dialog', { name: 'notes' })).toHaveCount(0);
 
   // the host abandons the game: everyone gets the results of a game without a winner
   await openSettings(host.page);

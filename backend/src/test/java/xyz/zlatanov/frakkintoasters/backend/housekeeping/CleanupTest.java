@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.backend.notes.PlayerNotes;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
 import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
 
@@ -42,6 +43,8 @@ class CleanupTest extends BackendTest {
     GameSessions   sessions;
     @Autowired
     ProblemReports problems;
+    @Autowired
+    PlayerNotes    notes;
     @Autowired
     Chat           chat;
 
@@ -126,6 +129,7 @@ class CleanupTest extends BackendTest {
         val adama = createUser("Adama");
         val resting = startedGame(adama);
         chat.post(resting, adama, "Your move, Madam President");
+        notes.save(resting, adama, "She never answers");
         val reported = startedGame(adama);
         problems.report(reported, adama, "The table froze");
         val moved = startedGame(adama);
@@ -139,7 +143,8 @@ class CleanupTest extends BackendTest {
         cleanup.sweep();
 
         assertTrue(bundles.find(resting).isEmpty());
-        for (val table : List.of("journal_entry", "participant", "seat_holder", "chat_message", "seat_result")) {
+        for (val table : List.of("journal_entry", "participant", "seat_holder", "chat_message", "seat_result",
+                "player_notes")) {
             assertEquals(0, rows(table, resting), table);
         }
         assertTrue(bundles.find(reported).isEmpty());

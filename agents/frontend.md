@@ -426,7 +426,7 @@ input and the log are hidden behind the panel switch.
   removes the bot, and the player takes the seat back.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on
   with a player's and an observer's message, a player who goes away, a vote and the host's hand-over of the seat to the
-  observer, who sees it as hers, and the host's abandon, which shows everyone the results.
+  observer, who sees it as hers without the notes its player saved, and the host's abandon, which shows everyone the results.
 - `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol, Earth and the Ionian Nebula (`PLAYTHROUGH_SEED`, 7 by
   default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator
   (a choice's sections, which start closed, options, cards to choose, answers by kind, counters, parts, pickers, placements), so an input without

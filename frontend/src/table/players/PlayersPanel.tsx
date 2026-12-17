@@ -12,6 +12,7 @@ import { signed, useChanges } from '../changes';
 import { anchorOf, hintOf, useAnswering } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
 import { characterSkillSet, characterType } from '../../wire/schema';
+import { NotesButton } from '../notes/NotesDrawer';
 import { BotVisor } from '../session/BotMenu';
 import { Badge, TitleBadge } from './Badge';
 
@@ -28,7 +29,7 @@ export function PlayersPanel() {
     <section className="players" aria-label="players">
       <div className="mats">
         {ordered.map((player) => (
-          <PlayerMat key={player.number} player={player} />
+          <PlayerMat key={player.number} player={player} notes={viewerIs(table.game, player.number)} />
         ))}
       </div>
     </section>
@@ -59,7 +60,8 @@ export function PlayerMatOf({ playerNumber }: { playerNumber: number }) {
   return player ? <PlayerMat player={player} /> : null;
 }
 
-function PlayerMat({ player }: { player: PlayerProjection }) {
+// notes: the button to the viewer's notes, on his own mat, but not where a standee's preview shows it
+function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?: boolean }) {
   const table = useTable();
   const game = table.game;
   const titles = game?.titles;
@@ -137,6 +139,7 @@ function PlayerMat({ player }: { player: PlayerProjection }) {
         </div>
         <InPlay cards={quorumCardsInPlay(game?.quorumCardsInPlay ?? [], player.number, president)} owner={player.number} />
         <Learned player={player} />
+        {notes && <NotesButton />}
       </div>
     </article>
   );

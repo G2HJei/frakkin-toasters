@@ -67,6 +67,7 @@ class SchemaTest {
                 columns("chat_message"));
         assertEquals(List.of("id bigint NO", "game_bundle_id uuid NO", "user_id uuid NO", "sequence integer NO",
                 "text text NO", "created_at timestamp with time zone NO"), columns("problem_report"));
+        assertEquals(List.of("game_bundle_id uuid NO", "user_id uuid NO", "text text NO"), columns("player_notes"));
         assertEquals(List.of("endpoint text NO", "user_id uuid NO", "p256dh text NO", "auth text NO",
                 "created_at timestamp with time zone NO"), columns("push_subscription"));
     }
@@ -83,6 +84,7 @@ class SchemaTest {
                         "login_code PRIMARY KEY user_id",
                         "participant PRIMARY KEY game_bundle_id,user_id",
                         "participant UNIQUE game_bundle_id,player_number",
+                        "player_notes PRIMARY KEY game_bundle_id,user_id",
                         "problem_report PRIMARY KEY id",
                         "push_subscription PRIMARY KEY endpoint",
                         "seat_holder PRIMARY KEY game_bundle_id,player_number,since",
@@ -96,7 +98,7 @@ class SchemaTest {
                                 WHERE tc.table_schema = 'public' AND tc.constraint_type IN ('PRIMARY KEY', 'UNIQUE')
                                   AND tc.table_name IN ('app_user', 'user_identity', 'game_bundle', 'participant', 'journal_entry',
                                                         'seat_holder', 'game_ban', 'vote', 'chat_message', 'problem_report',
-                                                        'login_code', 'push_subscription')
+                                                        'login_code', 'push_subscription', 'player_notes')
                                 GROUP BY tc.table_name, tc.constraint_type, tc.constraint_name
                                 ORDER BY 1""")
                         .query(String.class)
@@ -117,6 +119,8 @@ class SchemaTest {
                         "login_code.user_id -> app_user",
                         "participant.game_bundle_id -> game_bundle",
                         "participant.user_id -> app_user",
+                        "player_notes.game_bundle_id -> game_bundle",
+                        "player_notes.user_id -> app_user",
                         "problem_report.game_bundle_id -> game_bundle",
                         "problem_report.user_id -> app_user",
                         "push_subscription.user_id -> app_user",
@@ -134,7 +138,7 @@ class SchemaTest {
                                 WHERE tc.table_schema = 'public' AND tc.constraint_type = 'FOREIGN KEY'
                                   AND tc.table_name IN ('app_user', 'user_identity', 'game_bundle', 'participant', 'journal_entry',
                                                         'seat_holder', 'game_ban', 'vote', 'chat_message', 'problem_report',
-                                                        'login_code', 'push_subscription')
+                                                        'login_code', 'push_subscription', 'player_notes')
                                 ORDER BY 1""")
                         .query(String.class)
                         .list());

@@ -789,7 +789,7 @@ export interface CivilianShip {
   populationCost: number;
 }
 
-export type ClientMessage = AddBotMessage | AutoPassMessage | BotAnswerMessage | CancelMessage | CardsAheadMessage | ChooseMessage | CloseSeatsMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
+export type ClientMessage = AddBotMessage | AutoPassMessage | BotAnswerMessage | CancelMessage | CardsAheadMessage | ChooseMessage | CloseSeatsMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | SaveNotesMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
 
 export interface ClippedWingsEvent {
   kind: 'ClippedWingsEvent';
@@ -2775,6 +2775,16 @@ export interface None {
   kind: 'None';
 }
 
+export interface NotesMessage {
+  type: 'notes';
+  text: string | null;
+}
+
+export interface NotesRefusedMessage {
+  type: 'notesRefused';
+  message: string | null;
+}
+
 export interface NukeBasestarEvent {
   kind: 'NukeBasestarEvent';
   playerNumber: number;
@@ -3961,6 +3971,11 @@ export interface SandboxObserver {
   kind: 'SandboxObserver';
 }
 
+export interface SaveNotesMessage {
+  type: 'saveNotes';
+  text: string | null;
+}
+
 export interface SayMessage {
   type: 'say';
   text: string | null;
@@ -4075,7 +4090,7 @@ export interface SendToSickbayEvent {
   targetPlayerNumber: number;
 }
 
-export type ServerMessage = AutoPassMessage | BotAnsweredMessage | ChatLogMessage | ChatMessage | ChatRejectedMessage | GameMessage | LogMessage | PongMessage | ProblemRefusedMessage | ProblemReportedMessage | RefusedMessage | RejectedMessage | ReportMessage | RoomMessage | UpdateMessage;
+export type ServerMessage = AutoPassMessage | BotAnsweredMessage | ChatLogMessage | ChatMessage | ChatRejectedMessage | GameMessage | LogMessage | NotesMessage | NotesRefusedMessage | PongMessage | ProblemRefusedMessage | ProblemReportedMessage | RefusedMessage | RejectedMessage | ReportMessage | RoomMessage | UpdateMessage;
 
 export interface SetATrapPassEvent {
   kind: 'SetATrapPassEvent';
