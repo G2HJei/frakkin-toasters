@@ -18,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.player.LookAtAllLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DiscardTraumaEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
+import xyz.zlatanov.frakkintoasters.event.trauma.OfferTraumaDiscardEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
@@ -131,12 +132,11 @@ class CrossroadsCardsTest extends TestHarness {
 
     @Test
     void strangeMusic() {
-        player(1).gainTrauma(BENEVOLENT);
         player(3).loyaltyCards().addOnTop(NOT_CYLON);
         revealCylon(4);
 
         // another player with hidden Loyalty Cards: player 4's are face up
-        assertEquals(allOf(one(new LookAtAllLoyaltyCardsEvent(YOU, 3)), DiscardTraumaEventProcessor.offer(game, YOU, 1)),
+        assertEquals(allOf(one(new LookAtAllLoyaltyCardsEvent(YOU, 3)), single(new OfferTraumaDiscardEvent(YOU, 1))),
                 results().benevolent(STRANGE_MUSIC));
         // a human of his choice, himself too
         assertEquals(allOf(single(new ShuffleNotACylonInEvent()),

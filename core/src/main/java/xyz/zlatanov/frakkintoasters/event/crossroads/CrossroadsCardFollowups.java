@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.event.ship.DrawAndDestroyCivilianShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DiscardTraumaEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.DrawTraumaEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.trauma.OfferTraumaDiscardEvent;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
@@ -65,7 +66,7 @@ public class CrossroadsCardFollowups {
             // you take 4 raiders of your choice off the main board, then -1 morale
             case SCANNED -> allOf(ScanRaidersEventProcessor.offer(game, you, SCANNED_RAIDERS), single(lose(MORALE, 1)));
             // you look at every Loyalty Card of a player of your choice, then discard a trauma token
-            case STRANGE_MUSIC -> allOf(lookAtLoyalty(), DiscardTraumaEventProcessor.offer(game, you, 1));
+            case STRANGE_MUSIC -> allOf(lookAtLoyalty(), single(new OfferTraumaDiscardEvent(you, 1)));
             // another player of your choice discards 2 random Skill Cards and may discard 2 trauma tokens
             case TESTIMONY -> pickTarget(card, TraumaToken.BENEVOLENT);
             // you draw 3 trauma tokens, then so does another player of your choice

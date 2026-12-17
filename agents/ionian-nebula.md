@@ -38,7 +38,8 @@ Nebula").
 - An execution (rule 7.6): a proven human discards his tokens, a Cylon keeps them, and `FinishExecutionEvent` has
   the new character draw 3.
 - `DiscardTraumaEvent` (a choice of tokens, `discardExactly(n)`, offered by `DiscardTraumaEventProcessor.offer`)
-  and `DiscardRandomTraumaEvent` are there for the cards that discard trauma.
+  and `DiscardRandomTraumaEvent` are there for the cards that discard trauma. "Strange Music" discards after a look whose
+  Final Five cards may take the last token, so it is offered as it comes (`OfferTraumaDiscardEvent`).
 - Who sees what: the owner his tokens, the others their count (`PlayerProjection.trauma`); the pool's size and the
   locations holding a token to everyone, their kind to nobody (`GameProjection.ionianNebula`). In the log a draw is
   `Hidden` with the count and the location it came from, a discard too unless it is a disaster.

@@ -536,6 +536,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DrawTraumaEvent: '{playerNumber} draws {count} trauma {count#token}',
   DiscardTraumaEvent: '{playerNumber} discards {tokens#a trauma token/trauma tokens}: {tokens|lower}',
   DiscardRandomTraumaEvent: '{playerNumber} discards {count} trauma {count#token} at random',
+  OfferTraumaDiscardEvent: '{playerNumber} discards {count} trauma {count#token}',
   TakeLocationTraumaEvent: '{playerNumber} takes the trauma token on {location}',
   TraumaDisasterEvent: '{playerNumber} draws a <-disaster>',
   DealStartingAlliesEvent: 'The first allies join the board',

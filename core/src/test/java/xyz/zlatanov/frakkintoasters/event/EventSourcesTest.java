@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.event.character.OfferForwardThinkerEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.OfferAllyEncounterEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.OfferMoveAnywhereEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.OfferUnmannedViperActivationEvent;
+import xyz.zlatanov.frakkintoasters.event.trauma.OfferTraumaDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.UseArbitratorEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
@@ -41,7 +42,8 @@ class EventSourcesTest {
             EndRemoteActionEvent.class, // "Organized" and "Resolute"
             OfferUnmannedViperActivationEvent.class, // Crisis Cards and "Command"
             OfferAllyEncounterEvent.class, // the end of the Movement step under the Ionian Nebula
-            OfferMoveAnywhereEvent.class); // Dr. Sherman Cottle and Simon O'Neill
+            OfferMoveAnywhereEvent.class, // Dr. Sherman Cottle and Simon O'Neill
+            OfferTraumaDiscardEvent.class); // "Strange Music", a Crossroads Card
 
     @Test
     void readsTheSourceOfAnEventAndOfAnEnumConstant() {

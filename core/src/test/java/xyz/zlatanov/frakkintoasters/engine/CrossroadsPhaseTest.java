@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.JumpingTheFleetEvent;
+import xyz.zlatanov.frakkintoasters.event.ally.PlaceTraumaOnAllyEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ActivateRaiderAreaEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.KeepCrisisCardInPlayEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.ChooseCrossroadsResultEvent;
@@ -22,17 +23,21 @@ import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ChooseDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ObjectiveInstructionsEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.DealLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveTraumaTokenEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceAllyEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.CrossroadsSeat;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsStep;
@@ -55,11 +60,17 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.*;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_REDUCE_MORALE;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.FINAL_FIVE_YOU_ARE_EXECUTED;
+import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.IONIAN_NEBULA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard.*;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.ALLY;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.CROSSROADS;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.DESTINATION;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY_NOT_CYLON;
 import static xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.ANTAGONISTIC;
 import static xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken.BENEVOLENT;
 
@@ -210,6 +221,30 @@ class CrossroadsPhaseTest {
         assertEquals(CrossroadsStep.OVER, game().crossroads().step());
         assertEquals(CHIEF_GALEN_TYROL, game().player(1).character());
         assertTrue(game().turn().endedEarly());
+    }
+
+    // Laura Roslin, a revealed Cylon, looks at the Admiral's cards with "Strange Music" and sees "You Are Executed". His new
+    // character was an ally, whose replacement takes her last token: there is none left for the card's discard.
+    @Test
+    void strangeMusicDiscardsNothingOnceItsLookTookTheLastToken() {
+        start(all(single(new StackDeckEvent(LOYALTY, List.of(CYLON_REDUCE_MORALE, FINAL_FIVE_YOU_ARE_EXECUTED))),
+                all(new DealLoyaltyCardsEvent(3, 1, false), new DealLoyaltyCardsEvent(ADMIRAL, 1, false), new ExecuteEvent(3)),
+                single(new StackDeckEvent(LOYALTY_NOT_CYLON, List.of(NOT_CYLON))),
+                single(new StackDeckEvent(ALLY, List.of(AllyCard.LOUIS_HOSHI, AllyCard.BILLY_KEIKEYA))),
+                single(new FillTraumaPoolEvent(13, 1, 0)), single(new PlaceAllyEvent(AllyCard.LOUIS_HOSHI)),
+                give(3, BENEVOLENT), give(3, ANTAGONISTIC),
+                stack(THE_OPERA_HOUSE, PERJURY, STRANGE_MUSIC)), DEEP_SPACE);
+        play(engine -> engine.choose(ADMIRAL, destination(DEEP_SPACE)));
+        play(engine -> engine.submit(3, new PlayCrossroadsTokenEvent(3, BENEVOLENT)));
+        play(engine -> engine.choose(1, single(new ChooseCrossroadsResultEvent(1, ANTAGONISTIC))));
+        play(engine -> engine.choose(ADMIRAL, single(new ChooseCrossroadsResultEvent(ADMIRAL, BENEVOLENT))));
+
+        // the Admiral alone has Loyalty Cards, so the look at them is made for her
+        play(engine -> engine.submit(ADMIRAL, new SelectCharacterEvent(ADMIRAL, LOUIS_HOSHI)));
+        play(engine -> engine.submit(3, new PlaceTraumaOnAllyEvent(3, AllyCard.BILLY_KEIKEYA, ANTAGONISTIC)));
+
+        assertTrue(game().player(3).trauma().isEmpty());
+        assertEquals(CrossroadsStep.OVER, game().crossroads().step());
     }
 
     // The current player picks the order of the raiders' areas (rule 11.5): in the phase, which interrupts his turn, the
