@@ -11,6 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import xyz.zlatanov.frakkintoasters.backend.game.GameAdvanced;
 import xyz.zlatanov.frakkintoasters.backend.game.MoveNotices;
+import xyz.zlatanov.frakkintoasters.backend.game.MoveNotices.Notice;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Presence;
 import xyz.zlatanov.frakkintoasters.backend.notify.PushSender.Delivery;
 import xyz.zlatanov.frakkintoasters.backend.notify.Recipients.Recipient;
@@ -18,7 +19,6 @@ import xyz.zlatanov.frakkintoasters.backend.notify.Recipients.Recipient;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,8 +31,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Tells who is away from a running game that it waits for him, by a push to his apps and an email: once until he takes a
- * move ({@link MoveNotices}).
+ * Tells who is away from a running game that it waits for him, or that he can choose his cards ahead for a skill check,
+ * by a push to his apps and an email: once of each until he takes a move ({@link MoveNotices}).
  * <p>
  * Everything is looked at only after a delay, so a connection that closes and opens within seconds (the start, a seat
  * that changes hands, a network that blinks) tells nobody. Who locked his phone counts as there until the server gives
@@ -53,15 +53,18 @@ public class Notifier {
     private final Duration          delay;
     private final boolean           sweeping;
 
-    // since when each game waits for its seats: the asked ones, and those who may choose their cards ahead
-    private final Map<UUID, Map<Integer, Instant>> waits   = new ConcurrentHashMap<>();
+    private record Wait(Notice notice, Instant since) {
+    }
+
+    // what each game waits for of its seats: the asked ones, and those who may choose their cards ahead
+    private final Map<UUID, Map<Integer, Wait>> waits   = new ConcurrentHashMap<>();
     // the checks, one at a time in their order
-    private final ScheduledExecutorService         checks  = Executors.newSingleThreadScheduledExecutor(
+    private final ScheduledExecutorService      checks  = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("notifier").factory());
     // a mail server that doesn't answer holds up only its own mail
-    private final ExecutorService                  sends   = Executors.newVirtualThreadPerTaskExecutor();
-    private final AtomicInteger                    pending = new AtomicInteger();
-    private volatile boolean                       stopping;
+    private final ExecutorService               sends   = Executors.newVirtualThreadPerTaskExecutor();
+    private final AtomicInteger                 pending = new AtomicInteger();
+    private volatile boolean                    stopping;
 
     public Notifier(Recipients recipients, MoveNotices notices, Presence presence, PushSubscriptions apps,
                     ObjectProvider<PushSender> push, ObjectProvider<NotificationMail> mail,
@@ -94,25 +97,29 @@ public class Notifier {
     @EventListener
     void advanced(GameAdvanced advanced) {
         val game = advanced.gameBundleId();
-        val waiting = new HashSet<>(advanced.asked());
-        waiting.addAll(advanced.ahead());
+        val waiting = new HashMap<Integer, Notice>();
+        advanced.ahead().forEach(seat -> waiting.put(seat, Notice.CARDS_AHEAD));
+        advanced.asked().forEach(seat -> waiting.put(seat, Notice.MOVE));
         val now = Instant.now();
-        val began = new HashSet<Integer>();
+        val began = new HashMap<Integer, Wait>();
         waits.compute(game, (ignored, before) -> {
-            val since = new HashMap<Integer, Instant>();
-            for (val seat : waiting) {
+            val after = new HashMap<Integer, Wait>();
+            waiting.forEach((seat, notice) -> {
                 val earlier = before == null ? null : before.get(seat);
-                since.put(seat, earlier == null ? now : earlier);
-                if (earlier == null) {
-                    began.add(seat);
+                if (earlier != null && earlier.notice() == notice) {
+                    after.put(seat, earlier);
+                } else { // his turn is a new wait for who could choose his cards ahead, seen or not
+                    val wait = new Wait(notice, now);
+                    after.put(seat, wait);
+                    began.put(seat, wait);
                 }
-            }
-            return since.isEmpty() ? null : Map.copyOf(since);
+            });
+            return after.isEmpty() ? null : Map.copyOf(after);
         });
-        began.forEach(seat -> later(() -> {
+        began.forEach((seat, wait) -> later(() -> {
             // only this wait: one that began since has a check of its own
-            if (now.equals(waitsSince(game, seat))) {
-                checkMove(game, seat);
+            if (wait.equals(waitOf(game, seat))) {
+                checkWait(game, seat);
             }
         }));
     }
@@ -148,17 +155,19 @@ public class Notifier {
 
     /**
      * Tells everyone a running game asks who is away and wasn't told: the checks a restart lost, and a notification that
-     * didn't go out.
+     * didn't go out. Not who may only choose his cards ahead: he hears of his move.
      *
      * @param only one game's, or every game's when null: a test's sweep leaves alone the games of the other contexts
      */
     public void sweep(UUID only) {
         val now = Instant.now();
         for (val asked : recipients.asked(only)) {
-            val tracked = waitsSince(asked.gameBundleId(), asked.seat());
-            val since = tracked == null ? asked.movedAt() : tracked;
-            if (!since.plus(delay).isAfter(now)) { // a younger wait has its check still to come
-                tellMove(asked, since);
+            val tracked = waitOf(asked.gameBundleId(), asked.seat());
+            val wait = tracked != null && tracked.notice() == Notice.MOVE
+                    ? tracked
+                    : new Wait(Notice.MOVE, asked.movedAt());
+            if (!wait.since().plus(delay).isAfter(now)) { // a younger wait has its check still to come
+                tell(asked, wait);
             }
         }
     }
@@ -192,13 +201,13 @@ public class Notifier {
         }
     }
 
-    private Instant waitsSince(UUID game, int seat) {
+    private Wait waitOf(UUID game, int seat) {
         return waits.getOrDefault(game, Map.of()).get(seat);
     }
 
-    private void checkMove(UUID game, int seat) {
-        val since = waitsSince(game, seat);
-        if (since == null) {
+    private void checkWait(UUID game, int seat) {
+        val wait = waitOf(game, seat);
+        if (wait == null) {
             return;
         }
         val seated = recipients.of(game);
@@ -206,12 +215,12 @@ public class Notifier {
             waits.remove(game); // it is over, or one that tells nobody
             return;
         }
-        seated.stream().filter(one -> one.seat() == seat).findFirst().ifPresent(one -> tellMove(one, since));
+        seated.stream().filter(one -> one.seat() == seat).findFirst().ifPresent(one -> tell(one, wait));
     }
 
     private void checkWhoLeft(UUID game, UUID userId) {
         recipients.of(game).stream().filter(one -> one.userId().equals(userId)).findFirst()
-                .ifPresent(one -> checkMove(game, one.seat()));
+                .ifPresent(one -> checkWait(game, one.seat()));
     }
 
     // Whether he is there comes first: who closes the game in between was seen by then.
@@ -220,16 +229,21 @@ public class Notifier {
                 && presence.lastSeen(one.gameBundleId(), one.userId()).filter(seen -> !seen.isBefore(since)).isEmpty();
     }
 
-    private void tellMove(Recipient one, Instant since) {
-        if (one.toldToMove() || !awaySince(one, since)) {
+    private void tell(Recipient one, Wait wait) {
+        val notice = wait.notice();
+        if (one.told(notice) || !awaySince(one, wait.since())) {
             return;
         }
         val channels = channels(one);
-        if (channels.none() || !notices.claim(one.gameBundleId(), one.userId())) {
+        if (channels.none() || !notices.claim(one.gameBundleId(), one.userId(), notice)) {
             return;
         }
-        send(one, channels, Notification.yourMove(one.gameBundleId(), one.gameName()),
-                () -> notices.release(one.gameBundleId(), one.userId())); // the sweep tries again
+        val notification = switch (notice) {
+            case MOVE -> Notification.yourMove(one.gameBundleId(), one.gameName());
+            case CARDS_AHEAD -> Notification.cardsAhead(one.gameBundleId(), one.gameName());
+        };
+        send(one, channels, notification,
+                () -> notices.release(one.gameBundleId(), one.userId(), notice)); // the sweep tries a move again
     }
 
     /**

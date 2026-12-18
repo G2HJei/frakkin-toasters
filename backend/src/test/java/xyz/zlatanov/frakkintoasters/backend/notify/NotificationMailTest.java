@@ -21,7 +21,7 @@ class NotificationMailTest {
     void aMoveNamesTheGameAndLinksToIt() {
         val notification = Notification.yourMove(game, "Colonial One");
 
-        assertEquals("Your move in Colonial One", notification.subject());
+        assertEquals("Your move in `Colonial One`.", notification.subject());
         assertEquals("""
                 The game "Colonial One" waits for your move.
 
@@ -36,10 +36,31 @@ class NotificationMailTest {
         assertEquals("move-" + game, push.get("tag").stringValue());
     }
 
+    // its push has the move's tag, so his move takes its place on the phone
+    @Test
+    void theCardsAheadNameTheGameAndLinkToIt() {
+        val notification = Notification.cardsAhead(game, "Colonial One");
+
+        assertEquals("You can pre-play cards into a skill check in `Colonial One`.", notification.subject());
+        assertEquals("""
+                The game "Colonial One" is in a skill check. You can pick your cards for it now: they are played for you \
+                when your turn comes.
+
+                %s/games/%s
+
+                Unsubscribe: %s/settings#notifications
+                """.formatted(SITE, game, SITE), notification.mail(SITE));
+        val push = JournalCodec.parse(notification.push());
+        assertEquals("Skill check", push.get("title").stringValue());
+        assertEquals("You can pre-play cards into a skill check in Colonial One", push.get("body").stringValue());
+        assertEquals("/games/" + game, push.get("url").stringValue());
+        assertEquals("move-" + game, push.get("tag").stringValue());
+    }
+
     // a name is its user's own, and the subject is a header
     @Test
     void aLineBreakInANameStartsNoHeader() {
-        assertEquals("Your move in Galactica Bcc: all@example.com",
+        assertEquals("Your move in `Galactica Bcc: all@example.com`.",
                 Notification.yourMove(game, "Galactica\r\nBcc: all@example.com").subject());
     }
 

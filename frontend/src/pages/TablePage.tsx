@@ -373,7 +373,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   useYourMoveNotice(yourMove, name || 'Frakkin Toasters', sandbox);
   const passesCheck = useAutoPass((state) => modeOf(state.modes, CARDS_INTO_CHECK) === 'PASS_ONCE');
   const sound = useNotificationSettings().data?.sound ?? false;
-  useYourMoveSound(game && !sandbox ? yourMove || (!!game.cardsAhead && !passesCheck) : null, sound);
+  const waits = yourMove ? 'MOVE' : game?.cardsAhead && !passesCheck ? 'CARDS_AHEAD' : 'NONE';
+  useYourMoveSound(game && !sandbox ? waits : null, sound);
   useEffect(() => {
     document.title = `${yourMove ? '● ' : ''}${name || 'Frakkin Toasters'}`;
     // the tab's icon marks an input for you too

@@ -42,10 +42,12 @@ import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -70,6 +72,12 @@ class NotifierTest {
 
     private static final String P256DH = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
     private static final String AUTH   = "BTBZMqHH6r4Tts7J_aSIgg";
+
+    private static final String YOUR_MOVE   = "Your move in `Colonial One`.";
+    private static final String CARDS_AHEAD = "You can pre-play cards into a skill check in `Colonial One`.";
+
+    private static final SkillCard ORDER = new SkillCard(2, EXECUTIVE_ORDER);
+    private static final SkillCard SCOUT = new SkillCard(3, LAUNCH_SCOUT);
 
     private static final NotificationSettings ALL  = new NotificationSettings(true, true, true);
     private static final NotificationSettings NONE = new NotificationSettings(true, false, false);
@@ -167,7 +175,7 @@ class NotifierTest {
 
         val mails = mails(2);
         assertEquals(1, mails.size());
-        assertEquals("Your move in Colonial One", mails.getFirst().subject());
+        assertEquals(YOUR_MOVE, mails.getFirst().subject());
         assertTrue(mails.getFirst().text().contains("http://localhost:8080/games/" + game + "\n"), mails.getFirst().text());
         assertTrue(mails.getFirst().text().contains("Unsubscribe: http://localhost:8080/settings#notifications"));
         val push = pushed(app).getFirst();
@@ -277,16 +285,74 @@ class NotifierTest {
         assertEquals(1, mails(2).size()); // a person at a standard game
     }
 
-    // Player 3 waits for player 2 to put his cards into the check, and may choose his own meanwhile.
+    // Player 3 waits for player 2 to put his cards into the check, and may choose his own meanwhile. It isn't his move yet,
+    // so he is told of that too once it is.
     @Test
-    void whoMayChooseCardsAheadIsTold() {
-        sessions.start(game, skillCheck());
-        assertInstanceOf(Accepted.class, submit(1, new AdmiralsQuartersEvent(1, 3)));
-        awaitChecks();
+    void whoMayChooseCardsAheadIsToldOfThemAndThenOfHisMove() {
+        startTheCheck(SCOUT);
+        assertEquals(List.of(YOUR_MOVE), subjects(2));
+        assertEquals(List.of(CARDS_AHEAD), subjects(3));
+        assertFalse(told(3));
 
-        assertEquals(1, mails(2).size());
-        assertEquals(1, mails(3).size());
+        cardsInto(2, ORDER);
+        sweep();
+
+        assertEquals(List.of(CARDS_AHEAD, YOUR_MOVE), subjects(3));
         assertTrue(told(3));
+    }
+
+    // he looked at the game before it asked him, not since
+    @Test
+    void whoSawThatHeMayChooseCardsAheadIsToldOfHisMove() {
+        settings(3, NONE);
+        startTheCheck(SCOUT);
+        clients.get(2).connect(game);
+        clients.get(2).nextGame();
+        clients.get(2).leavePage();
+        awaitAway(3);
+        settings(3, ALL);
+
+        cardsInto(2, ORDER);
+
+        assertEquals(List.of(YOUR_MOVE), subjects(3));
+    }
+
+    // the engine plays them as it reaches him, and asks player 1
+    @Test
+    void whoChoseHisCardsAheadIsToldNothingMore() {
+        startTheCheck(SCOUT);
+        assertInstanceOf(Accepted.class, sessions.chooseCardsAhead(game, Viewer.player(3), id(3),
+                codec.writeEvent(new PlayCardsIntoSkillCheckEvent(3, List.of(SCOUT)))));
+
+        cardsInto(2, ORDER);
+        sweep();
+
+        assertEquals(List.of(CARDS_AHEAD), subjects(3));
+        assertEquals(List.of(YOUR_MOVE, CARDS_AHEAD, YOUR_MOVE), subjects(1));
+    }
+
+    // neither as he waits nor as it reaches him: the engine answers for him, and asks player 1
+    @Test
+    void whoHasNoCardToPutInIsNotTold() {
+        startTheCheck();
+        assertEquals(List.of(YOUR_MOVE, CARDS_AHEAD), subjects(1));
+
+        cardsInto(2, ORDER);
+
+        assertEquals(List.of(), subjects(3));
+        assertEquals(List.of(YOUR_MOVE, CARDS_AHEAD, YOUR_MOVE), subjects(1));
+    }
+
+    // player 1 puts his cards in last, so he still waits after the restart
+    @Test
+    void aRestartTellsNobodyTwiceOfTheCardsAhead() {
+        startTheCheck(SCOUT);
+        restart();
+
+        cardsInto(2, ORDER);
+
+        assertEquals(List.of(YOUR_MOVE, CARDS_AHEAD), subjects(1));
+        assertEquals(List.of(CARDS_AHEAD, YOUR_MOVE), subjects(3));
     }
 
     // The service no longer knows one phone and can't be reached for the other: nothing went out, so the sweep tries
@@ -365,16 +431,24 @@ class NotifierTest {
         awaitChecks();
     }
 
-    // CardsAheadTest's
-    private static GameEngine skillCheck() {
-        return TestEngines.start(3, 42, new ScriptEvent(all(
+    // CardsAheadTest's: player 2 is asked for his cards into the check, then player 3, who holds these, then player 1. The
+    // engine takes the only answers, as nobody has a card to play before the check.
+    private void startTheCheck(SkillCard... third) {
+        sessions.start(game, TestEngines.start(3, 42, new ScriptEvent(all(
                 all(new SelectCharacterEvent(1, GAIUS_BALTAR_ALT), new SelectCharacterEvent(2, LAURA_ROSLIN),
                         new SelectCharacterEvent(3, KARA_STARBUCK_THRACE), new CreateDestinyDeckEvent()),
-                all(new GiveSkillCardEvent(1, new SkillCard(3, EXECUTIVE_ORDER)),
-                        new GiveSkillCardEvent(2, new SkillCard(2, EXECUTIVE_ORDER)),
-                        new GiveSkillCardEvent(3, new SkillCard(3, LAUNCH_SCOUT))),
+                all(new GiveSkillCardEvent(1, new SkillCard(3, EXECUTIVE_ORDER)), new GiveSkillCardEvent(2, ORDER)),
+                all(Arrays.stream(third).map(card -> new GiveSkillCardEvent(3, card)).toArray(Event[]::new)),
                 single(new PlayerDecisionEvent<>(1, ActionEvent.class)),
-                single(new CylonsWinEvent()))));
+                single(new CylonsWinEvent())))).takeOnlyAnswers());
+        awaitChecks();
+        assertInstanceOf(Accepted.class, submit(1, new AdmiralsQuartersEvent(1, 3)));
+        awaitChecks();
+    }
+
+    private void cardsInto(int seat, SkillCard card) {
+        assertInstanceOf(Accepted.class, submit(seat, new PlayCardsIntoSkillCheckEvent(seat, List.of(card))));
+        awaitChecks();
     }
 
     private void move(int seat) {
@@ -407,6 +481,10 @@ class NotifierTest {
 
     private List<Sent> mails(int seat) {
         return mail.sentTo(email(seat));
+    }
+
+    private List<String> subjects(int seat) {
+        return mails(seat).stream().map(Sent::subject).toList();
     }
 
     private List<Pushed> pushed(String endpoint) {

@@ -72,7 +72,7 @@ public class Participants {
     public void seat(UUID gameBundleId, UUID userId, Integer playerNumber) {
         // whoever takes the seat is told anew that the game waits for him
         jdbc.sql("""
-                        UPDATE participant SET player_number = :seat, notified_to_move = false
+                        UPDATE participant SET player_number = :seat, notified_to_move = false, notified_ahead = false
                         WHERE game_bundle_id = :game AND user_id = :user""")
                 .param("game", gameBundleId)
                 .param("user", userId)

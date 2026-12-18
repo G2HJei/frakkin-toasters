@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
+import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Accepted;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
@@ -305,9 +306,14 @@ public class GameSessions {
             val expected = passModes(session);
             if (viewer instanceof Viewer.PlayerViewer(int seat)) {
                 expected.put(seat, modes);
-            } else {
-                expected.replaceAll((seat, ignored) -> modes);
+                val result = run(session, () -> session.engine().changePassModes(expected), expected, null);
+                // a setting is no move, but one that leaves him nothing to do answered what he was told of
+                if (result instanceof Accepted && !waitsFor(session, seat)) {
+                    notices.clear(gameBundleId, seat);
+                }
+                return result;
             }
+            expected.replaceAll((seat, ignored) -> modes);
             return run(session, () -> session.engine().changePassModes(expected), expected, null);
         });
     }
@@ -827,18 +833,28 @@ public class GameSessions {
                     .filter(player -> !player.motiveCards().cards().isEmpty())
                     .map(player -> player.number())
                     .toList();
-            val asked = session.engine().pendingInput().map(PendingInput::players).orElse(List.of());
+            val asked = asked(session);
             events.publishEvent(new GameAdvanced(session.gameBundleId(), session.sequence(), asked, unasked,
                     ahead(session, asked)));
         }
     }
 
-    // Not who passes the check once: the engine offers him the choice all the same.
+    private static List<Integer> asked(GameSession session) {
+        return session.engine().pendingInput().map(PendingInput::players).orElse(List.of());
+    }
+
+    // what a notification tells him of: the game asks him, or he may choose his cards ahead
+    private static boolean waitsFor(GameSession session, int seat) {
+        val asked = asked(session);
+        return asked.contains(seat) || ahead(session, asked).contains(seat);
+    }
+
+    // Not who chose his cards already or passes the check once: the engine answers for him, though he may still change it.
     private static List<Integer> ahead(GameSession session, List<Integer> asked) {
         val engine = session.engine();
         return session.view().players().stream()
                 .map(player -> player.number())
-                .filter(seat -> !asked.contains(seat) && engine.cardsAhead(seat).isPresent()
+                .filter(seat -> !asked.contains(seat) && engine.cardsAhead(seat).filter(ahead -> ahead.cards().isEmpty()).isPresent()
                         && engine.passModes(seat).modeOf(PassToggles.CARDS_INTO_CHECK) != PassMode.PASS_ONCE)
                 .toList();
     }

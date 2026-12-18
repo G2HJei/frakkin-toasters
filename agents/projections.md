@@ -39,7 +39,8 @@ the frontend owns the wording.
   `Choose.passOption`, the option's index; `null` where nothing is to pass), what a player may do at any pause (`anytime`: an `AnytimeAnswers` per
   player the viewer acts for who can do something, his own, a sandbox's every player's, none to its observer; empty
   once the game has ended), the cards a seat's player may choose ahead for the skill check under way (`cardsAhead`,
-  `CardsAheadAnswers`: the legal answers of his queued decision and the cards he chose, from `GameEngine.cardsAhead`
+  `CardsAheadAnswers`: the legal answers of his queued decision and the cards he chose, none for who can put no card in,
+  from `GameEngine.cardsAhead`
   through `GameProjection.of(…, cardsAhead)`; only to him, not to a sandbox's user, who answers each decision as it
   comes), and everything once the game has ended. The Mutineer card is faceup once held ("immediately reveal this card").
 - `LiveUpdateProjection.of(journal, times, from, viewer)` is what happened: the scopes (`ScopeLog`: actor, event type,

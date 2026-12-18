@@ -453,6 +453,19 @@ class LocationSkillCheckTest {
         assertEquals(Optional.empty(), engine.cardsAhead(2));
     }
 
+    // Player 3 holds no card: he has none to choose ahead, as his only answer will be none.
+    @Test
+    void whoHasNoCardToPutInChoosesNothingAhead() {
+        startTheCardsInto(Map.of(
+                1, List.of(new SkillCard(3, EXECUTIVE_ORDER)),
+                2, List.of(new SkillCard(2, EXECUTIVE_ORDER)),
+                3, List.of()));
+
+        assertEquals(Optional.empty(), engine.cardsAhead(3));
+        assertNull(projection(Viewer.player(3)).cardsAhead());
+        assertTrue(engine.cardsAhead(1).isPresent());
+    }
+
     // "Don't play cards into this skill check" and the cards chosen ahead exclude each other: the later one stays.
     @Test
     void cardsAheadAndAPassOnceOfTheCardsIntoTheCheckExcludeEachOther() {

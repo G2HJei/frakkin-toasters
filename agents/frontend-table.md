@@ -279,8 +279,8 @@ The log then has one red line for both (see [Catching up](#catching-up)).
   system's: whoever has the game open is there, for the server too, whose emails and pushes reach only who doesn't
   ([Notifications](frontend.md#notifications)).
 - The sound (`table/sound.tsx`, `table/your-move.mp3`), on or off for the user in every browser (the settings page): it
-  plays as the game begins to wait for the viewer, asked or free to choose his cards ahead for a skill check (not one he
-  passes with "Pass once"), while the page isn't in front: its tab hidden, or its window without the focus. Not when the
+  plays as the game begins to wait for the viewer, free to choose his cards ahead for a skill check (not one he passes
+  with "Pass once") and again once it asks him, while the page isn't in front: its tab hidden, or its window without the focus. Not when the
   page opens while the game waits, never in a sandbox; in a practice game too. A browser plays nothing before the page's
   first click.
 

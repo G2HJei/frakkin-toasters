@@ -126,7 +126,8 @@ class CardsAheadTest extends BackendTest {
         assertEquals(Optional.of(PassModes.NONE), settings.of(game, third));
     }
 
-    // Player 1 puts his cards in last: both who wait may choose ahead, but not one who passes this check anyway.
+    // Player 1 puts his cards in last: both who wait may choose ahead, but not one who passes this check anyway, nor one
+    // who chose his cards.
     @Test
     void theGameNamesTheSeatsThatMayChooseAhead() {
         assertEquals(List.of(1, 3), advanced().ahead());
@@ -134,6 +135,11 @@ class CardsAheadTest extends BackendTest {
 
         val passOnce = new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE));
         assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(3), passOnce));
+        assertEquals(List.of(1), advanced().ahead());
+        assertInstanceOf(Accepted.class, sessions.chooseCardsAhead(game, Viewer.player(3), third, null));
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(3), PassModes.NONE));
+        assertEquals(List.of(1, 3), advanced().ahead());
+        assertInstanceOf(Accepted.class, sessions.chooseCardsAhead(game, Viewer.player(3), third, cardsInto(3, SCOUT)));
         assertEquals(List.of(1), advanced().ahead());
 
         assertInstanceOf(Accepted.class, sessions.submit(game, Viewer.player(2), token(2), cardsInto(2, ORDER)));
@@ -148,14 +154,38 @@ class CardsAheadTest extends BackendTest {
     // choosing ahead is a move: he is there
     @Test
     void choosingAheadClearsThatHeWasTold() {
-        jdbc.sql("UPDATE participant SET notified_to_move = true WHERE game_bundle_id = :game").param("game", game).update();
+        tellEveryone();
 
         assertInstanceOf(Accepted.class, sessions.chooseCardsAhead(game, Viewer.player(3), third, cardsInto(3, SCOUT)));
 
-        assertEquals(List.of(1, 2), jdbc.sql("""
-                        SELECT player_number FROM participant WHERE game_bundle_id = :game AND notified_to_move
-                        ORDER BY player_number""")
-                .param("game", game).query(Integer.class).list());
+        assertEquals(List.of(1, 2), told());
+    }
+
+    // A setting is no move, but a "Pass once" leaves player 3 nothing to choose, and answers for player 2.
+    @Test
+    void aPassOnceOfTheCheckClearsThatHeWasTold() {
+        val passOnce = new PassModes(Map.of(PassToggles.CARDS_INTO_CHECK, PassMode.PASS_ONCE));
+        tellEveryone();
+
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(3), PassModes.RECOMMENDED));
+        assertEquals(List.of(1, 2, 3), told());
+
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(3), passOnce));
+        assertEquals(List.of(1, 2), told());
+        assertInstanceOf(Accepted.class, sessions.changePassModes(game, Viewer.player(2), passOnce));
+        assertEquals(List.of(1), told());
+    }
+
+    private void tellEveryone() {
+        jdbc.sql("UPDATE participant SET notified_to_move = true, notified_ahead = true WHERE game_bundle_id = :game")
+                .param("game", game).update();
+    }
+
+    private List<Integer> told() {
+        return jdbc.sql("""
+                        SELECT player_number FROM participant
+                        WHERE game_bundle_id = :game AND (notified_to_move OR notified_ahead) ORDER BY player_number""")
+                .param("game", game).query(Integer.class).list();
     }
 
     // A seat that changes hands loses the cards its last holder chose.

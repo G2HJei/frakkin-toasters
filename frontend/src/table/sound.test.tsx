@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useYourMoveSound } from './sound';
+import { useYourMoveSound, type Waits } from './sound';
 
 let played = 0;
 
@@ -29,8 +29,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function play(waits: (boolean | null)[], on = true) {
-  const { rerender } = renderHook(({ now }) => useYourMoveSound(now, on), { initialProps: { now: null as boolean | null } });
+function play(waits: Waits[], on = true) {
+  const { rerender } = renderHook(({ now }) => useYourMoveSound(now, on), { initialProps: { now: null as Waits | null } });
   for (const now of waits) {
     rerender({ now });
   }
@@ -39,25 +39,31 @@ function play(waits: (boolean | null)[], on = true) {
 
 describe('useYourMoveSound', () => {
   it('plays each time the game begins to wait for the viewer', () => {
-    expect(play([false, true, true, false, true])).toBe(2);
+    expect(play(['NONE', 'MOVE', 'MOVE', 'NONE', 'MOVE'])).toBe(2);
+  });
+
+  it('plays as he may choose his cards ahead, and again as his turn comes, not when they were played for him', () => {
+    expect(play(['NONE', 'CARDS_AHEAD', 'CARDS_AHEAD'])).toBe(1);
+    expect(play(['CARDS_AHEAD', 'MOVE'])).toBe(2);
+    expect(play(['CARDS_AHEAD', 'NONE'])).toBe(2);
   });
 
   it('plays while another window lies over the page, not while it is in front', () => {
     page('UNFOCUSED');
-    expect(play([false, true])).toBe(1);
+    expect(play(['NONE', 'MOVE'])).toBe(1);
 
     page('FRONT');
-    expect(play([false, true])).toBe(1);
+    expect(play(['NONE', 'MOVE'])).toBe(1);
   });
 
   it('stays quiet when off, and when the page opens while the game waits', () => {
-    expect(play([false, true], false)).toBe(0);
-    expect(play([true, true])).toBe(0);
+    expect(play(['NONE', 'MOVE'], false)).toBe(0);
+    expect(play(['MOVE', 'MOVE'])).toBe(0);
   });
 
   it('stays quiet about a wait that began in front, or before it was turned on', () => {
     page('FRONT');
-    const { rerender } = renderHook(({ on }) => useYourMoveSound(true, on), { initialProps: { on: false } });
+    const { rerender } = renderHook(({ on }) => useYourMoveSound('MOVE', on), { initialProps: { on: false } });
     page('HIDDEN');
     rerender({ on: true });
 

@@ -5,6 +5,9 @@
 **The chat's notifications are removed again (2026-12-17): only a move is told, by email and push. What the phases and
 the decisions below say of the chat no longer holds.**
 
+**The cards ahead are a notice of their own (2026-12-18), with a flag of its own (`notified_ahead`): who was told of them is
+told of his move too. Where the rules and the decisions below count them as a your-move, that no longer holds.**
+
 ## Context
 
 Today only an open game tab notifies, and only from the browser:

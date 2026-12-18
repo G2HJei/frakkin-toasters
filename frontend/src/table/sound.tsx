@@ -10,15 +10,18 @@ export function playYourMove() {
   audio.play().catch(() => {});
 }
 
+// the game asks the viewer, or he may choose his cards ahead for the skill check under way
+export type Waits = 'MOVE' | 'CARDS_AHEAD' | 'NONE';
+
 /**
- * The sound when the game comes to the viewer while he looks elsewhere, if he has it on (the settings page). `waits`:
- * the game asks him, or he may choose his cards ahead for the skill check under way; `null` in a sandbox and until the
- * table has a game, so a page opened while the game waits for him stays quiet.
+ * The sound when the game comes to the viewer while he looks elsewhere, if he has it on (the settings page): as he may
+ * choose his cards ahead, and again as it asks him. `waits` is `null` in a sandbox and until the table has a game, so a
+ * page opened while the game waits for him stays quiet.
  */
-export function useYourMoveSound(waits: boolean | null, on: boolean) {
-  const was = useRef<boolean | null>(null);
+export function useYourMoveSound(waits: Waits | null, on: boolean) {
+  const was = useRef<Waits | null>(null);
   useEffect(() => {
-    const began = waits === true && was.current === false;
+    const began = waits !== null && waits !== 'NONE' && was.current !== null && waits !== was.current;
     was.current = waits;
     if (began && on && (document.hidden || !document.hasFocus())) {
       playYourMove();

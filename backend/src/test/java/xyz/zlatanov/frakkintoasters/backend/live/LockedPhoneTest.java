@@ -101,7 +101,7 @@ class LockedPhoneTest {
         assertEquals(CloseStatus.SESSION_NOT_RELIABLE.getCode(), phone.awaitClose());
         awaitAMail();
 
-        assertEquals(List.of("Your move in Colonial One"), subjects());
+        assertEquals(List.of("Your move in `Colonial One`."), subjects());
     }
 
     private void awaitAMail() throws InterruptedException {

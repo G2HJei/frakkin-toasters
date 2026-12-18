@@ -65,10 +65,12 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   before `V11` has no character, and `V12` gave the seats of the games then running a row with nothing in it.
   Every publish of a game that goes on also publishes the application event `GameAdvanced {sequence, asked, unasked,
   ahead}` (the asked players, those holding Motive Cards, who may reveal one unasked, and those who may choose their
-  cards into the skill check ahead, not one who passes it with a "Pass once"), under the lock: its listener only
-  queues. `MoveNotices`: the participants' `notified_to_move` (`V38`), that a push or an email told the seat's player
-  the game waits for him. His next accepted `submit`, `choose` or `cardsAhead` clears it in the move's transaction
-  (`run`'s mover), and so does `Participants.seat`: a seat's next player was told nothing. `botView(id, viewer, from, epoch)` is a bot's seat as its connection would see it (the token, which counts
+  cards into the skill check ahead: not one without a card to put in, who chose them already, or who passes it with a
+  "Pass once"), under the lock: its listener only queues. `MoveNotices`: the participants' `notified_to_move` (`V38`),
+  that a push or an email told the seat's player the game waits for him, and `notified_ahead` (`V48`), that he may choose
+  his cards ahead. His next accepted `submit`, `choose` or `cardsAhead` clears both in the move's transaction (`run`'s
+  mover), and so do his toggles once they leave him nothing to do, and `Participants.seat`: a seat's next player was
+  told nothing. `botView(id, viewer, from, epoch)` is a bot's seat as its connection would see it (the token, which counts
   as published to it, the game, and the log from `from`, or from 0 when `epoch` isn't the session's: `GameSession.epoch`
   changes at the restore and at an undo that replaced stored entries); none once the game ended.
 - `user/` - logins through Google and Discord (`LoginProviders`, only those with a client id) and by email. The email
@@ -106,8 +108,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
     address). Each only while he has no connection to that game and wasn't seen in it since (`Presence`); another game
     he has open changes nothing.
   - **Your move**: the seats a `GameAdvanced` names as asked or `ahead` wait since then, and each new wait is checked
-    after `frakkin.notifications.delay` (30 s), so a connection that closes and opens within seconds tells nobody. He is
-    told once until he takes a move (`MoveNotices.claim`), whichever channel it went out on; with none, or with every
+    after `frakkin.notifications.delay` (30 s), so a connection that closes and opens within seconds tells nobody. Who may
+    choose his cards ahead is told just that (`Notification.cardsAhead`), and of his move too once the check comes to
+    him: a new wait, whether he saw the first one or not. Who chose them hears nothing more, as the engine plays them. He is
+    told once of each until he takes a move (`MoveNotices.claim`), whichever channel it went out on; with none, or with every
     one failed, he stays untold.
     The checks run one at a time; only the sending has threads of its own, so a slow mail server holds up nothing else.
     The chat tells nobody, nor does the site's warning in it that the game is deleted soon.

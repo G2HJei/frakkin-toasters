@@ -308,13 +308,14 @@ class GameSessionsTest extends BackendTest {
     }
 
     private void tellEveryone() {
-        jdbc.sql("UPDATE participant SET notified_to_move = true WHERE game_bundle_id = :game").param("game", game).update();
+        jdbc.sql("UPDATE participant SET notified_to_move = true, notified_ahead = true WHERE game_bundle_id = :game")
+                .param("game", game).update();
     }
 
     private List<Integer> told() {
         return jdbc.sql("""
-                        SELECT player_number FROM participant WHERE game_bundle_id = :game AND notified_to_move
-                        ORDER BY player_number""")
+                        SELECT player_number FROM participant
+                        WHERE game_bundle_id = :game AND (notified_to_move OR notified_ahead) ORDER BY player_number""")
                 .param("game", game).query(Integer.class).list();
     }
 

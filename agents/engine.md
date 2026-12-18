@@ -122,8 +122,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   with them as the run loop reaches it, after an only answer and before the toggles, judged again: cards no longer
   legal leave him asked. The answer is marked `AutoPassed`: no input, and it logs as his own. His decision, the end of
   the check and an undo drop them (a rollback gives them back with the toggles), an empty list takes them back, and a
-  "Pass once" of `CARDS_INTO_CHECK` and the cards drop each other, the later one staying. `cardsAhead(seat)` is his queued decision with his cards, for
-  the projection.
+  "Pass once" of `CARDS_INTO_CHECK` and the cards drop each other, the later one staying. `cardsAhead(seat)` is his
+  queued decision with his cards, for the projection and the notifications: none for who can put no card in.
 - `event/sandbox/` holds the `SandboxEvent` marker and the setup events, plain `Event`s with typed fields (one per kind
   of card): put a Crisis, Destination, Skill or Destiny card on top, give a Skill Card, a Mutiny Card, a Super Crisis
   Card or a Loyalty Card (`GiveLoyaltyCardToPlayerEvent`: from the Loyalty or the "You Are Not a Cylon" deck, or a "You

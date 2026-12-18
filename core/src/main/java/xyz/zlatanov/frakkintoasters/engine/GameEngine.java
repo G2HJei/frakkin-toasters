@@ -204,10 +204,12 @@ public class GameEngine {
 
     /**
      * @return what the seat may choose ahead now: his decision on the cards into the skill check under way, while
-     * another input comes before it, with the cards he chose for it
+     * another input comes before it, with the cards he chose for it. Empty for who can put no card in.
      */
     public Optional<CardsAhead> cardsAhead(int seat) {
-        return queuedIntoCheck(seat).map(decision -> new CardsAhead(decision, cardsAhead.getOrDefault(seat, List.of())));
+        return queuedIntoCheck(seat)
+                .filter(decision -> onlyAnswer(decision).isEmpty())
+                .map(decision -> new CardsAhead(decision, cardsAhead.getOrDefault(seat, List.of())));
     }
 
     /**
