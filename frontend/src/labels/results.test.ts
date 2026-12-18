@@ -103,6 +103,10 @@ describe('momentLabel', () => {
     expect(boarded('HUMANS_LOSE')).toBe('Centurions board Galactica and take it in the end');
   });
 
+  it('tells the start of the Sleeper Agent phase with the distance it began at', () => {
+    expect(label({ kind: 'SLEEPER_AGENT_PHASE', distance: 5 })).toBe('The Sleeper Agent phase begins: distance 5');
+  });
+
   it('tells the worst turn, and the goals and motives revealed', () => {
     expect(label({ kind: 'WORST_TURN', losses: { POPULATION: 2, MORALE: 2 } })).toBe('The fleet’s worst turn: 2 morale and 2 population lost');
     expect(label({ kind: 'PERSONAL_GOAL_REVEALED', character: 'SAUL_TIGH', personalGoal: 'NOT_CYLON_SELFISH' })).toBe('Saul Tigh reveals the Personal Goal Selfish');

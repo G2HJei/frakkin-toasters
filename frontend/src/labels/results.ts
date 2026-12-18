@@ -75,6 +75,8 @@ export function momentParts(moment: Moment, context: LabelContext): Part[] {
       return sentence('The fleet makes a ', namedPart('CrisisCard', 'LEGENDARY_DISCOVERY', context), `: distance ${moment.distance ?? 0}`);
     case 'MISSION_COMPLETED':
       return sentence('The mission ', namedPart('MissionCard', moment.mission, context), ' is completed', moment.distance === null ? '' : `: distance ${moment.distance}`);
+    case 'SLEEPER_AGENT_PHASE':
+      return sentence(`The Sleeper Agent phase begins: distance ${moment.distance ?? 0}`);
     case 'CYLON_CIVIL_WAR':
       return sentence(namedPart('MissionCard', 'CYLON_CIVIL_WAR', context), `: the Rebel Basestar sides with the ${moment.allegiance === 'HUMAN' ? 'humans' : 'Cylons'}`);
     case 'CYLON_REVEALED':

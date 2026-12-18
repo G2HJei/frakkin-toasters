@@ -82,6 +82,9 @@ class GameReportTest {
             assertEquals(report.statistics().crisisCards(), sum(report, PlayerStatistics::crisisCards));
             assertTrue(report.statistics().crisisCardsWithoutJumpIcon() <= report.statistics().crisisCards());
             assertEquals(report.statistics().jumps(), story(report, MomentKind.JUMPED).size());
+            // once, as the distance first reaches the objective's
+            assertEquals(game.distanceTraveled() >= game.objective().sleeperAgentDistance() ? 1 : 0,
+                    story(report, MomentKind.SLEEPER_AGENT_PHASE).size(), "seed " + seed);
             val ending = report.story().getLast();
             assertEquals(MomentKind.GAME_ENDED, ending.kind());
             assertEquals(report.winner(), ending.winner());

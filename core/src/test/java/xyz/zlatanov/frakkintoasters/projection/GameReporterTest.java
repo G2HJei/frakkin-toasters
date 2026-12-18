@@ -64,6 +64,7 @@ import xyz.zlatanov.frakkintoasters.event.sandbox.DamageLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveLoyaltyCardToPlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceShipEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.AddReachedDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PutMissionCardOnTopEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
@@ -83,6 +84,7 @@ import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
+import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
@@ -567,6 +569,21 @@ class GameReporterTest {
                 CYLONS_WIN));
 
         assertEquals(List.of(1), story(MomentKind.LEGENDARY_DISCOVERY).stream().map(Moment::distance).toList());
+    }
+
+    // "Desolate Moon" leaves the fleet at 3 distance, so the jump crosses the Kobol Objective's 4.
+    @Test
+    void theSleeperAgentPhaseIsToldAfterTheJumpThatStartsIt() {
+        start(all(setUp(), single(new AddReachedDestinationEvent(DestinationCard.DESOLATE_MOON)),
+                all(new MakeAdmiralEvent(LAURA_ROSLIN), new SetJumpPreparationEvent(JumpPreparation.MINUS_1), new IncreaseJumpPreparationEvent()),
+                CYLONS_WIN));
+        playOut();
+
+        val kinds = report().story().stream().map(Moment::kind).toList();
+        val jump = story(MomentKind.JUMPED).getLast();
+        assertEquals(MomentKind.SLEEPER_AGENT_PHASE, kinds.get(kinds.lastIndexOf(MomentKind.JUMPED) + 1));
+        assertEquals(List.of(jump.distance()), story(MomentKind.SLEEPER_AGENT_PHASE).stream().map(Moment::distance).toList());
+        assertTrue(jump.distance() >= 4);
     }
 
     @Test

@@ -204,6 +204,8 @@ public record GameReport(Team winner,
         JUMPED,
         LEGENDARY_DISCOVERY,
         MISSION_COMPLETED,
+        // as the distance first reaches the objective's, which deals the second Loyalty Cards
+        SLEEPER_AGENT_PHASE,
         CYLON_CIVIL_WAR,
         CYLON_REVEALED,
         SUPER_CRISIS,

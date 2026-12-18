@@ -21,6 +21,7 @@ import xyz.zlatanov.frakkintoasters.event.endgame.WinChecks;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlResultEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
+import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.Cause;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.Ending;
@@ -141,6 +142,8 @@ final class GameStory {
                 nuke = moments.size();
                 tell(by(game, MomentKind.NUKE_LAUNCHED, player));
             }
+            case SleeperAgentPhaseEvent ignored ->
+                    tell(Moment.builder().kind(MomentKind.SLEEPER_AGENT_PHASE).distance(game.distanceTraveled()));
             case null, default -> {
             }
         }
