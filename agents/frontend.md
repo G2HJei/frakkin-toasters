@@ -158,6 +158,8 @@ the player it names ("Choose the top option of Riots").
   Rationing", "Someone may play an interrupt card or use an ability after the die roll for the Armory"); the window
   before carries its `RollFor`, the one after reads the turn's.
 - `results.ts`: the words of the results (the ending, each `Moment` and title change, the statistics' names and groups).
+  A moment is `Part`s (`momentParts`, `momentLabel` its text for the chart's tooltip): each card, location, ability and
+  character it names is a `namedPart`, its image on hover where the context pictures it (`artOf`), as in the log.
 - `tips.ts`: static tips about the site, the table and the game (some from the bots' policies). While the game waits
   for someone else (a `WaitingFor` or a `Waiting`, not in a sandbox) the input panel's body ends with one
   (`input/WaitingTip.tsx`): the next in an order shuffled once per page, each wait and every 20 seconds of it.

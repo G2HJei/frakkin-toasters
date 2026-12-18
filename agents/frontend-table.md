@@ -313,8 +313,10 @@ answer's (`.results-row`, the trophy in its slot).
 `table/results/ResultsDialog.tsx` lies over the table once the game has ended (the `report` in `gameStore`) or was
 abandoned, until its ✕ at the top left, and opens again from the input panel's "Results" row (or the settings' seats).
 Its head has the ending and its summary, in the middle. Under it the story is a column of its own at the left, and the
-rest one at the right, each scrolling for itself. The portrait of a player who ended a Cylon is ringed in red everywhere
-in it, also before he was revealed; a winner is marked only in his row of the players:
+rest one at the right, each scrolling for itself. A card, location, ability or character the story or the players name
+shows on hover, as in the log (`Words`: a Crisis Card, a destination, an ability's sheet, a character's sheet). The
+portrait of a player who ended a Cylon is ringed in red everywhere in it, also before he was revealed; a winner is
+marked only in his row of the players:
 
 - **The players**, two in a row: his character (the last he had where he has none at the end) and the ones before, a
   winner's name in amber with a trophy (`WinnerMark`), every user who held the seat (`seatHistory`: "Gaius, then Dee"),

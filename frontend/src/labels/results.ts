@@ -3,7 +3,8 @@
 
 import { Resource_VALUES, ShipType_VALUES } from '../wire/types';
 import type { Cause, DiceStatistics, GameReport, GameStatistics, Moment, PlayerReport, PlayerStatistics, Team, TitleChange } from '../wire/types';
-import { commonNoun, constantLabel, joinWords, type LabelContext } from './describe';
+import type { TypeRef } from '../wire/schema';
+import { commonNoun, constantLabel, joinParts, joinWords, partsText, playerPart, type LabelContext, type Part } from './describe';
 
 export function endingHeading(winner: Team | null | undefined, abandoned: boolean): string {
   if (abandoned) {
@@ -43,51 +44,75 @@ export function gameSummary(report: GameReport): string {
   ].join(' · ');
 }
 
+const ENUM = (name: string): TypeRef => ({ t: 'enum', nullable: false, name });
+
+/** A card, location, ability or character by its name, which shows it on hover where the context pictures it (`artOf`). */
+export function namedPart(enumName: string, constant: string | null | undefined, context: LabelContext, text = constantLabel(enumName, constant)): Part {
+  return { text, art: constant ? (context.artOf?.(constant, ENUM(enumName)) ?? null) : null };
+}
+
+// words and names in a row, an empty string left out
+function sentence(...words: (string | Part | Part[])[]): Part[] {
+  return words.flatMap((word) => (typeof word === 'string' ? (word ? [{ text: word }] : []) : Array.isArray(word) ? word : [word]));
+}
+
 export function momentLabel(moment: Moment, context: LabelContext): string {
-  const who = moment.character ? constantLabel('Character', moment.character) : moment.playerNumber !== null ? context.playerName(moment.playerNumber) : 'Someone';
+  return partsText(momentParts(moment, context));
+}
+
+/** A moment of the story, each card, location, ability and character it names a name to hover, as in the log. */
+export function momentParts(moment: Moment, context: LabelContext): Part[] {
+  const who = moment.character
+    ? namedPart('Character', moment.character, context)
+    : moment.playerNumber !== null
+      ? playerPart(moment.playerNumber, context)
+      : { text: 'Someone' };
   switch (moment.kind) {
     case 'JUMPED':
-      return `${jumpLabel(moment, who)}: distance ${moment.distance ?? 0}`;
+      return sentence(jumpParts(moment, who, context), `: distance ${moment.distance ?? 0}`);
     case 'LEGENDARY_DISCOVERY':
-      return `The fleet makes a Legendary Discovery: distance ${moment.distance ?? 0}`;
+      // the Crisis Card kept in play
+      return sentence('The fleet makes a ', namedPart('CrisisCard', 'LEGENDARY_DISCOVERY', context), `: distance ${moment.distance ?? 0}`);
     case 'MISSION_COMPLETED':
-      return `The mission ${constantLabel('MissionCard', moment.mission)} is completed${moment.distance === null ? '' : `: distance ${moment.distance}`}`;
+      return sentence('The mission ', namedPart('MissionCard', moment.mission, context), ' is completed', moment.distance === null ? '' : `: distance ${moment.distance}`);
     case 'CYLON_CIVIL_WAR':
-      return `Cylon Civil War: the Rebel Basestar sides with the ${moment.allegiance === 'HUMAN' ? 'humans' : 'Cylons'}`;
+      return sentence(namedPart('MissionCard', 'CYLON_CIVIL_WAR', context), `: the Rebel Basestar sides with the ${moment.allegiance === 'HUMAN' ? 'humans' : 'Cylons'}`);
     case 'CYLON_REVEALED':
-      return `${who} reveals a Cylon Loyalty Card`;
+      return sentence(who, ' reveals a Cylon Loyalty Card');
     case 'SUPER_CRISIS':
-      return `${who} plays the Super Crisis Card ${constantLabel('SuperCrisisCard', moment.superCrisis)}`;
+      return sentence(who, ' plays the Super Crisis Card ', namedPart('SuperCrisisCard', moment.superCrisis, context));
     case 'BRIGGED':
-      return `${who} is sent to the “Brig” from the Admiral's Quarters`;
+      return sentence(who, ' is sent to the ', namedPart('Location', 'BRIG', context, '“Brig”'), ' from the ', namedPart('Location', 'ADMIRALS_QUARTERS', context));
     case 'EXECUTED':
-      return `${who} is executed${from(moment)}`;
+      return sentence(who, ' is executed', fromParts(moment, context));
     case 'ELIMINATED':
-      return `${who} is eliminated by the Trial`;
-    case 'PERSONAL_GOAL_REVEALED':
-      return `${who} reveals the Personal Goal ${constantLabel('LoyaltyCard', moment.personalGoal).replace('Personal Goal: ', '')}`;
+      return sentence(who, ' is eliminated by the Trial');
+    case 'PERSONAL_GOAL_REVEALED': {
+      const goal = constantLabel('LoyaltyCard', moment.personalGoal).replace('Personal Goal: ', '');
+      return sentence(who, ' reveals the Personal Goal ', namedPart('LoyaltyCard', moment.personalGoal, context, goal));
+    }
     case 'MOTIVE_CARD_REVEALED':
-      return `${who} reveals the Motive Card ${constantLabel('MotiveCard', moment.motiveCard)}`;
+      return sentence(who, ' reveals the Motive Card ', namedPart('MotiveCard', moment.motiveCard, context));
     case 'MIRACLE_USED': {
-      const card = named(moment);
-      return `${who} uses ${constantLabel('CharacterAbility', moment.ability)}${card && ` on ${card}`}`;
+      const cards = causeParts(moment, context);
+      return sentence(who, ' uses ', namedPart('CharacterAbility', moment.ability, context), cards.length > 0 ? sentence(' on ', cards) : '');
     }
     case 'NUKE_LAUNCHED':
-      return `${who} launches a nuke, which ${nukeResult(moment)}`;
+      return sentence(who, ` launches a nuke, which ${nukeResult(moment)}`);
     case 'BASESTAR_DESTROYED':
-      return `${moment.character ? `${who} destroys a basestar` : 'A basestar is destroyed'}${from(moment)}`;
+      return sentence(moment.character ? sentence(who, ' destroys a basestar') : 'A basestar is destroyed', fromParts(moment, context));
     case 'GALACTICA_BOARDED':
-      return `Centurions board Galactica${from(moment)} ${boardingResult(moment)}`;
+      return sentence('Centurions board Galactica', fromParts(moment, context), ` ${boardingResult(moment)}`);
     case 'PEGASUS_DESTROYED':
-      return `Pegasus is destroyed${from(moment)}`;
+      return sentence('Pegasus is destroyed', fromParts(moment, context));
     case 'WORST_TURN':
-      return `The fleet’s worst turn${from(moment)}: ${resourcesLost(moment)} lost`;
+      return sentence('The fleet’s worst turn', fromParts(moment, context), `: ${resourcesLost(moment)} lost`);
     case 'GAME_ENDED': {
-      const reason = endingReason(moment);
-      return `${endingHeading(moment.winner, false)}${reason && `: ${reason}${from(moment)}`}`;
+      const reason = endingReason(moment, context);
+      return sentence(endingHeading(moment.winner, false), reason.length > 0 ? sentence(': ', reason, fromParts(moment, context)) : '');
     }
     default:
-      return '';
+      return [];
   }
 }
 
@@ -115,34 +140,41 @@ const CAUSE_NAMES: Partial<Record<string, string>> = {
   WATER_SHORTAGE_RAIDERS: 'Water Shortage',
 };
 
-function causeLabel(cause: Cause): string {
+function causePart(cause: Cause, context: LabelContext): Part | null {
   const field = (Object.keys(CAUSE_ENUMS) as (keyof Cause)[]).find((name) => cause[name]);
   const value = field && cause[field];
-  return value ? (CAUSE_NAMES[value] ?? constantLabel(CAUSE_ENUMS[field], value)) : '';
+  return value ? namedPart(CAUSE_ENUMS[field], value, context, CAUSE_NAMES[value] ?? constantLabel(CAUSE_ENUMS[field], value)) : null;
 }
 
-// the cards, abilities and locations it came from: "Water Sabotaged and Riots"
-function named(moment: Moment): string {
-  return joinWords([...new Set((moment.causes ?? []).map(causeLabel))]);
+// the cards, abilities and locations it came from, each name once: "Water Sabotaged and Riots"
+function causeParts(moment: Moment, context: LabelContext): Part[] {
+  const byName = new Map<string, Part>();
+  for (const cause of moment.causes ?? []) {
+    const part = causePart(cause, context);
+    if (part && !byName.has(part.text)) {
+      byName.set(part.text, part);
+    }
+  }
+  return joinParts([...byName.values()].map((part) => [part]));
 }
 
-function from(moment: Moment): string {
-  const names = named(moment);
-  return names && ` (${names})`;
+function fromParts(moment: Moment, context: LabelContext): Part[] {
+  const names = causeParts(moment, context);
+  return names.length > 0 ? sentence(' (', names, ')') : [];
 }
 
 // Of the early jumps only a "Blind Jump" names who made it, and it destroys civilian ships where "FTL Control" leaves
 // people behind.
-function jumpLabel(moment: Moment, who: string): string {
-  const destination = constantLabel('DestinationCard', moment.destination);
+function jumpParts(moment: Moment, who: Part, context: LabelContext): Part[] {
+  const destination = namedPart('DestinationCard', moment.destination, context);
   if (!moment.early) {
-    return `The fleet jumps to ${destination}`;
+    return sentence('The fleet jumps to ', destination);
   }
   const lost = resourcesLost(moment);
   if (moment.character) {
-    return `${who} takes the fleet to ${destination} with ${constantLabel('CharacterAbility', moment.ability)}${lost && `, losing ${lost}`}`;
+    return sentence(who, ' takes the fleet to ', destination, ' with ', namedPart('CharacterAbility', moment.ability, context), lost && `, losing ${lost}`);
   }
-  return `The fleet jumps early to ${destination}${lost && `, leaving ${lost} behind`}`;
+  return sentence('The fleet jumps early to ', destination, lost && `, leaving ${lost} behind`);
 }
 
 // "2 population and 1 morale", empty without a loss
@@ -175,22 +207,22 @@ function boardingResult(moment: Moment): string {
 }
 
 // empty for a game the sandbox ended
-function endingReason(moment: Moment): string {
+function endingReason(moment: Moment, context: LabelContext): Part[] {
   switch (moment.ending) {
     case 'OBJECTIVE_REACHED':
-      return `the fleet reached ${moment.objective === 'IONIAN_NEBULA' ? 'the ' : ''}${constantLabel('ObjectiveCard', moment.objective)}`;
+      return sentence('the fleet reached ', moment.objective === 'IONIAN_NEBULA' ? 'the ' : '', namedPart('ObjectiveCard', moment.objective, context));
     case 'RESOURCES_DEPLETED':
-      return `${joinWords((moment.depleted ?? []).map((resource) => commonNoun('Resource', resource)))} ran out`;
+      return sentence(`${joinWords((moment.depleted ?? []).map((resource) => commonNoun('Resource', resource)))} ran out`);
     case 'GALACTICA_DESTROYED':
-      return 'Galactica was destroyed';
+      return sentence('Galactica was destroyed');
     case 'GALACTICA_BOARDED':
-      return 'centurions took Galactica';
+      return sentence('centurions took Galactica');
     case 'NO_HUMAN_LEFT':
-      return 'the Trial left no human';
+      return sentence('the Trial left no human');
     case 'NO_CHARACTER_LEFT':
-      return 'no character was left to replace the executed one';
+      return sentence('no character was left to replace the executed one');
     default:
-      return '';
+      return [];
   }
 }
 

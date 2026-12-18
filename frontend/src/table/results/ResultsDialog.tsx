@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { create } from 'zustand';
 import type { Room } from '../../api/queries';
 import { ArtImg } from '../../art/Art';
 import { WinnerMark } from '../../art/Glyph';
 import { cardArt, characterArt } from '../../art/images';
-import { constantLabel } from '../../labels/describe';
-import { endingHeading, gameFigures, gameSummary, momentLabel, STATISTIC_GROUPS, teamLabel } from '../../labels/results';
+import { partArt, Words } from '../../art/Words';
+import { constantLabel, joinParts } from '../../labels/describe';
+import { endingHeading, gameFigures, gameSummary, momentParts, namedPart, STATISTIC_GROUPS, teamLabel } from '../../labels/results';
 import { useGameStore } from '../../live/gameStore';
 import { useRoomStore } from '../../live/roomStore';
 import type { GameReport, GameStatistics, Moment, PlayerReport } from '../../wire/types';
 import { RevealingTiles } from '../reveal';
-import { useTable } from '../tableContext';
+import { useTable, type TableContext } from '../tableContext';
 import { ResourcesChart } from './ResourcesChart';
 
 interface ResultsState {
@@ -110,8 +111,14 @@ function hasWon(report: GameReport, player: PlayerReport): boolean {
   return (report.winners ?? []).includes(player.number);
 }
 
-function Story({ story, cylons }: { story: Moment[]; cylons: ReadonlySet<string | null> }) {
+// the table's names, each card, location, ability and character a name that shows it on hover, as in the log
+function useWords(): TableContext {
   const table = useTable();
+  return useMemo(() => ({ ...table, artOf: partArt }), [table]);
+}
+
+function Story({ story, cylons }: { story: Moment[]; cylons: ReadonlySet<string | null> }) {
+  const words = useWords();
   return (
     <section aria-label="story" className="results-story">
       <h3>The story</h3>
@@ -122,7 +129,9 @@ function Story({ story, cylons }: { story: Moment[]; cylons: ReadonlySet<string 
               {moment.turn}
             </span>
             {moment.character && <Portrait character={moment.character} cylon={cylons.has(moment.character)} />}
-            <span className="moment-words">{momentLabel(moment, table)}</span>
+            <span className="moment-words">
+              <Words parts={momentParts(moment, words)} />
+            </span>
           </li>
         ))}
       </ol>
@@ -158,6 +167,7 @@ function Statistics({ report, room }: { report: GameReport; room: Room | null })
 }
 
 function Player({ player, users, won }: { player: PlayerReport; users: string; won: boolean }) {
+  const words = useWords();
   const character = characterOf(player);
   const name = constantLabel('Character', character);
   const before = (player.formerCharacters ?? []).filter((former) => former !== character);
@@ -166,9 +176,16 @@ function Player({ player, users, won }: { player: PlayerReport; users: string; w
     <li className={won ? 'won' : undefined}>
       <Portrait character={character} cylon={player.cylon} />
       <span className="results-player">
-        <strong>{name}</strong>
+        <strong>
+          <Words parts={[namedPart('Character', character, words)]} />
+        </strong>
         {won && <WinnerMark />}
-        {before.length > 0 && <span className="muted"> before: {before.map((former) => constantLabel('Character', former)).join(', ')}</span>}
+        {before.length > 0 && (
+          <span className="muted">
+            {' before: '}
+            <Words parts={joinParts(before.map((former) => [namedPart('Character', former, words)]))} />
+          </span>
+        )}
         <span className="results-side">
           {users && <span className="muted">{users}</span>}
           <span className={player.cylon ? 'team cylon' : 'team human'}>{teamLabel(player)}</span>
@@ -269,15 +286,19 @@ function Portrait({ character, cylon }: { character: string | null; cylon: boole
 
 // An abandoned game shows nothing of what was hidden: only who held each seat.
 function Abandoned({ room }: { room: Room | null }) {
-  const table = useTable();
+  const words = useWords();
   const seats = Array.from({ length: room?.playerCount ?? 0 }, (_, index) => index + 1);
+  const characterOf = (seat: number) => words.game?.players?.find((player) => player.number === seat)?.character ?? null;
   return (
     <section aria-label="players">
       <p className="muted">It ended without a winner, and what was hidden stays hidden.</p>
       <ul className="results-abandoned">
         {seats.map((seat) => (
           <li key={seat}>
-            <strong>{table.playerName(seat)}</strong> <span className="muted">{holdersOf(room, seat) || 'nobody'}</span>
+            <strong>
+              <Words parts={[namedPart('Character', characterOf(seat), words, words.playerName(seat))]} />
+            </strong>{' '}
+            <span className="muted">{holdersOf(room, seat) || 'nobody'}</span>
           </li>
         ))}
       </ul>

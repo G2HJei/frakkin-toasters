@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
+import { usePreview } from '../../art/Art';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection, GameReport } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
@@ -184,6 +185,22 @@ describe('ResultsDialog', () => {
       '8Saul Tigh is executed',
       '9The Cylons win: morale ran out',
     ]);
+  });
+
+  it('shows a card, a location or a character the results name on hover, as the log does', () => {
+    useGameStore.setState({ report });
+    renderResults('adama');
+
+    const shownFor = (scope: HTMLElement, name: string) => {
+      fireEvent.pointerEnter(within(scope).getByText(name, { selector: '.named' }));
+      return usePreview.getState().art?.key;
+    };
+    const story = screen.getByRole('region', { name: 'story' });
+    expect(shownFor(story, 'Bomb on Colonial 1')).toBe('SuperCrisisCard/BOMB_ON_COLONIAL_1');
+    expect(shownFor(story, 'Ragnar Anchorage')).toBe('DestinationCard/RAGNAR_ANCHORAGE');
+    expect(shownFor(story, '“Brig”')).toBe('Location/BRIG');
+    // a character's token, whose preview is the sheet
+    expect(shownFor(playerRows()[1], 'Gaius Baltar')).toBe('Character/player-token/GAIUS_BALTAR');
   });
 
   it('groups the statistics, a column per player and a row per number', () => {
