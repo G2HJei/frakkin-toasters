@@ -6,13 +6,21 @@ export function input(page: Page): Locator {
   return page.getByRole('region', { name: 'input' });
 }
 
-// what changes when the game moves on, or refuses an answer: the log too, because the next input can look like the
-// last, e.g. the second hit of "A Verdict of Guilty" asks again which battlestar
+// what changes when the game moves on, or refuses an answer: the answers' element too, which each game mounts anew
+// (InputPanel), because the next input can look like the last, e.g. the second hit of "A Verdict of Guilty" asks again
+// which battlestar. Not the log, whose lines come on their own time and fold into runs.
 export async function signature(page: Page): Promise<string> {
   return page.evaluate(() => {
     const panel = document.querySelector('[aria-label="input"]');
-    const entries = document.querySelectorAll('[aria-label="log"] li.scope, [aria-label="log"] li.choice').length;
-    return `${panel?.getAttribute('aria-busy')}|${entries}|${panel?.innerHTML ?? ''}`;
+    const answers = panel?.querySelector('[aria-label="answers"]');
+    const marks = window as unknown as { e2eMounts?: WeakMap<Element, number>; e2eMounted?: number };
+    marks.e2eMounts ??= new WeakMap();
+    if (answers && !marks.e2eMounts.has(answers)) {
+      marks.e2eMounted = (marks.e2eMounted ?? 0) + 1;
+      marks.e2eMounts.set(answers, marks.e2eMounted);
+    }
+    const mount = answers ? marks.e2eMounts.get(answers) : 0;
+    return `${panel?.getAttribute('aria-busy')}|${mount}|${panel?.innerHTML ?? ''}`;
   });
 }
 
@@ -31,7 +39,8 @@ export function generator(seed: number): (n: number) => number {
 // One answer: a section of a choice opened at random while all are closed, as they start, and now and then another,
 // then an answer at random, or a group's row that opens its answers; a counter is counted up to an answer, an answer of
 // parts built part by part, a picker filled until it may be sent and cards put back on a deck until they all have
-// their place.
+// their place. A click that opens a picker leaves it to the next pause: one that sent an answer may already show the
+// next game's, and how soon depends on the server, which would play another game on a slower machine.
 export async function answer(page: Page, random: (n: number) => number) {
   const answers = input(page).getByRole('group', { name: 'answers' });
   const placing = answers.locator('.place-widget');
@@ -39,7 +48,8 @@ export async function answer(page: Page, random: (n: number) => number) {
     await place(placing.first(), random);
     return;
   }
-  // a skill check's play of cards opens its picker at once, its pass under it: one or the other at random
+  // a picker the last pause's answer opened, or a skill check's play of cards, which opens its picker at once with its
+  // pass under it: one or the other at random
   const atOnce = answers.locator('.pick-widget');
   if ((await atOnce.count()) > 0) {
     const pass = atOnce.locator('button.pass');
@@ -74,7 +84,6 @@ export async function answer(page: Page, random: (n: number) => number) {
   const builderCount = await builders.count();
   if (builderCount > 0 && (count === 0 || random(2) === 0)) {
     await build(builders.nth(random(builderCount)), random);
-    await fillPicker(answers, random);
     return;
   }
   if (count === 0) {
@@ -83,18 +92,6 @@ export async function answer(page: Page, random: (n: number) => number) {
     return answer(page, random);
   }
   await candidates.nth(random(count)).click();
-  await fillPicker(answers, random);
-}
-
-async function fillPicker(answers: Locator, random: (n: number) => number) {
-  const picker = answers.locator('.pick-widget');
-  if ((await picker.count()) > 0) {
-    await fill(picker, random);
-  }
-  const placing = answers.locator('.place-widget');
-  if ((await placing.count()) > 0) {
-    await place(placing.first(), random);
-  }
 }
 
 // cards to put back on a deck: a card not placed yet at random, clicked once (on top, or at the bottom where that is
