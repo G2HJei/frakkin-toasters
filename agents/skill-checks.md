@@ -85,7 +85,8 @@ the state at that moment what follows.
 - The Quorum Cards in play act in a check (see [Quorum Cards](quorum-and-mutiny-cards.md#quorum-cards)): "Accept Prophecy" and the Arbitrator
   (`UseArbitratorEvent`) as the "Admiral's Quarters" is activated, the Chief of Staff (`UseChiefOfStaffEvent`,
   `SkillCheckView.politicsCountPositive()`) before any card goes in, and "Probation" (`UseProbationEvent`, a
-  `CardsLookedAt` only the President sees) after its holder put cards in, which are then the top of the pile.
+  `CardsLookedAt` only the President sees) after its holder put cards in, which are then the top of the pile. It
+  isn't offered when they all go in face up: in an investigated check, or the single card "Logic-Bound" shows.
 - The game board skill checks are the "Admiral's Quarters", the "Brig" and the "Airlock" (rule 10.3.3). The Daybreak
   "Administration" has no skill check: it draws a Mutiny Card, and `ReplaceMutinousPresidentEvent` then lets the
   player choose a new President if the President holds one. With "Accept Prophecy" in play the President is first

@@ -80,12 +80,8 @@ public class PlayCardsIntoSkillCheckEventProcessor extends EventProcessor<PlayCa
         return allOf(logicBound(), probation());
     }
 
-    // "Logic-Bound": one of the cards he plays goes in face up, his pick. Nothing to do when everyone sees them anyway.
     private Followup logicBound() {
-        if (event.skillCards().isEmpty()
-                || game.activeSkillCheck().investigated()
-                || !CharacterAbilities.canAffectSkillCheck(game)
-                || !player.hasAbility(LOGIC_BOUND)) {
+        if (!showsOneByLogicBound()) {
             return Followup.NONE;
         }
         return one(event.skillCards().stream()
@@ -94,10 +90,20 @@ public class PlayCardsIntoSkillCheckEventProcessor extends EventProcessor<PlayCa
                 .toArray(Event[]::new));
     }
 
+    // "Logic-Bound": one of the cards he plays goes in face up, his pick. Nothing to do when everyone sees them anyway.
+    private boolean showsOneByLogicBound() {
+        return !event.skillCards().isEmpty()
+                && !game.activeSkillCheck().investigated()
+                && CharacterAbilities.canAffectSkillCheck(game)
+                && player.hasAbility(LOGIC_BOUND);
+    }
+
     // The President may then use "Probation" to look at the cards its holder put in (rule A2.3.13.2), unless he holds
-    // it himself.
+    // it himself or everyone sees them anyway.
     private Followup probation() {
         if (event.skillCards().isEmpty()
+                || game.activeSkillCheck().investigated()
+                || showsOneByLogicBound() && event.skillCards().size() == 1
                 || game.onMission() // no card ability touches a mission (rule 9.9.3.1)
                 || !game.quorumCardHolder(PROBATION).equals(Optional.of(player.number()))
                 || game.president() == null

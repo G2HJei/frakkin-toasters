@@ -5,6 +5,7 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.event.FollowupUtils;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
 import xyz.zlatanov.frakkintoasters.event.character.LogicBoundEvent;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
@@ -124,6 +125,54 @@ class PlayCardsIntoSkillCheckEventProcessorTest extends EventTestHarness<PlayCar
         ops.titles().putInPlay(QuorumCard.PROBATION, 1);
 
         execute(new PlayCardsIntoSkillCheckEvent(1, List.of()));
+    }
+
+    // "Investigative Committee": the holder's cards go in face up, there is nothing left to look at.
+    @Test
+    void probationAsksNothingInAnInvestigatedCheck() {
+        player(2).character(LAURA_ROSLIN);
+        president(LAURA_ROSLIN);
+        ops.titles().putInPlay(QuorumCard.PROBATION, 1);
+        val check = game.activeSkillCheck();
+        check.playedBefore(2, List.of(new SkillCard(3, INVESTIGATIVE_COMMITTEE)));
+        check.revealPlayedBefore();
+        val card = new SkillCard(1, CALCULATIONS);
+        player(1).gainSkillCards(card);
+
+        execute(new PlayCardsIntoSkillCheckEvent(1, List.of(card)));
+    }
+
+    // "Logic-Bound" shows the only card Simon O'Neill put in.
+    @Test
+    void probationAsksNothingWhenLogicBoundShowsTheOnlyCard() {
+        president(KARA_STARBUCK_THRACE);
+        player(2).character(SIMON_ONEIL);
+        moveTo(CYLON_FLEET, SIMON_ONEIL);
+        ops.titles().putInPlay(QuorumCard.PROBATION, 2);
+        val card = new SkillCard(1, DOGFIGHT);
+        player(2).gainSkillCards(card);
+
+        execute(new PlayCardsIntoSkillCheckEvent(2, List.of(card)));
+
+        assertFollowup(one(new LogicBoundEvent(2, card)));
+    }
+
+    // With two cards, "Logic-Bound" shows one, and the President may still look at both.
+    @Test
+    void probationStillLooksPastLogicBound() {
+        president(KARA_STARBUCK_THRACE);
+        player(2).character(SIMON_ONEIL);
+        moveTo(CYLON_FLEET, SIMON_ONEIL);
+        ops.titles().putInPlay(QuorumCard.PROBATION, 2);
+        val first = new SkillCard(1, DOGFIGHT);
+        val second = new SkillCard(2, EXECUTIVE_ORDER);
+        player(2).gainSkillCards(first, second);
+
+        execute(new PlayCardsIntoSkillCheckEvent(2, List.of(first, second)));
+
+        assertFollowup(FollowupUtils.allOf(
+                one(new LogicBoundEvent(2, first), new LogicBoundEvent(2, second)),
+                one(new UseProbationEvent(1, 2, 2), new NoOpEvent(1))));
     }
 
     @Test
