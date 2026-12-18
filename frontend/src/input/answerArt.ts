@@ -19,6 +19,7 @@ import {
   skillBackArt,
   skillColorBackArt,
   skillTypeArt,
+  titleArt,
   titleIconArt,
   tokenArt,
   type ArtRef,
@@ -76,6 +77,19 @@ const KIND_ART: Record<string, () => Found[]> = {
   CylonPowerReduceMoraleEvent: () => [resourceIconArt('MORALE')],
   CylonPowerDecreaseJumpTrackEvent: () => [stepIconArt('PREPARE_FOR_JUMP')],
   CylonPowerPlaceCenturionEvent: () => [tokenArt('CENTURION')],
+  // the Cylon locations and the Cylon Leaders' actions: the deck they draw from or look at, the Infiltration Card
+  HumanFleetInfiltrateEvent: () => [titleArt('INFILTRATING')],
+  HumanFleetLookAtTopCrisisCardEvent: () => [back('CRISIS')],
+  HumanFleetLookAtTopDestinationCardEvent: () => [back('DESTINATION')],
+  CapricaDrawAndResolveCrisisCardsEvent: () => [back('CRISIS')],
+  CapricaPlaySuperCrisisCardEvent: () => [back('SUPER_CRISIS')],
+  ResurrectionShipEvent: () => [back('SUPER_CRISIS')],
+  HubDestroyedEvent: () => [back('SUPER_CRISIS')],
+  DontTrustAnyoneEvent: () => [back('SUPER_CRISIS')],
+  VisionsEvent: () => [back('LOYALTY')],
+  ReturnToResurrectionShipEvent: () => [titleArt('INFILTRATING'), locationPinArt('RESURRECTION_SHIP')],
+  ForLoveEvent: () => [skillColorBackArt('TREACHERY')],
+  ForLoveOnPaidDiscardEvent: () => [skillColorBackArt('TREACHERY')],
 };
 
 // where an event puts cards back: on top of the deck, at its bottom, or both
@@ -84,11 +98,27 @@ const placeArt = (event: Answer): Found[] => [
   ...(Array.isArray(event.bottom) && event.bottom.length > 0 ? [deckPlaceArt('DECK_BOTTOM')] : []),
 ];
 
+// the ships a Cylon activation moves, as the Crisis Cards' icons show them
+const ACTIVATION_ART: Record<string, () => Found[]> = {
+  ACTIVATE_RAIDERS: () => [shipArt('RAIDER')],
+  LAUNCH_RAIDERS: () => [shipArt('BASESTAR'), shipArt('RAIDER')],
+  ACTIVATE_HEAVY_RAIDERS: () => [shipArt('HEAVY_RAIDER')],
+  ACTIVATE_BASESTARS: () => [shipArt('BASESTAR')],
+};
+
 // What an event does that its kind doesn't say, by its fields
 const EVENT_ART: Record<string, (event: Answer) => Found[]> = {
   PlaceCrisisCardsEvent: placeArt,
   PlaceDestinationCardsEvent: placeArt,
   PlaceMissionCardsEvent: placeArt,
+  // the basestar "Primacy" places, and the raiders and the civilian ship; a basestar it takes off shows as that ship
+  PrimacyEvent: (event) => [
+    event.removedBasestarId === null || event.removedBasestarId === undefined ? shipArt('BASESTAR') : null,
+    ...(event.placeRaidersAndCivilianShip ? [shipArt('RAIDER'), shipArt('CIVILIAN')] : []),
+  ],
+  // the launch from every basestar; an activation shows the type it names
+  CylonFleetEvent: (event) => (event.typeToActivate ? [] : [shipArt('BASESTAR'), shipArt('RAIDER'), shipArt('HEAVY_RAIDER')]),
+  ModificationsEvent: (event) => ACTIVATION_ART[String(event.activation)]?.() ?? [],
 };
 
 const BRIDGE_ABILITY_ART: Record<string, () => Found[]> = {
@@ -250,7 +280,7 @@ function answerValueArt(table: TableContext, kind?: string): ValueArt {
 }
 
 // the card or ability an event exists for, where its fields don't name it: an ability by its character's portrait
-function sourceArt(kind: string): ArtRef[] {
+export function sourceArt(kind: string): ArtRef[] {
   const source = recordNamed(kind)?.source;
   if (!source) {
     return [];
@@ -269,7 +299,13 @@ function locationActionArt(kind: string): ArtRef[] {
   return location ? [locationPinArt(location)] : [];
 }
 
+// "Meticulous" back to where any Infiltration ends spends nothing: only another Cylon location takes the token
+const PLAIN_RETURNS = new Set(['RESURRECTION_SHIP', 'HUB_DESTROYED']);
+
 function fromMiracle(event: Answer): boolean {
+  if (event.kind === 'MeticulousEvent' && PLAIN_RETURNS.has(String(event.location))) {
+    return false;
+  }
   const record = recordNamed(event.kind);
   if (record?.source?.enum === 'CharacterAbility' && isMiracle(record.source.constant)) {
     return true;

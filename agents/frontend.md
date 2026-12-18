@@ -104,7 +104,7 @@ needs it), any other record is a civilian ship.
 the player it names ("Choose the top option of Riots").
 
 - A humanized fallback, and `overrides.ts` for names (an alternate sheet is named like its character, nowhere
-  "alternate").
+  "alternate"). An event named after its ability goes by the ability's name (`typeLabel`: "Don't Trust Anyone").
 - `templates.ts`: a sentence per event and fact, the words of an answer on a button, of an event a player picked in a
   choice, of an event whose fields are hidden and over a choice among cards. Its template language has optional parts, plurals, words per constant,
   "the" in front of a location, a named constant, an icon alone, a die's face, and tone markers (`<+…>` good news for
@@ -122,8 +122,9 @@ the player it names ("Choose the top option of Riots").
     template of fixed words can't.
   - `{field|signed}` and `signed()` write a change with its sign, a rise too ("by +1", "by −3", the turn panel's
     modifier). An answer's change says what it changes (`componentValueLabel`: "+1 to the roll" of "Calculations",
-    "+2 to the difficulty"), and a part whose component's name says too little has its own name and words for none
-    (`PART_LABELS`: "Calculations", "not played").
+    "+2 to the difficulty"), and a part whose component's name says too little has its own name, words for none and
+    for its values, by its component or by its event and component (`PART_LABELS`, `partLabels`: "Calculations",
+    "not played"; "Intimate"'s "Take a random Skill Card from", "Basestar Bridge"'s "3 raiders").
   - `{Title:PRESIDENT}` names a title with its insignia (`titlePart`, the title's card on hover), never by its holder's
     portrait; so do the words of a label that say "the President", "the Admiral" or "the CAG" (`titlesNamed`).
   - `{$result}` and `{$outcome}` are what the die roll under way comes to (the context's `rollFor`: the turn's roll at
@@ -178,7 +179,8 @@ option of a choice, and an option that asks a decision first into one per answer
   shows meanwhile are the last game's, and the e2e waits on it.
 - `AnswerPanel` shows a choice's options in order, an option's decision as a section of its answers (all closed
   until clicked, or until the board's picks narrow to one), the answers grouped by kind (`groupMoves`; a group's moves differ in `varyingComponents`, worded by
-  `moveLabels.ts`). A group among other answers is one row (`GroupRow`: what every answer shows, its name and a
+  `moveLabels.ts`; a location's action is named by its location, by what it does where the location has several:
+  `TYPE_LABELS`, the Human Fleet's "Infiltrate Galactica"). A group among other answers is one row (`GroupRow`: what every answer shows, its name and a
   chevron for the step still to come) that picks its kind, so the panel shows only its answers, "Back" leads back,
   and the board lights its targets; a group alone shows its answers at once. The popover keeps its anchor when it
   opens one, and the anytime panel, which the picks don't narrow, opens it in place (`openInPlace`). The characters to
@@ -211,9 +213,11 @@ option of a choice, and an option that asks a decision first into one per answer
   picks them: what the answer names (`recordArt` with a `ValueArt`), the event's `@Source` and the Quorum or Mutiny
   Card it plays, a location's action at its pin, what its kind does where its fields don't say (`KIND_ART`), the cards
   a choice shows once above its options (`choiceArt`), the steps' icons (`stepIconArt`), a decision an option asks by
-  the kind it asks for, and the miracle token on every answer of a miracle ability. Neither the token nor the Movement
+  the kind it asks for, and the miracle token on every answer of a miracle ability that spends it ("Meticulous" back to
+  the Resurrection Ship spends none). Neither the token nor the Movement
   step's icon moves to the group's name (`staysOnEachAnswer`), and nothing does where an answer would be left without
-  an image. Our own line icons are in `art/Glyph.tsx`.
+  an image, but the portrait of the ability the group uses, where each answer keeps an image of its own ("Primacy"'s
+  ships). Our own line icons are in `art/Glyph.tsx`.
 - A draw is a card per color that a click takes one more of, back to what every answer draws once it has the most an
   answer leaves it. What every answer draws is picked from the start (e.g. a skill set's one-color options), a color
   every answer draws as many of comes first and fixed, a color left no room is disabled in place, one no answer has isn't
@@ -239,7 +243,8 @@ option of a choice, and an option that asks a decision first into one per answer
   from all the options: `withoutAlike` compares lists as multisets, which would merge two orders).
 - A group whose answers are a product of what they differ in (`input/parts.ts`: more ways than its largest part has
   values, e.g. the "Engine Room"'s two cards, "Make a Deal"'s target, destination and drawer, every pair of damage
-  tokens) is picked part by part (`PartsWidget`): a row of values per part (a list's elements, or numbered siblings such
+  tokens) is picked part by part (`PartsWidget`), unless its answers have words of their own (`OPTION_TEMPLATES`,
+  `answeredWhole`: "Primacy"'s, whose parts alone would read "none" and "yes"): a row of values per part (a list's elements, or numbered siblings such
   as `discardCard1`/`discardCard2` as one pool in any order), each open while an answer still fits, and the answer they
   name in full is sent as the engine listed it (a part left unpicked names none of it: "Evasive Maneuvers" without the
   +1 or -1 of "Calculations"); a pair in either order is one answer. The interrupt cards a window takes together

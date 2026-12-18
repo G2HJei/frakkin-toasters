@@ -2,10 +2,10 @@ import {createContext, type ReactNode, useContext, useState} from 'react';
 import {ArtImg, ArtStrip, CardBack} from '../art/Art';
 import {type ArtRef, CARD_ENUMS, dieArt, skillCardArt} from '../art/images';
 import {choiceArt, unique} from '../art/refs';
-import {actionArt, isNoOp, moveArt, partValueArt, staysOnEachAnswer} from './answerArt';
+import {actionArt, isNoOp, moveArt, partValueArt, sourceArt, staysOnEachAnswer} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
 import {cardChoiceWords, componentValueLabel, constantLabel, optionEventParts, skillCardLabel, typeLabel} from '../labels/describe';
-import {CHECK_STAGE_WORDS, PART_LABELS} from '../labels/overrides';
+import {CHECK_STAGE_WORDS} from '../labels/overrides';
 import {partArt, Words} from '../art/Words';
 import {sandboxUser, Table, useTable} from '../table/tableContext';
 import {sortedPositions} from '../table/skillCards';
@@ -26,10 +26,12 @@ import {
 } from './answers';
 import {
   answerDetail,
+  answeredWhole,
   groupTitle,
   moveDetail,
   moveSentence,
   partHint,
+  partLabels,
   partName,
   pickHint,
   pickName,
@@ -347,7 +349,7 @@ function productOptions(left: Move[]): ProductOptions[] {
     return optionGroups(left).flatMap((group): ProductOptions[] => {
         const parts = partsOf(group);
         const shown = distinct(group.moves, parts);
-        if (!picksByPart(shown, parts)) {
+        if (answeredWhole(group.kind) || !picksByPart(shown, parts)) {
             return [];
         }
         const options = new Set(group.moves.map((move) => move.option as number));
@@ -425,7 +427,7 @@ function passesOf(group: MoveGroup, table: ReturnType<typeof useTable>): Move[] 
         return [];
     }
     const parts = partsOf(group);
-    if (picksByPart(distinct(group.moves, parts), parts)) {
+    if (!answeredWhole(group.kind) && picksByPart(distinct(group.moves, parts), parts)) {
         return group.moves.filter((move) => parts.every((part) => {
             const value = partValue(move, part);
             return part.many ? (value as unknown[]).length === 0 : value === null;
@@ -448,7 +450,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     // a pair of cards in either order is one answer
     const parts = partsOf(listed);
     const group = {...listed, moves: distinct(listed.moves, parts)};
-    const product = picksByPart(group.moves, parts);
+    const product = !answeredWhole(group.kind) && picksByPart(group.moves, parts);
     const title = groupTitle(group, table);
     const arts = group.moves.map((move) => moveArt(move, table));
     // what every answer shows goes with the group's name, but the miracle token and a move's step stay on each button,
@@ -456,10 +458,14 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     // change of the roll)
     const shared = arts[0]?.filter((ref) => !staysOnEachAnswer(ref) && arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? [];
     const bare = arts.some((refs) => refs.every((ref) => shared.some((candidate) => candidate.key === ref.key)));
+    // the portrait of the ability every answer uses goes with its name even so, where each answer keeps an image of its
+    // own without it ("Primacy"'s answers each show the ships they place, the basestar every one of them)
+    const portrait = shared.filter((ref) => sourceArt(group.kind ?? '').some((source) => source.key === ref.key));
+    const ownWithout = (moved: ArtRef[]) => arts.every((refs) => refs.some((ref) => !moved.some((candidate) => candidate.key === ref.key)));
     const varying = before ?? varyingComponents(group);
     const hand = handTiles(group, varying, table);
     // a hand's tile shows only its card, so all the rest every answer shows goes with the group's name
-    const common = hand ? (arts[0]?.filter((ref) => arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? []) : bare ? [] : shared;
+    const common = hand ? (arts[0]?.filter((ref) => arts.every((refs) => refs.some((candidate) => candidate.key === ref.key))) ?? []) : bare ? (ownWithout(portrait) ? portrait : []) : shared;
     const own = arts.map((refs) => refs.filter((ref) => !common.some((candidate) => candidate.key === ref.key)));
     const start = (move: Move) => (move.pick ? useSelection.getState().startPick(move) : onMove(move));
 
@@ -933,7 +939,7 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
     };
     const heading = (part: Part) => (
         <>
-            {partName(part)}
+            {partName(part, group.kind)}
             {part.many && <small className="detail">{partHint(part, sizes(left.length > 0 ? left : group.moves, part))}</small>}
         </>
     );
@@ -941,7 +947,7 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
     const cardSections: FullHandSection[] = parts.filter((part) => isCardLike(part.type)).map((part) => ({
         name: heading(part),
         cards: values(part).map(({at, ...state}) => {
-            const {arts, label} = valueTile(part.values[at], part.type, table, part.key);
+            const {arts, label} = valueTile(part.values[at], part.type, table, part.key, group.kind);
             return {art: arts[0] ?? null, label, ...state, onClick: () => toggle(part, at)};
         }),
     })).filter((section) => section.cards.some((card) => card.art));
@@ -969,11 +975,11 @@ function PartsWidget({group, parts: listed, onMove}: { group: MoveGroup; parts: 
                 // cards and tokens lie as tiles, one without an image too; anything else is a row
                 const asTiles = isCardLike(part.type);
                 return (
-                    <div key={part.key} className="part" role="group" aria-label={partName(part)}>
+                    <div key={part.key} className="part" role="group" aria-label={partName(part, group.kind)}>
                         <p className="part-name">{heading(part)}</p>
                         <div className={asTiles ? 'picker' : 'chips'}>
                             {values(part).map(({at, pressed, implied, disabled}) => {
-                                const {arts, label} = valueTile(part.values[at], part.type, table, part.key);
+                                const {arts, label} = valueTile(part.values[at], part.type, table, part.key, group.kind);
                                 return (
                                     <button
                                         key={at}
@@ -1196,12 +1202,12 @@ function isCardLike(type: TypeRef): boolean {
     return isSkillCard(type) || (type.t === 'enum' && ((CARD_ENUMS as readonly string[]).includes(type.name ?? '') || /Damage$/.test(type.name ?? '')));
 }
 
-function valueTile(value: unknown, type: TypeRef, table: ReturnType<typeof useTable>, name: string): {
+function valueTile(value: unknown, type: TypeRef, table: ReturnType<typeof useTable>, name: string, kind?: string | null): {
     arts: ArtRef[];
     label: string
 } {
     if (value === null || value === undefined) {
-        return {arts: [], label: PART_LABELS[name]?.none ?? 'none'};
+        return {arts: [], label: partLabels(kind, name)?.none ?? 'none'};
     }
     if (isSkillCard(type)) {
         const art = skillCardArt(value as SkillCard);
@@ -1209,7 +1215,7 @@ function valueTile(value: unknown, type: TypeRef, table: ReturnType<typeof useTa
     }
     const arts = partValueArt(value, name, type, table);
     if (type.t === 'enum' && typeof value === 'string') {
-        return {arts, label: constantLabel(type.name ?? '', value)};
+        return {arts, label: partLabels(kind, name)?.values?.[value] ?? constantLabel(type.name ?? '', value)};
     }
     return {arts, label: componentValueLabel(name, value, type, table)};
 }

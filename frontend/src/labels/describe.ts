@@ -279,7 +279,19 @@ export function shortName(label: string): string {
 }
 
 export function typeLabel(name: string): string {
-  return TYPE_LABELS[name] ?? humanizeType(name);
+  return TYPE_LABELS[name] ?? abilityNamed(name) ?? humanizeType(name);
+}
+
+// an event named after the ability it uses goes by the ability's name: "Don't Trust Anyone", "Logic-Bound", not the
+// humanized "Dont trust anyone"
+function abilityNamed(name: string): string | null {
+  const source = recordNamed(name)?.source;
+  if (source?.enum !== 'CharacterAbility') {
+    return null;
+  }
+  const ability = constantLabel('CharacterAbility', source.constant);
+  const letters = (text: string) => text.toLowerCase().replace(/[^a-z]/g, '');
+  return letters(humanizeType(name)) === letters(ability) ? ability : null;
 }
 
 export interface SkillCardLike {

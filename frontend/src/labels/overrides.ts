@@ -177,7 +177,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     MOVE_OR_ACTION: 'Move or take an action',
   },
   BasestarBridgeAbility: {
-    CAG_PLACES_CIVILIAN_SHIP: 'A civilian ship for the CAG',
+    CAG_PLACES_CIVILIAN_SHIP: 'A civilian ship placed by the CAG',
     JUMP_OR_PURSUIT: 'The jump or the pursuit track',
     BASESTAR_OR_RAIDERS: 'A basestar or raiders',
     GALACTICA_DAMAGE: 'Damage to Galactica',
@@ -213,10 +213,15 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
   },
 };
 
-// A part of an answer picked apart (`input/parts.ts`) whose component's name says too little: its name, and the words of
-// its value none, which an answer without the card has.
-export const PART_LABELS: Record<string, { name: string; none: string }> = {
+// A part of an answer picked apart (`input/parts.ts`) whose component's name says too little: its name, the words of its
+// value none, which an answer without the card has, and of its values where their names say too little. Keyed by the
+// component, or by the event and the component ("IntimateEvent.deck") where only that event's part needs them.
+export const PART_LABELS: Record<string, { name: string; none?: string; values?: Record<string, string> }> = {
   calculationsModifier: { name: 'Calculations', none: 'not played' },
+  'IntimateEvent.targetPlayerNumber': { name: 'Take a random Skill Card from' },
+  'IntimateEvent.deck': { name: 'Who then draws a card from' },
+  'BasestarBridgeShipsEvent.shipType': { name: 'Place', values: { BASESTAR: 'A basestar', RAIDER: '3 raiders' } },
+  'BasestarBridgeShipsEvent.location': { name: 'Where' },
 };
 
 // the word of its label that tells a skill check's two plays of cards apart, which the answers show in its own color
@@ -307,6 +312,12 @@ export const TYPE_LABELS: Record<string, string> = {
   DiscardFromDestinyDeckEvent: 'Discard 2 cards from the Destiny deck',
   DefendPresidencyEvent: 'Defend the presidency',
   CylonFleetEvent: 'Cylon Fleet',
+  // a location of several actions: each by what it does, its pin naming the location
+  HumanFleetInfiltrateEvent: 'Infiltrate Galactica',
+  HumanFleetLookAtTopCrisisCardEvent: 'Look at the top Crisis Card, then draw 2 Skill Cards',
+  HumanFleetLookAtTopDestinationCardEvent: 'Look at the top Destination Card, then draw 2 Skill Cards',
+  CapricaDrawAndResolveCrisisCardsEvent: 'Draw 2 Crisis Cards and resolve 1',
+  CapricaPlaySuperCrisisCardEvent: 'Play a Super Crisis Card',
   DestroyHubEvent: 'Destroy the hub',
   SetRebelBasestarEvent: 'Place the Rebel Basestar',
   // the Ionian Nebula

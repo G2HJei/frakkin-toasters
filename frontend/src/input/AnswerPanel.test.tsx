@@ -936,3 +936,83 @@ describe("a skill check's plays of cards", () => {
     expect(container.querySelector('.check-stage')).toBeNull();
   });
 });
+
+describe("a Cylon Leader's answers", () => {
+  const images = (button: HTMLElement) => [...button.querySelectorAll('img')].map((img) => img.getAttribute('alt'));
+  const action = (events: unknown[]) => game({ kind: 'Decide', player: 1, action: 'ActionEvent', constraints: [], answers: { events, shapes: [] } });
+  const choice = (events: unknown[]) => game({ kind: 'Choose', player: 1, options: events.map((event) => ({ kind: 'Single', event })), answers: [] });
+
+  // the Human Fleet offers three actions, Caprica two: each its own row, not the location's name three times
+  it('name each action of a location with several by what it does, with the deck it draws from or looks at', () => {
+    renderPanel(action([
+      ...['FTL_CONTROL', 'COMMAND'].map((galacticaLocation) => ({ kind: 'HumanFleetInfiltrateEvent', playerNumber: 1, galacticaLocation })),
+      { kind: 'HumanFleetLookAtTopCrisisCardEvent', playerNumber: 1 },
+      { kind: 'HumanFleetLookAtTopDestinationCardEvent', playerNumber: 1 },
+      { kind: 'CapricaDrawAndResolveCrisisCardsEvent', playerNumber: 1 },
+    ]));
+
+    expect(images(screen.getByRole('button', { name: 'Infiltrate Galactica' }))).toEqual(['Infiltrating', 'Human Fleet']);
+    expect(images(screen.getByRole('button', { name: 'Look at the top Crisis Card, then draw 2 Skill Cards' }))).toEqual(['Crisis', 'Human Fleet']);
+    expect(images(screen.getByRole('button', { name: 'Look at the top Destination Card, then draw 2 Skill Cards' }))).toEqual(['Destination', 'Human Fleet']);
+    expect(images(screen.getByRole('button', { name: 'Draw 2 Crisis Cards and resolve 1' }))).toEqual(['Crisis', 'Caprica']);
+    expect(screen.queryByRole('button', { name: 'Human Fleet' })).toBeNull();
+  });
+
+  // "Primacy" with every basestar in play: one placed, or one taken off the board, each with the raiders or without
+  it("word each of Primacy's answers whole, never its parts as yes or no", () => {
+    const primacy = (removedBasestarId: number | null, placeRaidersAndCivilianShip: boolean) => ({ kind: 'PrimacyEvent', playerNumber: 1, removedBasestarId, placeRaidersAndCivilianShip });
+    const ships = [{ id: 7, type: 'BASESTAR', location: 'GALACTICA_SPACE_1' }, { id: 8, type: 'BASESTAR', location: 'GALACTICA_SPACE_5_6' }];
+    const { onMove, container } = renderPanel({ ...action([primacy(null, false), primacy(null, true), primacy(7, false), primacy(8, true)]), galactica: { ships } } as unknown as GameProjection);
+
+    expect(images(screen.getByRole('button', { name: 'Place a basestar in front of Galactica' }))).toEqual(['Basestar']);
+    expect(images(screen.getByRole('button', { name: 'Place a basestar in front of Galactica, then place 3 raiders in front and a civilian ship behind' }))).toEqual(['Basestar', 'Raider', 'Civilian ship']);
+    expect(screen.getByRole('button', { name: 'Remove Basestar · Space 1' })).toBeInTheDocument();
+    // the ability's portrait goes with its name, as every answer shows a ship of its own
+    expect(images(container.querySelector('.group-title') as HTMLElement)).toEqual(['Cavil']);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Basestar · Space 5–6, then place 3 raiders in front and a civilian ship behind' }));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: primacy(8, true) }), primacy(8, true));
+    expect(screen.queryByRole('button', { name: /^(yes|no|none)$/ })).toBeNull();
+  });
+
+  it('name an ability by the name its sheet prints', () => {
+    renderPanel(action([{ kind: 'DontTrustAnyoneEvent', playerNumber: 1 }, { kind: 'AggressiveTacticsEvent', playerNumber: 1 }]));
+
+    expect(images(screen.getByRole('button', { name: "Don't Trust Anyone" }))).toEqual(['Super Crisis', "D'Anna Biers", 'Miracle token']);
+    expect(screen.getByRole('button', { name: 'Aggressive Tactics' })).toBeInTheDocument();
+  });
+
+  it("word the Cylon Fleet's launch, which names no ship type, with the ships it launches", () => {
+    renderPanel(action([null, 'RAIDER'].map((typeToActivate) => ({ kind: 'CylonFleetEvent', playerNumber: 1, typeToActivate }))));
+
+    expect(images(screen.getByRole('button', { name: 'Launch 2 raiders and a heavy raider from each basestar' }))).toEqual(['Basestar', 'Raider', 'Heavy Raider', 'Cylon Fleet']);
+    expect(screen.getByRole('button', { name: 'Activate the raiders' })).toBeInTheDocument();
+  });
+
+  // Aaron Doral's "Meticulous" spends its token only on another Cylon location, which then grants an action
+  it('show the miracle token only on the answers that spend it', () => {
+    renderPanel(choice(['RESURRECTION_SHIP', 'CAPRICA'].map((location) => ({ kind: 'MeticulousEvent', playerNumber: 1, location }))));
+
+    expect(images(screen.getByRole('button', { name: 'Return to the Resurrection Ship' }))).not.toContain('Miracle token');
+    expect(images(screen.getByRole('button', { name: 'Go to Caprica and take another action' }))).toContain('Miracle token');
+  });
+
+  it('word declining "For Love" as an order, with the Treachery card the ability draws', () => {
+    renderPanel(choice([
+      { kind: 'ForLoveEvent', playerNumber: 1, discarderPlayerNumber: 2, discard: 'CHOSEN', count: 2 },
+      { kind: 'ForcedDiscardEvent', discarderPlayerNumber: 2, discard: 'CHOSEN', count: 2, forLoveAsked: true },
+    ]));
+
+    expect(images(screen.getByRole('button', { name: 'Draw a Treachery card so that Laura Roslin discards 1 fewer' }))).toContain('Treachery');
+    expect(screen.getByRole('button', { name: 'Let Laura Roslin discard as asked' })).toBeInTheDocument();
+  });
+
+  it("name the parts of Intimate's answer by what each picks", () => {
+    renderPanel(game({ kind: 'Decide', player: 1, action: 'MovementAbilityEvent', constraints: [], answers: {
+      events: [2, 3].flatMap((targetPlayerNumber) => ['POLITICS', 'TACTICS'].map((deck) => ({ kind: 'IntimateEvent', playerNumber: 1, targetPlayerNumber, deck }))),
+      shapes: [],
+    } }));
+
+    expect(screen.getByRole('group', { name: 'Take a random Skill Card from' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Who then draws a card from' })).toBeInTheDocument();
+  });
+});

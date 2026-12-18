@@ -2,7 +2,7 @@
 // shape asks to pick. Names only, never a card's printed text.
 import { componentValueLabel, constantLabel, OPTION_TEMPLATES, optionEventParts, optionLabel, partsText, typeLabel, type LabelContext } from '../labels/describe';
 import { humanizeType } from '../labels/humanize';
-import { PART_LABELS } from '../labels/overrides';
+import { PART_LABELS, TYPE_LABELS } from '../labels/overrides';
 import { recordNamed, type TypeRef } from '../wire/schema';
 import type { Pick } from '../wire/types';
 import { isServerFilled } from './eventModel';
@@ -26,7 +26,8 @@ export function groupTitle(group: MoveGroup, context: LabelContext): string {
     return constantLabel('MutinyCard', record.mutinyCard);
   }
   if (record?.location) {
-    return constantLabel('Location', record.location);
+    // a location of several actions names each by what it does: "Infiltrate Galactica" of the Human Fleet
+    return TYPE_LABELS[group.kind] ?? constantLabel('Location', record.location);
   }
   // a Skill Card played for its ability is named after the card
   const card = first?.event?.card as { type?: string } | null | undefined;
@@ -67,6 +68,14 @@ export function answerDetail(move: Move, components: string[], context: LabelCon
   return move.event && OPTION_TEMPLATES[String(move.event.kind)]
     ? partsText(optionEventParts(move.event, context))
     : moveDetail(move, components, context);
+}
+
+/**
+ * Whether a group's answers have words of their own, which lists them whole rather than picked part by part: "Primacy"'s
+ * parts alone would read "none" and "yes".
+ */
+export function answeredWhole(kind: string | null | undefined): boolean {
+  return !!kind && OPTION_TEMPLATES[kind] !== undefined;
 }
 
 function takesAction(interfaces: string[] | undefined): boolean {
@@ -112,8 +121,13 @@ export function pickName(pick: Pick): string {
   return name.charAt(0).toUpperCase() + name.substring(1);
 }
 
-export function partName(part: Part): string {
-  const named = PART_LABELS[part.key];
+/** The words of a part of `kind`'s answers: its event's own where it has them, otherwise its component's. */
+export function partLabels(kind: string | null | undefined, key: string): (typeof PART_LABELS)[string] | undefined {
+  return PART_LABELS[`${kind}.${key}`] ?? PART_LABELS[key];
+}
+
+export function partName(part: Part, kind?: string | null): string {
+  const named = partLabels(kind, part.key);
   if (named) {
     return named.name;
   }

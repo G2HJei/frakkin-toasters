@@ -133,7 +133,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CapricaDrawAndResolveCrisisCardsEvent: '{playerNumber} draws Crisis Cards at {Location:CAPRICA}',
   CapricaPlaySuperCrisisCardEvent: '{playerNumber} plays {superCrisisCard} at {Location:CAPRICA}',
   ResolveCapricaCrisisCardEvent: '{playerNumber} resolves {crisisCardToPlay} and puts {crisisCardToPutAtBottom} at the bottom',
-  CylonFleetEvent: '{playerNumber} activates {Location:CYLON_FLEET}: [every {typeToActivate} activates|the basestars launch ships]',
+  CylonFleetEvent: '{playerNumber} activates {Location:CYLON_FLEET}: [every {typeToActivate|lower} activates|the basestars launch ships]',
   HumanFleetInfiltrateEvent: '{playerNumber} infiltrates Galactica at {galacticaLocation}',
   HumanFleetLookAtTopCrisisCardEvent: '{playerNumber} looks at the top Crisis Card from {Location:HUMAN_FLEET}',
   HumanFleetLookAtTopDestinationCardEvent: '{playerNumber} looks at the top Destination Card from {Location:HUMAN_FLEET}',
@@ -584,7 +584,14 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   EndCrossroadsPhaseEvent: 'The Crossroads phase ends',
 };
 
-/** The words of an event as an answer on a button, where they differ from its sentence. */
+// A "Basestar Bridge" ability as an order, by the field that names it.
+const bridgeAbility = (field: string) =>
+  `{${field}=CAG_PLACES_CIVILIAN_SHIP:Have the CAG place a civilian ship|JUMP_OR_PURSUIT:Roll to set back the jump track or advance the pursuit|BASESTAR_OR_RAIDERS:Place a basestar or 3 raiders|*:Roll to damage Galactica}`;
+
+/**
+ * The words of an event as an answer on a button, where they differ from its sentence. A group of answers with these
+ * lists each answer whole, never picked part by part (`input/parts.ts`), as its parts alone read "yes" or "none".
+ */
 export const OPTION_TEMPLATES: Record<string, string> = {
   NoOpEvent: 'Pass',
   // the rest of Dee's moves, which the next offer asks: an option says only the move it makes
@@ -595,6 +602,19 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   TiebreakInterruptCardsEvent: 'Keep {keptCards}',
   FirstRerollEvent: '{ability} rerolls first',
   CylonPowerDamagePilesEvent: '{pegasusTokens} from Pegasus',
+  // "Athena"'s "For Love" declined
+  ForcedDiscardEvent: 'Let {discarderPlayerNumber} discard as asked',
+  PaidDiscardEvent: 'Let {discarderPlayerNumber} pay {cards}',
+  // the basestar it takes off the board ends its clause, as two of them read "Basestar · Space 1"
+  PrimacyEvent: '[Remove {removedBasestarId}|Place a basestar in front of Galactica][{!placeRaidersAndCivilianShip}, then place 3 raiders in front and a civilian ship behind]',
+  CylonFleetEvent:
+    '[{!typeToActivate}{typeToActivate=RAIDER:Activate the raiders|HEAVY_RAIDER:Activate the heavy raiders and centurions|*:Activate the basestars}|Launch 2 raiders and a heavy raider from each basestar]',
+  BasestarBridgeEvent: bridgeAbility('firstAbility'),
+  BasestarBridgeAbilityEvent: bridgeAbility('ability'),
+  ModificationsEvent:
+    '{activation=ACTIVATE_RAIDERS:Activate the raiders|LAUNCH_RAIDERS:Launch raiders from the basestars|ACTIVATE_HEAVY_RAIDERS:Activate the heavy raiders|*:Activate the basestars} instead',
+  // only a Cylon location other than the Resurrection Ship (or Hub Destroyed) spends "Meticulous" and grants the action
+  MeticulousEvent: '{location=RESURRECTION_SHIP:Return to|HUB_DESTROYED:Return to|*:Go to} {location}{location=RESURRECTION_SHIP:|HUB_DESTROYED:|*: and take another action}',
 };
 
 /**
@@ -616,6 +636,8 @@ export const CARD_CHOICE_TEMPLATES: Record<string, { pick: string; rest: string 
     pick: 'Choose the Mutiny Card to keep',
     rest: 'The {others#other card/other cards} drawn {others#goes/go} to the bottom of the Mutiny deck',
   },
+  LogicBoundEvent: { pick: 'Choose the card that goes in face up', rest: 'The others go in face down' },
+  HereticDiscardEvent: { pick: 'Choose the Super Crisis Card to discard for leaving the Resurrection Ship', rest: 'You keep the others' },
 };
 
 /**
