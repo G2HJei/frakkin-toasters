@@ -163,7 +163,8 @@ describe('the auto-pass defaults in the settings', () => {
     await waitFor(() => expect(saved).toEqual([RECOMMENDED]));
     expect(RECOMMENDED['SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK']).toBe('PASS');
     expect(RECOMMENDED['SkillCardType:EVASIVE_MANOEUVRES|MISSED']).toBe('PASS');
-    expect(Object.keys(RECOMMENDED)).toHaveLength(13);
+    expect(RECOMMENDED['SkillCardType:STRATEGIC_PLANNING|Location:BASESTAR_BRIDGE']).toBe('PASS');
+    expect(Object.keys(RECOMMENDED)).toHaveLength(29);
     await waitFor(() =>
       expect(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { checked: true }).closest('label')?.textContent).toBe('Ask'),
     );

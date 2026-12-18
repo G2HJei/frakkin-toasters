@@ -34,9 +34,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   [Engine](engine.md#engine)), and gets the seats' auto-pass toggles (`PassSettings`, `V18`): each participant row's
   `auto_pass`, which `Participants.add` copies from the user's `app_user.auto_pass` defaults when the row is inserted
   (a lobby's join, a rematch, a seat taken by someone new, a sandbox), so a change of the defaults never reaches a game
-  he is in. `V19` set every user's defaults then to `PassModes.RECOMMENDED` (`AutoPassMigrationTest` holds its JSON to
-  it), leaving the participants' rows, and `Users` inserts each new user with them (the column's `{}` default is no
-  user's). The defaults ask or pass for good: a "Pass once" is a game's, and `V35` took out those the settings had
+  he is in. `V19` set every user's defaults then to `PassModes.RECOMMENDED`, leaving the participants' rows, and `Users`
+  inserts each new user with them (the column's `{}` default is no user's). `V46` added the recommended toggles of the
+  rolls with toggles of their own (`PassToggles.OWN_ROLLS`) to every user's defaults, the bots' included, and to the
+  bots' seats, and `V47` to every seat of a lobby or a running game, a person's too (`AutoPassMigrationTest` runs both
+  on a schema of its own, from `V45`). The defaults ask or pass for good: a "Pass once" is a game's, and `V35` took out those the settings had
   saved. `V36` gave the bot users and their seats the recommended toggles too (`BotSeatsTest` holds its JSON to them):
   a bot answered every decision itself before. A seat plays by its holder's, one waiting for a holder by none, and a sandbox's one row is every seat's
   (`GameSession.sharedPassModes`). Loading writes nothing (`withPassModes`). The engine passes for them whether the

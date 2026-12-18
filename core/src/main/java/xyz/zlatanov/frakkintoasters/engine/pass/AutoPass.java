@@ -15,7 +15,6 @@ import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
-import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -287,6 +286,6 @@ public final class AutoPass {
         if (MISSED.equals(context)) {
             return Integer.valueOf(0).equals(roll.outcome());
         }
-        return context.equals(PassToggles.rollKind(roll.kind() == null ? RollKind.OTHER : roll.kind()));
+        return context.equals(PassToggles.rollContext(roll));
     }
 }

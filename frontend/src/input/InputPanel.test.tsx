@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePreview } from '../art/Art';
 import { useResults } from '../table/results/ResultsDialog';
 import { InputPanel } from './InputPanel';
-import { CARDS_INTO_CHECK, cardToggle, contextToggle, RECOMMENDED, useAutoPass } from './autoPass';
+import { CARDS_INTO_CHECK, cardToggle, contextToggle, OTHER_ROLL_TIP, RECOMMENDED, useAutoPass } from './autoPass';
 import { useGameStore } from '../live/gameStore';
 import { AutoPassDialog } from './AutoPassDialog';
 import { Table, tableContext } from '../table/tableContext';
@@ -227,7 +227,7 @@ describe('the auto-pass toggles', () => {
       renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
       openToggles();
       const under = within(screen.getByRole('group', { name: 'Strategic Planning: pass only…' }));
-      expect(under.getAllByRole('radiogroup')).toHaveLength(7);
+      expect(under.getAllByRole('radiogroup')).toHaveLength(11);
 
       fireEvent.click(within(under.getByRole('radiogroup', { name: onRaiders })).getByRole('radio', { name: 'Pass' }));
 
@@ -236,6 +236,16 @@ describe('the auto-pass toggles', () => {
 
       fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Strategic Planning' })).getByRole('radio', { name: 'Pass' }));
       expect(screen.getByRole('radiogroup', { name: onRaiders }).closest('.auto-pass-context')?.classList.contains('covered')).toBe(true);
+    });
+
+    it('name the rolls with toggles of their own, and any other roll on hover', () => {
+      renderInput(asked({ kind: 'PlayerViewer', playerNumber: 1 }));
+      openToggles();
+      const under = within(screen.getByRole('group', { name: 'Strategic Planning: pass only…' }));
+
+      expect(under.getByText('on any other roll')).toHaveAccessibleDescription(OTHER_ROLL_TIP);
+      expect(under.getByText('on Launch Scout')).not.toHaveAccessibleDescription();
+      expect(under.getByText('on Basestar Bridge')).toBeTruthy();
     });
 
     it("keep the section's switch off \"Ask\" while one passes, and go with its \"Ask\"", () => {

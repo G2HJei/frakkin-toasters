@@ -4665,6 +4665,13 @@ button.playable.picked .art {
     opacity: 0.55;
 }
 
+/* a name that explains itself on hover (useInfoTip) */
+:is(.auto-pass-dialog, .auto-pass-defaults) .auto-pass-tip {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: help;
+}
+
 /* the interrupt cards in a column of their own beside the rest, one under the other where the dialog has no room */
 .auto-pass-dialog.two-columns {
     width: min(860px, 100%);
@@ -7824,7 +7831,7 @@ select:not([multiple]),
 }
 
 /* in the top layer, placed under its button by useInfoTip; the popover's own box (centered, bordered) undone */
-.site .info-tip-pop {
+:is(.site, .table-page) .info-tip-pop {
     --c: 10px;
     --edge: var(--steel-500);
     --fill: #141a20;

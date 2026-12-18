@@ -267,7 +267,9 @@ option of a choice, and an option that asks a decision first into one per answer
   checked) is that toggle's "Pass once": checked, it goes out as one, and the engine drops it unused when the check ends
   (it and the cards chosen ahead drop each other on the server, see below). A card or an ability of the roll windows has
   narrower toggles always shown under its row ("Pass only…", the catalog's `contexts`, `contextsOf`), keyed
-  `<toggle>|<context>`: per `RollKind`, after an attack that missed (`MISSED`). A narrower row is dimmed while its
+  `<toggle>|<context>`: per `RollKind`, per roll with toggles of its own ("on Launch Scout", "on Main Batteries", ...,
+  `PassToggles.OWN_ROLLS`), after an attack that missed (`MISSED`); "on any other roll" names the rolls it covers on
+  hover (`OTHER_ROLL_TIP`, `useInfoTip`). A narrower row is dimmed while its
   card's own toggle passes anyway. Each section's heading has the same switch for all its options (`setAll`), which
   shows a mode only while all of them have it, and "Ask" only while no
   narrower toggle passes either: its "Ask" clears them too. The store (`useAutoPass`) holds what the server sent
@@ -281,7 +283,8 @@ option of a choice, and an option that asks a decision first into one per answer
   (`PassRow`: a checkbox laid over the button, not in it), where the toggles could pass the input (a player's only):
   `togglesToPass`, of each offer in the input's `passToggles` (the engine's, the most specific first) none of whose
   toggles passes yet the first, none where one of them passes only once (`CARDS_INTO_CHECK`) or is for any other roll
-  (`OTHER_ROLL`: a Crisis Card's, FTL Control's, a nuke's, ..., too many for one Pass to set). Its label checks it too,
+  (`OTHER_ROLL`: a Crisis Card's, FTL Control's, a nuke's, ..., too many for one Pass to set, so never offered for it;
+  a roll with toggles of its own is offered). Its label checks it too,
   and its title names those toggles and the dialog. Checking it sends nothing, as the server passes at once for a
   change that passes the input: the click on that Pass sends the pass, then sets them to "Pass" (`usePassSender`). It
   starts unchecked with each input (the panel is keyed by the game's version). The settings' "Auto-pass defaults" (`SettingsPage`, `GET`/`PUT /api/me/auto-pass`) show the same toggles for

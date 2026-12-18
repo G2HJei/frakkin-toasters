@@ -44,19 +44,23 @@ export const contextToggle = (toggle: string, context: string) => `${toggle}|${c
 
 // the attack's roll did nothing (its outcome is the first)
 export const MISSED = 'MISSED';
-// a roll that is none of the attacks nor the Cylon Fleet placement: a Crisis Card's, FTL Control's, a nuke's, ...
+// a roll that is none of the attacks, the Cylon Fleet placement, nor those with toggles of their own (Launch Scout,
+// Main Batteries, ...): a Crisis Card's, FTL Control's, a nuke's, ...
 export const OTHER_ROLL = 'RollKind:OTHER';
+// what OTHER_ROLL's row says on hover
+export const OTHER_ROLL_TIP = 'The rolls of Crisis, Quorum, Mutiny, Destination and Skill Cards (not Launch Scout), allies, nukes, the Armory and FTL Control.';
 
 // the narrower toggles of a toggle, each as its own key, the most specific first
 export const contextsOf = (toggle: string): string[] => CATALOG.contexts[toggle] ?? [];
 
-// when a narrower toggle passes, after its card's name: "on a raider's attack"
+// when a narrower toggle passes, after its card's name: "on a raider's attack", or what rolls: "on Main Batteries"
 export function contextLabel(context: string): string {
   if (context === MISSED) {
     return 'when the attack missed';
   }
   const [enumName, constant] = context.split(':');
-  return `on ${inSentence(constantLabel(enumName, constant))}`;
+  const label = constantLabel(enumName, constant);
+  return `on ${enumName === 'RollKind' ? inSentence(label) : label}`;
 }
 
 // the card or ability a toggle is for, and when for a narrower one: "Strategic Planning on a raider's attack"

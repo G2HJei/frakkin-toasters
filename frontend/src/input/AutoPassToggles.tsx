@@ -2,6 +2,7 @@ import {type ReactNode, useId, useState} from 'react';
 import {type ArtRef, enumArt} from '../art/images';
 import {partIcon, Words} from '../art/Words';
 import {constantLabel, type Part} from '../labels/describe';
+import {useInfoTip} from '../pages/InfoTip';
 import {sortSkillCards} from '../table/skillCards';
 import {abilityCharacter, isMiracle, skillCardColor} from '../wire/schema';
 import {
@@ -12,6 +13,8 @@ import {
     contextsOf,
     modeOf,
     modesFor,
+    OTHER_ROLL,
+    OTHER_ROLL_TIP,
     PASS_MODES,
     type PassMode,
     type PassModes,
@@ -182,7 +185,9 @@ function ModeRow({toggle, parts, label, contexts, modes, offered, onChange}: Tog
                         <div key={context} className={`auto-pass-row auto-pass-context${mode !== 'ASK' ? ' covered' : ''}`}
                              title={mode !== 'ASK' ? `${label} is passed whenever it is offered` : undefined}>
                             {/* a narrower toggle under its card's, which covers it while it doesn't ask */}
-                            <span className="auto-pass-name">{contextLabel(context.split('|')[1])}</span>
+                            {context.split('|')[1] === OTHER_ROLL
+                                ? <OtherRollName/>
+                                : <span className="auto-pass-name">{contextLabel(context.split('|')[1])}</span>}
                             <ModeSwitch label={toggleLabel(context)} mode={modeOf(modes, context)} options={optionsOf(context)}
                                         onChange={(option) => onChange([context], option)}/>
                         </div>
@@ -190,6 +195,17 @@ function ModeRow({toggle, parts, label, contexts, modes, offered, onChange}: Tog
                 </div>
             )}
         </div>
+    );
+}
+
+// "on any other roll", with the rolls it covers on hover: too many to name in its row
+function OtherRollName() {
+    const {anchor, tip} = useInfoTip<HTMLSpanElement>(OTHER_ROLL_TIP);
+    return (
+        <>
+            <span className="auto-pass-name auto-pass-tip" tabIndex={0} {...anchor}>{contextLabel(OTHER_ROLL)}</span>
+            {tip}
+        </>
     );
 }
 

@@ -22,9 +22,10 @@ public record PassModes(Map<String, PassMode> modes) {
 
     public static final PassModes NONE = new PassModes(Map.of());
 
-    // The "Recommended" of the settings and the table, every user's defaults at V19: the rolls a raider's fight and the
-    // Cylon Fleet board make many of seldom deserve a card or an ability, and an "Evasive Manoeuvres" after a miss
-    // saves nothing.
+    // The "Recommended" of the settings and the table, every user's defaults at V19 and the rolls with toggles of their
+    // own at V46: the rolls a raider's fight and the Cylon Fleet board make many of, and those of "Launch Scout", "Main
+    // Batteries", "Pegasus CIC" and "Basestar Bridge", seldom deserve a card or an ability, and an "Evasive Manoeuvres"
+    // after a miss saves nothing.
     public static final PassModes RECOMMENDED = recommended();
 
     public PassModes {
@@ -56,9 +57,10 @@ public record PassModes(Map<String, PassMode> modes) {
 
     private static PassModes recommended() {
         val modes = new HashMap<String, PassMode>();
+        val rolls = Stream.concat(Stream.of(RAIDER_ATTACK, ATTACK_ON_RAIDER, CYLON_FLEET_PLACEMENT).map(PassToggles::rollKind),
+                OWN_ROLLS.stream().map(PassToggles::rolledBy)).toList();
         Stream.of(card(CALCULATIONS), card(STRATEGIC_PLANNING), ability(ECO_OFFICER), ability(HOTSHOT))
-                .forEach(toggle -> Stream.of(RAIDER_ATTACK, ATTACK_ON_RAIDER, CYLON_FLEET_PLACEMENT)
-                        .forEach(kind -> modes.put(context(toggle, rollKind(kind)), PASS)));
+                .forEach(toggle -> rolls.forEach(roll -> modes.put(context(toggle, roll), PASS)));
         modes.put(context(card(EVASIVE_MANOEUVRES), MISSED), PASS);
         return new PassModes(modes);
     }

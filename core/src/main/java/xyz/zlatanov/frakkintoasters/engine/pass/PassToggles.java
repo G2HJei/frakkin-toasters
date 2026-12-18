@@ -7,9 +7,11 @@ import xyz.zlatanov.frakkintoasters.event.EventSources;
 import xyz.zlatanov.frakkintoasters.event.action.CharacterActionEvent;
 import xyz.zlatanov.frakkintoasters.event.action.CharacterMovementEvent;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.view.DieRollView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,8 +32,9 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 /**
  * The toggles a player sets: one per interrupt card, card played before a skill check, optional character ability and
  * Quorum Card held in play, one to put no card into a skill check, and narrower ones for some die rolls only. A toggle is its constant as
- * {@code "SkillCardType:CALCULATIONS"}, a narrower one adds what it says of the roll: {@code
- * "SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK"}. The table and the stored settings use these keys too.
+ * {@code "SkillCardType:CALCULATIONS"}, a narrower one adds what it says of the roll, its kind or what rolls it: {@code
+ * "SkillCardType:CALCULATIONS|RollKind:RAIDER_ATTACK"}, {@code "SkillCardType:CALCULATIONS|Location:MAIN_BATTERIES"}.
+ * The table and the stored settings use these keys too.
  */
 @NoArgsConstructor(access = PRIVATE)
 public final class PassToggles {
@@ -62,18 +65,29 @@ public final class PassToggles {
             .filter(PassToggles::isSkippable)
             .toList();
 
-    private static final List<String> ROLL_KINDS = Arrays.stream(RollKind.values()).map(PassToggles::rollKind).toList();
+    // The rolls with toggles of their own, apart from any other roll, by what rolls them (RollSource.source()): both
+    // abilities of "Basestar Bridge" that roll share one.
+    public static final List<Enum<?>> OWN_ROLLS = List.of(LAUNCH_SCOUT, Location.MAIN_BATTERIES, Location.PEGASUS_CIC,
+            Location.BASESTAR_BRIDGE);
+
+    // any other roll last
+    private static final List<String> ROLLS = Stream.of(
+                    Arrays.stream(RollKind.values()).filter(kind -> kind != RollKind.OTHER).map(PassToggles::rollKind),
+                    OWN_ROLLS.stream().map(PassToggles::rolledBy),
+                    Stream.of(rollKind(RollKind.OTHER)))
+            .flatMap(rolls -> rolls)
+            .toList();
 
     /*
      * Only "Calculations" and "Evasive Manoeuvres" read the result: they are played after the roll. Helo's reroll after a
      * roll on his turn and Kat's card instead of one in her Action step are offered on a roll too (RollAbilities).
      */
     private static final Map<String, List<String>> CONTEXTS = Map.of(
-            card(STRATEGIC_PLANNING), ROLL_KINDS,
-            card(CALCULATIONS), ROLL_KINDS,
+            card(STRATEGIC_PLANNING), ROLLS,
+            card(CALCULATIONS), ROLLS,
             card(EVASIVE_MANOEUVRES), List.of(MISSED),
-            ability(ECO_OFFICER), ROLL_KINDS,
-            ability(HOTSHOT), ROLL_KINDS);
+            ability(ECO_OFFICER), ROLLS,
+            ability(HOTSHOT), ROLLS);
 
     private static final List<String> ALL   = everyToggle();
     private static final Set<String>  KNOWN = Set.copyOf(ALL);
@@ -92,6 +106,22 @@ public final class PassToggles {
 
     public static String rollKind(RollKind kind) {
         return "RollKind:" + kind.name();
+    }
+
+    // one of OWN_ROLLS: "Location:MAIN_BATTERIES"
+    public static String rolledBy(Enum<?> source) {
+        return source.getDeclaringClass().getSimpleName() + ":" + source.name();
+    }
+
+    /**
+     * @return the context of the narrower toggles that the roll is: what rolls it where that has toggles of its own,
+     * its kind otherwise
+     */
+    public static String rollContext(DieRollView roll) {
+        if (roll.source() != null && OWN_ROLLS.contains(roll.source().source())) {
+            return rolledBy(roll.source().source());
+        }
+        return rollKind(roll.kind() == null ? RollKind.OTHER : roll.kind());
     }
 
     public static String context(String toggle, String context) {

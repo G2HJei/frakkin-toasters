@@ -13,6 +13,7 @@ import {
   modesFor,
   OTHER_ROLL,
   QUORUM_CARDS,
+  RECOMMENDED,
   skippableAbilities,
   skippableQuorumCards,
   toggleLabel,
@@ -56,6 +57,19 @@ describe('the catalog', () => {
     expect(toggleLabel(onRaiders)).toBe("Strategic Planning on a raider's attack");
     expect(toggleLabel(contextToggle(cardToggle('EVASIVE_MANOEUVRES'), MISSED))).toBe('Evasive Maneuvers when the attack missed');
     expect(toggleLabel(contextToggle(strategic, 'RollKind:OTHER'))).toBe('Strategic Planning on any other roll');
+    expect(toggleLabel(contextToggle(strategic, 'SkillCardType:LAUNCH_SCOUT'))).toBe('Strategic Planning on Launch Scout');
+    expect(toggleLabel(contextToggle(strategic, 'Location:PEGASUS_CIC'))).toBe('Strategic Planning on Pegasus CIC');
+  });
+
+  // apart from any other roll, which comes last; both abilities of Basestar Bridge that roll share one
+  it('gives some rolls toggles of their own, by what rolls them', () => {
+    const rolls = ['SkillCardType:LAUNCH_SCOUT', 'Location:MAIN_BATTERIES', 'Location:PEGASUS_CIC', 'Location:BASESTAR_BRIDGE'];
+    for (const toggle of [strategic, cardToggle('CALCULATIONS'), abilityToggle('ECO_OFFICER'), abilityToggle('HOTSHOT')]) {
+      expect(contextsOf(toggle)).toEqual(expect.arrayContaining(rolls.map((roll) => contextToggle(toggle, roll))));
+      expect(contextsOf(toggle).at(-1)).toBe(contextToggle(toggle, OTHER_ROLL));
+      rolls.forEach((roll) => expect(RECOMMENDED[contextToggle(toggle, roll)]).toBe('PASS'));
+    }
+    expect(RECOMMENDED[contextToggle(strategic, OTHER_ROLL)]).toBeUndefined();
   });
 });
 
@@ -85,6 +99,11 @@ describe('"Auto-pass in the future" on a Pass', () => {
     expect(togglesToPass(decide([[otherRoll, strategic]]), {})).toEqual([]);
     expect(togglesToPass(decide([[otherRoll, strategic], [best]]), {})).toEqual([]);
     expect(togglesToPass(decide([[otherRoll, strategic], [best]]), { [otherRoll]: 'PASS' })).toEqual([best]);
+  });
+
+  it('is there for a roll with toggles of its own', () => {
+    const onLaunchScout = contextToggle(strategic, 'SkillCardType:LAUNCH_SCOUT');
+    expect(togglesToPass(decide([[onLaunchScout, strategic]]), {})).toEqual([onLaunchScout]);
   });
 
   it('names what it passes, and where to change it', () => {

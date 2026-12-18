@@ -610,7 +610,7 @@ The bots are users (`app_user.bot`, six of each preset, `V23`) who hold seats li
 lobby or a vacant seat (`addBot`), removes it (`removeBot`), and a player may leave his seat to one (`leave {toBot}`).
 A game needs a person: its start, and it is abandoned once no person holds a seat. The bots never vote and don't
 count among the voters, and no vote vacates a bot's seat. A bot user has the recommended auto-pass toggles
-(`PassModes.RECOMMENDED`, `V36`; `BotSeatsTest` holds the migration to them), which its seats copy as a person's do.
+(`PassModes.RECOMMENDED`, `V36` and `V46`; `BotSeatsTest` holds the migrations to them), which its seats copy as a person's do.
 
 `BotDriver` plays them (see [Backend](backend.md)): each `GameAdvanced` queues a task for the bot seats it names (the
 asked ones, and a Cylon Leader holding Motive Cards, who may reveal one at any time). The task waits the pace,
