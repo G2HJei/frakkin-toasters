@@ -618,6 +618,21 @@ describe('logStory', () => {
       expect(nuke(2)).toEqual(['The nuke hits Basestar']);
     });
 
+    it('tells the damage token that destroys a basestar before its destruction', () => {
+      const facts = [
+        shown({ kind: 'ShipFact.BasestarDamageAttached', shipId: 1001, card: 'CRITICAL_HIT' }),
+        shown({ kind: 'ShipFact.BasestarDamageCleared', shipId: 1001 }),
+        shown({ kind: 'DeckFact.CardsAddedOnTop', deck: 'BASESTAR_DAMAGE', cards: ['DISABLED_WEAPONS', 'CRITICAL_HIT'] }),
+        shown({ kind: 'DeckFact.DeckShuffled', deck: 'BASESTAR_DAMAGE', order: null }),
+        shown({ kind: 'ShipFact.ShipMoved', shipId: 1001, from: 'GALACTICA_SPACE', to: 'CYLON_SUPPLY', location: null }),
+      ];
+      const lines = logStory([event(1, { kind: 'DamageBasestarEvent', basestarId: 1001 }, ...facts)], supplied(inSupply(1001, 'BASESTAR')))
+        .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+        .map(lineText);
+
+      expect(lines).toEqual(['Basestar suffers Critical Hit', 'Basestar is destroyed']);
+    });
+
     it('tells a heavy raider that boards Galactica by its centurion alone', () => {
       const move = (shipId: number, from: string, to: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to, location: null });
       const table = supplied(inSupply(1020, 'HEAVY_RAIDER'), inSupply(1021, 'HEAVY_RAIDER'));

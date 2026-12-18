@@ -221,7 +221,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   Tank for the miracle token"). A roll ability's tokens, spent as its window closes, join its line "uses Longshot"
   instead of a line of their own (`withTokensSpent`).
 - The facts never show under a line, in a sandbox neither: a line told by its facts alone (`toldByFacts`) says those
-  that change the table first (`isStoryFact`; a ship destroyed, damaged or launched counts). What the fleet gains or
+  that change the table first (`isStoryFact`; a ship destroyed, damaged or launched counts, and a basestar's damage
+  token, which stays before the destruction its last damage brings: "suffers Critical Hit", then "is destroyed"). What the fleet gains or
   loses gets a line of its own after the line of its scope ("is executed", then "The fleet loses 1 morale"; a loss that "Preventive Policy" makes smaller first says "Preventive Policy saves 1 morale", which a
   loss of 1 says alone), as does a location hit and a character sent to "Sickbay" where the line's words don't name the
   place (`placeHitOrInjured`: "has Galactica take the damage", then "The Engine Room is hit" and "William Adama · is

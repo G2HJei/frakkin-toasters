@@ -330,6 +330,8 @@ const STORY = new Set([
   'BoardFact.JumpPreparationReset',
   'BoardFact.BoardingPartyAdvanced',
   'BoardFact.PursuitAdvanced',
+  // told before the basestar its third damage destroys
+  'ShipFact.BasestarDamageAttached',
   'GameFact.DieRolled',
   'GameFact.DieRollReplaced',
   'GameFact.DieRollCardPlayed',
