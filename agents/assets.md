@@ -15,7 +15,8 @@ The folders:
 
 - A folder per enum of `core`, a file per constant named like it (`CrisisCard/WATER_SABOTAGED.webp`, a Skill Card as
   `SkillCardType/TYPE_value`, a dial as `Resource/RESOURCE_value`), and for what no enum names: `Character/` (`card/`,
-  `player-token/`, `piloting-token/`), `Title/`, `TitleIcon/` (the insignia cut out of the title cards), `Token/`,
+  `player-token/`, `piloting-token/`), `Title/`, `TitleIcon/` (the insignia cut out of the title cards), `JumpIcon/`
+  (the "prepare for jump" icon cut out of a Crisis Card, `PREPARE_FOR_JUMP`), `Token/`,
   `Die/`, `Back/`, `DeckId/` (the decks' backs) and `AllyToken/` (an ally's round token, by its card).
 - `Board/`: the board's pieces (`galactica`, `basestar`, `colonial-one`, `pegasus`, `jump-track`, `pursuit-track`,
   `cylon-locations`, `demetrius`, `rebel-basestar`, `rebel-basestar-cylon`, `boarding-party`), and `BOARD.webp`, the

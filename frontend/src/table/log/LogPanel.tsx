@@ -11,10 +11,9 @@ import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, SkillCard } from '../../wire/types';
 import { ChatCompose, ChatLineItem, continues } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
-import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
-import type { CheckCards, CheckStory, LogLine, TurnStory } from './story';
+import { checkPiles, type CheckPile, type CheckStory, type LogLine, type TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
 import { placeChat } from './withChat';
 
@@ -333,7 +332,6 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
 // its strength and its result.
 function CheckOverview({ check }: { check: CheckStory }) {
   const tone = check.result === 'PASS' ? 'pass' : check.result === 'PARTIAL_PASS' ? 'partial' : check.result === 'FAIL' ? 'fail' : '';
-  const [matching, notMatching] = pilesByPlayer([check.matching, check.notMatching], check.faceUp);
   return (
     <dl className="check-overview">
       {check.target && (
@@ -353,22 +351,7 @@ function CheckOverview({ check }: { check: CheckStory }) {
           </dd>
         </div>
       )}
-      {check.matching.length > 0 && (
-        <div className="matching">
-          <dt>{SKILL_CHECK_ROWS.matching}</dt>
-          <dd>
-            <CardsByPlayer list={withCharacters(matching, check.faceUp)} />
-          </dd>
-        </div>
-      )}
-      {check.notMatching.length > 0 && (
-        <div className="not-matching">
-          <dt>{SKILL_CHECK_ROWS.notMatching}</dt>
-          <dd>
-            <CardsByPlayer list={withCharacters(notMatching, check.faceUp)} />
-          </dd>
-        </div>
-      )}
+      <PileRows piles={checkPiles(check.matching, check.notMatching, check.faceUp)} />
       {check.interrupts.length > 0 && (
         <div>
           <dt>{SKILL_CHECK_ROWS.interrupts}</dt>
@@ -404,9 +387,16 @@ function CardsByPlayer({ list }: { list: { player: number | null; character: str
   ));
 }
 
-// a pile's cards by who put them in, each player with the character he played then
-function withCharacters(groups: PlayedCards<SkillCard>[], faceUp: CheckCards[]) {
-  return groups.map((group) => ({ ...group, character: faceUp.find((one) => one.player === group.player)?.character ?? null }));
+// a row per pile that holds cards, its cards by who put them in face up
+function PileRows({ piles }: { piles: CheckPile[] }) {
+  return piles.map((pile) => (
+    <div key={pile.matching ? 'matching' : 'not-matching'} className={pile.matching ? 'matching' : 'not-matching'}>
+      <dt>{pile.matching ? SKILL_CHECK_ROWS.matching : SKILL_CHECK_ROWS.notMatching}</dt>
+      <dd>
+        <CardsByPlayer list={pile.cards} />
+      </dd>
+    </div>
+  ));
 }
 
 function CheckPlayer({ player, character }: { player: number; character: string | null }) {
@@ -476,6 +466,17 @@ function Line({ line, entering }: { line: LogLine; entering: boolean }) {
       ref.current.animate(ENTER, { duration: 1200, easing: 'ease-out' });
     }
   }, []);
+  if (line.piles) {
+    // the rows of the check's overview, in the words' column
+    return (
+      <li ref={ref} className="scope game piles">
+        <span className="line-token" />
+        <dl className="check-overview">
+          <PileRows piles={line.piles} />
+        </dl>
+      </li>
+    );
+  }
   return (
     <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'}>
       <span className="line-token">

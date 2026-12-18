@@ -30,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 
 import java.lang.reflect.ParameterizedType;
@@ -170,6 +171,12 @@ public final class WireSchema {
                 // the table sorts a hand by color
                 val colors = node.putObject("colors");
                 Arrays.stream(SkillCardType.values()).forEach(card -> colors.put(card.name(), card.color().name()));
+            }
+            if (type == CrisisCard.class) {
+                // the cards that print the "prepare for jump" icon, which the "Engine Room" gives them to no effect: the
+                // log tells only the cards it gives one
+                val jumpIcons = node.putArray("jumpIcons");
+                Arrays.stream(CrisisCard.values()).filter(CrisisCard::prepareForJump).forEach(card -> jumpIcons.add(card.name()));
             }
             if (type == CharacterAbility.class) {
                 val characters = node.putObject("characters");

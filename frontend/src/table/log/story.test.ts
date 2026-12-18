@@ -188,6 +188,27 @@ describe('logStory', () => {
     expect(discards(lost).map(lineText)).toEqual(['discards 1 random Skill Card']);
   });
 
+  describe('the Engine Room', () => {
+    const crisisStep = (card: string) =>
+      logStory(
+        [scope(1, 'CrisisStepEvent', null, shown({ kind: 'DeckFact.CardsDrawn', deck: 'CRISIS', cards: [card] }), shown({ kind: 'GameFact.CrisisCardPlayed', card }), shown({ kind: 'GameFact.JumpIconGiven', card }))],
+        { ...CONTEXT, iconOf: partIcon },
+      ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const engineRoom = (card: string) => crisisStep(card).filter((line) => lineText(line).includes('Engine Room'));
+
+    it('gives the next Crisis Card the prepare for jump icon, which the line pictures', () => {
+      const [given] = engineRoom('RIOTS_NO_JUMP');
+
+      expect(lineText(given)).toBe('The Engine Room gives Riots No Jump the prepare for jump icon');
+      expect(given.words.flatMap((part) => (part.icon ? [part.icon.key] : []))).toEqual(['JumpIcon/PREPARE_FOR_JUMP']);
+    });
+
+    it('says nothing of a card that prints the icon already', () => {
+      expect(crisisStep('RIOTS_JUMP').length).toBeGreaterThan(0);
+      expect(engineRoom('RIOTS_JUMP')).toEqual([]);
+    });
+  });
+
   it('has no line for the end of a skill check that discards nothing', () => {
     const story = logStory([scope(1, 'EndSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckEnded' }))], CONTEXT);
     expect(story.flatMap((turn) => turn.steps.flatMap((step) => step.lines))).toEqual([]);
@@ -276,6 +297,25 @@ describe('logStory', () => {
       expect(check.strength).toBe(5);
       expect(check.result).toBe('FAIL');
       expect(partsText(check.outcome!)).toBe('fails');
+    });
+
+    it('shows the piles its shuffle sorts the cards into, each card under who put it in face up, instead of words', () => {
+      const shuffle = linesOf(crisis).find((line) => line.entry.kind === 'ScopeLog' && line.entry.event === 'ShuffleAndDivideCardsEvent')!;
+
+      expect(shuffle.words).toEqual([]);
+      expect(shuffle.art).toEqual([]);
+      expect(shuffle.piles).toEqual([
+        {
+          matching: true,
+          cards: [
+            { player: null, character: null, cards: [RUN_INTERFERENCE_3] },
+            { player: 3, character: null, cards: [LAUNCH_SCOUT_2] },
+          ],
+        },
+        { matching: false, cards: [{ player: null, character: null, cards: [RED_TAPE_0] }] },
+      ]);
+      // its cards still fly into the piles with it
+      expect(shuffle.told.map((fact) => (fact.kind === 'Shown' ? (fact.fact as unknown as { pile?: string }).pile : null))).toEqual(expect.arrayContaining(['MATCHING', 'NON_MATCHING']));
     });
 
     it('is still under way until its end comes', () => {

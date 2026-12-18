@@ -103,7 +103,11 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   portrait's place, so its words line up with a player's. An undo is led by an arrow turning back (`UNDO`, `art/Glyph.tsx`)
   instead of a portrait, whether the host holds a seat or not.
 - The end of a skill check is one line, "The skill check cards are discarded" (`SKILL_CHECK_DISCARDED`), which names
-  and pictures none of them: they fly to their discard piles.
+  and pictures none of them: they fly to their discard piles. Its shuffle has no words: its line is the overview's rows
+  of the piles it sorts the cards into, "Matching" and "Not matching", each card under the portrait of who put it in
+  face up after the cards nobody is known to have played (`withPiles`, `checkPiles`, `LogLine.piles`, `PileRows`).
+- The "Engine Room" giving a Crisis Card the "prepare for jump" icon shows the icon in its words (`{!JumpIcon:...}`,
+  `jumpIconArt`), and has no line for a card that prints the icon already (`isQuiet`, `printsJumpIcon`).
 - A skill check's lines are a group (`CheckGroup`), "Skill check: Crash Landing" over them, from the scope that records
   `SkillCheckStarted` to the one that records `SkillCheckEnded` (or `GameEnded`). The story tags each line with its
   `CheckStory`, built from the viewer's facts: the cards played before it (the reveal's `revealed`, less what a tiebreak

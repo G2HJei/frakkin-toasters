@@ -59,6 +59,8 @@ export interface EnumType {
   skillSets?: Record<string, SkillSetOption[]>;
   // what a constant stands for, e.g. the card a GrantedBy names
   sources?: Record<string, SourceRef>;
+  // CrisisCard only: the cards that print the "prepare for jump" icon
+  jumpIcons?: string[];
 }
 
 /** A line of a skill set: draw `count` Skill Cards, each of any of the colors. */
@@ -163,6 +165,11 @@ export function characterSkillSet(character: string | null | undefined): SkillSe
 
 export function lineOfSuccession(title: string): string[] {
   return schema.linesOfSuccession?.[title] ?? [];
+}
+
+export function printsJumpIcon(card: string | null | undefined): boolean {
+  const crisisCard = schema.types.CrisisCard;
+  return !!card && crisisCard?.kind === 'enum' && (crisisCard.jumpIcons ?? []).includes(card);
 }
 
 export function skillCardColor(type: string | null | undefined): string | null {

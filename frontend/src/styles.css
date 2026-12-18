@@ -2537,7 +2537,8 @@ details[open] > summary::before {
 }
 
 .part-icon.icon-title,
-.part-icon.icon-token {
+.part-icon.icon-token,
+.part-icon.icon-jump {
     height: 1.2em;
     vertical-align: -0.25em;
 }
@@ -5588,6 +5589,12 @@ button.playable.picked .art {
 
 .table-page .log .check-overview .fail .check-figure {
     color: var(--danger);
+}
+
+/* the shuffle's line: the overview's rows of the piles, in the words' column */
+.table-page .log .lines > li.piles .check-overview {
+    margin: 0;
+    padding: 0;
 }
 
 /* what the result did, apart from what the check came to */

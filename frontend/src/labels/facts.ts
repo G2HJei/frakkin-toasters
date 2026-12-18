@@ -23,7 +23,7 @@ import {
   type Part,
   type ShipMove,
 } from './describe';
-import { recordNamed, type TypeRef } from '../wire/schema';
+import { printsJumpIcon, recordNamed, type TypeRef } from '../wire/schema';
 import type { FactProjection } from '../wire/types';
 
 export interface Sentence {
@@ -86,6 +86,10 @@ export function isQuiet(fact: FactProjection): boolean {
   // a pilot leaves his ship only as it leaves space, which its move says: "Viper returns to the Reserves", "Viper is damaged"
   if (kind === 'ShipFact.PilotChanged' && fact.kind === 'Shown') {
     return (fact.fact as unknown as { pilot: string | null }).pilot === null;
+  }
+  // the "Engine Room" is used up on a card that prints the icon already, which gains nothing
+  if (kind === 'GameFact.JumpIconGiven' && fact.kind === 'Shown') {
+    return printsJumpIcon((fact.fact as unknown as { card: string | null }).card);
   }
   return QUIET.has(kind);
 }

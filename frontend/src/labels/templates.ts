@@ -744,7 +744,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'GameFact.NukeGained': 'The {Title:ADMIRAL} gains a {!Token:NUKE}nuke',
   'GameFact.CylonShipsHeld': 'The Cylon ships hold still this turn',
   'GameFact.CrisisDrawSkipped': 'No Crisis Card this turn',
-  'GameFact.JumpIconGiven': '{Location:ENGINE_ROOM} gives {card} the prepare for jump icon',
+  'GameFact.JumpIconGiven': '{Location:ENGINE_ROOM} gives {card} the {!JumpIcon:PREPARE_FOR_JUMP}prepare for jump icon',
   'MissionFact.Activated': '{card} is activated',
   'MissionFact.Resolved': 'The mission {outcome=PASSED:<+succeeds>|*:<-fails>}',
   'MissionFact.TurnedFaceDown': 'The Mission Card turns face down',

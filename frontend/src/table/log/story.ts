@@ -39,6 +39,7 @@ import {
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isMiracle, negativeAbility, recordNamed, type SourceRef } from '../../wire/schema';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
+import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { resourceCause } from './resourceCause';
 
 export interface LogLine {
@@ -72,6 +73,8 @@ export interface LogLine {
   // in that check: the line that only says it begins, which the group's title says; or a line of what the check did to
   // the game, which shows under its overview
   checkPart?: 'start' | 'effect';
+  // the piles a skill check's shuffle sorts its cards into, shown as its overview shows them instead of words
+  piles?: CheckPile[];
 }
 
 /** A player's cards in a skill check, named by the character he played then. */
@@ -79,6 +82,25 @@ export interface CheckCards {
   player: number;
   character: string | null;
   cards: SkillCard[];
+}
+
+/** A skill check's matching or not matching pile, its cards by who put them in face up; the rest under nobody. */
+export interface CheckPile {
+  matching: boolean;
+  cards: (Omit<CheckCards, 'player'> & { player: number | null })[];
+}
+
+/**
+ * The piles that hold cards, each card under the player who put it in face up ("Investigative Committee") and the others
+ * under nobody, as the turn panel shows them (`pilesByPlayer`).
+ */
+export function checkPiles(matching: SkillCard[], notMatching: SkillCard[], faceUp: CheckCards[]): CheckPile[] {
+  const named = (groups: PlayedCards<SkillCard>[]) => groups.map((group) => ({ ...group, character: faceUp.find((one) => one.player === group.player)?.character ?? null }));
+  const [matchingBy, notMatchingBy] = pilesByPlayer([matching, notMatching], faceUp);
+  return [
+    { matching: true, cards: named(matchingBy) },
+    { matching: false, cards: named(notMatchingBy) },
+  ].filter((pile) => pile.cards.length > 0);
 }
 
 /**
@@ -695,6 +717,20 @@ function followCards(check: CheckStory, shown: Record<string, unknown>, revealed
   }
 }
 
+// The shuffle of a skill check shows the piles it sorts the cards into, as the check's overview does, instead of saying
+// that they are shuffled and sorted: who put a card in face up is known since, the face-down ones no longer are.
+function withPiles(lines: StoryLine[], check: CheckStory): StoryLine[] {
+  return lines.map((line) => {
+    const placed = (pile: string) =>
+      line.told.flatMap((fact) => {
+        const shown = fact.kind === 'Shown' && factKind(fact) === 'SkillCheckFact.CardsPlaced' ? (fact.fact as unknown as { pile: string; cards: SkillCard[] | null }) : null;
+        return shown?.pile === pile ? (shown.cards ?? []) : [];
+      });
+    const piles = checkPiles(placed('MATCHING'), placed('NON_MATCHING'), check.faceUp);
+    return piles.length > 0 ? { ...line, words: [], art: [], piles } : line;
+  });
+}
+
 function addCards(list: CheckCards[], player: number, cards: SkillCard[], context: FactContext) {
   if (cards.length === 0) {
     return;
@@ -842,7 +878,8 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     });
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
     const costed = payer !== null ? withCostSource(told, payer, context) : told;
-    const lines = roll ? withRoll(costed, roll, rolledBefore, entry, `roll-${entry.scopeId}-${index}`) : costed;
+    const rolled = roll ? withRoll(costed, roll, rolledBefore, entry, `roll-${entry.scopeId}-${index}`) : costed;
+    const lines = check && entry.event === 'ShuffleAndDivideCardsEvent' ? withPiles(rolled, check.story) : rolled;
     const costs = costPaid(facts);
     if (payer !== null || costs !== undefined) {
       costOf = costs ?? null;

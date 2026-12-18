@@ -131,6 +131,11 @@ export function titleIconArt(title: TitleName): ArtRef | null {
   return icon && card ? { key: `TitleIcon/${title}`, url: icon, label: card.label, shape: 'icon', preview: card.preview } : card;
 }
 
+// The "prepare for jump" icon, cut out of a Crisis Card that prints it.
+export function jumpIconArt(): ArtRef | null {
+  return art('JumpIcon/PREPARE_FOR_JUMP', 'Prepare for jump', 'icon', []);
+}
+
 export function isTitleName(constant: Constant): constant is TitleName {
   return constant === 'PRESIDENT' || constant === 'ADMIRAL' || constant === 'CAG' || constant === 'INFILTRATING';
 }

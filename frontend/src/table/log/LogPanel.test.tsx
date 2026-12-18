@@ -218,6 +218,31 @@ describe('LogPanel with a skill check', () => {
     ]);
   });
 
+  it("shows the shuffle's piles as the overview's rows, who put a card in face up after the cards nobody played", () => {
+    const destiny = { type: 'EXECUTIVE_ORDER', value: 1 } as unknown as SkillCard;
+    const redTape = { type: 'RED_TAPE', value: 0 } as unknown as SkillCard;
+    const shuffle: LogLine = {
+      ...line('shuffle', DRAWS, ''),
+      words: [],
+      piles: [
+        { matching: true, cards: [{ player: null, character: null, cards: [destiny] }, { player: 3, character: null, cards: [LAUNCH_SCOUT_2] }] },
+        { matching: false, cards: [{ player: null, character: null, cards: [redTape] }] },
+      ],
+    };
+    usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [shuffle] }] }] });
+    render(<LogPanel />);
+
+    const rows = [...document.querySelectorAll('.lines > li.piles .check-overview > div')];
+    expect(rows.map((row) => [row.className, row.querySelector('dt')?.textContent])).toEqual([
+      ['matching', 'Matching'],
+      ['not-matching', 'Not matching'],
+    ]);
+    expect([...rows[0].querySelectorAll('.check-by')].map((group) => [group.querySelector('.check-player')?.getAttribute('title') ?? null, group.querySelectorAll('.check-cards > *').length])).toEqual([
+      [null, 1],
+      ['Player 3', 1],
+    ]);
+  });
+
   it('keeps a check under way open, and it cannot be closed', () => {
     usePlayback.setState({ story: story(false) });
     render(<LogPanel />);
