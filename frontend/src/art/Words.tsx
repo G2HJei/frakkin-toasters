@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
 import type { Part, PartIcon } from '../labels/describe';
 import type { TypeRef } from '../wire/schema';
 import { previewHandlers } from './Art';
-import { characterArt, dieArt, enumArt, isTitleName, jumpIconArt, resourceIconArt, shipArt, skillCardArt, titleIconArt, tokenArt, traumaArt, type ArtRef, type TokenName } from './images';
+import { characterArt, dieArt, enumArt, isTitleName, jumpIconArt, mutineerIconArt, resourceIconArt, shipArt, skillCardArt, titleIconArt, tokenArt, traumaArt, type ArtRef, type TokenName } from './images';
 
 export function Words({ parts }: { parts: Part[] }) {
   return (
@@ -75,6 +75,8 @@ export function partIcon(enumName: string, constant: unknown): PartIcon | null {
       return icon(dieArt(constant as number), 'die');
     case 'JumpIcon':
       return icon(jumpIconArt(), 'jump');
+    case 'LoyaltyCard':
+      return constant === 'MUTINEER' ? icon(mutineerIconArt(), 'mutineer') : null;
     case 'Character':
       return icon(characterArt(constant as string), 'portrait');
     case 'TraumaToken':

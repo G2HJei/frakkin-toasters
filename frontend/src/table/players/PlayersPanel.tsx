@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cardArt, characterArt, skillCardArt, tokenArt, traumaArt, type CardEnum, type TokenName } from '../../art/images';
+import { cardArt, characterArt, MUTINEER_ICON, skillCardArt, tokenArt, traumaArt, type CardEnum, type TokenName } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack, TargetHint } from '../../art/Art';
 import { Glyph } from '../../art/Glyph';
 import { constantLabel, skillCardLabel } from '../../labels/describe';
@@ -104,7 +104,7 @@ function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?
           {holds(titles?.admiral) && <NukesDelta />}
           {holds(titles?.cag) && <TitleBadge title="CAG" />}
           {player.infiltrating && <TitleBadge title="INFILTRATING" />}
-          {player.mutineer && <Badge className="mutineer" art={cardArt('LoyaltyCard', 'MUTINEER')} label="Mutineer" />}
+          {player.mutineer && <Badge className="mutineer" art={cardArt('LoyaltyCard', 'MUTINEER')} icon={MUTINEER_ICON} label="Mutineer" />}
           {player.revealedCylon && <Badge className="cylon" art={null} label="Cylon" />}
           {/* the Trial put him out of the game: his seat stays, and he has lost (rules 15.4.1.1, 16.4) */}
           {player.eliminated && <Badge className="eliminated" art={null} label="Eliminated" />}

@@ -2508,7 +2508,7 @@ details[open] > summary::before {
 }
 
 /* a small picture in front of a part's words (`art/Words.tsx`): a resource's icon, tinted like its words, a ship, a
-   title's insignia, a token, the die's face */
+   title's or the Mutineer's insignia, a token, the die's face */
 .part-icon {
     display: inline-block;
     height: 1.1em;
@@ -2538,7 +2538,8 @@ details[open] > summary::before {
 
 .part-icon.icon-title,
 .part-icon.icon-token,
-.part-icon.icon-jump {
+.part-icon.icon-jump,
+.part-icon.icon-mutineer {
     height: 1.2em;
     vertical-align: -0.25em;
 }

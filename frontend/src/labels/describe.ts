@@ -600,7 +600,8 @@ export function cardLabel(card: unknown, kind?: string | null): string {
 
 export function cardParts(card: unknown, type: TypeRef, context: LabelContext): Part[] {
   if (typeof card === 'string' && type.t === 'enum') {
-    return [{ text: constantLabel(type.name ?? '', card), art: context.artOf?.(card, type) ?? null }];
+    // the Mutineer card has its insignia in front of its name
+    return [withIcon({ text: constantLabel(type.name ?? '', card), art: context.artOf?.(card, type) ?? null }, context.iconOf?.(type.name ?? '', card))];
   }
   if (card && typeof card === 'object' && 'type' in card && 'value' in card) {
     return [{ text: skillCardLabel(card as SkillCardLike), art: context.artOf?.(card, { t: 'ref', nullable: false, name: 'SkillCard' }) ?? null }];

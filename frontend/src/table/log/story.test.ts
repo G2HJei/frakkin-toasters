@@ -209,6 +209,22 @@ describe('logStory', () => {
     });
   });
 
+  it("shows the Mutineer's insignia in front of the Mutineer card, in its words or by its name", () => {
+    const lines = logStory(
+      [
+        { ...scope(1, 'PassMutineerCardEvent', null), details: { kind: 'PassMutineerCardEvent', playerNumber: 1, recipientPlayerNumber: 2 } } as LogEntry,
+        { ...scope(2, 'RevealMutineerEvent', null, shown({ kind: 'PlayerFact.LoyaltyCardRevealed', playerNumber: 2, card: 'MUTINEER' })), actor: 2, details: { kind: 'RevealMutineerEvent', playerNumber: 2 } } as LogEntry,
+      ],
+      { ...CONTEXT, iconOf: partIcon },
+    ).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(lines.map((line) => [lineText(line), line.words.flatMap((part) => (part.icon ? [part.icon.key] : []))])).toEqual([
+      ['passes the Mutineer card to Player 2', ['MutineerIcon/MUTINEER']],
+      ['reveals the Mutineer card', ['MutineerIcon/MUTINEER']],
+      ['reveals You Are the Mutineer', ['MutineerIcon/MUTINEER']],
+    ]);
+  });
+
   it('has no line for the end of a skill check that discards nothing', () => {
     const story = logStory([scope(1, 'EndSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.SkillCheckEnded' }))], CONTEXT);
     expect(story.flatMap((turn) => turn.steps.flatMap((step) => step.lines))).toEqual([]);

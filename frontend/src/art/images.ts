@@ -136,6 +136,14 @@ export function jumpIconArt(): ArtRef | null {
   return art('JumpIcon/PREPARE_FOR_JUMP', 'Prepare for jump', 'icon', []);
 }
 
+// The Mutineer's insignia, a brass dog tag with the fleet's emblem: the card is too small to read in a badge or a line.
+export const MUTINEER_ICON = assetUrl('MutineerIcon/MUTINEER');
+
+export function mutineerIconArt(): ArtRef | null {
+  const card = cardArt('LoyaltyCard', 'MUTINEER');
+  return card ? { key: 'MutineerIcon/MUTINEER', url: MUTINEER_ICON, label: card.label, shape: 'icon', preview: card.preview } : null;
+}
+
 export function isTitleName(constant: Constant): constant is TitleName {
   return constant === 'PRESIDENT' || constant === 'ADMIRAL' || constant === 'CAG' || constant === 'INFILTRATING';
 }

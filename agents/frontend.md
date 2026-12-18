@@ -136,8 +136,8 @@ the player it names ("Choose the top option of Riots").
     the interrupt windows around it.
 - `facts.ts`: a scope's facts as sentences (a card drawn into a hand "draws …", one lost to a discard pile "discards …", moves of a kind in a row and ships that moved alike are one sentence, bookkeeping left out).
 - They fill in as `Part`s, which `art/Words.tsx` shows: a named card, character or location on hover (`artOf`:
-  `partArt`); the icon of a resource, a ship (by type, `shipType`), a title, a token, the die or a character's portrait
-  (`iconOf`: `partIcon`, only the log passes it); a player with his sheet on hover where the context knows his
+  `partArt`); the icon of a resource, a ship (by type, `shipType`), a title, the Mutineer card (its insignia, also in
+  `cardParts`), a token, the die or a character's portrait (`iconOf`: `partIcon`, only the log passes it); a player with his sheet on hover where the context knows his
   character (`playerPart`, the log's `characterOf`; a `Part` keeps the `player` it names); a type of Skill Cards, the
   count of hidden cards and a Skill Card deck's name in the deck's color (`skillColor`; a named card stays a name to
   hover); a part's tone.

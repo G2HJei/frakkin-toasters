@@ -77,7 +77,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   browser's font size leaves alone, or the steps through each phone or tablet browser's menus), then "Report a problem".
   The notifications are on the site's settings page ([Notifications](frontend.md#notifications)). The gear counts the vacant seats and open votes, which need the players while the seats are out of sight.
 - Right column: the players' mats (`PlayersPanel`; the viewer's own first, then the others in turn order from his):
-  title badges (the assets' `TitleIcon/`), the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
+  title badges (the assets' `TitleIcon/`), the Mutineer's badge with his insignia (`MutineerIcon/`, `MUTINEER_ICON`),
+  the nukes beside the Admiral, the sheet's skill set (a revealed Cylon draws 2
   of any colors). Another player's hand is only a count (`SkillCardBack`), like the face down cards of a skill check.
   When the viewer looked at one of a player's Loyalty Cards, that player's Loyalty pile is marked as known (`--known`;
   `knowingPlayer`: the viewer, the asked player in a sandbox), and hovering it lists "Loyalty Cards looked at": every
@@ -139,7 +140,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   its own where the undo went back to: "Host used undo to rollback the game", "Host" in the name's place (`namedAs`);
   the lines of what it undid are gone.
 - A title shows its insignia in front of its name, never its holder's portrait ("The [insignia] President draws a
-  Quorum Card", `titlePart`). A ship's space area is the one at the time of the line: every move names
+  Quorum Card", `titlePart`). The Mutineer card shows the Mutineer's insignia in front of its name and of the words "the
+  Mutineer card" (`{!LoyaltyCard:MUTINEER}`, `mutineerIconArt`). A ship's space area is the one at the time of the line: every move names
   where the ship leaves, the area it is in ("Raider moves from Space 3 to Space 4", "moves Viper from Space 2 to Space
   1", "Viper returns from Space 4 to the Reserves", "Civilian ship goes from Space 3 back into the deck", Dee's "moves
   Civilian ship from Space 2 to Space 1", "brings Assault Raptor back from Space 2 to the Reserves") or the Reserves

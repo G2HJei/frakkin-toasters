@@ -85,4 +85,18 @@ describe('the players', () => {
     expect(container.querySelector('[data-player="2"]')?.classList).toContain('eliminated');
     expect(container.querySelector('[data-player="2"] .badge.eliminated')?.textContent).toBe('Eliminated');
   });
+
+  it("shows the Mutineer's badge with his insignia", () => {
+    const mutiny = { ...game, players: [game.players![0], { ...game.players![1], mutineer: true }] } as unknown as GameProjection;
+    const { container } = render(
+      <Table.Provider value={tableContext(mutiny, false, 1)}>
+        <PlayersPanel />
+      </Table.Provider>,
+    );
+
+    expect(container.querySelector('[data-player="1"] .badge.mutineer')).toBeNull();
+    const badge = container.querySelector('[data-player="2"] .badge.mutineer')!;
+    expect(badge.textContent).toBe('Mutineer');
+    expect(badge.querySelector('img.icon')?.getAttribute('src')).toMatch(/MutineerIcon\/MUTINEER\.png$/);
+  });
 });

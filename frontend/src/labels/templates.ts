@@ -391,8 +391,8 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   SleeperAgentPhaseEvent: '<-The Sleeper Agent phase begins>',
   FinishSleeperAgentPhaseEvent: 'The Sleeper Agent phase ends',
   ChooseExtraLoyaltyCardEvent: '{playerNumber} has {targetPlayerNumber} draw another Loyalty Card',
-  PassMutineerCardEvent: '{playerNumber} passes the Mutineer card to {recipientPlayerNumber}',
-  RevealMutineerEvent: '{playerNumber} reveals the Mutineer card',
+  PassMutineerCardEvent: '{playerNumber} passes the {!LoyaltyCard:MUTINEER}Mutineer card to {recipientPlayerNumber}',
+  RevealMutineerEvent: '{playerNumber} reveals the {!LoyaltyCard:MUTINEER}Mutineer card',
   EndGameEvent: '<+The fleet makes its final jump>',
   CylonsWinEvent: '<-The Cylons win>',
 
