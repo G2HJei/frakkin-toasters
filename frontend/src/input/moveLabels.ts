@@ -1,6 +1,6 @@
 // The words of a move: a group's title (the action, the card, the location), what tells its moves apart, and what a
 // shape asks to pick. Names only, never a card's printed text.
-import { componentValueLabel, constantLabel, optionEventParts, optionLabel, partsText, typeLabel, type LabelContext } from '../labels/describe';
+import { componentValueLabel, constantLabel, OPTION_TEMPLATES, optionEventParts, optionLabel, partsText, typeLabel, type LabelContext } from '../labels/describe';
 import { humanizeType } from '../labels/humanize';
 import { PART_LABELS } from '../labels/overrides';
 import { recordNamed, type TypeRef } from '../wire/schema';
@@ -59,6 +59,14 @@ export function moveDetail(move: Move, components: string[], context: LabelConte
     return pick ?? (components.length > 0 && !takesAction(record?.interfaces) ? 'Pass' : '');
   }
   return pick ? `${parts.join(' · ')} · ${pick}` : parts.join(' · ');
+}
+
+/** What tells an answer apart from the rest of its group, in its own words as an answer where it has them. */
+export function answerDetail(move: Move, components: string[], context: LabelContext): string {
+  // "Keep Gaius Baltar's Guts and Initiative 2", not the card alone
+  return move.event && OPTION_TEMPLATES[String(move.event.kind)]
+    ? partsText(optionEventParts(move.event, context))
+    : moveDetail(move, components, context);
 }
 
 function takesAction(interfaces: string[] | undefined): boolean {

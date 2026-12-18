@@ -25,6 +25,7 @@ import {
   varyingComponents
 } from './answers';
 import {
+  answerDetail,
   groupTitle,
   moveDetail,
   moveSentence,
@@ -495,7 +496,7 @@ function GroupView({group: listed, varying: before, onMove, untitled = false, on
     const grid = pools !== null && distinctArt(own);
     const randomDie = pools ? dieArt(RANDOM_DIE) : null;
     const chip = (move: Move, index: number) => {
-        const label = (lone ?? moveDetail(move, varying, table)) || title;
+        const label = (lone ?? answerDetail(move, varying, table)) || title;
         return (
             <button key={index} type="button" className={grid ? 'chip' : 'chip answer-row'} aria-label={label}
                     title={moveSentence(move, table)} onClick={() => start(move)} {...hoverProps(move)}>

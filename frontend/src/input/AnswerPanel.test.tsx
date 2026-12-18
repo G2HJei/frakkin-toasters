@@ -510,6 +510,18 @@ describe('the answers', () => {
     ]);
   });
 
+  // two "Guts and Initiative" revealed before a skill check: the current player keeps one (rule 10.3)
+  it('word the card a tiebreak before a skill check keeps as an order', () => {
+    const kept = (playerNumber: number, value: number) => ({
+      kind: 'TiebreakCardsBeforeSkillCheckEvent',
+      keptCards: [{ playerNumber, skillCard: card('GUTS_AND_INITIATIVE', value) }],
+    });
+    renderPanel(game({ kind: 'Decide', player: 1, action: 'TiebreakCardsBeforeSkillCheckEvent', constraints: [], answers: { events: [kept(1, 2), kept(2, 4)], shapes: [] } }));
+
+    expect(screen.getByRole('button', { name: "Keep William Adama's Guts and Initiative 2" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "Keep Laura Roslin's Guts and Initiative 4" })).toBeInTheDocument();
+  });
+
   it('never take an action that names nothing for a pass, e.g. "Repair" of the location', () => {
     const repair = (viperIds: number[]) => ({ kind: 'RepairEvent', playerNumber: 1, card: card('REPAIR', 1), viperIds });
     const negotiation = { kind: 'NegotiationEvent', playerNumber: 1, card: card('NEGOTIATION', 5) };
