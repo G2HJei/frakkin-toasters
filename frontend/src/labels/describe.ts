@@ -1026,8 +1026,48 @@ export function eventParts(event: Record<string, unknown> | null | undefined, co
     return [{ text: '—' }];
   }
   const kind = String(event.kind);
+  const placed = placement(kind, event);
+  if (placed) {
+    return fillTemplate(placementTemplate(placed, false), placed, 'PlaceShipsEvent', context);
+  }
   const template = EVENT_TEMPLATES[kind] ?? fallbackTemplate(kind);
   return template ? fillTemplate(template, event, kind, context) : [{ text: recordLabel(event, kind, context) }];
+}
+
+// "Derelict Basestar" places what a PlaceShipsEvent of 1 basestar and 2 civilian ships would
+const DERELICT_BASESTAR_PLACEMENT = { kind: 'PlaceShipsEvent', basestars: 1, raiders: 0, civilianShips: 2, cylonArea: null };
+
+// The ships an event places, as the counts of a PlaceShipsEvent; null for an event that places none this way.
+function placement(kind: string, event: Record<string, unknown>): Record<string, unknown> | null {
+  switch (kind) {
+    case 'PlaceShipsEvent':
+      return event;
+    case 'DerelictBasestarEvent':
+      return DERELICT_BASESTAR_PLACEMENT;
+    default:
+      return null;
+  }
+}
+
+// A placement names each kind of ship it places, and leaves out those it places none of, so no template of fixed words
+// can say it: "1 basestar and 3 raiders appear in front of Galactica, and 3 civilian ships behind Galactica", "1
+// civilian ship appears behind Galactica". Chosen, it is the deed of the player who chose it: "places 1 civilian ship
+// behind Galactica".
+function placementTemplate(placed: Record<string, unknown>, chosen: boolean): string {
+  const basestars = Number(placed.basestars);
+  const raiders = Number(placed.raiders);
+  const civilians = '{civilianShips} {!ShipType:CIVILIAN}civilian {civilianShips#ship}';
+  if (basestars + raiders === 0) {
+    return chosen ? `places ${civilians} behind Galactica` : `${civilians} {civilianShips#appears/appear} behind Galactica`;
+  }
+  const cylons = [
+    ...(basestars > 0 ? ['{basestars} {!ShipType:BASESTAR}{basestars#basestar}'] : []),
+    ...(raiders > 0 ? ['{raiders} {!ShipType:RAIDER}{raiders#raider}'] : []),
+  ].join(' and ');
+  const where = placed.cylonArea ? 'at {cylonArea}' : 'in front of Galactica';
+  const behind = Number(placed.civilianShips) > 0 ? `, and ${civilians} behind Galactica` : '';
+  const verb = basestars + raiders === 1 ? 'appears' : 'appear';
+  return chosen ? `places ${cylons} ${where}${behind}` : `${cylons} ${verb} ${where}${behind}`;
 }
 
 // A Quorum or a Mutiny Card's event is the card: "Laura Roslin plays Arrest Order".
@@ -1084,6 +1124,10 @@ function baseForm(verb: string): string {
 
 /** The words of an event that names no player, under the name of the player who picked it; null without any. */
 export function chosenParts(event: Record<string, unknown>, context: LabelContext): Part[] | null {
+  const placed = placement(String(event.kind), event);
+  if (placed) {
+    return fillTemplate(placementTemplate(placed, true), placed, 'PlaceShipsEvent', context);
+  }
   const template = CHOSEN_TEMPLATES[String(event.kind)];
   return template ? fillTemplate(template, event, String(event.kind), context) : null;
 }

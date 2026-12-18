@@ -363,7 +363,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PlaceCenturionsEvent: '{count} {!Token:CENTURION}{count#centurion} <-board Galactica>',
   PlaceCivilianShipsInFrontEvent: '{count} {!ShipType:CIVILIAN}civilian {count#ship} {count#appears/appear} in front of Galactica',
   PlaceRaidersBehindEvent: '{count} {!ShipType:RAIDER}{count#raider} {count#appears/appear} behind Galactica',
-  PlaceShipsEvent: 'Ships appear[ at {cylonArea}|]',
+  // PlaceShipsEvent and DerelictBasestarEvent: placementTemplate (describe.ts), which leaves out the kinds placed none of
   PlaceShipOnCylonFleetBoardEvent: 'A {cylonShipType} joins the Cylon Fleet board',
   PlaceShipOnCylonFleetBoardResultEvent: 'The {cylonShipType} takes its place on the Cylon Fleet board',
   AdvancePursuitTrackEvent: 'The Cylon pursuit <-advances>',
@@ -388,7 +388,6 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   GasGiantEvent: '{playerNumber} <-destroys {viperId}>[ in {viperId|area}] to <+gain 1 {Resource:FUEL|lower}>',
   GasCloudEvent: '{playerNumber} looks at the top Crisis Cards',
   RagnarAnchorageEvent: '{playerNumber} <+repairs> {vipers} {!ShipType:VIPER}{vipers#viper} and {raptors} {!ShipType:RAPTOR}{raptors#raptor} at {DestinationCard:RAGNAR_ANCHORAGE}',
-  DerelictBasestarEvent: 'Ships appear around the {DestinationCard:DERELICT_BASESTAR}',
   SleeperAgentPhaseEvent: '<-The Sleeper Agent phase begins>',
   FinishSleeperAgentPhaseEvent: 'The Sleeper Agent phase ends',
   ChooseExtraLoyaltyCardEvent: '{playerNumber} has {targetPlayerNumber} draw another Loyalty Card',
@@ -644,7 +643,6 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   MakeCagEvent: 'makes {character} {Title:CAG}',
   ForcedDiscardEvent: 'lets {discarderPlayerNumber} discard as asked',
   PaidDiscardEvent: 'lets {discarderPlayerNumber} pay {cards}',
-  PlaceShipsEvent: 'places ships[ at {cylonArea}]',
   QuickThinkingEvent: 'takes {cardToRemove} out of the skill check',
 };
 

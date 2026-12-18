@@ -681,6 +681,21 @@ describe('logStory', () => {
       expect(after(lines, 2).map(lineText)).toEqual(['moves Viper from Space 2 to Space 1']);
     });
 
+    it('names the ships a placement puts on the board and where, leaving out the kinds it places none of', () => {
+      // the words come from the event, not its facts: one ship's move stands for all of them
+      const moved = shown({ kind: 'ShipFact.ShipMoved', shipId: 1001, from: 'CYLON_SUPPLY', to: 'GALACTICA_SPACE', location: 'GALACTICA_SPACE_7_8' });
+      const placed = (basestars: number, raiders: number, civilianShips: number, cylonArea: string | null = null) =>
+        ({ ...scope(1, 'PlaceShipsEvent', null, moved), details: { kind: 'PlaceShipsEvent', basestars, raiders, civilianShips, cylonArea } }) as LogEntry;
+      const derelict = { ...scope(1, 'DerelictBasestarEvent', null, moved), details: { kind: 'DerelictBasestarEvent' } } as LogEntry;
+      const line = (entry: LogEntry) => logStory([entry], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines)).map(lineText);
+
+      expect(line(placed(0, 0, 1))).toEqual(['1 civilian ship appears behind Galactica']);
+      expect(line(placed(1, 3, 3))).toEqual(['1 basestar and 3 raiders appear in front of Galactica, and 3 civilian ships behind Galactica']);
+      expect(line(placed(1, 0, 0))).toEqual(['1 basestar appears in front of Galactica']);
+      expect(line(placed(1, 3, 0, 'GALACTICA_SPACE_4'))).toEqual(['1 basestar and 3 raiders appear at Space 4']);
+      expect(line(derelict)).toEqual(['1 basestar appears in front of Galactica, and 2 civilian ships behind Galactica']);
+    });
+
     it('names the ships Ragnar Anchorage repairs by their types', () => {
       const repaired = (shipId: number, from: string) => shown({ kind: 'ShipFact.ShipMoved', shipId, from, to: 'RESERVES', location: null });
       const reserve = (id: number, type: string) => ({ id, type, location: null, pilot: null, damage: [], cargo: null });

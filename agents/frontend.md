@@ -117,6 +117,9 @@ the player it names ("Choose the top option of Riots").
     the log knows it (the context's `shipArea`), in an optional part that goes without it: "[ in {raiderId|area}]";
     where it has one, `{field}` names the ship without its place (the context's `shipNameWithoutPlace`).
   - A ship is its type, never its id (`shipPart`, the context's `shipName`): "Raider", "a ship" when its type is unknown.
+  - A placement of ships (`PlaceShipsEvent`, "Derelict Basestar") builds its template in `describe.ts`
+    (`placementTemplate`): it names each kind it places and where, and leaves out the kinds it places none of, which a
+    template of fixed words can't.
   - `{field|signed}` and `signed()` write a change with its sign, a rise too ("by +1", "by −3", the turn panel's
     modifier). An answer's change says what it changes (`componentValueLabel`: "+1 to the roll" of "Calculations",
     "+2 to the difficulty"), and a part whose component's name says too little has its own name and words for none
