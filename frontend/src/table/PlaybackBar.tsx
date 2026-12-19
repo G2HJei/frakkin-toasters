@@ -71,7 +71,7 @@ export function ToCome() {
   );
 }
 
-/** Over the bottom of a panel, with the line the table plays. */
+/** Over the top of a panel, with the line the table plays. */
 export function PlaybackBar() {
   const toCome = useToCome();
   const story = usePlayback((state) => state.story);

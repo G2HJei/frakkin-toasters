@@ -533,8 +533,8 @@ function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; 
         )}
         {/* his token leads the line already */}
         <ArtStrip refs={token ? line.art.filter((ref) => ref.key !== token.key) : line.art} />
+        {onReplay && <ReplayButton onClick={() => onReplay(line.key)} />}
       </div>
-      {onReplay && <ReplayButton onClick={() => onReplay(line.key)} />}
     </li>
   );
 }

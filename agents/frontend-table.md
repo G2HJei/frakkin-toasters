@@ -372,14 +372,16 @@ with the cards it moves flying. It never jumps ahead or speeds up by itself; "Ju
   the lines to come and shows the live game as one step.
 - "Jump to live" (`table/PlaybackBar.tsx`) is in the decision panel, in the answers' place, under how many lines are to
   come and whether it is the viewer's move then, beside a pause (or P) and the speed, 1× or 2×. The mobile layout shows
-  them over its other panels too, with the line that plays.
+  them over the top of its other panels too, clear of the switch and the log's newest lines, with the line that plays;
+  not while the notes, which lie there too, are open.
 - A pause holds the player and freezes what plays (`playingNow` in `motion.ts`: the animations that play once, not
   the transitions or what goes on and on); the line then gets the time it had left. The speed is 1×, 2× or "Instant"
   (`table/playbackSpeed.tsx`, the settings' "Display", kept in this browser as `frakkin:playback`): 2× halves the
   lengths and plays the running animations at twice their rate, "Instant" works as less motion does.
-- "Replay from here" on a line the table has played goes back to the game before it in one step and plays on from it to
-  the live game, with what comes meanwhile. The player keeps what it played for that, the last 400 lines (`KEPT`);
-  older lines are for the replay viewer of roadmap E.
+- "Replay from here", after the words of a line the table has played (on the line under the pointer, always without
+  one), goes back to the game before it in one step and plays on from it to the live game, with what comes meanwhile.
+  The player keeps what it played for that, the last 400 lines (`KEPT`); older lines are for the replay viewer of
+  roadmap E.
 
 ## Animations
 

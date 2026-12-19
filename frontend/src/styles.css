@@ -5124,8 +5124,8 @@ button.playable.picked .art {
     text-align: center;
 }
 
-/* while the table plays on up to the live game: in the answers' place, and in the mobile layout beside the switch over the
-   panels without the log (table/PlaybackBar.tsx) */
+/* while the table plays on up to the live game: in the answers' place, and in the mobile layout over the top of the
+   other panels, clear of the switch and the log's newest lines (table/PlaybackBar.tsx) */
 .to-come {
     display: flex;
     flex-direction: column;
@@ -5178,9 +5178,9 @@ button.playable.picked .art {
 
 .table-page .playback-bar.panel.cf {
     position: fixed;
+    top: 12px;
     left: 12px;
-    right: 76px;
-    bottom: 12px;
+    right: 12px;
     z-index: 20;
     display: flex;
     flex-wrap: wrap;
@@ -5212,6 +5212,12 @@ button.playable.picked .art {
     min-height: 38px;
     padding-inline: 10px;
     font-size: 13px;
+}
+
+/* the notes lie at the top of the mats' panel too, under the bar (the table's containment stacks them in it), ✕ and
+   all: the bar gives way while they are open */
+.table-page:has(> .table-main.mobile > .notes:not([hidden])) > .playback-bar {
+    display: none;
 }
 
 /* the panels in the top layer over the switch, a row each, the open one amber; the turn's says when the game waits for
@@ -5551,18 +5557,18 @@ button.playable.picked .art {
     padding: 2px;
 }
 
-/* the way back to a line, at its end: on the line the pointer is over, always where there is none */
+/* the way back to a line, after its words: on the line the pointer is over, always where there is none. Its room stays
+   while it is out of sight, so the line doesn't wrap anew under the pointer */
 .table-page .log .replay-line {
-    position: absolute;
-    top: 6px;
-    right: 2px;
-    display: grid;
+    display: inline-grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
+    margin-left: 4px;
     padding: 0;
+    vertical-align: middle;
     color: var(--dradis-glow);
-    background: var(--gunmetal);
+    background: none;
     border: 0;
     border-radius: 50%;
     opacity: 0;
@@ -5570,9 +5576,15 @@ button.playable.picked .art {
     transition: opacity 0.15s;
 }
 
+/* a check's lines are in its own: only the line under the pointer */
 .table-page .log .lines > li:hover > .replay-line,
+.table-page .log .lines > li:hover > .line-body > .replay-line,
 .table-page .log .replay-line:focus-visible {
     opacity: 1;
+}
+
+.table-page .log .replay-line:hover {
+    background: rgba(143, 208, 255, 0.12);
 }
 
 .table-page .log .replay-line svg {
@@ -5593,7 +5605,6 @@ button.playable.picked .art {
 @media (hover: none) {
     .table-page .log .replay-line {
         opacity: 0.55;
-        background: none;
     }
 }
 
@@ -5603,6 +5614,15 @@ button.playable.picked .art {
     grid-template-columns: 22px minmax(0, 1fr);
     column-gap: 6px;
     align-items: start;
+}
+
+/* the shuffle's line: the way back after the overview's last row */
+.table-page .log .lines > li.piles {
+    grid-template-columns: 22px minmax(0, max-content) auto;
+}
+
+.table-page .log .lines > li.piles > .replay-line {
+    align-self: end;
 }
 
 /* every line as high as one with art: an empty strut as tall as the art strip's cards (`.art-strip .art`), aligned
