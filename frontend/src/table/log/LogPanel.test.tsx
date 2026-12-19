@@ -94,26 +94,47 @@ describe('LogPanel with the chat in it', () => {
     ]);
   });
 
-  it('keeps the red line above the first new line of the log when that comes first, or nothing said is new', () => {
-    const before = message(1, '2026-12-07T13:46:00Z', 'Read already');
-    const after = message(2, '2026-12-07T13:51:00Z', 'Nice move');
-    useChatStore.setState({ messages: [before, after], seen: 1 });
+  it('puts the red line above the first new line of the log when that comes before what is new in the chat', () => {
+    useChatStore.setState({ messages: [message(1, '2026-12-07T13:46:00Z', 'Read already'), message(2, '2026-12-07T13:51:00Z', 'Nice move')], seen: 1 });
     const onSeen = vi.fn();
     renderLog({ seenBefore: 1, onSeen });
 
-    const marked = [
+    expect(items()).toEqual([
       expect.stringContaining('Draws 2 cards'),
       expect.stringContaining('Read already'),
       'new',
       expect.stringContaining('Moves to the Armory'),
       expect.stringContaining('Nice move'),
-    ];
-    expect(items()).toEqual(marked);
-    act(() => useChatStore.setState({ seen: 2 }));
-    expect(items()).toEqual(marked);
+    ]);
 
     fireEvent.click(screen.getByRole('button', { name: 'new' }));
     expect(onSeen).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the red line under the last message the viewer has seen, whatever of the log before it is new', () => {
+    const messages = [message(1, '2026-12-07T13:47:00Z', 'Frak')];
+    useChatStore.setState({ messages, seen: 1 });
+    renderLog({ seenBefore: 0 });
+    const marked = [expect.stringContaining('Draws 2 cards'), expect.stringContaining('Frak'), 'new', expect.stringContaining('Moves to the Armory')];
+    expect(items()).toEqual(marked);
+
+    act(() => useChatStore.setState({ messages: [...messages, message(2, '2026-12-07T13:51:00Z', 'Nice move')] }));
+    expect(items()).toEqual([...marked, expect.stringContaining('Nice move')]);
+
+    act(() => useChatStore.setState({ seen: 2 }));
+    expect(items()).not.toContain('new');
+  });
+
+  it('keeps the red line under the last line of the log the viewer has seen, whatever was said before it', () => {
+    useChatStore.setState({ messages: [message(1, '2026-12-07T13:40:00Z', 'Good luck'), message(2, '2026-12-07T13:47:00Z', 'Frak')], seen: 0 });
+    renderLog({ seenBefore: 1 });
+    expect(items()).toEqual([
+      expect.stringContaining('Good luck'),
+      expect.stringContaining('Draws 2 cards'),
+      'new',
+      expect.stringContaining('Frak'),
+      expect.stringContaining('Moves to the Armory'),
+    ]);
   });
 
   it('puts the red line above a new message when the viewer has seen the whole log', () => {

@@ -19,7 +19,7 @@
 //   {field|signed}   a change of a number with its sign, a rise too: "+1", "−3"
 //   {field|area}     the space area a ship was in when the words happened, where the log knows it; in [ ] a
 //                    segment that has no value without it: "[ in {raiderId|area}]". Where it has one, {field} names
-//                    the ship without its place: "1. Civilian ship moves from Space 2"
+//                    the ship without its place: "Civilian ship #1 moves from Space 2"
 //   {$card}          the Quorum or Mutiny Card the record plays
 //   {$result}        the result of the die roll under way where the cards on it change its face: "7"
 //   {$outcome}       what that result does (rollOutcomeParts): "success", "fail", "hit", nothing where unknown
@@ -439,7 +439,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CylonDetectorEvent: '{playerNumber} looks at every Loyalty Card of {targetPlayerNumber}',
   BlindJumpEvent: '{playerNumber} jumps the fleet blind',
   SkilledPoliticianEvent: '{playerNumber} draws Quorum Cards',
-  SkilledPoliticianChoiceEvent: '{playerNumber} keeps {chosen} and puts {others} at the bottom',
+  SkilledPoliticianChoiceEvent: '{playerNumber} resolves {chosen} and puts {others} at the bottom',
   CagAbilityEvent: '{playerNumber} activates unmanned {!ShipType:VIPER}vipers',
   CrypticMessageEvent: '{playerNumber} swaps Skill Cards with {targetPlayerNumber}',
   SacrificeEvent: '{playerNumber} goes to {Location:SICKBAY} to destroy {shipIds|count}',
@@ -617,27 +617,15 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   MeticulousEvent: '{location=RESURRECTION_SHIP:Return to|HUB_DESTROYED:Return to|*:Go to} {location}{location=RESURRECTION_SHIP:|HUB_DESTROYED:|*: and take another action}',
 };
 
-/**
- * A choice among cards, which lie as tiles a click sends (`input/AnswerPanel.tsx`, `CardChoice`): what the click does
- * with its card, and what happens to the others, filled with the first answer's fields, as every answer leaves as many.
- */
-export const CARD_CHOICE_TEMPLATES: Record<string, { pick: string; rest: string }> = {
-  ReligiousVisionsEvent: { pick: 'Choose the Crisis Card to resolve', rest: 'The other goes to the bottom of the Crisis deck' },
-  ResolveCapricaCrisisCardEvent: { pick: 'Choose the Crisis Card to resolve', rest: 'The other goes to the bottom of the Crisis deck' },
-  ChooseDestinationEvent: {
-    pick: 'Choose the destination',
-    rest: 'The {others#other card/other cards} {others#goes/go} to the bottom of the Destination deck',
-  },
-  SkilledPoliticianChoiceEvent: {
-    pick: 'Choose the Quorum Card to keep',
-    rest: 'The {others#other card/other cards} drawn {others#goes/go} to the bottom of the Quorum deck',
-  },
-  AbusePowerChoiceEvent: {
-    pick: 'Choose the Mutiny Card to keep',
-    rest: 'The {others#other card/other cards} drawn {others#goes/go} to the bottom of the Mutiny deck',
-  },
-  LogicBoundEvent: { pick: 'Choose the card that goes in face up', rest: 'The others go in face down' },
-  HereticDiscardEvent: { pick: 'Choose the Super Crisis Card to discard for leaving the Resurrection Ship', rest: 'You keep the others' },
+/** The name of a choice among cards, which lie as tiles to pick one of (`input/AnswerPanel.tsx`, `CardChoice`). */
+export const CARD_CHOICE_TITLES: Record<string, string> = {
+  ReligiousVisionsEvent: 'Choose the Crisis Card to resolve',
+  ResolveCapricaCrisisCardEvent: 'Choose the Crisis Card to resolve',
+  ChooseDestinationEvent: 'Choose the destination',
+  SkilledPoliticianChoiceEvent: 'Choose the Quorum Card to resolve',
+  AbusePowerChoiceEvent: 'Choose the Mutiny Card to keep',
+  LogicBoundEvent: 'Choose the card that goes in face up',
+  HereticDiscardEvent: 'Choose the Super Crisis Card to discard for leaving the Resurrection Ship',
 };
 
 /**
@@ -696,7 +684,7 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   ReorderTopQuorumCardsEvent: '{playerNumber} puts the Quorum Cards back',
   ReorderTopCrisisCardsEvent: '{playerNumber} puts the Crisis Cards back',
   DatastreamPickEvent: '{playerNumber} takes Skill Cards',
-  SkilledPoliticianChoiceEvent: '{playerNumber} keeps a Quorum Card',
+  SkilledPoliticianChoiceEvent: '{playerNumber} resolves a Quorum Card',
   TreatmentGiveEvent: '{playerNumber} gives Skill Cards away',
   DiscardTraumaEvent: '{playerNumber} discards trauma tokens',
   PlaceTraumaOnAllyEvent: '{playerNumber} puts {!Token:TRAUMA}a trauma token on the new ally',

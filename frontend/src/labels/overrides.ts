@@ -215,13 +215,45 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
 
 // A part of an answer picked apart (`input/parts.ts`) whose component's name says too little: its name, the words of its
 // value none, which an answer without the card has, and of its values where their names say too little. Keyed by the
-// component, or by the event and the component ("IntimateEvent.deck") where only that event's part needs them.
-export const PART_LABELS: Record<string, { name: string; none?: string; values?: Record<string, string> }> = {
+// component, or by the event and the component ("IntimateEvent.deck") where only that event's part needs them. The heading
+// says what to pick where the name and the count don't ("{count}" is how many), null for none, where the line above
+// the picker says it.
+export const PART_LABELS: Record<string, { name: string; heading?: string | null; none?: string; values?: Record<string, string> }> = {
   calculationsModifier: { name: 'Calculations', none: 'not played' },
+  'EngineRoomEvent.discardCard': { name: 'Discard card', heading: 'Discard {count} cards to activate' },
+  'CommunicationsEvent.civilianShipId': { name: 'Civilian ship', heading: 'Choose {count} ships to look at' },
+  'PlayInterruptCardEvent.cards': { name: 'Cards', heading: null },
+  'ChooseGalacticaDamageTokensEvent.resolved': { name: 'Resolved', heading: null },
+  'ChooseBattlestarDamageTokensEvent.galacticaResolved': { name: 'Galactica', heading: 'Galactica' },
+  'ChooseBattlestarDamageTokensEvent.pegasusResolved': { name: 'Pegasus', heading: 'Pegasus' },
   'IntimateEvent.targetPlayerNumber': { name: 'Take a random Skill Card from' },
   'IntimateEvent.deck': { name: 'Who then draws a card from' },
   'BasestarBridgeShipsEvent.shipType': { name: 'Place', values: { BASESTAR: 'A basestar', RAIDER: '3 raiders' } },
   'BasestarBridgeShipsEvent.location': { name: 'Where' },
+};
+
+// The components of an answer that the others settle, so a picker doesn't ask them: the damage tokens returned are those
+// not resolved.
+export const SETTLED_COMPONENTS = new Set([
+  'ChooseGalacticaDamageTokensEvent.returned',
+  'ChooseBattlestarDamageTokensEvent.galacticaReturned',
+  'ChooseBattlestarDamageTokensEvent.pegasusReturned',
+]);
+
+// What the button of a picker says, where "Confirm" ("Activate" for a location) says less than it does
+export const SEND_LABELS: Record<string, string> = {
+  CommunicationsEvent: 'Look',
+  ReligiousVisionsEvent: 'Resolve',
+  ResolveCapricaCrisisCardEvent: 'Resolve',
+  SkilledPoliticianChoiceEvent: 'Resolve',
+  ChooseGalacticaDamageTokensEvent: 'Resolve',
+  ChooseBattlestarDamageTokensEvent: 'Resolve',
+};
+
+// The word between a decision's name and the player all its answers are about, whose portrait follows it: "Give a Skill
+// Card to Laura Roslin"
+export const TARGET_WORDS: Record<string, string> = {
+  PoliticallyAdroitEvent: 'to',
 };
 
 // the word of its label that tells a skill check's two plays of cards apart, which the answers show in its own color
@@ -289,8 +321,8 @@ export const TYPE_LABELS: Record<string, string> = {
   DestroyCivilianShipEvent: 'Destroy a civilian ship',
   MoveCivilianShipEvent: 'Move a civilian ship',
   ChooseGalacticaDamageEvent: 'Choose a damage token',
-  ChooseGalacticaDamageTokensEvent: 'Choose damage tokens',
-  ChooseBattlestarDamageTokensEvent: 'Choose damage tokens',
+  ChooseGalacticaDamageTokensEvent: 'Choose damage tokens to resolve',
+  ChooseBattlestarDamageTokensEvent: 'Choose damage tokens to resolve',
   CylonPowerDamagePilesEvent: 'Choose the damage piles',
   NecessaryStepsEvent: 'Choose the Mutiny Card',
   GiveLoyaltyCardsEvent: 'Choose who gets the Loyalty Cards',

@@ -117,10 +117,15 @@ export function useTable(): TableContext {
   return useContext(Table);
 }
 
-/** A civilian ship in space by its number and its area, "2. Civilian ship · Space 7–8"; null for any other ship. */
-export function numberedCivilian(table: Pick<TableContext, 'civilianNumber' | 'shipPlace'>, id: number): string | null {
+/** A civilian ship in space by its number in its area's pile: "Civilian ship #2". */
+export function numberedCivilian(number: number): string {
+  return `${constantLabel('ShipType', 'CIVILIAN')} #${number}`;
+}
+
+/** A civilian ship in space by its number and its area, "Civilian ship #2 in Space 7–8"; null for any other ship. */
+export function placedCivilian(table: Pick<TableContext, 'civilianNumber' | 'shipPlace'>, id: number): string | null {
   const number = table.civilianNumber(id);
-  return number === null ? null : `${number}. ${constantLabel('ShipType', 'CIVILIAN')} · ${table.shipPlace(id)}`;
+  return number === null ? null : `${numberedCivilian(number)} in ${table.shipPlace(id)}`;
 }
 
 // What sets a ship apart from the others of its type: its pilot and its damage tokens.

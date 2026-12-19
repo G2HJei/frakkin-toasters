@@ -427,7 +427,13 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
                 <div className={`turn-input ${yourMove ? 'your-move' : ''}`.trim()}>
                   <TurnPanel name={name} connection={connection} room={room} />
-                  <InputPanel onMove={sendMove} onCardsAhead={(event) => send(cardsAheadMessage(event))} />
+                  <InputPanel
+                    onMove={sendMove}
+                    onCardsAhead={(event) => {
+                      decided();
+                      send(cardsAheadMessage(event));
+                    }}
+                  />
                 </div>
                 <AnytimePanel
                   onSubmit={(event) => {

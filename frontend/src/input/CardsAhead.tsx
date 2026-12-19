@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { pauseTitles } from '../labels/pause';
 import { useTable } from '../table/tableContext';
 import type { SkillCard } from '../wire/types';
 import { PickWidget } from './AnswerPanel';
 import { type Answer, cardsAheadMove, pickElements } from './answers';
+import { SaidAbove } from './PickerParts';
 
 export const WILL_BE_PLAYED = 'Will be played';
 
@@ -57,28 +59,30 @@ export function CardsAhead({ onSend }: { onSend(event: Answer | null): void }) {
           {count} into the skill check for you when your turn comes.
         </p>
       )}
-      <PickWidget
-        // the server's cards start the picks anew
-        key={marked.join()}
-        move={move}
-        initial={marked}
-        marked={marked}
-        markLabel={WILL_BE_PLAYED}
-        sendLabel={held.length > 0 ? 'Change' : 'Auto-play'}
-        note={<p className="cards-ahead-note">The cards you pick are played for you once it is your turn to put cards into this skill check. Until then you can change them or take them back.</p>}
-        onSend={onSend}
-        actions={
-          held.length > 0 ? (
-            <button type="button" className="link" onClick={() => onSend(null)}>
-              Don't auto-play
-            </button>
-          ) : (
-            <button type="button" className="link" onClick={() => setOpen(false)}>
-              Cancel
-            </button>
-          )
-        }
-      />
+      <SaidAbove.Provider value={pauseTitles(table.game?.input, table)}>
+        <PickWidget
+          // the server's cards start the picks anew
+          key={marked.join()}
+          move={move}
+          initial={marked}
+          marked={marked}
+          markLabel={WILL_BE_PLAYED}
+          sendLabel={held.length > 0 ? 'Change' : 'Confirm'}
+          note={held.length === 0 && <p className="cards-ahead-note">You can pre-select the cards to play into the skill check</p>}
+          onSend={onSend}
+          actions={
+            held.length > 0 ? (
+              <button type="button" className="link" onClick={() => onSend(null)}>
+                Don't auto-play
+              </button>
+            ) : (
+              <button type="button" className="link" onClick={() => setOpen(false)}>
+                Cancel
+              </button>
+            )
+          }
+        />
+      </SaidAbove.Provider>
     </section>
   );
 }

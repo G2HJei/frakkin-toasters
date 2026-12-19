@@ -72,6 +72,7 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   const counts = await Promise.all(seated.map((someone) => answers(someone).count()));
   const first = seated[counts.indexOf(1)];
   await answers(first).getByRole('button', { name: 'William Adama', exact: true }).click();
+  await answers(first).getByRole('button', { name: 'Confirm' }).click();
   await expect(answers(first)).toHaveCount(0);
   await openSettings(host.page);
   await host.page.getByRole('region', { name: 'host' }).getByRole('button', { name: 'Undo' }).click();

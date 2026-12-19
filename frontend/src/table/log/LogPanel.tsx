@@ -20,8 +20,9 @@ import { placeChat } from './withChat';
 export interface LogPanelProps {
   // the switch to the chat, over the panel's top right
   toggle?: ReactNode;
-  // how many entries the viewer has seen (useTalk): the red line goes above the first one after them, or with the chat in
-  // the log above the first message that is new to him, whichever comes first
+  // how many entries the viewer has seen (useTalk): the red line goes above the first one after them. With the chat in the
+  // log it goes above the first new entry or message after the last of either that he has seen: what comes before that
+  // counts as seen
   seenBefore?: number | null;
   // a click on the red line: all is seen
   onSeen?(): void;
@@ -62,24 +63,22 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
       return null;
     }
     const index = new Map(log.map((entry, at) => [entry, at]));
-    const isNew = (message: ChatLine) => isNewTo(message, chatSeen, chat?.myId);
-    const shownLines = turns.flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-    for (const message of said.leading) {
-      if (isNew(message)) {
-        return saidKey(message);
-      }
-    }
-    for (const line of shownLines) {
-      if ((index.get(line.entry) ?? -1) >= seenBefore) {
-        return line.key;
-      }
-      const next = (said.after.get(line.key) ?? []).find(isNew);
-      if (next) {
-        return saidKey(next);
-      }
-    }
-    const waiting = said.last.find(isNew);
-    return waiting ? saidKey(waiting) : null;
+    const ofMessage = (message: ChatLine) => ({
+      key: saidKey(message),
+      seen: chatSeen !== null && message.id <= chatSeen,
+      isNew: isNewTo(message, chatSeen, chat?.myId),
+    });
+    const ofLine = (line: LogLine) => {
+      const at = index.get(line.entry);
+      return { key: line.key, seen: at !== undefined && at < seenBefore, isNew: at !== undefined && at >= seenBefore };
+    };
+    const shown = [
+      ...said.leading.map(ofMessage),
+      ...storyLines(turns).flatMap((line) => [ofLine(line), ...(said.after.get(line.key) ?? []).map(ofMessage)]),
+      ...said.last.map(ofMessage),
+    ];
+    const lastSeen = shown.findLastIndex((one) => one.seen);
+    return shown.find((one, at) => at > lastSeen && one.isNew)?.key ?? null;
   }, [log, turns, seenBefore, said, chatSeen, chat?.myId]);
   const content = useMemo(() => [log, messages], [log, messages]);
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom, keep } = useFollowBottom(content);

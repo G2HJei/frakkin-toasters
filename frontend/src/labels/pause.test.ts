@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InputProjection, PublicOffer, Topic } from '../wire/types';
 import { partsText } from './describe';
-import { pauseOf, type Pause } from './pause';
+import { pauseOf, pauseTitles, type Pause } from './pause';
 
 const CONTEXT = { playerName: (playerNumber: number) => `Player ${playerNumber}` };
 
@@ -34,6 +34,32 @@ describe('pauseOf', () => {
     ]);
     // a topic the viewer may not know of: another player's secret event queued it
     expect(said(waitingFor('MoveEvent', null))).toEqual(['Waiting for Player 2', 'Move']);
+  });
+
+  it('marks the word that tells the two plays of cards of a skill check apart', () => {
+    const line = (action: string) => pauseOf({ kind: 'Decide', player: 2, action, constraints: [], answers: null, topic: null, passToggles: [], pass: null }, CONTEXT).line;
+
+    expect(line('PlayCardsBeforeSkillCheckEvent')).toEqual([{ text: 'Play cards before the skill check', stage: 'before' }]);
+    expect(line('PlayCardsIntoSkillCheckEvent')).toEqual([{ text: 'Play cards into the skill check', stage: 'into' }]);
+    expect(line('DrawSkillCardsEvent')).toEqual([{ text: 'Draw Skill Cards' }]);
+  });
+
+  it('names the ability a choice comes from to whoever chooses, where the topic does not', () => {
+    const single = (event: Record<string, unknown>) => ({ kind: 'Single', event }) as never;
+    const adroit = single({ kind: 'PlayerDecisionEvent', playerNumber: 2, action: 'PoliticallyAdroitEvent', eventConstraints: [] });
+    const pass = single({ kind: 'NoOpEvent', playerNumber: 2 });
+    const chooses = (options: never[]): InputProjection => ({ kind: 'Choose', player: 2, options, answers: [], topic: topic('EndOfMovementStepEvent'), passToggles: [], pass: null }) as unknown as InputProjection;
+
+    expect(said(chooses([adroit, pass]))).toEqual(['Player 2 chooses', 'Politically Adroit: The Movement step ends']);
+    // with another option beside it, the line says only what all of them are about
+    expect(said(chooses([adroit, single({ kind: 'PlayerDecisionEvent', playerNumber: 2, action: 'MoveEvent', eventConstraints: [] }), pass]))[1]).toBe('The Movement step ends');
+  });
+
+  it('tells its own titles, which none under it repeats', () => {
+    const decides: InputProjection = { kind: 'Decide', player: 2, action: 'DrawSkillCardsEvent', constraints: [], answers: null, topic: topic('ReceiveSkillsStepEvent'), passToggles: [], pass: null };
+
+    expect(pauseTitles(decides, CONTEXT)).toEqual(['Draw Skill Cards', 'Receive Skills step']);
+    expect(pauseTitles(null, CONTEXT)).toEqual([]);
   });
 
   it('says what a die roll is for, before it and after it, to the player asked and to whoever waits', () => {

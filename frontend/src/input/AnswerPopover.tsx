@@ -4,6 +4,7 @@ import { shipArt } from '../art/images';
 import { Table, useTable, type TableContext } from '../table/tableContext';
 import { BoardPicks, Groups } from './AnswerPanel';
 import { ArtSlot } from './ArtSlot';
+import { PassHold } from './PickerParts';
 import { isNoOp } from './answerArt';
 import { moves, narrow, targetKey, targetsOf, type Answer, type Move } from './answers';
 import { shipPartGroup } from './parts';
@@ -55,7 +56,9 @@ export function AnswerPopover({ onMove }: { onMove(move: Move, event: Answer | n
       {/* a group opens here, next to the click */}
       <Table.Provider value={shipsApart(table, shipsOf(left))}>
         <BoardPicks.Provider value={true}>
-          <Groups moves={left} onMove={send} onOpen={(kind) => useSelection.getState().pick({ type: 'kind', kind }, anchor)} />
+          <PassHold>
+            <Groups moves={left} onMove={send} onOpen={(kind) => useSelection.getState().pick({ type: 'kind', kind }, anchor)} />
+          </PassHold>
         </BoardPicks.Provider>
       </Table.Provider>
     </div>

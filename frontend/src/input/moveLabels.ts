@@ -2,13 +2,18 @@
 // shape asks to pick. Names only, never a card's printed text.
 import { componentValueLabel, constantLabel, OPTION_TEMPLATES, optionEventParts, optionLabel, partsText, typeLabel, type LabelContext } from '../labels/describe';
 import { humanizeType } from '../labels/humanize';
-import { PART_LABELS, TYPE_LABELS } from '../labels/overrides';
+import { PART_LABELS, SEND_LABELS, TYPE_LABELS } from '../labels/overrides';
 import { recordNamed, type TypeRef } from '../wire/schema';
 import type { Pick } from '../wire/types';
 import { isServerFilled } from './eventModel';
 import type { Move, MoveGroup } from './answers';
 import type { Part } from './parts';
 import type { Place } from './placements';
+
+/** What the button of a picker says: what it does, where "Confirm" says too little. */
+export function sendLabel(kind: string | null | undefined): string {
+  return SEND_LABELS[kind ?? ''] ?? (recordNamed(kind ?? '')?.location ? 'Activate' : 'Confirm');
+}
 
 export function groupTitle(group: MoveGroup, context: LabelContext): string {
   const first = group.moves[0];
@@ -90,16 +95,16 @@ export function shownComponents(move: Move): string[] {
     .map((component) => component.name);
 }
 
+// what a shape of cards to a strength asks, as their count is open ("Selfish"); null for any other
+export function strengthAsk(pick: Pick): string | null {
+  return pick.kind === 'SkillCardPick' && pick.minStrength > 0 ? `Discard skill cards with combined strength of ${pick.minStrength}` : null;
+}
+
 export function pickHint(pick: Pick): string {
   const things = pick.kind === 'ShipPick' ? 'ship' : 'card';
   const count = pick.min === pick.max ? `${pick.min}` : `${pick.min} to ${pick.max}`;
   const verb = /^discard/i.test(pick.component ?? '') ? 'discard' : 'choose';
   return `${verb} ${count} ${things}${pick.max === 1 ? '' : 's'}`;
-}
-
-// what a placement asks: "Select return to top or bottom"
-export function placeHint(places: Place[]): string {
-  return `Select return to ${places.join(' or ')}`;
 }
 
 // the deck as the placed cards leave it, the rest of it an ellipsis
@@ -116,11 +121,6 @@ export function placeState(place: Place | null, number: number, all: boolean, nu
   return numbered ? `${name} ${number}` : name;
 }
 
-export function pickName(pick: Pick): string {
-  const name = humanizeType(pick.component ?? '');
-  return name.charAt(0).toUpperCase() + name.substring(1);
-}
-
 /** The words of a part of `kind`'s answers: its event's own where it has them, otherwise its component's. */
 export function partLabels(kind: string | null | undefined, key: string): (typeof PART_LABELS)[string] | undefined {
   return PART_LABELS[`${kind}.${key}`] ?? PART_LABELS[key];
@@ -135,8 +135,36 @@ export function partName(part: Part, kind?: string | null): string {
   return name.charAt(0).toUpperCase() + name.substring(1);
 }
 
-export function partHint(part: Part, size: { min: number; max: number }): string {
-  const count = size.min === size.max ? `${size.min}` : `${size.min} to ${size.max}`;
+export interface PartHeading {
+  words: string;
+  detail?: string;
+}
+
+/**
+ * What stands above a part's values: what to pick of several ("Choose 2 ships"), in its own words where it has them,
+ * the name of a single one. Null where the line above the picker says it.
+ */
+export function partHeading(part: Part, size: { min: number; max: number } | null, kind?: string | null): PartHeading | null {
+  const own = partLabels(kind, part.key);
+  if (own?.heading === null) {
+    return null;
+  }
+  if (own?.heading !== undefined) {
+    return { words: own.heading.replace('{count}', size ? countWords(size) : '') };
+  }
+  if (!size) {
+    return { words: partName(part, kind) };
+  }
+  const hint = partHint(part, size);
+  return own || !partThing(part.type) ? { words: partName(part, kind), detail: hint } : { words: hint.charAt(0).toUpperCase() + hint.substring(1) };
+}
+
+function countWords(size: { min: number; max: number }): string {
+  return size.min === size.max ? `${size.min}` : `${size.min} to ${size.max}`;
+}
+
+function partHint(part: Part, size: { min: number; max: number }): string {
+  const count = countWords(size);
   const verb = /^discard/i.test(part.key) ? 'discard' : 'choose';
   const thing = partThing(part.type);
   return thing ? `${verb} ${count} ${thing}${size.max === 1 ? '' : 's'}` : `${verb} ${count}`;
@@ -151,6 +179,9 @@ function partThing(type: TypeRef): string | null {
   }
   if (type.role === 'ship' || (type.t === 'enum' && type.name === 'ShipType')) {
     return 'ship';
+  }
+  if (type.t === 'enum' && type.name === 'Location') {
+    return 'location';
   }
   return null;
 }

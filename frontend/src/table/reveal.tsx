@@ -251,7 +251,7 @@ export function RevealLayer() {
             <ol className={pileClass(section)}>
               {section.cards.map((card, index) => (
                 <li key={index}>
-                  {card.number !== undefined && <b className="pile-number">{card.number}.</b>}
+                  {card.number !== undefined && <b className="pile-number">#{card.number}</b>}
                   {card.icon ?? (card.art && <ArtImg art={card.art} preview={false} />)}
                   {!namedByImage(card) && <span>{card.label}</span>}
                 </li>

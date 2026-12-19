@@ -15,10 +15,19 @@ export function Words({ parts }: { parts: Part[] }) {
         return (
           <span key={index} className={className || undefined} {...(part.art ? previewHandlers(part.art as ArtRef) : {})}>
             {part.icon && <Icon icon={part.icon} />}
-            {part.text}
+            {part.stage ? <Staged text={part.text} stage={part.stage} /> : part.text}
           </span>
         );
       })}
+    </>
+  );
+}
+
+function Staged({ text, stage }: { text: string; stage: NonNullable<Part['stage']> }) {
+  const [before, after] = text.split(` ${stage} `);
+  return (
+    <>
+      {before} <strong className={`check-stage check-stage-${stage}`}>{stage}</strong> {after}
     </>
   );
 }

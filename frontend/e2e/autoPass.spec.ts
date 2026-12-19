@@ -24,6 +24,7 @@ test("the settings' auto-pass defaults are a new game's toggles", async ({ page:
   const page = await openGame(lobby, (from) => from.getByRole('button', { name: 'Start the sandbox' }).click());
   for (const character of ['William Adama', 'Laura Roslin', 'Kara "Starbuck" Thrace']) {
     await answer(page, character);
+    await answer(page, 'Confirm');
   }
 
   await input(page).getByRole('button', { name: 'Auto-pass' }).click();

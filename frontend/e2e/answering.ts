@@ -70,9 +70,10 @@ export async function answer(page: Page, random: (n: number) => number) {
     }
   }
   // a part's value only picks, it sends nothing; a decision's pass stands after its groups; a group's row opens its
-  // answers, which the next pause picks from; a card of the hand or of a choice among cards sends its answer
+  // answers, which the next pause picks from; a card of the hand, of a choice among cards or a character is picked, and
+  // its picker's button sends it; a pass is disabled while a picker the last pause left holds a pick
   const candidates = answers.locator(
-    'button.answer, button.chip:not(.part-value), button.hand-card, button.choice-card, button.pass, button.group-row, .options > button.option:not(.section-head)',
+    'button.answer, button.chip:not(.part-value), button.hand-card, button.choice-card, button.pass:enabled, button.group-row, .options > button.option:not(.section-head)',
   );
   const count = await candidates.count();
   const counters = answers.locator('.counts-widget');
@@ -91,14 +92,19 @@ export async function answer(page: Page, random: (n: number) => number) {
     await heads.first().click();
     return answer(page, random);
   }
-  await candidates.nth(random(count)).click();
+  const candidate = candidates.nth(random(count));
+  const picks = (await candidate.getAttribute('aria-pressed')) !== null;
+  await candidate.click();
+  if (picks) {
+    await answers.locator('.answer-group', { has: page.locator('[aria-pressed="true"]') }).locator('.actions button.primary:enabled').first().click();
+  }
 }
 
 // cards to put back on a deck: a card not placed yet at random, clicked once (on top, or at the bottom where that is
 // its only place) and now and then twice (at the bottom where it may go there, otherwise back, so once more), until as
 // many are placed as it takes
 async function place(widget: Locator, random: (n: number) => number) {
-  const send = widget.getByRole('button', { name: 'Send' });
+  const send = widget.locator('.actions button.primary');
   const cards = widget.locator('.place-card');
   for (let step = 0; step < 40 && !(await send.isEnabled()); step++) {
     const places = await cards.evaluateAll((all) => all.map((card) => ((card as HTMLButtonElement).disabled ? 'closed' : card.getAttribute('data-place'))));
@@ -160,11 +166,11 @@ async function countUp(counter: Locator, random: (n: number) => number) {
   await send.click();
 }
 
-// a picker: tiles at random until it may be sent; one that can't be filled passes where its pass lies under it, and goes
-// back to the answers otherwise
+// a picker: tiles at random until it may be sent; one that can't be filled passes where its pass lies under it, goes back
+// to the answers where others are, and starts over where it is the only one
 async function fill(picker: Locator, random: (n: number) => number) {
-  const send = picker.getByRole('button', { name: 'Send' });
-  const tiles = picker.locator('.card-pick');
+  const send = picker.locator('.actions button.primary');
+  const back = picker.page().getByRole('button', { name: 'Back to the answers' });
   for (let step = 0; step < 40 && !(await send.isEnabled()); step++) {
     const free = picker.locator('.card-pick[aria-pressed="false"]');
     const n = await free.count();
@@ -179,9 +185,13 @@ async function fill(picker: Locator, random: (n: number) => number) {
   }
   if (await send.isEnabled()) {
     await send.click();
-  } else if ((await picker.locator('button.pass').count()) > 0) {
-    await picker.locator('button.pass').click();
+  } else if ((await back.count()) > 0) {
+    await back.click();
   } else {
-    await tiles.first().page().getByRole('button', { name: 'Back to the answers' }).click();
+    // nothing picked: the pass opens again
+    await picker.getByRole('button', { name: 'Clear' }).click();
+    if ((await picker.locator('button.pass').count()) > 0) {
+      await picker.locator('button.pass').click();
+    }
   }
 }

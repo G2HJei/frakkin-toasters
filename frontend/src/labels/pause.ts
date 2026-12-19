@@ -1,7 +1,7 @@
 // What the game waits for, in words: who is asked, and what about. The topic is the event that queued the input, as the
 // log shows it (`Topic` in the projection); a secret input says only that someone may play a card, and what for.
-import { eventParts, partsText, typeLabel, unnamedSource, windowParts, type LabelContext, type Part, type WindowWords } from './describe';
-import type { InputProjection, PublicOffer, Topic } from '../wire/types';
+import { eventParts, partsText, stagedPart, typeLabel, unnamedSource, windowParts, type LabelContext, type Part, type WindowWords } from './describe';
+import type { Followup, InputProjection, PublicOffer, Topic } from '../wire/types';
 
 // what a topic is about, where the event's own words would read oddly as a reason to wait
 const TOPICS: Record<string, string> = {
@@ -111,7 +111,7 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
       return {
         heading: `${context.playerName(input.player)} chooses`,
         player: input.player,
-        line: topicParts(input.topic, context),
+        line: chooserLine(input.options, input.topic, context),
         location: locationIn(input.topic, input.player, context),
       };
     case 'WaitingFor': {
@@ -130,6 +130,18 @@ export function pauseOf(input: InputProjection | null | undefined, context: Labe
   }
 }
 
+/**
+ * The names the pause line says: the action it asks, and its topic. A title under it that says one of them again is
+ * left out.
+ */
+export function pauseTitles(input: InputProjection | null | undefined, context: LabelContext): string[] {
+  if (input?.kind !== 'Decide' && input?.kind !== 'Choose' && input?.kind !== 'WaitingFor') {
+    return [];
+  }
+  const action = input.kind === 'Choose' ? null : input.action;
+  return [action ? typeLabel(action) : null, topicLabel(input.topic, context)].filter((title): title is string => title !== null);
+}
+
 function locationIn(topic: Topic | null | undefined, player: number, context: LabelContext): string | null {
   return topic?.event && PLACED_TOPICS.has(topic.event) ? (context.locationOf?.(player) ?? null) : null;
 }
@@ -137,8 +149,28 @@ function locationIn(topic: Topic | null | undefined, player: number, context: La
 // "Draw Skill Cards · Receive Skills step", the same for the player asked and whoever waits for him
 function decisionLine(action: string | null, topic: Topic | null | undefined, context: LabelContext): Part[] | null {
   const about = topicParts(topic, context);
-  const asked = action ? [{ text: typeLabel(action) }] : null;
+  const asked = action ? [stagedPart(typeLabel(action), action)] : null;
   return asked && about ? [...asked, { text: ' · ' }, ...about] : (asked ?? about);
+}
+
+// "Politically Adroit: The Movement step ends", for whoever chooses: the ability or the Quorum Card all his options but
+// the pass come from, where the topic doesn't name it
+function chooserLine(options: (Followup | null)[] | null | undefined, topic: Topic | null | undefined, context: LabelContext): Part[] | null {
+  const about = topicParts(topic, context);
+  const sources = (options ?? []).flatMap((option) => {
+    const event = option?.kind === 'Single' ? (option.event as unknown as Record<string, unknown> | null) : null;
+    if (event?.kind === 'NoOpEvent') {
+      return [];
+    }
+    const asks = event?.kind === 'PlayerDecisionEvent';
+    const kind = asks ? event.action : event?.kind;
+    return [typeof kind === 'string' ? unnamedSource(kind, asks ? null : event, about ?? [], context) : null];
+  });
+  const source = sources[0];
+  if (!source || sources.some((other) => other?.text !== source.text)) {
+    return about;
+  }
+  return about ? [source, { text: ': ' }, ...about] : [source];
 }
 
 // "May use Secret Destiny · Crisis step": the abilities and the Quorum Cards in play it offers, where the topic doesn't

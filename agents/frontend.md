@@ -183,24 +183,39 @@ option of a choice, and an option that asks a decision first into one per answer
   until clicked, or until the board's picks narrow to one), the answers grouped by kind (`groupMoves`; a group's moves differ in `varyingComponents`, worded by
   `moveLabels.ts`; a location's action is named by its location, by what it does where the location has several:
   `TYPE_LABELS`, the Human Fleet's "Infiltrate Galactica"). A group among other answers is one row (`GroupRow`: what every answer shows, its name and a
-  chevron for the step still to come) that picks its kind, so the panel shows only its answers, "Back" leads back,
-  and the board lights its targets; a group alone shows its answers at once. The popover keeps its anchor when it
+  chevron for the step still to come) that picks its kind, so the panel shows only its answers, and the board
+  lights its targets; "Back to the answers" over them, the one way back, clears every pick, the board's too; a group alone shows its answers at once. The popover keeps its anchor when it
   opens one, and the anytime panel, which the picks don't narrow, opens it in place (`openInPlace`). The characters to
-  choose (`SelectCharacterEvent`) lie by pool: military leader, political leader, pilot, support, Cylon Leader. The
-  Pass is last (a
+  choose (`SelectCharacterEvent`) lie by pool: military leader, political leader, pilot, support, Cylon Leader; a click
+  picks one, "Random character" any of them, and "Confirm", which stays in sight under them, sends it (`CharacterPools`).
+  The Pass is last (a
   `NoOpEvent`, or an answer that names none of what its group's others do, e.g. no interrupt card, a product's too;
   its group then names the answer left by what told them apart).
+- The pause line (`pauseOf`) and the titles: a group's or a picker's title that the line says already is left out
+  (`GroupTitle`, `SaidAbove` with `pauseTitles`; the popover and the anytime panel have no line above them, so they keep
+  theirs). What says what to do is bold and amber: the title, or the pause line's first span where there is none, the
+  action without its topic (`.asking` in `styles.css`), but a choice among cards' title isn't bold, and the line of the
+  cards before a skill check keeps its color around the blue "before". To whoever chooses the line also names the ability
+  or the Quorum Card all his options but the pass come from ("Politically Adroit: The Movement step ends", `chooserLine`).
+- The pickers share their parts (`input/PickerParts.tsx`): the button that sends says "Confirm", "Activate" for a
+  location, or its own word (`SEND_LABELS`: "Look", "Resolve"; a draw its name); after "Clear" a count says how many of
+  the most are picked ("1 of 3 selected", "returned" for cards put back), muted until they are enough, then green
+  (`PickCount`), so the constraints that only say how many (`COUNTED`) don't show; and while a picker holds a pick, the
+  Pass of its input is disabled, with its "Auto-pass in the future" (`PassHold`, `useHoldsPass`). A decision with one
+  shape to answer it opens its picker at once (`solePickOf`; not one of ships, which the board picks too once opened).
 - Answers that differ only in a Skill Card of the hand (the card "Politically Adroit" gives, the value of a card played,
   an interrupt card, a list of one each) lie as that hand: a tile per card, sorted as a hand lies, and each copy a tile of its own that
-  sends the same answer, as the engine lists a card once (`input/handCards.ts`). A part of Skill Cards shows each copy
+  picks the same answer, as the engine lists a card once (`input/handCards.ts`), and a button that sends it
+  (`OneCardPicker`). Where all go to one player, the section's name says whom by his portrait (`TARGET_WORDS`: "Give a
+  Skill Card to Laura Roslin"). A part of Skill Cards shows each copy
   too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers take theirs ("Quick
   Fix", "Dogfight"), stay rows.
 - A choice among cards: options or answers that differ only in cards, each naming one of its own (`choiceCards`:
   "Religious Visions", "Caprica", the destination, "Skilled Politician", "Abuse Power"), lie as those cards
-  (`CardChoice`): tiles across the panel in equal columns, a click sending its answer, under what the click does and
-  what happens to the others (`CARD_CHOICE_TEMPLATES`, `cardChoiceWords`: "The other goes to the bottom of the Crisis
-  deck"; the group's name for a kind without them), and full size with the same words. The strip of what every option
-  names above a choice (`choiceArt`) leaves those cards out (`choiceCardKeys`), and the ally the turn panel shows as
+  (`CardChoice`): tiles across the panel in equal columns, one picked and sent by the button under them
+  (`OneCardPicker`), under what is done with it (`CARD_CHOICE_TITLES`; the group's name for a kind without one), and
+  full size alike. The strip of what every option names above a choice (`choiceArt`) leaves those cards and a part's
+  damage tokens out (`choiceCardKeys`), and the ally the turn panel shows as
   the card being resolved (`activeAllyArt`): there alone. Answers that differ in more than cards
   (a target too) stay rows.
 - "Full size" (`input/FullHand.tsx`) opens the cards of a picker in a modal `<dialog>` (the top layer, which the
@@ -224,15 +239,14 @@ option of a choice, and an option that asks a decision first into one per answer
   answer leaves it. What every answer draws is picked from the start (e.g. a skill set's one-color options), a color
   every answer draws as many of comes first and fixed, a color left no room is disabled in place, one no answer has isn't
   shown.
-- A shape is a picker: sorted cards, a counter, the strength against `minStrength`, the click order when ordered; the
-  decision's constraints above it. The pending input's picker of ships ("Authorization of Brutal Force", "Sacrifice")
+- A shape is a picker: sorted cards, their count, the strength against `minStrength` ("Selfish": "2 selected, strength 7
+  of 20", under what it asks, `strengthAsk`), the click order when ordered; the decision's constraints above it. The pending input's picker of ships ("Authorization of Brutal Force", "Sacrifice")
   is the board's too: its picks are the selection's `pickedShips`, which narrow no move, and a tile picks or lets go of
   its ship on the board ([Board answers](frontend-table.md#board-answers)).
-- A skill check's two plays of cards name their answers, picker and full size view with the word that tells them apart
-  bold and in its color (`CHECK_STAGE_WORDS`, `TitleWords`): "before" in the dradis blue, "into" in amber. Their picker
-  opens at once, without a row that opens it or a "Back" (`checkPlayOf`), and their Pass lies under its row of Send,
-  Clear and Full size (`PickWidget`'s `below`), so a player who looked at his cards passes from there. It is disabled,
-  with its "Auto-pass in the future", while a card is picked, and enabled again once the picks are cleared.
+- A skill check's two plays of cards name their pause line, answers and full size view with the word that tells them
+  apart bold and in its color (`CHECK_STAGE_WORDS`, `stagedPart`): "before" in the dradis blue, "into" in amber. Their
+  Pass lies under their picker's row of buttons (`PickWidget`'s `below`), so a player who looked at his cards passes from
+  there.
 - Cards put back on a deck are placed on the cards (`input/placements.ts`, `PlaceWidget`): a choice of
   `Place{Crisis,Destination,Mission}CardsEvent`s, which the engine offers as every placement of the cards ("Gas Cloud",
   "Raptor Pilot", a look at the top card; its cards are the first option's, so equal cards count apart), and an
@@ -247,7 +261,9 @@ option of a choice, and an option that asks a decision first into one per answer
   values, e.g. the "Engine Room"'s two cards, "Make a Deal"'s target, destination and drawer, every pair of damage
   tokens) is picked part by part (`PartsWidget`), unless its answers have words of their own (`OPTION_TEMPLATES`,
   `answeredWhole`: "Primacy"'s, whose parts alone would read "none" and "yes"): a row of values per part (a list's elements, or numbered siblings such
-  as `discardCard1`/`discardCard2` as one pool in any order), each open while an answer still fits, and the answer they
+  as `discardCard1`/`discardCard2` as one pool in any order) under what to pick of it (`partHeading`, `PART_LABELS`:
+  "Discard 2 cards to activate", none where the line above says it), without those the others settle
+  (`SETTLED_COMPONENTS`: the damage tokens returned), each open while an answer still fits, and the answer they
   name in full is sent as the engine listed it (a part left unpicked names none of it: "Evasive Maneuvers" without the
   +1 or -1 of "Calculations"); a pair in either order is one answer. The interrupt cards a window takes together
   ("Strategic Planning" and "Best of the Best") are picked so, their pass apart. A part of several ships is picked
@@ -307,8 +323,7 @@ option of a choice, and an option that asks a decision first into one per answer
 - Cards ahead (`input/CardsAhead.tsx`): while the game has `cardsAhead` (the viewer's player waits for others to put
   their cards into the skill check, [Projections](projections.md)) and the viewer isn't asked, the input's body shows
   "Auto-play cards into the skill check". It opens the picker of his turn (`PickWidget` on the shape of
-  `cardsAheadMove`), with a note that the cards are played for him once his turn comes, "Auto-play" for its Send and
-  "Cancel". The pick goes out as `cardsAhead {event}` (`cardsAheadMessage`, through `InputPanel`'s `onCardsAhead`).
+  `cardsAheadMove`), with a note that he can pre-select the cards, "Confirm" and "Cancel". The pick goes out as `cardsAhead {event}` (`cardsAheadMessage`, through `InputPanel`'s `onCardsAhead`).
   While the server holds cards the picker stays, whatever else changes: an amber edge, a line that says what goes in,
   each held card marked "Will be played" on its tile (and full size), "Change" (once the picks differ) and "Don't
   auto-play" (no event). His turn, the check's end and "Don't play cards into this skill check" drop them on the

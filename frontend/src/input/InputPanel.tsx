@@ -63,7 +63,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   }, [version]);
   return (
     // the lower part of the turn's panel, which lights up while the viewer is asked (TablePage)
-    <section className={`panel cf input-panel ${sending ? 'sending' : ''}`.trim()} aria-label="input" aria-busy={sending || awaiting}>
+    <section className={['panel cf input-panel', yourMove && 'asking', sending && 'sending'].filter(Boolean).join(' ')} aria-label="input" aria-busy={sending || awaiting}>
       <div className="input-head">
         <div className="input-title">
           <div className="input-who">

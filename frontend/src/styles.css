@@ -3577,20 +3577,36 @@ details[open] > summary::before {
     align-items: center;
     gap: 6px;
     margin: 0;
-    font: 600 14px var(--display, inherit);
-    color: var(--steel-300, var(--muted));
+    font: 700 14px var(--display, inherit);
+    color: var(--amber, var(--accent));
     letter-spacing: 0.02em;
+}
+
+.group-title .art-strip {
+    margin-left: 0;
+}
+
+/* a location's pin before its name, as high as the name's letters */
+.group-title .art-strip [data-art^='Glyph/LOCATION'] {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+/* what is done with the one card picked */
+.card-choice .group-title {
+    font-weight: 400;
 }
 
 .option .detail,
 .group-title .detail {
     display: block;
     font-size: 0.85em;
+    font-weight: 400;
     color: var(--steel-300, var(--muted));
 }
 
-/* the word that tells a skill check's two plays of cards apart in their answers (AnswerPanel's TitleWords): "before" in
-   the dradis blue, "into" in amber */
+/* the word that tells a skill check's two plays of cards apart in the pause line and their answers: "before" in the
+   dradis blue, "into" in amber */
 .check-stage {
     font-weight: 700;
 }
@@ -3712,6 +3728,16 @@ details[open] > summary::before {
     height: 96px;
 }
 
+/* the button that sends the character picked, in sight wherever the pools are scrolled to */
+.pools-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: 0;
+    padding: 8px 0;
+    background: var(--gunmetal, var(--panel));
+}
+
 /* first among the characters to choose, larger than an answer's row: one of them at random, by a die's face */
 .random-pick.answer-row {
     min-height: 68px;
@@ -3798,6 +3824,10 @@ details[open] > summary::before {
     gap: 6px;
 }
 
+.pick-widget .constraint {
+    margin: 0;
+}
+
 .pick-widget .card-pick {
     position: relative;
 }
@@ -3820,13 +3850,7 @@ details[open] > summary::before {
 }
 
 /* a choice among cards: the cards across the panel in columns as wide as it lets them be (a card up to 14rem), more
-   wrapping in the same columns, a click sending its answer; what happens to the others above them */
-.card-choice .choice-rest {
-    margin: 0 0 6px;
-    color: var(--steel-300, var(--muted));
-    font-size: 0.95rem;
-}
-
+   wrapping in the same columns */
 .card-choice .choice-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
@@ -4131,7 +4155,7 @@ details[open] > summary::before {
     text-transform: uppercase;
 }
 
-/* Back and Clear: smaller, in the same letters */
+/* the way back to the answers and Clear: smaller, in the same letters */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) :is(.selection-bar, .actions) .link {
     padding: 6px 12px;
     font: 600 11px/1 var(--display);
@@ -4139,7 +4163,15 @@ details[open] > summary::before {
     text-transform: uppercase;
 }
 
-/* a picker's actions, its send beside Clear and Full size, all of one size */
+/* a picker's actions, its send beside Clear, how many are picked and Full size, all of one size */
+.table-page :is(.input-panel, .anytime-panel, .answer-pop) .actions {
+    flex-wrap: wrap;
+}
+
+.pick-count {
+    white-space: nowrap;
+}
+
 .table-page :is(.input-panel, .anytime-panel, .answer-pop) .actions :is(.primary, .link) {
     display: inline-flex;
     align-items: center;
@@ -4180,6 +4212,13 @@ details[open] > summary::before {
 .table-page .reference-tabs button.on:is(:hover, :focus-visible) {
     filter: brightness(1.3);
     outline: none;
+}
+
+/* a character picked, as a card picked is */
+.table-page .input-panel .pool .chip.picked {
+    --edge: var(--amber);
+    --bw: 2px;
+    color: var(--amber);
 }
 
 /* a part's value picked, and one the other picks leave no choice about (the tiles are below, with the other tiles to
@@ -5343,6 +5382,13 @@ button.playable.picked .art {
     color: var(--steel-300, var(--muted));
 }
 
+/* what the viewer is asked, the line's first words, where no title under it says it: amber as a title. A skill check's
+   "before" stays blue in them, so the rest of those isn't amber */
+.input-panel:is(.asking, :has(.cards-ahead)):not(:has(.group-title)) .pause-line:not(:has(.check-stage-before)) > span:first-child {
+    font-weight: 700;
+    color: var(--amber);
+}
+
 /* where the Movement step's player stands, at the mats' pin (.mat .where) */
 .input-panel .pause-location {
     white-space: nowrap;
@@ -5971,6 +6017,7 @@ button.playable.picked .art {
 .rule-link {
     margin-left: 8px;
     font-size: 12px;
+    font-weight: 400;
     color: var(--dradis-glow, var(--accent));
     white-space: nowrap;
 }

@@ -548,9 +548,14 @@ describe('Auto-play cards into the skill check', () => {
 
     fireEvent.click(open()!);
 
-    expect(screen.getByText(/played for you once it is your turn to put cards into this skill check/)).toBeInTheDocument();
+    expect(screen.getByText('You can pre-select the cards to play into the skill check')).toBeInTheDocument();
+    // the pause line names it already
+    expect(document.querySelector('.pause-line')).toHaveTextContent(/^Play cards into the skill check/);
+    expect(document.querySelector('.group-title')).toBeNull();
+    expect(screen.getByText('0 of 2 selected')).toHaveClass('count-off');
     fireEvent.click(screen.getByRole('button', { name: 'Launch Scout 3' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Auto-play' }));
+    expect(screen.getByText('1 of 2 selected')).toHaveClass('count-ok');
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(onCardsAhead).toHaveBeenCalledWith(into([scout]));
   });
 
@@ -614,6 +619,19 @@ describe('The pause line', () => {
 
     renderPause(moving('ActionStepEvent'));
     expect(line()!.querySelector('.pause-location')).toBeNull();
+  });
+
+  // styles.css lights the first span of the line: what is asked, apart from what about
+  it('says what is asked in its first span, whole where a word in it is marked', () => {
+    const asked = (action: string) => {
+      const { unmount } = renderPause({ ...moving('ResolveCardsBeforeSkillCheckEvent'), input: { kind: 'WaitingFor', player: 2, action, topic: { event: 'ResolveCardsBeforeSkillCheckEvent', details: null } } } as unknown as GameProjection);
+      const first = line()!.querySelector(':scope > span:first-child')?.textContent;
+      unmount();
+      return first;
+    };
+
+    expect(asked('PlayCardsIntoSkillCheckEvent')).toBe('Play cards into the skill check');
+    expect(asked('DiscardSkillCardsEvent')).toBe('Discard Skill Cards');
   });
 
   it('names the ability the player it waits for may use, its sheet on hover', () => {

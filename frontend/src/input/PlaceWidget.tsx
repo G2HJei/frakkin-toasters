@@ -5,7 +5,8 @@ import { constantLabel, skillCardLabel } from '../labels/describe';
 import { sortedPositions } from '../table/skillCards';
 import type { SkillCard } from '../wire/types';
 import { FullHand } from './FullHand';
-import { placeHint, placeResult, placeState } from './moveLabels';
+import { placeResult, placeState } from './moveLabels';
+import { GroupTitle, PickCount, useHoldsPass } from './PickerParts';
 import type { Place, Placed, Placing } from './placements';
 
 const NONE: Placed = { top: [], bottom: [] };
@@ -16,13 +17,14 @@ const NONE: Placed = { top: [], bottom: [] };
  * both sides; each place numbers its cards from the top of the deck down, a new one under the ones before, and the line
  * under them shows the result. Sent once as many are placed as the answers take.
  */
-export function PlaceWidget({ title, placing, onSend }: { title: string; placing: Placing; onSend(placed: Placed): void }) {
+export function PlaceWidget({ title, placing, sendLabel, onSend }: { title: string; placing: Placing; sendLabel: string; onSend(placed: Placed): void }) {
   const [placed, setPlaced] = useState<Placed>(NONE);
   const skillCards = placing.type.t === 'ref' && placing.type.name === 'SkillCard';
   const order = skillCards ? sortedPositions(placing.cards as SkillCard[]) : placing.cards.map((_, at) => at);
   const count = placed.top.length + placed.bottom.length;
   const ok = count >= placing.min && count <= placing.max;
   const full = count >= placing.max;
+  useHoldsPass(count > 0);
   const all = placing.min === placing.cards.length;
   const placeOf = (at: number): Place | null => (placed.top.includes(at) ? 'top' : placed.bottom.includes(at) ? 'bottom' : null);
   const state = (at: number) => {
@@ -51,15 +53,6 @@ export function PlaceWidget({ title, placing, onSend }: { title: string; placing
       </span>
     );
   };
-  const status = (
-    <>
-      {placeHint(placing.places)}
-      <span className={ok ? 'count-ok' : 'count-off'}>
-        {' · '}
-        {count} of {placing.min === placing.max ? placing.max : `${placing.min} to ${placing.max}`} placed
-      </span>
-    </>
-  );
   // a send from the full size view closes it first
   const buttons = (before?: () => void) => (
     <>
@@ -67,17 +60,17 @@ export function PlaceWidget({ title, placing, onSend }: { title: string; placing
         before?.();
         onSend(placed);
       }}>
-        Send
+        {sendLabel}
       </button>
       <button type="button" className="link" disabled={count === 0} onClick={() => setPlaced(NONE)}>
         Clear
       </button>
+      <PickCount picked={count} most={placing.max} ok={ok} word="returned" />
     </>
   );
   return (
     <div className="place-widget">
-      <p className="group-title">{title}</p>
-      <p className="constraint">{status}</p>
+      <GroupTitle title={title} />
       <div className="picker">
         {order.map((at) => {
           const place = placeOf(at);
@@ -106,7 +99,7 @@ export function PlaceWidget({ title, placing, onSend }: { title: string; placing
       )}
       <div className="actions">
         {buttons()}
-        <FullHand title={title} detail={status} actions={buttons} sections={[{
+        <FullHand title={title} actions={buttons} sections={[{
             cards: order.map((at) => {
               const place = placeOf(at);
               return {

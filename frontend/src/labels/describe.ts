@@ -1,8 +1,8 @@
 // The wording of the game: a name for every enum constant and type, and the sentences of events, facts and options
 // (`templates.ts`). A template names fields in braces; a value is worded by its type in the schema.
 import { humanizeConstant, humanizeType } from './humanize';
-import { CONSTANT_LABELS, TYPE_LABELS } from './overrides';
-import { CARD_CHOICE_TEMPLATES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
+import { CHECK_STAGE_WORDS, CONSTANT_LABELS, TYPE_LABELS } from './overrides';
+import { CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
 import { recordNamed, typeNamed, type SourceRef, type TypeRef } from '../wire/schema';
 import type { FactProjection, Followup, ShownCards } from '../wire/types';
 
@@ -21,7 +21,7 @@ export interface LabelContext {
   // the space area a ship was in when the words happened, where the log knows it; in the answers a civilian ship's
   // area now, which its name says otherwise
   shipArea?(id: number): string | null;
-  // a ship's name without the place that tells it apart, for words that say where it is: "1. Civilian ship moves from
+  // a ship's name without the place that tells it apart, for words that say where it is: "Civilian ship #1 moves from
   // Space 2" (the answers', whose names carry the place)
   shipNameWithoutPlace?(id: number): string;
   // the die roll under way when the words happened: the table's, or the log's at its line
@@ -74,6 +74,8 @@ export interface Part {
   skillColor?: string | null;
   // the type of the ship it names, which counts ships of one name: "2 raiders"
   shipType?: string | null;
+  // the word in it that tells a skill check's two plays of cards apart, bold and in its color (CHECK_STAGE_WORDS)
+  stage?: 'before' | 'into';
 }
 
 // The Skill Card colors, which are their decks' names too.
@@ -961,7 +963,7 @@ export function fillTemplate(template: string, value: Record<string, unknown>, r
   const fill: Fill = { value, recordName, context };
   // the optional segments first, so their placeholders fill like the others
   const chosen = template.replace(/\[([^\]]*)]/g, (_, segment: string) => chooseAlternative(segment, fill));
-  // a ship whose words say its area isn't named by its place too: "1. Civilian ship moves from Space 2 to Space 1"
+  // a ship whose words say its area isn't named by its place too: "Civilian ship #1 moves from Space 2 to Space 1"
   const placed = new Set([...chosen.matchAll(PLACEHOLDER)].filter((match) => match[2] === 'area' && shipAreaOf(fill, match[1]) !== null).map((match) => match[1]));
   const placeless: Fill = { ...fill, context: withoutPlaces(context) };
   const parts: Part[] = [];
@@ -995,7 +997,7 @@ function withoutPlaces(context: LabelContext): LabelContext {
 // Neighboring plain words of a tone as one part; a player's name stays a part of its own, which knows its player.
 function merged(parts: Part[]): Part[] {
   const out: Part[] = [];
-  const plain = (part: Part) => !part.art && !part.icon && (part.player ?? null) === null && !part.skillColor;
+  const plain = (part: Part) => !part.art && !part.icon && (part.player ?? null) === null && !part.skillColor && !part.stage;
   for (const part of parts) {
     const last = out[out.length - 1];
     if (last && plain(last) && plain(part) && last.tone === part.tone) {
@@ -1111,13 +1113,12 @@ export function optionEventParts(event: Record<string, unknown> | null | undefin
 }
 
 /**
- * The words of a choice among cards (`CARD_CHOICE_TEMPLATES`): what a click on a card does, and what happens to the
- * others, from one of its answers. Null for a kind without them.
+ * A label as one part, where a skill check's play of cards marks the word that tells the two apart ("before", "into"),
+ * which shows bold and in its color.
  */
-export function cardChoiceWords(event: Record<string, unknown>, context: LabelContext): { pick: string; rest: Part[] } | null {
-  const kind = String(event.kind);
-  const words = CARD_CHOICE_TEMPLATES[kind];
-  return words ? { pick: words.pick, rest: fillTemplate(words.rest, event, kind, context) } : null;
+export function stagedPart(label: string, kind: string | null | undefined): Part {
+  const stage = CHECK_STAGE_WORDS[kind ?? ''];
+  return stage && label.includes(` ${stage} `) ? { text: label, stage } : { text: label };
 }
 
 // "chooses" → "choose", "tries" → "try", "passes" → "pass", "has" → "have"
@@ -1574,4 +1575,4 @@ function interruptCardParts(kind: string, fact: Record<string, unknown>, context
 
 export const TEMPLATED_EVENTS = Object.keys(EVENT_TEMPLATES);
 export const TEMPLATED_FACTS = Object.keys(FACT_TEMPLATES);
-export { CARD_CHOICE_TEMPLATES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES };
+export { CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES };

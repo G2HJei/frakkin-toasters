@@ -2,6 +2,7 @@
 // product of their parts (every card with every target, every pair of cards) is picked part by part instead of one
 // chip per combination, and the answers are the check: a value stays open while some answer still has it, and the
 // answer the picks name in full is the one sent, as the engine listed it.
+import { SETTLED_COMPONENTS } from '../labels/overrides';
 import { recordNamed, type TypeRef } from '../wire/schema';
 import { canonical, groupMoves, narrow, varyingComponents, within, type Move, type MoveGroup, type Target } from './answers';
 
@@ -30,7 +31,7 @@ export function partsOf(group: MoveGroup): Part[] {
   }
   const picked = pickComponents(group.moves);
   const components = varyingComponents(group)
-    .filter((name) => !picked.has(name))
+    .filter((name) => !picked.has(name) && !SETTLED_COMPONENTS.has(`${group.kind}.${name}`))
     .map((name) => record.components.find((component) => component.name === name))
     .filter((component) => component !== undefined);
   const parts: Part[] = [];
@@ -186,6 +187,12 @@ export function settled(moves: Move[], parts: Part[], picks: PartPicks): Move[] 
       return shared(left, part) !== null || (part.many ? (value as unknown[]).length === 0 : value === null);
     }),
   );
+}
+
+/** How many elements the moves take of the parts of several, all together: none of a move without any. */
+export function totals(moves: Move[], parts: Part[]): Set<number> {
+  const several = parts.filter((part) => part.many);
+  return new Set(moves.map((move) => several.reduce((sum, part) => sum + (partValue(move, part) as unknown[]).length, 0)));
 }
 
 export function sizes(moves: Move[], part: Part): { min: number; max: number } {

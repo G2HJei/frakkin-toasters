@@ -57,6 +57,7 @@ test('a practice game: the bots answer by themselves, and its last person who le
   // locations would ask her again before the bots
   const pools = answers.getByRole('group');
   await pools.getByRole('button', { name: /^(?!Lee "Apollo" Adama$|Helena Cain$)/ }).first().click();
+  await answers.getByRole('button', { name: 'Confirm' }).click();
   await expect(input).toContainText(/Bot \d decides for/, { timeout: BOTS_TIME });
   await expect(answers).toBeVisible({ timeout: BOTS_TIME });
 

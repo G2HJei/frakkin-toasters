@@ -85,11 +85,11 @@ describe('the ships of the answers', () => {
     const escort = { launchShipType: null, launchLocation: null, humanFighterId: 3, moveLocation: null, attackCylonShipId: null, escortCivilianShipId: 42 };
 
     // Dee's: a move, then the moves left, which the next offer asks
-    expect(optionLabel({ kind: 'AllOf', followups: [move(41, 'GALACTICA_SPACE_1'), movesLeft] } as never, apart)).toBe('2. Civilian ship moves from Space 2 to Space 1');
+    expect(optionLabel({ kind: 'AllOf', followups: [move(41, 'GALACTICA_SPACE_1'), movesLeft] } as never, apart)).toBe('Civilian ship #2 moves from Space 2 to Space 1');
     // Communications'
-    expect(optionLabel(move(42, 'GALACTICA_SPACE_4') as never, apart)).toBe('1. Civilian ship moves from Space 3 to Space 4');
-    expect(activationLabel(escort, apart)).toBe('Escort 1. Civilian ship from Space 3 with Viper');
+    expect(optionLabel(move(42, 'GALACTICA_SPACE_4') as never, apart)).toBe('Civilian ship #1 moves from Space 3 to Space 4');
+    expect(activationLabel(escort, apart)).toBe('Escort Civilian ship #1 from Space 3 with Viper');
     // where nothing says it, the area stays in the name
-    expect(apart.shipName?.(41)).toBe('2. Civilian ship · Space 2');
+    expect(apart.shipName?.(41)).toBe('Civilian ship #2 in Space 2');
   });
 });

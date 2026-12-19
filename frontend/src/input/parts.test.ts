@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupMoves, moves, type Move } from './answers';
-import { allows, distinct, fitting, isProduct, optionGroups, partsOf, picksByPart, settled, shared, shipPartGroup, sizes } from './parts';
+import { allows, distinct, fitting, isProduct, optionGroups, partsOf, picksByPart, settled, shared, shipPartGroup, sizes, totals } from './parts';
 import type { InputProjection } from '../wire/types';
 
 const card = (type: string, value: number) => ({ type, value });
@@ -115,7 +115,7 @@ describe('the parts of a group', () => {
     expect(settled(all, parts, { targetPlayerNumber: [3], destination: ['COMMAND'], drawerPlayerNumber: [2] }).map((move) => move.event)).toEqual([deal(3, 'COMMAND', 2)]);
   });
 
-  it("pick the damage tokens to resolve of a choice, the returned ones implied", () => {
+  it("pick the damage tokens to resolve of a choice, the returned ones no part of their own", () => {
     const tokens = ['FTL', 'ARMORY', 'COMMAND', 'FOOD'];
     const options = [];
     for (let first = 0; first < tokens.length; first++) {
@@ -131,11 +131,10 @@ describe('the parts of a group', () => {
 
     expect(parts.map((part) => [part.key, part.many, part.values])).toEqual([
       ['resolved', true, ['FTL', 'ARMORY', 'COMMAND', 'FOOD']],
-      ['returned', true, ['COMMAND', 'FOOD', 'ARMORY', 'FTL']],
     ]);
+    expect(totals(all, parts)).toEqual(new Set([2]));
     expect(isProduct(all, parts)).toBe(true);
     const picks = { resolved: ['COMMAND', 'FTL'] };
-    expect(shared(fitting(all, parts, picks), parts[1])).toEqual({ value: ['ARMORY', 'FOOD'] });
     expect(settled(all, parts, picks).map((move) => move.option)).toEqual([1]);
     // a pair: no third token
     expect(allows(all, parts, { resolved: ['FTL'] }, parts[0], 'COMMAND')).toBe(true);

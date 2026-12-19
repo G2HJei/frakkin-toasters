@@ -5,7 +5,7 @@ import { Glyph } from '../../art/Glyph';
 import { constantLabel, skillCardLabel } from '../../labels/describe';
 import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillCard, SkillHand } from '../../wire/types';
 import { faceDown, Revealing, useRevealHandlers, type RevealSection } from '../reveal';
-import { knowingPlayer, numberedCivilian, useTable, type SeatState } from '../tableContext';
+import { knowingPlayer, placedCivilian, useTable, type SeatState } from '../tableContext';
 import { sortSkillCards } from '../skillCards';
 import { CargoIcons } from '../board/resources';
 import { signed, useChanges } from '../changes';
@@ -405,7 +405,7 @@ function Learned({ player }: { player: PlayerProjection }) {
       // its number and area tell which one, as the id means nothing on the table
       cards: known.map((id) => {
         const cargo = table.ship(id)?.cargo;
-        const name = numberedCivilian(table, id) ?? [constantLabel('ShipType', 'CIVILIAN'), table.shipPlace(id)].filter((part) => part !== null).join(' · ');
+        const name = placedCivilian(table, id) ?? [constantLabel('ShipType', 'CIVILIAN'), table.shipPlace(id)].filter((part) => part !== null).join(' · ');
         return { art: null, label: name, icon: cargo ? <CargoIcons cargo={cargo} /> : undefined };
       }),
       hidden: true,

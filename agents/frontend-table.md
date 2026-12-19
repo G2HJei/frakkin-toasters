@@ -264,15 +264,16 @@ The log then has one red line for both (see [Catching up](#catching-up)).
 
 - What is new (`table/useTalk.ts`): a red line, "new" (`table/NewMark.tsx`), goes above the first entry of the log and
   above the first message of the chat that are new to the viewer, never above his own words. Both stay where they are
-  while he is there, until he clicks one, which moves it to the end, or makes a decision, which moves both with the game
-  that follows it.
+  while he is there, until he clicks one, which moves it to the end, or makes a decision (choosing his cards ahead for a
+  skill check, or taking them back, is one), which moves both with the game that follows it.
   - The log's place is his last decision or click, kept per game and user in `localStorage` (`table/lastSeen.ts`,
     guarded). A browser without one starts where the server last saw him as the page opened (`entriesBy`), and at the
     end of the log when the page comes from the lobby, where he saw the game start.
   - The chat's place is in `chatStore` (`seen`), so it goes on from the lobby to the table. It starts where the server last
     saw him as the page opened, so a reload counts as having seen the chat. It moves only past what was on his screen
     (`read`): a message he didn't open stays new, and in the switch's count.
-  - With the chat in the log there is one line, above whichever of the two comes first, and a click moves both.
+  - With the chat in the log there is one line, at the later of the two places: above the first new entry or message
+    after the last entry or message he has seen, so what comes before that counts as seen. A click moves both.
   - A sandbox has neither.
 - "Your move" (`table/notify.tsx`): while the tab is hidden and the viewer is asked, the tab's title flashes until the
   tab shows; the favicon changes wherever the tab is. Not in a sandbox. An open tab gets no notification of the
@@ -484,10 +485,10 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   player's anytime answers) would read the same, by where it is ("Raider · Space 4"), then its pilot and
   damage; ships still alike are interchangeable, so an answer that reads as an earlier one about them shows once, the
   first (`withoutAlike`), e.g. a viper's attack on either of two raiders of an area. A civilian ship in space is never
-  alike: it is its number in its area's pile and the area ("2. Civilian ship · Space 7–8"), with its cargo when
+  alike: it is its number in its area's pile and the area ("Civilian ship #2 in Space 7–8"), with its cargo when
   the deciding player looked at it, and words that say the area it leaves name it without it (`shipNameWithoutPlace`
-  and the context's `shipArea`: Dee's and Communications' "1. Civilian ship moves from Space 2 to Space 1", "Escort
-  1. Civilian ship from Space 4 with Viper"); the answers naming one each are listed as the board lays them out
+  and the context's `shipArea`: Dee's and Communications' "Civilian ship #1 moves from Space 2 to Space 1", "Escort
+  Civilian ship #1 from Space 4 with Viper"); the answers naming one each are listed as the board lays them out
   (`inBoardOrder`: by area, then number). `input/shipsApart.ts` gives that list's `Table` context these names. Dee's
   option says only its move: the moves left after it (`OPTION_TEMPLATES`' empty `ArrangeCivilianShipsEvent`) are the
   next offer, and an AllOf part that says nothing gets no ", then".

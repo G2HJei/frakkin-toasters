@@ -19,6 +19,7 @@ test('a seeded sandbox is played through a turn, undone, exported, imported and 
   // the characters, one per seat, answered by the sandbox's one user
   for (const character of ['William Adama', 'Laura Roslin', 'Kara "Starbuck" Thrace', 'Saul Tigh']) {
     await answer(page, character);
+    await answer(page, 'Confirm');
   }
   // the starting Skill Cards of everyone but the first player
   await draw(page, { POLITICS: 3 });

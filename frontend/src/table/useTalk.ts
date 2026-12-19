@@ -12,14 +12,15 @@ export interface Talk {
   open: boolean;
   // there is a switch that shows the chat in the log's place
   switches: boolean;
-  // the chat is in the log, which has one mark for both
+  // the chat is in the log, which has one mark for both, at the later of their places
   chatInLog: boolean;
 }
 
 /**
  * What is new to the viewer in the log and in the chat, each from its own place on (the chat's is the store's). Both
- * stay where they are while he is there, until he clicks their mark or makes a move, with the game that follows it: then
- * they go to the end. A message he didn't have on his screen yet stays new, and counts as unread.
+ * stay where they are while he is there, until he clicks their mark or makes a move (or chooses his cards ahead for a
+ * skill check), with the game that follows it: then they go to the end. A message he didn't have on his screen yet stays
+ * new, and counts as unread.
  */
 export function useTalk({ gameId, myId, sandbox, open, switches, chatInLog }: Talk) {
   const logLength = useGameStore((state) => state.log.length);

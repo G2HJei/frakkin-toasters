@@ -2,10 +2,9 @@
 // id means nothing on the table; two of one type in a list are told apart by where they are, then by their pilot and
 // damage, and ships still alike are alike. A civilian ship in space always has its number in its area's pile and the
 // area, as the pile's popover numbers it, and what it holds when the deciding player looked at it. Words that say a
-// civilian ship's area name it without it: "1. Civilian ship moves from Space 2 to Space 1".
-import { constantLabel } from '../labels/describe';
+// civilian ship's area name it without it: "Civilian ship #1 moves from Space 2 to Space 1".
 import { cargoText } from '../table/board/resources';
-import { knowingPlayer, shipMarks, type TableContext } from '../table/tableContext';
+import { knowingPlayer, numberedCivilian, shipMarks, type TableContext } from '../table/tableContext';
 import { enumValues, recordNamed, type TypeRef } from '../wire/schema';
 import { walkRecord } from '../wire/walk';
 import type { Followup, PlayerProjection } from '../wire/types';
@@ -58,13 +57,14 @@ export function shipsApart(table: TableContext, ids: number[], decider: PlayerPr
     ids.map((id) => {
       const number = table.civilianNumber(id);
       const cargo = looked.has(id) ? table.ship(id)?.cargo : null;
-      const own = number === null ? name(id) : `${number}. ${constantLabel('ShipType', 'CIVILIAN')}`;
-      return [id, { own, place: number === null ? null : table.shipPlace(id), rest: cargo ? [cargoText(cargo)] : [] }];
+      const own = number === null ? name(id) : numberedCivilian(number);
+      return [id, { own, number, place: number === null ? null : table.shipPlace(id), rest: cargo ? [cargoText(cargo)] : [] }];
     }),
   );
   const nameOf = (id: number, withPlace = true) => {
     const one = pieces.get(id)!;
-    return [one.own, ...(withPlace && one.place ? [one.place] : []), ...one.rest].join(' · ');
+    const place = withPlace ? one.place : null;
+    return [...(one.number !== null && place ? [`${one.own} in ${place}`] : [one.own, ...(place ? [place] : [])]), ...one.rest].join(' · ');
   };
   const apart = (tell: (id: number) => void) => {
     const byName = new Map<string, number[]>();
@@ -100,7 +100,7 @@ export function shipsApart(table: TableContext, ids: number[], decider: PlayerPr
 /**
  * The moves in the order the board lays out the civilian ships they name: of each kind, those naming one civilian ship
  * in space go by area, clockwise from 1 o'clock, then by number, in the places they held; every other move keeps its
- * place. So "1. Civilian ship", "2. Civilian ship" of an area follow each other as its pile's popover lists them.
+ * place. So "Civilian ship #1", "Civilian ship #2" of an area follow each other as its pile's popover lists them.
  */
 export function inBoardOrder(moves: Move[], table: TableContext): Move[] {
   const areas = enumValues('Location');
