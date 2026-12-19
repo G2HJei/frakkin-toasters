@@ -5,7 +5,7 @@ import {choiceArt, unique} from '../art/refs';
 import {actionArt, isNoOp, moveArt, partValueArt, sourceArt, staysOnEachAnswer} from './answerArt';
 import {ArtSlot, NextIcon} from './ArtSlot';
 import {CARD_CHOICE_TITLES, componentValueLabel, constantLabel, optionEventParts, skillCardLabel, typeLabel} from '../labels/describe';
-import {TARGET_WORDS} from '../labels/overrides';
+import {CARD_LEFT_NOTES, TARGET_WORDS} from '../labels/overrides';
 import {pauseTitles} from '../labels/pause';
 import {partArt, Words} from '../art/Words';
 import {sandboxUser, Table, useTable} from '../table/tableContext';
@@ -61,7 +61,7 @@ import {hoverProps} from './boardAnswers';
 import {inBoardOrder, shipsApart, shipsOf, withoutAlike} from './shipsApart';
 import {answeringPlayer, handCopies, withCopies} from './handCards';
 import {futurePassTitle, togglesToPass, useAutoPass} from './autoPass';
-import {FullHand, type FullHandSection} from './FullHand';
+import {type FullCard, FullHand, type FullHandSection} from './FullHand';
 import {type AnswerCard, GroupTitle, OneCardPicker, PassHold, PickCount, SaidAbove, TitleWords, useHoldsPass, usePassHeld} from './PickerParts';
 import {placedList, placingChoice, placingOption, placingShape} from './placements';
 import {PlaceWidget} from './PlaceWidget';
@@ -647,13 +647,13 @@ function CharacterPools({moves: listed, pools, arts, grid, labelOf, kind, onMove
  * Answers that each name a card of their own, e.g. the destination chosen or the Crisis Card "Caprica" resolves, as the
  * full size view shows them: a click sends the card's answer. Null for anything else, and where a card has no image.
  */
-function cardAnswers(group: MoveGroup, varying: string[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void): AnswerCard[] | null {
+function cardAnswers(group: MoveGroup, varying: string[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void, least = 2): AnswerCard[] | null {
     const record = recordNamed(group.kind ?? '');
     const component = varying
         .map((name) => record?.components.find((candidate) => candidate.name === name))
         .find((candidate) => candidate && isCardLike(candidate.type)
             && new Set(group.moves.map((move) => canonical(move.event?.[candidate.name]))).size === group.moves.length);
-    if (!component || group.moves.length < 2) {
+    if (!component || group.moves.length < least) {
         return null;
     }
     const cards = group.moves.map((move) => {
@@ -665,15 +665,39 @@ function cardAnswers(group: MoveGroup, varying: string[], table: ReturnType<type
 
 /**
  * Answers that differ only in cards, each naming one of its own, e.g. the Crisis Card "Religious Visions" resolves and
- * the one that goes to the bottom: they lie as those cards (`CardChoice`). Null for anything else, as `cardAnswers`.
+ * the one that goes to the bottom: they lie as those cards (`CardChoice`), also the only one of the cards drawn that may
+ * be picked. Null for anything else, as `cardAnswers`.
  */
 function choiceCards(group: MoveGroup, varying: string[], table: ReturnType<typeof useTable>, onMove: (move: Move) => void): AnswerCard[] | null {
     const record = recordNamed(group.kind ?? '');
+    if (group.moves.length === 1 && cardsLeft(group, table).length > 0) {
+        return cardAnswers(group, shownComponents(group.moves[0]), table, onMove, 1);
+    }
     const cardsOnly = varying.every((name) => {
         const type = record?.components.find((candidate) => candidate.name === name)?.type;
         return !!type && (isCardLike(type) || ((type.t === 'list' || type.t === 'set') && typeof type.of === 'object' && !!type.of && isCardLike(type.of)));
     });
     return cardsOnly ? cardAnswers(group, varying, table, onMove) : null;
+}
+
+/**
+ * The cards drawn that none of a choice's options picks, from the list beside the card each picks, with the reason
+ * (`CARD_LEFT_NOTES`; none for a kind without one). They lie beside the ones to pick: the player saw them all.
+ */
+function cardsLeft(group: MoveGroup, table: ReturnType<typeof useTable>): FullCard[] {
+    const note = CARD_LEFT_NOTES[group.kind ?? ''];
+    const components = recordNamed(group.kind ?? '')?.components ?? [];
+    const list = components.find(({type}) => isList(type) && typeof type.of === 'object' && !!type.of && isCardLike(type.of));
+    if (!note || !list) {
+        return [];
+    }
+    const type = list.type.of as TypeRef;
+    const offered = new Set(group.moves.flatMap((move) => components.filter((component) => isCardLike(component.type)).map((component) => move.event?.[component.name])));
+    const beside = group.moves[0].event?.[list.name];
+    return [...new Set(Array.isArray(beside) ? beside : [])].filter((card) => !offered.has(card)).map((card) => {
+        const {arts, label} = valueTile(card, type, table, list.name);
+        return {art: arts[0] ?? null, label, title: note, disabled: true, onClick: () => undefined};
+    });
 }
 
 interface ChoiceCards {
@@ -697,7 +721,8 @@ function cardChoices(left: Move[], table: ReturnType<typeof useTable>, onMove: (
  */
 export function choiceCardKeys(input: InputProjection | null | undefined, table: ReturnType<typeof useTable>): Set<string> {
     const all = input?.kind === 'Choose' ? moves(input) : [];
-    const chosen = cardChoices(all, table, () => undefined).flatMap(({cards}) => cards.map((card) => card.art));
+    const chosen = cardChoices(withoutAlike(all, table), table, () => undefined)
+        .flatMap(({group, cards}) => [...cards, ...cardsLeft(group, table)].map((card) => card.art));
     const picked = productOptions(all).flatMap(({group, parts}) => parts.filter((part) => isCardLike(part.type))
         .flatMap((part) => part.values.flatMap((value) => valueTile(value, part.type, table, part.key, group.kind).arts)));
     return new Set([...chosen, ...picked].flatMap((art) => (art ? [art.key] : [])));
@@ -705,7 +730,8 @@ export function choiceCardKeys(input: InputProjection | null | undefined, table:
 
 /**
  * A choice among cards: the cards as tiles across the panel, one to pick and then send, under what is done with it
- * (`CARD_CHOICE_TITLES`, the group's name for a kind without one), and full size.
+ * (`CARD_CHOICE_TITLES`, the group's name for a kind without one), and full size. The cards drawn that he can't pick
+ * lie after them (`cardsLeft`).
  */
 function CardChoice({group, cards}: { group: MoveGroup; cards: AnswerCard[] }) {
     const table = useTable();
@@ -713,7 +739,7 @@ function CardChoice({group, cards}: { group: MoveGroup; cards: AnswerCard[] }) {
     return (
         <div className="answer-group card-choice" data-kind={group.kind ?? undefined}>
             <GroupTitle title={title}/>
-            <OneCardPicker key={picksOf(group.moves)} look="choice" title={title} sendLabel={sendLabel(group.kind)} cards={cards}/>
+            <OneCardPicker key={picksOf(group.moves)} look="choice" title={title} sendLabel={sendLabel(group.kind)} cards={cards} left={cardsLeft(group, table)}/>
         </div>
     );
 }

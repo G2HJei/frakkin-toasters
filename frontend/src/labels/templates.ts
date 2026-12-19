@@ -439,7 +439,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CylonDetectorEvent: '{playerNumber} looks at every Loyalty Card of {targetPlayerNumber}',
   BlindJumpEvent: '{playerNumber} jumps the fleet blind',
   SkilledPoliticianEvent: '{playerNumber} draws Quorum Cards',
-  SkilledPoliticianChoiceEvent: '{playerNumber} resolves {chosen} and puts {others} at the bottom',
+  SkilledPoliticianChoiceEvent: '{playerNumber} resolves {chosen}, with {others} put at the bottom',
   CagAbilityEvent: '{playerNumber} activates unmanned {!ShipType:VIPER}vipers',
   CrypticMessageEvent: '{playerNumber} swaps Skill Cards with {targetPlayerNumber}',
   SacrificeEvent: '{playerNumber} goes to {Location:SICKBAY} to destroy {shipIds|count}',
@@ -502,7 +502,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   DutifulAgainEvent: '{playerNumber} activates {location} again',
   UnconventionalTacticsEvent: '{playerNumber} trades <-1 {Resource:POPULATION|lower}> for <+{resource|lower}>',
   AbusePowerEvent: '{playerNumber} draws Mutiny Cards',
-  AbusePowerChoiceEvent: '{playerNumber} keeps {chosen} and puts {others} at the bottom',
+  AbusePowerChoiceEvent: '{playerNumber} picks {chosen} to play, with {others} put at the bottom',
   InfluentialEvent: '{playerNumber} looks at the top Quorum Cards',
   ReorderTopQuorumCardsEvent: '{playerNumber} puts {order} back on the Quorum deck',
   MeticulousEvent: '{playerNumber} ends the Infiltration at {location}',
@@ -562,7 +562,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PushCenturionsBackEvent: 'The {!Token:CENTURION}centurions <+fall back> a space',
   ArrangeCivilianShipsEvent: '{playerNumber} moves civilian ships',
   ConsiderQuorumCardsEvent: '{playerNumber} looks at the top Quorum Cards',
-  TakeQuorumCardEvent: '{playerNumber} keeps {card}',
+  TakeQuorumCardEvent: '{playerNumber} [picks {card} to play|puts the Quorum Cards at the bottom]',
   TakeDestinyCardsEvent: '{playerNumber} takes {count} {count#card} from the Destiny deck',
   RepairDamagedVipersEvent: '{playerNumber} <+repairs damaged vipers>',
   RepairLocationsEvent: '{playerNumber} <+repairs> {locations}',
@@ -623,7 +623,9 @@ export const CARD_CHOICE_TITLES: Record<string, string> = {
   ResolveCapricaCrisisCardEvent: 'Choose the Crisis Card to resolve',
   ChooseDestinationEvent: 'Choose the destination',
   SkilledPoliticianChoiceEvent: 'Choose the Quorum Card to resolve',
-  AbusePowerChoiceEvent: 'Choose the Mutiny Card to keep',
+  AbusePowerChoiceEvent: 'Choose the Mutiny Card to play',
+  TakeQuorumCardEvent: 'Choose the Quorum Card to play',
+  PopularInfluenceChoiceEvent: 'Choose the Quorum Card to give to the President',
   LogicBoundEvent: 'Choose the card that goes in face up',
   HereticDiscardEvent: 'Choose the Super Crisis Card to discard for leaving the Resurrection Ship',
 };
@@ -661,7 +663,7 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
  * cards into the skill check". An event without one is named by its type.
  */
 export const HIDDEN_TEMPLATES: Record<string, string> = {
-  AbusePowerChoiceEvent: '{playerNumber} keeps a Mutiny Card',
+  AbusePowerChoiceEvent: '{playerNumber} picks a Mutiny Card to play',
   ChooseDestinationEvent: '{playerNumber} chooses the destination',
   ChooseGalacticaDamageEvent: '{playerNumber} chooses the <-damage> to Galactica',
   ChooseGalacticaDamageTokensEvent: '{playerNumber} chooses the <-damage> to Galactica',

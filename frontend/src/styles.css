@@ -3871,6 +3871,15 @@ details[open] > summary::before {
     font-size: 0.85rem;
 }
 
+/* a card drawn that can't be picked, after the ones that can */
+.card-pick.card-left :is(.art, .pick-label) {
+    opacity: 0.45;
+}
+
+.card-left .left-note {
+    color: var(--steel-300, var(--muted));
+}
+
 /* cards put back on a deck: a click puts one on top, at the bottom, then back where it was */
 .place-widget {
     display: flex;

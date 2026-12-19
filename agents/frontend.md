@@ -211,13 +211,14 @@ option of a choice, and an option that asks a decision first into one per answer
   too. Cards the hand doesn't hold, or that lie face up in the skill check, where some answers take theirs ("Quick
   Fix", "Dogfight"), stay rows.
 - A choice among cards: options or answers that differ only in cards, each naming one of its own (`choiceCards`:
-  "Religious Visions", "Caprica", the destination, "Skilled Politician", "Abuse Power"), lie as those cards
-  (`CardChoice`): tiles across the panel in equal columns, one picked and sent by the button under them
-  (`OneCardPicker`), under what is done with it (`CARD_CHOICE_TITLES`; the group's name for a kind without one), and
-  full size alike. The strip of what every option names above a choice (`choiceArt`) leaves those cards and a part's
-  damage tokens out (`choiceCardKeys`), and the ally the turn panel shows as
-  the card being resolved (`activeAllyArt`): there alone. Answers that differ in more than cards
-  (a target too) stay rows.
+  "Religious Visions", "Caprica", the destination, "Skilled Politician", "Abuse Power", "Popular Influence",
+  Aaron Doral's Quorum Cards), lie as those cards (`CardChoice`): tiles across the panel in equal columns, one picked
+  and sent by the button under them (`OneCardPicker`), under what is done with it (`CARD_CHOICE_TITLES`; the group's
+  name for a kind without one), and full size alike. The cards drawn that can't be picked ("Abuse Power" and Aaron Doral offer only those that can be
+  played) lie dimmed after them, with the reason (`cardsLeft`, `CARD_LEFT_NOTES`). The strip of what every option names
+  above a choice (`choiceArt`) leaves all those cards and a part's damage tokens out (`choiceCardKeys`), and the ally the
+  turn panel shows as the card being resolved (`activeAllyArt`): no card shows twice. Answers that differ in more than
+  cards (a target too) stay rows.
 - "Full size" (`input/FullHand.tsx`) opens the cards of a picker in a modal `<dialog>` (the top layer, which the
   panel's chamfer doesn't cut), each as wide as lets the most cards of a section lie in one row and every section fit
   the window (`--cards`, `--sections`), up to 460px but never narrower than the widest cards print (275px; the window's

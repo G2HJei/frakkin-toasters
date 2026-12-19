@@ -250,6 +250,15 @@ export const SEND_LABELS: Record<string, string> = {
   ChooseBattlestarDamageTokensEvent: 'Resolve',
 };
 
+/**
+ * The choices among drawn cards that offer only some of them: what the others, which lie beside the ones to pick, say
+ * of themselves (`cardsLeft`).
+ */
+export const CARD_LEFT_NOTES: Record<string, string> = {
+  AbusePowerChoiceEvent: "can't be played now",
+  TakeQuorumCardEvent: "can't be played now",
+};
+
 // The word between a decision's name and the player all its answers are about, whose portrait follows it: "Give a Skill
 // Card to Laura Roslin"
 export const TARGET_WORDS: Record<string, string> = {
@@ -363,7 +372,7 @@ export const TYPE_LABELS: Record<string, string> = {
   ArrangeCivilianShipsEvent: 'Move civilian ships',
   ReturnCivilianShipEvent: 'Return a civilian ship',
   RepairLocationsEvent: 'Repair locations',
-  TakeQuorumCardEvent: 'Keep a Quorum Card',
+  TakeQuorumCardEvent: 'Play a Quorum Card',
   PlayCrossroadsTokenEvent: 'Play a trauma token',
   ChooseCrossroadsResultEvent: 'Choose the result',
   CrossroadsTargetEvent: 'Choose a player',

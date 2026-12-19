@@ -986,6 +986,59 @@ describe('answers that each name a card', () => {
     expect(choiceCardKeys(projection.input, tableContext(projection, false, 1)).size).toBe(3);
   });
 
+  it('show the cards drawn that can not be picked after them, with the reason', () => {
+    const drawn = ['CONTROVERSIAL_SPEECH', 'WEAPONS_ARMED', 'SET_THE_AGENDA', 'BLACKMAIL'];
+    const abuse = (chosen: string) => ({ kind: 'Single', event: { kind: 'AbusePowerChoiceEvent', playerNumber: 1, chosen, others: drawn.filter((card) => card !== chosen) } });
+    const projection = game({ kind: 'Choose', player: 1, options: [abuse(drawn[0]), abuse(drawn[1])], answers: [] });
+    const { container } = renderPanel(projection);
+
+    expect(container.querySelector('.card-choice')?.textContent).toMatch(/^Choose the Mutiny Card to play/);
+    expect([...container.querySelectorAll('button.choice-card')].map((tile) => tile.getAttribute('aria-label'))).toEqual(['Controversial Speech', 'Weapons Armed']);
+    expect(screen.getByRole('button', { name: 'Weapons Armed' })).toHaveAttribute('title', 'Pick Weapons Armed to play, with Controversial Speech, Set the Agenda and Blackmail put at the bottom');
+    expect([...container.querySelectorAll('.card-left')].map((tile) => tile.textContent)).toEqual(["Set the Agendacan't be played now", "Blackmailcan't be played now"]);
+    expect(choiceCardKeys(projection.input, tableContext(projection, false, 1)).size).toBe(4);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Full size' }));
+    const full = within(screen.getByRole('dialog', { name: 'Choose the Mutiny Card to play' }));
+    expect(full.getByRole('button', { name: 'Weapons Armed' })).toBeEnabled();
+    expect(full.getByRole('button', { name: 'Blackmail' })).toBeDisabled();
+  });
+
+  describe('of the Quorum Cards Aaron Doral looks at', () => {
+    const [speech, probation, food] = ['INSPIRATIONAL_SPEECH', 'PROBATION', 'FOOD_RATIONING'];
+    const take = (chosen: string | null, bottom: string[]) => ({ kind: 'Single', event: { kind: 'TakeQuorumCardEvent', playerNumber: 1, card: chosen, bottom } });
+    const asked = (options: unknown[]) => game({ kind: 'Choose', player: 1, options, answers: [] });
+    const keys = (projection: GameProjection) => choiceCardKeys(projection.input, tableContext(projection, false, 1)).size;
+
+    it('show each once, whatever the order of the others', () => {
+      const projection = asked([take(speech, [probation, food]), take(speech, [food, probation]), take(probation, [speech, food]), take(probation, [food, speech])]);
+      const { container } = renderPanel(projection);
+
+      expect(container.querySelectorAll('button.choice-card')).toHaveLength(2);
+      expect(container.querySelector('.card-left')).toHaveTextContent(/^Food Rationing/);
+      expect(keys(projection)).toBe(3);
+    });
+
+    it('lie as cards also where only one can be played', () => {
+      const projection = asked([take(speech, [probation, food]), take(speech, [food, probation])]);
+      const { container, onMove } = renderPanel(projection);
+
+      expect(container.querySelectorAll('.card-left')).toHaveLength(2);
+      expect(keys(projection)).toBe(3);
+      fireEvent.click(screen.getByRole('button', { name: 'Inspirational Speech' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ option: 0 }), expect.objectContaining({ card: speech }));
+    });
+
+    it('go to the bottom where none can be played', () => {
+      const projection = asked([take(null, [speech, probation, food]), take(null, [probation, speech, food])]);
+      renderPanel(projection);
+
+      expect(screen.getByRole('button', { name: 'Put the Quorum Cards at the bottom' })).toBeInTheDocument();
+      expect(keys(projection)).toBe(0);
+    });
+  });
+
   it('that differ in more than cards stay rows', () => {
     const order = (value: number, target: number) => ({ kind: 'ExecutiveOrderEvent', playerNumber: 1, card: card('EXECUTIVE_ORDER', value), targetPlayerNumber: target });
     const { container } = renderPanel(game({ kind: 'Decide', player: 1, action: 'ExecutiveOrderEvent', constraints: [], answers: { events: [order(1, 2), order(2, 1)], shapes: [] } }));

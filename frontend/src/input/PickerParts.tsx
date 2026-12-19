@@ -78,8 +78,10 @@ export interface AnswerCard extends FullCard {
  * Cards of which one is picked, then sent by the button under them: the hand's as its tiles, a choice's across the
  * panel. A click on the picked one lets go of it.
  */
-export function OneCardPicker({ cards, look, title, heading, sendLabel, counted = false }: {
+export function OneCardPicker({ cards, left = [], look, title, heading, sendLabel, counted = false }: {
   cards: AnswerCard[];
+  // cards that can't be picked, after the others, each with the reason as its title
+  left?: FullCard[];
   look: 'hand' | 'choice';
   title: string;
   heading?: ReactNode;
@@ -120,11 +122,19 @@ export function OneCardPicker({ cards, look, title, heading, sendLabel, counted 
             <span className="pick-label">{card.label}</span>
           </button>
         ))}
+        {/* no disabled button, which wouldn't show its card large on hover */}
+        {left.map((card, at) => (
+          <div key={`left:${at}`} className="tile card-pick card-left">
+            {card.art && <ArtImg art={card.art} />}
+            <span className="pick-label">{card.label}</span>
+            <span className="left-note">{card.title}</span>
+          </div>
+        ))}
       </div>
       <div className="actions">
         {buttons()}
         <FullHand title={title} heading={heading} actions={buttons}
-                  sections={[{ cards: cards.map((card, at) => ({ ...card, pressed: picked === at, onClick: () => toggle(at) })) }]} />
+                  sections={[{ cards: [...cards.map((card, at) => ({ ...card, pressed: picked === at, onClick: () => toggle(at) })), ...left] }]} />
       </div>
     </>
   );
