@@ -365,10 +365,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.lobby-age` (48 h, from its creation; a cancelled one too; an open one's chat gets an `admin` line when it has
   less than 24 h left, "This lobby will be deleted in less than 23 hours if its game hasn't started by then.", and only
   one: the sweep skips a lobby whose chat has an admin line already), a running standard game that had no move for
-  `frakkin.game-rest` (48 h, `updated_at`, which every command's summary sets: a seat that changes hands too, which
+  `frakkin.game-rest` (7 d, `updated_at`, which every command's summary sets: a seat that changes hands too, which
   gives its new player the time; a problem reported from it goes with it; its chat gets an `admin` line when it has
   less than 24 h left, "This game will be deleted in less than 23 hours if no move is made by then.", once per stretch
-  without a move: a warning posted 24 h or more after its last move counts, so a move gets the next one, and the
+  without a move: a warning posted 6 d or more after its last move counts, so a move gets the next one, and the
   lobby's from before the start doesn't count) and a sandbox that is finished or had no move for
   `frakkin.sandbox-rest` (24 h, `updated_at`), the latter only while nobody has it open and never once a problem was
   reported from it (the report needs its journal). `GameSessions.delete` checks again and deletes under the game's

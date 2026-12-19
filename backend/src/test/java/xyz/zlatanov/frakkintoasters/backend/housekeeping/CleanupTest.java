@@ -26,8 +26,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// The sweep runs over the whole shared database, but only lobbies two days old, running games two days without a move
-// and sandboxes finished or a day without a move are its business, and the tests make none they still need. So does
+// The sweep runs over the whole shared database, but only lobbies two days old, running games seven days without a
+// move and sandboxes finished or a day without a move are its business, and the tests make none they still need. So does
 // the start's cleanup, whose games of an older format only the tests that make them need, and only before it runs.
 class CleanupTest extends BackendTest {
 
@@ -125,7 +125,7 @@ class CleanupTest extends BackendTest {
     }
 
     @Test
-    void aRunningGameWithoutAMoveForTwoDaysGoesWithEverythingInItAProblemReportToo() {
+    void aRunningGameWithoutAMoveForSevenDaysGoesWithEverythingInItAProblemReportToo() {
         val adama = createUser("Adama");
         val resting = startedGame(adama);
         chat.post(resting, adama, "Your move, Madam President");
@@ -136,9 +136,9 @@ class CleanupTest extends BackendTest {
         val abandoned = startedGame(adama);
         lobby.vote(abandoned, adama, VoteKind.ABANDON, 0);
         for (val game : new UUID[]{resting, reported, moved, abandoned}) {
-            age(game, Duration.ofHours(49));
+            age(game, Duration.ofDays(7).plusHours(1));
         }
-        age(moved, Duration.ofHours(49), Duration.ofHours(47));
+        age(moved, Duration.ofDays(7).plusHours(1), Duration.ofDays(7).minusHours(1));
 
         cleanup.sweep();
 
@@ -164,9 +164,9 @@ class CleanupTest extends BackendTest {
         lobby.join(game, createUser("Starbuck"), Role.PLAYER);
         lobby.start(game, adama);
         val fresh = startedGame(adama);
-        passes(fresh, Duration.ofHours(23));
+        passes(fresh, Duration.ofDays(6).minusHours(1));
         // the lobby's warning came before the start
-        passes(game, Duration.ofHours(25));
+        passes(game, Duration.ofDays(6).plusHours(1));
 
         cleanup.sweep();
         cleanup.sweep();
@@ -179,7 +179,7 @@ class CleanupTest extends BackendTest {
         moved(game);
         // a sweep that read the game before the move warns it after the move: not the warning of the time since
         chat.announce(game, gameWarning);
-        passes(game, Duration.ofHours(25));
+        passes(game, Duration.ofDays(6).plusHours(1));
         cleanup.sweep();
         cleanup.sweep();
 

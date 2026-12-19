@@ -26,10 +26,10 @@ import java.util.function.Function;
 
 /**
  * Deletes the games nobody will play: a lobby that didn't start within two days (a canceled one too), a running game
- * that had no move for two days (a problem reported from it goes with it), and a sandbox that is finished or had no
+ * that had no move for seven days (a problem reported from it goes with it), and a sandbox that is finished or had no
  * move for a day. A sandbox goes only while nobody has it open, so its user can look at its end, and never once someone
  * reported a problem from it: the report needs its journal. A lobby's and a running game's chat say so once, an admin
- * line, when they have less than a day left; a move gives the game two days again, and a warning again after the first.
+ * line, when they have less than a day left; a move gives the game seven days again, and a warning again after the first.
  * Each sweep also drops from memory the ended games and sandboxes nobody has open (GameSessions.release), which a
  * closing connection doesn't: one ended or was read meanwhile.
  * <p>
@@ -78,7 +78,7 @@ public class Cleanup {
     public Cleanup(JdbcClient jdbc, GameBundles bundles, GameSessions sessions, Presence presence, Chat chat,
                    ApplicationEventPublisher events,
                    @Value("${frakkin.lobby-age:48h}") Duration lobbyAge,
-                   @Value("${frakkin.game-rest:48h}") Duration gameRest,
+                   @Value("${frakkin.game-rest:7d}") Duration gameRest,
                    @Value("${frakkin.sandbox-rest:24h}") Duration sandboxRest,
                    @Value("${frakkin.cleanup-on-start:true}") boolean onStart) {
         this.jdbc = jdbc;

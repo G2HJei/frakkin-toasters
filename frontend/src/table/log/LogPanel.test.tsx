@@ -162,6 +162,7 @@ describe('LogPanel with a skill check', () => {
     target: null,
     before: [],
     faceUp: [],
+    faceDown: [],
     matching: [LAUNCH_SCOUT_2],
     notMatching: [],
     interrupts: [],
@@ -236,6 +237,30 @@ describe('LogPanel with a skill check', () => {
     expect(pile.map((group) => [group.querySelector('.check-player')?.getAttribute('title') ?? null, group.querySelectorAll('.check-cards > *').length])).toEqual([
       [null, 1],
       ['Player 3', 1],
+    ]);
+  });
+
+  it('counts who put how many cards in face down, the Destiny cards first, apart from the piles', () => {
+    const [turn] = story(true);
+    const faceDown: CheckStory = {
+      ...check(true),
+      faceDown: [
+        { player: null, character: null, count: 2 },
+        { player: 2, character: null, count: 1 },
+        { player: 3, character: null, count: 2 },
+      ],
+    };
+    const lines = turn.steps[0].lines.map((one) => (one.check ? { ...one, check: faceDown } : one));
+    usePlayback.setState({ story: [{ ...turn, steps: [{ ...turn.steps[0], lines }] }] });
+    render(<LogPanel />);
+
+    const rows = [...document.querySelectorAll('.check-overview > *')].map((row) => row.className);
+    expect(rows.slice(0, 3)).toEqual(['face-down', 'piles-rule', 'matching']);
+    const counted = [...document.querySelectorAll('.check-overview .face-down .check-by')];
+    expect(counted.map((group) => [group.querySelector('.check-player')?.getAttribute('title') ?? null, group.querySelector('.check-cards')?.getAttribute('aria-label')])).toEqual([
+      [null, '2 Skill Cards'],
+      ['Player 2', '1 Skill Card'],
+      ['Player 3', '2 Skill Cards'],
     ]);
   });
 

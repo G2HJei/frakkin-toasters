@@ -2532,6 +2532,12 @@ details[open] > summary::before {
     vertical-align: -0.12em;
 }
 
+/* a space area: the six around their middle, wider than high */
+.part-icon.icon-space {
+    height: 0.85em;
+    vertical-align: -0.08em;
+}
+
 /* the die's face as large as its number can be read: a black d8, lifted off the panel by a light rim */
 .part-icon.icon-die {
     height: 1.45em;
@@ -2582,34 +2588,43 @@ details[open] > summary::before {
     font-weight: 600;
 }
 
-/* a type of Skill Cards in its deck's color, lightened to read on the panel; the brown toward a warm light, so it
-   stays brown */
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-type-politics, .skill-type-leadership, .skill-type-tactics, .skill-type-piloting, .skill-type-engineering, .skill-type-treachery) {
-    font-weight: 600;
+/* a Skill Card or a type of them named in words: its color as an edge and a tint behind its light name, like the
+   card's color band, so a Leadership card never reads as good news nor a Piloting card as bad news, which are colored
+   bold words */
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card, .skill-type) {
+    --card-color: var(--steel-500);
+    padding: 0 0.3em 0 0.25em;
+    border-left: 3px solid var(--card-color);
+    border-radius: 0 3px 3px 0;
+    background: color-mix(in srgb, var(--card-color) 28%, transparent);
+    color: var(--steel-100);
+    font-weight: normal;
+    white-space: nowrap;
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) .skill-type-politics {
-    color: color-mix(in srgb, var(--politics) 90%, white);
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-politics, .skill-type-politics) {
+    --card-color: var(--politics);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) .skill-type-leadership {
-    color: color-mix(in srgb, var(--leadership) 75%, white);
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-leadership, .skill-type-leadership) {
+    --card-color: var(--leadership);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) .skill-type-tactics {
-    color: color-mix(in srgb, var(--tactics) 75%, white);
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-tactics, .skill-type-tactics) {
+    --card-color: var(--tactics);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) .skill-type-piloting {
-    color: color-mix(in srgb, var(--piloting) 80%, white);
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-piloting, .skill-type-piloting) {
+    --card-color: var(--piloting);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) .skill-type-engineering {
-    color: color-mix(in srgb, var(--engineering) 70%, white);
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-engineering, .skill-type-engineering) {
+    --card-color: var(--engineering);
 }
 
-:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) .skill-type-treachery {
-    color: color-mix(in srgb, var(--treachery) 55%, #f0c08a);
+/* the brown is too dark for a tint on the panel: a warmer one */
+:is(.table-page :is(.log, .auto-pass-dialog), .auto-pass-defaults) :is(.skill-card-treachery, .skill-type-treachery) {
+    --card-color: color-mix(in srgb, var(--treachery) 70%, #f0c08a);
 }
 
 /* the players' mats: no panel around them, each mat has the cut corners and the edge. One column beside the board; in
@@ -3323,7 +3338,8 @@ details[open] > summary::before {
     color: var(--steel-500);
 }
 
-/* the cards of several players in one line, each player's portrait before his cards, more space between the players */
+/* the cards of several players in one line, each player's portrait before his cards, more space between the players;
+   it wraps between the players where it is out of room, never between a portrait and its cards */
 .table-page .by-player {
     display: flex;
     flex-wrap: wrap;
@@ -3332,9 +3348,14 @@ details[open] > summary::before {
 }
 
 .table-page .by-player .player-cards {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 4px;
+}
+
+.table-page .by-player .player-cards .pile-cards {
+    flex-wrap: nowrap;
 }
 
 .table-page .by-player .pile-player {
@@ -3445,6 +3466,33 @@ details[open] > summary::before {
     font-size: 11px;
     color: var(--steel-300);
     margin-bottom: 4px;
+}
+
+/* the cards of one player, e.g. in a skill check's pile: his portrait large before his name, so whose they are shows
+   at a glance */
+.reveal-section-title.by-player {
+    gap: 10px;
+    margin-bottom: 6px;
+    font: 600 13px var(--display);
+    letter-spacing: 0.04em;
+    color: var(--steel-100);
+}
+
+.reveal-portrait {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--pop-edge);
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.reveal-portrait.initial {
+    display: grid;
+    place-items: center;
+    background: var(--panel-raised);
+    font: 600 20px var(--display);
 }
 
 .sandbox-only {
@@ -5805,6 +5853,31 @@ button.playable.picked .art {
 
 .table-page .log .check-overview .target dd {
     gap: 6px;
+}
+
+/* the overview's cards lie half over each other, each to the right of the one before it, so a row stays short: the
+   left half shows a Skill Card's value and color */
+.table-page .log .check-overview .check-cards {
+    flex-wrap: nowrap;
+    gap: 0;
+}
+
+.table-page .log .check-overview .check-cards .art {
+    width: 22px;
+    object-fit: cover;
+    box-shadow: -1px 0 2px rgba(0, 0, 0, 0.6);
+}
+
+.table-page .log .check-overview .check-cards .art + .art {
+    margin-left: -11px;
+}
+
+/* the face-down cards apart from the piles they were sorted into */
+.table-page .log .check-overview > .piles-rule {
+    display: block;
+    grid-column: 1 / -1;
+    margin: 1px 0;
+    border-top: 1px solid rgba(143, 208, 255, 0.18);
 }
 
 /* the strength in the color of the result, as on the turn panel's track */

@@ -5,13 +5,20 @@ import type { CSSProperties } from 'react';
 import type { Part, PartIcon } from '../labels/describe';
 import type { TypeRef } from '../wire/schema';
 import { previewHandlers } from './Art';
-import { characterArt, dieArt, enumArt, isTitleName, jumpIconArt, mutineerIconArt, resourceIconArt, shipArt, skillCardArt, titleIconArt, tokenArt, traumaArt, type ArtRef, type TokenName } from './images';
+import { characterArt, dieArt, enumArt, isTitleName, jumpIconArt, mutineerIconArt, resourceIconArt, shipArt, skillCardArt, spaceAreaArt, titleIconArt, tokenArt, traumaArt, type ArtRef, type TokenName } from './images';
 
 export function Words({ parts }: { parts: Part[] }) {
   return (
     <>
       {parts.map((part, index) => {
-        const className = [part.art ? 'named' : '', part.tone ? `tone-${part.tone}` : '', part.skillColor ? `skill-type-${part.skillColor.toLowerCase()}` : ''].filter((name) => name).join(' ');
+        const className = [
+          part.art ? 'named' : '',
+          part.tone ? `tone-${part.tone}` : '',
+          part.skillColor ? `skill-type skill-type-${part.skillColor.toLowerCase()}` : '',
+          part.skillCard ? `skill-card skill-card-${part.skillCard.toLowerCase()}` : '',
+        ]
+          .filter((name) => name)
+          .join(' ');
         return (
           <span key={index} className={className || undefined} {...(part.art ? previewHandlers(part.art as ArtRef) : {})}>
             {part.icon && <Icon icon={part.icon} />}
@@ -93,6 +100,9 @@ export function partIcon(enumName: string, constant: unknown): PartIcon | null {
     case 'Choice':
       // "Raptor Specialist" builds an assault raptor or returns a raptor
       return icon(shipArt(constant === 'BUILD_ASSAULT_RAPTOR' ? 'ASSAULT_RAPTOR' : 'RAPTOR'), 'ship');
+    case 'Location':
+      // only a space area: which of the six it is
+      return icon(spaceAreaArt(constant as string), 'space');
     default:
       return null;
   }

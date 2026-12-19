@@ -3,7 +3,7 @@
 import { humanizeConstant, humanizeType } from './humanize';
 import { CHECK_STAGE_WORDS, CONSTANT_LABELS, TYPE_LABELS } from './overrides';
 import { CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
-import { recordNamed, typeNamed, type SourceRef, type TypeRef } from '../wire/schema';
+import { recordNamed, skillCardColor, typeNamed, type SourceRef, type TypeRef } from '../wire/schema';
 import type { FactProjection, Followup, ShownCards } from '../wire/types';
 
 export interface LabelContext {
@@ -72,6 +72,8 @@ export interface Part {
   player?: number | null;
   // the Skill Card color it names, a type of cards or its deck, which the log shows in that color
   skillColor?: string | null;
+  // the color of the Skill Card it names, a card or a type of cards, which the log shows like the card's color band
+  skillCard?: string | null;
   // the type of the ship it names, which counts ships of one name: "2 raiders"
   shipType?: string | null;
   // the word in it that tells a skill check's two plays of cards apart, bold and in its color (CHECK_STAGE_WORDS)
@@ -158,6 +160,7 @@ export const LOSS_CAUSES = {
 export const SKILL_CHECK_ROWS = {
   target: 'Target',
   before: 'Played before',
+  faceDown: 'Face down',
   matching: 'Matching',
   notMatching: 'Not matching',
   interrupts: 'Interrupts',
@@ -394,21 +397,22 @@ const FLEET_AREAS = ['CYLON_FLEET_SPACE_1', 'CYLON_FLEET_SPACE_2', 'CYLON_FLEET_
  * the die shows, and for a roll that doesn't say: one whose steps are unknown ("Best of the Best" makes the result a
  * count of raiders), or with one outcome only.
  */
-export function rollOutcomeParts(roll: RollLabel | null | undefined): Part[] | null {
+export function rollOutcomeParts(roll: RollLabel | null | undefined, context?: LabelContext): Part[] | null {
   if (roll?.outcome === null || roll?.outcome === undefined || !roll.steps?.length) {
     return null;
   }
   const outcomes = roll.steps.length + 1;
   if (roll.kind === 'CYLON_FLEET_PLACEMENT' && outcomes === FLEET_AREAS.length) {
-    return [{ text: constantLabel('Location', FLEET_AREAS[roll.outcome]) }];
+    const area = FLEET_AREAS[roll.outcome];
+    return [withIcon({ text: constantLabel('Location', area) }, context?.iconOf?.('Location', area))];
   }
   const words = ROLL_OUTCOMES[roll.source ?? roll.kind ?? '']?.[outcomes] ?? (roll.source && outcomes === 2 ? SUCCESS_OR_FAIL : null);
   return words ? markedParts(words[roll.outcome]) : null;
 }
 
 /** The roll a card changed after the die showed: "The roll is modified to 6: success". */
-export function rollModifiedParts(roll: RollLabel): Part[] {
-  const outcome = rollOutcomeParts(roll);
+export function rollModifiedParts(roll: RollLabel, context?: LabelContext): Part[] {
+  const outcome = rollOutcomeParts(roll, context);
   return [{ text: `The roll is modified to ${roll.result}` }, ...(outcome ? [{ text: ': ' }, ...outcome] : [])];
 }
 
@@ -501,6 +505,9 @@ export function valueParts(value: unknown, type: TypeRef | undefined, context: L
       // a color of Skill Cards, or the deck of one
       if ((type.name === 'SkillCardColor' || type.name === 'DeckId') && SKILL_COLORS.has(value as string)) {
         return [{ ...part, skillColor: value as string }];
+      }
+      if (type.name === 'SkillCardType') {
+        return [{ ...part, skillCard: skillCardColor(value as string) }];
       }
       return type.name === 'Title' ? [part] : titlesNamed(part, context);
     }
@@ -618,7 +625,8 @@ export function cardParts(card: unknown, type: TypeRef, context: LabelContext): 
     return [withIcon({ text: constantLabel(type.name ?? '', card), art: context.artOf?.(card, type) ?? null }, context.iconOf?.(type.name ?? '', card))];
   }
   if (card && typeof card === 'object' && 'type' in card && 'value' in card) {
-    return [{ text: skillCardLabel(card as SkillCardLike), art: context.artOf?.(card, { t: 'ref', nullable: false, name: 'SkillCard' }) ?? null }];
+    const own = card as SkillCardLike;
+    return [{ text: skillCardLabel(own), art: context.artOf?.(card, { t: 'ref', nullable: false, name: 'SkillCard' }) ?? null, skillCard: skillCardColor(own.type) }];
   }
   return [{ text: cardLabel(card) }];
 }
@@ -667,6 +675,8 @@ export function activationParts(activation: Record<string, unknown>, context: La
   const verb = (order: string, third: string) => (form === 'order' ? order : third);
   // a ship whose area the words say goes without its place
   const ship = (id: unknown, civilian = false, area: string | null = null) => shipPart(id as number, area ? withoutPlaces(context) : context, civilian);
+  // a space area with its icon where the context pictures them: " to [icon]Space 3"
+  const place = (words: string, area: unknown): Part[] => (area ? [{ text: words }, ...valueParts(area, LOCATION, context, {})] : []);
   if (activation.launchShipType) {
     const type = activation.launchShipType as string;
     const label = constantLabel('ShipType', type);
@@ -674,7 +684,8 @@ export function activationParts(activation: Record<string, unknown>, context: La
     return merged([
       { text: `${verb('Launch', 'launches')} ${indefiniteArticle(label)} ` },
       withIcon({ text: label }, context.iconOf?.('ShipType', type)),
-      { text: `${form === 'third' ? ' from the Reserves' : ''} to ${constantLabel('Location', activation.launchLocation as string)}` },
+      { text: form === 'third' ? ' from the Reserves' : '' },
+      ...place(' to ', activation.launchLocation),
     ]);
   }
   const fighter = ship(activation.humanFighterId);
@@ -682,19 +693,16 @@ export function activationParts(activation: Record<string, unknown>, context: La
     // the log names the area it leaves
     const area = context.shipArea?.(activation.humanFighterId as number) ?? null;
     const left = area && area !== activation.moveLocation ? area : null;
-    const from = left ? ` from ${constantLabel('Location', left)}` : '';
-    return merged([{ text: `${verb('Move', 'moves')} ` }, ship(activation.humanFighterId, false, left), { text: `${from} to ${constantLabel('Location', activation.moveLocation as string)}` }]);
+    return merged([{ text: `${verb('Move', 'moves')} ` }, ship(activation.humanFighterId, false, left), ...place(' from ', left), ...place(' to ', activation.moveLocation)]);
   }
   if (activation.attackCylonShipId !== null && activation.attackCylonShipId !== undefined) {
     const area = context.shipArea?.(activation.attackCylonShipId as number) ?? null;
-    const at = area ? ` in ${constantLabel('Location', area)}` : '';
-    return merged([{ text: `${verb('Attack', 'attacks')} ` }, ship(activation.attackCylonShipId, false, area), { text: `${at} with ` }, fighter]);
+    return merged([{ text: `${verb('Attack', 'attacks')} ` }, ship(activation.attackCylonShipId, false, area), ...place(' in ', area), { text: ' with ' }, fighter]);
   }
   if (activation.escortCivilianShipId !== null && activation.escortCivilianShipId !== undefined) {
     // the log names the area it leaves: its move into the deck doesn't
     const area = context.shipArea?.(activation.escortCivilianShipId as number) ?? null;
-    const from = area ? ` from ${constantLabel('Location', area)}` : '';
-    return merged([{ text: `${verb('Escort', 'escorts')} ` }, ship(activation.escortCivilianShipId, true, area), { text: `${from} with ` }, fighter]);
+    return merged([{ text: `${verb('Escort', 'escorts')} ` }, ship(activation.escortCivilianShipId, true, area), ...place(' from ', area), { text: ' with ' }, fighter]);
   }
   return merged([{ text: `${verb('Activate', 'activates')} ` }, fighter]);
 }
@@ -772,7 +780,7 @@ function componentOf(fill: Fill, name: string): { value: unknown; type: TypeRef 
     return { value: changed ? roll.result : null, type: undefined };
   }
   if (name === '$outcome') {
-    return { value: rollOutcomeParts(fill.context.rollFor?.()), type: undefined };
+    return { value: rollOutcomeParts(fill.context.rollFor?.(), fill.context), type: undefined };
   }
   return { value: fill.value[name], type: record?.components.find((candidate) => candidate.name === name)?.type };
 }
@@ -797,7 +805,7 @@ function countOf(value: unknown): number {
 function placeholderParts(match: RegExpMatchArray, fill: Fill, before: Part[]): Part[] {
   const [, name, modifier, forms, yes, no, cases] = match;
   if (name === '$outcome') {
-    return rollOutcomeParts(fill.context.rollFor?.()) ?? [];
+    return rollOutcomeParts(fill.context.rollFor?.(), fill.context) ?? [];
   }
   if (modifier === 'area') {
     const area = shipAreaOf(fill, name);
@@ -997,7 +1005,7 @@ function withoutPlaces(context: LabelContext): LabelContext {
 // Neighboring plain words of a tone as one part; a player's name stays a part of its own, which knows its player.
 function merged(parts: Part[]): Part[] {
   const out: Part[] = [];
-  const plain = (part: Part) => !part.art && !part.icon && (part.player ?? null) === null && !part.skillColor && !part.stage;
+  const plain = (part: Part) => !part.art && !part.icon && (part.player ?? null) === null && !part.skillColor && !part.skillCard && !part.stage;
   for (const part of parts) {
     const last = out[out.length - 1];
     if (last && plain(last) && plain(part) && last.tone === part.tone) {

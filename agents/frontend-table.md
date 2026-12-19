@@ -48,7 +48,15 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   shuffle, unless cards went in face up: then their strength), then every group of its cards (played before, face up
   until the shuffle, face down until the shuffle, without the face-up ones, matching, not matching, abilities resolved).
   The piles name who put a card in face up (`pilesByPlayer` in `table/skillCards.ts`: his portrait before his cards),
-  after the cards nobody is known to have played, the Destiny cards, which have no portrait. A die roll has its frame
+  after the cards nobody is known to have played, the Destiny cards, which have no portrait; the frames before the
+  shuffle name each player the same way, all in one line (`PlayerGroups`), which wraps between the players where it
+  is out of room, never between a portrait and its cards. The face-down frame names
+  who put how many in the same way, his backs (`FaceDownFrame`): the log's placements of the check the table
+  shows (`CheckStory.faceDown`, `useFaceDownBy`), as many as its count holds (`faceDownBy`), so it never runs ahead of
+  the playback; only the backs where the log knows none. Hovering a frame shows its whole group in the popover
+  (`Frame`'s `reveal`, `revealByPlayer`): each player's cards under his portrait and name, large (`RevealSection`'s
+  `portrait`), after the ones nobody is known to have played ("Put in face down" in the piles, "Destiny" among the
+  face-down backs); the backs of what the viewer may not see, and in a sandbox the faces too. A die roll has its frame
   from the window before it to its result, named by what it is for ("Die roll · Food Rationing", the card on hover:
   `rollParts`), with the die and the cards that changed it. Its bottom is the decision
   (`InputPanel`) and its prompts, with the auto-pass toggles ([Answers](frontend.md#answers)) and the pause line.
@@ -112,13 +120,17 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 - A skill check's lines are a group (`CheckGroup`), "Skill check: Crash Landing" over them, from the scope that records
   `SkillCheckStarted` to the one that records `SkillCheckEnded` (or `GameEnded`). The story tags each line with its
   `CheckStory`, built from the viewer's facts: the cards played before it (the reveal's `revealed`, less what a tiebreak
-  sends back), the matching and not-matching piles, by who put a card in face up as the turn panel's are, all as they
+  sends back), how many cards each player put in face down (`faceDown`: his where they leave his hand right before,
+  the Destiny deck's and Reckless's by nobody, the ones he shows left out, as the projection leaves them out of its
+  count; `followFaceDown`), the matching and not-matching piles, by who put a card in face up as the turn panel's are, all as they
   lay at `ResultDetermined` (the end takes every card out to discard it), the interrupt cards played before
   `ResolveSkillCheckResultEvent`, the strength and the result. The action that starts a location's check stays above
   the group, as does the choice of a Crisis Card's top (or "Moral Compass" changing it), which records nothing but the
   start; the line its facts tell that only says a check begins is the title (`checkPart: 'start'`, `onlyStarts`). The group is open while the
   check runs and can't be closed. Once it is over and its last line has played, it folds on its own after a moment
-  (`FOLD_AFTER`) into its overview and, under a rule, every line of what the check did to the game, before its result
+  (`FOLD_AFTER`) into its overview (`CheckOverview`: the target, "Played before", "Face down" by player with as many
+  backs, a thin rule, the piles, the interrupts, the strength and result; its cards lie half over each other, each right
+  of the one before it, in the shuffle's line too) and, under a rule, every line of what the check did to the game, before its result
   too (`checkPart: 'effect'`). `runsCheck` leaves out what only runs the check: its steps (`CHECK_STEPS`: the reveal
   and tiebreak of the cards played before it, the Destiny cards, the shuffle, "Dradis Contact takes effect", the
   Treachery cards Reckless draws, the total, the result, Political Prowess's, the discard), cards played into it (from
@@ -141,7 +153,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   the lines of what it undid are gone.
 - A title shows its insignia in front of its name, never its holder's portrait ("The [insignia] President draws a
   Quorum Card", `titlePart`). The Mutineer card shows the Mutineer's insignia in front of its name and of the words "the
-  Mutineer card" (`{!LoyaltyCard:MUTINEER}`, `mutineerIconArt`). A ship's space area is the one at the time of the line: every move names
+  Mutineer card" (`{!LoyaltyCard:MUTINEER}`, `mutineerIconArt`). A space area of Galactica's or of the Cylon Fleet
+  board has its icon in front of its name wherever a line names it: a hexagon wider than high cut into the six as the
+  boards lay them out, the area in dradis blue and the others gray (`spaceAreaArt`, `partIcon`'s `Location`; the
+  viper's activations, `activationParts`, and the fleet placement's roll, `rollOutcomeParts`, too). A ship's space area is the one at the time of the line: every move names
   where the ship leaves, the area it is in ("Raider moves from Space 3 to Space 4", "moves Viper from Space 2 to Space
   1", "Viper returns from Space 4 to the Reserves", "Civilian ship goes from Space 3 back into the deck", Dee's "moves
   Civilian ship from Space 2 to Space 1", "brings Assault Raptor back from Space 2 to the Reserves") or the Reserves
@@ -194,7 +209,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   result (`INTERRUPT_RESULTS`), as the scopes of an interrupt card lead up to what it answers.
 - An only answer the server took is marked "automatic"; a tag names the card or ability a line comes from when its
   words don't. A look at the top card joins the line of what queued it where that line says it already (Recon's
-  "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and pictures its card. A launch
+  "looks at the top Crisis Card", Human Fleet's: `SAY_THE_LOOK`), which then flies and names its card ("looks at the
+  top Crisis Card: Riots"). A launch
   (`LaunchViperEvent`) is told once (`launchSaid`): its line takes the place of the one before it of what queued it
   where that one says no more (`SAY_LESS_THAN_THE_LAUNCH`: the Hangar Deck's "launches in a viper", an activation, the
   CAG's pilot action, whose "acts again" the action it grants says), and joins the line of a card's or the CAG title's
@@ -205,8 +221,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   back in its supply or a civilian ship back in the deck, which it doesn't list, is named by the type a typed field
   of the log or its move gave it (`learnedShips`: `centurionId`, a `civilian` field), and "a ship" without one.
   A pilot who launches is the object of his line ("launches herself in an Assault Raptor from the Reserves to Space 2"), and a pilot is
-  pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A draw of allies pictures only each ally that joins
-  the board and its location, not the Ally deck nor the allies set aside (`ALLY_DRAWS`). A pilot taken off his ship has no line: the ship
+  pictured by his piloting token, not his portrait (`LOG_VALUE_ART`). A draw of allies names only each ally that joins
+  the board and pictures its location, not the Ally deck nor the allies set aside (`ALLY_DRAWS`). A pilot taken off his ship has no line: the ship
   leaves space with him, which its move tells ("Assault Raptor returns from Space 2 to the Reserves", then "is sent to the Brig"; `isQuiet`).
   Trauma tokens are counted and pictured in the words (`traumaTokenParts`, `{tokens|pictured}`), never beside the line
   (`lineArt`): each one the viewer sees by its face, also where a kind comes more than once, the face-down ones as "3×"
@@ -220,6 +236,15 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   tokens an executed player or a revealed Cylon discards, but not where its words show the token ("activates Hybrid
   Tank for the miracle token"). A roll ability's tokens, spent as its window closes, join its line "uses Longshot"
   instead of a line of their own (`withTokensSpent`).
+- A card the viewer sees face up is named, never pictured after the line: the images its words name already go
+  (`withoutShownArt`), and the words name the others after a colon ("draws 1 Politics card: Consolidate Power 2", "The
+  President draws a Quorum Card: Encourage Mutiny", a card a player puts into a skill check for himself). The back of a
+  card nobody sees stays pictured ("draws a Mutiny Card" and its back), and so do the tokens, the ships, the locations
+  and a character's sheet for his ability (`isCardFace`). A Skill Card named in the words, a type of them ("Iron
+  Will") or a color ("1 Politics card") shows its color as an edge and a tint behind its light name, like the card's
+  color band (`Part.skillCard`, `.skill-card`; `Part.skillColor`, `.skill-type`; in the auto-pass dialog and its
+  defaults too), so a Leadership card doesn't read as good news nor a Piloting card as bad news, the tones' bold green
+  and red words.
 - The facts never show under a line, in a sandbox neither: a line told by its facts alone (`toldByFacts`) says those
   that change the table first (`isStoryFact`; a ship destroyed, damaged or launched counts, and a basestar's damage
   token, which stays before the destruction its last damage brings: "suffers Critical Hit", then "is destroyed"). What the fleet gains or
@@ -618,10 +643,11 @@ keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over 
 their own; a single image shows its preview (`ArtPreview`); a group of face-up cards shows whole too, only its cards
 opening it, each without a preview of its own (`Revealing`, `RevealingTiles`, `CardTile`'s `preview={false}`): a
 face-up hand, the face-up cards of a mat's pile ("Revealed" apart from the viewer's own; its back keeps its own
-popover), the Quorum Cards in play, each player's cards before a skill check, face up in it, in an interrupt window
-and played as interrupts this turn (the "Played by" tooltip on his portrait), a check's matching, not matching and
-resolved cards, the Crisis Cards in play (turn panel and board), the cards that changed a die roll, and each player's
-Loyalty and Motive Cards in the results. A popover opened in a dialog lies over it (`over-dialog`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the preview a second one;
+popover), the Quorum Cards in play, a skill check's frames (played before, face up, face down, matching, not matching,
+resolved: the whole frame, each player's cards under his portrait, large; the portraits in the frame have no tooltip),
+the cards in an interrupt window and played as interrupts this turn (by player in the same way), the Crisis Cards in
+play (turn panel and board), the cards that changed a die roll, and each player's Loyalty and Motive Cards in the
+results. A popover opened in a dialog lies over it (`over-dialog`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the preview a second one;
 inside a lit target the board's images drop their `<title>` tooltip (`InTarget`). A click anywhere closes the pile's
 popover, the hint and the preview, on them too (`art/closeOnClick.ts`: one as large as the window leaves nowhere else to
 tap), until the pointer enters again; a click on one does nothing else. On a touch screen a tap is their hover, and opens
@@ -659,7 +685,7 @@ and `AllyToken/`, an ally's round token by its card).
 
 - `images.ts` finds them through `assets.ts` (`findAssetUrl`, the newest version), and gives an `ArtRef` per component (`cardArt`, `skillCardArt`, `characterArt` (the standee, the sheet as
   preview), `locationArt`, `shipArt`, `deckBackArt`, `titleArt`, `titleIconArt`, `tokenArt`, `traumaArt` (a null token is the back), `allyTokenArt`, `dieArt`,
-  `skillColorBackArt` (drawn: the Skill decks print no back), ...) or `null` where there is none: the UI then shows the
+  `skillColorBackArt` (drawn: the Skill decks print no back), `spaceAreaArt` (drawn: a space area among the six), ...) or `null` where there is none: the UI then shows the
   name.
 - `refs.ts` finds what an event, a fact or an option names through the schema, for the log and the input.
 - `Art.tsx`: `CardTile` (a face-up card is a `tile`, a face-down one a `tile back`, which the lobby e2e checks),

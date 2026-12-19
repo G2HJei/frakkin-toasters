@@ -83,7 +83,7 @@ class CleanupLiveTest {
         TestClient.start(players);
         adama.connect(game);
         adama.nextChat("chatLog");
-        age(game, Duration.ofHours(25));
+        age(game, Duration.ofDays(6).plusHours(1));
 
         cleanup.sweep();
 
@@ -91,7 +91,7 @@ class CleanupLiveTest {
         assertTrue(line.get("admin").booleanValue());
         assertFalse(line.hasNonNull("userId"));
         assertTrue(line.get("text").stringValue().startsWith("This game will be deleted in less than"));
-        age(game, Duration.ofHours(49));
+        age(game, Duration.ofDays(7).plusHours(1));
 
         cleanup.sweep();
 

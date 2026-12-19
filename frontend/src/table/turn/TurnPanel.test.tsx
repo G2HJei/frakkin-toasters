@@ -1,11 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useReference } from '../reference/ReferenceDrawer';
 import { useSettings } from '../settings/SettingsDialog';
 import { Table, tableContext } from '../tableContext';
-import type { GameProjection, SkillCard, SkillCheckProjection } from '../../wire/types';
+import type { GameProjection, LogEntry, SkillCard, SkillCheckProjection } from '../../wire/types';
 import { TurnPanel } from './TurnPanel';
+import { idlePlayback, usePlayback } from '../playback';
+import { RevealLayer, useReveal } from '../reveal';
+import type { CheckStory, LogLine } from '../log/story';
 
 const SCOUT = { type: 'LAUNCH_SCOUT', value: 2 } as unknown as SkillCard;
 const ORDER = { type: 'EXECUTIVE_ORDER', value: 1 } as unknown as SkillCard;
@@ -55,17 +58,33 @@ function renderTurn(check: SkillCheckProjection) {
     <MemoryRouter>
       <Table.Provider value={tableContext(game, false, 1)}>
         <TurnPanel name="Game" connection="open" room={null} />
+        <RevealLayer />
       </Table.Provider>
     </MemoryRouter>,
   );
 }
 
-// the groups of a frame's cards: whose portrait leads them, if any, and how many cards follow
-function groups(frame: string) {
-  const legend = screen.getByText(frame, { selector: 'legend' });
-  return [...legend.parentElement!.querySelectorAll('.player-cards')].map((group) => [
-    group.querySelector('.pile-player')?.getAttribute('title') ?? null,
+function frame(name: string): HTMLElement {
+  return screen.getByText(name, { selector: 'legend' }).parentElement!;
+}
+
+// the groups of a frame's cards: whose portrait leads them, if any, and whether cards follow
+function groups(name: string) {
+  return [...frame(name).querySelectorAll('.player-cards')].map((group) => [
+    group.querySelector('.pile-player img')?.getAttribute('alt') ?? null,
     group.querySelectorAll('.reveal-tile, .card-tile, img').length > 0,
+  ]);
+}
+
+// the popover a frame opens on hover: each section's heading, the portrait that leads it, and its cards
+function hover(name: string) {
+  act(() => {
+    fireEvent.pointerEnter(frame(name), { clientX: 10, clientY: 10 });
+  });
+  return [...document.querySelectorAll('.reveal-pop .reveal-section')].map((section) => [
+    section.querySelector('.reveal-section-title')?.textContent ?? '',
+    section.querySelector('.reveal-portrait')?.getAttribute('alt') ?? null,
+    [...section.querySelectorAll('ol img')].map((image) => image.getAttribute('alt')),
   ]);
 }
 
@@ -99,6 +118,8 @@ describe("the turn panel's tab", () => {
 });
 
 describe('the turn panel during a skill check', () => {
+  afterEach(() => useReveal.getState().hide());
+
   it('shows the cards put in face up in their own frame until the shuffle', () => {
     renderTurn(CHECK);
 
@@ -112,8 +133,79 @@ describe('the turn panel during a skill check', () => {
     expect(screen.queryByText('Face up', { selector: 'legend' })).toBeNull();
     expect(groups('Matching')).toEqual([
       [null, true],
-      [expect.stringContaining('Played by'), true],
+      ['Laura Roslin', true],
     ]);
+  });
+
+  it("shows a pile's whole group on hover, each player's cards under his portrait, after the ones put in face down", () => {
+    renderTurn({ ...CHECK, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 } as unknown as SkillCheckProjection);
+
+    expect(hover('Matching')).toEqual([
+      ['Put in face down · 1', null, ['Executive Order 1']],
+      ['Laura Roslin · 1', 'Laura Roslin', ['Launch Scout 2']],
+    ]);
+  });
+
+  it('shows the cards put in face up together on hover, by player', () => {
+    renderTurn(CHECK);
+
+    expect(hover('Face up')).toEqual([['Laura Roslin · 1', 'Laura Roslin', ['Launch Scout 2']]]);
+  });
+
+  it('shows a pile nobody is known to have put a card in face up whole on hover, without headings', () => {
+    renderTurn({ ...CHECK, shownCards: null, investigated: false, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 } as unknown as SkillCheckProjection);
+
+    expect(hover('Matching')).toEqual([['', null, ['Launch Scout 2', 'Executive Order 1']]]);
+  });
+
+  describe('its face-down cards', () => {
+    // the log of the check: the Destiny cards, then Laura Roslin's 2 cards, then William Adama's 1
+    const check = { faceDown: [{ player: null, character: null, count: 2 }, { player: 2, character: null, count: 2 }, { player: 1, character: null, count: 1 }] } as unknown as CheckStory;
+    const line = (key: string): LogLine => ({ key, entry: { kind: 'ScopeLog' } as unknown as LogEntry, actor: null, character: null, words: [], source: null, told: [], art: [], automatic: false, check });
+    const FACE_DOWN = { ...CHECK, investigated: false, shownCards: null } as unknown as SkillCheckProjection;
+    // each group's portrait, if any, and how many cards its backs count
+    const rows = () =>
+      [...frame('Face down').querySelectorAll('.player-cards')].map((row) => [
+        row.querySelector('.pile-player img')?.getAttribute('alt') ?? null,
+        row.querySelector('.back-count')?.getAttribute('aria-label'),
+      ]);
+
+    afterEach(() => usePlayback.setState(idlePlayback));
+
+    it('shows who put how many in, as the log tells it, after the ones nobody played', () => {
+      usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [line('destiny'), line('roslin'), line('adama')] }] }] });
+      renderTurn({ ...FACE_DOWN, cards: { count: 5, cards: null } } as unknown as SkillCheckProjection);
+
+      expect(rows()).toEqual([
+        [null, '2 Skill Cards'],
+        ['Laura Roslin', '2 Skill Cards'],
+        ['William Adama', '1 Skill Card'],
+      ]);
+    });
+
+    it("shows the backs by player on hover, each player's under his portrait", () => {
+      usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [line('destiny'), line('roslin'), line('adama')] }] }] });
+      renderTurn({ ...FACE_DOWN, cards: { count: 5, cards: null } } as unknown as SkillCheckProjection);
+
+      expect(hover('Face down')).toEqual([
+        ['Destiny · 2', null, ['Skill Card', 'Skill Card']],
+        ['Laura Roslin · 2', 'Laura Roslin', ['Skill Card', 'Skill Card']],
+        ['William Adama · 1', 'William Adama', ['Skill Card']],
+      ]);
+    });
+
+    it('counts only what the table has played up to', () => {
+      usePlayback.setState({
+        story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [line('destiny'), line('roslin'), line('adama')] }] }],
+        hidden: new Set(['adama']),
+      });
+      renderTurn({ ...FACE_DOWN, cards: { count: 4, cards: null } } as unknown as SkillCheckProjection);
+
+      expect(rows()).toEqual([
+        [null, '2 Skill Cards'],
+        ['Laura Roslin', '2 Skill Cards'],
+      ]);
+    });
   });
 });
 describe("the turn panel's encounter", () => {

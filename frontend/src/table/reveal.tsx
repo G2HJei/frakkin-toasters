@@ -29,6 +29,9 @@ export interface RevealSection {
   hand?: boolean;
   // what the heading counts when it isn't the cards shown: the size of a pile that shows only its top
   count?: number;
+  // the cards of the player the title names, e.g. in a skill check's pile: his portrait leads the heading, large, to
+  // tell whose they are at a glance; null before he has a character, which shows his initial
+  portrait?: ArtRef | null;
 }
 
 interface Open {
@@ -242,10 +245,11 @@ export function RevealLayer() {
     >
       <div className="reveal-title">{open.title}</div>
       <div className="reveal-body">
-        {open.sections.map((section) => (
-          <div key={section.title} className={section.hidden ? 'reveal-section hidden-info' : 'reveal-section'}>
+        {open.sections.map((section, at) => (
+          <div key={at} className={section.hidden ? 'reveal-section hidden-info' : 'reveal-section'}>
             {section.title && (
-              <div className="reveal-section-title">
+              <div className={section.portrait !== undefined ? 'reveal-section-title by-player' : 'reveal-section-title'}>
+                {section.portrait !== undefined && <SectionPortrait art={section.portrait} name={section.title} />}
                 {section.title} · {section.count ?? section.cards.length}
                 {section.hidden && <span className="sandbox-only">hidden at the table</span>}
               </div>
@@ -264,6 +268,10 @@ export function RevealLayer() {
       </div>
     </div>
   );
+}
+
+function SectionPortrait({ art, name }: { art: ArtRef | null; name: string }) {
+  return art ? <ArtImg art={art} className="reveal-portrait" preview={false} /> : <span className="reveal-portrait initial">{name.slice(0, 1)}</span>;
 }
 
 // an image needs no name under it; a label that says more stays, e.g. who played the card

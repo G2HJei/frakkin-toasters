@@ -259,6 +259,39 @@ export function locationPinArt(location?: Constant): ArtRef {
   return glyphArt(`Glyph/LOCATION/${location}`, 'LOCATION', constantLabel('Location', location), locationArt(location)?.preview);
 }
 
+// The six space areas of Galactica and of the Cylon Fleet board lie alike around their middle (the layout's
+// `spaceSectors`): the corners of a hexagon wider than high, clockwise from the top left, and the corners each area
+// lies between.
+const HEXAGON = [
+  [1, 4],
+  [15, 1],
+  [29, 4],
+  [29, 12],
+  [15, 15],
+  [1, 12],
+];
+const SPACE_SECTORS: Record<string, number> = { '5_6': 0, '3': 1, '1': 2, '2': 3, '4': 4, '7_8': 5 };
+const SPACE_AREA = /^(GALACTICA|CYLON_FLEET)_SPACE_(\d(?:_\d)?)$/;
+
+/** A space area in a hexagon cut into the six, the area lit in the dradis blue. Null for a location that isn't one. */
+export function spaceAreaArt(location: Constant): ArtRef | null {
+  const sector = SPACE_SECTORS[location?.match(SPACE_AREA)?.[2] ?? ''];
+  if (sector === undefined || !location) {
+    return null;
+  }
+  const pieces = HEXAGON.map((corner, at) => {
+    const next = HEXAGON[(at + 1) % HEXAGON.length];
+    return `<path d="M15 8L${corner.join(' ')}L${next.join(' ')}z" fill="${at === sector ? '#4fa3e0' : '#6d7783'}"/>`;
+  });
+  // the cuts are left out of the pieces, so they show whatever lies under the icon
+  const cuts = HEXAGON.map((corner) => `M15 8L${corner.join(' ')}`).join('');
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 16">' +
+    `<mask id="c"><rect width="30" height="16" fill="#fff"/><path d="${cuts}" stroke="#000" stroke-width="1.3"/></mask>` +
+    `<g mask="url(#c)">${pieces.join('')}</g></svg>`;
+  return { key: `SpaceArea/${location}`, url: `data:image/svg+xml,${encodeURIComponent(svg)}`, label: constantLabel('Location', location), shape: 'icon', preview: [] };
+}
+
 export function deckPlaceArt(place: 'DECK_TOP' | 'DECK_BOTTOM'): ArtRef {
   return glyphArt(`Glyph/${place}`, place, place === 'DECK_TOP' ? 'On top of the deck' : 'At the bottom of the deck');
 }

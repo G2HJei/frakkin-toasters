@@ -79,8 +79,9 @@ the log every 5 minutes (`ActivityLog`). Left:
   - Account deletion that keeps other players' finished games intact: the projections name the user "deleted player".
     The user's push subscriptions (`push_subscription`) go with the account.
   - A copy of a user's data on request.
-  - The Privacy Policy doesn't say yet how long games are kept: a lobby that doesn't start and a running game without
-    a move are deleted after two days, a sandbox that is done with after a day (`Cleanup`), every finished game is kept.
+  - The Privacy Policy doesn't say yet how long games are kept: a lobby that doesn't start is deleted after two days,
+    a running game without a move after seven, a sandbox that is done with after a day (`Cleanup`), every finished game
+    is kept.
   - The final wording and the lawful basis need review by whoever acts as DPO or legal counsel.
 - **Moderation**: report a user, and an admin's tools to remove content, games or accounts, which the terms reserve but
   nothing implements.

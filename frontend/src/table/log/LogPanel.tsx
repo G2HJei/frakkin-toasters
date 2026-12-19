@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg, ArtStrip } from '../../art/Art';
 import { Glyph } from '../../art/Glyph';
-import { characterArt, skillCardArt } from '../../art/images';
+import { characterArt, skillBackArt, skillCardArt } from '../../art/images';
 import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
@@ -13,7 +13,7 @@ import { ChatCompose, ChatLineItem, continues } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
 import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
-import { checkPiles, type CheckPile, type CheckStory, type LogLine, type TurnStory } from './story';
+import { checkPiles, faceDownBy, type CheckCount, type CheckPile, type CheckStory, type LogLine, type TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
 import { placeChat } from './withChat';
 
@@ -344,10 +344,12 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
 }
 
 // What a skill check came to, as the turn panel showed it: who it was about, the cards played before it by who played
-// them, the piles the cards were divided into, which name who put a card in face up, the interrupt cards played, then
-// its strength and its result.
+// them, how many each player put in face down, then under a rule the piles the cards were divided into, which name who
+// put a card in face up, the interrupt cards played, then its strength and its result.
 function CheckOverview({ check }: { check: CheckStory }) {
   const tone = check.result === 'PASS' ? 'pass' : check.result === 'PARTIAL_PASS' ? 'partial' : check.result === 'FAIL' ? 'fail' : '';
+  const faceDown = faceDownBy(check.faceDown, check.faceDown.reduce((sum, one) => sum + one.count, 0));
+  const piles = checkPiles(check.matching, check.notMatching, check.faceUp);
   return (
     <dl className="check-overview">
       {check.target && (
@@ -367,7 +369,16 @@ function CheckOverview({ check }: { check: CheckStory }) {
           </dd>
         </div>
       )}
-      <PileRows piles={checkPiles(check.matching, check.notMatching, check.faceUp)} />
+      {faceDown.length > 0 && (
+        <div className="face-down">
+          <dt>{SKILL_CHECK_ROWS.faceDown}</dt>
+          <dd>
+            <CountsByPlayer list={faceDown} />
+          </dd>
+        </div>
+      )}
+      {faceDown.length > 0 && piles.length > 0 && <div className="piles-rule" role="presentation" />}
+      <PileRows piles={piles} />
       {check.interrupts.length > 0 && (
         <div>
           <dt>{SKILL_CHECK_ROWS.interrupts}</dt>
@@ -401,6 +412,22 @@ function CardsByPlayer({ list }: { list: { player: number | null; character: str
       <CardImages cards={one.cards} />
     </span>
   ));
+}
+
+// each player's portrait, then the backs of the cards he put in face down; the Destiny cards have none
+function CountsByPlayer({ list }: { list: CheckCount[] }) {
+  const back = skillBackArt();
+  return list.map((one) => {
+    const words = `${one.count} Skill Card${one.count === 1 ? '' : 's'}`;
+    return (
+      <span key={one.player ?? 'nobody'} className="check-by">
+        {one.player !== null && <CheckPlayer player={one.player} character={one.character} />}
+        <span className="check-cards" role="img" aria-label={words} title={words}>
+          {back ? Array.from({ length: one.count }, (_, at) => <ArtImg key={at} art={back} preview={false} />) : words}
+        </span>
+      </span>
+    );
+  });
 }
 
 // a row per pile that holds cards, its cards by who put them in face up

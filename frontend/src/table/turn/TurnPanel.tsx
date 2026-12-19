@@ -1,7 +1,7 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Room } from '../../api/queries';
-import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt, traumaArt, type ArtRef } from '../../art/images';
+import { cardArt, characterArt, dieArt, skillBackArt, skillCardArt, skillCheckArt, skillTypeArt, traumaArt, type ArtRef } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
 import { constantLabel, rollParts, signed, skillCardLabel, windowLabel } from '../../labels/describe';
 import { partArt, Words } from '../../art/Words';
@@ -10,10 +10,11 @@ import { isDown, type ConnectionState } from '../../live/GameSocket';
 import { enumValues } from '../../wire/schema';
 import type { AllyCard, AllyEncounter, AllyProjection, GameProjection, InputProjection, SkillCard, SkillCheckProjection, SkillHand } from '../../wire/types';
 import { RevealingTiles, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
-import { useTable } from '../tableContext';
+import { useTable, type TableContext } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
 import { useChanges } from '../changes';
-import { useLastInput } from '../playback';
+import { storyLines, useLastInput, usePlayback } from '../playback';
+import { faceDownBy, type CheckCount, type CheckStory } from '../log/story';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { useReference } from '../reference/ReferenceDrawer';
 import { SettingsButton } from '../settings/SettingsButton';
@@ -130,12 +131,17 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
                 </Frame>
               )}
               {resolvedInterrupts.length > 0 && (
-                <Frame name="interrupts" label="Interrupt cards played this turn">
-                  <ByPlayer
-                    id="interrupts-resolved"
-                    what="Interrupt cards played this turn"
-                    cards={resolvedInterrupts.map((played) => ({ player: played.playerNumber, card: played.card }))}
-                  />
+                <Frame
+                  name="interrupts"
+                  label="Interrupt cards played this turn"
+                  reveal={cardsReveal(
+                    table,
+                    'interrupts-resolved',
+                    'Interrupt cards played this turn',
+                    resolvedInterrupts.map((played) => ({ player: played.playerNumber, card: played.card })),
+                  )}
+                >
+                  <ByPlayer cards={resolvedInterrupts.map((played) => ({ player: played.playerNumber, card: played.card }))} />
                 </Frame>
               )}
             </div>
@@ -308,14 +314,14 @@ function Steps({ step }: { step: string | null }) {
   );
 }
 
-// The cards played into an interrupt window lie face down until it closes: the others count them.
+// The cards played into an interrupt window lie face down until it closes: the others count them. On hover all of
+// them show by player, and in a sandbox their faces.
 function WindowCards() {
   const table = useTable();
   const cards = table.game?.turn?.windowCards ?? [];
-  const sections: RevealSection[] = [
-    { title: 'Played', cards: cards.map((card) => ({ art: skillCardArt(card.card), label: `${table.playerName(card.playerNumber)}: ${skillCardLabel(card.card)}` })), hidden: true },
-  ];
-  const handlers = useRevealHandlers('interrupt-window', 'Interrupt window', sections);
+  const played = cards.map((card) => ({ player: card.playerNumber, card: card.card }));
+  const reveal = cardsReveal(table, 'interrupt-window', `Interrupt cards ${windowLabel(table.game?.turn?.interruptWindow?.kind)}`, played, table.sandbox);
+  const handlers = useRevealHandlers(reveal.id, reveal.title, reveal.sections);
   return (
     <span className="pile-cards" data-flight="window" {...handlers}>
       {cards.length === 0 ? (
@@ -325,21 +331,19 @@ function WindowCards() {
       ) : table.sandbox ? (
         <CardBack count={cards.length} size="xs" />
       ) : (
-        <ByPlayer
-          id="interrupt-window"
-          what={`Interrupt cards ${windowLabel(table.game?.turn?.interruptWindow?.kind)}`}
-          cards={cards.map((played) => ({ player: played.playerNumber, card: played.card }))}
-        />
+        <ByPlayer cards={played} />
       )}
     </span>
   );
 }
 
-// The cards of several players in one line, in the order they came: each player's portrait before his cards, more
-// space between the players than between the cards, and no portrait before the cards nobody is known to have played (a
-// skill check's Destiny cards). Each player's cards show together on hover.
-function ByPlayer({ id, what, cards }: { id: string; what: string; cards: { player: number | null; card: SkillCard | null }[] }) {
-  const table = useTable();
+interface PlayerCard {
+  player: number | null;
+  card: SkillCard | null;
+}
+
+// the cards in the order they came, a group per player in the order each first played
+function groupByPlayer(cards: PlayerCard[]): { player: number | null; cards: (SkillCard | null)[] }[] {
   const groups: { player: number | null; cards: (SkillCard | null)[] }[] = [];
   cards.forEach(({ player, card }) => {
     const group = groups.find((candidate) => candidate.player === player);
@@ -349,22 +353,51 @@ function ByPlayer({ id, what, cards }: { id: string; what: string; cards: { play
       groups.push({ player, cards: [card] });
     }
   });
+  return groups;
+}
+
+// The cards of several players in one line, in the order they came: each player's portrait before his cards, more
+// space between the players than between the cards, and no portrait before the cards nobody is known to have played (a
+// skill check's Destiny cards). The line wraps between the players where it is out of room, never between a portrait
+// and its cards. Their popover shows them all, by player.
+function PlayerGroups({ groups }: { groups: { player: number | null; cards: ReactNode }[] }) {
   return (
     <span className="by-player">
-      {groups.map((group) =>
-        group.player === null ? (
-          <span key="nobody" className="player-cards">
-            <RevealingTiles id={`${id}-nobody`} title={what} cards={skillTiles(group.cards)} />
-          </span>
-        ) : (
-          <span key={group.player} className="player-cards">
-            <PlayerPortrait player={group.player} title={`Played by ${table.playerName(group.player)}`} />
-            <RevealingTiles id={`${id}-${group.player}`} title={`${table.playerName(group.player)}: ${what}`} cards={skillTiles(group.cards)} />
-          </span>
-        ),
-      )}
+      {groups.map((group) => (
+        <span key={group.player ?? 'nobody'} className="player-cards">
+          {group.player !== null && <PlayerPortrait player={group.player} />}
+          {group.cards}
+        </span>
+      ))}
     </span>
   );
+}
+
+function ByPlayer({ cards }: { cards: PlayerCard[] }) {
+  return <PlayerGroups groups={groupByPlayer(cards).map((group) => ({ player: group.player, cards: <Tiles cards={skillTiles(group.cards)} /> }))} />;
+}
+
+interface FrameReveal {
+  id: string;
+  title: string;
+  sections: RevealSection[];
+}
+
+/**
+ * A group's popover: all its cards, each player's under his portrait and name, large, to tell at a glance who played
+ * what, after the ones nobody is known to have played under the nobody heading; only the cards where nobody is known.
+ */
+function revealByPlayer(table: TableContext, id: string, title: string, groups: { player: number | null; cards: RevealCard[]; hidden?: boolean }[], nobody = ''): FrameReveal {
+  const known = groups.some((group) => group.player !== null);
+  const sections = groups.map(({ player, cards, hidden }): RevealSection =>
+    player === null ? { title: known ? nobody : '', cards, hidden } : { title: table.playerName(player), cards, hidden, portrait: portraitOf(table, player) },
+  );
+  return { id, title, sections };
+}
+
+// played cards, which a sandbox may show where the table doesn't (hidden)
+function cardsReveal(table: TableContext, id: string, title: string, cards: PlayerCard[], hidden = false, nobody = ''): FrameReveal {
+  return revealByPlayer(table, id, title, groupByPlayer(cards).map((group) => ({ player: group.player, cards: revealCards(group.cards), hidden })), nobody);
 }
 
 function SkillCheck() {
@@ -396,60 +429,68 @@ function SkillCheck() {
       <div className="check-piles" data-flight="check">
         {/* while the cards are played before the check, only their frame shows, lit; then the frames they go into */}
         {(playedBefore.length > 0 || stage === 'before') && (
-          <Frame name="before" label="Played before" tone="rows" awaited={stage === 'before'}>
-            {playedBefore.length === 0 && <NoneYet />}
-            {playedBefore.map((played) => (
-              <PlayerRow key={played.player} player={played.player} title={`Played before the check by ${table.playerName(played.player)}`}>
-                <Cards
-                  id={`before-${played.player}`}
-                  title={`Played before the check by ${table.playerName(played.player)}`}
-                  hand={played.cards}
-                  faceUp={check.playedBeforeRevealed}
-                />
-              </PlayerRow>
-            ))}
+          <Frame
+            name="before"
+            label="Played before"
+            awaited={stage === 'before'}
+            reveal={revealByPlayer(
+              table,
+              'check-before',
+              'Played before the check',
+              playedBefore.map((played) => ({ player: played.player, ...handReveal(played.cards, check.playedBeforeRevealed, table.sandbox) })),
+            )}
+          >
+            {playedBefore.length === 0 ? (
+              <NoneYet />
+            ) : (
+              <PlayerGroups groups={playedBefore.map((played) => ({ player: played.player, cards: <Cards hand={played.cards} faceUp={check.playedBeforeRevealed} /> }))} />
+            )}
           </Frame>
         )}
         {/* "Investigative Committee": the cards go in face up, and only the Destiny cards face down; once divided, the
             piles show them by player */}
         {stage !== 'before' && !divided && ((check.shownCards ?? []).length > 0 || (stage === 'into' && check.investigated)) && (
-          <Frame name="face-up" label="Face up" tone="rows" awaited={stage === 'into'}>
-            {(check.shownCards ?? []).length === 0 && <NoneYet />}
-            {(check.shownCards ?? []).map((shown) => (
-              <PlayerRow key={shown.player} player={shown.player} title={`Put in face up by ${table.playerName(shown.player)}`}>
-                <RevealingTiles
-                  id={`face-up-${shown.player}`}
-                  title={`Put in face up by ${table.playerName(shown.player)}`}
-                  cards={skillTiles(shown.cards ?? [])}
-                />
-              </PlayerRow>
-            ))}
+          <Frame
+            name="face-up"
+            label="Face up"
+            awaited={stage === 'into'}
+            reveal={revealByPlayer(
+              table,
+              'check-face-up',
+              'Put in face up',
+              (check.shownCards ?? []).map((shown) => ({ player: shown.player, cards: revealCards(shown.cards ?? []) })),
+            )}
+          >
+            {(check.shownCards ?? []).length === 0 ? (
+              <NoneYet />
+            ) : (
+              <PlayerGroups groups={(check.shownCards ?? []).map((shown) => ({ player: shown.player, cards: <Tiles cards={skillTiles(shown.cards ?? [])} /> }))} />
+            )}
           </Frame>
         )}
         {/* the shuffle divides the face-down cards into the piles and leaves none (a strength before it counts the
             face-up cards, while the Destiny cards still lie face down) */}
         {stage !== 'before' && (check.strength === null || (check.cards?.count ?? 0) > 0) && (
-          <Frame name="face-down" label="Face down" awaited={stage === 'into' && !check.investigated}>
-            <Cards id="check-face-down" title="The skill check's face-down cards" hand={check.cards} />
-          </Frame>
+          <FaceDownFrame hand={check.cards} awaited={stage === 'into' && !check.investigated} />
         )}
         {matching.length > 0 && (
-          <Frame name="matching" label="Matching" tone="matching">
-            <PileCards id="check-matching" title="Matching cards" groups={matchingBy} />
+          <Frame name="matching" label="Matching" tone="matching" reveal={pileReveal(table, 'check-matching', 'Matching cards', matchingBy)}>
+            <PileCards groups={matchingBy} />
           </Frame>
         )}
         {nonMatching.length > 0 && (
-          <Frame name="not-matching" label="Not matching" tone="not-matching">
-            <PileCards id="check-not-matching" title="Cards not matching" groups={nonMatchingBy} />
+          <Frame name="not-matching" label="Not matching" tone="not-matching" reveal={pileReveal(table, 'check-not-matching', 'Cards not matching', nonMatchingBy)}>
+            <PileCards groups={nonMatchingBy} />
           </Frame>
         )}
         {abilities.length > 0 && (
-          <Frame name="abilities" label="Abilities resolved" tone="abilities">
-            <RevealingTiles
-              id="check-abilities"
-              title="Abilities resolved"
-              cards={abilities.map((type) => ({ art: skillTypeArt(type), label: constantLabel('SkillCardType', type) }))}
-            />
+          <Frame
+            name="abilities"
+            label="Abilities resolved"
+            tone="abilities"
+            reveal={{ id: 'check-abilities', title: 'Abilities resolved', sections: [{ title: '', cards: abilityTiles(abilities) }] }}
+          >
+            <Tiles cards={abilityTiles(abilities)} />
           </Frame>
         )}
       </div>
@@ -621,22 +662,20 @@ function StrengthTrack({ check }: { check: SkillCheckProjection }) {
   );
 }
 
-// a player's cards in a frame: his portrait, whose title says what he did, then the cards, whose popover says it, so
-// no tooltip lies over it
-function PlayerRow({ player, title, children }: { player: number; title: string; children: ReactNode }) {
-  return (
-    <div className="pile-row">
-      <PlayerPortrait player={player} title={title} />
-      {children}
-    </div>
-  );
+function characterOf(table: TableContext, player: number): string | null {
+  return (table.game?.players ?? []).find((candidate) => candidate.number === player)?.character ?? null;
+}
+
+function portraitOf(table: TableContext, player: number): ArtRef | null {
+  const character = characterOf(table, player);
+  return character ? characterArt(character) : null;
 }
 
 // a player's portrait in a circle, his initial before he has a character; the input's heading leads with it too
 export function PlayerPortrait({ player, title }: { player: number; title?: string }) {
   const table = useTable();
-  const character = (table.game?.players ?? []).find((candidate) => candidate.number === player)?.character ?? null;
-  const portrait = character ? characterArt(character) : null;
+  const character = characterOf(table, player);
+  const portrait = portraitOf(table, player);
   const name = table.playerName(player);
   return (
     <span className="pile-player" data-motion={`player:${player}:${character}`} title={title}>
@@ -665,48 +704,140 @@ function NoneYet() {
   );
 }
 
-// a fieldset's legend sits on its frame, above the cards, and names the group for screen readers; awaited, it is lit
-// while the game waits for cards to go into it
-function Frame({ name, label, tone = '', awaited = false, children }: { name: string; label: ReactNode; tone?: string; awaited?: boolean; children: ReactNode }) {
+// A fieldset's legend sits on its frame, above the cards, and names the group for screen readers; awaited, it is lit
+// while the game waits for cards to go into it. Hovering it shows its whole group in the popover (reveal).
+function Frame({ name, label, tone = '', awaited = false, reveal, children }: {
+  name: string;
+  label: ReactNode;
+  tone?: string;
+  awaited?: boolean;
+  reveal?: FrameReveal;
+  children: ReactNode;
+}) {
+  const handlers = useRevealHandlers(reveal?.id ?? `frame-${name}`, reveal?.title ?? '', reveal?.sections ?? []);
   return (
-    <fieldset className={`check-pile ${tone} ${awaited ? 'awaited' : ''}`.trim()} data-motion={`frame:${name}`} aria-current={awaited || undefined}>
+    <fieldset className={`check-pile ${tone} ${awaited ? 'awaited' : ''}`.trim()} data-motion={`frame:${name}`} aria-current={awaited || undefined} {...handlers}>
       <legend>{label}</legend>
       {children}
     </fieldset>
   );
 }
 
-// Cards face up for who may see them in a live game, otherwise their backs, which a sandbox opens on hover. Cards
-// revealed to everyone (faceUp) lie face up in a sandbox too.
-function Cards({ id, title, hand, faceUp = false }: { id: string; title: string; hand: SkillHand | null; faceUp?: boolean }) {
+// Cards face up for who may see them in a live game, otherwise their backs. Cards revealed to everyone (faceUp) lie
+// face up in a sandbox too.
+function Cards({ hand, faceUp = false }: { hand: SkillHand | null; faceUp?: boolean }) {
   const table = useTable();
-  const sections: RevealSection[] = [{ title: 'Cards', cards: (hand?.cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: true }];
-  const handlers = useRevealHandlers(id, title, sections);
   if (!hand || hand.count === 0) {
     return <NoneYet />;
   }
   if (hand.cards && (faceUp || !table.sandbox)) {
-    return <RevealingTiles id={id} title={title} cards={skillTiles(hand.cards)} />;
+    return <Tiles cards={skillTiles(hand.cards)} />;
   }
   // a face down card doesn't show its color
   return (
-    <span className="hidden-cards" {...handlers}>
+    <span className="hidden-cards">
       <SkillCardBack count={hand.count} size="xs" />
     </span>
   );
 }
 
+// a player's cards in the popover as the table shows them (Cards), and in a sandbox the faces of the ones it shows face
+// down
+function handReveal(hand: SkillHand | null, faceUp: boolean, sandbox: boolean): { cards: RevealCard[]; hidden?: boolean } {
+  if (!hand || hand.count === 0) {
+    return { cards: [] };
+  }
+  if (hand.cards && (faceUp || !sandbox)) {
+    return { cards: revealCards(hand.cards) };
+  }
+  return hand.cards && sandbox ? { cards: revealCards(hand.cards), hidden: true } : { cards: backs(hand.count) };
+}
+
+// The face-down cards by who put them in, as the face-up ones show: each player's portrait before the backs of his
+// cards, after the ones nobody played (the Destiny cards), and only the backs where nobody is known. The frame's
+// popover names the players, so their portraits have no tooltip that would lie over it. The popover shows
+// the backs by player, large, and a sandbox the faces, whose owners the table doesn't know.
+function FaceDownFrame({ hand, awaited }: { hand: SkillHand | null; awaited: boolean }) {
+  const table = useTable();
+  const groups = useFaceDownBy(hand?.count ?? 0);
+  const title = "The skill check's face-down cards";
+  const shown = !!hand?.cards && !table.sandbox;
+  const byPlayer = !!hand && hand.count > 0 && !shown && groups.some((group) => group.player !== null);
+  const faces = revealCards(hand?.cards ?? []);
+  const sections = shown
+    ? [{ title: '', cards: faces }]
+    : [
+        ...(byPlayer ? revealByPlayer(table, '', '', groups.map((group) => ({ player: group.player, cards: backs(group.count) })), 'Destiny').sections : []),
+        { title: 'Cards', cards: faces, hidden: true },
+      ];
+  return (
+    <Frame name="face-down" label="Face down" awaited={awaited} reveal={{ id: 'check-face-down', title, sections }}>
+      {!byPlayer ? (
+        <Cards hand={hand} />
+      ) : (
+        <PlayerGroups groups={groups.map((group) => ({ player: group.player, cards: <SkillCardBack count={group.count} size="xs" /> }))} />
+      )}
+    </Frame>
+  );
+}
+
+// Who put how many of the face-down cards in, as the log tells the check the table shows, as far as it has played it.
+function useFaceDownBy(count: number): CheckCount[] {
+  const story = usePlayback((state) => state.story);
+  const hidden = usePlayback((state) => state.hidden);
+  const check = useMemo(() => {
+    let last: CheckStory | null = null;
+    for (const line of storyLines(story)) {
+      if (line.check && !hidden.has(line.key)) {
+        last = line.check;
+      }
+    }
+    return last;
+  }, [story, hidden]);
+  return useMemo(() => faceDownBy(check?.faceDown ?? [], count), [check, count]);
+}
+
 // A pile's cards, the ones put in face up by player after the ones nobody is known to have played (the Destiny cards);
 // when nobody is known, only the cards.
-function PileCards({ id, title, groups }: { id: string; title: string; groups: PlayedCards<SkillCard>[] }) {
+function PileCards({ groups }: { groups: PlayedCards<SkillCard>[] }) {
   if (groups.every((group) => group.player === null)) {
-    return <RevealingTiles id={id} title={title} cards={skillTiles(groups.flatMap((group) => group.cards))} />;
+    return <Tiles cards={skillTiles(groups.flatMap((group) => group.cards))} />;
   }
-  return <ByPlayer id={id} what={title} cards={groups.flatMap((group) => group.cards.map((card) => ({ player: group.player, card })))} />;
+  return <ByPlayer cards={groups.flatMap((group) => group.cards.map((card) => ({ player: group.player, card })))} />;
+}
+
+// the cards nobody is known to have put in face up went in face down: the Destiny cards and the players'
+function pileReveal(table: TableContext, id: string, title: string, groups: PlayedCards<SkillCard>[]): FrameReveal {
+  return revealByPlayer(table, id, title, groups.map((group) => ({ player: group.player, cards: revealCards(group.cards) })), 'Put in face down');
+}
+
+// cards face up in a frame, whose popover shows them all, so a card has no preview of its own
+function Tiles({ cards }: { cards: RevealCard[] }) {
+  return (
+    <span className="pile-cards">
+      {cards.map((card, index) => (
+        <CardTile key={index} art={card.art} label={card.label} size="xs" preview={false} />
+      ))}
+    </span>
+  );
 }
 
 function skillTiles(cards: (SkillCard | null)[]): RevealCard[] {
   return cards.map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) }));
+}
+
+function abilityTiles(types: string[]): RevealCard[] {
+  return types.map((type) => ({ art: skillTypeArt(type), label: constantLabel('SkillCardType', type) }));
+}
+
+// the cards for the popover, a card nobody may see as its back
+function revealCards(cards: readonly (SkillCard | null)[]): RevealCard[] {
+  const back = skillBackArt();
+  return cards.map((card) => (card ? { art: skillCardArt(card), label: skillCardLabel(card) } : { art: back, label: back?.label ?? skillCardLabel(null) }));
+}
+
+function backs(count: number): RevealCard[] {
+  return revealCards(Array.from({ length: count }, () => null));
 }
 
 // the reference's book, lit while the reference is open, like the gear beside it

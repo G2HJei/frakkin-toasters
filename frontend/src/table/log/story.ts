@@ -10,6 +10,7 @@ import {
   eventParts,
   hiddenEventParts,
   isPlayerEvent,
+  joinParts,
   locationTraumaParts,
   optionLabel,
   partsText,
@@ -37,7 +38,7 @@ import {
   type SeenToken,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
-import { isMiracle, negativeAbility, recordNamed, type SourceRef } from '../../wire/schema';
+import { isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
 import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { resourceCause } from './resourceCause';
@@ -84,6 +85,13 @@ export interface CheckCards {
   cards: SkillCard[];
 }
 
+/** How many cards went into a skill check face down at once, by who put them in: nobody for the Destiny cards. */
+export interface CheckCount {
+  player: number | null;
+  character: string | null;
+  count: number;
+}
+
 /** A skill check's matching or not matching pile, its cards by who put them in face up; the rest under nobody. */
 export interface CheckPile {
   matching: boolean;
@@ -104,6 +112,35 @@ export function checkPiles(matching: SkillCard[], notMatching: SkillCard[], face
 }
 
 /**
+ * The face-down cards of a skill check by who put them in, the ones nobody played first, as the piles show theirs: the
+ * placements as far as the count holds them, in the order they came, and what it holds beyond them by nobody. A
+ * player who put cards in twice ("Fast Learner") has them together.
+ */
+export function faceDownBy(placed: readonly CheckCount[], count: number): CheckCount[] {
+  const groups: CheckCount[] = [];
+  const add = (one: CheckCount) => {
+    const own = groups.find((group) => group.player === one.player);
+    if (own) {
+      own.count += one.count;
+    } else {
+      groups.push({ ...one });
+    }
+  };
+  let left = count;
+  for (const one of placed) {
+    if (one.count > left) {
+      break;
+    }
+    left -= one.count;
+    add(one);
+  }
+  if (left > 0) {
+    add({ player: null, character: null, count: left });
+  }
+  return [...groups.filter((group) => group.player === null), ...groups.filter((group) => group.player !== null)];
+}
+
+/**
  * A skill check as the viewer saw it, from the facts of its scopes: the log groups its lines under its title, and once
  * it is over folds them into what it came to. Its cards are the ones that counted, as they lay when the result was
  * determined: the check's end takes them all out to discard them.
@@ -120,6 +157,9 @@ export interface CheckStory {
   before: CheckCards[];
   // the cards put in face up ("Investigative Committee"), by who put them in, which name the players of the piles' cards
   faceUp: CheckCards[];
+  // the cards put in face down, as they went in: a player's from his hand, the others (the Destiny deck's, Reckless's
+  // Treachery cards) by nobody
+  faceDown: CheckCount[];
   matching: SkillCard[];
   notMatching: SkillCard[];
   // the interrupt cards played in its windows, before its result took effect
@@ -488,7 +528,7 @@ const HIGHEST_ROLL = 8;
 // The die's lines lead with the portrait of the player who rolls it, without his name. A card played on the roll once
 // the die shows ("Calculations") gets a line of what the roll comes to then, after its play; one that rerolls it
 // ("Evasive Maneuvers") doesn't, as the new die's line says it.
-function withRoll(lines: StoryLine[], roll: RollState, rolledBefore: boolean, entry: ScopeLog, key: string): StoryLine[] {
+function withRoll(lines: StoryLine[], roll: RollState, rolledBefore: boolean, entry: ScopeLog, key: string, context: FactContext): StoryLine[] {
   const portrait = roll.roller ?? undefined;
   const pictured = lines.map((line) => (line.told.some((fact) => DIE_SHOWN.has(factKind(fact))) ? { ...line, portrait } : line));
   const facts = entry.facts ?? [];
@@ -497,7 +537,7 @@ function withRoll(lines: StoryLine[], roll: RollState, rolledBefore: boolean, en
   if (!changed) {
     return pictured;
   }
-  return [...pictured, { entry, automatic: false, key, actor: null, portrait, words: rollModifiedParts(roll), source: null, told: [], art: [] }];
+  return [...pictured, { entry, automatic: false, key, actor: null, portrait, words: rollModifiedParts(roll, context), source: null, told: [], art: [] }];
 }
 
 function shownFact(entry: LogEntry, kind: string): Record<string, unknown> | null {
@@ -549,7 +589,7 @@ interface CheckState {
 function openCheck(key: string, entry: ScopeLog, context: FactContext): CheckState {
   const type = (shownFact(entry, CHECK_STARTED)?.type as string | null | undefined) ?? null;
   return {
-    story: { key, title: skillCheckTitleParts(type, context), over: false, target: null, before: [], faceUp: [], matching: [], notMatching: [], interrupts: [], strength: null, result: null, outcome: null },
+    story: { key, title: skillCheckTitleParts(type, context), over: false, target: null, before: [], faceUp: [], faceDown: [], matching: [], notMatching: [], interrupts: [], strength: null, result: null, outcome: null },
     type,
     decided: false,
     resolving: false,
@@ -647,6 +687,7 @@ function changesTitleOrBrig(line: StoryLine): boolean {
 // then its strength, its result and the interrupt cards played before the result takes effect.
 function followCheck(state: CheckState, facts: FactProjection[], context: FactContext) {
   const check = state.story;
+  followFaceDown(check, facts, context);
   for (const fact of facts) {
     if (fact.kind !== 'Shown' || !fact.fact) {
       continue;
@@ -685,6 +726,46 @@ function followCheck(state: CheckState, facts: FactProjection[], context: FactCo
     }
   }
   check.outcome = check.result ? skillCheckOutcomeParts(check.result, state.failPrevented, state.passReplaced, context) : null;
+}
+
+// The cards that go into the check face down, which everyone counts, also where only their player sees them: his, where
+// they leave his hand right before (SkillCheckOps.playCards), the others nobody's. The ones he shows ("Investigative
+// Committee") lie in that pile too, but face up, which the turn panel counts apart.
+function followFaceDown(check: CheckStory, facts: FactProjection[], context: FactContext) {
+  facts.forEach((fact, at) => {
+    const player = playerLosingSkillCards(facts[at - 1]);
+    const count = faceDownPlaced(fact) - (player !== null ? cardsShownBy(facts, player) : 0);
+    if (count <= 0) {
+      return;
+    }
+    check.faceDown.push({ player, character: player !== null ? (context.characterOf?.(player) ?? null) : null, count });
+  });
+}
+
+function faceDownPlaced(fact: FactProjection): number {
+  if (factKind(fact) !== 'SkillCheckFact.CardsPlaced') {
+    return 0;
+  }
+  if (fact.kind === 'Hidden') {
+    return fact.skillCheckPile === 'CARDS' ? fact.count : 0;
+  }
+  const placed = fact.fact as unknown as { pile: string; cards: unknown[] | null };
+  return placed.pile === 'CARDS' ? (placed.cards ?? []).length : 0;
+}
+
+function cardsShownBy(facts: FactProjection[], player: number): number {
+  return facts.reduce((sum, fact) => {
+    const shown = fact.kind === 'Shown' && factKind(fact) === 'SkillCheckFact.CardsShown' ? (fact.fact as unknown as { playerNumber: number; cards: unknown[] | null }) : null;
+    return shown?.playerNumber === player ? sum + (shown.cards ?? []).length : sum;
+  }, 0);
+}
+
+function playerLosingSkillCards(fact: FactProjection | undefined): number | null {
+  if (!fact || factKind(fact) !== 'PlayerFact.CardsLost') {
+    return null;
+  }
+  const lost = fact.kind === 'Hidden' ? { playerNumber: fact.playerNumber, pile: fact.pile } : (fact.fact as unknown as { playerNumber: number | null; pile: string | null });
+  return lost.pile === 'SKILL' ? (lost.playerNumber ?? null) : null;
 }
 
 function followCards(check: CheckStory, shown: Record<string, unknown>, revealed: ShownCards[] | null, context: FactContext) {
@@ -880,7 +961,7 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
     });
     const payer = entry.event === 'DiscardSkillCardsEvent' ? costOf : null;
     const costed = payer !== null ? withCostSource(told, payer, context) : told;
-    const rolled = roll ? withRoll(costed, roll, rolledBefore, entry, `roll-${entry.scopeId}-${index}`) : costed;
+    const rolled = roll ? withRoll(costed, roll, rolledBefore, entry, `roll-${entry.scopeId}-${index}`, context) : costed;
     const lines = check && entry.event === 'ShuffleAndDivideCardsEvent' ? withPiles(rolled, check.story) : rolled;
     const costs = costPaid(facts);
     if (payer !== null || costs !== undefined) {
@@ -938,10 +1019,31 @@ function withoutOwnPortrait(line: LogLine): LogLine {
   return { ...line, words: own(line.words) };
 }
 
-// The images a line's words show already, as a name to hover or an icon, aren't repeated after them.
+// The images a line's words show already, as a name to hover or an icon, aren't repeated after them. A face-up card is
+// named, never pictured: the words name the ones they don't yet after a colon ("draws 1 Politics card: Consolidate
+// Power 2"). The back of a card nobody sees stays pictured, and so do the tokens, the ships, the places and the sheets.
 function withoutShownArt(line: LogLine): LogLine {
   const shown = new Set([...line.words, ...(line.source ? [line.source] : [])].flatMap((part) => [part.art?.key, part.icon?.key]).filter((key) => key));
-  return shown.size === 0 ? line : { ...line, art: line.art.filter((ref) => !shown.has(ref.key)) };
+  const art = line.art.filter((ref) => !shown.has(ref.key));
+  const faces = unique(art.filter(isCardFace));
+  if (faces.length === 0) {
+    return art.length === line.art.length ? line : { ...line, art };
+  }
+  const text = partsText(line.words);
+  const unnamed = faces.filter((ref) => !text.includes(ref.label));
+  const words = unnamed.length > 0 ? [...line.words, { text: ': ' }, ...joinParts(unnamed.map((ref) => [cardNamePart(ref)]))] : line.words;
+  return { ...line, words, art: art.filter((ref) => !isCardFace(ref)) };
+}
+
+// a card's face: a Skill Card, a card of a deck or a Title Card, not a character's sheet, which pictures his ability
+function isCardFace(ref: ArtRef): boolean {
+  return ref.shape === 'card' && !ref.key.startsWith('Character/');
+}
+
+// a card by its name, its image on hover, as the words name a card: a Skill Card in its color
+function cardNamePart(ref: ArtRef): Part {
+  const skillType = /^SkillCardType\/(.+)_\d+$/.exec(ref.key)?.[1];
+  return { text: ref.label, art: ref, skillCard: skillType ? skillCardColor(skillType) : null };
 }
 
 // The fields that name a ship of one type, and the events whose ships are all of one type.

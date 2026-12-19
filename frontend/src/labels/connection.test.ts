@@ -4,7 +4,7 @@ import { deletedNotice } from './connection';
 describe('deletedNotice', () => {
   it('says why by what the game was when the server deleted it', () => {
     expect(deletedNotice({ mode: 'STANDARD', status: 'RUNNING', hostUserId: 'adama' }, 'adama')).toBe(
-      'This game was deleted: a game goes after 48 hours without a move.',
+      'This game was deleted: a game goes after 7 days without a move.',
     );
     expect(deletedNotice({ mode: 'STANDARD', status: 'LOBBY', hostUserId: 'adama' }, 'roslin')).toMatch(/^This lobby was deleted/);
     // the room may not have come yet

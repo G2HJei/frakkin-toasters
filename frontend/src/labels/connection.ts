@@ -24,6 +24,6 @@ export function deletedNotice(room: Pick<Room, 'mode' | 'status' | 'hostUserId'>
     return room.hostUserId === myId ? 'You deleted this sandbox.' : 'Its user deleted this sandbox.';
   }
   return room?.status === 'RUNNING'
-    ? 'This game was deleted: a game goes after 48 hours without a move.'
+    ? 'This game was deleted: a game goes after 7 days without a move.'
     : "This lobby was deleted: a game that doesn't start within 48 hours goes.";
 }

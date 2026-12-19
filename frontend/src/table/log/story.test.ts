@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { partIcon } from '../../art/Words';
+import { partArt, partIcon } from '../../art/Words';
 import { partsText, rollOutcomeParts, type RollLabel } from '../../labels/describe';
 import { factSentences } from '../../labels/facts';
 import type { FactProjection, GameProjection, LogEntry, SkillCard } from '../../wire/types';
 import { tableContext } from '../tableContext';
-import { lineText, logStory } from './story';
+import { faceDownBy, lineText, logStory } from './story';
 
 const CONTEXT = { playerName: (playerNumber: number) => `Player ${playerNumber}` };
 
@@ -112,13 +112,13 @@ describe('logStory', () => {
 
     it('joins the line that says it already, which flies its card', () => {
       const lines = queuedBy('ReconEvent');
-      expect(lines.map(lineText)).toEqual(['looks at the top Crisis Card']);
+      expect(lines.map(lineText)).toEqual(['looks at the top Crisis Card: Riots No Jump']);
       expect(lines[0].source && partsText([lines[0].source])).toBe('Recon');
       expect(lines[0].told).toEqual(expect.arrayContaining(looked));
     });
 
     it("has a line of its own after one that doesn't say it", () => {
-      expect(queuedBy('TacticalPlotEvent').map(lineText)).toEqual(['activates Tactical Plot', 'looks at the top card of the Crisis deck']);
+      expect(queuedBy('TacticalPlotEvent').map(lineText)).toEqual(['activates Tactical Plot', 'looks at the top card of the Crisis deck: Riots No Jump']);
     });
 
     it("is followed by the choice the others don't see, told once by where the card went", () => {
@@ -472,6 +472,47 @@ describe('logStory', () => {
       ]);
     });
 
+    it('counts who put how many cards in face down, by the hand they leave, the Destiny cards by nobody and the shown ones apart', () => {
+      const hidden = (fact: string, rest: Record<string, unknown>) =>
+        ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, count: 1, ...rest }) as unknown as FactProjection;
+      const lost = (playerNumber: number, ...cards: SkillCard[]) => shown({ kind: 'PlayerFact.CardsLost', playerNumber, pile: 'SKILL', cards });
+      const [line] = linesOf([
+        scope(60, 'ResolveCrisisCardEvent', null, started('UNIDENTIFIED_SHIP')),
+        scope(61, 'PlayFromDestinyDeckEvent', null, hidden('DeckFact.CardsDrawn', { deck: 'DESTINY', count: 2 }), hidden('SkillCheckFact.CardsPlaced', { skillCheckPile: 'CARDS', count: 2 })),
+        // another player's cards, which the viewer only counts
+        scope(62, 'PlayCardsIntoSkillCheckEvent', null, hidden('PlayerFact.CardsLost', { playerNumber: 2, pile: 'SKILL', count: 3 }), hidden('SkillCheckFact.CardsPlaced', { skillCheckPile: 'CARDS', count: 3 })),
+        scope(63, 'PlayCardsIntoSkillCheckEvent', null, lost(1, LAUNCH_SCOUT_2), placed('CARDS', LAUNCH_SCOUT_2)),
+        // "Investigative Committee": one of the two shown
+        scope(64, 'PlayCardsIntoSkillCheckEvent', null, shown({ kind: 'SkillCheckFact.CardsShown', playerNumber: 3, cards: [GUTS_2] }), lost(3, GUTS_2, RED_TAPE_0), placed('CARDS', GUTS_2, RED_TAPE_0)),
+      ]).filter((one) => one.check);
+
+      expect(line.check!.faceDown).toEqual([
+        { player: null, character: null, count: 2 },
+        { player: 2, character: null, count: 3 },
+        { player: 1, character: null, count: 1 },
+        { player: 3, character: null, count: 1 },
+      ]);
+    });
+
+    it('gives the face-down cards by who put them in as far as their count holds them, nobody first, the rest by nobody', () => {
+      const placed = [
+        { player: null, character: null, count: 2 },
+        { player: 2, character: null, count: 3 },
+        { player: 1, character: null, count: 1 },
+        { player: 2, character: null, count: 1 },
+      ];
+
+      expect(faceDownBy(placed, 7)).toEqual([
+        { player: null, character: null, count: 2 },
+        { player: 2, character: null, count: 4 },
+        { player: 1, character: null, count: 1 },
+      ]);
+      // the table shows the check before player 1's cards went in
+      expect(faceDownBy(placed, 5).map((one) => [one.player, one.count])).toEqual([[null, 2], [2, 3]]);
+      // the log doesn't know some of them
+      expect(faceDownBy(placed.slice(1, 2), 5).map((one) => [one.player, one.count])).toEqual([[null, 2], [2, 3]]);
+    });
+
     it('has a line for a player who puts no cards in, to whoever sees his answer or not, among the lines of how it ran', () => {
       const pass = (scopeId: number, playerNumber: number, seen: boolean) =>
         ({ ...scope(scopeId, 'PlayCardsIntoSkillCheckEvent', null), actor: playerNumber, details: seen ? { kind: 'PlayCardsIntoSkillCheckEvent', playerNumber, skillCards: [] } : null }) as LogEntry;
@@ -486,7 +527,8 @@ describe('logStory', () => {
       expect(played.map((line) => [line.actor, lineText(line)])).toEqual([
         [1, 'puts no cards into the skill check'],
         [2, 'puts no cards into the skill check'],
-        [1, 'puts 1 card into the skill check'],
+        // his own card, which he sees, by its name
+        [1, 'puts 1 card into the skill check: Launch Scout 2'],
       ]);
       expect(played.every((line) => line.check !== undefined && line.checkPart === undefined)).toBe(true);
     });
@@ -1272,7 +1314,7 @@ describe('logStory', () => {
         details: { kind: 'DrawAllyEvent', playerNumber: 1, ownToken: true },
       } as unknown as LogEntry;
       const lines = logStory([entry], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
-      expect(lines.map((line) => [lineText(line), line.art.map((art) => art.key)])).toEqual([['draws a new ally', ['AllyCard/SAUL_TIGH', 'Location/COMMAND']]]);
+      expect(lines.map((line) => [lineText(line), line.art.map((art) => art.key)])).toEqual([['draws a new ally: Saul Tigh', ['Location/COMMAND']]]);
     });
 
     // each line with its pictures in brackets, as the log shows them
@@ -1383,5 +1425,44 @@ describe('logStory', () => {
         '4: shows 4 trauma tokens: [BENEVOLENT][ANTAGONISTIC][ANTAGONISTIC][ANTAGONISTIC], and discards 1: [BENEVOLENT]',
       ]);
     });
+  });
+});
+
+describe('the cards and the space areas a line names', () => {
+  const PICTURED = { ...CONTEXT, artOf: partArt, iconOf: partIcon };
+  const linesOf = (...entries: LogEntry[]) => logStory(entries, PICTURED).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+  const hidden = (fact: string, rest: Record<string, unknown>) =>
+    ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, count: 1, ...rest }) as unknown as FactProjection;
+  const event = (scopeId: number, details: Record<string, unknown>, ...facts: FactProjection[]) => ({ ...scope(scopeId, String(details.kind), null, ...facts), details }) as unknown as LogEntry;
+
+  it('names a face-up card instead of picturing it, after the words where they only count it, and keeps a back pictured', () => {
+    const draws = { kind: 'DrawSkillCardsEvent', playerNumber: 1, selection: { POLITICS: 1 } };
+    const [own, theirs] = linesOf(
+      event(1, draws, shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }), shown({ kind: 'PlayerFact.CardsGained', playerNumber: 1, pile: 'SKILL', cards: [POLITICS_2] })),
+      event(2, { kind: 'DrawMutinyCardEvent', playerNumber: 1 }, hidden('DeckFact.CardsDrawn', { deck: 'MUTINY' }), hidden('PlayerFact.CardsGained', { playerNumber: 1, pile: 'MUTINY' })),
+    );
+
+    expect([lineText(own), own.art]).toEqual(['draws 1 Politics card: Consolidate Power 2', []]);
+    expect(own.words.at(-1)).toMatchObject({ text: 'Consolidate Power 2', art: expect.objectContaining({ key: 'SkillCardType/CONSOLIDATE_POWER_2' }), skillCard: 'POLITICS' });
+    expect([lineText(theirs), theirs.art.map((ref) => ref.key)]).toEqual(['draws a Mutiny Card', ['DeckId/MUTINY']]);
+  });
+
+  it('names the cards a discard shows, which the words name already, without picturing them', () => {
+    const discard = { kind: 'DiscardSkillCardsEvent', playerNumber: 1, cards: [LEADERSHIP_3] };
+    const [line] = linesOf(event(1, discard, shown({ kind: 'PlayerFact.CardsLost', playerNumber: 1, pile: 'SKILL', cards: [LEADERSHIP_3] }), shown({ kind: 'DeckFact.CardsDiscarded', deck: 'LEADERSHIP', cards: [LEADERSHIP_3] })));
+
+    expect([lineText(line), line.art]).toEqual(['discards Executive Order 3', []]);
+    expect(line.words.find((part) => part.text === 'Executive Order 3')?.skillCard).toBe('LEADERSHIP');
+  });
+
+  it('puts the icon of the space area in front of its name', () => {
+    const moved = shown({ kind: 'ShipFact.ShipMoved', shipId: 7, from: 'GALACTICA_SPACE', to: 'GALACTICA_SPACE', location: 'GALACTICA_SPACE_5_6' });
+    const [line] = logStory([scope(1, 'ActivateRaiderEvent', null, moved)], { ...PICTURED, shipType: () => 'RAIDER', shipName: () => 'Raider' }).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+    const area = line.words.find((part) => part.text === 'Space 5–6');
+
+    expect(lineText(line)).toBe('Raider moves to Space 5–6');
+    expect(area?.icon).toMatchObject({ key: 'SpaceArea/GALACTICA_SPACE_5_6', shape: 'space' });
+    expect(partIcon('Location', 'CYLON_FLEET_SPACE_7_8')?.key).toBe('SpaceArea/CYLON_FLEET_SPACE_7_8');
+    expect(partIcon('Location', 'ARMORY')).toBeNull();
   });
 });

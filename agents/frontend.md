@@ -64,7 +64,7 @@ needs it), any other record is a civilian ship.
   says why (`labels/connection.ts`), its backdrop grays out the page, which stands still meanwhile, and it offers
   "Reconnect" (`connect()`, which tries 3 times again) and the way back to the games. After `4003`,
   `4004`, `4005`, `4006` or `4007` the user is out of the game (`left`, `removed`, `banned`, `canceled`, `deleted`: a
-  lobby that didn't start within two days, a running game two days without a move, a sandbox its user deleted; the
+  lobby that didn't start within two days, a running game seven days without a move, a sandbox its user deleted; the
   notice words it by the room's last mode and status, and a sandbox's by whether the viewer is its user), and the page
   gives way to one that says why. Its
   handshake names the
