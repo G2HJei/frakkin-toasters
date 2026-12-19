@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 
 /**
- * Runs `action` on the table's hotkey `letter`: R the reference, S the settings. A key with Ctrl, Alt or Meta is the
- * browser's, and a letter typed into a field is text.
+ * Runs `action` on the table's hotkey `letter`: R the reference, S the settings, L the live game, P a pause. A key with Ctrl,
+ * Alt or Meta is the browser's, and a letter typed into a field is text.
  */
 export function useHotkey(letter: string, action: () => void) {
   useEffect(() => {

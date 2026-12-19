@@ -46,6 +46,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
   const story = usePlayback((state) => state.story);
   const hidden = usePlayback((state) => state.hidden);
   const entering = usePlayback((state) => state.entering);
+  const played = usePlayback((state) => state.played);
   const turns = useMemo(() => shownStory(story, hidden), [story, hidden]);
   // each message after the last line recorded before it, in the whole story: one after a line still to come shows
   // at the end until the line comes, below the lines that come before it
@@ -84,7 +85,19 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom, keep } = useFollowBottom(content);
   // the skill checks with a line still to come, which stay open until it has come
   const waiting = useMemo(() => new Set(storyLines(story).flatMap((line) => (line.check && hidden.has(line.key) ? [line.check.key] : []))), [story, hidden]);
-  const view: LineView = { firstUnseen, onSeen, entering, said: said.after, keep };
+  const view: LineView = {
+    firstUnseen,
+    onSeen,
+    entering,
+    said: said.after,
+    keep,
+    played,
+    // the lines after it go and come again at the end
+    replay: (line) => {
+      usePlayback.getState().replay(line);
+      toBottom();
+    },
+  };
   return (
     <section className="panel cf log" aria-label="log">
       {/* over the top right of the lines, which scroll behind it */}
@@ -190,6 +203,9 @@ interface LineView {
   entering: string | null;
   said: ReadonlyMap<string, ChatLine[]>;
   keep(element: HTMLElement | null): () => void;
+  // the lines the table can go back to, and play on from
+  played: ReadonlySet<string>;
+  replay(line: string): void;
 }
 
 // A line alone, or the lines of one skill check.
@@ -214,7 +230,7 @@ function runsOf(lines: LogLine[]): Run[] {
 function LineItem({ line, view }: { line: LogLine; view: LineView }) {
   return (
     <>
-      <LineWithMark line={line} unseenFromHere={line.key === view.firstUnseen} onSeen={view.onSeen} entering={line.key === view.entering} />
+      <LineWithMark line={line} view={view} entering={line.key === view.entering} />
       <Said messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
     </>
   );
@@ -278,6 +294,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
           ref={headRef}
           type="button"
           className="check-head"
+          data-line={lines.find((line) => line.checkPart === 'start')?.key}
           aria-expanded={open}
           aria-controls={bodyId}
           disabled={!done}
@@ -312,7 +329,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
               {effects.length > 0 && (
                 <ol className="lines check-result">
                   {effects.map((line) => (
-                    <LineWithMark key={line.key} line={line} unseenFromHere={line.key === view.firstUnseen} onSeen={view.onSeen} entering={false} />
+                    <LineWithMark key={line.key} line={line} view={view} entering={false} />
                   ))}
                 </ol>
               )}
@@ -420,12 +437,23 @@ function CardImages({ cards }: { cards: SkillCard[] }) {
   );
 }
 
-function LineWithMark({ line, unseenFromHere, onSeen, entering }: { line: LogLine; unseenFromHere: boolean; onSeen?(): void; entering: boolean }) {
+function LineWithMark({ line, view, entering }: { line: LogLine; view: LineView; entering: boolean }) {
   return (
     <>
-      {unseenFromHere && <NewMark onSeen={onSeen} />}
-      <Line line={line} entering={entering} />
+      {line.key === view.firstUnseen && <NewMark onSeen={view.onSeen} />}
+      <Line line={line} entering={entering} onReplay={view.played.has(line.key) ? view.replay : undefined} />
     </>
+  );
+}
+
+function ReplayButton({ onClick }: { onClick(): void }) {
+  return (
+    <button type="button" className="replay-line" aria-label="Replay from here" title="Replay from here" onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9" />
+        <path className="solid" d="M10 8.5l5.5 3.5-5.5 3.5z" />
+      </svg>
+    </button>
   );
 }
 
@@ -454,7 +482,7 @@ const ENTER: Keyframe[] = [
   { backgroundColor: 'rgba(143, 208, 255, 0)' },
 ];
 
-function Line({ line, entering }: { line: LogLine; entering: boolean }) {
+function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; onReplay?(line: string): void }) {
   const table = useTable();
   const token = line.character ? characterArt(line.character) : null;
   const ref = useRef<HTMLLIElement>(null);
@@ -468,16 +496,17 @@ function Line({ line, entering }: { line: LogLine; entering: boolean }) {
   if (line.piles) {
     // the rows of the check's overview, in the words' column
     return (
-      <li ref={ref} className="scope game piles">
+      <li ref={ref} className="scope game piles" data-line={line.key}>
         <span className="line-token" />
         <dl className="check-overview">
           <PileRows piles={line.piles} />
         </dl>
+        {onReplay && <ReplayButton onClick={() => onReplay(line.key)} />}
       </li>
     );
   }
   return (
-    <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'}>
+    <li ref={ref} className={line.actor !== null ? 'scope' : 'scope game'} data-line={line.key}>
       <span className="line-token">
         {line.entry.kind === 'UndoLog' ? <Glyph name="UNDO" /> : token && <ArtImg art={token} />}
       </span>
@@ -505,6 +534,7 @@ function Line({ line, entering }: { line: LogLine; entering: boolean }) {
         {/* his token leads the line already */}
         <ArtStrip refs={token ? line.art.filter((ref) => ref.key !== token.key) : line.art} />
       </div>
+      {onReplay && <ReplayButton onClick={() => onReplay(line.key)} />}
     </li>
   );
 }

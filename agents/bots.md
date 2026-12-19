@@ -613,13 +613,14 @@ count among the voters, and no vote vacates a bot's seat. A bot user has the rec
 (`PassModes.RECOMMENDED`, `V36` and `V46`; `BotSeatsTest` holds the migrations to them), which its seats copy as a person's do.
 
 `BotDriver` plays them (see [Backend](backend.md)): each `GameAdvanced` queues a task for the bot seats it names (the
-asked ones, and a Cylon Leader holding Motive Cards, who may reveal one at any time). The task waits the pace,
-the same whatever the bot thinks, so its time tells nothing of its hand, then takes the seat's view
+asked ones, and a Cylon Leader holding Motive Cards, who may reveal one at any time). The task takes the seat's view
 (`GameSessions.botView`: the projection, its token, and the log since the memory's sequence) and folds it into the
 seat's memory. The memory is kept per game and seat, whoever holds it, and folded anew from 0 on a miss, an undo or
 a restore: the view's `epoch` changes whenever stored entries were replaced. The bot thinks off the game's lock and
-answers with the token it was given. The seat's tuning is its preset's, jittered by the game's seed and the seat;
-its randomness is `Bot.random(seed, seat, playedSize)`, so a bot answers a position the same way after a restart.
+answers at once with the token it was given: the table plays the answers one log line at a time, each for as long as
+what it tells takes ([frontend-table.md](frontend-table.md)), so it shows nothing of how long the bot thought.
+The seat's tuning is its preset's, jittered by the game's seed and the seat; its randomness is
+`Bot.random(seed, seat, playedSize)`, so a bot answers a position the same way after a restart.
 A stale token drops the answer (the game moved on, and the task runs again if it was asked meanwhile); any other
 refusal is a bug, logged, and the first listed answer plays instead. The sweep wakes the bot seats a running game
 waits for without a task, as after a restart.
@@ -660,8 +661,10 @@ What the bots plan decided (the plan is done and deleted; roadmap J keeps what i
 9. A game starts with a person, and a running game with no person seated is abandoned at once, as a passed ABANDON
    vote would abandon it; whoever is about to empty the last person's seat is warned first. Only the arena plays bots
    alone.
-10. One pace for every visible bot answer (`frakkin.bots.pace`), whatever the bot thought, so its timing tells nothing;
-    the tests run at 0.
+10. The bots answer as fast as they think, and the table paces what they did: a line shows for as long as what it tells
+    takes, so its timing tells nothing of what the bot thought. The bots leave no gap between their answers, so a person
+    playing a Cylon Leader reveals a Motive Card only while the game waits for a person: a requirement met only between
+    two bot answers passes unseen.
 11. A bot never stalls a game: a refused answer falls back to the first listed answer, and the sweep wakes any game
     that waits for a bot without a task.
 12. Presets only, no difficulty levels: "Steady" (the default), "Bold", "Wary", and "Rookie" for new players.

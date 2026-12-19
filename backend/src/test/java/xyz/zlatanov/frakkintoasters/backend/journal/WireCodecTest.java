@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.GameEngine;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
+import xyz.zlatanov.frakkintoasters.projection.InterimProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
@@ -48,7 +49,9 @@ class WireCodecTest {
             val game = codec.game(GameProjection.of(engine.view(), engine.pendingInput(), viewer));
             assertEquals(viewer instanceof Viewer.Observer ? "Observer" : "PlayerViewer",
                     game.get("viewer").get(ValueCodec.KIND).stringValue());
-            codec.update(LiveUpdateProjection.of(engine.journal().entries(), from, viewer));
+            val update = LiveUpdateProjection.of(engine.journal().entries(), from, viewer);
+            codec.update(update);
+            codec.interim(InterimProjection.of(engine.journal().entries(), from, viewer, update));
         }
     }
 }

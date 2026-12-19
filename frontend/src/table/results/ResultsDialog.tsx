@@ -9,6 +9,7 @@ import { partArt, Words } from '../../art/Words';
 import { constantLabel, joinParts } from '../../labels/describe';
 import { endingHeading, gameFigures, gameSummary, momentParts, namedPart, STATISTIC_GROUPS, teamLabel } from '../../labels/results';
 import { useGameStore } from '../../live/gameStore';
+import { useIsLive } from '../playback';
 import { useRoomStore } from '../../live/roomStore';
 import type { GameReport, GameStatistics, Moment, PlayerReport } from '../../wire/types';
 import { RevealingTiles } from '../reveal';
@@ -41,7 +42,9 @@ export function ResultsDialog({ gameId, room, myId }: ResultsDialogProps) {
   const open = useResults((state) => state.open);
   const report = useGameStore((state) => state.report);
   const abandoned = room?.endReason === 'ABANDONED';
-  const ended = !!report || abandoned;
+  // a game that ended shows it with its last line
+  const isLive = useIsLive();
+  const ended = (!!report && isLive) || abandoned;
 
   // once per game, when it is over
   useEffect(() => {

@@ -1,9 +1,8 @@
 // The cards fly between their places (flights.ts says which, playback.ts when): each leaves where it was, grows to full
 // size on its way and stops there a moment beside the others of its move, to be read, then shrinks into where it went.
-// The places are the elements marked data-flight: where a card was is measured as its message comes, before the table
-// shows it, and where it went as it flies. A card that leaves a face-up hand or the turn's Crisis Cards takes off from
-// its own tile, and one that comes into them lands on its own tile, which the table shows from the message on but hides
-// until it lands.
+// The places are the elements marked data-flight: where a card was is measured right before the table shows its line,
+// and where it went once it does. A card that lies face up in its place takes off from its own tile, and one that comes
+// to lie so lands on its own tile, which hides until it lands.
 import type { ArtRef } from '../art/images';
 import { spotKey, type FlyingCard, type Spot } from './flights';
 
@@ -16,32 +15,23 @@ interface Point {
 
 export interface Places {
   spots: Map<string, Point>;
-  // the cards of the face-up hands and the turn's Crisis Cards, by their place and the card's image
-  tiles: Map<string, Point[]>;
+  // the cards that lie face up, by their place and the card's image
+  tiles: Map<string, Tile[]>;
 }
 
-// a card on its way to its tile in a face-up hand or the turn's Crisis Cards
-export interface Landing {
-  spot: string;
-  art: string;
-  tile: Element | null;
-  // when it lands: unknown while its line waits
-  until: number;
+interface Tile {
+  element: Element;
+  point: Point;
 }
 
-// a card of a message, ready to fly when its line comes
+// a card ready to fly
 export interface Flight {
-  card: FlyingCard;
-  art: ArtRef;
-  from: Point;
-  landing: Landing | null;
-}
-
-interface Leg {
   art: ArtRef;
   from: Point;
   to: Point;
-  landing: Landing | null;
+  // the tile it left, and the one it lands on, where it lies or lay face up
+  left: Element | null;
+  tile: Element | null;
 }
 
 const LEAVE = 450;
@@ -58,15 +48,11 @@ const MARGIN = 12;
 const TO_MIDDLE = 0.4;
 // the hover popovers show a mat again
 const POPOVERS = '.hover-pop, .reveal-pop';
-const CRISIS = 'crisis';
-const LANDING = 'landing';
-// longer than any line waits
-const WAITING = 10 * 60_000;
 
-/** Where the cards are now: measured as a message comes, before the table shows it. */
+/** Where the cards are now: measured right before the table shows their line. */
 export function measure(): Places {
   const spots = new Map<string, Point>();
-  const tiles = new Map<string, Point[]>();
+  const tiles = new Map<string, Tile[]>();
   document.querySelectorAll('[data-flight]').forEach((element) => {
     const key = element.getAttribute('data-flight');
     if (!key || spots.has(key) || element.closest(POPOVERS)) {
@@ -76,43 +62,36 @@ export function measure(): Places {
     if (point) {
       spots.set(key, point);
     }
-    if (key.endsWith('-SKILL') || key === CRISIS) {
-      element.querySelectorAll('img[data-art]').forEach((image) => {
-        const at = pointOf(image);
-        const tile = `${key}|${image.getAttribute('data-art')}`;
-        if (at) {
-          tiles.set(tile, [...(tiles.get(tile) ?? []), at]);
-        }
-      });
-    }
+    element.querySelectorAll('[data-art]').forEach((image) => {
+      const at = pointOf(image);
+      const tile = `${key}|${image.getAttribute('data-art')}`;
+      if (at) {
+        tiles.set(tile, [...(tiles.get(tile) ?? []), { element: image, point: at }]);
+      }
+    });
   });
   return { spots, tiles };
 }
 
 /**
- * The cards of a message, ready to fly once the table shows it: where each was, and the new tile it lands on in a
- * face-up hand or the turn's Crisis Cards, hidden from now on. A card with no place to leave from doesn't fly.
+ * The cards of a line, ready to fly as the table shows it: from where each was to where it is. One without a place to
+ * leave from or to go to doesn't fly.
+ * @param fresh the marks new on the table (motion.ts): a card lands on a new tile, not on one alike that lay there
  */
-export function prepare(cards: FlyingCard[], was: Places, landings: Landing[]): Map<FlyingCard, Flight> {
+export function prepare(cards: FlyingCard[], was: Places, fresh: Set<Element>): Map<FlyingCard, Flight> {
   const flights = new Map<FlyingCard, Flight>();
-  const takenFrom = new Map<string, number>();
-  const taken = new Set(landings.flatMap((landing) => (landing.tile ? [landing.tile] : [])));
+  const taken = new Set<Element>();
   for (const card of cards) {
     const art = card.face ?? card.back;
-    const from = placeBefore(card.from, card.face, was, takenFrom);
-    if (!art || !from) {
+    const left = card.face ? (was.tiles.get(`${spotKey(card.from)}|${card.face.key}`)?.find((one) => !taken.has(one.element)) ?? null) : null;
+    const from = left?.point ?? placeBefore(card.from, was);
+    const tile = card.face ? (tilesOf(spotKey(card.to), card.face.key, fresh).find((one) => !taken.has(one)) ?? null) : null;
+    const to = (tile && pointOf(tile)) ?? placeAfter(card.to);
+    if (!art || !from || !to) {
       continue;
     }
-    const spot = spotKey(card.to);
-    const tile = card.face ? (tilesOf(spot, card.face.key, true).find((one) => !taken.has(one)) ?? null) : null;
-    let landing: Landing | null = null;
-    if (card.face && tile) {
-      taken.add(tile);
-      landing = { spot, art: card.face.key, tile, until: Infinity };
-      landings.push(landing);
-      hide(tile, WAITING);
-    }
-    flights.set(card, { card, art, from, landing });
+    [left?.element, tile].forEach((one) => one && taken.add(one));
+    flights.set(card, { art, from, to, left: left?.element ?? null, tile });
   }
   return flights;
 }
@@ -122,69 +101,18 @@ export function prepare(cards: FlyingCard[], was: Places, landings: Landing[]): 
  * lands.
  */
 export function fly(root: HTMLElement, groups: Flight[][]): number {
-  const now = performance.now();
   let start = 0;
-  for (const group of groups) {
-    const legs = group.flatMap((flight): Leg[] => {
-      const to = placeAfter(flight);
-      return to ? [{ art: flight.art, from: flight.from, to, landing: flight.landing }] : [];
-    });
-    if (legs.length === 0) {
-      continue;
-    }
+  for (const legs of groups) {
     const row = rowOf(legs);
     let end = start;
     legs.forEach((leg, index) => {
       const lands = launch(root, leg, row, index, start + index * DEAL);
       end = Math.max(end, lands);
-      if (leg.landing) {
-        leg.landing.until = now + lands;
-        if (leg.landing.tile) {
-          hide(leg.landing.tile, lands);
-        }
-      }
+      leg.tile?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: lands });
     });
     start = end;
   }
   return start;
-}
-
-/**
- * Once the table shows a message: the tiles of the cards still on their way to a hand stay hidden, also where the hand
- * shows them anew (its new cards are no longer new then). Returns the landings still to come.
- */
-export function keepLandings(landings: Landing[], now: number): Landing[] {
-  const ahead = landings.filter((landing) => landing.until > now);
-  const taken = new Set(ahead.flatMap((landing) => (landing.tile?.isConnected ? [landing.tile] : [])));
-  for (const landing of ahead) {
-    if (landing.tile?.isConnected) {
-      continue;
-    }
-    const tile = tilesOf(landing.spot, landing.art, false).find((one) => !taken.has(one)) ?? null;
-    landing.tile = tile;
-    if (tile) {
-      taken.add(tile);
-      hide(tile, landing.until - now);
-    }
-  }
-  return ahead;
-}
-
-/** Shows the tiles of the cards that won't land: a snapshot shows the table as it is. */
-export function dropLandings(landings: Landing[]) {
-  landings.forEach((landing) => landing.tile && show(landing.tile));
-}
-
-function hide(tile: Element, duration: number) {
-  show(tile);
-  tile.animate([{ opacity: 0 }, { opacity: 0 }], { duration: Math.min(duration, WAITING), id: LANDING });
-}
-
-function show(tile: Element) {
-  tile
-    .getAnimations()
-    .filter((animation) => animation.id === LANDING)
-    .forEach((animation) => animation.cancel());
 }
 
 interface Row {
@@ -198,7 +126,7 @@ interface Row {
 
 // The stop: the cards side by side at full size, halfway between where they come from and where they go, drawn
 // toward the middle of the window, where they are easier to read and cover less of the places at the edges.
-function rowOf(legs: Leg[]): Row {
+function rowOf(legs: Flight[]): Row {
   const count = legs.length;
   let height = Math.min(300, window.innerHeight * 0.42);
   let gap = 14;
@@ -209,7 +137,7 @@ function rowOf(legs: Leg[]): Row {
   }
   const width = height / ASPECT;
   const span = count * width + (count - 1) * gap;
-  const mean = (pick: (leg: Leg) => number) => legs.reduce((sum, leg) => sum + pick(leg), 0) / count;
+  const mean = (pick: (leg: Flight) => number) => legs.reduce((sum, leg) => sum + pick(leg), 0) / count;
   const toMiddle = (half: number, middle: number) => half + (middle - half) * TO_MIDDLE;
   const x = toMiddle((mean((leg) => leg.from.x) + mean((leg) => leg.to.x)) / 2, window.innerWidth / 2);
   const y = toMiddle((mean((leg) => leg.from.y) + mean((leg) => leg.to.y)) / 2, window.innerHeight / 2);
@@ -224,7 +152,7 @@ function rowOf(legs: Leg[]): Row {
 }
 
 // Flies a card; returns when it lands.
-function launch(root: HTMLElement, leg: Leg, row: Row, index: number, delay: number): number {
+function launch(root: HTMLElement, leg: Flight, row: Row, index: number, delay: number): number {
   const ghost = document.createElement('div');
   ghost.className = 'flight-card';
   ghost.style.width = `${row.width}px`;
@@ -254,29 +182,13 @@ function launch(root: HTMLElement, leg: Leg, row: Row, index: number, delay: num
   return delay + total;
 }
 
-// Where a card was: its own tile in a face-up hand, else its place, else its player's mat.
-function placeBefore(spot: Spot, face: ArtRef | null, was: Places, taken: Map<string, number>): Point | null {
-  const key = spotKey(spot);
-  if (face) {
-    const tile = `${key}|${face.key}`;
-    const used = taken.get(tile) ?? 0;
-    const point = was.tiles.get(tile)?.[used];
-    if (point) {
-      taken.set(tile, used + 1);
-      return point;
-    }
-  }
-  return was.spots.get(key) ?? fallbacks(spot).map((other) => was.spots.get(other)).find((point) => point) ?? null;
+// Where a card was if it didn't lie face up: its place, else what stands for it.
+function placeBefore(spot: Spot, was: Places): Point | null {
+  return [spotKey(spot), ...fallbacks(spot)].map((key) => was.spots.get(key)).find((point) => point) ?? null;
 }
 
-// Where a card goes, as it flies: its tile in a face-up hand, else its place, else what stands for it.
-function placeAfter(flight: Flight): Point | null {
-  const tile = flight.landing?.tile;
-  const own = tile?.isConnected ? pointOf(tile) : null;
-  if (own) {
-    return own;
-  }
-  for (const candidate of [find(spotKey(flight.card.to)), ...fallbacks(flight.card.to).map(find)]) {
+function placeAfter(spot: Spot): Point | null {
+  for (const candidate of [find(spotKey(spot)), ...fallbacks(spot).map(find)]) {
     const point = candidate ? pointOf(candidate) : null;
     if (point) {
       return point;
@@ -301,13 +213,12 @@ function find(key: string): Element | null {
   return [...document.querySelectorAll(`[data-flight="${key}"]`)].find((element) => !element.closest(POPOVERS)) ?? null;
 }
 
-// The tiles of a card's image in a place, the one it lands on first: in a hand one of the cards it just drew, if
-// `drawn`; among the turn's Crisis Cards the last, as a card played comes after the turn's others.
-function tilesOf(spot: string, art: string, drawn: boolean): Element[] {
-  if (spot === CRISIS) {
-    return [...(find(spot)?.querySelectorAll(`img[data-art="${art}"]`) ?? [])].reverse();
-  }
-  return [...(find(spot)?.querySelectorAll(`${drawn ? '.drawn ' : ''}img[data-art="${art}"]`) ?? [])];
+// the new tiles of a card's image in a place
+function tilesOf(spot: string, art: string, fresh: Set<Element>): Element[] {
+  return [...(find(spot)?.querySelectorAll(`[data-art="${art}"]`) ?? [])].filter((image) => {
+    const mark = image.closest('[data-motion]');
+    return mark !== null && fresh.has(mark);
+  });
 }
 
 // A place's middle, with the height of its card: a board pile's slot or image (not its count), the first card of a

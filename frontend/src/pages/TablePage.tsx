@@ -15,7 +15,9 @@ import { cardsAheadMessage, chooseMessage, injectMessage, submitMessage, undoMes
 import { isRoomMessage, useRoomStore } from '../live/roomStore';
 import { BoardButtons } from '../table/board/BoardButtons';
 import { BoardSvg } from '../table/board/BoardSvg';
-import { TablePlayback } from '../table/TablePlayback';
+import { useIsLive, useShown, useShownGame } from '../table/playback';
+import { PlaybackBar } from '../table/PlaybackBar';
+import { askedIn, TablePlayback } from '../table/TablePlayback';
 import { ArtPreview } from '../art/Art';
 import { AnswerPopover } from '../input/AnswerPopover';
 import { afterPick, AnsweringContext, goesOnOnBoard, offerOf, pickOffer, useHoverRelease, withHovered, type Answering } from '../input/boardAnswers';
@@ -258,7 +260,12 @@ interface LiveTableProps {
 function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect }: LiveTableProps) {
   const name = room.name;
   const seed = room.seed;
+  // what goes out is about the live game, and so is what calls the viewer to the table; the table shows the game as far
+  // as it has played (table/playback.ts), whose answers come once that is the live one
   const game = useGameStore((state) => state.game);
+  const shownGame = useShownGame();
+  const isLive = useIsLive();
+  const shownAsked = askedIn(useShown().game);
   const token = useGameStore((state) => state.token);
   const connection = useGameStore((state) => state.connection);
   const rejected = useGameStore((state) => state.rejected);
@@ -271,11 +278,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const noTalk = room.mode === 'SANDBOX';
   // a finished game takes no command, not even an undo: the game's ending may come before the room's
   const hosting = room.mode === 'STANDARD' && room.hostUserId === myId && room.status !== 'FINISHED' && !game?.outcome;
-  // a sandbox's observer is shown the seat its user answers for, as the user is
-  const asked =
-    game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose' || (viewer === 'SandboxObserver' && game?.input?.kind === 'WaitingFor')
-      ? game.input.player
-      : null;
+  const asked = askedIn(game);
   const layout = useLayout();
   const wide = layout === 'wide';
   const mobile = layout === 'mobile';
@@ -293,14 +296,10 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     switches,
     chatInLog,
   });
-  const context = useMemo(() => tableContext(game, sandbox, asked, userNames, seatStates), [game, sandbox, asked, userNames, seatStates]);
-  // the sandbox's and the host's: the game comes back as it was, nothing to animate
-  const undo = () => {
-    useGameStore.getState().expectSnapshot();
-    send(undoMessage(token));
-  };
+  const context = useMemo(() => tableContext(shownGame, sandbox, shownAsked, userNames, seatStates), [shownGame, sandbox, shownAsked, userNames, seatStates]);
+  const liveContext = useMemo(() => tableContext(game, sandbox, asked), [game, sandbox, asked]);
   useEffect(() => useShipView.getState().load(gameId), [gameId]);
-  const all = useMemo(() => moves(game?.input), [game]);
+  const all = useMemo(() => moves(shownGame?.input), [shownGame]);
   const picked = useSelection((state) => state.picked);
   const picking = useSelection((state) => state.picking);
   const pickedShips = useSelection((state) => state.pickedShips);
@@ -374,7 +373,8 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const passesCheck = useAutoPass((state) => modeOf(state.modes, CARDS_INTO_CHECK) === 'PASS_ONCE');
   const sound = useNotificationSettings().data?.sound ?? false;
   const waits = yourMove ? 'MOVE' : game?.cardsAhead && !passesCheck ? 'CARDS_AHEAD' : 'NONE';
-  useYourMoveSound(game && !sandbox ? waits : null, sound);
+  useYourMoveSound(game && !sandbox ? waits : null, sound, isLive);
+  const asks = yourMove && isLive;
   useEffect(() => {
     document.title = `${yourMove ? '● ' : ''}${name || 'Frakkin Toasters'}`;
     // the tab's icon marks an input for you too
@@ -425,7 +425,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               )}
               <div className="table-side left" hidden={mobile && panel !== 'turn'}>
                 {/* the turn and the decision in one panel, red while the game waits for the viewer */}
-                <div className={`turn-input ${yourMove ? 'your-move' : ''}`.trim()}>
+                <div className={`turn-input ${asks ? 'your-move' : ''}`.trim()}>
                   <TurnPanel name={name} connection={connection} room={room} />
                   <InputPanel
                     onMove={sendMove}
@@ -449,7 +449,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                     !wide && log
                   ))}
               </div>
-              <div className={`board ${yourMove ? 'your-move' : ''}`.trim()} hidden={mobile && panel !== 'board'}>
+              <div className={`board ${asks ? 'your-move' : ''}`.trim()} hidden={mobile && panel !== 'board'}>
                 {/* what scrolls in the zoomed board's column, under the glow: the board, or the Crossroads board in its
                     place, with the buttons over the corner of either */}
                 <div className="board-view">
@@ -467,19 +467,20 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               )}
             </div>
           )}
+          {mobile && panel !== 'turn' && <PlaybackBar />}
           {game && mobile && (
             <PanelSwitch
               panel={panel}
               previous={previous}
               panels={panels}
               onPick={pickPanel}
-              yourMove={yourMove}
+              yourMove={asks}
               unread={unread}
               chatIn={chatIn}
               room={room}
             />
           )}
-          {game && <TablePlayback />}
+          {game && <TablePlayback names={liveContext} />}
           {game && isDown(connection) && <ConnectionLost connection={connection} onReconnect={reconnect} />}
           <ArtPreview />
           <DecksDialog />
@@ -492,7 +493,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               myId={myId}
               seed={seed}
               hosting={hosting}
-              onUndo={undo}
+              onUndo={() => send(undoMessage(token))}
               onInject={(event: EventValue) => send(injectMessage(token, event))}
               onBotAnswer={() => send({ type: 'botAnswer', token })}
             />

@@ -5,6 +5,7 @@ import { SandboxToolbar } from '../../sandbox/SandboxToolbar';
 import { ChatPlaceSwitch } from '../chat/chatPlace';
 import { useHotkey } from '../hotkey';
 import { LayoutSwitch } from '../layout';
+import { PlaybackSpeedSwitch } from '../playbackSpeed';
 
 import { useProblem } from '../problem/ProblemDrawer';
 import { useReference } from '../reference/ReferenceDrawer';
@@ -60,8 +61,8 @@ export interface SettingsDialogProps {
 
 /**
  * Everything about the game rather than its play: how long it has run, the sandbox's tools, the host's undo, the seats
- * of a standard game, the table's layout, where the chat shows and how to zoom it, and the report of a problem. A modal
- * over the table (`TableDialog`), in the page while closed, so that the sandbox's Setup and the setup picked open as
+ * of a standard game, the table's layout, how fast it plays, where the chat shows and how to zoom it, and the report of
+ * a problem. A modal over the table (`TableDialog`), in the page while closed, so that the sandbox's Setup and the setup picked open as
  * they were left.
  */
 export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onInject, onBotAnswer }: SettingsDialogProps) {
@@ -81,6 +82,7 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onIn
       <section aria-label="display" className="settings-grid">
         <h3 className="settings-head">Display</h3>
         <LayoutSwitch />
+        <PlaybackSpeedSwitch />
         {!sandboxGame && <ChatPlaceSwitch />}
         <ZoomHint />
       </section>

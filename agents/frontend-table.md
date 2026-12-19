@@ -232,10 +232,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   among them; the scope's line pictures none of them again, nor the Loyalty Card back of their discard).
 - The log follows the newest entry until the user scrolls up (`useFollowBottom`: only a scroll up leaves the end, since
   a scroll event arrives a frame late).
-- The log shows the story as far as the table has played it (`table/playback.ts`, see [Animations](#animations)): the
-  lines of an update come one after another, each sliding in lit; a log that came whole (a page opened, a reconnect, an
-  undo) shows at once. The story is built once, for the playback and the log (`useLogStory`), and each line keeps the
-  facts it tells (`told`).
+- The log shows the story as far as the table has played it (`table/playback.ts`, see [Playback](#playback)): the lines
+  of an update come one after another, each sliding in lit; a log that came whole (a page opened, an undo) shows at
+  once. The story is built once, by `TablePlayback`, and each line keeps the facts it tells (`told`).
 
 ## The chat
 
@@ -257,7 +256,7 @@ shows each message among its lines, with the box (`ChatCompose`) under them. A m
 recorded at or before it (`table/log/withChat.ts`, `placeChat`: the message's time against the `at` of each line's
 entry, which the server keeps to the second; a line without one, from a game stored before the times were, counts as
 before every message), the lobby's before the first line. One said after a line still to come (`hidden`, see
-[Animations](#animations)) shows at the end until that line has played, so the lines it came after slide in above it.
+[Playback](#playback)) shows at the end until that line has played, so the lines it came after slide in above it.
 The log then has one red line for both (see [Catching up](#catching-up)).
 
 ## Catching up
@@ -281,8 +280,9 @@ The log then has one red line for both (see [Catching up](#catching-up)).
   ([Notifications](frontend.md#notifications)).
 - The sound (`table/sound.tsx`, `table/your-move.mp3`), on or off for the user in every browser (the settings page): it
   plays as the game begins to wait for the viewer, free to choose his cards ahead for a skill check (not one he passes
-  with "Pass once") and again once it asks him, while the page isn't in front: its tab hidden, or its window without the focus. Not when the
-  page opens while the game waits, never in a sandbox; in a practice game too. A browser plays nothing before the page's
+  with "Pass once") and again once it asks him, while the page isn't in front: its tab hidden, or its window without the
+  focus. If he still looked at the table then, it plays as the table shows him what he is asked (see
+  [Playback](#playback)), should he look elsewhere by then. Not when the page opens while the game waits, never in a sandbox; in a practice game too. A browser plays nothing before the page's
   first click.
 
 ## Notes
@@ -337,21 +337,76 @@ column): at 900px and under it is one column that scrolls, the story last, and t
 phone. A window under 500px high scrolls the whole dialog in its backdrop. The chart draws at its frame's width, so its
 text keeps its size; a finger sliding across it picks the turns, one sliding up or down scrolls, and a tap shows a turn.
 
+## Playback
+
+The table plays what happened one log line at a time, behind the live game: each line shows with the game it tells and
+with the cards it moves flying. It never jumps ahead or speeds up by itself; "Jump to live" (or L) does.
+
+- Two games. `gameStore` holds the live one, the last received; `usePlayback` (`table/playback.ts`) the shown one, with
+  the one before it, the facts told since and a `version` that counts the games shown. The table reads the shown one
+  (`useShownGame`, which `TablePage` puts in the table's context; `useShown` for what animates). To the live one belong
+  the tokens and all that is sent, the intent, rejections, the notice and the sound, the host's tools, and the names in
+  the log, which tells the lines to come too.
+- The answers come with the move's last line: a game that isn't the live one asks nothing (`input` is null). What the
+  viewer may do unasked (`anytime`, `cardsAhead`) stays while the table plays on and goes as soon as the live game
+  withdraws it. What was asked last stays in `useLastInput`, for what must not change before the answer has played: the
+  hand a sandbox holds open, the ally a token is put on, the main board during an answer of the Crossroads phase.
+- A beat (`beatsOf`) is a line with its cards and its game: the last of the update's interim games
+  ([projections.md](projections.md)) up to the facts it tells, an entry's last line up to the entry's end, and the
+  message's last beat the message's own game. What an entry without a line changed comes with the next beat; its cards
+  fly in a beat of their own.
+- The player (`table/player.ts`) is a list of beats and a cursor, without React or the DOM. A line that comes to a table
+  with nothing to play shows at once. A message without a line (an answer that only opens the next question) joins the
+  line that runs.
+- How long a line shows is in what it tells (`table/lengths.ts`): time for its words, or until its pieces and cards have
+  arrived and then for a number that floats up or a location that pulses, and a second more to read a die, a card the
+  turn resolves or a skill check's cards. `TablePlayback` tells the player once it knows what moves, so no duration is
+  written twice but the stylesheet's (`EFFECT`).
+- What the line is about glows while it shows, as the line does in the log (`table/spotlight.ts`): `spotsOf` finds the
+  pieces, places, players, resources and tracks by the names of the fields of its facts and its event, so a new fact or
+  event needs nothing there. An attack (`attackOf`) draws a tracer from the attacker to its target.
+- `TablePlayback` connects the two: it takes the messages in (a run of them, as the bots answer at once, every 200 ms),
+  tells the story and shows the beats. A tab in the background plays on; its timers come late, so it shows what is due
+  by then. Less motion (`prefers-reduced-motion`), or the speed "Instant", shows each message at once. After a reconnect the lines go on where
+  the log only grew (`goneOn` in `gameStore`), and what was missed shows with the last one as one step; an undo drops
+  the lines to come and shows the live game as one step.
+- "Jump to live" (`table/PlaybackBar.tsx`) is in the decision panel, in the answers' place, under how many lines are to
+  come and whether it is the viewer's move then, beside a pause (or P) and the speed, 1× or 2×. The mobile layout shows
+  them over its other panels too, with the line that plays.
+- A pause holds the player and freezes what plays (`playingNow` in `motion.ts`: the animations that play once, not
+  the transitions or what goes on and on); the line then gets the time it had left. The speed is 1×, 2× or "Instant"
+  (`table/playbackSpeed.tsx`, the settings' "Display", kept in this browser as `frakkin:playback`): 2× halves the
+  lengths and plays the running animations at twice their rate, "Instant" works as less motion does.
+- "Replay from here" on a line the table has played goes back to the game before it in one step and plays on from it to
+  the live game, with what comes meanwhile. The player keeps what it played for that, the last 400 lines (`KEPT`);
+  older lines are for the replay viewer of roadmap E.
+
 ## Animations
 
-What changed with the last game message plays once (`table/changes.ts`, `changesBetween` of `gameStore.previous` and
-the game, keyed by the version). A snapshot (a reconnect, an undo: `expectSnapshot`) leaves no previous game, so it
-animates nothing.
+Nothing the game changes on the table changes without an animation, and one rule sees to that (`table/motion.ts`).
+**Everything drawn from the game carries a `data-motion` mark** that says what it is and what it shows (`ship:12`,
+`where:Brig`, `amount:morale:8`), in a `data-motion-in` scope (the board, a mat, the turn, an open deck). `TablePlayback`
+notes the marks right before the table shows a beat and compares them once it does:
 
-The board's pieces follow the game (`board/motion.ts`): a ship or a standee that changed its place glides from where it
-was, at the size it had there (between space areas, the reserves, the damaged vipers and the locations), in 1600 ms
-(`GLIDE_DURATION`), so a move across the board can be followed.
+- A mark still there glides from where it was, at the size it had there, in 1600 ms (`GLIDE_DURATION`): only on the
+  board, where a place means something.
+- A new one fades in, and a ship glides out of its pile (`data-home` names the pile's `data-pile-of`).
+- For one that is gone a copy fades out where it was. A ship the facts say is destroyed (`isDestroyed`) bursts, another
+  one glides to its pile. A copy is only a picture (`.leaving`), out of the layout, which nothing finds or clicks.
 
-The log and the cards play the messages one line at a time (`table/TablePlayback.tsx`, mounted with the table, since
-the log panel isn't while the chat takes its place): a new line shows with the cards it moves flying, and the next one
-waits until they have landed and the line has shown two seconds (`GAP`, also in a long run). The table itself shows each
-message at once. An update's lines hide as it
-comes and wait for its game, which the cards fly by; a snapshot or a log that came whole empties the queue.
+What moves goes first, the pieces one after another in the facts' order (100 ms apart, 1200 ms in all at most), and
+everything else waits until they and the cards have arrived: the fades by their delay, the stylesheet's animations by
+`--after-move`. Only what a card lands on is there before it, and a copy the rest of a panel closed up over goes at once.
+
+So the key names the value: a number that changes is one mark gone and a new one come. Alike marks of a scope count by
+their order. A mark inside another one (a pilot on his ship) moves with it and only fades. What has an animation of its
+own has an empty mark, and a state that only changes colors (the acting player, a red gauge, the skill check's piles) a
+CSS transition, also with reduced motion. The playthroughs fail on a change without any of these
+([frontend.md](frontend.md#e2e)).
+
+Beyond that, the floating numbers, the pulse of a hit location, the warning light and the tumbling die (`table/changes.ts`) tell the
+difference between the game shown before and the one shown now, once, by the version. Nothing animates on a page just
+opened, in a background tab or with reduced motion.
 
 Which cards move: `flights.ts` pairs each fact that takes cards from a place (a draw, a loss from a hand or pile, the
 skill check's cards taken off its piles or cleared, the turn's cards cleared) with the next one that puts cards of its
@@ -364,12 +419,12 @@ drawn or discarded.
 How they fly (`table/cardFlights.ts`): the elements marked `data-flight` are the places (a deck's draw or discard pile,
 for which the decks button stands in, as the board shows no deck: a card drawn flies out of it and a discarded one into
 it; a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards, the Bridge and the destination
-strips). A Mission Card flies from its deck into the turn, as a Crisis Card does, and at the jump from the Bridge to the
+strips). A Destination Card flies to the strips, a Mission Card into the turn, as a Crisis Card does, and at the jump from the Bridge to the
 strips, the discard pile or back into the deck; a fact that moves a card on its own is both moves. A card leaves its place, grows
 to full size at a stop between the two, beside the other cards of its move for a moment, then shrinks into its new
 place; the moves of a line follow each other, each once the one before has landed. A card that leaves a face-up hand
-takes off from its tile, measured as the message comes; one that comes into it lands on its tile, which is hidden from
-the message on until it lands, also when a later message shows the hand anew.
+takes off from its tile, measured right before the table shows the line; one that comes into it lands on its tile, which
+is hidden until it lands.
 
 ## The board
 
@@ -511,11 +566,10 @@ player count, 3 to 7). The main board stays in the page out of sight (`.board-sv
 keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over the table.
 
 - When it shows (`crossroadsStore.ts`, `useCrossroadsShown`): it takes the board's place by itself for every viewer as
-  the cards are dealt (1.2 s after the phase begins, once the battle's ships have glided onto the board; at once with
-  reduced motion or on a table opened during the phase) and as the Trial begins (the step turns to `TRIAL`, or to
+  the cards are dealt (the battle's lines have played by then) and as the Trial begins (the step turns to `TRIAL`, or to
   `OVER` when the Trial didn't pause). A table opened after the phase shows the main board. Between those it stays as
   the viewer left it. It gives way to the main board while his input needs it (`MAIN_BOARD_ACTIONS`: "Scanned"'s
-  raiders, "Miraculous Return"'s basestar and viper) and comes back once he has answered. An undo back before the phase
+  raiders, "Miraculous Return"'s basestar and viper) and comes back once what he answered has played. An undo back before the phase
   shows the main board. After the phase it stays until the viewer leaves it: the stage's "Go to main board" or the
   switch. The "Crossroads" switch, right of the decks button and its size (`SLOTS.crossroads`, in `BoardButtons`, so
   it stays in place over either board), swaps the two from the phase's start to the game's end: the Crossroads Card's

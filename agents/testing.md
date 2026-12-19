@@ -95,6 +95,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `EarthEndGameTest` | 8 distance doesn't end an Earth game; a passed "The Search for Home" makes the same four jumps reach 10, and the fifth is the end game |
 | `RebelBasestarTest` | the Rebel Basestar out of play, then placed: its projection, a move there on either side with the discard, a second placement that turns the marker under a human aboard, "Hybrid Tank" with the token while "The Farm" is in play, "Datastream" from the draw and discard piles |
 | `HubDestroyedTest` | the overlay's flip (whoever is on the "Resurrection Ship" goes to "Hub Destroyed"), a reveal and a return after it, the Receive Skills step and the action there, "Heretic", an Infiltrating Athena with "Resolute" |
+| `InterimProjectionTest` | the games between the lines of an update: each is the game replayed to there, over seeded games of the three objectives, ships for two areas come apart, a ship is gone before what it costs, a secret entry makes none for the others |
 
 One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `MutinyCardEventsTest`,
 `CharacterActionEventsTest`, `CharacterMovementEventsTest`.

@@ -8,7 +8,6 @@ frakkin:
   notifications:
     delay: 0s
     sweeping: false
-  # no pause before a bot answers, and no sweep: it would wake the games of the other contexts too
+  # no sweep: it would wake the games of the other contexts too
   bots:
-    pace: 0s
     sweeping: false

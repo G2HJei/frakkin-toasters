@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { ConnectionState } from './GameSocket';
-import type { ClientMessage, Event, GameProjection, GameReport, LogEntry, RejectedMessage, ServerMessage } from '../wire/types';
+import type { ClientMessage, Event, GameProjection, GameReport, InterimProjection, LogEntry, RejectedMessage, ServerMessage } from '../wire/types';
 
 export interface Intent {
   player: number;
@@ -14,16 +14,15 @@ export interface Intent {
 export interface GameState {
   connection: ConnectionState;
   token: string | null;
+  // the latest game: the table plays up to it line by line (table/playback.ts)
   game: GameProjection | null;
-  // the game before the latest one, for the table's animations (table/changes.ts); none after a snapshot
-  previous: GameProjection | null;
-  // the next game is a snapshot (a reconnect, an undo): nothing to animate from
-  snapshotNext: boolean;
   log: LogEntry[];
-  // the log entries that came with the latest game, for the table's animations: an update comes before its game
+  // the log entries that came with the latest game, and the games between their lines: an update comes before its game
   fresh: LogEntry[];
-  // the entries of an update whose game hasn't come yet
+  interim: InterimProjection[];
+  // the entries of an update whose game hasn't come yet, and the games between them
   arriving: LogEntry[];
+  arrivingInterim: InterimProjection[];
   rejected: RejectedMessage | null;
   // how many game messages came, so a view can tell a new game from the same one
   version: number;
@@ -35,7 +34,6 @@ export interface GameState {
   receive(message: ServerMessage): void;
   setIntent(intent: Intent | null): void;
   moveSent(): void;
-  expectSnapshot(): void;
   setConnection(state: ConnectionState): void;
   reset(): void;
 }
@@ -44,11 +42,11 @@ const initial = {
   connection: 'connecting' as ConnectionState,
   token: null,
   game: null,
-  previous: null,
-  snapshotNext: false,
   log: [] as LogEntry[],
   fresh: [] as LogEntry[],
+  interim: [] as InterimProjection[],
   arriving: [] as LogEntry[],
+  arrivingInterim: [] as InterimProjection[],
   rejected: null,
   version: 0,
   intent: null,
@@ -68,10 +66,10 @@ export const useGameStore = create<GameState>((set) => ({
           return {
             token: message.token,
             game: message.game,
-            previous: state.snapshotNext ? null : state.game,
-            snapshotNext: false,
             fresh: state.arriving,
+            interim: state.arrivingInterim,
             arriving: [],
+            arrivingInterim: [],
             rejected: null,
             awaiting: false,
             version: state.version + 1,
@@ -80,10 +78,17 @@ export const useGameStore = create<GameState>((set) => ({
           };
         case 'update': {
           const entries = message.update?.entries ?? [];
-          return { log: [...state.log, ...entries], arriving: [...state.arriving, ...entries], intent: answeredByTheServer(state.intent, entries) ? null : state.intent };
+          // a second update before the game, which the server never sends, counts its entries on from the first
+          const interim = (message.interim ?? []).map((step) => ({ ...step, entry: step.entry + state.arriving.length }));
+          return {
+            log: [...state.log, ...entries],
+            arriving: [...state.arriving, ...entries],
+            arrivingInterim: [...state.arrivingInterim, ...interim],
+            intent: answeredByTheServer(state.intent, entries) ? null : state.intent,
+          };
         }
         case 'log':
-          return { log: [...(message.log?.entries ?? [])], arriving: [] };
+          return { log: goneOn(state.log, message.log?.entries ?? []), arriving: [], arrivingInterim: [] };
         case 'rejected':
           return { rejected: message, intent: null, awaiting: false };
         case 'report':
@@ -92,13 +97,18 @@ export const useGameStore = create<GameState>((set) => ({
           return {};
       }
     }),
-  // a connection that opens gets the game anew, as a snapshot
-  setConnection: (connection) => set((state) => ({ connection, snapshotNext: connection === 'open' ? true : state.snapshotNext })),
-  expectSnapshot: () => set({ snapshotNext: true }),
+  setConnection: (connection) => set({ connection }),
   setIntent: (intent) => set({ intent }),
   moveSent: () => set({ awaiting: true }),
   reset: () => set({ ...initial }),
 }));
+
+// The whole log that came, with the entries the page had where it only goes on from them, as after a reconnect: by them
+// the table knows that it can play on (TablePlayback).
+function goneOn(had: LogEntry[], whole: LogEntry[]): LogEntry[] {
+  const goesOn = had.length > 0 && had.length <= whole.length && had.every((entry, at) => JSON.stringify(entry) === JSON.stringify(whole[at]));
+  return goesOn ? [...had, ...whole.slice(had.length)] : [...whole];
+}
 
 // The server answers a decision itself: its only answer, or the pass the player's auto-pass toggles take, which logs as
 // his own. An option that asks a decision runs nothing before it, so a scope of the intent's player before the intent

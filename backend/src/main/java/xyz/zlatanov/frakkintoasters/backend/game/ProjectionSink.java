@@ -3,9 +3,11 @@ package xyz.zlatanov.frakkintoasters.backend.game;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
+import xyz.zlatanov.frakkintoasters.projection.InterimProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -51,7 +53,20 @@ public interface ProjectionSink {
         }
     }
 
-    record Frames(LiveUpdateProjection update, LiveUpdateProjection log, GameMessage game, GameReport report) {
+    /**
+     * @param interim the games inside the update, none with a whole log
+     */
+    record Frames(LiveUpdateProjection update, List<InterimProjection> interim, LiveUpdateProjection log, GameMessage game,
+                  GameReport report) {
+
+        static Frames ofUpdate(LiveUpdateProjection update, List<InterimProjection> interim, GameMessage game,
+                               GameReport report) {
+            return new Frames(update, interim, null, game, report);
+        }
+
+        static Frames ofLog(LiveUpdateProjection log, GameMessage game, GameReport report) {
+            return new Frames(null, List.of(), log, game, report);
+        }
     }
 
     record GameMessage(String token, GameProjection game) {

@@ -16,8 +16,9 @@ export function useFollowBottom(content: unknown) {
   const followingRef = useRef(true);
   const [following, setFollowing] = useState(true);
   const [unseen, setUnseen] = useState(false);
-  // where the last scroll left the element, the user's or ours
+  // where the last scroll left the element, the user's or ours, and how high the content and the element were then
   const lastTop = useRef(0);
+  const lastSize = useRef('');
 
   const follow = useCallback((value: boolean) => {
     followingRef.current = value;
@@ -30,6 +31,7 @@ export function useFollowBottom(content: unknown) {
     if (!element) return;
     element.scrollTop = element.scrollHeight;
     lastTop.current = element.scrollTop;
+    lastSize.current = sizeOf(element);
   }, []);
 
   const toBottom = useCallback(() => {
@@ -57,17 +59,26 @@ export function useFollowBottom(content: unknown) {
     const element = scrollRef.current;
     if (!element) return;
     const top = element.scrollTop;
-    if (element.scrollHeight - top - element.clientHeight <= SLACK) follow(true);
+    const size = sizeOf(element);
     // the event comes a frame after its scroll, and the end may have moved since (an image loaded, the panels above
-    // grew): only a scroll up is the user leaving the end
+    // grew): only a scroll up is the user leaving the end, and not one that comes with another size, which is the
+    // browser's (a skill check's lines folded, and the log was shorter for a moment)
+    if (element.scrollHeight - top - element.clientHeight <= SLACK) follow(true);
+    else if (followingRef.current && size !== lastSize.current) return toEnd();
     else if (top < lastTop.current) follow(false);
     lastTop.current = top;
-  }, [follow]);
+    lastSize.current = size;
+  }, [follow, toEnd]);
 
   useLayoutEffect(() => {
+    if (!followingRef.current) setUnseen(true);
+  }, [content]);
+
+  // at every render, before its scroll event: the panels above go and come again as the table shows a line, and the
+  // moment the log has their room takes its scroll back to the start, which would read as the user's
+  useLayoutEffect(() => {
     if (followingRef.current) toEnd();
-    else setUnseen(true);
-  }, [content, toEnd]);
+  });
 
   // the height changes without a new entry too: images load, a turn opens or closes, the panels above grow
   useEffect(() => {
@@ -82,4 +93,8 @@ export function useFollowBottom(content: unknown) {
   }, [toEnd]);
 
   return { scrollRef, contentRef, following, unseen, onScroll, toBottom, keep };
+}
+
+function sizeOf(element: HTMLElement): string {
+  return `${element.scrollHeight} ${element.clientHeight}`;
 }

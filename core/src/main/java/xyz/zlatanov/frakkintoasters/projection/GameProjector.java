@@ -106,6 +106,14 @@ final class GameProjector {
     }
 
     GameProjection project() {
+        return project(input(), anytime(), cardsAhead());
+    }
+
+    GameProjection projectWithoutOffers() {
+        return project(null, List.of(), null);
+    }
+
+    private GameProjection project(InputProjection input, List<AnytimeAnswers> anytime, CardsAheadAnswers cardsAhead) {
         return new GameProjection(
                 viewer,
                 game.objective(),
@@ -141,9 +149,9 @@ final class GameProjector {
                         .filter(GalacticaDamage.class::isInstance)
                         .map(GalacticaDamage.class::cast)
                         .toList(),
-                input(),
-                anytime(),
-                cardsAhead(),
+                input,
+                anytime,
+                cardsAhead,
                 game.outcome().map(winner -> new Outcome(winner, game.winners())).orElse(null));
     }
 

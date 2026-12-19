@@ -8,6 +8,7 @@ import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
+import xyz.zlatanov.frakkintoasters.projection.InterimProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -30,7 +31,11 @@ public final class WireMessages {
     public record GameMessage(String token, GameProjection game) implements ServerMessage {
     }
 
-    public record UpdateMessage(LiveUpdateProjection update) implements ServerMessage {
+    /**
+     * @param interim the games inside the update, so the table shows each line with its game: the one it ends with comes
+     *                with the GameMessage that follows
+     */
+    public record UpdateMessage(LiveUpdateProjection update, List<InterimProjection> interim) implements ServerMessage {
     }
 
     public record LogMessage(LiveUpdateProjection log) implements ServerMessage {

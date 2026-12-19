@@ -11,7 +11,6 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
-import xyz.zlatanov.frakkintoasters.backend.bot.BotDriver;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingChoice;
@@ -19,8 +18,6 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.fuzz.AnswerFinder;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
@@ -30,13 +27,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 // A person at the table with two bots: they take their seats over the socket, and they answer only what the game asks
-// of them, each after the pace.
+// of them.
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @ActiveProfiles("dev")
 @Import(TestcontainersConfiguration.class)
 class BotLiveTest {
-
-    private static final Duration PACE = Duration.ofMillis(300);
 
     @LocalServerPort
     int port;
@@ -45,20 +40,16 @@ class BotLiveTest {
     GameSessions sessions;
     @Autowired
     JournalCodec codec;
-    @Autowired
-    BotDriver    driver;
 
     private TestClient client;
 
     @AfterEach
     void close() {
         client.close();
-        driver.pace(Duration.ZERO);
     }
 
     @Test
-    void theBotsAnswerOnlyWhenAskedAndAfterThePace() {
-        driver.pace(PACE);
+    void theBotsAnswerOnlyWhenAsked() {
         client = new TestClient(port);
         client.login("Kara");
         val game = client.host("With bots");
@@ -83,10 +74,7 @@ class BotLiveTest {
                 answered++;
                 client.nextGame();
             } else {
-                val asked = Instant.now();
                 client.nextGame();
-                assertTrue(Duration.between(asked, Instant.now()).compareTo(PACE.dividedBy(2)) >= 0,
-                        "a bot answers after the pace");
                 botsAnswered++;
             }
         }

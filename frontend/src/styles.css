@@ -824,7 +824,7 @@ details[open] > summary::before {
     background: none;
     clip-path: none;
     filter: var(--pop-glow,) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.7));
-    transition: filter 0.15s ease;
+    transition: filter 0.15s ease, --acting-glow 0.4s;
 }
 
 .table-main:not(.mobile) > .table-side :is(.turn, .input-panel, .anytime-panel, .log).panel.cf::after,
@@ -1583,8 +1583,7 @@ details[open] > summary::before {
 }
 
 /* "Preventive Policy"'s shield around a resource: a faint force field in the dradis glow, clear in the middle, its cells
-   and rim lit at the edge; it fades in when the card is played and out when it takes the loss, as a track's marker
-   does */
+   and rim lit at the edge */
 /* the pattern's hexagon, styled where the board defines it */
 .board-svg .shield-cell {
     fill: none;
@@ -1606,25 +1605,6 @@ details[open] > summary::before {
     pointer-events: none;
 }
 
-.board-svg .shield.raised {
-    animation: marker-in 0.5s ease-out;
-}
-
-.board-svg .shield.spent {
-    animation: marker-out 0.5s ease-in forwards;
-    pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .board-svg .shield {
-        animation: none;
-    }
-
-    .board-svg .shield.spent {
-        display: none;
-    }
-}
-
 .board-svg .marker polygon {
     fill: none;
     stroke: var(--dradis-glow);
@@ -1637,35 +1617,58 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 12px rgba(255, 90, 60, 0.95));
 }
 
-/* a ship or a standee glides from where it was, at the size it had there (board/motion.ts): its transform's origin is
-   the board's corner */
-.board-svg .ship,
-.board-svg .character {
+/* a piece glides from where it was, at the size it had there, and a copy of one that is gone leaves from there
+   (table/motion.ts): its transform's origin is the board's corner */
+.board-svg [data-motion],
+.board-svg .leaving {
     transform-box: view-box;
     transform-origin: 0 0;
 }
 
-/* a marker that moved with the last game message (table/changes.ts) fades out of the space it left, then in on its
-   new one */
-@keyframes marker-out {
-    to {
-        opacity: 0;
-    }
-}
-
-@keyframes marker-in {
-    from {
-        opacity: 0;
-    }
-}
-
-.board-svg .marker.leaving {
-    animation: marker-out 0.5s ease-in forwards;
+.leaving {
     pointer-events: none;
 }
 
-.board-svg .marker.arriving {
-    animation: marker-in 0.5s ease-out 0.5s backwards;
+/* an attack, from the attacker to its target (table/spotlight.ts) */
+.board-svg .tracer {
+    stroke: #ffb199;
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-dasharray: 0.25 2;
+    filter: drop-shadow(0 0 8px rgba(255, 90, 60, 0.95));
+    pointer-events: none;
+}
+
+/* what only changes its color, as the acting player's standee and mat do, changes it as softly as a piece comes and goes
+   (table/motion.ts) */
+.board-svg .character .token-ring {
+    transition: stroke 0.4s, stroke-width 0.4s, filter 0.4s;
+}
+
+.board-svg .location .frame {
+    transition: fill 0.4s, stroke 0.4s, stroke-width 0.4s;
+}
+
+.board-svg .gauge .pips {
+    transition: filter 0.4s;
+}
+
+.table-page .mat {
+    transition: --acting-glow 0.4s, background-color 0.4s;
+}
+
+.table-page .mat :is(.avatar-frame, .mat-body, .hidden-cards),
+.table-page .mat .avatar-frame::before {
+    transition: filter 0.4s, opacity 0.4s, background-color 0.4s, box-shadow 0.4s;
+}
+
+.table-page .check-pile,
+.table-page .check-pile legend {
+    transition: color 0.4s, border-color 0.4s, background-color 0.4s, box-shadow 0.4s;
+}
+
+.crossroads-board .cr-seat :is(.cr-portrait, .cr-badges > *, .cr-slots, .cr-state, .cr-names strong, .n) {
+    transition: color 0.4s, filter 0.4s;
 }
 
 .board-svg .hotspot,
@@ -1790,7 +1793,7 @@ details[open] > summary::before {
 }
 
 .board-svg .critical-damage.just-critical {
-    animation: critical-on 1.2s linear;
+    animation: critical-on 1.2s linear var(--after-move, 0ms) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2627,8 +2630,16 @@ details[open] > summary::before {
     gap: 8px;
 }
 
+/* registered, so that the glow can change softly: a gradient can't */
+@property --acting-glow {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+}
+
 .table-page .mat {
     --c: 10px;
+    --fill: linear-gradient(90deg, var(--acting-glow), transparent 45%), var(--gunmetal);
     display: flex;
     gap: 12px;
     min-width: 0;
@@ -2639,7 +2650,7 @@ details[open] > summary::before {
 .table-page .mat.acting {
     --edge: var(--alert);
     --bw: 2px;
-    --fill: linear-gradient(90deg, rgba(200, 50, 43, 0.22), transparent 45%), var(--gunmetal);
+    --acting-glow: rgba(200, 50, 43, 0.22);
 }
 
 .table-page .mat.cylon {
@@ -2708,13 +2719,18 @@ details[open] > summary::before {
     filter: drop-shadow(0 0 2px rgba(224, 53, 43, 0.8)) drop-shadow(0 0 7px rgba(224, 53, 43, 0.6));
 }
 
-.table-page .mat.acting .avatar-frame::before {
+.table-page .mat .avatar-frame::before {
     content: '';
     position: absolute;
     inset: -2px;
     z-index: -1;
     background: #e0352b;
     clip-path: polygon(15.2px 0, calc(100% - 15.2px) 0, 100% 15.2px, 100% 100%, 0 100%, 0 15.2px);
+    opacity: 0;
+}
+
+.table-page .mat.acting .avatar-frame::before {
+    opacity: 1;
 }
 
 .table-page .mat-body {
@@ -3076,6 +3092,7 @@ details[open] > summary::before {
     position: absolute;
     top: 0;
     bottom: 0;
+    transition: left 0.35s ease, width 0.35s ease;
 }
 
 .table-page .check-strength .zone.fail {
@@ -3110,6 +3127,7 @@ details[open] > summary::before {
     margin-left: -1px;
     border-radius: 1px;
     background: var(--steel-300);
+    transition: left 0.35s ease;
 }
 
 .table-page .check-strength .mark.partial {
@@ -3209,9 +3227,12 @@ details[open] > summary::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .table-page .check-strength .fill,
-    .table-page .strength-figure {
+    .table-page .check-strength :is(.zone, .mark) {
         transition: none;
+    }
+
+    .table-page .check-strength .fill {
+        transition: background-color 0.35s ease;
     }
 }
 
@@ -4120,7 +4141,7 @@ details[open] > summary::before {
 /* the input's buttons (the Crossroads board's answers too), the reference's and the sandbox's tools, cut like the log's
    arrow: steel at rest, lit like the dradis under the pointer or the keyboard. The edge is the background and the fill
    a layer inset by --bw, as in .cf. Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
 .table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button) {
     --c: 6px;
     --edge: var(--steel-500);
@@ -4135,7 +4156,7 @@ details[open] > summary::before {
     color: var(--steel-100);
 }
 
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
 .table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button)::before {
     content: '';
     position: absolute;
@@ -4145,7 +4166,7 @@ details[open] > summary::before {
     clip-path: var(--chamfer);
 }
 
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
 .table-page :is(.reference-tabs, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     --fill: #16263a;
@@ -5103,6 +5124,96 @@ button.playable.picked .art {
     text-align: center;
 }
 
+/* while the table plays on up to the live game: in the answers' place, and in the mobile layout beside the switch over the
+   panels without the log (table/PlaybackBar.tsx) */
+.to-come {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.to-come p,
+.playback-bar p {
+    margin: 0;
+}
+
+.to-come-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.playback-controls {
+    flex: none;
+    display: flex;
+    gap: 6px;
+}
+
+.table-page .playback-controls .chip {
+    display: grid;
+    place-items: center;
+    min-width: 36px;
+    height: 30px;
+    padding: 0 8px;
+    font: 600 13px/1 var(--display);
+}
+
+.playback-controls svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+}
+
+.jump-to-live {
+    padding-left: 14px;
+}
+
+.jump-to-live svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+
+.table-page .playback-bar.panel.cf {
+    position: fixed;
+    left: 12px;
+    right: 76px;
+    bottom: 12px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-height: 52px;
+    padding: 8px 8px 8px 12px;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+}
+
+/* the words above, the buttons under them */
+.playback-bar p {
+    flex: 1 1 100%;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.playback-line {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.playback-bar .jump-to-live {
+    flex: 1;
+    width: auto;
+    min-height: 38px;
+    padding-inline: 10px;
+    font-size: 13px;
+}
+
 /* the panels in the top layer over the switch, a row each, the open one amber; the turn's says when the game waits for
    the viewer, the chat's counts what came. Over a line above them the way back to the games and the settings, under them
    what a double tap on the switch does. It scrolls on a screen too low for it */
@@ -5440,7 +5551,54 @@ button.playable.picked .art {
     padding: 2px;
 }
 
+/* the way back to a line, at its end: on the line the pointer is over, always where there is none */
+.table-page .log .replay-line {
+    position: absolute;
+    top: 6px;
+    right: 2px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--dradis-glow);
+    background: var(--gunmetal);
+    border: 0;
+    border-radius: 50%;
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+
+.table-page .log .lines > li:hover > .replay-line,
+.table-page .log .replay-line:focus-visible {
+    opacity: 1;
+}
+
+.table-page .log .replay-line svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.table-page .log .replay-line .solid {
+    fill: currentColor;
+    stroke: none;
+}
+
+@media (hover: none) {
+    .table-page .log .replay-line {
+        opacity: 0.55;
+        background: none;
+    }
+}
+
 .table-page .log .lines > li:not(.check) {
+    position: relative;
     display: grid;
     grid-template-columns: 22px minmax(0, 1fr);
     column-gap: 6px;
@@ -5666,7 +5824,8 @@ button.playable.picked .art {
     cursor: help;
 }
 
-/* what changed with the last game message (table/changes.ts): it floats, slides, tumbles or pulses once */
+/* what changed with the last line (table/changes.ts): it floats, tumbles or pulses once, when the line's pieces have
+   arrived (--after-move, from TablePlayback). A line shows until it is over (table/lengths.ts) */
 @keyframes float-up {
     0% {
         opacity: 0;
@@ -5689,7 +5848,7 @@ button.playable.picked .art {
     paint-order: stroke;
     stroke: rgba(0, 0, 0, 0.85);
     stroke-width: 8px;
-    animation: float-up 2.6s ease-out forwards;
+    animation: float-up 1.4s ease-out var(--after-move, 0ms) both;
     pointer-events: none;
 }
 
@@ -5704,7 +5863,7 @@ button.playable.picked .art {
 .float-delta {
     display: inline-block;
     font: 700 13px var(--display);
-    animation: float-up 2.6s ease-out forwards;
+    animation: float-up 1.4s ease-out var(--after-move, 0ms) both;
 }
 
 .float-delta.gain {
@@ -5713,23 +5872,6 @@ button.playable.picked .art {
 
 .float-delta.loss {
     color: #ff7a70;
-}
-
-@keyframes slide-in {
-    0% {
-        opacity: 0;
-        transform: translateY(-18px) scale(0.85);
-    }
-    100% {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-.hand .drawn,
-.hand .tile.drawn {
-    display: inline-block;
-    animation: slide-in 0.5s ease-out;
 }
 
 /* the cards a game message moved fly over the table, under the popovers (table/CardFlights.tsx); a card shows only
@@ -5774,7 +5916,7 @@ button.playable.picked .art {
 
 .die-tumble {
     display: inline-block;
-    animation: die-tumble 0.7s ease-out;
+    animation: die-tumble 0.7s ease-out var(--after-move, 0ms) both;
 }
 
 @keyframes damaged-pulse {
@@ -5790,7 +5932,8 @@ button.playable.picked .art {
 .board-svg .location.just-damaged .frame {
     stroke: #ff6b60;
     stroke-width: 6;
-    animation: damaged-pulse 0.7s ease-in-out 3;
+    transition-delay: var(--after-move, 0ms);
+    animation: damaged-pulse 0.7s ease-in-out var(--after-move, 0ms) 2;
 }
 
 .reference {

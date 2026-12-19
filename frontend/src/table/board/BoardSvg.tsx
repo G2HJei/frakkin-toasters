@@ -53,7 +53,6 @@ import {
   type ShipModel,
 } from './layout';
 import { CargoIcons, inRedZone, RESOURCE_NAMES, resourceIconUrl, resourceLabel, type ResourceName } from './resources';
-import { useBoardMotion } from './motion';
 import { boardHoldsTarget, boardLocations, MissionPlate, missionPlate, ShipBoxImage, ShipButton, shipBoards } from './ShipBox';
 import { useShipView } from './shipView';
 import { cutBox, notchBox, outsideCut, topCutBox } from './shapes';
@@ -68,8 +67,6 @@ export function BoardSvg() {
   const table = useTable();
   const { offer, onTarget } = useAnswering();
   const { changes, version } = useChanges();
-  const svg = useRef<SVGSVGElement>(null);
-  useBoardMotion(svg, version);
   const chosenShip = useShipView((state) => state.shown);
   const shipSwapped = useShipView((state) => state.swapped);
   const aside = useCrossroadsShown();
@@ -99,11 +96,11 @@ export function BoardSvg() {
 
   return (
     <svg
-      ref={svg}
       className={['board-svg', aside ? 'aside' : wasAside.current ? 'back' : '', shipSwapped ? 'ship-swapped' : ''].filter(Boolean).join(' ')}
       viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
       role="img"
       aria-label="the board"
+      data-motion-in="board"
     >
       <BoardFade />
       <ShipModelPiece model="basestar" />
@@ -122,8 +119,8 @@ export function BoardSvg() {
       <ReservesFrame frame={SLOTS.shipReserves} />
       <ReservesFrame frame={layout.cylonReserves} />
       <SectionLabels labels={labels} />
-      <Resources game={game} changes={changes} version={version} />
-      <Tracks game={game} changes={changes} version={version} />
+      <Resources game={game} />
+      <Tracks game={game} />
       <Reserves game={game} cylon={layout.cylonReserves} />
       <Objective game={game} />
       <FreeSpace game={game} />
@@ -184,6 +181,7 @@ export function BoardSvg() {
                 <Ships name={name} place={place} ships={ships.filter((ship) => ship.location === name)} toMiss={game.turn?.raidersToMiss?.[name] ?? 0} />
               ) : (
                 <LocationMarks
+                  name={name}
                   place={place}
                   destroyed={destroyed}
                   engineRoom={name === 'ENGINE_ROOM' && (game.pegasus?.engineRoomActivated ?? false)}
@@ -203,7 +201,7 @@ export function BoardSvg() {
               )}
               <Standees place={place} band={band} xs={standeeXs} characters={characters} acting={actingCharacter} nameOf={table.playerName} game={game} />
               <IonianTokens band={band} xs={tokenXs} spot={spot} allies={allies} hover={hover} />
-              {!space && location.damaged && <DamagedLabel place={place} title={layout.titles[name]} />}
+              {!space && location.damaged && <DamagedLabel name={name} place={place} title={layout.titles[name]} />}
               {act && (
                 <g
                   className="act"
@@ -315,6 +313,7 @@ function IonianTokens({ band, xs, spot, allies, hover }: {
         key={card}
         className={['ally-token', lit ? 'target' : '', offer.picked.has(targetKey(target)) ? 'picked' : ''].join(' ')}
         data-ally={card}
+        data-motion={`ally:${card}`}
         role={lit ? 'button' : undefined}
         aria-label={lit ? constantLabel('AllyCard', card) : undefined}
         onClick={
@@ -338,6 +337,7 @@ function IonianTokens({ band, xs, spot, allies, hover }: {
               width={ALLY_TRAUMA}
               height={ALLY_TRAUMA * TRAUMA_HEIGHT}
               data-art={token.key}
+              data-motion={token.key}
               {...hover}
             />
           )}
@@ -348,8 +348,8 @@ function IonianTokens({ band, xs, spot, allies, hover }: {
   return (
     <g className="ionian-tokens">
       {tokens.reverse()}
-      {spotArt && (
-        <g className="standee">
+      {spot && spotArt && (
+        <g className="standee" data-motion={`trauma:${spot.location}:${spotArt.key}`}>
           <image
             className="location-trauma"
             href={spotArt.url}
@@ -408,12 +408,12 @@ const HUB_DESTROYED_CARD = { x: 11, y: 11, width: 181, height: 299, imageWidth: 
 function HubDestroyedCard({ place, art }: { place: Place; art: ArtRef }) {
   const card = HUB_DESTROYED_CARD;
   return (
-    <>
+    <g data-motion="hub-destroyed">
       <rect className="hub-destroyed-backing" x={place.x} y={place.y} width={place.width} height={place.height} rx={10} />
       <svg x={place.x} y={place.y} width={place.width} height={place.height} viewBox={`${card.x} ${card.y} ${card.width} ${card.height}`}>
         <image href={art.url} width={card.imageWidth} height={card.imageHeight} data-art={art.key} />
       </svg>
-    </>
+    </g>
   );
 }
 
@@ -431,7 +431,7 @@ function MissionBeside({ art }: { art: ArtRef }) {
 // version, so each change plays once.
 function Deltas({ changes, version }: { changes: Changes; version: number }) {
   return (
-    <g className="deltas" aria-hidden="true">
+    <g className="deltas" aria-hidden="true" data-motion="">
       {changes.resources.map(({ resource, delta }) => (
         <text
           key={`${resource}-${version}`}
@@ -604,8 +604,8 @@ const HAZARD_STRIPES = 14;
 
 /**
  * A warning plate on the hull plating above the Armory, between the Research Lab and the Brig, from 4 damaged
- * Galactica locations on. Its words are fitted between the bands whatever the font, and it flickers on with the
- * message that made the damage critical. Hovering it explains that 6 destroy Galactica, in the table's popover.
+ * Galactica locations on. Its words are fitted between the bands whatever the font, and it flickers on as the damage
+ * becomes critical. Hovering it explains that 6 destroy Galactica, in the table's popover.
  */
 function CriticalDamage({ game, changes }: { game: GameProjection; changes: Changes }) {
   if (!isCriticallyDamaged(game)) {
@@ -632,7 +632,7 @@ function CriticalDamagePlate({ critical }: { critical: boolean }) {
   const leftBand = [plate[0], [left + CRITICAL_BAND, top], [left + CRITICAL_BAND, bottom], plate[4], plate[5]];
   const rightBand = [[right - CRITICAL_BAND, top], plate[1], plate[2], plate[3], [right - CRITICAL_BAND, bottom]];
   return (
-    <g className={critical ? 'critical-damage just-critical' : 'critical-damage'} data-label="criticalDamage" role="img" aria-label={CRITICAL_DAMAGE_EXPLAINED}>
+    <g className={critical ? 'critical-damage just-critical' : 'critical-damage'} data-motion="critical-damage" data-label="criticalDamage" role="img" aria-label={CRITICAL_DAMAGE_EXPLAINED}>
       <defs>
         <pattern id="critical-damage-hazard" width={HAZARD_STRIPES} height={HAZARD_STRIPES} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect className="hazard-dark" width={HAZARD_STRIPES} height={HAZARD_STRIPES} />
@@ -660,12 +660,12 @@ function CriticalDamagePlate({ critical }: { critical: boolean }) {
 
 const svgPoints = (points: number[][]) => points.map(([x, y]) => `${x},${y}`).join(' ');
 
-function Resources({ game, changes, version }: { game: GameProjection; changes: Changes; version: number }) {
+function Resources({ game }: { game: GameProjection }) {
   return (
     <g className="resources">
       <ShieldDefs />
       {RESOURCE_NAMES.map((resource) => (
-        <ResourceSlot key={resource} game={game} resource={resource} changes={changes} version={version} />
+        <ResourceSlot key={resource} game={game} resource={resource} />
       ))}
     </g>
   );
@@ -673,10 +673,9 @@ function Resources({ game, changes, version }: { game: GameProjection; changes: 
 
 /**
  * A resource's gauge, and while "Preventive Policy" makes its next loss this turn smaller a shield around it, which
- * explains that in the table's popover. The shield fades in with the message that played the card, and out with the one
- * whose loss it took, as a track's marker does.
+ * explains that in the table's popover.
  */
-function ResourceSlot({ game, resource, changes, version }: { game: GameProjection; resource: ResourceName; changes: Changes; version: number }) {
+function ResourceSlot({ game, resource }: { game: GameProjection; resource: ResourceName }) {
   const box = RESOURCES[resource];
   const reduction = lossReduction(game, resource);
   const explained = lossReductionExplained(resource, reduction);
@@ -687,8 +686,7 @@ function ResourceSlot({ game, resource, changes, version }: { game: GameProjecti
   );
   return (
     <g {...handlers}>
-      {reduction > 0 && <Shield resource={resource} box={box} className={changes.shieldsRaised.includes(resource) ? 'shield raised' : 'shield'} label={explained} />}
-      {reduction === 0 && changes.shieldsSpent.includes(resource) && <Shield key={version} resource={resource} box={box} className="shield spent" />}
+      {reduction > 0 && <Shield resource={resource} box={box} label={explained} />}
       <Gauge resource={resource} value={game.galactica?.[resource] ?? null} box={box} />
     </g>
   );
@@ -729,12 +727,12 @@ function ShieldDefs() {
   );
 }
 
-function Shield({ resource, box, className, label }: { resource: ResourceName; box: Box; className: string; label?: string }) {
+function Shield({ resource, box, label }: { resource: ResourceName; box: Box; label: string }) {
   const [x, y, width, height] = [box.x - SHIELD_PAD_X, box.y - SHIELD_PAD_Y, box.width + 2 * SHIELD_PAD_X, box.height + 2 * SHIELD_PAD_Y];
   const radius = height / 2;
   const outline = `M${x + radius},${y} H${x + width - radius} A${radius},${radius} 0 0 1 ${x + width - radius},${y + height} H${x + radius} A${radius},${radius} 0 0 1 ${x + radius},${y} Z`;
   return (
-    <g className={className} data-shield={resource} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
+    <g className="shield" data-shield={resource} data-motion={`shield:${resource}`} role="img" aria-label={label}>
       <path className="shield-field" d={outline} fill="url(#shield-field)" />
       <path className="shield-cells" d={outline} fill="url(#shield-cells)" mask="url(#shield-edge)" />
       <path className="shield-rim" d={outline} />
@@ -786,6 +784,7 @@ function Gauge({ resource, value, box }: { resource: ResourceName; value: number
           return (
             <rect
               key={pip}
+              data-motion={`pip:${resource}:${pip}`}
               className={inRedZone(resource, pip) ? 'pip red' : 'pip'}
               x={left + index * (PIP_WIDTH + PIP_GAP) + Math.floor(index / 5) * FIVES_GAP}
               y={box.y}
@@ -795,15 +794,15 @@ function Gauge({ resource, value, box }: { resource: ResourceName; value: number
           );
         })}
       </g>
-      {value !== null && <Count x={box.x + AMOUNT_RIGHT} y={box.y + AMOUNT_TOP} value={value} size={AMOUNT_SIZE} align="end" className="resource-amount" />}
-      <Count x={box.x + box.width / 2} y={box.y - 50} value={`${label} ${value ?? '—'}`} size={26} align="middle" className="resource-tip" />
+      {value !== null && <Count x={box.x + AMOUNT_RIGHT} y={box.y + AMOUNT_TOP} value={value} size={AMOUNT_SIZE} align="end" className="resource-amount" motion={`amount:${resource}`} />}
+      <Count x={box.x + box.width / 2} y={box.y - 50} value={`${label} ${value ?? '—'}`} size={26} align="middle" className="resource-tip" motion={null} />
     </g>
   );
 }
 
 const TRACK_SPACES: Record<Track, Record<string, Point>> = { JumpPreparation: JUMP_TRACK, Pursuit: PURSUIT_TRACK };
 
-function Tracks({ game, changes, version }: { game: GameProjection; changes: Changes; version: number }) {
+function Tracks({ game }: { game: GameProjection }) {
   const table = useTable();
   const { offer, onTarget, onUnpick } = useAnswering();
   // the centurions of a space stand side by side
@@ -820,19 +819,7 @@ function Tracks({ game, changes, version }: { game: GameProjection; changes: Cha
       {TRACKS.map((track) => {
         const position = trackPosition(game, track);
         const at = position ? TRACK_SPACES[track][position] : undefined;
-        if (!position || !at) {
-          return null;
-        }
-        // a marker that moved with the last game message fades out of the space it left, then in on its new one; keyed
-        // by the version, so each move plays once
-        const from = changes.tracks.find((change) => change.track === track)?.from;
-        const left = from ? TRACK_SPACES[track][from] : undefined;
-        return (
-          <g key={track}>
-            {left && <Marker key={`left-${version}`} track={track} at={left} size={88} leaving />}
-            <Marker key={left ? `at-${version}` : 'at'} track={track} position={position} at={at} size={88} label={constantLabel(track, position)} arriving={!!left} />
-          </g>
-        );
+        return position && at ? <Marker key={track} track={track} position={position} at={at} size={88} label={constantLabel(track, position)} /> : null;
       })}
       {/* the track isn't printed: it lies over the hull */}
       <g className="boarding" data-track="BoardingParty">
@@ -871,14 +858,16 @@ function Tracks({ game, changes, version }: { game: GameProjection; changes: Cha
               {unpicks && <TargetHint text={UNPICK_HINT} />}
               {lit.length > 0 && <polygon className="target-ring" points={ring} />}
               {centurion ? (
-                Array.from({ length: shown }, (_, index) => (
-                  <SvgArt key={index} art={centurion} x={at.x - 32 + index * 8} y={at.y - 50 - index * 10} width={64} height={99} preview={false} className="centurion" />
+                ids.slice(0, shown).map((id, index) => (
+                  <g key={id} data-motion={`ship:${id}`} data-home="CENTURION">
+                    <SvgArt art={centurion} x={at.x - 32 + index * 8} y={at.y - 50 - index * 10} width={64} height={99} preview={false} className="centurion" />
+                  </g>
                 ))
               ) : (
                 <circle className="centurion" cx={at.x} cy={at.y} r={30} />
               )}
               {shownPicked.length > 0 && <polygon className="picked-ring" data-picked={shownPicked.join(' ')} points={ring} />}
-              {count > 1 && <Count x={at.x + 36} y={at.y - 86} value={count} size={24} align="end" />}
+              {count > 1 && <Count x={at.x + 36} y={at.y - 86} value={count} size={24} align="end" motion={`boarded:${position}`} />}
             </g>
           );
         })}
@@ -909,30 +898,16 @@ const HALO_GAP = 7;
 const PORTRAIT_CUT = 14 / 87;
 const TOKEN_RING_OUT = 2.5;
 
-/**
- * A highlight around a track's space, its corners cut as the space's, at the same 45 degrees. The one `leaving` the
- * space the marker moved from only fades out, and names no space.
- */
-function Marker(props: { track: string; at: Point; size: number } & ({ leaving: true } | { position: string; label: string; arriving: boolean })) {
-  const { track, at, size } = props;
+/** A highlight around a track's space, its corners cut as the space's, at the same 45 degrees. */
+function Marker({ track, position, at, size, label }: { track: string; position: string; at: Point; size: number; label: string }) {
   const cut = outsideCut(TRACK_SPACE_CUT, (size - TRACK_SPACE) / 2);
-  const polygon = <polygon points={cutBox(at.x - size / 2, at.y - size / 2, size, size, cut)} />;
-  const className = `marker marker-${track.toLowerCase()}`;
-  if ('leaving' in props) {
-    return (
-      <g className={`${className} leaving`} aria-hidden="true">
-        {polygon}
-      </g>
-    );
-  }
   return (
-    <g className={props.arriving ? `${className} arriving` : className} data-track={track} data-position={props.position}>
-      <title>{props.label}</title>
-      {polygon}
+    <g className={`marker marker-${track.toLowerCase()}`} data-track={track} data-position={position} data-motion={`marker:${track}:${position}`}>
+      <title>{label}</title>
+      <polygon points={cutBox(at.x - size / 2, at.y - size / 2, size, size, cut)} />
     </g>
   );
 }
-
 
 // A reserves' frame: a thin outer line, a heavier one inside it, as the frames printed on the board's old picture.
 const FRAME_INSET = 7;
@@ -1010,11 +985,11 @@ function Objective({ game }: { game: GameProjection }) {
             .reverse()
             .map(({ card, index, art }) =>
               art ? (
-                <SvgArt key={`${card}-${index}`} art={art} x={DISTANCE.x} y={DISTANCE.y + (index + 1) * strip - slot.height} width={DISTANCE.width} height={slot.height} className="card" preview={false} />
+                <SvgArt key={`${card}-${index}`} art={art} x={DISTANCE.x} y={DISTANCE.y + (index + 1) * strip - slot.height} width={DISTANCE.width} height={slot.height} className="card" preview={false} motion={`reached:${card}`} />
               ) : null,
             )}
           {objective && <SvgArt art={objective} x={slot.x} y={slot.y} width={slot.width} height={slot.height} className="card" />}
-          <Count x={DISTANCE.x + DISTANCE.width + 8} y={DISTANCE.y + strip * destinations.length + 6} value={game.distanceTraveled} size={30} align="end" accent />
+          <Count x={DISTANCE.x + DISTANCE.width + 8} y={DISTANCE.y + strip * destinations.length + 6} value={game.distanceTraveled} size={30} align="end" accent motion="distance" />
         </g>
       </RevealGroup>
     </g>
@@ -1033,13 +1008,13 @@ function CivilianPile({ deck, slot }: { deck: DeckProjection | undefined; slot: 
   const step = PILE_STEP * RESERVE_SCALE;
   return (
     <RevealGroup id={`deck-${deck.deck}`} title={constantLabel('DeckId', deck.deck)} sections={deckSections(deck)}>
-      <g className="deck-slot" data-deck={deck.deck} data-pile="draw" data-flight={`draw-${deck.deck}`}>
+      <g className="deck-slot" data-deck={deck.deck} data-pile="draw" data-pile-of="CIVILIAN" data-flight={`draw-${deck.deck}`}>
         <rect className="hotspot" x={slot.x} y={slot.y - 10} width={slot.width} height={slot.height} />
         {back &&
           Array.from({ length: shown }, (_, index) => (
-            <SvgArt key={index} art={back} x={slot.x + index * step} y={slot.y + (shown - 1 - index) * 6} width={width} height={height} className="piece" preview={false} />
+            <SvgArt key={index} art={back} x={slot.x + index * step} y={slot.y + (shown - 1 - index) * 6} width={width} height={height} className="piece" preview={false} motion={`pile:CIVILIAN:${index}`} />
           ))}
-        <Count x={slot.x + width + Math.max(shown - 1, 0) * step + 8} y={slot.y - 18} value={count} size={24} align="end" />
+        <Count x={slot.x + width + Math.max(shown - 1, 0) * step + 8} y={slot.y - 18} value={count} size={24} align="end" motion="piled:CIVILIAN" />
       </g>
     </RevealGroup>
   );
@@ -1061,7 +1036,7 @@ function FreeSpace({ game }: { game: GameProjection }) {
         <g className="in-play" data-slot="in-play">
           {kept.map((type, index) => {
             const art = skillCheckArt(type);
-            return art ? <SvgArt key={`${type}-${index}`} art={art} x={slot.x + index * 30} y={slot.y} width={slot.width} height={slot.height} className="card kept" preview={false} /> : null;
+            return art ? <SvgArt key={`${type}-${index}`} art={art} x={slot.x + index * 30} y={slot.y} width={slot.width} height={slot.height} className="card kept" preview={false} motion={`kept:${type}`} /> : null;
           })}
         </g>
       </RevealGroup>
@@ -1167,11 +1142,11 @@ function SpaceSector({ name, model }: { name: Location; model: ShipModel }) {
 // the size of the Bridge's plate: "completed" at a third larger fits the card's width with the Engine Room's margins
 const MISSION_PLATE = 17;
 
-function LocationMarks({ place, destroyed, engineRoom, mission }: { place: Place; destroyed: boolean; engineRoom: boolean; mission: MissionOutcome | null }) {
+function LocationMarks({ name, place, destroyed, engineRoom, mission }: { name: Location; place: Place; destroyed: boolean; engineRoom: boolean; mission: MissionOutcome | null }) {
   return (
     <>
-      {destroyed && <rect className="destroyed-veil" x={place.x} y={place.y} width={place.width} height={place.height} rx={10} />}
-      {engineRoom && <Count x={place.x + 10} y={place.y + 20} value="activated" size={26} accent />}
+      {destroyed && <rect className="destroyed-veil" data-motion={`destroyed:${name}`} x={place.x} y={place.y} width={place.width} height={place.height} rx={10} />}
+      {engineRoom && <Count x={place.x + 10} y={place.y + 20} value="activated" size={26} accent motion={name} />}
       <MissionPlate outcome={mission} x={place.x + place.width / 2} y={place.y + 20} size={MISSION_PLATE} />
     </>
   );
@@ -1181,9 +1156,9 @@ function LocationMarks({ place, destroyed, engineRoom, mission }: { place: Place
 // under the name (two lines of it leave room for no more than this size) and over the standees' feet.
 const DAMAGED_SIZE = 24;
 
-function DamagedLabel({ place, title }: { place: Place; title: Box | undefined }) {
+function DamagedLabel({ name, place, title }: { name: Location; place: Place; title: Box | undefined }) {
   const bottom = title ? title.y + title.height - 2 : place.y + place.height - 10;
-  return <Count x={place.x + place.width / 2} y={bottom - DAMAGED_SIZE * 1.44} value="damaged" size={DAMAGED_SIZE} align="middle" className="damaged-label" />;
+  return <Count x={place.x + place.width / 2} y={bottom - DAMAGED_SIZE * 1.44} value="damaged" size={DAMAGED_SIZE} align="middle" className="damaged-label" motion={name} />;
 }
 
 // The standees stand on the printed name of their location, a little taller than its panel, so they reach up into the
@@ -1223,6 +1198,7 @@ function Standees({ place, band, xs, characters, acting, nameOf, game }: {
             key={character}
             className={classes}
             data-character={character}
+            data-motion={`character:${character}`}
             {...(lit && player ? { ...targetHandlers({ type: 'player', playerNumber: player.number }, onTarget), 'aria-label': name } : {})}
           >
             {lit && <TargetHint text={hintOf(lit, table)} />}
@@ -1801,7 +1777,7 @@ function Ships({ name, place, ships, toMiss }: { name: Location; place: Place; s
       : layOutGalacticaSpace(besideTube(place, LAUNCH_TUBES[name]), ships, keepClear);
   return (
     <g className="ships">
-      {toMiss > 0 && <Count x={place.x + place.width - 10} y={place.y} value={`${toMiss} will miss`} size={26} align="end" accent />}
+      {toMiss > 0 && <Count x={place.x + place.width - 10} y={place.y} value={`${toMiss} will miss`} size={26} align="end" accent motion={name} />}
       <Piles placed={placed} stacks askew={place.area === 'galacticaSpace'} />
     </g>
   );
@@ -1884,7 +1860,7 @@ function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[
             >
               {stacked && <TargetHint text={stackHint(choices, lists, offer, table)} />}
               {unpicks && <TargetHint text={UNPICK_HINT} />}
-              {halo && <polygon className="known-halo" points={around(HALO_GAP)} />}
+              {halo && <polygon className="known-halo" data-motion={`known:${group.ships[0].id}`} points={around(HALO_GAP)} />}
               {stacked && <polygon className="target-ring" points={around(stackPicked ? PICKED_STACK_GAP : 4)} />}
               <InTarget value={stacked || unpicks}>
                 {group.ships.map((ship, index) => (
@@ -1908,7 +1884,7 @@ function Piles({ placed, stacks = false, askew = false }: { placed: PlacedGroup[
                   ) : null;
                 })
               )}
-              {group.ships.length > 1 && <Count x={right + 8} y={y - 18} value={group.ships.length} size={24} align="end" />}
+              {group.ships.length > 1 && <Count x={right + 8} y={y - 18} value={group.ships.length} size={24} align="end" motion={`piled:${group.ships[0].id}`} />}
             </g>
           </RevealGroup>
         );
@@ -1964,7 +1940,7 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
     },
   };
   return (
-    <g className={classes} data-ship={ship.id} aria-label={label} {...(lit ? targetHandlers({ type: 'ship', id: ship.id }, onTarget) : taken ? unpick : {})}>
+    <g className={classes} data-ship={ship.id} data-motion={`ship:${ship.id}`} data-home={ship.type} aria-label={label} {...(lit ? targetHandlers({ type: 'ship', id: ship.id }, onTarget) : taken ? unpick : {})}>
       {/* named as the answers name it: a civilian ship by its number, which tells which of a pile a click picks */}
       {lit && <TargetHint text={offer.hint ?? hintOf(lit, shipsApart(table, shipsOf(lit)))} />}
       {taken && <TargetHint text={UNPICK_HINT} />}
@@ -1987,11 +1963,12 @@ function Ship({ ship, x, y, width, height, tilt, preview = true, inStack = false
               height={PILOT_TOKEN}
               className="pilot-token"
               title={label}
+              motion={`pilot:${ship.pilot}`}
             />
           )}
           {(ship.damage ?? []).map((damage, index) => {
             const token = damageArt('BasestarDamage', damage);
-            return token ? <SvgArt key={index} art={token} x={x + 8 + index * 46} y={y + height + 2} width={42} height={42} className="piece" /> : null;
+            return token ? <SvgArt key={index} art={token} x={x + 8 + index * 46} y={y + height + 2} width={42} height={42} className="piece" motion={`damage:${damage}`} /> : null;
           })}
         </g>
       </InTarget>
@@ -2006,13 +1983,13 @@ function CountedPile({ type, count, x, y, size }: { type: string; count: number;
   const shown = Math.min(count, PILE_MAX);
   const step = 8;
   return (
-    <g className={`supply supply-${type.toLowerCase()}`} data-supply={type} aria-label={`${count} ${constantLabel('ShipType', type)}`}>
+    <g className={`supply supply-${type.toLowerCase()}`} data-supply={type} data-pile-of={type} aria-label={`${count} ${constantLabel('ShipType', type)}`}>
       {art &&
         Array.from({ length: shown }, (_, index) => (
-          <SvgArt key={index} art={art} x={x + index * step} y={y + (shown - 1 - index) * 5} width={width} height={height} className="piece" preview={false} />
+          <SvgArt key={index} art={art} x={x + index * step} y={y + (shown - 1 - index) * 5} width={width} height={height} className="piece" preview={false} motion={`pile:${type}:${index}`} />
         ))}
       {/* none left shows nothing, not a 0 */}
-      {count > 0 && <Count x={x + width + Math.max(shown - 1, 0) * step + 8} y={y - 18} value={count} size={24} align="end" />}
+      {count > 0 && <Count x={x + width + Math.max(shown - 1, 0) * step + 8} y={y - 18} value={count} size={24} align="end" motion={`piled:${type}`} />}
     </g>
   );
 }
@@ -2025,8 +2002,9 @@ export function boardShipLabel(ship: ShipProjection): string {
 /**
  * A number on the board in a chip with cut corners: a count, a difficulty, a value. `y` is its top, and `x` its left
  * edge, its middle or its right edge.
+ * @param motion what it counts, for its data-motion key (motion.ts)
  */
-function Count({ x, y, value, size = 36, align = 'start', accent = false, className = '' }: {
+function Count({ x, y, value, size = 36, align = 'start', accent = false, className = '', motion }: {
   x: number;
   y: number;
   value: number | string;
@@ -2034,6 +2012,7 @@ function Count({ x, y, value, size = 36, align = 'start', accent = false, classN
   align?: 'start' | 'middle' | 'end';
   accent?: boolean;
   className?: string;
+  motion: string | null;
 }) {
   const text = String(value);
   const width = size * (0.72 + text.length * 0.56);
@@ -2041,7 +2020,7 @@ function Count({ x, y, value, size = 36, align = 'start', accent = false, classN
   const cut = size * 0.28;
   const left = align === 'start' ? x : align === 'middle' ? x - width / 2 : x - width;
   return (
-    <g className={['count', accent ? 'accent' : '', className].join(' ').trim()}>
+    <g className={['count', accent ? 'accent' : '', className].join(' ').trim()} data-motion={motion === null ? '' : `${motion}:${text}`}>
       <polygon points={notchBox(left, y, width, height, cut)} />
       <text x={left + width / 2} y={y + height / 2 + size * 0.36} textAnchor="middle" fontSize={size}>
         {text}

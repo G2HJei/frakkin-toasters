@@ -37,6 +37,7 @@ import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
+import xyz.zlatanov.frakkintoasters.projection.InterimProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
@@ -137,7 +138,7 @@ public class GameSessions {
     public void connect(UUID gameBundleId, Viewer viewer, Consumer<Frames> register) {
         withLock(gameBundleId, () -> {
             val session = session(gameBundleId);
-            register.accept(new Frames(null, LiveUpdateProjection.of(session.journal().entries(), session.times(), viewer),
+            register.accept(Frames.ofLog(LiveUpdateProjection.of(session.journal().entries(), session.times(), viewer),
                     handOut(session, viewer), session.report().orElse(null)));
             return null;
         });
@@ -175,7 +176,7 @@ public class GameSessions {
     public Frames history(UUID gameBundleId, Viewer viewer) {
         return withLock(gameBundleId, () -> {
             val session = session(gameBundleId);
-            return new Frames(null, LiveUpdateProjection.of(session.journal().entries(), session.times(), viewer),
+            return Frames.ofLog(LiveUpdateProjection.of(session.journal().entries(), session.times(), viewer),
                     handOut(session, viewer),
                     session.report().orElse(null));
         });
@@ -780,21 +781,11 @@ public class GameSessions {
     private GameMessage message(GameSession session, Viewer viewer) {
         val token = tokens.token(session.gameBundleId(), session.sequence());
         if (session.closed()) {
-            val game = GameProjection.of(session.view(), Optional.empty(), Optional.empty(), viewer);
-            return new GameMessage(token, withoutAnytime(game));
+            return new GameMessage(token, GameProjection.withoutOffers(session.view(), viewer));
         }
         val engine = session.engine();
         return new GameMessage(token,
                 GameProjection.of(session.view(), engine.pendingInput(), engine.pendingScope(), viewer, engine::cardsAhead));
-    }
-
-    private static GameProjection withoutAnytime(GameProjection game) {
-        return new GameProjection(game.viewer(), game.objective(), game.turn(), game.players(), game.titles(),
-                game.galactica(), game.pegasus(), game.cylonFleet(), game.rebelBasestar(), game.demetrius(), game.missions(),
-                game.ionianNebula(), game.cylonSupply(), game.decks(),
-                game.presidentHand(), game.quorumCardsInPlay(), game.skillCheck(), game.nukes(),
-                game.crisisCardsInPlay(), game.destinations(), game.distanceTraveled(), game.removedCharacters(),
-                game.destroyedShips(), game.removedDamage(), null, List.of(), null, game.outcome());
     }
 
     // The viewer's connection gets the current game, which every other connection of his has already: so it counts as
@@ -865,14 +856,27 @@ public class GameSessions {
         val previous = session.published(viewer).map(GameSession.Published::game);
         if (replacesLog) {
             session.publish(viewer, message.game());
-            return Optional.of(new Frames(null, LiveUpdateProjection.of(entries, session.times(), viewer), message, report));
+            return Optional.of(Frames.ofLog(LiveUpdateProjection.of(entries, session.times(), viewer), message, report));
         }
         val update = LiveUpdateProjection.of(entries, session.times(), fromSequence, viewer);
         if (update.isEmpty() && previous.equals(Optional.of(message.game())) && report == null) {
             return Optional.empty(); // he keeps the token he has
         }
         session.publish(viewer, message.game());
-        return Optional.of(new Frames(update.isEmpty() ? null : update, null, message, report));
+        return Optional.of(Frames.ofUpdate(update.isEmpty() ? null : update,
+                interim(session, entries, fromSequence, viewer, update), message, report));
+    }
+
+    // The table shows the move in one step without them, so a fault here never holds up the game.
+    private static List<InterimProjection> interim(GameSession session, List<JournalEntry> entries, int fromSequence,
+                                                   Viewer viewer, LiveUpdateProjection update) {
+        try {
+            return InterimProjection.of(entries, fromSequence, viewer, update);
+        } catch (RuntimeException e) {
+            log.error("Game {} couldn't project the games from sequence {} for {}", session.gameBundleId(), fromSequence,
+                    viewer, e);
+            return List.of();
+        }
     }
 
     private static boolean endsIn(List<JournalEntry> entries, int fromSequence) {

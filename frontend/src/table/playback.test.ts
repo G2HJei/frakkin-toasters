@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { FactProjection, LogEntry, SkillCard } from '../wire/types';
+import type { FactProjection, GameProjection, InterimProjection, LogEntry, SkillCard } from '../wire/types';
 import { flyingCards, spotKey, type FlightOptions } from './flights';
 import { logStory, type LogLine } from './log/story';
 import { beatsOf, storyLines, type Beat } from './playback';
+import type { FlyingCard } from './flights';
 
 const LIVE: FlightOptions = { sandbox: false, asked: [], president: null };
 
@@ -24,8 +25,15 @@ function line(key: string, entry: LogEntry, told: FactProjection[]): LogLine {
   return { key, entry, told } as unknown as LogLine;
 }
 
+const BEFORE = { nukes: 2, distanceTraveled: 0, input: { kind: 'Choose' } } as unknown as GameProjection;
+const AFTER = { nukes: 1, distanceTraveled: 2 } as unknown as GameProjection;
+
+function beatsFor(entries: LogEntry[], lines: LogLine[], cards: FlyingCard[], interim: InterimProjection[] = []): Beat[] {
+  return beatsOf({ entries, interim, game: AFTER }, BEFORE, lines, cards);
+}
+
 function played(beats: Beat[]): string[] {
-  return beats.map((beat) => `${beat.line ?? '-'}: ${beat.cards.map((card) => `${spotKey(card.from)} > ${spotKey(card.to)}`).join(', ')}`);
+  return beats.map((beat) => `${beat.line?.key ?? '-'}: ${beat.cards.map((card) => `${spotKey(card.from)} > ${spotKey(card.to)}`).join(', ')}`);
 }
 
 const draw = (scopeId: number) =>
@@ -47,7 +55,7 @@ describe('beatsOf', () => {
     );
     const entries = [drawn, discarded];
     const lines = [line('a', drawn, drawn.kind === 'ScopeLog' ? (drawn.facts ?? []) : []), line('b', discarded, discarded.kind === 'ScopeLog' ? (discarded.facts ?? []) : [])];
-    expect(played(beatsOf(entries, lines, flyingCards(entries, LIVE)))).toEqual(['a: draw-POLITICS > pile-1-SKILL', 'b: pile-2-SKILL > discard-POLITICS']);
+    expect(played(beatsFor(entries, lines, flyingCards(entries, LIVE)))).toEqual(['a: draw-POLITICS > pile-1-SKILL', 'b: pile-2-SKILL > discard-POLITICS']);
   });
 
   it('flies the cards of an entry without a line where its line would be, and leaves out one that moves nothing', () => {
@@ -62,21 +70,81 @@ describe('beatsOf', () => {
     const moved = scope(4, 'MoveEvent');
     const entries = [step, secret, quiet, moved];
     const lines = [line('a', step, []), line('d', moved, [])];
-    expect(played(beatsOf(entries, lines, flyingCards(entries, LIVE)))).toEqual(['a: ', '-: pile-3-SKILL > check', 'd: ']);
+    expect(played(beatsFor(entries, lines, flyingCards(entries, LIVE)))).toEqual(['a: ', '-: pile-3-SKILL > check', 'd: ']);
   });
 
   it('gives a card that no line tells to the first line of the entry that put it', () => {
     const drawn = draw(1);
     const lines = [line('first', drawn, []), line('second', drawn, [])];
-    expect(played(beatsOf([drawn], lines, flyingCards([drawn], LIVE)))).toEqual(['first: draw-POLITICS > pile-1-SKILL', 'second: ']);
+    expect(played(beatsFor([drawn], lines, flyingCards([drawn], LIVE)))).toEqual(['first: draw-POLITICS > pile-1-SKILL', 'second: ']);
   });
 
   it('ties a draw to the line the story tells it on', () => {
     const drawn = draw(1);
     const lines = storyLines(logStory([drawn], { playerName: (playerNumber) => `Player ${playerNumber}` }));
-    const beats = beatsOf([drawn], lines, flyingCards([drawn], LIVE));
-    expect(beats.map((beat) => beat.line)).toEqual(lines.map((one) => one.key));
+    const beats = beatsFor([drawn], lines, flyingCards([drawn], LIVE));
+    expect(beats.map((beat) => beat.line?.key)).toEqual(lines.map((one) => one.key));
     const telling = lines.find((one) => one.told.some((fact) => fact.kind === 'Shown' && (fact.fact as unknown as { kind: string }).kind === 'PlayerFact.CardsGained'));
-    expect(beats.find((beat) => beat.line === telling?.key)?.cards).toHaveLength(1);
+    expect(beats.find((beat) => beat.line?.key === telling?.key)?.cards).toHaveLength(1);
+  });
+
+  const nuke = shown({ kind: 'BoardFact.NukeUsed' });
+  const loss = shown({ kind: 'GameFact.ResourceDecreased', resource: 'FOOD', amount: 1 });
+  const jump = shown({ kind: 'GameFact.StepChanged', step: 'CRISIS' });
+  const between = (entry: number, facts: number, values: Record<string, unknown>): InterimProjection =>
+    ({ entry, facts, changed: Object.keys(values), game: values }) as unknown as InterimProjection;
+
+  it("shows each line with the game after the facts it tells, and the last one with the message's", () => {
+    const hit = scope(1, 'AttackGalacticaEvent', nuke, loss);
+    const step = scope(2, 'CrisisStepEvent', jump);
+    const lines = [line('nuke', hit, [nuke]), line('loss', hit, [loss]), line('step', step, [jump])];
+    const beats = beatsFor([hit, step], lines, [], [between(0, 1, { nukes: 1 }), between(0, 2, { distanceTraveled: 1 })]);
+
+    expect(beats.map(({ game }) => [game.nukes, game.distanceTraveled])).toEqual([
+      [1, 0],
+      [1, 1],
+      [1, 2],
+    ]);
+    expect(beats[2].game).toBe(AFTER);
+    expect(beats.map(({ facts }) => facts)).toEqual([[nuke], [loss], [jump]]);
+  });
+
+  it('keeps what a line changed for the lines after it, and what no line tells comes with the next one', () => {
+    const quiet = scope(1, 'NoOpEvent', nuke);
+    const told = scope(2, 'MoveEvent', loss);
+    const last = scope(3, 'CrisisStepEvent', jump);
+    const beats = beatsFor([quiet, told, last], [line('told', told, [loss]), line('last', last, [jump])], [], [between(0, 1, { nukes: 1 }), between(1, 1, { distanceTraveled: 1 })]);
+
+    expect(beats.map(({ game }) => [game.nukes, game.distanceTraveled])).toEqual([
+      [1, 1],
+      [1, 2],
+    ]);
+    expect(beats[0].facts).toEqual([nuke, loss]);
+  });
+
+  it('never takes back what a line before it showed, also where the lines tell the facts in another order', () => {
+    const hit = scope(1, 'AttackGalacticaEvent', nuke, loss);
+    const step = scope(2, 'CrisisStepEvent', jump);
+    const lines = [line('loss', hit, [loss]), line('nuke', hit, [nuke]), line('step', step, [jump])];
+    const beats = beatsFor([hit, step], lines, [], [between(0, 1, { nukes: 1 }), between(0, 2, { distanceTraveled: 1 })]);
+
+    expect(beats.slice(0, 2).map(({ game }) => [game.nukes, game.distanceTraveled])).toEqual([
+      [1, 1],
+      [1, 1],
+    ]);
+  });
+
+  it('keeps what the game asked last until the message has played', () => {
+    const moved = scope(1, 'MoveEvent', nuke);
+    const step = scope(2, 'CrisisStepEvent', jump);
+    const beats = beatsFor([moved, step], [line('moved', moved, [nuke]), line('step', step, [jump])], []);
+
+    expect(beats[0].game.input).toBe(BEFORE.input);
+    expect(beats[1].game).toBe(AFTER);
+  });
+
+  it('is one beat for a message without a line', () => {
+    const quiet = scope(1, 'NoOpEvent', nuke);
+    expect(beatsFor([quiet], [], [])).toEqual([{ line: null, besides: [], cards: [], facts: [nuke], game: AFTER }]);
   });
 });

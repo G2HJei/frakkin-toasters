@@ -79,7 +79,6 @@ class BotDriverTest extends BackendTest {
     @AfterEach
     void standardBots() {
         driver.bots(preset -> Bot.standard());
-        driver.pace(Duration.ZERO);
     }
 
     @Test
@@ -283,32 +282,40 @@ class BotDriverTest extends BackendTest {
     }
 
     /**
-     * The server stops while the bots wait out their pace: their tasks are lost, and the sweep at the start wakes the
-     * game again.
+     * The server stops while the bots think: their tasks are lost, and the sweep at the start wakes the game again.
      *
      * @return whether the game waited for a bot when the person answered, so the restart could happen
      */
     private boolean restart(UUID game, GameMessage asked, Random random, Instant deadline) {
         await(driver::idle, deadline, "the bots to finish");
-        driver.pace(Duration.ofHours(1));
+        driver.bots(preset -> thinkUntilTheServerStops());
         assertInstanceOf(Accepted.class, answer(game, asked, random));
         val waiting = bundles.find(game).orElseThrow().waitingForPlayerNumbers();
         if (waiting.isEmpty() || !BOTS.containsAll(waiting)) {
-            driver.pace(Duration.ZERO);
+            driver.bots(preset -> Bot.standard());
             driver.forgetEverything();
             driver.sweep(game);
             return false;
         }
-        assertFalse(driver.idle(), "the bots' tasks wait out their pace");
+        assertFalse(driver.idle(), "the bots think");
         driver.forgetEverything();
         sessions.evict(game);
-        driver.pace(Duration.ZERO);
+        driver.bots(preset -> Bot.standard());
         assertTrue(driver.idle());
         assertEquals(waiting, bundles.find(game).orElseThrow().waitingForPlayerNumbers(), "the game waits");
 
         driver.sweep(game);
 
         return true;
+    }
+
+    private static Bot thinkUntilTheServerStops() {
+        try {
+            Thread.sleep(GAME_TIME);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        throw new IllegalStateException("The server stopped while the bot thought");
     }
 
     // Seat 1's turn, or none once the game is over.

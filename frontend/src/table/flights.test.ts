@@ -131,6 +131,14 @@ describe('flightGroups', () => {
     expect(legs(groups)).toEqual([['draw-CRISIS > crisis: CrisisCard/WATER_SABOTAGED']]);
   });
 
+  it('flies the Destination Card the fleet reaches from its deck to the distance strips, and not the others drawn', () => {
+    const drawn = scope(shown({ kind: 'DeckFact.CardsDrawn', deck: 'DESTINATION', cards: ['GAS_GIANT', 'TYLIUM_PLANET'] }));
+    const reached = scope(shown({ kind: 'GameFact.DestinationReached', card: 'TYLIUM_PLANET' }));
+    const flight = [['draw-DESTINATION > distance: DestinationCard/TYLIUM_PLANET']];
+    expect(legs(grouped([drawn, reached], LIVE))).toEqual(flight);
+    expect(legs(grouped([reached], LIVE))).toEqual(flight);
+  });
+
   it('flies a Mission Card from its deck to the turn, and at the jump from the Bridge to where it goes', () => {
     const drawn = grouped(
       [scope(shown({ kind: 'DeckFact.CardsDrawn', deck: 'MISSION', cards: ['RESCUE_HERA'] }), shown({ kind: 'MissionFact.Activated', card: 'RESCUE_HERA' }))],

@@ -40,7 +40,9 @@ is looking back on a game (E) and a place that runs it for real players (F).
   read-only link shows a finished game's end and its log. Replay only applies facts and never re-runs processors (the
   journal's rule), so a viewer is a restore to scope N plus `LiveUpdateProjection` per step. A long game has thousands
   of facts, so scrubbing needs keyframes (states kept every N scopes) or a forward cache, not a replay from the start
-  on every move of the slider.
+  on every move of the slider. The table already plays a move line by line and replays its last 400 lines (the
+  player in `table/player.ts` and the interim games, see [frontend-table.md](agents/frontend-table.md#playback)): a
+  viewer steps through the same beats.
 - **Export a game's journal** from the table, with its format version, for a bug report. Only a sandbox exports today
   (`SandboxController`).
 - **Report a problem at this point**: "Report a problem" (D) stores the text with the journal's last sequence. Still
@@ -285,8 +287,8 @@ They come after ranked play (L), so that they reward what a game shows rather th
 - **A tutorial and challenge scenarios**: a guided first game (a fixed seed, a scripted setup, a tip at each step) is
   the biggest help for new players. It is built on the sandbox's setup events and the engine's answers, with bots in
   the other seats.
-- **Table settings**: the animations always play (no setting yet), and ordering is by numbered clicks (drag and drop
-  was left out in C). Settings live in the user's `settings` like the rest.
+- **Table settings**: ordering is by numbered clicks (drag and drop was left out in C), and the table's own settings
+  (layout, playback speed, chat) are kept in the browser: they could live in the user's `settings` like the rest.
 - **Sound and music**: an optional soundscape (the table is silent), sounds per event, muted by default.
 - **Localization**: all wording is in `src/labels/` and never carries a card's printed text. That makes other
   languages cheap for the UI and hard for the cards, which need their printed text first.

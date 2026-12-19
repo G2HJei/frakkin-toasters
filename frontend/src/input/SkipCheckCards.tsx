@@ -31,16 +31,19 @@ export function answeredIntoCheck(log: LogEntry[]): Set<number> {
 
 /**
  * "Don't play cards into this skill check": from the start of a check until the viewer's players put their cards in,
- * while the others are asked (InputPanel leaves it out while he is). A button with its checkbox inside, which the whole
+ * while the others are asked (InputPanel leaves it out while he is), as long as the live game is still at the check the
+ * table shows. A button with its checkbox inside, which the whole
  * label checks. Checked, the toggle of the cards into a check passes once (autoPass.ts), and the engine drops it unused
  * at the end of the check.
  */
 export function SkipCheckCards() {
   const table = useTable();
   const log = useGameStore((state) => state.log);
+  const live = useGameStore((state) => state.game) ?? table.game;
   const modes = useAutoPass((state) => state.modes);
   const own = useOwnPlayers();
-  if (!table.game?.skillCheck || table.game.outcome) {
+  const asked = live?.input?.kind === 'Decide' || live?.input?.kind === 'Choose';
+  if (!table.game?.skillCheck || table.game.outcome || live?.skillCheck?.type !== table.game.skillCheck.type || (asked && live !== table.game)) {
     return null;
   }
   const answered = answeredIntoCheck(log);

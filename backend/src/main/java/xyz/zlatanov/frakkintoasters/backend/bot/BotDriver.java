@@ -54,9 +54,10 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 
 /**
- * Plays the bot seats of the running games. Each seat the game asks gets one task: after the pace it looks at the game
- * as its seat sees it, thinks off the game's lock, and answers through {@link GameSessions} with its token, as a
- * player's connection does. A bot never stalls a game: an answer the game refuses for anything but a stale token
+ * Plays the bot seats of the running games. Each seat the game asks gets one task: it looks at the game as its seat
+ * sees it, thinks off the game's lock, and answers at once through {@link GameSessions} with its token, as a player's
+ * connection does: the table plays the answers one line at a time (frontend-table.md), so it doesn't show how long a
+ * bot thought. A bot never stalls a game: an answer the game refuses for anything but a stale token
  * becomes the first listed answer, and the sweep wakes a game that waits for a bot without a task.
  */
 @Slf4j
@@ -72,7 +73,6 @@ public class BotDriver {
     private final JournalCodec codec;
     private final JdbcClient   jdbc;
     private final boolean      sweeping;
-    private volatile Duration  pace;
     private volatile Function<BotPreset, Bot> bots = preset -> Bot.standard();
 
     // the bot seats of each game, by seat; empty for a game without bots
@@ -101,22 +101,13 @@ public class BotDriver {
     }
 
     public BotDriver(GameSessions sessions, Participants participants, GameBundles bundles, JournalCodec codec,
-                     JdbcClient jdbc, @Value("${frakkin.bots.pace:1500ms}") Duration pace,
-                     @Value("${frakkin.bots.sweeping:true}") boolean sweeping) {
+                     JdbcClient jdbc, @Value("${frakkin.bots.sweeping:true}") boolean sweeping) {
         this.sessions = sessions;
         this.participants = participants;
         this.bundles = bundles;
         this.codec = codec;
         this.jdbc = jdbc;
-        this.pace = pace;
         this.sweeping = sweeping;
-    }
-
-    /**
-     * The time before each answer, the same whatever the bot thought, so the time a bot takes says nothing of its hand.
-     */
-    public void pace(Duration pace) {
-        this.pace = pace;
     }
 
     // the tests' bots
@@ -261,14 +252,7 @@ public class BotDriver {
         public void run() {
             do {
                 try {
-                    if (!pace.isZero()) {
-                        Thread.sleep(pace);
-                    }
                     play(key);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    tasks.remove(key, this);
-                    return;
                 } catch (RuntimeException e) {
                     log.error("The bot of game {}, seat {} failed", key.game(), key.seat(), e);
                 }

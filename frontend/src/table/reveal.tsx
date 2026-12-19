@@ -164,18 +164,20 @@ export function useRevealHandlers(id: string, title: string, sections: RevealSec
 
 const tapOpens = tapOpener();
 
-export function Revealing({ id, title, sections, className, flight, label, children }: {
+export function Revealing({ id, title, sections, className, flight, label, motion, children }: {
   id: string;
   title: string;
   sections: RevealSection[];
   className: string;
   flight?: string;
   label?: string;
+  // its data-motion key (motion.ts)
+  motion?: string;
   children: ReactNode;
 }) {
   const handlers = useRevealHandlers(id, title, sections);
   return (
-    <span className={className} data-flight={flight} aria-label={label} {...handlers}>
+    <span className={className} data-flight={flight} data-motion={motion} aria-label={label} {...handlers}>
       {children}
     </span>
   );

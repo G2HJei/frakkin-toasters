@@ -30,7 +30,7 @@ async function openSettings(page: Page) {
   await expect(settings).toBeVisible();
 }
 
-// The bots answer after the server's pace, 1.5 s each.
+// The bots answer at once, but may think for a while on a busy machine.
 const BOTS_TIME = 30_000;
 
 test('a practice game: the bots answer by themselves, and its last person who leaves abandons it', async ({ browser }) => {
@@ -49,7 +49,7 @@ test('a practice game: the bots answer by themselves, and its last person who le
   await kara.page.getByRole('button', { name: 'Start with 3 players (2 bots)' }).click();
   await expect(kara.page.getByRole('region', { name: 'players' }).getByRole('img', { name: 'bot' })).toHaveCount(2);
 
-  // she picks her character when the game asks her, and the bots theirs: the waiting line names the bot it waits for
+  // she picks her character when the game asks her, and the bots theirs, until the game asks her again
   const input = kara.page.getByRole('region', { name: 'input' });
   const answers = input.getByRole('group', { name: 'answers' });
   await expect(answers).toBeVisible({ timeout: BOTS_TIME });
@@ -58,7 +58,7 @@ test('a practice game: the bots answer by themselves, and its last person who le
   const pools = answers.getByRole('group');
   await pools.getByRole('button', { name: /^(?!Lee "Apollo" Adama$|Helena Cain$)/ }).first().click();
   await answers.getByRole('button', { name: 'Confirm' }).click();
-  await expect(input).toContainText(/Bot \d decides for/, { timeout: BOTS_TIME });
+  await expect(kara.page.getByRole('region', { name: 'players' }).getByText('no character yet')).toHaveCount(0, { timeout: BOTS_TIME });
   await expect(answers).toBeVisible({ timeout: BOTS_TIME });
 
   // the last person's leave abandons the game, which she was told

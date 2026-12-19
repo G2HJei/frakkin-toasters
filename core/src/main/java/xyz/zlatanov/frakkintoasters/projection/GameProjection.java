@@ -107,6 +107,14 @@ public record GameProjection(
     }
 
     /**
+     * The game without what the viewer is asked or may do: a closed one, and one the engine has already played past.
+     */
+    public static GameProjection withoutOffers(GameView game, Viewer viewer) {
+        return new GameProjector(game, Optional.empty(), Optional.empty(), viewer, seat -> Optional.empty())
+                .projectWithoutOffers();
+    }
+
+    /**
      * @param interruptWindow {@code null} for a viewer who may not know of it: it opens only when someone holds a card
      *                        for it
      * @param allyEncounter   the ally the current player encountered this turn, which the turn panel shows (Ionian Nebula)

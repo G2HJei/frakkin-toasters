@@ -248,8 +248,8 @@ gets only what he may see: the `projection/` package of `core` builds the game a
 +------+--------------+   +-------------+----------------------+   +----+-------+---------+
 | GameSession         |   | Postgres                           |   | BotDriver            |
 | in memory           |   | journal_entry, game_bundle,        |   | a task per bot seat: |
-| GameEngine          |   | participant, seat_holder, vote,    |   | wait the pace, look, |
-| start / restore     |   | chat_message, app_user,            |   | answer               |
+| GameEngine          |   | participant, seat_holder, vote,    |   | look, think, answer  |
+| start / restore     |   | chat_message, app_user,            |   |                      |
 |                     |   | push_subscription, ...             |   |                      |
 +---------------------+   +------------------------------------+   +----------------------+
 ```

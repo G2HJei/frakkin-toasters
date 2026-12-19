@@ -36,7 +36,9 @@ public enum ComponentRole {
             "crisisCardsWithoutJumpIcon", "jumpPreparationLost", "rolls", "faces", "raiderAttacks", "raiderHits", "viperAttacks",
             "viperHits",
             // the seats the host closed in a lobby (the backend's Room)
-            "closedSeats");
+            "closedSeats",
+            // where in an update an interim game stands (InterimProjection)
+            "entry", "facts");
 
     public static Optional<ComponentRole> of(String name) {
         if (PLAYER_NAMES.contains(name)) {

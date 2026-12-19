@@ -1274,6 +1274,13 @@ export interface ShipMove {
 const CYLON_SHIPS = new Set(['RAIDER', 'HEAVY_RAIDER', 'BASESTAR', 'CENTURION']);
 const CYLON_ZONES = new Set(['CYLON_SUPPLY', 'CENTURION_SUPPLY', 'CYLON_FLEET_SPACE', 'BOARDING_PARTY']);
 
+/** Whether a ship that goes from one zone to the other is destroyed. */
+export function isDestroyed(from: string | null, to: string | null): boolean {
+  const gone = to === 'REMOVED' || to === 'CYLON_SUPPLY' || to === 'CENTURION_SUPPLY';
+  // rule 13.6: a civilian ship lost while none is on the board is drawn and destroyed
+  return (gone && (IN_SPACE.has(from ?? '') || from === 'RESERVES')) || (from === 'CIVILIAN_DECK' && to === 'REMOVED');
+}
+
 // What happened to a ship, by where it went: destroyed, damaged, launched, landed, repaired or moved in space.
 export function shipMove(fact: Record<string, unknown>, context: LabelContext): ShipMove {
   const from = fact.from as string | null;
@@ -1288,12 +1295,10 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
   const move = (one: string, many: string, tail: Part[] = []): ShipMove => ({ ship, one, many, tail });
   // the space area it leaves, where the log knows it: "Viper moves from Space 4 to Space 3"
   const left = from === 'GALACTICA_SPACE' ? (context.shipArea?.(fact.shipId as number) ?? null) : null;
-  if ((IN_SPACE.has(from ?? '') || from === 'RESERVES') && (to === 'REMOVED' || to === 'CYLON_SUPPLY' || to === 'CENTURION_SUPPLY')) {
-    return move(`is <${lost}destroyed>`, `are <${lost}destroyed>`, destroyedAt(from, left, where));
-  }
-  if (from === 'CIVILIAN_DECK' && to === 'REMOVED') {
-    // rule 13.6
-    return move(`is drawn and <${lost}destroyed>`, `are drawn and <${lost}destroyed>`);
+  if (isDestroyed(from, to)) {
+    return from === 'CIVILIAN_DECK'
+      ? move(`is drawn and <${lost}destroyed>`, `are drawn and <${lost}destroyed>`)
+      : move(`is <${lost}destroyed>`, `are <${lost}destroyed>`, destroyedAt(from, left, where));
   }
   switch (to) {
     case 'DAMAGED':

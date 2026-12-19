@@ -94,7 +94,7 @@ describe('the game store, fed by a socket', () => {
   it('takes the game, then the log, then the updates in the order they come', () => {
     sockets[0].receive({ type: 'game', token: 't1', game: game('SETUP') });
     sockets[0].receive({ type: 'log', log: { entries: [scope(1), scope(2)] } });
-    sockets[0].receive({ type: 'update', update: { entries: [scope(3)] } });
+    sockets[0].receive({ type: 'update', update: { entries: [scope(3)] }, interim: [] });
     sockets[0].receive({ type: 'game', token: 't2', game: game('MOVEMENT') });
 
     const state = useGameStore.getState();
@@ -107,8 +107,8 @@ describe('the game store, fed by a socket', () => {
   it('hands the table the log entries that came with each game, whose update comes before it', () => {
     const fresh = () => useGameStore.getState().fresh.map((entry) => (entry as { scopeId: number }).scopeId);
     sockets[0].receive({ type: 'game', token: 't1', game: game('SETUP') });
-    sockets[0].receive({ type: 'update', update: { entries: [scope(3)] } });
-    sockets[0].receive({ type: 'update', update: { entries: [scope(4)] } });
+    sockets[0].receive({ type: 'update', update: { entries: [scope(3)] }, interim: [] });
+    sockets[0].receive({ type: 'update', update: { entries: [scope(4)] }, interim: [] });
     expect(fresh()).toEqual([]);
 
     sockets[0].receive({ type: 'game', token: 't2', game: game('MOVEMENT') });
@@ -118,11 +118,38 @@ describe('the game store, fed by a socket', () => {
     expect(fresh()).toEqual([]);
   });
 
+  it('hands the table the games between the lines with the game that ends them', () => {
+    const between = { entry: 0, facts: 1, changed: ['nukes'], game: game('SETUP') };
+    sockets[0].receive({ type: 'game', token: 't1', game: game('SETUP') });
+    sockets[0].receive({ type: 'update', update: { entries: [scope(3)] }, interim: [between] });
+    expect(useGameStore.getState().interim).toEqual([]);
+
+    sockets[0].receive({ type: 'game', token: 't2', game: game('MOVEMENT') });
+    expect(useGameStore.getState().interim).toMatchObject([{ entry: 0, facts: 1, changed: ['nukes'] }]);
+
+    sockets[0].receive({ type: 'game', token: 't3', game: game('ACTION') });
+    expect(useGameStore.getState().interim).toEqual([]);
+  });
+
   it('replaces the log when a whole log comes, e.g. after an undo', () => {
     sockets[0].receive({ type: 'log', log: { entries: [scope(1), scope(2), scope(3)] } });
     sockets[0].receive({ type: 'log', log: { entries: [scope(1)] } });
 
     expect(useGameStore.getState().log).toHaveLength(1);
+  });
+
+  it('keeps the entries it had when the whole log goes on from them, as after a reconnect', () => {
+    sockets[0].receive({ type: 'log', log: { entries: [scope(1), scope(2)] } });
+    const had = useGameStore.getState().log;
+
+    sockets[0].receive({ type: 'log', log: { entries: [scope(1), scope(2), scope(3)] } });
+    const log = useGameStore.getState().log;
+    expect(log).toHaveLength(3);
+    expect(log.slice(0, 2).every((entry, at) => entry === had[at])).toBe(true);
+
+    // another one at the same place: an undo in between
+    sockets[0].receive({ type: 'log', log: { entries: [scope(1), scope(4), scope(3)] } });
+    expect(useGameStore.getState().log[0]).not.toBe(had[0]);
   });
 
   it('keeps a rejection until the next game, which a stale command gets right after it', () => {
@@ -139,7 +166,7 @@ describe('the game store, fed by a socket', () => {
   it('waits from a move sent until its game or its rejection, not for the update that comes before the game', () => {
     sockets[0].receive({ type: 'game', token: 't1', game: game('SETUP') });
     useGameStore.getState().moveSent();
-    sockets[0].receive({ type: 'update', update: { entries: [scope(1)] } });
+    sockets[0].receive({ type: 'update', update: { entries: [scope(1)] }, interim: [] });
     expect(useGameStore.getState().awaiting).toBe(true);
     sockets[0].receive({ type: 'game', token: 't2', game: game('ACTION') });
     expect(useGameStore.getState().awaiting).toBe(false);
@@ -207,15 +234,15 @@ describe('the game store, fed by a socket', () => {
     const intent = { player: 1, event: { kind: 'NoOpEvent', playerNumber: 1 }, afterVersion: 1 };
     useGameStore.getState().setIntent(intent);
 
-    sockets[0].receive({ type: 'update', update: { entries: [by(2), by(2, true)] } });
+    sockets[0].receive({ type: 'update', update: { entries: [by(2), by(2, true)] }, interim: [] });
     expect(useGameStore.getState().intent).not.toBeNull();
 
-    sockets[0].receive({ type: 'update', update: { entries: [by(1)] } });
+    sockets[0].receive({ type: 'update', update: { entries: [by(1)] }, interim: [] });
     expect(useGameStore.getState().intent).toBeNull();
 
     // once it went out, the scope is its own answer
     useGameStore.getState().setIntent({ ...intent, sent: true });
-    sockets[0].receive({ type: 'update', update: { entries: [by(1)] } });
+    sockets[0].receive({ type: 'update', update: { entries: [by(1)] }, interim: [] });
     expect(useGameStore.getState().intent).not.toBeNull();
   });
 

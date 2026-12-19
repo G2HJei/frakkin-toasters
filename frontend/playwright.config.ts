@@ -11,6 +11,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
     trace: 'retain-on-failure',
+    // the table shows each game at once instead of playing it line by line; playback.spec.ts plays it
+    contextOptions: { reducedMotion: 'reduce' },
   },
   // room for the sides beside a board as high as the window (layout.tsx's spaceOf): Desktop Chrome's 1280x720 has none,
   // and the mobile layout it gets shows the board alone until its switch picks another panel

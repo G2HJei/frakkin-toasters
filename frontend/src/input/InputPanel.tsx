@@ -10,6 +10,8 @@ import { endingHeading } from '../labels/results';
 import { ruleFor } from '../labels/rules';
 import { RuleLink } from '../table/reference/ReferenceDrawer';
 import { useGameStore } from '../live/gameStore';
+import { useIsLive } from '../table/playback';
+import { ToCome } from '../table/PlaybackBar';
 import { useResults } from '../table/results/ResultsDialog';
 import { sandboxUser, useTable } from '../table/tableContext';
 import { activeAllyArt, PlayerPortrait } from '../table/turn/TurnPanel';
@@ -30,6 +32,8 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   const table = useTable();
   const rejected = useGameStore((state) => state.rejected);
   const version = useGameStore((state) => state.version);
+  // the table has lines to play until it shows what the game waits for
+  const isLive = useIsLive();
   // a move chose its option and answers the decision it asks next: the panel waits for it
   const sending = useGameStore((state) => state.intent !== null);
   // a move is on its way: the answers shown are the last game's until its reply comes
@@ -60,7 +64,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0;
     }
-  }, [version]);
+  }, [version, isLive]);
   return (
     // the lower part of the turn's panel, which lights up while the viewer is asked (TablePage)
     <section className={['panel cf input-panel', yourMove && 'asking', sending && 'sending'].filter(Boolean).join(' ')} aria-label="input" aria-busy={sending || awaiting}>
@@ -73,7 +77,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
                 <PlayerPortrait player={pause.player} />
               </span>
             )}
-            <h2>{pause.heading}</h2>
+            <h2>{isLive ? pause.heading : 'The game plays on'}</h2>
             {/* amber as the play page's last game */}
             {outcome && <span className="badge outcome">{endingHeading(outcome.winner, false)}</span>}
             {user && <span className="user">{user}</span>}
@@ -107,6 +111,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
       </div>
       {/* the body scrolls where the column leaves the panel less than it needs; the heading stays above it */}
       <div className="input-body" ref={bodyRef}>
+        <ToCome />
         {outcome && (
           <div className="game-over">
             {/* the winners by their characters, as the play page's last game shows them */}

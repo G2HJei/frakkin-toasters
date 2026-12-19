@@ -58,7 +58,7 @@ const RESULT_TOKENS: { token: TraumaToken; label: string }[] = [
 export function CrossroadsBoard({ view }: { view: CrossroadsView }) {
   const places = seatPlaces(view.seats.length);
   return (
-    <div className={`crossroads-board step-${view.step.toLowerCase()}`}>
+    <div className={`crossroads-board step-${view.step.toLowerCase()}`} data-motion-in="crossroads">
       <StepTrack step={view.step} />
       <div className="cr-table">
         <div className="cr-oval" aria-hidden="true" />
@@ -84,7 +84,7 @@ function StepTrack({ step }: { step: CrossroadsStep }) {
         const last = ORDER.indexOf(plate.steps[plate.steps.length - 1]);
         const state = at > last ? 'done' : at >= first ? 'on' : '';
         return (
-          <li key={plate.name} className={`cr-plate ${state}`.trim()} aria-current={state === 'on' ? 'step' : undefined}>
+          <li key={plate.name} className={`cr-plate ${state}`.trim()} data-motion={`plate:${plate.name}:${state}`} aria-current={state === 'on' ? 'step' : undefined}>
             <span className="cr-plate-name">{plate.name}</span>
             {plate.note && <small>{plate.note}</small>}
           </li>
@@ -104,7 +104,7 @@ function Seat({ seat, view, index, style }: { seat: SeatView; view: CrossroadsVi
   // cut like the mats; "you" would take the table's chip style (.table-page .you), so the viewer's seat is "mine"
   const classes = ['cr-seat', 'cf', seat.you ? 'mine' : '', seat.state === 'resolving' ? 'lit' : '', lit ? 'target' : '', seat.eliminated ? 'out' : ''].filter(Boolean).join(' ');
   return (
-    <li className={classes} style={style} data-player={seat.playerNumber} data-seat={index} aria-label={name}>
+    <li className={classes} style={style} data-player={seat.playerNumber} data-seat={index} data-motion-in={`seat-${seat.playerNumber}`} aria-label={name}>
       <div className="cr-who">
         <span className="cr-portrait">{portrait ? <ArtImg art={portrait} className="cr-avatar" /> : <span className="cr-avatar empty" />}</span>
         <span className="cr-names">
@@ -125,7 +125,11 @@ function Seat({ seat, view, index, style }: { seat: SeatView; view: CrossroadsVi
         {seat.token && <TokenSlotView slot={seat.token} playerNumber={seat.playerNumber} />}
         <Stack seat={seat} />
       </div>
-      {seat.state && <p className={`cr-state ${seat.state}`}>{STATES[seat.state]}</p>}
+      {seat.state && (
+        <p className={`cr-state ${seat.state}`} data-motion={`state:${seat.state}`}>
+          {STATES[seat.state]}
+        </p>
+      )}
       {lit && (
         <button type="button" className="option cr-pick" onClick={(event) => onTarget(target, anchorOf(event))}>
           {view.asks === 'ChooseTrialEliminationEvent' ? 'Eliminate' : 'Choose'}
@@ -140,11 +144,12 @@ function CardSlot({ seat, faded }: { seat: SeatView; faded: boolean }) {
   const face = card.face ? cardArt('CrossroadsCard', card.face) : null;
   const back = deckBackArt('CROSSROADS');
   const className = ['cr-card', faded ? 'faded' : ''].filter(Boolean).join(' ');
+  const motion = `crossroads-card:${card.face ?? 'down'}`;
   const body = (
     <>
       {/* by its face, so that it flips over as it turns up */}
       {face ? <ArtImg key={card.face} art={face} className="cr-card-face" /> : back && <ArtImg art={back} className="cr-card-back" preview={false} />}
-      {card.result && <span className={`cr-mark ${card.result}`} />}
+      {card.result && <span className={`cr-mark ${card.result}`} data-motion={`result:${card.result}`} />}
     </>
   );
   if (card.secret) {
@@ -154,23 +159,36 @@ function CardSlot({ seat, faded }: { seat: SeatView; faded: boolean }) {
         title="Crossroads Card"
         sections={[{ title: 'Face down', cards: [{ art: cardArt('CrossroadsCard', card.secret), label: constantLabel('CrossroadsCard', card.secret) }], hidden: true }]}
         className={className}
+        motion={motion}
       >
         {body}
       </Revealing>
     );
   }
-  return <span className={className}>{body}</span>;
+  return (
+    <span className={className} data-motion={motion}>
+      {body}
+    </span>
+  );
 }
 
 function TokenSlotView({ slot, playerNumber }: { slot: TokenSlot; playerNumber: number }) {
   switch (slot.kind) {
     case 'empty':
-      return <span className="cr-token empty" title="No token yet" />;
+      return <span className="cr-token empty" data-motion="token:none" title="No token yet" />;
     case 'none':
-      return <span className="cr-token-none">{slot.chosen ? 'chose at the reveal' : 'chooses at the reveal'}</span>;
+      return (
+        <span className="cr-token-none" data-motion={`token:${slot.chosen ? 'chosen' : 'chooses'}`}>
+          {slot.chosen ? 'chose at the reveal' : 'chooses at the reveal'}
+        </span>
+      );
     case 'face': {
       const art = traumaArt(slot.token);
-      return <span className="cr-token face">{art && <ArtImg key={slot.token} art={art} className="cr-token-art" preview={false} />}</span>;
+      return (
+        <span className="cr-token face" data-motion={`token:${slot.token}`}>
+          {art && <ArtImg key={slot.token} art={art} className="cr-token-art" preview={false} />}
+        </span>
+      );
     }
     case 'down': {
       const back = traumaArt(null);
@@ -182,12 +200,17 @@ function TokenSlotView({ slot, playerNumber }: { slot: TokenSlot; playerNumber: 
             title="Trauma token played"
             sections={[{ title: 'Face down', cards: [{ art: traumaArt(slot.secret), label: constantLabel('TraumaToken', slot.secret) }], hidden: true }]}
             className="cr-token down"
+            motion="token:down"
           >
             {body}
           </Revealing>
         );
       }
-      return <span className="cr-token down">{body}</span>;
+      return (
+        <span className="cr-token down" data-motion="token:down">
+          {body}
+        </span>
+      );
     }
   }
 }
@@ -195,7 +218,11 @@ function TokenSlotView({ slot, playerNumber }: { slot: TokenSlot; playerNumber: 
 function Stack({ seat }: { seat: SeatView }) {
   const { stack } = seat;
   if (stack.count === 0) {
-    return <span className="cr-stack none">no tokens</span>;
+    return (
+      <span className="cr-stack none" data-motion="stack:none">
+        no tokens
+      </span>
+    );
   }
   const shown: (TraumaToken | null)[] = stack.faces ?? Array.from({ length: Math.min(stack.count, 5) }, () => null);
   const body = (
@@ -206,14 +233,16 @@ function Stack({ seat }: { seat: SeatView }) {
           const art = traumaArt(token);
           return (
             art && (
-              <span key={index} className="cr-chip">
+              <span key={index} className="cr-chip" data-motion={`chip:${token}`}>
                 <ArtImg art={art} className="cr-stack-token" preview={false} />
               </span>
             )
           );
         })}
       </span>
-      <span className="n">×{stack.count}</span>
+      <span className="n" data-motion={`tokens:${stack.count}`}>
+        ×{stack.count}
+      </span>
     </>
   );
   // the Trial's count is the stack's, the highest lit
@@ -242,7 +271,7 @@ function StageView({ stage, view }: { stage: Stage; view: CrossroadsView }) {
   switch (stage.kind) {
     case 'battle':
       return (
-        <div className="cr-text">
+        <div className="cr-text" data-motion="stage:battle">
           <h3>The battle</h3>
           <p>A basestar and 4 raiders on each side of Galactica, and the vipers of the Reserves launched. The cards are dealt next.</p>
         </div>
@@ -263,7 +292,7 @@ function PicksStage({ stage, view }: { stage: Extract<Stage, { kind: 'picks' }>;
   const [hover, setHover] = useState<TraumaToken | null>(null);
   if (stage.playerNumber === null) {
     return (
-      <div className="cr-text">
+      <div className="cr-text" data-motion="stage:picks">
         <h3>The picks</h3>
         <p>Each player with trauma plays one of his tokens beside his card, face down. A player without picks his result at the reveal.</p>
       </div>
@@ -275,9 +304,9 @@ function PicksStage({ stage, view }: { stage: Extract<Stage, { kind: 'picks' }>;
   const lit = sideOf(hover) ?? sideOf(stage.played);
   const hints = stage.played ? [] : stage.tokens.filter(({ token }) => sideOf(token));
   return (
-    <div className="cr-focus">
+    <div className="cr-focus" data-motion={`stage:picks:${stage.playerNumber}`}>
       <BigCard card={stage.card} lit={lit} token={stage.played} />
-      <div className="cr-side">
+      <div className="cr-side" data-motion={`picks:${mine}:${stage.played}:${stage.tokens.length}`}>
         <h3>
           {whose}
           {stage.card && `: ${constantLabel('CrossroadsCard', stage.card)}`}
@@ -323,14 +352,14 @@ function RevealStage({ stage, view }: { stage: Extract<Stage, { kind: 'reveal' }
   const choosing = view.asks === 'ChooseCrossroadsResultEvent';
   const side = stage.result;
   return (
-    <div className="cr-focus">
+    <div className="cr-focus" data-motion={`stage:reveal:${stage.playerNumber}`}>
       <BigCard key={stage.playerNumber} card={stage.card} lit={sideOf(hover) ?? side} token={stage.token} />
       <div className="cr-side">
         <h3>
           {table.playerName(stage.playerNumber)}
           {stage.card && `: ${constantLabel('CrossroadsCard', stage.card)}`}
         </h3>
-        <p>
+        <p data-motion={`result:${stage.token}:${side}`}>
           {stage.token
             ? `${aToken(stage.token)}: the ${sideOf(stage.token) ?? ''} result.`
             : side
@@ -341,7 +370,7 @@ function RevealStage({ stage, view }: { stage: Extract<Stage, { kind: 'reveal' }
         {view.asks === 'CrossroadsTargetEvent' && <p className="cr-hint">Choose a player on his seat, or in the turn panel.</p>}
         <ul className="cr-effects" aria-label="effects">
           {lines.map((line) => (
-            <li key={line.key} className={line.key === entering ? 'new' : undefined}>
+            <li key={line.key} className={line.key === entering ? 'new' : undefined} data-motion="">
               {line.actor !== null && <span className="cr-actor">{table.playerName(line.actor)}</span>}
               <Words parts={line.words} />
             </li>
@@ -390,7 +419,7 @@ function TrialStage({ stage, view }: { stage: Extract<Stage, { kind: 'trial' }>;
   const waits = view.waitsFor?.action === 'ChooseTrialEliminationEvent';
   const count = view.seats.find((seat) => seat.playerNumber === stage.tie[0])?.trial?.count ?? 0;
   return (
-    <div className="cr-text">
+    <div className="cr-text" data-motion="stage:trial">
       <Beats beat={stage.beat} />
       {stage.tie.length > 1 && (
         <Banner title={`Tied at ${count}`}>
@@ -406,9 +435,9 @@ function TrialStage({ stage, view }: { stage: Extract<Stage, { kind: 'trial' }>;
 function OverStage({ stage }: { stage: Extract<Stage, { kind: 'over' }> }) {
   const table = useTable();
   return (
-    <div className="cr-text">
+    <div className="cr-text" data-motion="stage:trial">
       <Beats beat={BEATS.length + 1} />
-      <p className="cr-summary">{stage.eliminated.length > 0 ? `Eliminated: ${listed(stage.eliminated.map((number) => table.playerName(number)))}.` : 'Nobody was eliminated.'}</p>
+      <p className="cr-summary" data-motion="summary">{stage.eliminated.length > 0 ? `Eliminated: ${listed(stage.eliminated.map((number) => table.playerName(number)))}.` : 'Nobody was eliminated.'}</p>
       {/* the board stays after the phase, for the players to look it over, until one of them leaves it */}
       <button type="button" className="option cr-main-board" onClick={() => useCrossroads.getState().hide()}>
         Go to main board
@@ -421,7 +450,7 @@ function Beats({ beat }: { beat: number }) {
   return (
     <ol className="cr-beats">
       {BEATS.map((text, index) => (
-        <li key={index} className={index + 1 < beat ? 'done' : index + 1 === beat ? 'now' : undefined} style={{ '--i': index } as CSSProperties}>
+        <li key={index} data-motion={`beat:${index}:${Math.sign(index + 1 - beat)}`} className={index + 1 < beat ? 'done' : index + 1 === beat ? 'now' : undefined} style={{ '--i': index } as CSSProperties}>
           {text}
         </li>
       ))}
@@ -431,7 +460,7 @@ function Beats({ beat }: { beat: number }) {
 
 function Banner({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="cr-banner" role="status">
+    <div className="cr-banner" data-motion={`banner:${title}`} role="status">
       <b>{title}</b>
       {children}
     </div>
@@ -443,15 +472,15 @@ function BigCard({ card, lit, token }: { card: CrossroadsCard | null; lit: Side 
   const art = card ? cardArt('CrossroadsCard', card) : deckBackArt('CROSSROADS');
   const tokenArt = token ? traumaArt(token) : null;
   return (
-    <div className="cr-big">
+    <div className="cr-big" data-motion={`big:${card}`}>
       {art && <ArtImg key={card ?? 'back'} art={art} className="cr-big-art" />}
       {card && lit && (
         <>
-          <span className={`cr-band lit ${lit}`} />
-          <span className={`cr-band dim ${lit === 'upper' ? 'lower' : 'upper'}`} />
+          <span className={`cr-band lit ${lit}`} data-motion={`band:lit:${lit}`} />
+          <span data-motion={`band:dim:${lit}`} className={`cr-band dim ${lit === 'upper' ? 'lower' : 'upper'}`} />
         </>
       )}
-      {tokenArt && <ArtImg key={token} art={tokenArt} className={`cr-on-token ${sideOf(token) ?? ''}`} preview={false} />}
+      {tokenArt && <ArtImg key={token} art={tokenArt} className={`cr-on-token ${sideOf(token) ?? ''}`} preview={false} motion={`played:${token}`} />}
     </div>
   );
 }

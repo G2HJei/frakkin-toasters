@@ -46,7 +46,7 @@ export function ShipBoxImage({ shipBox, shown, allegiance }: { shipBox: ShipBox;
   const side = shown === 'REBEL_BASESTAR' ? allegiance : null;
   const url = assetUrl(shown === 'DEMETRIUS' ? 'Board/demetrius' : side === 'CYLON' ? 'Board/rebel-basestar-cylon' : 'Board/rebel-basestar');
   return (
-    <g className="ship-box" data-ship-board={shown} data-allegiance={side ?? undefined}>
+    <g className="ship-box" data-ship-board={shown} data-allegiance={side ?? undefined} data-motion={`ship-box:${shown}:${side ?? ''}`}>
       <image href={url} {...shipBox.images[shown]} className="board-piece" />
     </g>
   );
@@ -96,7 +96,7 @@ export function ShipButton({ shipBox, board, game, lit }: { shipBox: ShipBox; bo
       }}
     >
       <title>{lit ? `${name}: an answer lies there` : `Show ${name}`}</title>
-      <polygon points={cutBox(x, y, width, bottom - y, BUTTON_CUT)} />
+      <polygon points={cutBox(x, y, width, bottom - y, BUTTON_CUT)} data-motion={`ship-button:${board}:${Math.round(bottom)}`} />
       <text className="ship-name" x={middle} y={y + BUTTON_PAD + 14} textAnchor="middle">
         {lines.map((line, index) => (
           <tspan key={line} x={middle} dy={index === 0 ? 0 : NAME_LINE}>
@@ -125,7 +125,7 @@ export function MissionPlate({ outcome, x, y, size }: { outcome: MissionOutcome 
   const width = size * (1.2 + word.length * 0.62 * 1.35);
   const height = size * 3.3;
   return (
-    <g className={`mission-plate ${outcome === 'PASSED' ? 'completed' : 'failed'}`} aria-label={`mission ${word}`}>
+    <g className={`mission-plate ${outcome === 'PASSED' ? 'completed' : 'failed'}`} data-motion={`mission:${outcome}`} aria-label={`mission ${word}`}>
       <polygon points={notchBox(x - width / 2, y, width, height, size * 0.5)} />
       <text x={x} y={y + size * 1.25} textAnchor="middle" fontSize={size} className="plate-head">
         mission
@@ -151,7 +151,7 @@ function Portraits({ characters, middle, top }: { characters: Character[]; middl
         const cy = top + row * (PORTRAIT + PORTRAIT_GAP) + PORTRAIT / 2;
         const id = `ship-portrait-${character}`;
         return (
-          <g key={character} className="portrait" data-character={character}>
+          <g key={character} className="portrait" data-character={character} data-motion={`character:${character}`}>
             <title>{constantLabel('Character', character)}</title>
             <clipPath id={id}>
               <circle cx={cx} cy={cy} r={PORTRAIT / 2} />

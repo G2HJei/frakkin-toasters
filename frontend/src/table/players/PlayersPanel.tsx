@@ -3,7 +3,7 @@ import { cardArt, characterArt, MUTINEER_ICON, skillCardArt, tokenArt, traumaArt
 import { ArtImg, CardBack, CardTile, SkillCardBack, TargetHint } from '../../art/Art';
 import { Glyph } from '../../art/Glyph';
 import { constantLabel, skillCardLabel } from '../../labels/describe';
-import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillCard, SkillHand } from '../../wire/types';
+import type { HiddenCards, PlayerProjection, QuorumCardInPlay, SkillHand } from '../../wire/types';
 import { faceDown, Revealing, useRevealHandlers, type RevealSection } from '../reveal';
 import { knowingPlayer, placedCivilian, useTable, type SeatState } from '../tableContext';
 import { sortSkillCards } from '../skillCards';
@@ -71,6 +71,7 @@ function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?
   const portrait = characterArt(player.character);
   const user = table.userName(player.number);
   const acting = turn?.actingPlayer === player.number;
+  const where = player.eliminated ? 'out of the game' : player.location ? constantLabel('Location', player.location) : player.character ? 'off the board' : 'no character yet';
   // the Loyalty Cards of his that the viewer looked at, whether he still holds them or not
   const knowing = knowingPlayer(table);
   const seen =
@@ -88,11 +89,12 @@ function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?
       className={classes}
       data-player={player.number}
       data-flight={`mat-${player.number}`}
+      data-motion-in={`mat-${player.number}`}
       onClick={lit ? (event) => onTarget({ type: 'player', playerNumber: player.number }, anchorOf(event)) : undefined}
     >
       <div className="mat-side">
         <div className="portrait">
-          <span className="avatar-frame">{portrait ? <ArtImg art={portrait} className="avatar" /> : <span className="avatar empty" />}</span>
+          <span className="avatar-frame" data-motion={`portrait:${player.character ?? ''}`}>{portrait ? <ArtImg art={portrait} className="avatar" /> : <span className="avatar empty" />}</span>
           {/* a revealed Cylon draws 2 cards of any colors instead (rule 8.2.2.3), a Cylon Leader his skill set, infiltrating or not (rule 8.2.2.4) */}
           {(!player.revealedCylon || characterType(player.character) === 'CYLON_LEADER') && <SkillStrip character={player.character} />}
         </div>
@@ -115,14 +117,14 @@ function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?
       </div>
       <div className="mat-body">
         <header className="who">
-          <strong>{player.character ? constantLabel('Character', player.character) : `Player ${player.number}`}</strong>
+          <strong data-motion={`name:${player.character ?? ''}`}>{player.character ? constantLabel('Character', player.character) : `Player ${player.number}`}</strong>
           {user && <span className="user">{user}</span>}
           <SeatPresence state={table.seatState(player.number)} />
           {viewerIs(table.game, player.number) && <em className="you">you</em>}
         </header>
-        <p className="where">
+        <p className="where" data-motion={`where:${where}`}>
           <Glyph name="LOCATION" />
-          {player.eliminated ? 'out of the game' : player.location ? constantLabel('Location', player.location) : player.character ? 'off the board' : 'no character yet'}
+          {where}
         </p>
         <Hand hand={player.skillCards} owner={player.number} />
         <div className="piles">
@@ -153,7 +155,7 @@ function SkillStrip({ character }: { character: string | null | undefined }) {
   }
   const label = `Skills: ${skillSet.map((option) => `${option.count} ${option.colors.map((color) => constantLabel('SkillCardColor', color)).join(' or ')}`).join(', ')}`;
   return (
-    <span className="skill-strip" role="img" aria-label={label} title={label}>
+    <span className="skill-strip" data-motion={`skills:${character}`} role="img" aria-label={label} title={label}>
       {skillSet.flatMap((option, line) =>
         Array.from({ length: option.count }, (_, card) => (
           <span key={`${line}-${card}`} className="skill-cell" data-colors={option.colors.join(' ')} style={{ background: cellBackground(option.colors) }} />
@@ -240,24 +242,14 @@ function Playable({ target, children }: { target: Target; children: ReactNode })
 function NukesDelta() {
   const { changes, version } = useChanges();
   return changes.nukes !== 0 ? (
-    <span key={version} className={`float-delta ${changes.nukes < 0 ? 'loss' : 'gain'}`}>
+    <span key={version} data-motion="" className={`float-delta ${changes.nukes < 0 ? 'loss' : 'gain'}`}>
       {signed(changes.nukes)} nuke{Math.abs(changes.nukes) === 1 ? '' : 's'}
     </span>
   ) : null;
 }
 
-// The cards of a hand that came with the last game message: as many of each as it gained.
-function drawnFlags(cards: SkillCard[], gained: SkillCard[]): boolean[] {
-  const left = gained.map((card) => JSON.stringify(card));
-  return cards.map((card) => {
-    const at = left.indexOf(JSON.stringify(card));
-    return at >= 0 && left.splice(at, 1).length === 1;
-  });
-}
-
 export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number }) {
   const table = useTable();
-  const { changes, version } = useChanges();
   if (!hand || hand.count === 0) {
     return null;
   }
@@ -269,14 +261,12 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
     { title: 'Skill Cards', cards: (cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: !open, hand: true },
   ];
   if (open) {
-    // a card that just came slides in, once
-    const drawn = drawnFlags(cards, changes.gained.get(owner) ?? []);
     // the popover shows the whole hand at once, so a card has no preview of its own
     return (
       <Revealing id={id} title={title} sections={sections} className="hand" flight={`pile-${owner}-SKILL`}>
         {cards.map((card, index) => (
-          <Playable key={drawn[index] ? `${index}-${version}` : index} target={{ type: 'card', deck: 'SkillCard', card }}>
-            <CardTile art={skillCardArt(card)} label={skillCardLabel(card)} className={`skill-${(card.type ?? '').toLowerCase()}${drawn[index] ? ' drawn' : ''}`} preview={false} />
+          <Playable key={index} target={{ type: 'card', deck: 'SkillCard', card }}>
+            <CardTile art={skillCardArt(card)} label={skillCardLabel(card)} className={`skill-${(card.type ?? '').toLowerCase()}`} preview={false} />
           </Playable>
         ))}
       </Revealing>
@@ -284,15 +274,8 @@ export function Hand({ hand, owner }: { hand: SkillHand | null; owner: number })
   }
   return (
     <Hidden id={id} title={title} sections={sections} className="hand" flight={`pile-${owner}-SKILL`}>
-      {(() => {
-        // the backs don't show the colors: one back with how many, which slides in when the hand grew
-        const drawn = (changes.gainedBacks.get(owner) ?? 0) > 0;
-        return (
-          <span key={drawn ? `back-${version}` : 'back'} className={drawn ? 'drawn' : undefined}>
-            <SkillCardBack count={hand.count} size="xs" />
-          </span>
-        );
-      })()}
+      {/* the backs don't show the colors: one back with how many */}
+      <SkillCardBack count={hand.count} size="xs" />
     </Hidden>
   );
 }
@@ -339,7 +322,7 @@ function Pile<T extends string>({ label, cards, enumName, deck, pile, owner, see
     { title: label, cards: open ? asTiles(down) : [] },
   ];
   return (
-    <div className="pile" data-flight={`pile-${owner}-${pile}`}>
+    <div className="pile" data-flight={`pile-${owner}-${pile}`} data-motion={`pile:${label}`}>
       <span className="pile-cards">
         {(revealed.length > 0 || (open && down.length > 0)) && (
           <Revealing id={`${deck}-${owner}-face-up`} title={title} sections={shown} className="pile-cards">
@@ -369,15 +352,21 @@ export function TraumaPile({ player }: { player: PlayerProjection }) {
   const open = faceUp(cards, table.sandbox, table.askedPlayer === player.number);
   const back = traumaArt(null);
   return (
-    <div className="pile trauma" data-flight={`pile-${player.number}-TRAUMA`}>
+    <div className="pile trauma" data-flight={`pile-${player.number}-TRAUMA`} data-motion="pile:Trauma">
       <span className="pile-cards">
         {open
           ? cards.map((token, index) => {
               const art = traumaArt(token);
-              return art && <ArtImg key={index} art={art} className="round trauma-token" />;
+              return (
+                art && (
+                  <span key={index} data-motion={`token:${token}`}>
+                    <ArtImg art={art} className="round trauma-token" />
+                  </span>
+                )
+              );
             })
           : back && (
-              <span className="trauma-back" title={`${trauma.count} face down`}>
+              <span className="trauma-back" title={`${trauma.count} face down`} data-motion={`tokens:${trauma.count}`}>
                 <ArtImg art={back} className="round trauma-token" preview={false} />
                 <span className="back-count">×{trauma.count}</span>
               </span>
@@ -413,7 +402,7 @@ function Learned({ player }: { player: PlayerProjection }) {
   ];
   return (
     <Hidden id={`learned-${player.number}`} title={`${table.playerName(player.number)} knows`} sections={sections} className="learned-row">
-      <span className="learned muted">knows {seen.length + known.length} hidden thing{seen.length + known.length > 1 ? 's' : ''}</span>
+      <span className="learned muted" data-motion={`knows:${seen.length + known.length}`}>knows {seen.length + known.length} hidden thing{seen.length + known.length > 1 ? 's' : ''}</span>
     </Hidden>
   );
 }

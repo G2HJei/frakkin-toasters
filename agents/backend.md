@@ -241,7 +241,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   (`PassToggles.allows`), is `INVALID`), `cardsAhead {event}` (the `PlayCardsIntoSkillCheckEvent` the engine answers
   the player's queued decision with, none to take it back; no token, a seat's player only, `INVALID` when the engine
   judges it so). Server messages: `game` (token,
-  projection), `update`, `log`, `report` (the `GameReport` of an ended game: on a new connection after the log, and to
+  projection), `update` (the new entries of the log, and `interim`, the games between its lines, see
+  [projections.md](projections.md); if building them fails, the move goes out without them), `log` (the whole log, at a
+  connection and after an undo, without them), `report` (the `GameReport` of an ended game: on a new connection after the log, and to
   everyone with the command whose entries hold `GameEnded`; `GameSession.report()` reads it once per sequence, so an
   undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by
   Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`, `notes`, `notesRefused`, `autoPass {modes}` (a player's or a sandbox
@@ -351,9 +353,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   check (`set-cards-before-check.json`), and "Political Prowess"' choice after its window
   (`window-political-prowess.json`).
 - `bot/` - `BotDriver` plays the bot seats of the running games (see [Bots](bots.md#backend)): `GameAdvanced` queues a
-  task for each bot seat it names, which waits the pace (`frakkin.bots.pace`, 1.5 s; the same whatever the bot thinks),
-  looks through `GameSessions.botView`, folds the log into the seat's `BotMemory` (Caffeine, by game and seat), thinks
-  off the lock and answers with its token through `submit` or `choose`. One task per seat, run again when the game
+  task for each bot seat it names, which looks through `GameSessions.botView`, folds the log into the seat's
+  `BotMemory` (Caffeine, by game and seat), thinks off the lock and answers at once with its token through `submit` or
+  `choose`. One task per seat, run again when the game
   advanced meanwhile. A stale token drops the answer; any other refusal is logged and answered with the first listed
   answer. The sweep (`frakkin.bots.sweep`, 30 s, and at `ApplicationReadyEvent`; `frakkin.bots.sweeping`, off in the
   tests, whose contexts share one database) wakes the bot seats a running game waits for that have no task.

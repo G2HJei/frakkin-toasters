@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnsweringContext, NO_OFFER, type Offer } from '../../input/boardAnswers';
 import type { Move } from '../../input/answers';
@@ -6,7 +6,7 @@ import type { CrossroadsSeat, CrossroadsStep, GameProjection, InputProjection, P
 import { Table, tableContext } from '../tableContext';
 import { CrossroadsBoard } from './CrossroadsBoard';
 import { BoardButtons } from '../board/BoardButtons';
-import { AFTER_THE_BATTLE, CrossroadsPhase } from './CrossroadsPhase';
+import { CrossroadsPhase } from './CrossroadsPhase';
 import { useCrossroads } from './crossroadsStore';
 import { crossroadsView } from './crossroadsView';
 
@@ -64,7 +64,6 @@ function renderBoard(projection: GameProjection, lit: string[] = [], onTarget = 
 
 afterEach(() => {
   useCrossroads.getState().reset();
-  vi.useRealTimers();
 });
 
 describe('CrossroadsBoard', () => {
@@ -153,15 +152,10 @@ describe('CrossroadsPhase', () => {
   const toggle = () => screen.getByRole('button', { name: 'Crossroads' });
 
   it("takes the board's place by itself after the battle as the cards are dealt, gives way to the main board, and comes back", () => {
-    vi.useFakeTimers();
     const show = renderPhase(game(null, [], PLAYERS));
     expect(board()).toBeNull();
 
     show(PICKS);
-    expect(board()).toBeNull();
-    act(() => vi.advanceTimersByTime(AFTER_THE_BATTLE - 1));
-    expect(board()).toBeNull();
-    act(() => vi.advanceTimersByTime(1));
     expect(board()).not.toBeNull();
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
     expect(within(board()!).getByRole('heading', { name: 'The Crossroads' })).toBeTruthy();

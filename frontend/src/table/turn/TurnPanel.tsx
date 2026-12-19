@@ -13,6 +13,7 @@ import { RevealingTiles, useRevealHandlers, type RevealCard, type RevealSection 
 import { useTable } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
 import { useChanges } from '../changes';
+import { useLastInput } from '../playback';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { useReference } from '../reference/ReferenceDrawer';
 import { SettingsButton } from '../settings/SettingsButton';
@@ -23,6 +24,7 @@ const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'AC
 export function TurnPanel({ name, connection, room }: { name: string; connection: ConnectionState; room: Room | null }) {
   const table = useTable();
   const game = table.game;
+  const lastInput = useLastInput();
   if (!game) {
     return null;
   }
@@ -30,7 +32,7 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
   const otherActs = !!turn && turn.actingPlayer !== turn.currentPlayer;
   const turnName = (playerNumber: number) => table.playerName(playerNumber);
   const check = game.skillCheck;
-  const { cards: turnCards, active } = turnStack(game);
+  const { cards: turnCards, active } = turnStack(game, lastInput);
   const inPlay = game.crisisCardsInPlay ?? [];
   const resolvedInterrupts = turn?.resolvedInterruptCards ?? [];
   const interruptWindow = turn?.interruptWindow ?? null;
@@ -40,7 +42,7 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
   // a game over shows the turn it ended in, then only its results (InputPanel)
   const over = !!game.outcome;
   return (
-    <section className="panel cf turn" aria-label="turn">
+    <section className="panel cf turn" aria-label="turn" data-motion-in="turn">
       <div className="tab">
         <Link to="/play" className="back-home" aria-label="Back to Play" title="Back to Play">
           ←<img src="/logo.svg" alt="" className="logo" />
@@ -70,13 +72,14 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
           >
             <span
               className={`turn-line ${otherActs ? '' : 'acting'}`.trim()}
+              data-motion={`turn:${turn.number}:${turnName(turn.currentPlayer)}:${otherActs}`}
               title={`Turn ${turn.number}, ${otherActs ? 'current player' : 'current and acting player'}: ${turnName(turn.currentPlayer)}`}
             >
               <span>T{turn.number}</span>
               <strong>{turnName(turn.currentPlayer)}</strong>
             </span>
             {otherActs && (
-              <span className="turn-line acting" title={`acting player: ${turnName(turn.actingPlayer)}`}>
+              <span className="turn-line acting" data-motion={`acting:${turnName(turn.actingPlayer)}`} title={`acting player: ${turnName(turn.actingPlayer)}`}>
                 <strong>{turnName(turn.actingPlayer)}</strong>
               </span>
             )}
@@ -85,7 +88,7 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
         </div>
       )}
       {!over && turn && (turn.endedEarly || turn.returnsToCrisisStep) && (
-        <p className="note">
+        <p className="note" data-motion={`note:${turn.endedEarly}:${turn.returnsToCrisisStep}`}>
           {turn.endedEarly ? 'The turn ended early. ' : ''}
           {turn.returnsToCrisisStep ? 'The turn returns to the Crisis step.' : ''}
         </p>
@@ -112,7 +115,7 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
                 </div>
               )}
               {inPlay.length > 0 && (
-                <Frame label="Crisis Cards in play">
+                <Frame name="in-play" label="Crisis Cards in play">
                   <RevealingTiles
                     id="crisis-cards-in-play"
                     title="Crisis Cards in play"
@@ -122,12 +125,12 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
               )}
               {turn?.dieRoll && <DieRoll withWindow={rollWindow} />}
               {interruptWindow && !rollWindow && (
-                <Frame label={`Interrupt cards ${windowLabel(interruptWindow.kind)}`}>
+                <Frame name={`window:${interruptWindow.kind}`} label={`Interrupt cards ${windowLabel(interruptWindow.kind)}`}>
                   <WindowCards />
                 </Frame>
               )}
               {resolvedInterrupts.length > 0 && (
-                <Frame label="Interrupt cards played this turn">
+                <Frame name="interrupts" label="Interrupt cards played this turn">
                   <ByPlayer
                     id="interrupts-resolved"
                     what="Interrupt cards played this turn"
@@ -138,7 +141,7 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
             </div>
           )}
           {check && (
-            <div className="turn-details">
+            <div className="turn-details" data-motion={`check:${check.type}`}>
               <SkillCheck />
             </div>
           )}
@@ -157,7 +160,7 @@ interface TurnCard {
 }
 
 // The turn's cards stacked left to right, and the one being resolved, which lies whole on top.
-function turnStack(game: GameProjection): { cards: TurnCard[]; active: number } {
+function turnStack(game: GameProjection, input: InputProjection | null): { cards: TurnCard[]; active: number } {
   const turn = game.turn;
   const crisisCards = turn?.crisisCards ?? [];
   // a skill check about none of the turn's Crisis Cards lies beside them with its own card: its location, a Super Crisis Card
@@ -166,7 +169,7 @@ function turnStack(game: GameProjection): { cards: TurnCard[]; active: number } 
     check && !crisisCards.some((card) => card === check.type) ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) } : null;
   // the ally a player drew and puts his token on, on top, in place of the one met; else the ally the current player met
   // at the end of his Movement step, until the step ends
-  const placing = allyToPlaceOn(game.input, game.ionianNebula?.allies ?? []);
+  const placing = allyToPlaceOn(input, game.ionianNebula?.allies ?? []);
   const encounter = !placing && turn?.step === 'MOVEMENT' && turn.allyEncounter?.card ? turn.allyEncounter : null;
   const ally = placing ?? encounter?.card ?? null;
   const cards: TurnCard[] = [
@@ -186,7 +189,7 @@ export function activeAllyArt(game: GameProjection | null | undefined): ArtRef |
   if (!game || game.outcome) {
     return null;
   }
-  const { cards, active } = turnStack(game);
+  const { cards, active } = turnStack(game, game.input);
   return cards[active]?.ally ? cards[active].art : null;
 }
 
@@ -204,8 +207,8 @@ function EncounterMarks({ encounter }: { encounter: AllyEncounter }) {
   const result = encounter.token === 'BENEVOLENT' ? 'upper' : encounter.token === 'ANTAGONISTIC' ? 'lower' : null;
   return (
     <>
-      {result && <span className={`ally-result ${result}`} data-result={result} aria-hidden="true" />}
-      {art && <ArtImg art={art} className={`encounter-token ${result ?? 'between'}`} />}
+      {result && <span className={`ally-result ${result}`} data-result={result} data-motion={`result:${result}`} aria-hidden="true" />}
+      {art && <ArtImg art={art} className={`encounter-token ${result ?? 'between'}`} motion="" />}
     </>
   );
 }
@@ -227,6 +230,7 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
   const why = rollParts(roll, { ...table, artOf: partArt });
   return (
     <Frame
+      name={`roll:${why?.map((part) => part.text).join('') ?? ''}`}
       label={
         why ? (
           <>
@@ -240,18 +244,24 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
     >
       <div className="pile-row die-roll">
         {roll.value === null ? (
-          <span className="muted">not rolled yet</span>
+          <span className="muted" data-motion="not-rolled">
+            not rolled yet
+          </span>
         ) : (
           <>
             {/* a new roll tumbles once, keyed by the game message */}
-            <span key={changes.rolled ? `rolled-${version}` : 'die'} className={changes.rolled ? 'die-tumble' : undefined}>
+            <span key={changes.rolled ? `rolled-${version}` : 'die'} className={changes.rolled ? 'die-tumble' : undefined} data-motion="">
               {die ? <ArtImg art={die} className="die-face" /> : <span className="die">{roll.value}</span>}
             </span>
             {roll.modifier !== 0 && (
-              <span className="modifier">{signed(roll.modifier)}</span>
+              <span className="modifier" data-motion={`modifier:${roll.modifier}`}>
+                {signed(roll.modifier)}
+              </span>
             )}
-            <span className="arrow">→</span>
-            <span className="die result" title="the result">
+            <span className="arrow" data-motion="arrow">
+              →
+            </span>
+            <span className="die result" data-motion={`result:${roll.result}`} title="the result">
               {roll.result}
             </span>
           </>
@@ -265,7 +275,7 @@ function DieRoll({ withWindow }: { withWindow: boolean }) {
         )}
       </div>
       {withWindow && (
-        <div className="pile-row window-row">
+        <div className="pile-row window-row" data-motion={`window:${turn?.interruptWindow?.kind}`}>
           <small>Interrupt cards {windowLabel(turn?.interruptWindow?.kind)}</small>
           <WindowCards />
         </div>
@@ -283,7 +293,12 @@ function Steps({ step }: { step: string | null }) {
   return (
     <ol className="steps" {...handlers}>
       {STEPS.map((stepName, index) => (
-        <li key={stepName} className={index < at ? 'done' : index === at ? 'now' : ''} aria-current={index === at ? 'step' : undefined}>
+        <li
+          key={stepName}
+          className={index < at ? 'done' : index === at ? 'now' : ''}
+          data-motion={`step:${stepName}:${Math.sign(index - at)}`}
+          aria-current={index === at ? 'step' : undefined}
+        >
           <StepIcon step={stepName} />
           {/* only the step the turn is at shows its name, the others keep it for screen readers */}
           <span className="step-label">{constantLabel('GameStep', stepName)}</span>
@@ -304,7 +319,9 @@ function WindowCards() {
   return (
     <span className="pile-cards" data-flight="window" {...handlers}>
       {cards.length === 0 ? (
-        <span className="muted">no cards yet</span>
+        <span className="muted" data-motion="no-cards">
+          no cards yet
+        </span>
       ) : table.sandbox ? (
         <CardBack count={cards.length} size="xs" />
       ) : (
@@ -368,7 +385,7 @@ function SkillCheck() {
     <div className="block skill-check" role="group" aria-label="skill check">
       <h3 className="check-title">Skill check</h3>
       {check.targetPlayer !== null && (
-        <p className="check-target">
+        <p className="check-target" data-motion={`target:${check.targetPlayer}`}>
           Targets <PlayerPortrait player={check.targetPlayer} />
           <strong>{table.playerName(check.targetPlayer)}</strong>
         </p>
@@ -379,8 +396,8 @@ function SkillCheck() {
       <div className="check-piles" data-flight="check">
         {/* while the cards are played before the check, only their frame shows, lit; then the frames they go into */}
         {(playedBefore.length > 0 || stage === 'before') && (
-          <Frame label="Played before" tone="rows" awaited={stage === 'before'}>
-            {playedBefore.length === 0 && <span className="muted">none yet</span>}
+          <Frame name="before" label="Played before" tone="rows" awaited={stage === 'before'}>
+            {playedBefore.length === 0 && <NoneYet />}
             {playedBefore.map((played) => (
               <PlayerRow key={played.player} player={played.player} title={`Played before the check by ${table.playerName(played.player)}`}>
                 <Cards
@@ -396,8 +413,8 @@ function SkillCheck() {
         {/* "Investigative Committee": the cards go in face up, and only the Destiny cards face down; once divided, the
             piles show them by player */}
         {stage !== 'before' && !divided && ((check.shownCards ?? []).length > 0 || (stage === 'into' && check.investigated)) && (
-          <Frame label="Face up" tone="rows" awaited={stage === 'into'}>
-            {(check.shownCards ?? []).length === 0 && <span className="muted">none yet</span>}
+          <Frame name="face-up" label="Face up" tone="rows" awaited={stage === 'into'}>
+            {(check.shownCards ?? []).length === 0 && <NoneYet />}
             {(check.shownCards ?? []).map((shown) => (
               <PlayerRow key={shown.player} player={shown.player} title={`Put in face up by ${table.playerName(shown.player)}`}>
                 <RevealingTiles
@@ -412,22 +429,22 @@ function SkillCheck() {
         {/* the shuffle divides the face-down cards into the piles and leaves none (a strength before it counts the
             face-up cards, while the Destiny cards still lie face down) */}
         {stage !== 'before' && (check.strength === null || (check.cards?.count ?? 0) > 0) && (
-          <Frame label="Face down" awaited={stage === 'into' && !check.investigated}>
+          <Frame name="face-down" label="Face down" awaited={stage === 'into' && !check.investigated}>
             <Cards id="check-face-down" title="The skill check's face-down cards" hand={check.cards} />
           </Frame>
         )}
         {matching.length > 0 && (
-          <Frame label="Matching" tone="matching">
+          <Frame name="matching" label="Matching" tone="matching">
             <PileCards id="check-matching" title="Matching cards" groups={matchingBy} />
           </Frame>
         )}
         {nonMatching.length > 0 && (
-          <Frame label="Not matching" tone="not-matching">
+          <Frame name="not-matching" label="Not matching" tone="not-matching">
             <PileCards id="check-not-matching" title="Cards not matching" groups={nonMatchingBy} />
           </Frame>
         )}
         {abilities.length > 0 && (
-          <Frame label="Abilities resolved" tone="abilities">
+          <Frame name="abilities" label="Abilities resolved" tone="abilities">
             <RevealingTiles
               id="check-abilities"
               title="Abilities resolved"
@@ -495,6 +512,7 @@ function CheckChips({ check }: { check: SkillCheckProjection }) {
       {chips.map((chip) => (
         <span
           key={chip.text}
+          data-motion={`chip:${chip.text}`}
           className={`check-chip ${chip.kind ?? ''}`.trim()}
           title={chip.title ?? chip.text}
           style={chip.color ? ({ '--chip': `var(--${chip.color.toLowerCase()})` } as CSSProperties) : undefined}
@@ -564,39 +582,39 @@ function StrengthTrack({ check }: { check: SkillCheckProjection }) {
         <span className="zone pass" style={{ left: at(difficulty), right: 0 }} />
         {strength !== null && <span className="fill" style={{ left: at(Math.min(0, strength)), width: length(Math.abs(strength)) }} />}
         {low < 0 && (
-          <span className="mark zero" style={{ left: at(0) }}>
+          <span className="mark zero" data-motion="mark:zero" style={{ left: at(0) }}>
             <span className="mark-label">0</span>
           </span>
         )}
         {partialPass !== null && (
-          <span className="mark partial" style={{ left: at(partialPass) }}>
+          <span className="mark partial" data-motion={`mark:partial:${partialPass}`} style={{ left: at(partialPass) }}>
             <span className="mark-label">
               partial <b>{partialPass}</b>
             </span>
           </span>
         )}
-        <span className="mark pass" style={{ left: at(difficulty) }}>
+        <span className="mark pass" data-motion={`mark:pass:${difficulty}`} style={{ left: at(difficulty) }}>
           <span className="mark-label">
             pass <b>{difficulty}</b>
           </span>
         </span>
         {noFail !== null && (
-          <span className="mark no-fail below-1" style={{ left: at(noFail) }} title={`No fail from ${noFail}`}>
+          <span className="mark no-fail below-1" data-motion={`mark:no-fail:${noFail}`} style={{ left: at(noFail) }} title={`No fail from ${noFail}`}>
             <span className="mark-label">no fail</span>
           </span>
         )}
         {miracle !== null && (
-          <span className={`mark miracle below-${miracleRow}`} style={{ left: at(miracle) }} title={`A miracle from ${miracle}`}>
+          <span className={`mark miracle below-${miracleRow}`} data-motion={`mark:miracle:${miracle}`} style={{ left: at(miracle) }} title={`A miracle from ${miracle}`}>
             <span className="mark-label">miracle</span>
           </span>
         )}
         {moraleLoss !== null && (
-          <span className={`mark morale below-${moraleRow}`} style={{ left: at(moraleLoss) }} title={`1 morale lost at ${moraleLoss} or less`}>
+          <span className={`mark morale below-${moraleRow}`} data-motion={`mark:morale:${moraleLoss}`} style={{ left: at(moraleLoss) }} title={`1 morale lost at ${moraleLoss} or less`}>
             <span className="mark-label">−1 morale</span>
           </span>
         )}
       </div>
-      <strong className="strength-figure" aria-hidden="true">
+      <strong className="strength-figure" data-motion={`strength:${strength}`} aria-hidden="true">
         {strength ?? '?'}
       </strong>
     </div>
@@ -621,27 +639,37 @@ export function PlayerPortrait({ player, title }: { player: number; title?: stri
   const portrait = character ? characterArt(character) : null;
   const name = table.playerName(player);
   return (
-    <span className="pile-player" title={title}>
+    <span className="pile-player" data-motion={`player:${player}:${character}`} title={title}>
       {portrait ? <ArtImg art={portrait} preview={false} /> : <span className="initial">{name.slice(0, 1)}</span>}
     </span>
   );
 }
 
 // The stage of the check the game waits for cards in: the asked player's decision, or what the others know of it (the
-// cards before the check are secret, asked by MakeSkillCheckEvent, which also offers "Change of Plans" once decided).
+// cards before the check are secret, asked by MakeSkillCheckEvent, which also offers "Change of Plans" once decided). A
+// check the table still plays to where it waits begins as one without a card does.
 function checkStage(input: InputProjection | null | undefined, check: SkillCheckProjection): 'before' | 'into' | null {
   const action = input?.kind === 'Decide' || input?.kind === 'WaitingFor' ? input.action : null;
-  if (action === 'PlayCardsBeforeSkillCheckEvent' || (input?.kind === 'Waiting' && input.topic?.event === 'MakeSkillCheckEvent' && check.result === null)) {
+  const begins = !input && check.strength === null && !check.cards?.count && !check.shownCards?.length && !check.playedBefore?.length;
+  if (begins || action === 'PlayCardsBeforeSkillCheckEvent' || (input?.kind === 'Waiting' && input.topic?.event === 'MakeSkillCheckEvent' && check.result === null)) {
     return 'before';
   }
   return action === 'PlayCardsIntoSkillCheckEvent' ? 'into' : null;
 }
 
+function NoneYet() {
+  return (
+    <span className="muted" data-motion="none-yet">
+      none yet
+    </span>
+  );
+}
+
 // a fieldset's legend sits on its frame, above the cards, and names the group for screen readers; awaited, it is lit
 // while the game waits for cards to go into it
-function Frame({ label, tone = '', awaited = false, children }: { label: ReactNode; tone?: string; awaited?: boolean; children: ReactNode }) {
+function Frame({ name, label, tone = '', awaited = false, children }: { name: string; label: ReactNode; tone?: string; awaited?: boolean; children: ReactNode }) {
   return (
-    <fieldset className={`check-pile ${tone} ${awaited ? 'awaited' : ''}`.trim()} aria-current={awaited || undefined}>
+    <fieldset className={`check-pile ${tone} ${awaited ? 'awaited' : ''}`.trim()} data-motion={`frame:${name}`} aria-current={awaited || undefined}>
       <legend>{label}</legend>
       {children}
     </fieldset>
@@ -655,7 +683,7 @@ function Cards({ id, title, hand, faceUp = false }: { id: string; title: string;
   const sections: RevealSection[] = [{ title: 'Cards', cards: (hand?.cards ?? []).map((card) => ({ art: skillCardArt(card), label: skillCardLabel(card) })), hidden: true }];
   const handlers = useRevealHandlers(id, title, sections);
   if (!hand || hand.count === 0) {
-    return <span className="muted">none yet</span>;
+    return <NoneYet />;
   }
   if (hand.cards && (faceUp || !table.sandbox)) {
     return <RevealingTiles id={id} title={title} cards={skillTiles(hand.cards)} />;

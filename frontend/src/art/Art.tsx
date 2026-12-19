@@ -232,7 +232,7 @@ export function CharacterToken({ character, cylon }: { character: string | null;
  * An image with the preview on hover, unless what it is part of shows it (`preview={false}`). An image that goes away
  * under the pointer, e.g. on the button just clicked, takes its preview with it: no mouse leaves it.
  */
-export function ArtImg({ art, className = '', preview = true }: { art: ArtRef; className?: string; preview?: boolean }) {
+export function ArtImg({ art, className = '', preview = true, motion }: { art: ArtRef; className?: string; preview?: boolean; motion?: string }) {
   // by its key: a render makes new refs of the same image
   const { key } = art;
   // only the preview this image showed: a preview can show the same image again (a standee's, with his mat), which
@@ -254,6 +254,7 @@ export function ArtImg({ art, className = '', preview = true }: { art: ArtRef; c
       draggable={false}
       className={`art art-${art.shape} ${className}`.trim()}
       data-art={art.key}
+      data-motion={motion}
       {...(preview ? previewHandlers(art, undefined, (shown) => (showing.current = shown)) : {})}
     />
   );
@@ -277,14 +278,14 @@ export function CardTile({ art, label, size = 'sm', className = '', caption, pre
 }) {
   if (!art) {
     return (
-      <span className={`tile ${className}`.trim()}>
+      <span className={`tile ${className}`.trim()} data-motion={`card:${label}`}>
         {caption ? `${caption}: ` : ''}
         {label}
       </span>
     );
   }
   return (
-    <span className={`tile card-tile size-${size} ${className}`.trim()}>
+    <span className={`tile card-tile size-${size} ${className}`.trim()} data-motion={`card:${label}`}>
       <ArtImg art={art} preview={preview && (size !== 'full' || art.preview.length > 1)} />
       {caption && <span className="card-caption">{caption}</span>}
     </span>
@@ -305,7 +306,7 @@ export function CardBack({ deck, color, count, size = 'sm', label }: {
   const back = deck ? deckBackArt(deck) : null;
   const words = label ?? (color ? `${count} ${constantLabel('SkillCardColor', color).toLowerCase()}` : `${count} face down`);
   return (
-    <span className={`tile back card-back size-${size} ${color ? `back-${color.toLowerCase()}` : ''}`.trim()} title={words}>
+    <span className={`tile back card-back size-${size} ${color ? `back-${color.toLowerCase()}` : ''}`.trim()} title={words} data-motion={`back:${words}`}>
       {back && <ArtImg art={back} />}
       <span className="back-count" aria-label={words}>
         {back || color ? `×${count}` : words}
@@ -318,7 +319,7 @@ export function SkillCardBack({ count, size = 'sm' }: { count: number; size?: Ca
   const back = skillBackArt();
   const words = `${count} Skill Card${count === 1 ? '' : 's'}`;
   return (
-    <span className={`tile back card-back size-${size}`} title={words}>
+    <span className={`tile back card-back size-${size}`} title={words} data-motion={`back:${words}`}>
       {back && <ArtImg art={back} />}
       <span className="back-count" aria-label={words}>
         {back ? `×${count}` : words}
@@ -346,7 +347,7 @@ export function ArtStrip({ refs, className = '' }: { refs: ArtRef[]; className?:
  * preview shows beside it. Its name is a tooltip, but inside a target, whose hint shows instead. It lies whole in its
  * box, or fills it from the top (`cover`), as a portrait in a circle does.
  */
-export function SvgArt({ art, x, y, width, height, className, title, preview = true, previewExtra, transform, cover = false }: {
+export function SvgArt({ art, x, y, width, height, className, title, preview = true, previewExtra, transform, cover = false, motion }: {
   art: ArtRef;
   x: number;
   y: number;
@@ -358,6 +359,8 @@ export function SvgArt({ art, x, y, width, height, className, title, preview = t
   previewExtra?: ReactNode;
   transform?: string;
   cover?: boolean;
+  // its data-motion key (table/motion.ts)
+  motion?: string;
 }) {
   const inTarget = useContext(InTarget);
   const name = title ?? art.label;
@@ -372,6 +375,7 @@ export function SvgArt({ art, x, y, width, height, className, title, preview = t
       className={className}
       transform={transform}
       data-art={art.key}
+      data-motion={motion}
       aria-label={inTarget ? name : undefined}
       {...(preview ? previewHandlers(art, previewExtra) : {})}
     >

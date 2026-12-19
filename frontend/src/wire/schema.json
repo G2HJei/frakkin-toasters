@@ -8273,6 +8273,43 @@
         }
       } ]
     },
+    "InterimProjection" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "entry",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "facts",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "changed",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "string",
+            "nullable" : false
+          }
+        }
+      }, {
+        "name" : "game",
+        "type" : {
+          "nullable" : true,
+          "t" : "ref",
+          "name" : "GameProjection"
+        }
+      } ]
+    },
     "InterruptFact" : {
       "kind" : "union",
       "discriminator" : "kind",
@@ -17173,6 +17210,17 @@
           "nullable" : true,
           "t" : "ref",
           "name" : "LiveUpdateProjection"
+        }
+      }, {
+        "name" : "interim",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "InterimProjection"
+          }
         }
       } ]
     },

@@ -456,18 +456,20 @@ channel it lacks has no row.
 
 `frontend/e2e/`: each spec waits for its page to show the game it opens (`games.ts`). They run in a 1600x900 window
 (`playwright.config.ts`), which Auto lays out as `sides`: Desktop Chrome's own 1280x720 is `mobile`, where the turn, the
-input and the log are hidden behind the panel switch.
+input and the log are hidden behind the panel switch. They ask for less motion, so the table shows each message at once;
+`playback.spec.ts` doesn't.
 
 - `sandbox.spec.ts` plays a seeded sandbox through a turn (reading the stacked Crisis Card from the Crisis deck's
   hover, Starbuck's "Secret Destiny" letting it resolve; the seed seats the first player), undoes, exports and imports.
-  It reloads the page to read the turn's first log line, which the log's playback gets to long after the table.
+- `playback.spec.ts`: a move of several lines plays line by line and asks with the last one, and "Jump to live" and L go
+  there at once; a pause holds the line and its animations, and "Replay from here" plays the last two lines again.
 - `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see
   alone, and Demetrius on every table), and the fifth opens it running from the play page, which makes him its
   observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
   seats a bot, removes it, and starts an Ionian Nebula game with two (its Objective Card on the board).
-- `bots.spec.ts`: a practice game, opened as a lobby with two bots and started, where the user picks a character without a setup decision of its own (not Apollo or Helena Cain) and the bots theirs by themselves (the waiting
-  line names the bot), and her leave, as its last person, abandons it; a player leaves his seat to a bot, the host
-  removes the bot, and the player takes the seat back.
+- `bots.spec.ts`: a practice game, opened as a lobby with two bots and started, where the user picks a character without
+  a setup decision of its own (not Apollo or Helena Cain) and the bots theirs by themselves, and her leave, as its last
+  person, abandons it; a player leaves his seat to a bot, the host removes the bot, and the player takes the seat back.
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on
   with a player's and an observer's message, the envelope and the "new" mark of a message to a player on the play page, a player who goes away, a vote and the host's hand-over of the seat to the
   observer, who sees it as hers without the notes its player saved, and the host's abandon, which shows everyone the results.
@@ -477,7 +479,9 @@ input and the log are hidden behind the panel switch.
   answers fails it. Each answer waits for the panel to stop being `aria-busy`, then for it to change or to mount its
   answers anew (each game does, so an input like the last still counts). An answer that opens a picker leaves it to the
   next pause, never filling one that a quick server's next game already shows: a seed plays the same game on any
-  machine. It takes minutes. Its answerer is `answering.ts`; the Crossroads board takes the main board's place, never
+  machine. Before each answer `unanimated.ts` compares the table with the one before: what changed outside a
+  `data-motion` mark, under a mark that stayed the same, or in its color without a transition fails the spec at its end
+  ([frontend-table.md](frontend-table.md#animations)). It takes minutes. Its answerer is `answering.ts`; the Crossroads board takes the main board's place, never
   the panel's, so it answers through it.
 - `crossroads.spec.ts`: a seeded Ionian Nebula sandbox, brought to 7 distance by the setups (`AddReachedDestinationEvent`),
   goes past 8 with the next and into the Crossroads phase. Its board takes the main board's place by itself as the

@@ -21,11 +21,13 @@ import xyz.zlatanov.frakkintoasters.engine.GiveSkillCardEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.ScriptedTurns;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.event.deck.CreateDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.event.endgame.CylonsWinEvent;
 import xyz.zlatanov.frakkintoasters.event.interrupt.PlayInterruptCardEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.ArrayList;
@@ -90,6 +92,34 @@ class LiveGameTest {
         for (int viewer = 1; viewer <= 4; viewer++) {
             assertNoCardsOfOthers(clients.get(viewer - 1), viewer);
         }
+        val updates = clients.getLast().received().stream().filter(message -> message.has("interim")).toList();
+        assertTrue(updates.size() > 3, "only " + updates.size() + " moves came with the games inside them");
+        for (val update : updates) {
+            assertEquals("update", update.get("type").stringValue());
+            for (val interim : update.get("interim")) {
+                assertTrue(interim.path("entry").intValue(0) < update.get("update").get("entries").size());
+                assertFalse(interim.get("changed").isEmpty());
+            }
+        }
+    }
+
+    // A journal the replay can't follow: the move still reaches everyone, without the games inside it.
+    @Test
+    void aMoveGoesOutEvenWhenItsInterimGamesFail() {
+        scriptedGame();
+        val inMemory = ScriptedTurns.start();
+        sessions.journal(currentGame).record(new BoardFact.LocationRepaired(Location.ARMORY));
+
+        for (val next : ScriptedTurns.inputs().subList(0, 6)) {
+            val input = next.apply(inMemory.view());
+            input.applyTo(inMemory);
+            val sender = clients.get(input.player() - 1);
+            sender.awaitToken(clients.getLast().token());
+            val token = send(sender, input);
+            clients.forEach(client -> client.awaitToken(token));
+        }
+
+        assertTrue(clients.getLast().received().stream().noneMatch(message -> message.has("interim")));
     }
 
     @Test
@@ -258,24 +288,29 @@ class LiveGameTest {
 
 
 
+    private static void assertNoCardsOfOthers(JsonNode game, int viewer) {
+        for (val player : game.path("players")) {
+            if (player.get("number").intValue() == viewer) {
+                continue;
+            }
+            for (val pile : List.of("skillCards", "loyaltyCards", "motiveCards", "mutinyCards", "superCrisisCards")) {
+                assertFalse(player.get(pile).hasNonNull("cards"), "player " + viewer + " sees " + pile + " of "
+                        + player.get("number"));
+            }
+        }
+        for (val deck : game.path("decks")) {
+            assertFalse(deck.hasNonNull("drawPile"));
+        }
+    }
+
     // An observer (viewer 4) sees nobody's.
     private static void assertNoCardsOfOthers(TestClient client, int viewer) {
         for (val message : client.received()) {
             val type = message.get("type").stringValue();
             if (type.equals("game")) {
-                for (val player : message.get("game").get("players")) {
-                    if (player.get("number").intValue() == viewer) {
-                        continue;
-                    }
-                    for (val pile : List.of("skillCards", "loyaltyCards", "motiveCards", "mutinyCards", "superCrisisCards")) {
-                        assertFalse(player.get(pile).hasNonNull("cards"), "player " + viewer + " sees " + pile + " of "
-                                + player.get("number"));
-                    }
-                }
-                for (val deck : message.get("game").get("decks")) {
-                    assertFalse(deck.hasNonNull("drawPile"));
-                }
+                assertNoCardsOfOthers(message.get("game"), viewer);
             }
+            message.path("interim").forEach(interim -> assertNoCardsOfOthers(interim.get("game"), viewer));
             if (type.equals("update") || type.equals("log")) {
                 val entries = message.get(type).get("entries");
                 for (val entry : entries) {

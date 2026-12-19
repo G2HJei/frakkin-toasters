@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.backend.journal.WireCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Room;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
+import xyz.zlatanov.frakkintoasters.projection.InterimProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 
 import java.time.Instant;
@@ -35,7 +36,7 @@ public class Messages {
     public List<String> of(Frames frames) {
         val messages = new ArrayList<String>();
         if (frames.update() != null) {
-            messages.add(update(frames.update()));
+            messages.add(update(frames.update(), frames.interim()));
         }
         if (frames.game() != null) {
             messages.add(game(frames.game()));
@@ -57,10 +58,13 @@ public class Messages {
         return JournalCodec.stringify(message);
     }
 
-    public String update(LiveUpdateProjection update) {
+    public String update(LiveUpdateProjection update, List<InterimProjection> interim) {
         val message = NODES.objectNode();
         message.put("type", "update");
         message.set("update", codec.update(update));
+        if (!interim.isEmpty()) {
+            message.set("interim", codec.interim(interim));
+        }
         return JournalCodec.stringify(message);
     }
 

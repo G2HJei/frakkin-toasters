@@ -54,6 +54,15 @@ the frontend owns the wording.
   Followups never show. It reads the whole journal, e.g. for who was President when a Quorum Card was drawn, and for
   the cards played before the active skill check: the `Shown` of `PlayedBeforeRevealed` names them by who played them
   (`revealed`, from the check's `CardsPlayedBefore` facts), so the log can say what the reveal showed.
+- `InterimProjection.of(journal, from, viewer, update)` is the game between the lines of an update, so the table can
+  show each line of the log with the game it tells: after the first `facts` facts of the update's entry `entry`, only
+  the components that `changed` (their names, since the wire leaves an empty value out). `InterimProjector` replays the
+  journal up to the update, applies its facts one by one and projects at the cuts: where an entry the viewer sees
+  ends, and inside one between two changes of the board the log tells apart (`boardChange`). Nowhere else: in the middle
+  of an entry the state may be one the projection can't show (a skill check whose target isn't chosen yet). An entry
+  the viewer doesn't see makes no game, or the game would tell of it: what it changed shows with the next entry he sees. The
+  games never hold what the viewer is asked or may do (`GameProjection.withoutOffers`), and the one the update ends
+  with isn't among them: it is the next `GameProjection`.
 - `GameReport.of(journal)` tells a finished game whole, for its results (empty while it goes on): the winner and
   winners, every player's character (and the ones he lost), all his Loyalty and Motive Cards, whether he ended a Cylon
   (a Cylon Loyalty Card, hidden or revealed, or a Cylon Leader, infiltrating or not: not the rules' `isHuman`), the

@@ -40,8 +40,9 @@ export interface FlightOptions {
   president: number | null;
 }
 
-// the kinds of cards that fly: a deck's other pieces (ships, damage tokens) move on the board
-const CARD_KINDS = new Set(['SkillCard', 'CrisisCard', 'SuperCrisisCard', 'QuorumCard', 'LoyaltyCard', 'MutinyCard', 'MotiveCard', 'DestinationCard', 'MissionCard']);
+// the kinds of cards that fly from and to their decks: a deck's other pieces (ships, damage tokens) move on the board,
+// and of the Destination Cards drawn only the one chosen flies, once the fleet reaches it
+const CARD_KINDS = new Set(['SkillCard', 'CrisisCard', 'SuperCrisisCard', 'QuorumCard', 'LoyaltyCard', 'MutinyCard', 'MotiveCard', 'MissionCard']);
 
 const PILE_KINDS: Record<string, string> = {
   SKILL: 'SkillCard',
@@ -178,8 +179,8 @@ function isOpen(spot: Spot, options: FlightOptions): boolean {
   }
 }
 
-// A fact that moves a card from one place to another on its own, as the jump does with the active mission, is both
-// moves.
+// A fact that moves a card from one place to another on its own, as the jump does with the active mission and with the
+// destination, drawn a message ago, is both moves.
 function movesOf(fact: FactProjection, options: FlightOptions): Move[] {
   const move = moveOf(fact, options);
   return move === null ? [] : Array.isArray(move) ? move : [move];
@@ -241,6 +242,8 @@ function moveOf(fact: FactProjection, options: FlightOptions): Move | Move[] | n
       return { way: 'to', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('card'), deck: 'CRISIS' };
     case 'GameFact.CrisisCardsCleared':
       return { way: 'from', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('cards'), deck: 'CRISIS' };
+    case 'GameFact.DestinationReached':
+      return bothMoves({ at: 'draw', deck: 'DESTINATION' }, { at: 'distance' }, 'DestinationCard', cards('card'), 'DESTINATION');
     // the Bridge draws a mission into the turn, where its check runs as a Crisis Card's does; the card then lies on
     // the Bridge until the jump's step 3 takes it to the distance, the discard pile or back into the deck
     case 'MissionFact.Activated':
@@ -264,8 +267,12 @@ function moveOf(fact: FactProjection, options: FlightOptions): Move | Move[] | n
 }
 
 function fromMission(cards: unknown[], to: Spot): Move[] {
+  return bothMoves({ at: 'mission' }, to, 'MissionCard', cards, 'MISSION');
+}
+
+function bothMoves(from: Spot, to: Spot, kind: string, cards: unknown[], deck: string): Move[] {
   return [
-    { way: 'from', spot: { at: 'mission' }, kind: 'MissionCard', cards, deck: 'MISSION' },
-    { way: 'to', spot: to, kind: 'MissionCard', cards, deck: 'MISSION' },
+    { way: 'from', spot: from, kind, cards, deck },
+    { way: 'to', spot: to, kind, cards, deck },
   ];
 }

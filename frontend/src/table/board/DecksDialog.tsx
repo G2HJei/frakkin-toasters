@@ -71,31 +71,39 @@ function DeckCell({ deck, out }: { deck: DeckProjection; out: string[] }) {
   const top = deck.discardTop !== null && !faceDown ? deckCardArt(deck.discardTop, deckCards(id)) : null;
   const color = SKILL_DECKS.has(id) ? ({ '--deck-color': `var(--${id.toLowerCase()})` } as CSSProperties) : undefined;
   return (
-    <figure className={`deck-cell${color ? ' skill' : ''}`} data-deck={id} style={color}>
+    <figure className={`deck-cell${color ? ' skill' : ''}`} data-deck={id} data-motion-in={`deck-${id}`} style={color}>
       <figcaption>{name}</figcaption>
       <div className="deck-piles">
         <div className="deck-pile draw" data-pile="draw" {...draw}>
-          {back && deck.size > 0 ? <ArtImg art={back} preview={false} /> : <span className="deck-empty">{deck.size > 0 ? name : 'empty'}</span>}
-          <span className="deck-count" aria-label={`${deck.size} in the draw pile`}>
+          {back && deck.size > 0 ? (
+            <ArtImg art={back} preview={false} motion="draw" />
+          ) : (
+            <span className="deck-empty" data-motion={`draw:${deck.size > 0}`}>
+              {deck.size > 0 ? name : 'empty'}
+            </span>
+          )}
+          <span className="deck-count" data-motion={`size:${deck.size}`} aria-label={`${deck.size} in the draw pile`}>
             {deck.size}
           </span>
         </div>
         {out.length > 0 && <AlliesOut cards={out} />}
         {deck.discarded && (
-          <div className={`deck-pile discard${faceDown ? ' face-down' : ''}`} data-pile="discard" {...discard}>
+          <div className={`deck-pile discard${faceDown ? ' face-down' : ''}`} data-pile="discard" data-motion="discard" {...discard}>
             {faceDown ? (
               <>
                 {back ? <ArtImg art={back} preview={false} /> : <span className="deck-empty">{name}</span>}
                 <span className="deck-face-down">face down</span>
               </>
             ) : top ? (
-              <ArtImg art={top} preview={false} />
+              <ArtImg art={top} preview={false} motion={`top:${top.key}`} />
             ) : (
-              <span className="deck-empty">{deck.discardTop === null ? name : cardLabel(deck.discardTop, deckCards(id))}</span>
+              <span className="deck-empty" data-motion={`top:${JSON.stringify(deck.discardTop)}`}>
+                {deck.discardTop === null ? name : cardLabel(deck.discardTop, deckCards(id))}
+              </span>
             )}
             {/* only a sandbox counts a discard pile: players may not (FAQ) */}
             {deck.discardSize !== null && (
-              <span className="deck-count" aria-label={`${deck.discardSize} in the discard pile`}>
+              <span className="deck-count" data-motion={`discarded:${deck.discardSize}`} aria-label={`${deck.discardSize} in the discard pile`}>
                 {deck.discardSize}
               </span>
             )}
@@ -110,7 +118,7 @@ function AlliesOut({ cards }: { cards: string[] }) {
   const reveal = useRevealHandlers('allies-out', 'Allies out of the game', [{ title: 'Allies out of the game', cards: tiles }]);
   const top = tiles[tiles.length - 1].art;
   return (
-    <div className="deck-pile discard allies-out" data-pile="out" {...reveal}>
+    <div className="deck-pile discard allies-out" data-pile="out" data-motion={`out:${cards.length}`} {...reveal}>
       {top ? <ArtImg art={top} preview={false} /> : <span className="deck-empty">{tiles[tiles.length - 1].label}</span>}
       <span className="deck-count" aria-label={`${cards.length} out of the game`}>
         {cards.length}
@@ -123,10 +131,10 @@ function AlliesOut({ cards }: { cards: string[] }) {
 function TraumaPool({ count }: { count: number }) {
   const back = traumaArt(null);
   return (
-    <figure className="deck-cell trauma-pool" data-deck="TRAUMA">
+    <figure className="deck-cell trauma-pool" data-deck="TRAUMA" data-motion-in="deck-TRAUMA">
       <figcaption>Trauma pool</figcaption>
       <div className="deck-piles">
-        <div className="deck-pile draw" data-pile="draw">
+        <div className="deck-pile draw" data-pile="draw" data-motion={`pool:${count}`}>
           {back && count > 0 ? <ArtImg art={back} preview={false} /> : <span className="deck-empty">empty</span>}
           <span className="deck-count" aria-label={`${count} in the pool`}>
             {count}

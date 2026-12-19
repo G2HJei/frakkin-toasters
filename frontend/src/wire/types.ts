@@ -2310,6 +2310,13 @@ export interface InstallUpgradesEvent {
   skillCheckPassed: boolean;
 }
 
+export interface InterimProjection {
+  entry: number;
+  facts: number;
+  changed: Array<string> | null;
+  game: GameProjection | null;
+}
+
 export type InterruptFact = InterruptFact_InterruptCardPlayed | InterruptFact_InterruptCardResolved | InterruptFact_InterruptCardReturned | InterruptFact_InterruptWindowClosed | InterruptFact_InterruptWindowOpened | InterruptFact_RaiderMissed | InterruptFact_RaidersWillMiss | InterruptFact_RollAbilityResolved | InterruptFact_RollAbilityUsed | InterruptFact_RollAbilityWithdrawn;
 
 export interface InterruptFact_InterruptCardPlayed {
@@ -4834,6 +4841,7 @@ export interface UnsavoryConnectionsEvent {
 export interface UpdateMessage {
   type: 'update';
   update: LiveUpdateProjection | null;
+  interim: Array<InterimProjection> | null;
 }
 
 export interface UseArbitratorEvent {
