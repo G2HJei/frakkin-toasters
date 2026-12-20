@@ -65,19 +65,28 @@ final class TestClient implements AutoCloseable {
 
     /**
      * The first client hosts a game, and the others join it over their sockets as the roles say ({@code PLAYER} or
-     * {@code OBSERVER}): it returns once the host's room shows them all in the game, and there.
+     * {@code OBSERVER}): it returns once the host's room shows them all in the game, and there, and no room of theirs
+     * comes after it.
      */
     static UUID lobby(String name, List<TestClient> clients, List<String> roles) {
         val host = clients.getFirst();
         val game = host.host(name);
         host.connect(game);
+        host.awaitRoomOf(1);
+        // One at a time: a room is built as it is pushed, so a join's room pushed late, after the next client came and
+        // joined, would already show them all, and that client's own room would come after the method returned.
         for (int i = 1; i < clients.size(); i++) {
             clients.get(i).connect(game);
             clients.get(i).join(roles.get(i - 1));
+            host.awaitRoomOf(i + 1);
         }
-        host.awaitRoom(room -> room.get("players").size() + room.get("observers").size() == clients.size()
-                && room.get("online").size() == clients.size());
         return game;
+    }
+
+    // as many in the game as online
+    private void awaitRoomOf(int count) {
+        awaitRoom(room -> room.get("players").size() + room.get("observers").size() == count
+                && room.get("online").size() == count);
     }
 
     /**
