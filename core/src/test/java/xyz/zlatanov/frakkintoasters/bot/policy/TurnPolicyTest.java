@@ -148,14 +148,30 @@ class TurnPolicyTest extends PolicyHarness {
         assertTrue(TurnPolicy.neutral(move.event()), move.event().toString());
     }
 
-    // "Use Caution" holds once the fleet jumped 1 distance: kept to the end, it would cost the humans a food.
+    // "Use Caution" holds once the fleet jumped 1 distance: kept to the end, it would cost the humans a population,
+    // and at 3 that is too much to risk.
     @Test
     void aHumanRevealsHisPersonalGoalAsSoonAsHeCan() {
         moveTo(WEAPONS_CONTROL, FELIX_GAETA);
         raiderAt(GALACTICA_SPACE_1);
         player(GAETA).loyaltyCards().addOnTop(NOT_CYLON_USE_CAUTION);
         game.reachDestination(DestinationCard.ICY_MOON);
+        galacticaBoard.decreasePopulation(galacticaBoard.population() - 3);
 
+        val move = move(decide(GAETA, ActionEvent.class));
+        assertTrue(move instanceof BotMove.Submit(RevealPersonalGoalEvent goal) && goal.card() == NOT_CYLON_USE_CAUTION,
+                move.toString());
+    }
+
+    // Revealed short of 7 distance, a goal draws a new Loyalty Card: with the population above 3 he keeps it until then.
+    @Test
+    void aHumanKeepsHisPersonalGoalShortOf7DistanceWhileItsResourceIsSafe() {
+        player(GAETA).loyaltyCards().addOnTop(NOT_CYLON_USE_CAUTION);
+        game.reachDestination(DestinationCard.ICY_MOON);
+        assertFalse(move(decide(GAETA, ActionEvent.class)) instanceof BotMove.Submit(RevealPersonalGoalEvent ignored));
+
+        game.reachDestination(DestinationCard.ASTEROID_FIELD);
+        game.reachDestination(DestinationCard.CYLON_AMBUSH);
         val move = move(decide(GAETA, ActionEvent.class));
         assertTrue(move instanceof BotMove.Submit(RevealPersonalGoalEvent goal) && goal.card() == NOT_CYLON_USE_CAUTION,
                 move.toString());

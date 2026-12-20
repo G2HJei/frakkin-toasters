@@ -136,6 +136,10 @@ final class ActionValues {
     // A Personal Goal kept to the end costs its resource (rule 16.1), which ended more games at Kobol than the humans
     // won there, and its condition may not hold again: a human reveals it before almost any other action
     private static final double PERSONAL_GOAL    = 2.5;
+    // Revealed short of 7 distance, the card goes into the Loyalty deck for a new one (rule 5.3.1.1), which may be a
+    // Cylon card: a human keeps it until then while the 1 of its resource it costs at the end leaves more than 3
+    private static final int    GOAL_KEPT_UNTIL_DISTANCE = 7;
+    private static final int    GOAL_SAFE_RESOURCE       = 3;
     private static final double NUKE_DESTROYS    = 6 / 8.0;
     // a quorum card is worth a little in the hand too
     private static final double KEEP_QUORUM      = 0.15;
@@ -1010,6 +1014,11 @@ final class ActionValues {
             return Double.NaN;
         }
         val resource = goal.card().personalGoalResource();
+        val position = outcomes.position();
+        if (resource != null && position.level(Measure.DISTANCE) < GOAL_KEPT_UNTIL_DISTANCE
+                && position.level(measure(resource)) > GOAL_SAFE_RESOURCE) {
+            return Double.NaN;
+        }
         val worth = resource == null ? PERSONAL_GOAL : Math.max(PERSONAL_GOAL, outcomes.gain(measure(resource), 1));
         val discards = goal.discards() == null ? List.<SkillCard>of() : goal.discards();
         return outcomes.discardsIntoBrig(discards) ? INTO_BRIG : worth - outcomes.discardCost(discards);

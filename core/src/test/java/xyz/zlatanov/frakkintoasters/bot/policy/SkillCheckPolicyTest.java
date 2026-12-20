@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.BotTuning;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
@@ -46,6 +47,17 @@ class SkillCheckPolicyTest extends PolicyHarness {
         return ((PlayCardsIntoSkillCheckEvent) answer(situation)).skillCards();
     }
 
+    // "Investigative Committee": the player's cards went into the check face up
+    private void shownBy(int player, SkillCard... cards) {
+        game.activeSkillCheck().cards().addOnTop(cards);
+        game.activeSkillCheck().show(player, List.of(cards));
+    }
+
+    private static double committed(Situation situation) {
+        return CheckOdds.of(situation.projection(), situation.memory(), situation.seat(), situation.tuning(),
+                new Outcomes(situation)::cylon).orElseThrow().committed();
+    }
+
     @Test
     void aHumanPutsHisMatchingCardsIntoACheckWhoseFailEmptiesAResource() {
         waterSabotaged(2, 6);
@@ -56,6 +68,55 @@ class SkillCheckPolicyTest extends PolicyHarness {
 
         assertTrue(cards.size() >= 2, cards.toString());
         assertTrue(cards.stream().allMatch(card -> WATER_SABOTAGED_COLORS.contains(card.type().color())), cards.toString());
+    }
+
+    // What is in already reaches the difficulty, the Destiny cards counted: a human puts nothing more in, though a
+    // fail would empty the food.
+    @Test
+    void aHumanStopsOnceTheCheckHoldsEnough() {
+        waterSabotaged(1, 16);
+        hand(1, new SkillCard(5, CONSOLIDATE_POWER), new SkillCard(5, EXECUTIVE_ORDER), new SkillCard(5, LAUNCH_SCOUT));
+        val situation = decide(1, PlayCardsIntoSkillCheckEvent.class);
+        assertTrue(committed(situation) >= SkillCheckType.WATER_SABOTAGED.difficulty(), "" + committed(situation));
+
+        assertEquals(List.of(), cardsIn(situation));
+    }
+
+    @Test
+    void aHiddenCylonStillSabotagesACheckThatHoldsEnough() {
+        hiddenCylon(1);
+        waterSabotaged(1, 16);
+        hand(1, new SkillCard(5, REPAIR), new SkillCard(5, MAXIMUM_FIREPOWER));
+
+        val cards = cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class));
+
+        assertTrue(cards.stream().anyMatch(card -> !WATER_SABOTAGED_COLORS.contains(card.type().color())), cards.toString());
+    }
+
+    // Roslin's 9 went in face up: one 5 carries the check to 13, and a second would be more than it needs. Seen as the
+    // check's whole strength, the 9 had kept his cards out.
+    @Test
+    void aHumanPutsInOnlyWhatTheCheckNeeds() {
+        waterSabotaged(2, 2);
+        game.activeSkillCheck().playedBefore(3, List.of(new SkillCard(1, INVESTIGATIVE_COMMITTEE))).revealPlayedBefore();
+        shownBy(2, new SkillCard(5, CONSOLIDATE_POWER), new SkillCard(4, EXECUTIVE_ORDER));
+        hand(1, new SkillCard(5, CONSOLIDATE_POWER), new SkillCard(5, EXECUTIVE_ORDER), new SkillCard(5, LAUNCH_SCOUT));
+
+        assertEquals(1, cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)).size());
+    }
+
+    // "A Second Chance": the 13 in passes, and he plays on to the 17 that gains him a miracle token, no further.
+    @Test
+    void aHumanPlaysOnForTheMiracleTokenOfASecondChance() {
+        waterSabotaged(8, 2);
+        game.activeSkillCheck().playedBefore(3, List.of(new SkillCard(1, INVESTIGATIVE_COMMITTEE))).revealPlayedBefore();
+        shownBy(2, new SkillCard(5, CONSOLIDATE_POWER), new SkillCard(4, EXECUTIVE_ORDER),
+                new SkillCard(4, LAUNCH_SCOUT));
+        hand(1, new SkillCard(5, CONSOLIDATE_POWER), new SkillCard(5, EXECUTIVE_ORDER), new SkillCard(5, LAUNCH_SCOUT));
+        assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
+
+        game.activeSkillCheck().playedBefore(4, List.of(new SkillCard(1, A_SECOND_CHANCE)));
+        assertEquals(1, cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)).size());
     }
 
     @Test
@@ -224,13 +285,16 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertEquals(List.of(), before(1));
     }
 
-    // The "Admiral's Quarters" sends a human to the "Brig" when it passes: "Jury Rigged" helps it, and "Investigative
-    // Committee" would show his own cards.
+    // The "Admiral's Quarters" sends a human to the "Brig" when it passes: with the others' cards to come, "Jury
+    // Rigged" helps it, and "Investigative Committee" would show his own cards.
     @Test
     void aHiddenCylonJuryRigsTheAdmiralsQuartersOnAHuman() {
         hiddenCylon(1);
         game.startSkillCheck(SkillCheckType.ADMIRALS_QUARTERS).targetPlayerNumber(2);
         hand(1, new SkillCard(1, INVESTIGATIVE_COMMITTEE), new SkillCard(1, JURY_RIGGED));
+        for (int player = 2; player <= 4; player++) {
+            hand(player, new SkillCard(1, REPAIR), new SkillCard(1, REPAIR), new SkillCard(1, REPAIR));
+        }
 
         assertEquals(List.of(new SkillCard(1, JURY_RIGGED)), before(1));
     }

@@ -58,7 +58,8 @@ class CrisisPolicyTest extends PolicyHarness {
     @Test
     void aHumanLeavesTheCheckForASectionThatCostsLittle() {
         for (int player = 1; player <= 4; player++) {
-            hand(player, new SkillCard(5, SkillCardType.CONSOLIDATE_POWER), new SkillCard(5, SkillCardType.EXECUTIVE_ORDER));
+            hand(player, new SkillCard(5, SkillCardType.CONSOLIDATE_POWER), new SkillCard(5, SkillCardType.EXECUTIVE_ORDER),
+                    new SkillCard(5, SkillCardType.CONSOLIDATE_POWER), new SkillCard(5, SkillCardType.EXECUTIVE_ORDER));
         }
         assertEquals(BOTTOM, section(sections(GAETA, ADMIRAL_GRILLED)));
 

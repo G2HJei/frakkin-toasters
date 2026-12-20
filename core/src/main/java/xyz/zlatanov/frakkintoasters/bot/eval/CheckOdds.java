@@ -16,8 +16,10 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.function.IntToDoubleFunction;
 import java.util.stream.Stream;
 
@@ -35,9 +37,11 @@ public final class CheckOdds {
     // the Destiny deck: two cards of each of these
     private static final List<SkillCardColor> DESTINY_COLORS = List.of(SkillCardColor.POLITICS,
             SkillCardColor.LEADERSHIP, SkillCardColor.TACTICS, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
-    // the Destiny cards' total in a check of three colors is taken as even, this much off with fewer or more
-    private static final int    EVEN_COLORS   = 3;
-    private static final double DESTINY_SHIFT = 2;
+    // The Destiny cards' total as the bots count it: even in a check of three colors, 6 against one of fewer, which
+    // leaves the matching cards a margin, and 2 for one of more
+    private static final int    EVEN_COLORS     = 3;
+    private static final double DESTINY_AGAINST = -6;
+    private static final double DESTINY_FOR     = 2;
 
     public record Odds(double pass, double partialPass, double fail) {
 
@@ -67,18 +71,19 @@ public final class CheckOdds {
      * What the estimate is made of.
      *
      * @param zeroColor the color that counts 0 in this check, {@code null} for none
-     * @param own       the bot's own cards in the check
+     * @param seen      the cards in the check the bot has seen: its own, and the others' put in face up
      * @param others    the other cards, but the Destiny cards
      * @param known     the strength, once the cards are divided
      */
     public record Check(int difficulty, Integer partialPass, List<SkillCardColor> colors, SkillCardColor zeroColor,
-                        List<SkillCard> own, List<Cards> others, Integer known) {
+                        List<SkillCard> seen, List<Cards> others, Integer known) {
     }
 
     private final Check  check;
     private final int    destiny;
     private final double mean;
     private final double variance;
+    private final double committed;
 
     private CheckOdds(Check check) {
         this(check, DESTINY_CARDS);
@@ -87,8 +92,9 @@ public final class CheckOdds {
     private CheckOdds(Check check, int destiny) {
         this.check = check;
         this.destiny = destiny;
-        double mean = check.own().stream().mapToDouble(this::strength).sum();
+        double mean = check.seen().stream().mapToDouble(this::strength).sum();
         double variance = 0;
+        double committed = mean;
         val matching = meanOf(check.colors());
         val against = meanOf(Stream.concat(DESTINY_COLORS.stream(), Stream.of(SkillCardColor.TREACHERY))
                 .filter(color -> !check.colors().contains(color)).toList());
@@ -98,6 +104,9 @@ public final class CheckOdds {
             val cardMean = (1 - s) * matching - s * against;
             val cardVariance = spread + (matching + against) * (matching + against) * s * (1 - s);
             mean += cards.cards() * cardMean;
+            if (!cards.expected()) {
+                committed += cards.cards() * cardMean;
+            }
             // a sum of an uncertain number of cards spreads by its mean too
             variance += cards.cards() * (cardVariance + (cards.expected() ? cardMean * cardMean : 0));
         }
@@ -108,8 +117,10 @@ public final class CheckOdds {
             destinyMean += strength / DESTINY_COLORS.size();
             destinySquare += (strength * strength + DeckStats.variance(color)) / DESTINY_COLORS.size();
         }
-        this.mean = mean + destiny * destiny(check.colors()) / DESTINY_CARDS;
+        val destinyStrength = destiny * destiny(check.colors()) / DESTINY_CARDS;
+        this.mean = mean + destinyStrength;
         this.variance = variance + destiny * (destinySquare - destinyMean * destinyMean);
+        this.committed = committed + destinyStrength;
     }
 
     public static CheckOdds of(Check check) {
@@ -117,12 +128,12 @@ public final class CheckOdds {
     }
 
     /**
-     * What the two Destiny cards add to a check of these colors: nothing to one of three, 2 less to one of fewer and 2
+     * What the two Destiny cards add to a check of these colors: nothing to one of three, 6 less to one of fewer and 2
      * more to one of more. Their spread stays the decks'.
      */
     static double destiny(List<SkillCardColor> colors) {
         val counted = (int) DESTINY_COLORS.stream().filter(colors::contains).count();
-        return DESTINY_SHIFT * Integer.signum(counted - EVEN_COLORS);
+        return counted < EVEN_COLORS ? DESTINY_AGAINST : counted == EVEN_COLORS ? 0 : DESTINY_FOR;
     }
 
     /**
@@ -162,32 +173,46 @@ public final class CheckOdds {
             return Optional.empty();
         }
         val remembered = memory.check() != null && memory.check().type() == active.type() ? memory.check() : null;
-        val others = new ArrayList<Cards>();
-        int attributed = 0;
-        int destiny = 0;
-        if (remembered != null) {
-            for (val entry : remembered.cardsIn().entrySet()) {
-                if (entry.getKey() != seat) {
-                    others.add(new Cards(entry.getValue(), suspicion.applyAsDouble(entry.getKey())));
-                }
-                attributed += entry.getValue();
+        // "Investigative Committee": the cards put in face up count as they are, the seat's own among its own
+        val seen = new ArrayList<SkillCard>(remembered == null ? List.of() : remembered.ownCards());
+        val shownBy = new HashMap<Integer, Integer>();
+        int shown = 0;
+        for (val cards : active.shownCards()) {
+            shownBy.put(cards.player(), cards.cards().size());
+            shown += cards.cards().size();
+            if (cards.player() != seat) {
+                seen.addAll(cards.cards());
             }
-            destiny = remembered.destinyCards();
-        } else {
-            destiny = Math.min(DESTINY_CARDS, active.cards().count());
         }
+        val others = new ArrayList<Cards>();
+        val players = new TreeSet<>(shownBy.keySet());
+        if (remembered != null) {
+            players.addAll(remembered.cardsIn().keySet());
+        }
+        int attributed = 0;
+        for (val player : players) {
+            val in = remembered == null ? 0 : remembered.cardsIn(player);
+            val faceUp = shownBy.getOrDefault(player, 0);
+            if (player != seat && in > faceUp) {
+                others.add(new Cards(in - faceUp, suspicion.applyAsDouble(player)));
+            }
+            attributed += Math.max(in, faceUp);
+        }
+        val destiny = remembered != null ? remembered.destinyCards() : Math.min(DESTINY_CARDS, active.cards().count());
         // cards the log didn't say the source of: from anyone but the seat
-        val unknown = active.cards().count() - attributed - destiny;
+        val unknown = active.cards().count() + shown - attributed - destiny;
         if (unknown > 0) {
             others.add(new Cards(unknown, averageSuspicion(game, seat, suspicion)));
         }
         for (val player : stillToPlay(game, seat)) {
             others.add(new Cards(expectedCards(player, tuning), suspicion.applyAsDouble(player.number()), true));
         }
-        val known = active.totalStrength() != null ? active.totalStrength() : active.strength();
-        val own = remembered == null ? List.<SkillCard>of() : remembered.ownCards();
+        // before the shuffle the projection's strength is only what the face up cards add up to
+        val divided = active.totalStrength() != null || !active.matchingPile().isEmpty()
+                || !active.nonMatchingPile().isEmpty();
+        val known = divided ? active.strength() : null;
         return Optional.of(new CheckOdds(new Check(active.difficulty(), active.partialPass(), counted(active),
-                active.zeroStrengthColor(), own, others, known)));
+                active.zeroStrengthColor(), seen, others, known)));
     }
 
     /**
@@ -222,7 +247,7 @@ public final class CheckOdds {
                         : cards)
                 .toList();
         return new CheckOdds(new Check(check.difficulty(), check.partialPass(), check.colors(), check.zeroColor(),
-                check.own(), others, check.known()), destiny);
+                check.seen(), others, check.known()), destiny);
     }
 
     /**
@@ -234,7 +259,7 @@ public final class CheckOdds {
                 .map(cards -> cards.expected() ? new Cards(cards.cards() * (1 - cards.suspicion()), 0, true) : cards)
                 .toList();
         return new CheckOdds(new Check(check.difficulty(), check.partialPass(), check.colors(), check.zeroColor(),
-                check.own(), others, check.known()), destiny);
+                check.seen(), others, check.known()), destiny);
     }
 
     /**
@@ -245,7 +270,7 @@ public final class CheckOdds {
         if (!colors.contains(color)) {
             colors.add(color);
         }
-        return new CheckOdds(new Check(check.difficulty(), check.partialPass(), colors, check.zeroColor(), check.own(),
+        return new CheckOdds(new Check(check.difficulty(), check.partialPass(), colors, check.zeroColor(), check.seen(),
                 check.others(), check.known()), destiny);
     }
 
@@ -262,6 +287,30 @@ public final class CheckOdds {
 
     public double sd() {
         return Math.sqrt(variance);
+    }
+
+    /**
+     * The strength the check holds already as the bot counts it: the cards it has seen, the others' cards put in at
+     * their expected strength and the Destiny cards; none of the players still to play.
+     */
+    public double committed() {
+        return check.known() != null ? check.known() : committed;
+    }
+
+    /**
+     * The chance that the total reaches the threshold if the bot puts these cards in too ("A Second Chance"'s miracle
+     * token).
+     */
+    public double chance(int threshold, List<SkillCard> added) {
+        if (check.known() != null) {
+            return check.known() >= threshold ? 1 : 0;
+        }
+        val total = mean + added.stream().mapToDouble(this::strength).sum();
+        val sd = sd();
+        if (sd < 1e-9) {
+            return Math.round(total) >= threshold ? 1 : 0;
+        }
+        return atLeast(threshold, total, sd);
     }
 
     public Odds odds() {

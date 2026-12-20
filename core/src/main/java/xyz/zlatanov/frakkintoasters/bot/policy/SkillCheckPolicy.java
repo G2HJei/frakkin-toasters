@@ -22,6 +22,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -107,10 +108,15 @@ public final class SkillCheckPolicy implements Policy {
     }
 
     private record Candidate(Event event, ShapedAnswer shape, List<Integer> positions, List<SkillCard> cards,
-                             double score, String reason) {
+                             double score, String reason, boolean surplus) {
 
-        Candidate scored(double score, String reason) {
-            return new Candidate(event, shape, positions, cards, score, reason);
+        Candidate(Event event, ShapedAnswer shape, List<Integer> positions, List<SkillCard> cards, double score,
+                  String reason) {
+            this(event, shape, positions, cards, score, reason, false);
+        }
+
+        Candidate scored(double score, String reason, boolean surplus) {
+            return new Candidate(event, shape, positions, cards, score, reason, surplus);
         }
     }
 
@@ -150,25 +156,37 @@ public final class SkillCheckPolicy implements Policy {
                 && colors.contains(SkillCardColor.TREACHERY);
         val treachery = allTreachery ? situation.me().skillCards().cards().stream()
                 .filter(card -> isTreachery(card) && odds.strength(card) > 0).count() : 0;
+        // "A Second Chance": the current player gains a miracle token from 4 above the difficulty
+        val miracleFrom = active.miracleFrom();
+        val miracle = miracleFrom == null ? 0 : MIRACLE * (1 - 2 * outcomes.cylon(game.turn().currentPlayer()));
+        // A human puts in no more than the check needs: once what is in already, the Destiny cards counted, reaches
+        // the pass, and the miracle token's 4 more when he trusts the current player, he stops.
+        val target = miracleFrom != null && miracle > 0 ? Math.max(active.difficulty(), miracleFrom)
+                : active.difficulty();
+        val committed = odds.committed();
         val scored = new ArrayList<Candidate>();
         val share = situation.tuning().helpRate() * situation.me().skillCards().count();
         for (val candidate : candidates(answers, odds, usable, allTreachery)) {
             val chances = odds.odds(candidate.cards());
-            val expected = Outcomes.expected(chances, results);
+            val expected = Outcomes.expected(chances, results) + miracle(odds, miracleFrom, miracle, candidate.cards());
             val cost = revealing ? outcomes.cost(candidate.cards(), KEPT_ON_REVEAL) : outcomes.cost(candidate.cards());
             final double score;
             final String reason;
+            boolean surplus = false;
             switch (situation.playing()) {
                 case HUMAN -> {
                     // The humans still to play follow his lead: they put in about as much of their hands as he did.
                     // Each weighs his own cards' cost as he puts them in, so the lead doesn't count it again: counted
                     // here too, the first players held back and the table passed fewer checks.
                     val lead = Math.clamp(candidate.cards().size() / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
-                    val followed = odds.following(lead).odds(candidate.cards());
+                    val following = odds.following(lead);
+                    val followed = following.odds(candidate.cards());
                     val left = treachery - candidate.cards().stream().filter(SkillCheckPolicy::isTreachery).count();
-                    score = Outcomes.expected(followed, results) - cost - ALL_IN * left;
-                    reason = String.format(Locale.ROOT, "%d in, pass %.0f%%", candidate.cards().size(),
-                            100 * followed.pass());
+                    score = Outcomes.expected(followed, results)
+                            + miracle(following, miracleFrom, miracle, candidate.cards()) - cost - ALL_IN * left;
+                    surplus = surplus(odds, committed, target, candidate.cards());
+                    reason = String.format(Locale.ROOT, "%d in, pass %.0f%%%s", candidate.cards().size(),
+                            100 * followed.pass(), committed >= target ? ", enough in" : "");
                 }
                 case HIDDEN_CYLON -> {
                     val against = candidate.cards().stream()
@@ -193,9 +211,26 @@ public final class SkillCheckPolicy implements Policy {
                             100 * chances.pass());
                 }
             }
-            scored.add(candidate.scored(score + outcomes.noise(), reason));
+            scored.add(candidate.scored(score + outcomes.noise(), reason, surplus));
         }
-        return best(answers, scored);
+        val needed = scored.stream().filter(candidate -> !candidate.surplus()).collect(Collectors.toList());
+        return best(answers, needed).or(() -> best(answers, scored));
+    }
+
+    // what the miracle token is worth to the humans by its chance with these cards in
+    private static double miracle(CheckOdds odds, Integer miracleFrom, double worth, List<SkillCard> cards) {
+        return miracleFrom == null ? 0 : odds.chance(miracleFrom, cards) * worth;
+    }
+
+    // A set reaches the target without its weakest card: that card is more than the check needs.
+    private static boolean surplus(CheckOdds odds, double committed, int target, List<SkillCard> cards) {
+        if (cards.isEmpty()) {
+            return false;
+        }
+        val strengths = cards.stream().mapToDouble(odds::strength).toArray();
+        val total = Arrays.stream(strengths).sum();
+        val weakest = Arrays.stream(strengths).min().orElse(0);
+        return committed + total - weakest >= target;
     }
 
     private static boolean isTreachery(SkillCard card) {

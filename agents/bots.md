@@ -108,7 +108,12 @@ folding it as it went gave.
   from a human and against it from a Cylon, mixed by his suspicion), the cards whose source the log didn't show, the
   players still to play (after the one asked, the current player last: `helpRate` times his hand, one at most in the
   "Brig", none from a revealed Cylon, their count spread as well) and the two Destiny cards (two of each of five
-  colours: their spread, at 2 against a check of fewer than three colours, nothing for three and 2 for more). `odds(added)` is the same with cards the bot would add; once the cards are divided their strength decides.
+  colours: their spread, at 6 against a check of fewer than three colours, a margin for the matching cards, nothing
+  for three and 2 for more). The cards put in face up ("Investigative Committee") count as they are, the seat's own
+  cards and those still to come besides. `odds(added)` is the same with cards the bot would add, `chance(threshold,
+  added)` the chance of a total ("A Second Chance"'s miracle token), and `committed()` the strength in already: the
+  cards the seat has seen, the others' at their expected strength and the Destiny cards as counted, none of the
+  players still to play. Once the cards are divided their strength decides.
   A Cylon's card against the check is any colour it doesn't count, Treachery included. The cards before a check change
   the estimate: `inSight()` has a Cylon still to play put in nothing rather than sabotage in sight ("Investigative
   Committee"), `counting(color)` counts a colour for the check ("Scientific Research", "At Any Cost"), and
@@ -185,6 +190,12 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   him only what staying hidden would still bring beyond that (`RevealPolicy.stayingHidden`), and where he would
   reveal then anyway he tanks the check, his Treachery cards too, the cards beyond the 3 the reveal keeps for free.
   So a human lets a hopeless check go and adds nothing once a pass is likely, and a Cylon sabotages where it pays.
+  A human puts in no more than the check needs: once `committed()` reaches the difficulty, or the miracle token's 4
+  more under "A Second Chance" (`miracleFrom`) where he trusts the current player, he adds nothing, and a set that
+  reaches it without its weakest card gives way to the sets that need every card (unless only such sets are listed).
+  The miracle token counts in every set's score (0.6 by its chance, against the humans for a suspected current
+  player). A hidden Cylon isn't held to it: he sabotages a check that holds enough where the humans' loss is worth
+  the exposure.
   Under "At Any Cost" a human puts every Treachery card that adds strength into a check he wants passed (`ALL_IN`): it
   has no other use in his hand.
   The best set the decision covers is filled; a filling a rule refuses gives way to the next.
@@ -407,7 +418,8 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   `Board.pressure`, a Skill Card's action, a Quorum Card (`CardValues.quorum`), a Mutiny Card (its harm less the "Brig"
   risk it frees its holder of), a human's Personal Goal by its resource but at least 2.5 (kept to the end it costs the
   resource, which ended more games at Kobol than the humans won there, and its condition may not hold again; a Cylon
-  keeps his), "Sickbay" and the "Brig" by that reveal for the holder of "Self Destruction" (so he doesn't move out
+  keeps his), kept short of 7 distance while its resource is above 3 (revealed before, the card goes into the Loyalty
+  deck for a new one, rule 5.3.1.1), "Sickbay" and the "Brig" by that reveal for the holder of "Self Destruction" (so he doesn't move out
   first), the Cylon locations through `RevealedCylonPolicy.harm`; an action it doesn't know is worth a little. The
   accusations ("Admiral's Quarters", the "Airlock", "Arrest Order") are `AccusePolicy`'s, past the seat's threshold;
   "Execute Prisoner" only on a known Cylon. At "Captain's Cabin" (`cabinColor`) a human names the colour the
@@ -590,6 +602,16 @@ pilots' launches below):
   more in each below stakes of 10. "Maximum Firepower" goes 0.48 times a game instead of 0.42: a pilot seldom holds it
   when he could attack. The launch types' order after them (an unmanned launch a Mark VII first, a pilot an assault
   raptor, then each a Mark II) won 1,183, the same within the noise.
+- The Destiny cards at 6 against a check of two colours, a human's stop at what the check needs, the face up cards
+  counted as they are and the Personal Goals kept short of 7 distance (2026-12-20, together, at 2,000 games per player
+  count on the seeds from 5001, 10,000 games per objective): the humans won 1,234 Kobol games instead of 943 (12.3%
+  from 9.4%, about 6.6 standard errors), 465 Earth games instead of 301 (about six) and 559 Ionian Nebula games instead
+  of 416 (about five). At Kobol the checks of stakes 1 to 3 pass 51% instead of 47% (Earth 57% and 52%, Ionian Nebula
+  53% and 49%), there are 84,943 of them instead of 92,402, and those of 3 to 10 take 5.3 cards instead of 5.6. A
+  human reveals a Personal Goal 0.57 times a game instead of 0.99 (Earth 0.64 and 1.05, Ionian Nebula 0.44 and 0.93),
+  and a resource at 0 after the Personal Goals ends 2,393 Kobol games instead of 2,358; the population at 0 ends 3,101
+  instead of 3,459. No fallback; the Ionian Nebula runs stop in 3 and 5 three-player games on
+  `LineOfSuccessionSelector.noNextInLine`, a finding before the change as well.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis

@@ -22,12 +22,15 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.LEADERSHIP;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.POLITICS;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.TACTICS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.REPAIR;
 
 class CheckOddsTest extends TestHarness {
 
     private static final List<SkillCardColor> COLORS = List.of(POLITICS, LEADERSHIP);
+    // a check of three colors, to which the Destiny cards count nothing
+    private static final List<SkillCardColor> THREE_COLORS = List.of(POLITICS, LEADERSHIP, TACTICS);
 
     // Three cards of about 2.2 each and two Destiny cards rarely reach 10.
     @Test
@@ -42,7 +45,7 @@ class CheckOddsTest extends TestHarness {
     @Test
     void theBotsOwnStrongCardsCarryIt() {
         val strong = new SkillCard(5, CONSOLIDATE_POWER);
-        val odds = CheckOdds.of(new Check(10, null, COLORS, null, List.of(strong, strong),
+        val odds = CheckOdds.of(new Check(10, null, THREE_COLORS, null, List.of(strong, strong),
                 List.of(new Cards(3, 0.1)), null));
 
         assertTrue(odds.odds().pass() > 0.75, "pass " + odds.odds().pass());
@@ -60,7 +63,7 @@ class CheckOddsTest extends TestHarness {
 
     @Test
     void aPartialPassTakesTheMiddle() {
-        val odds = CheckOdds.of(new Check(12, 6, COLORS, null, List.of(), List.of(new Cards(4, 0.1)), null)).odds();
+        val odds = CheckOdds.of(new Check(12, 6, THREE_COLORS, null, List.of(), List.of(new Cards(4, 0.1)), null)).odds();
 
         assertTrue(odds.partialPass() > odds.pass());
         assertTrue(odds.partialPass() > 0.2);
@@ -110,14 +113,52 @@ class CheckOddsTest extends TestHarness {
         assertTrue(CheckOdds.of(projection, new BotMemory(1), 1, BotPreset.STEADY.tuning(), player -> 0).isEmpty());
     }
 
-    // The Destiny cards count nothing to a check of three colors, 2 against one of fewer and 2 for one of more.
+    // The Destiny cards count nothing to a check of three colors, 6 against one of fewer and 2 for one of more.
     @Test
     void theDestinyCardsCountByTheCheckColors() {
-        assertEquals(-2, CheckOdds.destiny(List.of(POLITICS)));
-        assertEquals(-2, CheckOdds.destiny(COLORS));
-        assertEquals(0, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, SkillCardColor.TACTICS)));
-        assertEquals(2, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, SkillCardColor.TACTICS,
-                SkillCardColor.ENGINEERING)));
+        assertEquals(-6, CheckOdds.destiny(List.of(POLITICS)));
+        assertEquals(-6, CheckOdds.destiny(COLORS));
+        assertEquals(0, CheckOdds.destiny(THREE_COLORS));
+        assertEquals(2, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, TACTICS, SkillCardColor.ENGINEERING)));
+    }
+
+    // What is in already: the seat's own cards, the others' at their expected strength and the Destiny cards' 6
+    // against a check of two colors; the players still to play count only in the odds.
+    @Test
+    void theCommittedStrengthLeavesOutThePlayersStillToPlay() {
+        val strong = new SkillCard(5, CONSOLIDATE_POWER);
+        val human = CheckOdds.of(new Check(10, null, COLORS, null, List.of(strong), List.of(new Cards(2, 0)), null));
+        val later = CheckOdds.of(new Check(10, null, COLORS, null, List.of(strong),
+                List.of(new Cards(2, 0), new Cards(3, 0, true)), null));
+
+        val card = (DeckStats.mean(POLITICS) + DeckStats.mean(LEADERSHIP)) / 2;
+        assertEquals(5 + 2 * card - 6, human.committed(), 1e-9);
+        assertEquals(human.committed(), later.committed(), 1e-9);
+        assertTrue(later.mean() > human.mean());
+        assertTrue(human.chance(14, List.of(strong)) > human.chance(14, List.of()));
+    }
+
+    // "Investigative Committee": the cards put in face up count as they are, and the seat's own still add to them.
+    @Test
+    void theCardsPutInFaceUpCountAsTheyAre() {
+        setUpGame(4);
+        player(1).character(FELIX_GAETA);
+        player(2).character(LAURA_ROSLIN);
+        player(3).character(WILLIAM_ADAMA);
+        player(4).character(LEE_APOLLO_ADAMA);
+        game.turn().currentPlayerNumber(1);
+        val check = game.startSkillCheck(SkillCheckType.WATER_SABOTAGED);
+        val destiny = List.of(new SkillCard(1, REPAIR), new SkillCard(1, REPAIR));
+        val shown = List.of(new SkillCard(5, CONSOLIDATE_POWER), new SkillCard(4, CONSOLIDATE_POWER));
+        check.cards().addOnTop(destiny.toArray(SkillCard[]::new));
+        check.cards().addOnTop(shown.toArray(SkillCard[]::new));
+        check.show(2, shown);
+        val projection = GameProjection.of(game, Optional.empty(), Viewer.player(1));
+
+        val odds = CheckOdds.of(projection, new BotMemory(1), 1, BotPreset.STEADY.tuning(), player -> 0).orElseThrow();
+
+        assertEquals(9, odds.committed(), 1e-9);
+        assertTrue(odds.odds(List.of(new SkillCard(5, CONSOLIDATE_POWER))).pass() > odds.odds().pass());
     }
 
     @Test
