@@ -364,7 +364,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   Discord in blue, the last game in amber (`LastGameAnnouncement`: its ending and its players by their character
   tokens, a Cylon's ringed in red, the winners' names in amber with a trophy, `WinnerMark` in `art/Glyph.tsx`), my games
   (the ones I hold a seat of, not one I only observe, and my sandboxes, each with a "sandbox" chip beside its name; the
-  token of the character I play leads each, an empty ring where I play none, and his name its facts; an
+  token of the character I play leads each, an empty ring where I play none, his name not among its facts; an
   envelope in a red chip, "new chat message", marks one whose chat has something new, `newChat`) with
   "Practice vs bots" (`PracticeButton`: `POST /api/practice` opens a lobby of the user and two bots) and "New sandbox"
   beside it, each explained by a tip under it while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all

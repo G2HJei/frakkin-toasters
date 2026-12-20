@@ -245,7 +245,7 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
             {game.practice && <span className="status-chip practice">practice</span>}
           </div>
           <div className="game-facts muted">
-            <GameFacts game={game} now={now} mine={mine} />
+            <GameFacts game={game} now={now} />
           </div>
           <div className="game-actions">
             {mine && game.newChat && (
@@ -264,11 +264,10 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
 }
 
 // A running game tells whom it waits for, not who hosts it. A sandbox keeps its host: he is the user who plays it.
-function GameFacts({ game, now, mine }: { game: GameSummary; now: number; mine: boolean }) {
+function GameFacts({ game, now }: { game: GameSummary; now: number }) {
   const lobby = game.status === 'LOBBY';
   const standard = game.mode === 'STANDARD';
   const facts: ReactNode[] = [
-    mine && game.character && constantLabel('Character', game.character),
     constantLabel('ObjectiveCard', game.objective),
     // a lobby's seats, the closed ones left out, which its vacant seats' badge counts too
     `${lobby && standard ? `${game.players}/${game.seats}` : game.players} players`,

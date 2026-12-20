@@ -445,7 +445,8 @@ describe('the play page', () => {
       (await within(screen.getByRole('region', { name: list })).findByRole('link', { name })).closest('li')!;
     const mine = await row('My games', 'Galactica');
     expect(mine.querySelector('.history-portrait img')).toHaveAttribute('alt', 'Laura Roslin');
-    expect(mine.querySelector('.game-facts')).toHaveTextContent(/^Laura Roslin · Kobol · /);
+    expect(mine.querySelector('.game-facts')).toHaveTextContent(/^Kobol · /);
+    expect(mine.querySelector('.game-facts')).not.toHaveTextContent('Laura Roslin');
     expect((await row('My games', 'Caprica')).querySelector('.history-portrait')).toBeEmptyDOMElement();
     const listed = await row('Running games', 'Galactica');
     expect(listed.querySelector('.history-portrait')).toBeNull();
