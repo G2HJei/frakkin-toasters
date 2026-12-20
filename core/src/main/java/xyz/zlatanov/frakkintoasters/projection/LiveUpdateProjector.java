@@ -189,6 +189,8 @@ final class LiveUpdateProjector {
         }
         return switch (fact) {
             case NewCapricaFact.PhaseStarted f -> shown(f);
+            // how many cards the new Crisis deck has, not their order, nor what the old one held
+            case NewCapricaFact.CrisisDeckReplaced f -> hidden(f, null, null, DeckId.CRISIS, null, null, f.drawPile());
             case NewCapricaFact.ShipsLocked f -> hidden(f, null, null, null, null, null, f.ships());
             case NewCapricaFact.ShipPrepared f -> shown(f);
             case NewCapricaFact.LockedShipSeen f -> sees(f.playerNumber())

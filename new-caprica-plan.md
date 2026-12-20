@@ -1,6 +1,6 @@
 # New Caprica objective plan (roadmap H)
 
-Status (2026-12-20): phases 1 to 5 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
+Status (2026-12-20): phases 1 to 6 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
 taken on `master` at `c1eb423b`, before it; a local copy is in `.claude/digests/master-c1eb423b/` (gitignored), and a
 run at that commit makes them again. This plan brings the New Caprica
 Objective Card into scope, the rules the combined rulebook prints on a blue background: the New Caprica phase from 7
@@ -141,8 +141,8 @@ Expansions with New Caprica") and one ruling on page 9 were read whole.
 - **Occupation forces**: 4 tokens (A2.5.11).
 - **The 30 New Caprica Crisis Cards** (A2.3.11), in short. The checks are as read off the small scans (P Politics, L
   Leadership, T Tactics, Pi Piloting, E Engineering, partial pass after the slash, a partial pass doing nothing unless
-  the row says). Phase 6 confirms them, and reads the icons and "Contact Raptor"'s skill types off these scans, cropped
-  and enlarged where they are small: no better scans are coming. "/" separates a chooser's two sections.
+  the row says). Phase 6 read them again, with the icons and "Contact Raptor"'s skill types, off these scans cropped
+  and enlarged (no better scans are coming): "Intra-Atmos Entry" has Engineering too. "/" separates a chooser's two sections.
 
 | Card | Chooser | Check | In short |
 |---|---|---|---|
@@ -165,10 +165,10 @@ Expansions with New Caprica") and one ruling on page 9 were read whole.
 | Rescue Detainees | current player | 9 (L, T) | pass: the current player may move a character from "Detention" to another New Caprica location; fail: −1 morale / a roll: 4 or less, the current player sends a human on New Caprica to "Detention" |
 | Betrayed from Within | none | 9/6 (P, L) | partial: the current player discards 2 random Skill Cards, draws 2 Treachery; fail: the current player is executed |
 | Centurion Ambush | none | 7 (T, Pi) | fail: −1 population, the current player to the "Medical Center" if on New Caprica |
-| Contact Raptor | none | 7 (unread) | fail: −1 morale, the current player discards 2 Skill Cards |
+| Contact Raptor | none | 7 (P, E) | fail: −1 morale, the current player discards 2 Skill Cards |
 | Decode Cylon Maps | none | 8 (T, E) | pass: prepare or evacuate a ship; fail: −1 morale, an occupation force on "Occupation Authority" |
 | Dissent Among Cylons | none | 12/7 (P, L) | pass: each human may draw 2 Skill Cards; fail: −1 morale |
-| Intra-Atmos Entry | none | 15/9 (L, T, Pi) | pass: prepare or evacuate a ship, then +1 on the jump track; fail: −1 fuel, then Galactica damaged if it is in orbit |
+| Intra-Atmos Entry | none | 15/9 (L, T, Pi, E) | pass: prepare or evacuate a ship, then +1 on the jump track; fail: −1 fuel, then Galactica damaged if it is in orbit |
 | Labor Union Strike | none | 13/10 (P, T) | pass: +1 morale; fail: −1 food, the current player to "Detention" if on New Caprica |
 | Meet Liaison Officer (printed "Liason") | none | 10 (P, T) | fail: −1 fuel, a raptor destroyed |
 | Organize the Pilots | none | 9 (P, Pi) | pass: prepare or evacuate a ship; fail: the top Locked ship destroyed, else the top Prepared one |

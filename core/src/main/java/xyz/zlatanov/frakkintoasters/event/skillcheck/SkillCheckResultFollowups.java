@@ -33,10 +33,16 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import xyz.zlatanov.frakkintoasters.event.jump.ObjectiveInstructionsEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferOccupationForceDestructionEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferPrepareOrEvacuateEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.PlaceOccupationForceEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.DestroyStackedShipEvent;
+import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 
 import java.util.Optional;
 import java.util.function.IntFunction;
@@ -152,6 +158,23 @@ public class SkillCheckResultFollowups {
             case MISSION_RESCUE_HERA -> mission(PASSED, single(new RescueHeraPassEvent()));
             // the heavy raiders and centurions off the main board, 2 of each out of the game
             case MISSION_THE_RED_STRIPES -> mission(PASSED, single(new TheRedStripesPassEvent()));
+            // New Caprica crises (rule A2.3.11)
+            case LABOR_UNION_STRIKE -> single(gain(MORALE, 1));
+            // "prepare or evacuate 1 civilian ship"
+            case DECODE_CYLON_MAPS, ORGANIZE_THE_PILOTS, RECOVER_LAUNCH_KEYS -> prepareOrEvacuate();
+            // ... and then the jump track's +1
+            case INTRA_ATMOS_ENTRY -> allOf(prepareOrEvacuate(), single(new IncreaseJumpPreparationEvent()));
+            // "Each human player may draw 2 Skill Cards"
+            case DISSENT_AMONG_CYLONS -> eachHuman(p -> optional(p,
+                    new PlayerDecisionEvent<>(p, DrawSkillCardsEvent.class, DRAW_EXACTLY_2)));
+            // "destroy 1 occupation force": the current player picks where tokens stand in several
+            case PREPARE_FOR_A_FIGHT -> single(new OfferOccupationForceDestructionEvent(currentPlayer()));
+            // "The current player may move 1 character from "Detention" to any other New Caprica location."
+            case RESCUE_DETAINEES, SECOND_THOUGHTS -> currentPlayerMaySomeoneFromDetention();
+            case RESISTANCE_BOMBINGS -> ResistanceBombingsPassEventProcessor.offer(game);
+            case ARRESTS_AT_NIGHT, BETRAYED_FROM_WITHIN, BRUTAL_TREATMENT, CENTURION_AMBUSH, CONTACT_INFORMANT,
+                 CONTACT_RAPTOR, HELD_FOR_QUESTIONING, HIDING_UNDERGROUND, MEET_LIAISON_OFFICER, NCP_RECRUITMENT,
+                 PLAYING_WITH_EMOTIONS, PREPARE_THE_CIVILIANS -> NONE;
             case ADMIRAL_GRILLED, A_TRAITOR_ACCUSED, BOMB_THREAT, CRASH_LANDING, CYLON_ACCUSATION, CYLON_SCREENINGS,
                  CYLON_TRACKING_DEVICE, CYLON_VIRUS, DETECTOR_SABOTAGE, ELECTIONS_LOOM, HANGAR_ACCIDENT,
                  JUMP_COMPUTER_FAILURE, KEEP_TABS_ON_VISITOR, LOSS_OF_A_FRIEND, LOW_SUPPLIES, MISSING_G4_EXPLOSIVES,
@@ -180,6 +203,10 @@ public class SkillCheckResultFollowups {
             case CYLON_INTRUDERS -> single(new PlaceCenturionsEvent(1));
             case FOOTAGE_TRANSMITTED -> each(p -> !p.isHuman(), p -> single(treachery(p, 2)));
             case MANDATORY_TESTING, TERRORIST_INVESTIGATIONS, MEDICAL_BREAKTHROUGH -> NONE;
+            case BETRAYED_FROM_WITHIN -> game.currentPlayer().isHuman()
+                    ? all(discardRandom(currentPlayer(), 2), treachery(currentPlayer(), 2))
+                    : NONE;
+            case DISSENT_AMONG_CYLONS, INTRA_ATMOS_ENTRY, LABOR_UNION_STRIKE, RESISTANCE_BOMBINGS -> NONE;
             default -> throw new FrakCallTheAdmiralException(); // no partial pass result printed
         };
     }
@@ -271,6 +298,29 @@ public class SkillCheckResultFollowups {
             case HUMAN_PRISONER -> single(new HumanPrisonerFailEvent());
             case THE_FARM -> all(lose(FOOD, 1), lose(POPULATION, 1), new KeepCrisisCardInPlayEvent(type));
             case ADMIRALS_QUARTERS, AIRLOCK, BRIG, RESISTANCE_HQ, DETENTION -> NONE;
+            // New Caprica crises (rule A2.3.11); "if the current player is on New Caprica" reads where he is then
+            case DISSENT_AMONG_CYLONS, NCP_RECRUITMENT, PLAYING_WITH_EMOTIONS, RESCUE_DETAINEES, SECOND_THOUGHTS ->
+                    single(lose(MORALE, 1));
+            case HIDING_UNDERGROUND -> single(lose(FOOD, 1));
+            case CONTACT_INFORMANT, RESISTANCE_BOMBINGS -> all(lose(MORALE, 1), lose(POPULATION, 1));
+            case ARRESTS_AT_NIGHT, HELD_FOR_QUESTIONING, PREPARE_FOR_A_FIGHT ->
+                    allOf(single(lose(MORALE, 1)), currentPlayerOnNewCapricaTo(Location.DETENTION));
+            case BRUTAL_TREATMENT -> allOf(single(lose(MORALE, 1)), currentPlayerOnNewCapricaTo(MEDICAL_CENTER));
+            case CENTURION_AMBUSH -> allOf(single(lose(POPULATION, 1)), currentPlayerOnNewCapricaTo(MEDICAL_CENTER));
+            case LABOR_UNION_STRIKE -> allOf(single(lose(FOOD, 1)), currentPlayerOnNewCapricaTo(Location.DETENTION));
+            case RECOVER_LAUNCH_KEYS ->
+                    allOf(single(lose(POPULATION, 1)), currentPlayerOnNewCapricaTo(Location.DETENTION));
+            case BETRAYED_FROM_WITHIN -> onCurrentPlayer(new ExecuteEvent(currentPlayer()));
+            case CONTACT_RAPTOR -> allOf(single(lose(MORALE, 1)), onCurrentPlayer(discard(currentPlayer(), 2)));
+            case DECODE_CYLON_MAPS -> all(lose(MORALE, 1), new PlaceOccupationForceEvent(OCCUPATION_AUTHORITY));
+            case PREPARE_THE_CIVILIANS -> all(lose(FOOD, 1), new PlaceOccupationForceEvent(OCCUPATION_AUTHORITY));
+            // "Galactica is damaged if it is in orbit": no damage while it is away (rule 14.4.4)
+            case INTRA_ATMOS_ENTRY -> game.galacticaAway()
+                    ? single(lose(FUEL, 1))
+                    : all(lose(FUEL, 1), new DamageBattlestarEvent());
+            case MEET_LIAISON_OFFICER -> all(lose(FUEL, 1), new DestroyRaptorEvent());
+            // the top Locked ship, else the top Prepared one
+            case ORGANIZE_THE_PILOTS -> single(new DestroyStackedShipEvent());
             // Mission Cards (rule 9.9.3): a basestar in front of Galactica, which is damaged
             case MISSION_ATTACK_ON_THE_COLONY ->
                     mission(FAILED, all(new PlaceShipsEvent(1, 0, 0), new DamageBattlestarEvent()));
@@ -441,6 +491,38 @@ public class SkillCheckResultFollowups {
     private Followup presidentChoosesAnotherPresident() {
         val anyoneEligible = game.players().stream().anyMatch(p -> canBecomePresident(game, p.character()));
         return anyoneEligible ? single(new PlayerDecisionEvent<>(president(), MakePresidentEvent.class)) : NONE;
+    }
+
+    // A revealed Cylon ignores it (rule 6.1.2.1), and one in "Detention" stays there.
+    private Followup currentPlayerOnNewCapricaTo(Location location) {
+        val current = game.currentPlayer();
+        if (!current.isHuman() || !game.onNewCaprica(current) || game.imprisoned(current)) {
+            return NONE;
+        }
+        return single(location == Location.DETENTION
+                ? new SendToBrigEvent(current.number(), Location.DETENTION)
+                : new SendToSickbayEvent(current.number()));
+    }
+
+    // Decision 15 of new-caprica-plan.md: the current player, only what can happen.
+    private Followup prepareOrEvacuate() {
+        return single(new OfferPrepareOrEvacuateEvent(currentPlayer()));
+    }
+
+    private Followup currentPlayerMaySomeoneFromDetention() {
+        val current = currentPlayer();
+        val options = new ArrayList<Event>();
+        playersFromCurrent().stream()
+                .filter(player -> inDetention(game, player))
+                .forEach(player -> LocationsArea.NEW_CAPRICA.locations().stream()
+                        .filter(destination -> MoveFromBrigEventProcessor.isValidDestination(Location.DETENTION,
+                                destination))
+                        .forEach(destination -> options.add(new MoveFromBrigEvent(player.number(), destination))));
+        if (options.isEmpty()) {
+            return NONE;
+        }
+        options.add(new NoOpEvent(current)); // "may"
+        return one(options.toArray(Event[]::new));
     }
 
     private Followup eachPlayerDiscardsAndDrawsTreachery() {

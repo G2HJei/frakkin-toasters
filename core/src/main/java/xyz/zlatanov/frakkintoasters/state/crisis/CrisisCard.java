@@ -2,15 +2,23 @@ package xyz.zlatanov.frakkintoasters.state.crisis;
 
 import lombok.Getter;
 import lombok.experimental.Accessors;
+import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 
 import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisChooser.*;
 import static xyz.zlatanov.frakkintoasters.state.crisis.CylonActivation.*;
+import static xyz.zlatanov.frakkintoasters.state.crisis.NewCapricaIcon.*;
 
 /**
  * Every Crisis Card in scope, as printed: the skill check of a skill check crisis (rule 8.5.1.1), who chooses between
- * its sections, the Cylon activation icon and whether it has the "prepare for jump" icon. A card without a skill check
- * is an event crisis (rule 8.5.1.2), and in this deck each of them has a chooser. The effects of the sections are in
+ * its sections, the Cylon activation icon and whether it has the "prepare for jump" icon, and on the New Caprica cards
+ * the occupation forces and the evacuation icons. A card without a skill check is an event crisis (rule 8.5.1.2), and in
+ * these decks each of them has a chooser. The effects of the sections are in
  * {@code CrisisCardFollowups} and the results of the skill checks in {@code SkillCheckResultFollowups}, because state
  * doesn't know about events.
  * <p>
@@ -163,8 +171,57 @@ public enum CrisisCard {
     SUSPICIOUS_ELECTION_RESULTS(ADMIRAL, ACTIVATE_RAIDERS, false),
     THE_BLACK_MARKET(SkillCheckType.THE_BLACK_MARKET, CURRENT_PLAYER, ACTIVATE_RAIDERS, true),
     TRAINING_SNAFU(SkillCheckType.TRAINING_SNAFU, ACTIVATE_BASESTARS, true),
-    UNSETTLING_STORIES(SkillCheckType.UNSETTLING_STORIES, CURRENT_PLAYER, ACTIVATE_RAIDERS, true);
-    // The 136 different cards. The deck has 141 (Appendix A2.3.9): DecksHolder adds the base game's extra copies.
+    UNSETTLING_STORIES(SkillCheckType.UNSETTLING_STORIES, CURRENT_PLAYER, ACTIVATE_RAIDERS, true),
+    // The 136 different cards above are the Crisis deck. It has 141 (Appendix A2.3.9): DecksHolder adds the base game's
+    // extra copies.
+
+    // New Caprica (rule A2.3.11): set aside at setup, the Crisis deck from the New Caprica phase on (rule 14.2 step 6)
+    A_CYLON_ALLY(ADMIRAL, ACTIVATE_RAIDERS, OCCUPATION_FORCES, EVACUATION, PREPARE_FOR_JUMP),
+    ARRESTS_AT_NIGHT(SkillCheckType.ARRESTS_AT_NIGHT, CURRENT_PLAYER, LAUNCH_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    ATTACK_ON_THE_POWER_PLANT(PRESIDENT, LAUNCH_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    BETRAYED_FROM_WITHIN(SkillCheckType.BETRAYED_FROM_WITHIN, null, ACTIVATE_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    BRUTAL_TREATMENT(SkillCheckType.BRUTAL_TREATMENT, CURRENT_PLAYER, ACTIVATE_BASESTARS, OCCUPATION_FORCES, EVACUATION,
+            PREPARE_FOR_JUMP),
+    CENTURION_AMBUSH(SkillCheckType.CENTURION_AMBUSH, null, ACTIVATE_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    CONTACT_INFORMANT(SkillCheckType.CONTACT_INFORMANT, CURRENT_PLAYER, ACTIVATE_RAIDERS, OCCUPATION_FORCES, EVACUATION,
+            PREPARE_FOR_JUMP),
+    CONTACT_RAPTOR(SkillCheckType.CONTACT_RAPTOR, null, ACTIVATE_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    DECODE_CYLON_MAPS(SkillCheckType.DECODE_CYLON_MAPS, null, ACTIVATE_HEAVY_RAIDERS, OCCUPATION_FORCES),
+    DEMANDED_SURRENDER(PRESIDENT, ACTIVATE_BASESTARS, OCCUPATION_FORCES),
+    DISSENT_AMONG_CYLONS(SkillCheckType.DISSENT_AMONG_CYLONS, null, LAUNCH_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    ESTABLISH_SANITATION(PRESIDENT, ACTIVATE_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    EXECUTION_LIST(PRESIDENT, ACTIVATE_HEAVY_RAIDERS, OCCUPATION_FORCES, EVACUATION, PREPARE_FOR_JUMP),
+    HELD_FOR_QUESTIONING(SkillCheckType.HELD_FOR_QUESTIONING, CURRENT_PLAYER, ACTIVATE_HEAVY_RAIDERS, OCCUPATION_FORCES,
+            EVACUATION, PREPARE_FOR_JUMP),
+    HIDING_UNDERGROUND(SkillCheckType.HIDING_UNDERGROUND, CURRENT_PLAYER, ACTIVATE_RAIDERS, OCCUPATION_FORCES, EVACUATION,
+            PREPARE_FOR_JUMP),
+    INTRA_ATMOS_ENTRY(SkillCheckType.INTRA_ATMOS_ENTRY, null, ACTIVATE_HEAVY_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    KEEPING_HERA_HIDDEN(PRESIDENT, ACTIVATE_RAIDERS, OCCUPATION_FORCES, EVACUATION, PREPARE_FOR_JUMP),
+    LABOR_UNION_STRIKE(SkillCheckType.LABOR_UNION_STRIKE, null, ACTIVATE_RAIDERS, OCCUPATION_FORCES, EVACUATION,
+            PREPARE_FOR_JUMP),
+    MARINE_REINFORCEMENTS(ADMIRAL, ACTIVATE_RAIDERS),
+    MEET_LIAISON_OFFICER(SkillCheckType.MEET_LIAISON_OFFICER, null, ACTIVATE_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    NCP_GRADUATION(ADMIRAL, ACTIVATE_HEAVY_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    NCP_RECRUITMENT(SkillCheckType.NCP_RECRUITMENT, CURRENT_PLAYER, ACTIVATE_RAIDERS),
+    ORGANIZE_THE_PILOTS(SkillCheckType.ORGANIZE_THE_PILOTS, null, ACTIVATE_BASESTARS),
+    PLAYING_WITH_EMOTIONS(SkillCheckType.PLAYING_WITH_EMOTIONS, CURRENT_PLAYER, LAUNCH_RAIDERS, EVACUATION,
+            PREPARE_FOR_JUMP),
+    PREPARE_FOR_A_FIGHT(SkillCheckType.PREPARE_FOR_A_FIGHT, CURRENT_PLAYER, ACTIVATE_RAIDERS, OCCUPATION_FORCES,
+            EVACUATION, PREPARE_FOR_JUMP),
+    PREPARE_THE_CIVILIANS(SkillCheckType.PREPARE_THE_CIVILIANS, null, ACTIVATE_RAIDERS, EVACUATION, PREPARE_FOR_JUMP),
+    RECOVER_LAUNCH_KEYS(SkillCheckType.RECOVER_LAUNCH_KEYS, null, ACTIVATE_BASESTARS),
+    RESCUE_DETAINEES(SkillCheckType.RESCUE_DETAINEES, CURRENT_PLAYER, ACTIVATE_HEAVY_RAIDERS, OCCUPATION_FORCES,
+            EVACUATION, PREPARE_FOR_JUMP),
+    RESISTANCE_BOMBINGS(SkillCheckType.RESISTANCE_BOMBINGS, null, ACTIVATE_BASESTARS, OCCUPATION_FORCES),
+    SECOND_THOUGHTS(SkillCheckType.SECOND_THOUGHTS, null, ACTIVATE_BASESTARS, OCCUPATION_FORCES, EVACUATION,
+            PREPARE_FOR_JUMP);
+
+    /**
+     * The 30 New Caprica Crisis Cards, one copy of each (rule A2.3.11), the last constants: the Crisis deck of the other
+     * objectives leaves them out.
+     */
+    public static final Set<CrisisCard> NEW_CAPRICA = Collections.unmodifiableSet(EnumSet.range(A_CYLON_ALLY,
+            SECOND_THOUGHTS));
 
     private final SkillCheckType  skillCheck;
     /**
@@ -174,6 +231,10 @@ public enum CrisisCard {
     private final CrisisChooser   chooser;
     private final CylonActivation activation;
     private final boolean         prepareForJump;
+    // a New Caprica card's: it activates the occupation forces (rule 8.6.1.1)
+    private final boolean         occupationForces;
+    // a New Caprica card's: once Galactica has returned, a Prepared ship is evacuated (rule 8.7.2)
+    private final boolean         evacuation;
 
     CrisisCard(CrisisChooser chooser, CylonActivation activation, boolean prepareForJump) {
         this(null, chooser, activation, prepareForJump);
@@ -188,5 +249,23 @@ public enum CrisisCard {
         this.chooser = chooser;
         this.activation = activation;
         this.prepareForJump = prepareForJump;
+        occupationForces = false;
+        evacuation = false;
+    }
+
+    // a New Caprica event crisis
+    CrisisCard(CrisisChooser chooser, CylonActivation activation, NewCapricaIcon... icons) {
+        this(null, chooser, activation, icons);
+    }
+
+    // a New Caprica skill check crisis
+    CrisisCard(SkillCheckType skillCheck, CrisisChooser chooser, CylonActivation activation, NewCapricaIcon... icons) {
+        val printed = List.of(icons);
+        this.skillCheck = skillCheck;
+        this.chooser = chooser;
+        this.activation = activation;
+        prepareForJump = printed.contains(PREPARE_FOR_JUMP);
+        occupationForces = printed.contains(OCCUPATION_FORCES);
+        evacuation = printed.contains(EVACUATION);
     }
 }

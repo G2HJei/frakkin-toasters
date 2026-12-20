@@ -1537,6 +1537,9 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
       return [who, { text: ' is dealt a Crossroads Card' }];
     case 'CrossroadsFact.TokenPlayed':
       return [who, ...trauma(' plays ', 'a trauma token face down')];
+    // the new Crisis deck lies face down, and the old one leaves the game unseen
+    case 'NewCapricaFact.CrisisDeckReplaced':
+      return [{ text: `The Crisis deck leaves the game, and the ${fact.count} New Caprica Crisis Cards become the Crisis deck` }];
     // the New Caprica board's stacks lie face down: nobody knows which ship lies where
     case 'NewCapricaFact.ShipsLocked':
       return [{ text: `${fact.count} civilian ${many ? 'ships go' : 'ship goes'} face down onto the Locked Civilian Ships` }];

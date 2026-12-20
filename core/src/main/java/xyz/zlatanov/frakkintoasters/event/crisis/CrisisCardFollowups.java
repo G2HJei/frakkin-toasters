@@ -15,11 +15,16 @@ import xyz.zlatanov.frakkintoasters.event.character.ChooseADifferentPathEvent;
 import xyz.zlatanov.frakkintoasters.event.character.DeceitfulDiscards;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.deck.ShuffleTreacheryIntoDestinyDeckEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferOccupationForceDestructionEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferPrepareOrEvacuateEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.SendHumanOnNewCapricaEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.SkipPrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.DrawMutinyCardEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEvent;
@@ -34,6 +39,7 @@ import xyz.zlatanov.frakkintoasters.event.ship.PlaceShipsEvent;
 import xyz.zlatanov.frakkintoasters.event.ship.ReturnVipersToReservesEvent;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CylonActivation;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
@@ -48,6 +54,7 @@ import java.util.stream.Stream;
 import static xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor.canActivateUnmanned;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
+import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.DRAW_EXACTLY_2;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MUST_LAUNCH_IN_VIPER;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.BOTTOM;
 import static xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section.TOP;
@@ -57,6 +64,8 @@ import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.RES
 import static xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent.Area.VIPERS_ONLY;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.COMMAND;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.DETENTION;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.MEDICAL_CENTER;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.AMORAL;
@@ -123,9 +132,13 @@ public class CrisisCardFollowups {
         };
     }
 
-    // "Discard 1 nuke token. If you do not have any nuke tokens, you cannot choose this option." Otherwise a player can
+    // "Discard 1 nuke token. If you do not have any nuke tokens, you cannot choose this option." "A Cylon Ally"'s first
+    // section can't be chosen while the current player isn't on New Caprica, as its card says. Otherwise a player can
     // always choose a section, whether or not it can be fulfilled (rule 8.5.2).
     public static boolean canChoose(GameView game, CrisisCard card, Section section) {
+        if (section == TOP && card == CrisisCard.A_CYLON_ALLY) {
+            return game.onNewCaprica(game.currentPlayer());
+        }
         val needsANuke = section == TOP && (card == CrisisCard.ABANDON_GALACTICA || card == CrisisCard.BUILD_CYLON_DETECTOR);
         return !needsANuke || game.nukes() > 0;
     }
@@ -182,6 +195,21 @@ public class CrisisCardFollowups {
             case FOOD_HOARDING_IN_THE_FLEET -> allOf(single(lose(MORALE, 1)), roll(card, TOP));
             case PRESSURE_THE_SUPPLY_SHIPS -> allOf(all(gain(FOOD, 1), lose(MORALE, 1)), then(card, TOP));
             case SUSPICIOUS_ELECTION_RESULTS -> single(new DetermineNextPresidentEvent(president()));
+            // New Caprica
+            // prepare or evacuate a ship, then a roll that may send the current player to "Detention"
+            case A_CYLON_ALLY -> allOf(prepareOrEvacuate(), roll(card, TOP));
+            // 1 morale, and each human player draws 2 Skill Cards
+            case ATTACK_ON_THE_POWER_PLANT -> allOf(single(lose(MORALE, 1)), eachHuman(player ->
+                    single(new PlayerDecisionEvent<>(player, DrawSkillCardsEvent.class, DRAW_EXACTLY_2))));
+            case DEMANDED_SURRENDER -> sendHumanOnNewCaprica(president(), DETENTION);
+            case ESTABLISH_SANITATION -> single(new SkipPrepareForJumpStepEvent());
+            // a roll that may execute the President
+            case EXECUTION_LIST -> roll(card, TOP);
+            case KEEPING_HERA_HIDDEN -> single(new ShuffleTreacheryIntoDestinyDeckEvent(2));
+            // an occupation force destroyed, then the Admiral discards 2 Skill Cards and the current player 3
+            case MARINE_REINFORCEMENTS -> allOf(single(new OfferOccupationForceDestructionEvent(admiral())),
+                    holderThenCurrentPlayerDiscard(admiral(), 2));
+            case NCP_GRADUATION -> single(lose(MORALE, 1));
             default -> throw new FrakCallTheAdmiralException("The top of " + card + " is its skill check");
         };
     }
@@ -248,6 +276,22 @@ public class CrisisCardFollowups {
                  CRIPPLED_RAIDER, INFORMING_THE_PUBLIC, SCOUTING_FOR_FUEL, SEND_SURVEY_TEAM ->
                     roll(card, BOTTOM);
             case RAPTOR_MALFUNCTION -> onCurrentPlayer(new SendToSickbayEvent(currentPlayer()));
+            // New Caprica
+            case A_CYLON_ALLY -> holderThenCurrentPlayerDiscard(admiral(), 2);
+            case ATTACK_ON_THE_POWER_PLANT -> all(lose(POPULATION, 1), gain(MORALE, 1));
+            case DEMANDED_SURRENDER, ESTABLISH_SANITATION -> single(lose(MORALE, 1));
+            case EXECUTION_LIST, NCP_GRADUATION, CONTACT_INFORMANT -> single(lose(POPULATION, 1));
+            case KEEPING_HERA_HIDDEN -> sendHumanOnNewCaprica(president(), DETENTION);
+            case MARINE_REINFORCEMENTS -> sendHumanOnNewCaprica(admiral(), DETENTION);
+            // "each player" is each human (decision 31 of new-caprica-plan.md)
+            case ARRESTS_AT_NIGHT, NCP_RECRUITMENT -> eachHuman(player -> all(discard(player, 2), treachery(player, 2)));
+            case BRUTAL_TREATMENT, HIDING_UNDERGROUND -> sendHumanOnNewCaprica(currentPlayer(), DETENTION);
+            case HELD_FOR_QUESTIONING -> onCurrentPlayer(discardRandom(currentPlayer(), 3));
+            case PLAYING_WITH_EMOTIONS -> onCurrentPlayer(all(discardRandom(currentPlayer(), 2),
+                    treachery(currentPlayer(), 2)));
+            case PREPARE_FOR_A_FIGHT -> sendHumanOnNewCaprica(currentPlayer(), MEDICAL_CENTER);
+            // a roll that may let the current player send a human on New Caprica to "Detention"
+            case RESCUE_DETAINEES -> roll(card, BOTTOM);
             default -> throw new FrakCallTheAdmiralException();
         };
     }
@@ -307,6 +351,9 @@ public class CrisisCardFollowups {
             case SCOUTING_FOR_FUEL -> RollSource.SCOUTING_FOR_FUEL;
             case SEND_SURVEY_TEAM -> RollSource.SEND_SURVEY_TEAM;
             case FOOD_HOARDING_IN_THE_FLEET -> RollSource.FOOD_HOARDING_IN_THE_FLEET;
+            case A_CYLON_ALLY -> RollSource.A_CYLON_ALLY;
+            case EXECUTION_LIST -> RollSource.EXECUTION_LIST;
+            case RESCUE_DETAINEES -> RollSource.RESCUE_DETAINEES;
             default -> throw new FrakCallTheAdmiralException(card + " rolls no die");
         };
     }
@@ -331,6 +378,9 @@ public class CrisisCardFollowups {
             case SCOUTING_FOR_FUEL -> roll <= 4 ? single(lose(FUEL, 1)) : NONE;
             case SEND_SURVEY_TEAM -> roll <= 5 ? single(lose(FUEL, 1)) : NONE;
             case FOOD_HOARDING_IN_THE_FLEET -> roll <= 3 ? single(new DrawAndDestroyCivilianShipsEvent(1)) : NONE;
+            case A_CYLON_ALLY -> roll <= 5 ? currentPlayerOnNewCapricaToDetention() : NONE;
+            case EXECUTION_LIST -> roll <= 5 ? single(new ExecuteEvent(president())) : NONE;
+            case RESCUE_DETAINEES -> roll <= 4 ? sendHumanOnNewCaprica(currentPlayer(), DETENTION) : NONE;
             default -> throw new FrakCallTheAdmiralException();
         };
     }
@@ -393,6 +443,23 @@ public class CrisisCardFollowups {
 
     private Followup onCurrentPlayerToTheBrig() {
         return canBeSentToBrig(game, currentPlayer()) ? single(new SendToBrigEvent(currentPlayer())) : NONE;
+    }
+
+    // "if the current player is on New Caprica", read as the effect is built (decision 30 of new-caprica-plan.md)
+    private Followup currentPlayerOnNewCapricaToDetention() {
+        return game.onNewCaprica(game.currentPlayer()) && canBeSentToBrig(game, currentPlayer())
+                ? single(new SendToBrigEvent(currentPlayer(), DETENTION))
+                : NONE;
+    }
+
+    // "chooses a human player on New Caprica to send to ...": nobody is asked when there is none (decision 30)
+    private Followup sendHumanOnNewCaprica(int chooser, Location location) {
+        return SendHumanOnNewCapricaEventProcessor.offer(game, chooser, location);
+    }
+
+    // The current player prepares or evacuates (decision 15 of new-caprica-plan.md).
+    private Followup prepareOrEvacuate() {
+        return single(new OfferPrepareOrEvacuateEvent(currentPlayer()));
     }
 
     // A holder who is also the current player discards both counts at once, as a President who is the current player

@@ -42,7 +42,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.Team.CYLONS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
-import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.WATER_SHORTAGE_RAIDERS;
+import static xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard.DEMANDED_SURRENDER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAXIMUM_FIREPOWER;
 
 /**
@@ -55,7 +55,7 @@ class NewCapricaActionsTest extends NewCapricaEngineHarness {
 
     // The attack fails, and "Maximum Firepower" rolls again. No toggle passes for that card (agents/engine.md).
     @ParameterizedTest
-    @CsvSource({"1, 2, 7, 0", "12, 3, 2, 1"})
+    @CsvSource({"17, 2, 7, 0", "10, 3, 2, 1"})
     void anAttackIsRerolled(long seed, int first, int second, int left) {
         actAt(KARA_STARBUCK_THRACE, SHIPYARD, seed, all(single(new SetOccupationForcesEvent(SHIPYARD, 1)),
                 single(new GiveSkillCardEvent(1, FIREPOWER))), CYLONS_WIN);
@@ -71,7 +71,7 @@ class NewCapricaActionsTest extends NewCapricaEngineHarness {
     }
 
     @ParameterizedTest
-    @CsvSource({"1, 2, DETENTION", "4, 4, MEDICAL_CENTER", "2, 8, SHIPYARD"})
+    @CsvSource({"2, 2, DETENTION", "9, 4, MEDICAL_CENTER", "5, 8, SHIPYARD"})
     void aCylonDetainsAHuman(long seed, int roll, Location place) {
         actAt(CAVIL, SHIPYARD, seed, all(single(new SetOccupationForcesEvent(SHIPYARD, 1)),
                 single(new MoveCharacterEvent(CHIEF_GALEN_TYROL, SHIPYARD))), CYLONS_WIN);
@@ -83,16 +83,17 @@ class NewCapricaActionsTest extends NewCapricaEngineHarness {
     }
 
     // "Draw and resolve a Crisis Card, skip the Prepare for Jump step": the Crisis Card of his own turn activates its
-    // icon, and the jump track stays.
+    // icons, the occupation forces one too, and the jump track stays.
     @Test
     void aCylonsCrisisCardAtBreedersCanyon() {
-        actAt(CAVIL, BREEDERS_CANYON, 42, single(new PutCrisisCardOnTopEvent(WATER_SHORTAGE_RAIDERS)),
+        actAt(CAVIL, BREEDERS_CANYON, 42, single(new PutCrisisCardOnTopEvent(DEMANDED_SURRENDER)),
                 all(single(new ActivateCylonShipsStepEvent()), single(new PrepareForJumpStepEvent()), CYLONS_WIN));
 
         play(engine -> engine.submit(1, new BreedersCanyonCylonEvent(1)));
-        choose(3, single(new ChooseCrisisSectionEvent(3, WATER_SHORTAGE_RAIDERS, Section.TOP)));
+        choose(3, single(new ChooseCrisisSectionEvent(3, DEMANDED_SURRENDER, Section.BOTTOM)));
 
-        assertEquals(List.of(WATER_SHORTAGE_RAIDERS), game().turn().crisisCards());
+        assertEquals(List.of(DEMANDED_SURRENDER), game().turn().crisisCards());
+        assertEquals(1, game().boards().newCaprica().occupationForces(OCCUPATION_AUTHORITY));
         assertEquals(1, count(GameFact.PrepareForJumpSkipped.class));
         assertEquals(1, count(GameFact.CardActivationAdded.class));
         assertEquals(JumpPreparation.START, game().boards().galactica().jumpPreparation());

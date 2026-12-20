@@ -77,7 +77,11 @@ public enum RollSource {
     PRESIDENT_DETENTION(Title.PRESIDENT),
     // the two actions of the New Caprica board itself (rule 8.4.2)
     OCCUPATION_FORCES_ATTACK(ObjectiveCard.NEW_CAPRICA),
-    DETAIN_HUMAN(ObjectiveCard.NEW_CAPRICA);
+    DETAIN_HUMAN(ObjectiveCard.NEW_CAPRICA),
+    // the New Caprica Crisis Cards that roll in a section
+    A_CYLON_ALLY(CrisisCard.A_CYLON_ALLY),
+    EXECUTION_LIST(CrisisCard.EXECUTION_LIST),
+    RESCUE_DETAINEES(CrisisCard.RESCUE_DETAINEES);
 
     private final Enum<?> source;
 

@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCardInPlay;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsStep;
+import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
@@ -128,6 +129,18 @@ public interface GameView {
      */
     default boolean galacticaAway() {
         return boards().newCaprica().step() == NewCapricaStep.OCCUPIED;
+    }
+
+    /**
+     * @return the deck that a look at the Crisis deck draws from: the set-aside New Caprica deck at the jump that begins
+     * the New Caprica phase, between its Destination Card and its setup, which then makes it the Crisis deck ("Gas Cloud",
+     * rule A2.3.14.1); otherwise the Crisis deck
+     */
+    default DeckId crisisDeckToLookAt() {
+        val distance = objective().newCapricaDistance();
+        return distance != null && !boards().newCaprica().inPlay() && distanceTraveled() >= distance
+                ? DeckId.NEW_CAPRICA_CRISIS
+                : DeckId.CRISIS;
     }
 
     default boolean onNewCaprica(PlayerView player) {

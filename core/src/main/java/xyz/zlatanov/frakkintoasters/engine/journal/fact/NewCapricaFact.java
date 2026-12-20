@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.engine.journal.fact;
 
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 
 import java.util.List;
@@ -13,6 +14,16 @@ public sealed interface NewCapricaFact extends Fact {
 
     // The board in play and Galactica away (rule 14.2 steps 1 and 3): Colonial One's overlay shows its destroyed side.
     record PhaseStarted() implements NewCapricaFact {
+    }
+
+    // The Crisis deck's draw and discard piles leave the game, and the set-aside New Caprica deck becomes its draw pile
+    // in its order (rule 14.2 step 6): removed names the cards that left, the draw pile first, drawPile the new one,
+    // top first.
+    record CrisisDeckReplaced(List<CrisisCard> removed, List<CrisisCard> drawPile) implements NewCapricaFact {
+        public CrisisDeckReplaced {
+            removed = List.copyOf(removed);
+            drawPile = List.copyOf(drawPile);
+        }
     }
 
     // Every civilian ship not destroyed, from the pile and from space, becomes the "Locked Civilian Ships" stack, top

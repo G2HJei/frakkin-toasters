@@ -27,8 +27,9 @@ public class RaptorPilotEventProcessor extends EventProcessor<RaptorPilotEvent> 
         val playerOps = ops.player(n);
         playerOps.useAbility(RAPTOR_PILOT);
         if (event.deck() == CRISIS) {
-            val cards = List.of(playerOps.drawCrisisCard(), playerOps.drawCrisisCard());
-            playerOps.see(CRISIS, cards);
+            val deck = game.crisisDeckToLookAt();
+            val cards = List.of(playerOps.drawCrisisCard(deck), playerOps.drawCrisisCard(deck));
+            playerOps.see(deck, cards);
             return PutBack.options(cards, (top, bottom) -> new PlaceCrisisCardsEvent(n, top, bottom));
         }
         val cards = List.of(playerOps.drawDestinationCard(), playerOps.drawDestinationCard());

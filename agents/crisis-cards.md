@@ -7,10 +7,12 @@
 "Delusional Intuition" for the player who drew it, `revealed`: "Secret Destiny" before the card resolves). The deck has
 141 cards (the Cylon attack cards are left out, rule A2.7.2): the 136 different ones and the base game's extra copies of
 "Food Shortage" and "Water Shortage" (`DecksHolder`). Every one resolves: the Cylon Fleet crises, the base game,
-Pegasus, Exodus and Daybreak.
+Pegasus, Exodus and Daybreak. The 30 New Caprica Crisis Cards replace them in the New Caprica phase
+([below](#new-caprica-crisis-cards)).
 
 A `CrisisCard` constant lists what is printed on the card: its `SkillCheckType` (`null` for an event crisis), its
-`CrisisChooser`, its `CylonActivation` icon and whether it has the "prepare for jump" icon. The images in
+`CrisisChooser`, its `CylonActivation` icon, whether it has the "prepare for jump" icon, and a New Caprica card's
+other icons (`NewCapricaIcon`: the occupation forces and the evacuation icon). The images in
 `assets/CrisisCard` are the source. An event crisis always has a chooser, and a skill check crisis has one
 (`CURRENT_PLAYER`, `PRESIDENT`, `ADMIRAL` or `CAG`) when it gives an alternate instruction to carry out instead of the
 skill check (rule 8.5.1.1). A skill check crisis without a chooser starts its check straight away.
@@ -45,6 +47,44 @@ instruction.
 - "Fulfiller of Prophecy" returns to the Crisis step after the Activate Cylon Ships step (see [Turn Loop](turn-loop.md)).
 - The Activate Cylon Ships step activates the icon of the card drawn last. The Cylon ships go through the same events
   as the skill check crises, e.g. `ActivateRaidersEvent`, in `CrisisCardFollowups.activation`.
+
+## New Caprica Crisis Cards
+
+The 30 cards of rule A2.3.11 are the last `CrisisCard` constants (`CrisisCard.NEW_CAPRICA`), left out of
+`AllCardsProvider.crisisCards()`, so the other objectives' deck doesn't change. Their checks and icons were read off the
+scans in `assets/CrisisCard`, cropped and enlarged where small.
+
+- The deck: `GameOps.setUpNewCaprica()` shuffles them into `DeckId.NEW_CAPRICA_CRISIS`, set aside (rule A3.6.1). Setup
+  step 6 of the phase (rule 14.2, `NewCapricaOps.replaceCrisisDeck`, `NewCapricaFact.CrisisDeckReplaced`) takes the
+  Crisis deck's draw and discard piles out of the game and makes the set-aside deck its draw pile, in its order. Every
+  effect on the Crisis deck then reaches theirs, its reshuffle too; a card of the old deck in play stays, and leaves the
+  game when it is discarded (`GameOps.discardToCrisisDeck`).
+- `GameView.crisisDeckToLookAt()` is the set-aside deck at the jump that reaches 7 distance, the phase not yet begun,
+  and the Crisis deck otherwise: `GasCloudEvent` (rule A2.3.14.1), `LookAtTopCardEvent` and `RaptorPilotEvent` look at
+  it and put the cards back on it.
+- The icons: `occupationForces()` makes the Activate Cylon Ships step activate the occupation forces after the card's
+  ships ([Turn Loop](turn-loop.md)). `evacuation()` is printed with the jump icon on 23 cards, and does nothing until
+  Galactica's return (`new-caprica-plan.md`'s phase 7).
+- The effects are in `CrisisCardFollowups` and `SkillCheckResultFollowups` with the others', through these events
+  (`event/newcaprica/` unless named):
+  - `SendHumanOnNewCapricaEvent(player, target, location)`: "a human player on New Caprica" to "Detention" or the
+    "Medical Center", an `isHuman()` player on a New Caprica location who isn't imprisoned or there already. Nobody
+    is asked when there is none (`offer`).
+  - `OfferPrepareOrEvacuateEvent`: "prepare or evacuate" offers what can happen, `PrepareCivilianShipEvent` or an
+    `EvacuateCivilianShipEvent` per viper launch area, nothing when neither can, and one without asking.
+  - `OfferOccupationForceDestructionEvent`: `DestroyOccupationForceEvent` on each location of the track with a token,
+    nothing when the board has none.
+  - `SkipPrepareForJumpStepEvent` ("Establish Sanitation"): `GameFact.PrepareForJumpSkipped`, as "Breeder's
+    Canyon"'s Cylon draw does.
+  - `ResistanceBombingsPassEvent(player, target)` (`event/skillcheck/result/`): the Admiral pays 1 morale for the
+    execution of a revealed Cylon (`ExecuteEvent.cylonToo`; any player who isn't `isHuman()`, Cylon Leaders included,
+    rule 6.2), or with `target` null for 2 occupation forces destroyed, the second picked after the first; or he passes.
+- "If the current player is on New Caprica" reads his location as the effect resolves, through `onCurrentPlayer`, so
+  a revealed Cylon ignores it. "A Cylon Ally"'s first section isn't offered while he isn't there (`canChoose`). "Each
+  player" is `eachHuman`. "Intra-Atmos Entry"'s "if it is in orbit" damages Galactica only when it isn't away.
+- The rolls of "A Cylon Ally", "Execution List" and "Rescue Detainees" are `RollSource`s with their card.
+- `NewCapricaCrisisCardsTest` covers the cards and the icon, `NewCapricaCrisisDeckTest` the deck and "Gas Cloud";
+  `CrisisCardResolutionTest` resolves every section of the 30 in the phase, with Galactica away.
 
 ## Super Crisis Cards
 

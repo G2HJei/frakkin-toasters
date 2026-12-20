@@ -13,7 +13,8 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
 - The objective is a start parameter (`GameEngine.start(playerCount, seed, objective)`, Kobol without one), which
   `GameStarted` journals. `StartGameEvent` follows rule A3.1: `ops.startGame()`, `ops.galactica().setUp()`, for Earth
   `ops.setUpEarth()` (the Mission deck shuffled, A3.6.3; Kobol draws nothing for it), for the Ionian Nebula
-  `ops.setUpIonianNebula()` (A3.6.2, [ionian-nebula.md](ionian-nebula.md)), a random
+  `ops.setUpIonianNebula()` (A3.6.2, [ionian-nebula.md](ionian-nebula.md)), for New Caprica `ops.setUpNewCaprica()`
+  (its Crisis deck shuffled and set aside, A3.6.1, [crisis-cards.md](crisis-cards.md#new-caprica-crisis-cards)), a random
   first player (`GameOps.chooseFirstPlayer`), then queues `CreateDestinyDeckEvent`, the `SelectCharacterEvent`
   decisions clockwise from the first player, the three `DetermineNext...` events, `CreateLoyaltyDeckEvent`,
   `ReceiveStartingSkillsEvent` (everyone but the first player), for the Ionian Nebula `SetUpTraumaAndAlliesEvent`
@@ -54,12 +55,14 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   (see [Crisis Cards](crisis-cards.md#crisis-cards)); Laura Roslin draws 2 and picks one (`ReligiousVisionsEvent`, the other to the bottom). The
   Crisis Cards of a turn stay with it, in `TurnView.crisisCards()` (`GameOps.playCrisisCard`), for the icons the later
   steps read. `EndTurnEvent` discards them (rule 8.8), except the ones kept in play.
-- The Activate Cylon Ships step activates the icon of the card drawn last (rule 8.6). "Fulfiller of Prophecy" sets
+- The Activate Cylon Ships step activates the icon of the card drawn last (rule 8.6), then, when that card has the
+  occupation forces icon, the occupation forces (`ActivateOccupationForcesEvent`, rule 8.6.1.2). "Fulfiller of Prophecy" sets
   `TurnView.returnsToCrisisStep()`: the step then also queues `CrisisStepEvent(again = true)`, which draws and resolves a
   new card and queues the Activate Cylon Ships step of that card. A Crisis step that is skipped queues none.
 - `PrepareForJumpStepEvent` happens only when a Crisis Card of the turn has the "prepare for jump" icon, because with
   the Kobol objective the icon is all the step does, and not at all in a turn whose Crisis Card "Breeder's Canyon"
-  drew (`GameFact.PrepareForJumpSkipped`, [new-caprica.md](new-caprica.md#the-boards-actions)). The "Engine Room"
+  drew (`GameFact.PrepareForJumpSkipped`, [new-caprica.md](new-caprica.md#the-boards-actions)) or whose "Establish
+  Sanitation" skipped it (`SkipPrepareForJumpStepEvent`, the same fact). The "Engine Room"
   (`BoardFact.EngineRoomActivated`) gives the icon to the next card `GameOps.playCrisisCard` brings into the turn
   (`GameFact.JumpIconGiven`), which uses the activation up; `TurnStarted` clears both, and the two facts of "Breeder's
   Canyon". It queues an `IncreaseJumpPreparationEvent` per icon, and the Mutineer draws a Mutiny Card (rule 8.7.1).

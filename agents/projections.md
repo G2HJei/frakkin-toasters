@@ -18,7 +18,8 @@ the frontend owns the wording.
   Leaders' sides and a `CrossroadsSeat` per seat, whose card and token show to their player and to everyone once
   revealed. `PlayerProjection.eliminated` marks an eliminated seat, which stays in `players`, and
   `GameReport.PlayerReport.eliminated` marks him in the results. The Ally and Crossroads
-  decks are in `decks` only in an Ionian game, as the Mission deck only in Earth's. Under New Caprica `newCaprica`
+  decks are in `decks` only in an Ionian game, as the Mission deck only in Earth's and the set-aside New Caprica Crisis
+  deck (`NEW_CAPRICA_CRISIS`) only in New Caprica's. Under New Caprica `newCaprica`
   (`NewCapricaProjection`, `null` otherwise) holds the phase's step (`null` before it), the board's locations in play,
   the occupation forces on each location of their track and in the supply, and the Locked and Prepared Civilian Ships
   as `CivilianShipStack`s: their sizes for everyone, their ships top first only to a viewer who sees everything, as

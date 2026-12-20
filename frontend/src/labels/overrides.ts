@@ -64,6 +64,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     DETENTE: 'Détente',
     JOES_BAR: "Joe's Bar",
     REVIEW_GALACTICAS_LOG: "Review Galactica's Log",
+    INTRA_ATMOS_ENTRY: 'Intra-Atmos Entry',
   },
   SuperCrisisCard: {
     DEMAND_PEACE_MANIFESTO: '"Demand Peace" Manifesto',
@@ -72,6 +73,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     ADMIRALS_QUARTERS: "Admiral's Quarters",
     JOES_BAR: "Joe's Bar",
     REVIEW_GALACTICAS_LOG: "Review Galactica's Log",
+    INTRA_ATMOS_ENTRY: 'Intra-Atmos Entry',
     // a Mission Card's check goes by the card's name
     MISSION_ATTACK_ON_THE_COLONY: 'Attack on the Colony',
     MISSION_CYLON_CIVIL_WAR: 'Cylon Civil War',
@@ -406,6 +408,8 @@ export const TYPE_LABELS: Record<string, string> = {
   MoveToGalacticaEvent: 'Move to Galactica',
   AttackOccupationForcesEvent: 'Attack the occupation forces',
   DetainHumanEvent: 'Detain a human',
+  SendHumanOnNewCapricaEvent: 'Choose a human on New Caprica',
+  ResistanceBombingsPassEvent: 'Pay 1 morale',
   HybridTankEvent: 'Hybrid Tank',
   RaiderBayEvent: 'Raider Bay',
   ReorderTopCrisisCardsEvent: 'Put the Crisis Cards back',

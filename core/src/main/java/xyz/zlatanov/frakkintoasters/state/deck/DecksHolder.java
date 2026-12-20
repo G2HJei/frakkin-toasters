@@ -62,10 +62,12 @@ public class DecksHolder implements DecksHolderView {
             QuorumCard.AUTHORIZATION_OF_BRUTAL_FORCE, QuorumCard.FOOD_RATIONING, QuorumCard.INSPIRATIONAL_SPEECH,
             QuorumCard.INSPIRATIONAL_SPEECH, QuorumCard.INSPIRATIONAL_SPEECH);
     @Builder.Default
-    // 141 cards: the base game has 4 "Food Shortage" and 3 "Water Shortage" with the basestar and the jump icon
-    private final Deck<CrisisCard>      crisis          = genericDeck(CrisisCard.class, CrisisCard.FOOD_SHORTAGE,
-            CrisisCard.FOOD_SHORTAGE, CrisisCard.FOOD_SHORTAGE, CrisisCard.WATER_SHORTAGE_BASESTAR_AND_JUMP,
-            CrisisCard.WATER_SHORTAGE_BASESTAR_AND_JUMP);
+    // 141 cards: the base game has 4 "Food Shortage" and 3 "Water Shortage" with the basestar and the jump icon. Under
+    // New Caprica the set-aside deck replaces its cards in the phase (rule 14.2 step 6), and it keeps its id.
+    private final Deck<CrisisCard>      crisis          = crisisCards();
+    // New Caprica only: its setup shuffles the 30 cards in, set aside until the phase (rule A3.6.1).
+    @Builder.Default
+    private final Deck<CrisisCard>      newCapricaCrisis = new Deck<>(false);
     @Builder.Default
     private final Deck<SuperCrisisCard> superCrisis     = genericDeck(SuperCrisisCard.class);
     @Builder.Default
@@ -174,6 +176,7 @@ public class DecksHolder implements DecksHolderView {
             case MISSION -> mission;
             case ALLY -> ally;
             case CROSSROADS -> crossroads;
+            case NEW_CAPRICA_CRISIS -> newCapricaCrisis;
         };
     }
 }

@@ -39,7 +39,9 @@ public enum DeckId {
     MOTIVE,
     MISSION,
     ALLY,
-    CROSSROADS;
+    CROSSROADS,
+    // set aside until the New Caprica phase, whose setup makes it the Crisis deck (rule 14.2 step 6)
+    NEW_CAPRICA_CRISIS;
 
     /**
      * @return the type of the cards in the deck, so the cards of a fact about it can be read back
@@ -53,7 +55,7 @@ public enum DeckId {
             case DESTINATION -> DestinationCard.class;
             case POLITICS, LEADERSHIP, TACTICS, PILOTING, ENGINEERING, TREACHERY, DESTINY -> SkillCard.class;
             case QUORUM -> QuorumCard.class;
-            case CRISIS -> CrisisCard.class;
+            case CRISIS, NEW_CAPRICA_CRISIS -> CrisisCard.class;
             case SUPER_CRISIS -> SuperCrisisCard.class;
             case LOYALTY, LOYALTY_NOT_CYLON -> LoyaltyCard.class;
             case MUTINY -> MutinyCard.class;

@@ -24,8 +24,9 @@ public class LookAtTopCardEventProcessor extends EventProcessor<LookAtTopCardEve
         val playerOps = ops.player(event.playerNumber());
         int n = event.playerNumber();
         if (event.deck() == CRISIS) {
-            val card = List.of(playerOps.drawCrisisCard());
-            playerOps.see(CRISIS, card);
+            val deck = game.crisisDeckToLookAt();
+            val card = List.of(playerOps.drawCrisisCard(deck));
+            playerOps.see(deck, card);
             return PutBack.options(card, (top, bottom) -> new PlaceCrisisCardsEvent(n, top, bottom));
         }
         if (event.deck() == MISSION) {

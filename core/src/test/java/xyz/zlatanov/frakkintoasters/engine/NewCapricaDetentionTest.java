@@ -36,7 +36,7 @@ class NewCapricaDetentionTest extends NewCapricaEngineHarness {
     // "When you play a Quorum Card while on a New Caprica location, roll a die. If 3 or less, you are sent to
     // "Detention"."
     @ParameterizedTest
-    @CsvSource({"12, 3, DETENTION", "4, 4, RESISTANCE_HQ"})
+    @CsvSource({"1, 3, DETENTION", "9, 4, RESISTANCE_HQ"})
     void thePresidentRollsForHisQuorumCard(long seed, int roll, Location place) {
         startAwayFromAJump(KARA_STARBUCK_THRACE, seed, all(single(new MakePresidentEvent(KARA_STARBUCK_THRACE)),
                 single(new GiveQuorumCardToPresidentEvent(ENACT_PRODUCTION_QUOTAS)), single(new ActionStepEvent()), CYLONS_WIN));

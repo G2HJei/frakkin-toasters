@@ -104,6 +104,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -154,7 +155,8 @@ public final class EffectTableGenerator extends TestHarness {
         }
         for (val card : CrisisCard.values()) {
             for (val section : crisisSections(card)) {
-                measure(rows, failures, EffectKey.crisis(card, section), () -> crisis(card, section));
+                measure(rows, failures, EffectKey.crisis(card, section), false, () -> prepare(card),
+                        () -> crisis(card, section));
             }
         }
         for (val card : SuperCrisisCard.values()) {
@@ -224,8 +226,8 @@ public final class EffectTableGenerator extends TestHarness {
     }
 
     // A centurion boarded for the rolls that destroy one, the main batteries' targets of each kind in their area, a
-    // President on New Caprica for the roll of his Title Card, and an occupation force beside the two whose action the other
-    // rolls of New Caprica are.
+    // President on New Caprica for the roll of his Title Card, an occupation force beside the two whose action the other
+    // rolls of New Caprica are, and its phase for its Crisis Cards.
     private void prepare(RollSource source) {
         if (source == RollSource.ARMORY || source == RollSource.SEND_A_MESSAGE) {
             galacticaBoard.boardGalactica(centurion());
@@ -246,6 +248,25 @@ public final class EffectTableGenerator extends TestHarness {
         if (source == RollSource.DETAIN_HUMAN) {
             reveal(LoyaltyCard.CYLON_REDUCE_MORALE);
         }
+        if (source.source() instanceof CrisisCard card) {
+            prepare(card);
+        }
+    }
+
+    // The New Caprica Crisis Cards are drawn in its phase alone: the board in play with Galactica away, the humans on
+    // New Caprica, the CAG in "Detention", an occupation force on two locations and the civilian ships locked.
+    private void prepare(CrisisCard card) {
+        if (!CrisisCard.NEW_CAPRICA.contains(card)) {
+            return;
+        }
+        ops.newCaprica().start();
+        ops.player(CURRENT).moveTo(SHIPYARD);
+        ops.player(PRESIDENT).moveTo(RESISTANCE_HQ);
+        ops.player(ADMIRAL).moveTo(RESISTANCE_HQ);
+        ops.player(CAG).moveTo(DETENTION);
+        ops.newCaprica().placeOccupationForce(SHIPYARD);
+        ops.newCaprica().placeOccupationForce(BREEDERS_CANYON);
+        ops.newCaprica().lockCivilianShips();
     }
 
     // The roll in the mid-game state: the ships' rolls on the basestar's area, the centurion's on the one that boarded,
@@ -295,7 +316,10 @@ public final class EffectTableGenerator extends TestHarness {
             case AN_AMBITIOUS_OPERATION, ANALYZE_ENEMY_FIGHTER, BOMB_THREAT, CRIPPLED_RAIDER, CYLON_GENOCIDE,
                  FOOD_HOARDING_IN_THE_FLEET, GALACTICA_FALLING_APART, INFORMING_THE_PUBLIC, ONE_LAST_COCKTAIL,
                  RELIGIOUS_TURMOIL, REQUISITION_FOR_DEMETRIUS, SCOUTING_FOR_FUEL, SEND_SURVEY_TEAM, SET_A_TRAP,
-                 STARVATION_IN_DOGSVILLE, THE_PASSAGE -> crisisRoll((CrisisCard) source.source());
+                 STARVATION_IN_DOGSVILLE, THE_PASSAGE, A_CYLON_ALLY, EXECUTION_LIST ->
+                    crisisRoll((CrisisCard) source.source(), TOP);
+            // the alternative of its check
+            case RESCUE_DETAINEES -> crisisRoll(CrisisCard.RESCUE_DETAINEES, BOTTOM);
             case ALEX_CRASHDOWN_QUARTARARO, BRENDAN_HOT_DOG_COSTANZA, CALLANDRA_CALLY_TYROL, KARL_HELO_AGATHON -> {
                 val card = (AllyCard) source.source();
                 yield new Rolled(AllyCardFollowups.rollFor(card), new ResolveAllyRollEvent(card));
@@ -317,10 +341,10 @@ public final class EffectTableGenerator extends TestHarness {
         return new Rolled(RiskResultEventProcessor.rollFor(risk), new RiskResultEvent(risk));
     }
 
-    // A crisis rolls in its top section, but "Starvation in Dogsville"'s bottom one rolls too and loses food instead.
-    private Rolled crisisRoll(CrisisCard card) {
+    // "Starvation in Dogsville"'s bottom section rolls too, and loses food instead: its top one stands for both.
+    private Rolled crisisRoll(CrisisCard card, Section section) {
         ops.playCrisisCard(card);
-        return new Rolled(new CrisisCardFollowups(game).rollFor(card, TOP), new ResolveCrisisRollEvent(card, TOP));
+        return new Rolled(new CrisisCardFollowups(game).rollFor(card, section), new ResolveCrisisRollEvent(card, section));
     }
 
     private int boarded() {
@@ -384,6 +408,7 @@ public final class EffectTableGenerator extends TestHarness {
 
     // The "Brig" and the "Detention" check are a prisoner's: their target sits there before them.
     private void prepare(SkillCheckType type) {
+        crisisCard(type).ifPresent(this::prepare);
         if (type == SkillCheckType.BRIG) {
             moveTo(Location.BRIG, LEE_APOLLO_ADAMA);
         }
@@ -400,12 +425,13 @@ public final class EffectTableGenerator extends TestHarness {
                     .findFirst()
                     .orElseThrow());
         }
-        Arrays.stream(CrisisCard.values())
-                .filter(card -> card.skillCheck() == type)
-                .findFirst()
-                .ifPresent(ops::playCrisisCard);
+        crisisCard(type).ifPresent(ops::playCrisisCard);
         game.startSkillCheck(type).targetPlayerNumber(CAG).result(result);
         return new SkillCheckResultFollowups(game).followup();
+    }
+
+    private static Optional<CrisisCard> crisisCard(SkillCheckType type) {
+        return Arrays.stream(CrisisCard.values()).filter(card -> card.skillCheck() == type).findFirst();
     }
 
     private Followup crisis(CrisisCard card, Section section) {

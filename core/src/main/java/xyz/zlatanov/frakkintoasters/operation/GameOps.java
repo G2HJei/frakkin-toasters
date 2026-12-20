@@ -162,10 +162,11 @@ public class GameOps extends AbstractOps {
     }
 
     /**
-     * The New Caprica objective's set up (rule A3.6.1). The New Caprica Crisis deck, set aside, comes with its cards
-     * (new-caprica-plan.md, phase 6). The 4 occupation forces need no fact: the objective implies them.
+     * The New Caprica objective's set up (rule A3.6.1): the 30 New Caprica Crisis Cards shuffled and set aside, until the
+     * phase's setup makes them the Crisis deck. The 4 occupation forces need no fact: the objective implies them.
      */
     public void setUpNewCaprica() {
+        record(new DeckShuffled(NEW_CAPRICA_CRISIS, game.randomness().shuffled(List.copyOf(CrisisCard.NEW_CAPRICA))));
     }
 
     // "Hybrid Tank": the order is the first on top.
@@ -222,7 +223,7 @@ public class GameOps extends AbstractOps {
      */
     public void discardRevealedCrisisCard(CrisisCard card) {
         record(new CrisisCardsCleared(List.of(card)));
-        record(new CardsDiscarded(CRISIS, List.of(card)));
+        discardToCrisisDeck(List.of(card));
     }
 
     public void discardCrisisCards() {
@@ -235,8 +236,20 @@ public class GameOps extends AbstractOps {
         val discarded = cards.stream()
                 .filter(card -> card.skillCheck() == null || !game.crisisCardsInPlay().contains(card.skillCheck()))
                 .toList();
+        discardToCrisisDeck(discarded);
+    }
+
+    // Once the New Caprica deck has replaced the Crisis deck, a card of the old one that leaves the turn leaves the game,
+    // as its deck did (rule 14.2 step 6).
+    private void discardToCrisisDeck(List<CrisisCard> cards) {
+        val replaced = game.boards().newCaprica().inPlay();
+        val discarded = cards.stream().filter(card -> !replaced || CrisisCard.NEW_CAPRICA.contains(card)).toList();
+        val removed = cards.stream().filter(card -> replaced && !CrisisCard.NEW_CAPRICA.contains(card)).toList();
         if (!discarded.isEmpty()) {
             record(new CardsDiscarded(CRISIS, discarded));
+        }
+        if (!removed.isEmpty()) {
+            record(new DeckFact.CardsRemovedFromGame(CRISIS, removed));
         }
     }
 

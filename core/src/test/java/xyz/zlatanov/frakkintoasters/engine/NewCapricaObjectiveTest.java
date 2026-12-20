@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.engine;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.DeckShuffled;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.JumpingTheFleetEvent;
@@ -16,13 +17,16 @@ import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.*;
@@ -30,8 +34,10 @@ import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.KOBOL;
 import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.NEW_CAPRICA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.CRISIS;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.DESTINATION;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY;
+import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.NEW_CAPRICA_CRISIS;
 
 /**
  * The New Caprica Objective Card is a start parameter, which GameStarted journals (rule A2.3.1: the Sleeper Agent phase
@@ -60,13 +66,23 @@ class NewCapricaObjectiveTest {
         assertEquals(NEW_CAPRICA, GameEngine.restore(engine.journal()).view().objective());
     }
 
-    // Its setup (rule A3.6.1) adds nothing yet: the same seed deals what a Kobol game deals.
+    // Its setup (rule A3.6.1) sets the 30 New Caprica Crisis Cards aside, shuffled: up to then it deals what a Kobol game
+    // deals, and the Crisis deck holds none of them.
     @Test
-    void itStartsAsAKobolGameDoes() {
-        val newCaprica = GameEngine.start(4, 11L, NEW_CAPRICA).journal().facts();
+    void itSetsTheNewCapricaCrisisDeckAside() {
+        val newCaprica = GameEngine.start(4, 11L, NEW_CAPRICA);
+        val facts = newCaprica.journal().facts();
         val kobol = GameEngine.start(4, 11L, KOBOL).journal().facts();
+        val setAside = IntStream.range(0, facts.size())
+                .filter(i -> facts.get(i) instanceof DeckShuffled shuffled && shuffled.deck() == NEW_CAPRICA_CRISIS)
+                .findFirst()
+                .orElseThrow();
 
-        assertEquals(kobol.subList(1, kobol.size()), newCaprica.subList(1, newCaprica.size()));
+        assertEquals(kobol.subList(1, setAside), facts.subList(1, setAside));
+        assertEquals(Set.copyOf(CrisisCard.NEW_CAPRICA), Set.copyOf(((DeckShuffled) facts.get(setAside)).drawOrder()));
+        assertEquals(30, newCaprica.view().decks().deck(NEW_CAPRICA_CRISIS).size());
+        assertTrue(newCaprica.view().decks().<CrisisCard>deck(CRISIS).cards().stream()
+                .noneMatch(CrisisCard.NEW_CAPRICA::contains));
     }
 
     @Test
@@ -92,7 +108,7 @@ class NewCapricaObjectiveTest {
                         new DetermineNextAdmiralEvent(),
                         new DetermineNextCagEvent(),
                         new CreateDestinyDeckEvent()),
-                single(new SetUpGalacticaEvent()),
+                all(new SetUpGalacticaEvent(), new SetUpNewCapricaEvent()),
                 // each jump draws two cards and the one not chosen goes to the bottom
                 single(new StackDeckEvent(DESTINATION, FOUR_JUMPS.stream().flatMap(List::stream).toList())),
                 single(new StackDeckEvent(LOYALTY, Collections.nCopies(4, NOT_CYLON))),

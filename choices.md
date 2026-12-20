@@ -372,6 +372,33 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
   after the roll, and the cards played on the roll stay on the new one (rule 8.4.2). No auto-pass toggle passes it.
 - A Cylon player detains a human only where both stand with a token; 4 to 7 sends him to the "Medical Center" (FAQ
   errata), whatever the "Sickbay" text of an older printing says.
+- The New Caprica Crisis deck replaces the Crisis deck, it doesn't join it (rule 14.2 step 6): the old draw and discard
+  piles leave the game, and the set-aside deck becomes the draw pile in the order it was shuffled. A card of the old deck
+  that is in play when the phase begins, the turn's or one kept in play, stays until it is discarded, and then leaves the
+  game too.
+- At the jump that begins the phase, "Gas Cloud" and the looks at the top of the Crisis deck ("Raptor Pilot", a look at
+  the top card) see the set-aside New Caprica deck, and the cards go back on it (A2.3.14.1): it is the deck the next
+  Crisis Card comes from.
+- A Crisis Card's occupation forces icon activates the tokens after its Cylon ships, in the Activate Cylon Ships step,
+  also in a Cylon player's turn whose card "Breeder's Canyon" drew.
+- "Prepare or evacuate" offers only what can happen: nobody is asked when nothing can, and a single way is taken
+  without asking. While Galactica is away only preparing can happen.
+- "A human player on New Caprica" is an `isHuman()` player on a New Caprica location who isn't in "Detention" already
+  (or in the "Medical Center", for a send there); with none, nobody is asked. "If the current player is on New
+  Caprica" reads where he is as the effect resolves, and a revealed Cylon as current player ignores it (rule 6.1.2.1).
+  "A Cylon Ally"'s first section isn't offered while the current player is elsewhere: its card says so.
+- "Each player" on these cards means each human, as on every Crisis Card.
+- "Resistance Bombings"' pass lets the Admiral pay 1 morale to execute any player who isn't human, a Cylon Leader too
+  (rule 6.2 treats Leaders as revealed Cylons), wherever he is, or to destroy 2 occupation forces, or neither. The
+  second destruction is picked after the first, and with one token on the board the destruction takes only that one; with
+  none it isn't offered.
+- "Intra-Atmos Entry"'s fail damages Galactica only while it is in orbit: while it is away only the fuel is lost. Its
+  check has Engineering beside Leadership, Tactics and Piloting, as the enlarged scan shows.
+- "Rescue Detainees" and "Second Thoughts" let the current player move any one prisoner of "Detention", himself or
+  another, to a New Caprica location that isn't hazardous, as every way out of "Detention" does; or nobody.
+- "Marine Reinforcements"' destruction is the Admiral's, who picks the token's location before the discards.
+- The journal's format 72 carries the games of the other objectives over; a New Caprica game saved before it has no
+  set-aside deck, so the deploy abandons it.
 
 ## Out of scope
 

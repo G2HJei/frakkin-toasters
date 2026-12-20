@@ -52,6 +52,12 @@ public final class FactApplier {
         val newCaprica = game.boards().newCaprica();
         switch (fact) {
             case NewCapricaFact.PhaseStarted ignored -> newCaprica.begin();
+            case NewCapricaFact.CrisisDeckReplaced f -> {
+                // a new draw order empties the discard pile too
+                game.decks().deck(DeckId.CRISIS).setDrawOrder(f.drawPile());
+                game.decks().deck(DeckId.NEW_CAPRICA_CRISIS).setDrawOrder(List.of());
+                f.removed().forEach(game.removedComponents()::add);
+            }
             case NewCapricaFact.ShipsLocked f -> {
                 val galactica = game.boards().galactica();
                 galactica.shipsInSpace().keySet().stream()

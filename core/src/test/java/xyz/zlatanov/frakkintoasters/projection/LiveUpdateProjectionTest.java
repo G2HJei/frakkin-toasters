@@ -255,6 +255,8 @@ class LiveUpdateProjectionTest {
             new Sample(new CrossroadsFact.TokensBoxed(), Rule.PUBLIC),
             new Sample(new CrossroadsFact.PhaseEnded(), Rule.PUBLIC),
             new Sample(new NewCapricaFact.PhaseStarted(), Rule.PUBLIC),
+            // the new Crisis deck lies face down, and the old one leaves the game unseen
+            new Sample(new NewCapricaFact.CrisisDeckReplaced(List.of(CrisisCard.FOOD_SHORTAGE), List.of(CrisisCard.ARRESTS_AT_NIGHT)), Rule.NOBODY),
             // the stacks lie face down
             new Sample(new NewCapricaFact.ShipsLocked(List.of(new CivilianShip(2001, 1, 0, 0))), Rule.NOBODY),
             new Sample(new NewCapricaFact.ShipPrepared(2001), Rule.PUBLIC),

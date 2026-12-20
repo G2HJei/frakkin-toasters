@@ -325,10 +325,11 @@ public final class ScriptedScenario {
 
         ops.galactica().reachDestination(DestinationCard.DEEP_SPACE);
         ops.galactica().resetJumpPreparation();
-        // the New Caprica phase: the board in play, the stacks with a look at a ship, a ship of them into space, and the
-        // occupation forces over the whole track
+        // the New Caprica phase: the board in play, the stacks with a look at a ship, the Crisis deck replaced, a ship of
+        // the stacks into space, and the occupation forces over the whole track
         ops.newCaprica().start();
         ops.newCaprica().lockCivilianShips();
+        ops.newCaprica().replaceCrisisDeck();
         val locked = game.boards().newCaprica().lockedShips().getFirst().id();
         ops.sandbox().relocateCivilianShip(locked, ShipZone.LOCKED_CIVILIAN_SHIPS, ShipZone.PREPARED_CIVILIAN_SHIPS, null);
         ops.sandbox().relocateCivilianShip(locked, ShipZone.PREPARED_CIVILIAN_SHIPS, ShipZone.GALACTICA_SPACE, GALACTICA_SPACE_1);

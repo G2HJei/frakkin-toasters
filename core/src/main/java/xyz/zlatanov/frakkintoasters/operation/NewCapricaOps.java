@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.operation;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.CrisisDeckReplaced;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.LockedShipPutBack;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.LockedShipSeen;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.OccupationForceDestroyed;
@@ -15,6 +16,9 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CivilianShipF
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact.ShipMoved;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
+import xyz.zlatanov.frakkintoasters.state.deck.Deck;
+import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.view.NewCapricaBoardView;
 
@@ -35,6 +39,18 @@ public class NewCapricaOps extends AbstractOps {
 
     public void start() {
         record(new PhaseStarted());
+    }
+
+    /**
+     * Rule 14.2 step 6: the Crisis deck's cards go back to the box, and the set-aside New Caprica deck becomes the Crisis
+     * deck in its order. A Crisis Card kept in play stays in play, and one of the turn leaves the game when the turn ends
+     * ({@code GameOps.discardCrisisCards}).
+     */
+    public void replaceCrisisDeck() {
+        Deck<CrisisCard> crisis = game.decks().deck(DeckId.CRISIS);
+        val removed = new ArrayList<CrisisCard>(crisis.cards());
+        removed.addAll(crisis.discardedCards());
+        record(new CrisisDeckReplaced(removed, game.decks().<CrisisCard>deck(DeckId.NEW_CAPRICA_CRISIS).cards()));
     }
 
     /**

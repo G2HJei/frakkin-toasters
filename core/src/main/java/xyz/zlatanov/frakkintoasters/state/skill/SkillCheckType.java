@@ -11,10 +11,10 @@ import static java.util.Comparator.comparing;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.*;
 
 /**
- * Every skill check in scope: crisis and super crisis cards, the game board locations that call for one, and the Earth
- * objective's Mission Cards. The Ionian Nebula's cards call for none. The checks of New Caprica's Crisis Cards come with
- * new-caprica-plan.md's phase 6. Each constant lists the printed difficulty, the partial pass number when the card has
- * one, and the skill types that count as positive strength.
+ * Every skill check in scope: crisis and super crisis cards (New Caprica's among them), the game board locations that
+ * call for one, and the Earth objective's Mission Cards. The Ionian Nebula's cards call for none. Each constant lists
+ * the printed difficulty, the partial pass number when the card has one, and the skill types that count as positive
+ * strength.
  */
 @Getter
 @Accessors(fluent = true)
@@ -146,7 +146,31 @@ public enum SkillCheckType {
 
     // New Caprica's game board locations (rule 10.3.3)
     RESISTANCE_HQ(7, LEADERSHIP, TACTICS, TREACHERY),
-    DETENTION(9, POLITICS, TACTICS);
+    DETENTION(9, POLITICS, TACTICS),
+
+    // New Caprica crises (rule A2.3.11)
+    ARRESTS_AT_NIGHT(10, LEADERSHIP, TACTICS),
+    BETRAYED_FROM_WITHIN(9, 6, POLITICS, LEADERSHIP),
+    BRUTAL_TREATMENT(9, POLITICS, TACTICS),
+    CENTURION_AMBUSH(7, TACTICS, PILOTING),
+    CONTACT_INFORMANT(9, POLITICS, TACTICS),
+    CONTACT_RAPTOR(7, POLITICS, ENGINEERING),
+    DECODE_CYLON_MAPS(8, TACTICS, ENGINEERING),
+    DISSENT_AMONG_CYLONS(12, 7, POLITICS, LEADERSHIP),
+    HELD_FOR_QUESTIONING(10, POLITICS, LEADERSHIP, TACTICS),
+    HIDING_UNDERGROUND(9, LEADERSHIP, TACTICS),
+    INTRA_ATMOS_ENTRY(15, 9, LEADERSHIP, TACTICS, PILOTING, ENGINEERING),
+    LABOR_UNION_STRIKE(13, 10, POLITICS, TACTICS),
+    MEET_LIAISON_OFFICER(10, POLITICS, TACTICS),
+    NCP_RECRUITMENT(8, POLITICS, LEADERSHIP),
+    ORGANIZE_THE_PILOTS(9, POLITICS, PILOTING),
+    PLAYING_WITH_EMOTIONS(7, POLITICS, TACTICS),
+    PREPARE_FOR_A_FIGHT(8, LEADERSHIP, TACTICS, ENGINEERING),
+    PREPARE_THE_CIVILIANS(9, POLITICS, LEADERSHIP),
+    RECOVER_LAUNCH_KEYS(10, LEADERSHIP, TACTICS, ENGINEERING),
+    RESCUE_DETAINEES(9, LEADERSHIP, TACTICS),
+    RESISTANCE_BOMBINGS(12, 7, LEADERSHIP, TACTICS, ENGINEERING),
+    SECOND_THOUGHTS(9, POLITICS, LEADERSHIP);
 
 
     /**

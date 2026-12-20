@@ -1,7 +1,7 @@
 // The fallback wording: a constant or a type name as words.
 
 const SMALL = new Set(['of', 'the', 'a', 'an', 'and', 'or', 'to', 'in', 'on', 'at', 'for', 'with', 'from', 'by']);
-const UPPER = new Set(['ftl', 'cag', 'cic', 'ii', 'iii']);
+const UPPER = new Set(['ftl', 'cag', 'cic', 'ii', 'iii', 'ncp']);
 
 /** `KARA_STARBUCK_THRACE` → `Kara Starbuck Thrace`, `PEGASUS_CIC` → `Pegasus CIC`. */
 export function humanizeConstant(constant: string): string {

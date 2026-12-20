@@ -413,6 +413,9 @@ final class GameProjector {
             if ((id == ALLY || id == CROSSROADS) && game.objective() != ObjectiveCard.IONIAN_NEBULA) {
                 continue;
             }
+            if (id == NEW_CAPRICA_CRISIS && game.objective() != ObjectiveCard.NEW_CAPRICA) {
+                continue; // set aside under New Caprica alone, empty once its phase made it the Crisis deck (rule A3.6.1)
+            }
             DeckView<Object> deck = game.decks().deck(id);
             val faceUp = seesEverything() || !FACEDOWN_DISCARDS.contains(id);
             result.add(new DeckProjection(id, deck.size(), deck.discardSize() > 0,

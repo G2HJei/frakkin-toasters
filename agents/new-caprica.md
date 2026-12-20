@@ -11,13 +11,16 @@ stays out.
   (`newCapricaDistance()`, null for the other three; rules A2.3.1, 12.4.3). Until the plan's phase 7 its final jump
   distance is Kobol's 8, so a New Caprica game ends at the jump after 8 distance, as Kobol's does. Phase 7 makes
   it null: the Admiral's order to leave ends that game.
-- `StartGameEventProcessor` calls `ops.setUpNewCaprica()` (rule A3.6.1), empty until phase 6 shuffles the New Caprica
-  Crisis deck there: the same seed deals what a Kobol game deals, after `GameStarted` (`NewCapricaObjectiveTest`).
+- `StartGameEventProcessor` calls `ops.setUpNewCaprica()` (rule A3.6.1), which shuffles the 30 New Caprica Crisis Cards
+  and sets them aside ([crisis-cards.md](crisis-cards.md#new-caprica-crisis-cards)): up to that shuffle the same seed
+  deals what a Kobol game deals, after `GameStarted` (`NewCapricaObjectiveTest`).
 - A sandbox starts one (`NewSandboxPage` lists every constant). The lobby doesn't offer it until phase 10: `RoomPage`
   keeps its tile disabled (`NOT_OPEN`) and `Lobby.objective` refuses it.
 - The journal's format 68 (`V49__format_68.sql`) added the constant, 69 the phase and its board, 70 the President's roll
   and the components of `SendToBrigEvent`, `ExecuteEvent` and `FinishExecutionEvent`, 71 the board's actions, the
-  occupation forces and the stacks' events. Each migration moves the stored games over.
+  occupation forces and the stacks' events, 72 the New Caprica Crisis Cards, their deck and their events. Each migration
+  moves the stored games over, but `V53__format_72.sql` leaves a New Caprica game behind: one of 71 has no set-aside
+  deck (choices.md).
 - The fuzzer's `Endings` has `NEW_CAPRICA_HUMANS` and `NEW_CAPRICA_CYLONS`. Its `-Pobjective` and the arena's take
   New Caprica from phase 8.
 
@@ -44,7 +47,8 @@ stays out.
   is, a pilot's viper to the Reserves; assault raptors to the Reserves; everyone else to "Occupation Authority"; the
   Locked stack (`NewCapricaOps.lockCivilianShips`, `ShipsLocked`: every ship of the pile and of space in a random
   order, its ids dealt anew, and who looked at one forgets it); the jump track reset. Step 2 changes nothing: what lies
-  in space stays, unmanned vipers too. Step 6, the Crisis deck, comes with phase 6. The whole "Brig" leaves at once,
+  in space stays, unmanned vipers too. Step 6 makes the set-aside New Caprica deck the Crisis deck
+  (`NewCapricaOps.replaceCrisisDeck`, [crisis-cards.md](crisis-cards.md#new-caprica-crisis-cards)). The whole "Brig" leaves at once,
   so `BrigTitles.afterLeaving` finds nobody left and the titles stand. A "Stranded" Helo stays off the board, and
   `StartTurnEventProcessor` brings him to "Resistance HQ".
 - The moves (`CharacterMoves.mayEnter`): New Caprica's locations are open to both sides (rule 9.8), the hazardous two
@@ -86,7 +90,8 @@ stays out.
   "Maximum Firepower" as an interrupt card ([Interrupts](interrupts.md)); its close rerolls with the cards on the roll
   kept, and opens the window again. No auto-pass toggle passes it.
 - The bots value the board's actions at nothing until phase 8 (`ActionValues`); the effect table measures the two
-  checks and the two rolls.
+  checks and the two rolls, and the 30 Crisis Cards' sections, checks and rolls, in a phase `EffectTableGenerator` sets
+  up for them.
 
 ## Occupation forces and the stacks
 
@@ -94,15 +99,17 @@ stays out.
   `NewCapricaBoardView.OCCUPATION_TRACK`), the 4 of them the limit; the rest are in the supply.
 - `ActivateOccupationForcesEvent` (rule 8.6.1.2): on a board without a token when it begins it places one on
   "Occupation Authority" and nothing moves; otherwise `advanceOccupationForces` moves each token a step, those on the
-  "Shipyard" leaving first (`OccupationForceLeft`), and each that left queues `DestroyStackedShipEvent`. Until phase 6
-  only "Occupation Authority" activates them.
+  "Shipyard" leaving first (`OccupationForceLeft`), and each that left queues `DestroyStackedShipEvent`. A Crisis Card's
+  occupation forces icon activates them in the Activate Cylon Ships step, after the ships (decision 14), and so does
+  "Occupation Authority"'s Cylon Action.
 - `PlaceOccupationForceEvent(location)` takes one from the supply, nothing when it is empty;
-  `DestroyOccupationForceEvent(player, location)` destroys one (`OccupationForceDestroyed`). Phase 6's cards queue
-  them.
+  `DestroyOccupationForceEvent(player, location)` destroys one (`OccupationForceDestroyed`). The Crisis Cards
+  queue them, a destruction through `OfferOccupationForceDestructionEvent`, whose player picks the location.
 - `DestroyStackedShipEvent` destroys the top Locked ship, else the top Prepared one, else nothing
   (`NewCapricaBoardView.nextShipLost`, `ShipOps.destroyFromStack`): a `ShipMoved` to `REMOVED` and its resources.
 - `PrepareCivilianShipEvent` moves the top Locked ship to the bottom of the Prepared stack (`ShipPrepared`);
-  `EvacuateCivilianShipEvent(area)` the top Prepared one into space (`ShipMoved`), from Galactica's return on.
+  `EvacuateCivilianShipEvent(area)` the top Prepared one into space (`ShipMoved`), from Galactica's return on. A Crisis
+  Card's "prepare or evacuate" is `OfferPrepareOrEvacuateEvent`, which offers the ones that can happen.
 
 ## Galactica away
 
@@ -144,7 +151,7 @@ stays out.
   stands there already).
 - `ExecuteEvent.cylonToo` executes a Cylon player too, whom every other execution passes over (rule 6.1.2.1): he
   discards his hand and miracle tokens, `resurrect()`s, keeps his Super Crisis Cards (FAQ), costs no morale, and his
-  turn ends if it is his. "Resistance HQ" sets it, and "Resistance Bombings" will (phase 6).
+  turn ends if it is his. "Resistance HQ" and "Resistance Bombings"' pass set it.
 - A character chosen while Galactica is away starts at "Resistance HQ" (rule 14.4.7), Apollo without a viper. Boomer
   goes on to "Detention" when the one she replaces was executed on New Caprica (`FinishExecutionEvent.onNewCaprica`,
   rule A2.1.1.15).
@@ -163,10 +170,13 @@ stays out.
   their sizes for everyone, their ships top first only for a viewer who `seesEverything()`, and the ships the viewer
   looked at (`known`, from his `revealedCivilianShipIds`) by id, not by place, as another Cylon may have moved one
   since (choices.md). In the live log `ShipsLocked` is hidden but its count, `LockedShipSeen` and `LockedShipPutBack`
-  but to their player, and `PlaceLockedShipEvent`'s ship is private (`Disclosure`); the tokens' facts are public.
+  but to their player, and `PlaceLockedShipEvent`'s ship is private (`Disclosure`); the tokens' facts are public. The set-aside deck
+  (`NEW_CAPRICA_CRISIS`) is among `GameProjection.decks` in a New Caprica game alone, its size for everyone, and
+  `CrisisDeckReplaced` is hidden but its count.
 - `GalacticaProjection.colonialOneDestroyed` reads `GameView.colonialOneDestroyed()`.
 - The table doesn't draw the board yet (phase 9): the labels name the locations and the facts, and a ship that goes
-  to a stack is worded in `describe.ts`.
+  to a stack is worded in `describe.ts`. The 30 Crisis Cards have no image in `assets/` before phase 9: the table names
+  them.
 
 ## The sandbox
 

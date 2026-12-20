@@ -13,8 +13,7 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.RESISTANCE_HQ;
 
 /**
  * Rule 14.2's steps in order. Step 2 changes nothing: the centurions on the Boarding Party track and the ships in space
- * lie still until Galactica returns (choices.md). Step 6, the New Caprica Crisis deck in place of the Crisis deck, comes
- * with new-caprica-plan.md's phase 6.
+ * lie still until Galactica returns (choices.md).
  */
 public class NewCapricaPhaseEventProcessor extends EventProcessor<NewCapricaPhaseEvent> {
 
@@ -38,6 +37,8 @@ public class NewCapricaPhaseEventProcessor extends EventProcessor<NewCapricaPhas
         sendPlayers(false, OCCUPATION_AUTHORITY);
         // step 5
         ops.newCaprica().lockCivilianShips();
+        // step 6
+        ops.newCaprica().replaceCrisisDeck();
         // step 7, in place of a jump's reset
         ops.galactica().resetJumpPreparation();
         // the whole "Brig" left at once, so its titles stand: their holders were the highest in line of all humans,

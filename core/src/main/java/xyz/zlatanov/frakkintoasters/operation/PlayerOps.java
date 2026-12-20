@@ -113,6 +113,13 @@ public class PlayerOps extends GameOps {
         return draw(DeckId.CRISIS);
     }
 
+    /**
+     * @param deck the Crisis deck, or the set-aside New Caprica deck for a look ({@code GameView.crisisDeckToLookAt()})
+     */
+    public CrisisCard drawCrisisCard(DeckId deck) {
+        return draw(deck);
+    }
+
     public PlayerOps drawSuperCrisisCard() {
         val card = draw(DeckId.SUPER_CRISIS);
         gain(PlayerPile.SUPER_CRISIS, List.of(card));

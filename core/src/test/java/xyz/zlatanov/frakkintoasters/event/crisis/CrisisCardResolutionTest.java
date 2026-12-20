@@ -16,6 +16,9 @@ import xyz.zlatanov.frakkintoasters.event.ViperActivation;
 import xyz.zlatanov.frakkintoasters.event.crisis.ChooseCrisisSectionEvent.Section;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.DiscardSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.event.player.DrawSkillCardsEvent;
+import xyz.zlatanov.frakkintoasters.bot.Answers;
+import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
@@ -351,6 +354,9 @@ class CrisisCardResolutionTest extends TestHarness {
 
     private void resolve(CrisisCard card, Section section) {
         this.card = card;
+        if (CrisisCard.NEW_CAPRICA.contains(card)) {
+            newCapricaPhase();
+        }
         ops.playCrisisCard(card); // as the Crisis step does, so the card is the one being resolved
         val followup = execute(new ResolveCrisisCardEvent(card));
         if (card.chooser() == null) {
@@ -367,6 +373,19 @@ class CrisisCardResolutionTest extends TestHarness {
             return;
         }
         run(option);
+    }
+
+    // A New Caprica card is drawn in its phase alone, well into the game: the humans on New Caprica, an occupation force on
+    // the "Shipyard" and the civilian ships locked.
+    private void newCapricaPhase() {
+        game.turn().number(5);
+        ops.newCaprica().start();
+        moveTo(SHIPYARD, FELIX_GAETA);
+        moveTo(RESISTANCE_HQ, LAURA_ROSLIN);
+        moveTo(RESISTANCE_HQ, WILLIAM_ADAMA);
+        moveTo(BREEDERS_CANYON, LEE_APOLLO_ADAMA);
+        ops.newCaprica().placeOccupationForce(SHIPYARD);
+        ops.newCaprica().lockCivilianShips();
     }
 
     private void run(Followup followup) {
@@ -408,6 +427,8 @@ class CrisisCardResolutionTest extends TestHarness {
             return new SelectCharacterEvent(player, SAUL_TIGH); // after an execution
         } else if (action == ActivateUnmannedViperEvent.class) {
             return new ActivateUnmannedViperEvent(player, ViperActivation.launch(VIPER, GALACTICA_SPACE_2));
+        } else if (action == DrawSkillCardsEvent.class) {
+            return Answers.first(LegalAnswers.of(game, decision));
         }
         throw new AssertionError("A section asks for " + decision);
     }

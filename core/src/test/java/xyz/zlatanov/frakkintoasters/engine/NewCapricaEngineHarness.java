@@ -69,7 +69,7 @@ abstract class NewCapricaEngineHarness {
                         new DetermineNextAdmiralEvent(),
                         new DetermineNextCagEvent(),
                         new CreateDestinyDeckEvent()),
-                single(new SetUpGalacticaEvent()),
+                all(new SetUpGalacticaEvent(), new SetUpNewCapricaEvent()),
                 all(new ReachDestinationEvent(ASTEROID_FIELD), new ReachDestinationEvent(DESOLATE_MOON)));
     }
 

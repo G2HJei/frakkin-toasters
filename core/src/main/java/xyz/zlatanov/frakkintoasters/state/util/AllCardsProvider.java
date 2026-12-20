@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.state.util;
 
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.Deck;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -32,6 +33,18 @@ public class AllCardsProvider {
         deck.addOnTop(new CivilianShip(2011, 0, 1, 1));
         deck.addOnTop(new CivilianShip(2012, 1, 0, 1));
         return deck;
+    }
+
+    /**
+     * The Crisis deck of 141 cards (Appendix A2.3.9): every Crisis Card but New Caprica's, in the enum's order, then the
+     * base game's 3 more "Food Shortage" and 2 more "Water Shortage" with the basestar and the jump icon. The New Caprica
+     * deck is set aside apart (rule A3.6.1).
+     */
+    public static Deck<CrisisCard> crisisCards() {
+        return new Deck<CrisisCard>(true)
+                .addOnTop(Arrays.stream(CrisisCard.values()).filter(card -> !CrisisCard.NEW_CAPRICA.contains(card)).toList())
+                .addOnTop(List.of(CrisisCard.FOOD_SHORTAGE, CrisisCard.FOOD_SHORTAGE, CrisisCard.FOOD_SHORTAGE,
+                        CrisisCard.WATER_SHORTAGE_BASESTAR_AND_JUMP, CrisisCard.WATER_SHORTAGE_BASESTAR_AND_JUMP));
     }
 
     @SafeVarargs

@@ -5,9 +5,11 @@ import xyz.zlatanov.frakkintoasters.EventProcessor;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.character.ModificationsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.crisis.CrisisCardFollowups;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.ActivateOccupationForcesEvent;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
+import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTIVATE_CYLON_SHIPS;
 
@@ -29,7 +31,12 @@ public class ActivateCylonShipsStepEventProcessor extends EventProcessor<Activat
         }
         // The icon of the card that was drawn last (rule 8.6).
         // "Modifications" may pick another activation instead.
-        val activation = ModificationsEventProcessor.offer(game, CrisisCardFollowups.activation(cards.getLast().activation()));
+        val ships = ModificationsEventProcessor.offer(game, CrisisCardFollowups.activation(cards.getLast().activation()));
+        // A New Caprica card's occupation forces icon activates the tokens, after its ships (rule 8.6.1.1, decision 14
+        // of new-caprica-plan.md). While Galactica is away the ships' activation does nothing (rule 14.4.1).
+        val activation = cards.getLast().occupationForces()
+                ? allOf(ships, single(new ActivateOccupationForcesEvent()))
+                : ships;
         if (!game.turn().returnsToCrisisStep()) {
             return activation;
         }
