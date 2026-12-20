@@ -22,7 +22,31 @@ import { TipButton } from '../TipButton';
 
 const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
 
-export function TurnPanel({ name, connection, room }: { name: string; connection: ConnectionState; room: Room | null }) {
+// the turn's panel's first row, apart from the turn: it stays while the rest of the panel scrolls under it (TablePage)
+export function TurnTab({ name, connection, room }: { name: string; connection: ConnectionState; room: Room | null }) {
+  return (
+    <div className="tab">
+      <Link to="/play" className="back-home" aria-label="Back to Play" title="Back to Play">
+        ←<img src="/logo.svg" alt="" className="logo" />
+      </Link>
+      <span className="tab-name" title={name}>
+        {name || 'Game'}
+      </span>
+      {/* a connection that is down says why in the dialog over the table (ConnectionLost) */}
+      {isDown(connection) ? (
+        <small className={`connection ${connection}`}>{DOWN_NOTICE[connection].short}</small>
+      ) : (
+        connection !== 'open' && <small className={`connection ${connection}`}>{connection}</small>
+      )}
+      <span className="tab-links">
+        <ReferenceButton />
+        <SettingsButton room={room} />
+      </span>
+    </div>
+  );
+}
+
+export function TurnPanel() {
   const table = useTable();
   const game = table.game;
   const lastInput = useLastInput();
@@ -43,25 +67,7 @@ export function TurnPanel({ name, connection, room }: { name: string; connection
   // a game over shows the turn it ended in, then only its results (InputPanel)
   const over = !!game.outcome;
   return (
-    <section className="panel cf turn" aria-label="turn" data-motion-in="turn">
-      <div className="tab">
-        <Link to="/play" className="back-home" aria-label="Back to Play" title="Back to Play">
-          ←<img src="/logo.svg" alt="" className="logo" />
-        </Link>
-        <span className="tab-name" title={name}>
-          {name || 'Game'}
-        </span>
-        {/* a connection that is down says why in the dialog over the table (ConnectionLost) */}
-        {isDown(connection) ? (
-          <small className={`connection ${connection}`}>{DOWN_NOTICE[connection].short}</small>
-        ) : (
-          connection !== 'open' && <small className={`connection ${connection}`}>{connection}</small>
-        )}
-        <span className="tab-links">
-          <ReferenceButton />
-          <SettingsButton room={room} />
-        </span>
-      </div>
+    <section className="turn" aria-label="turn" data-motion-in="turn">
       {turn && (
         <div className="turn-row">
           {/* red names the character acting now: the current one, or the other one beside him, who is then amber. The

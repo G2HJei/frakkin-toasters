@@ -41,7 +41,7 @@ import { isBotAnswerMessage, useBotAnswer } from '../sandbox/botAnswer';
 import { ResultsDialog } from '../table/results/ResultsDialog';
 import { SettingsDialog } from '../table/settings/SettingsDialog';
 import { Table, tableContext, type SeatState } from '../table/tableContext';
-import { TurnPanel } from '../table/turn/TurnPanel';
+import { TurnPanel, TurnTab } from '../table/turn/TurnPanel';
 import { useTalk } from '../table/useTalk';
 import type { ClientMessage } from '../wire/types';
 import { ConnectionLost } from './ConnectionLost';
@@ -424,16 +424,20 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 </div>
               )}
               <div className="table-side left" hidden={mobile && panel !== 'turn'}>
-                {/* the turn and the decision in one panel, red while the game waits for the viewer */}
-                <div className={`turn-input ${asks ? 'your-move' : ''}`.trim()}>
-                  <TurnPanel name={name} connection={connection} room={room} />
-                  <InputPanel
-                    onMove={sendMove}
-                    onCardsAhead={(event) => {
-                      decided();
-                      send(cardsAheadMessage(event));
-                    }}
-                  />
+                {/* the turn and the decision in one panel, red while the game waits for the viewer, which scrolls as a
+                    whole under its tab */}
+                <div className={`panel cf turn-input ${asks ? 'your-move' : ''}`.trim()}>
+                  <TurnTab name={name} connection={connection} room={room} />
+                  <div className="turn-scroll">
+                    <TurnPanel />
+                    <InputPanel
+                      onMove={sendMove}
+                      onCardsAhead={(event) => {
+                        decided();
+                        send(cardsAheadMessage(event));
+                      }}
+                    />
+                  </div>
                 </div>
                 <AnytimePanel
                   onSubmit={(event) => {

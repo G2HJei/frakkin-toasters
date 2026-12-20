@@ -58,16 +58,22 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
   const seat = waitingFor !== null ? table.seatState(waitingFor) : null;
   // who holds that seat: a Choose or a Decide asks the viewer himself, and a bot's seat names its bot under the heading
   const user = waitingFor !== null && seat !== 'bot' ? table.userName(waitingFor) : null;
-  const bodyRef = useRef<HTMLDivElement>(null);
-  // a new input starts at its top, not where the last one was scrolled to
+  const panelRef = useRef<HTMLElement>(null);
+  // a new input starts at its top, not where the last one was scrolled to: the turn's panel scrolls as a whole
+  // (TablePage's .turn-scroll), and brings the decision's top back under its tab where it went past it
   useEffect(() => {
-    if (bodyRef.current) {
-      bodyRef.current.scrollTop = 0;
+    const panel = panelRef.current;
+    const scroller = panel?.closest('.turn-scroll');
+    if (panel && scroller) {
+      const above = scroller.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+      if (above > 0) {
+        scroller.scrollTop -= above;
+      }
     }
   }, [version, isLive]);
   return (
     // the lower part of the turn's panel, which lights up while the viewer is asked (TablePage)
-    <section className={['panel cf input-panel', yourMove && 'asking', sending && 'sending'].filter(Boolean).join(' ')} aria-label="input" aria-busy={sending || awaiting}>
+    <section ref={panelRef} className={['input-panel', yourMove && 'asking', sending && 'sending'].filter(Boolean).join(' ')} aria-label="input" aria-busy={sending || awaiting}>
       <div className="input-head">
         <div className="input-title">
           <div className="input-who">
@@ -109,8 +115,7 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
           </p>
         )}
       </div>
-      {/* the body scrolls where the column leaves the panel less than it needs; the heading stays above it */}
-      <div className="input-body" ref={bodyRef}>
+      <div className="input-body">
         <ToCome />
         {outcome && (
           <div className="game-over">

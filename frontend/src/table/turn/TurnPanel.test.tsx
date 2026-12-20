@@ -5,7 +5,7 @@ import { useReference } from '../reference/ReferenceDrawer';
 import { useSettings } from '../settings/SettingsDialog';
 import { Table, tableContext } from '../tableContext';
 import type { GameProjection, LogEntry, SkillCard, SkillCheckProjection } from '../../wire/types';
-import { TurnPanel } from './TurnPanel';
+import { TurnPanel, TurnTab } from './TurnPanel';
 import { idlePlayback, usePlayback } from '../playback';
 import { RevealLayer, useReveal } from '../reveal';
 import type { CheckStory, LogLine } from '../log/story';
@@ -57,7 +57,8 @@ function renderTurn(check: SkillCheckProjection) {
   return render(
     <MemoryRouter>
       <Table.Provider value={tableContext(game, false, 1)}>
-        <TurnPanel name="Game" connection="open" room={null} />
+        <TurnTab name="Game" connection="open" room={null} />
+        <TurnPanel />
         <RevealLayer />
       </Table.Provider>
     </MemoryRouter>,
@@ -221,7 +222,7 @@ describe("the turn panel's encounter", () => {
     return render(
       <MemoryRouter>
         <Table.Provider value={tableContext(game, false, 2)}>
-          <TurnPanel name="Game" connection="open" room={null} />
+          <TurnPanel />
         </Table.Provider>
       </MemoryRouter>,
     ).container;
@@ -283,7 +284,7 @@ describe('the turn panel of a game over', () => {
     const panel = render(
       <MemoryRouter>
         <Table.Provider value={tableContext(game, false, 1)}>
-          <TurnPanel name="Game" connection="open" room={null} />
+          <TurnPanel />
         </Table.Provider>
       </MemoryRouter>,
     ).container;

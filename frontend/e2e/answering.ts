@@ -94,10 +94,19 @@ export async function answer(page: Page, random: (n: number) => number) {
   }
   const candidate = candidates.nth(random(count));
   const picks = (await candidate.getAttribute('aria-pressed')) !== null;
-  await candidate.click();
+  await press(candidate);
   if (picks) {
     await answers.locator('.answer-group', { has: page.locator('[aria-pressed="true"]') }).locator('.actions button.primary:enabled').first().click();
   }
+}
+
+// a click on the middle of an answer, a card or a key, which is scrolled into view by itself: the turn's panel gives
+// way down to 12rem (styles.css, `.turn-input`), and what shows of it under its tab can be lower than a card. Playwright,
+// which scrolls a whole element into view, then leaves its middle under the tab or the panel below, wherever it
+// scrolls it to, while a player clicks the part that shows
+async function press(target: Locator) {
+  const box = await target.boundingBox();
+  await target.click(box ? { position: { x: box.width / 2, y: box.height / 2 } } : undefined);
 }
 
 // cards to put back on a deck: a card not placed yet at random, clicked once (on top, or at the bottom where that is
@@ -115,11 +124,11 @@ async function place(widget: Locator, random: (n: number) => number) {
     }
     // by its position, which a click doesn't change
     const card = cards.nth(free[random(free.length)]);
-    await card.click();
+    await press(card);
     if (random(2) === 0) {
-      await card.click();
+      await press(card);
       if ((await card.getAttribute('data-place')) === 'none') {
-        await card.click();
+        await press(card);
       }
     }
   }
@@ -143,7 +152,7 @@ async function build(builder: Locator, random: (n: number) => number) {
       await builder.getByRole('button', { name: 'Clear' }).click();
       continue;
     }
-    await open.nth(random(n)).click();
+    await press(open.nth(random(n)));
   }
   // the picks changed the panel: an answer not sent yet is asked again
   if (await send.isEnabled()) {
@@ -161,7 +170,7 @@ async function countUp(counter: Locator, random: (n: number) => number) {
       await counter.getByRole('button', { name: 'Clear' }).click();
       continue;
     }
-    await more.nth(random(n)).click();
+    await press(more.nth(random(n)));
   }
   await send.click();
 }
@@ -177,7 +186,7 @@ async function fill(picker: Locator, random: (n: number) => number) {
     if (n === 0) {
       break;
     }
-    await free.nth(random(n)).click();
+    await press(free.nth(random(n)));
     // once the bounds are met, stop at random so the counts vary
     if ((await send.isEnabled()) && random(2) === 0) {
       break;

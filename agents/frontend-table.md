@@ -35,7 +35,12 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   seat to pick glows amber (`--pop-glow`). The sides leave room beside the panels for it. Not in `mobile`. The
   website's panels (`.site .panel.cf`) share the rule.
 - Left column: one panel for the game, the turn and the decision, the "At any time" panel while there is something to
-  do, then the log. The panel's top is `TurnPanel`: the "←" and the logo, a link back to `/play`, the game's name, the
+  do, then the log. The column doesn't scroll as a whole (but in `mobile` and `stacked`): the panel takes what it
+  needs and gives way down to 12rem (its content, when that is less), the log keeps at least three of its lines and the
+  chat's box to write in (the chat in its place as high) and takes the rest. The panel's first row is `TurnTab`: the
+  "←" and the logo, a link back to `/play`, the game's name, the connection while it isn't open, the reference's book
+  and the settings' gear. It stays, while the rest of the panel scrolls as a whole under it (`.turn-scroll`), and a new
+  input brings the decision's top back under it where it went past it (`InputPanel`). The rest is `TurnPanel`: the
   turn's number, the current character and the acting one, the
   steps, the ally the current player encountered this turn leading the turn's cards until his Movement step ends
   (`TurnProjection.allyEncounter`, Ionian Nebula: its token flips over, with a shadow, on the icon of the result it

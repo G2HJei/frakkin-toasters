@@ -815,9 +815,9 @@ details[open] > summary::before {
 
 /* the panels and the mats beside the board, the Crossroads seats and the website's panels: lifted off the space by a
    shadow, the same under the pointer. Cut as a .cf, but with the edge a layer of its own (::after) instead of the
-   box's background, so that the box isn't clipped: its clip would cut the shadow off with it. --pop-shape cuts it
-   other than on every corner (the turn and the decision), --pop-glow lights it from around (a mat or a seat to pick) */
-.table-main:not(.mobile) > .table-side :is(.turn, .input-panel, .anytime-panel, .log).panel.cf,
+   box's background, so that the box isn't clipped: its clip would cut the shadow off with it. --pop-glow lights it
+   from around (a mat or a seat to pick) */
+.table-main:not(.mobile) > .table-side :is(.turn-input, .anytime-panel, .log).panel.cf,
 .table-main:not(.mobile) > .table-side .mat.cf,
 .table-page .crossroads-board .cr-seat.cf,
 .site .panel.cf {
@@ -827,7 +827,7 @@ details[open] > summary::before {
     transition: filter 0.15s ease, --acting-glow 0.4s;
 }
 
-.table-main:not(.mobile) > .table-side :is(.turn, .input-panel, .anytime-panel, .log).panel.cf::after,
+.table-main:not(.mobile) > .table-side :is(.turn-input, .anytime-panel, .log).panel.cf::after,
 .table-main:not(.mobile) > .table-side .mat.cf::after,
 .table-page .crossroads-board .cr-seat.cf::after,
 .site .panel.cf::after {
@@ -836,17 +836,8 @@ details[open] > summary::before {
     inset: 0;
     z-index: -2;
     background: var(--edge);
-    clip-path: var(--pop-shape, var(--chamfer));
+    clip-path: var(--chamfer);
     transition: background-color 0.15s ease;
-}
-
-/* the turn and the decision cast their shadow as one panel, neither onto the other: each is cut where they meet */
-.table-main:not(.mobile) > .table-side.left > .turn-input > .turn.panel.cf {
-    clip-path: inset(-40px -40px 0);
-}
-
-.table-main:not(.mobile) > .table-side.left > .turn-input > .input-panel.panel.cf {
-    clip-path: inset(0 -40px -40px);
 }
 
 /* the mats' badges, the turn's lines and the seats' "you" and presence chips: notched, with the edge along the cuts as
@@ -867,20 +858,17 @@ details[open] > summary::before {
     clip-path: var(--notch);
 }
 
-.table-page .tab {
-    display: flex;
-    margin: -4px 0 12px;
-}
-
 /* the game's name on the turn panel, after the logo, and the connection beside it while it isn't open */
-.table-page .turn .tab {
+.table-page .tab {
+    flex: none;
+    display: flex;
     align-items: center;
     gap: 10px;
     margin: 0 0 6px;
 }
 
 /* the logo leads back to the play page: the arrow before it says so */
-.table-page .turn .tab .back-home {
+.table-page .tab .back-home {
     flex: none;
     display: flex;
     align-items: center;
@@ -890,17 +878,17 @@ details[open] > summary::before {
     font: 700 18px/1 var(--display);
 }
 
-.table-page .turn .tab .back-home:hover {
+.table-page .tab .back-home:hover {
     color: var(--amber);
 }
 
-.table-page .turn .tab .logo {
+.table-page .tab .logo {
     flex: none;
     width: 28px;
     height: 28px;
 }
 
-.table-page .turn .tab .tab-name {
+.table-page .tab .tab-name {
     font: 700 22px/1.2 var(--display);
     letter-spacing: 0.01em;
     color: var(--steel-100);
@@ -909,7 +897,7 @@ details[open] > summary::before {
     white-space: nowrap;
 }
 
-.table-page .turn .tab .connection {
+.table-page .tab .connection {
     flex: none;
     font: 600 11px/1 var(--display);
     letter-spacing: 0.12em;
@@ -2365,56 +2353,25 @@ details[open] > summary::before {
     }
 }
 
-/* the turn and the decision are one panel drawn by two boxes, so that each sizes itself in the column: the turn keeps
-   its height while the decision gives way (below). The turn is the top, cut at the top corners, the decision the bottom
-   right under it, cut at the bottom corners, with no edge between them; both light up while the viewer is asked */
-.table-side.left > .turn-input {
-    display: contents;
-}
-
-.table-side.left > .turn-input.your-move > .cf {
+/* the turn and the decision: one panel, which lights up while the viewer is asked, in the mobile layout too (below) */
+.table-page .table-side.left > .turn-input.your-move {
     --edge: var(--alert);
     --bw: 2px;
 }
 
-.table-side.left > .turn-input > .turn {
-    --pop-shape: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, 0 100%, 0 var(--c));
-    padding-bottom: 2px;
-    clip-path: var(--pop-shape);
-}
-
-.table-side.left > .turn-input > .turn::before {
-    inset: var(--bw) var(--bw) 0;
-    clip-path: var(--pop-shape);
-}
-
-/* the column's gap taken back, and 1px more: where the boxes met on a fraction of a pixel, the space behind showed
-   through their smoothed edges as a line */
-.table-side.left > .turn-input > .input-panel {
-    --pop-shape: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
-    margin-top: -13px;
-    padding-top: 5px;
-    clip-path: var(--pop-shape);
-}
-
-.table-side.left > .turn-input > .input-panel::before {
-    inset: 0 var(--bw) var(--bw);
-    clip-path: var(--pop-shape);
-}
-
-/* the left column doesn't scroll as a whole: the decision takes what its answers need while the log keeps 15vh, and
-   scrolls inside its body past that; the log takes the rest */
-.table-side.left > .turn-input > .input-panel {
+/* the left column doesn't scroll as a whole: the turn's panel takes what it needs while the log keeps its least
+   height, and scrolls under its tab past that; the log takes the rest */
+.table-side.left > .turn-input {
     flex: 0 1 auto;
-    /* it gives way down to 12rem (its content, when that is less), so a tall turn panel can't squeeze it away; where
-       even that doesn't fit, the column scrolls. Without calc-size() it gives way entirely */
+    /* it gives way down to 12rem (its content, when that is less), so a tall "At any time" panel can't squeeze it
+       away; where even that doesn't fit, the column scrolls. Without calc-size() it gives way entirely */
     min-height: 0;
     min-height: calc-size(max-content, min(size, 12rem));
     display: flex;
     flex-direction: column;
 }
 
-.table-page .input-body {
+.table-side.left > .turn-input > .turn-scroll {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -2422,9 +2379,16 @@ details[open] > summary::before {
     scrollbar-color: var(--steel-500) transparent;
 }
 
+.table-side.left > .turn-input .input-panel {
+    margin-top: 6px;
+}
+
+/* at least three of the log's lines (38px each, as high as the way back to a line makes them, .replay-line) and the box
+   to write in under them (its 8px margin and 30px) inside the panel's padding, so the log never shrinks to a sliver;
+   the chat in its place (ChatPanel) is as high */
 .table-side.left > .log {
-    flex: 1 0 15vh;
-    min-height: 15vh;
+    flex: 1 0 0;
+    min-height: calc(10px + 3 * 38px + 8px + 30px + 12px);
 }
 
 :is(.table-page, .room) .log-body {
@@ -2436,8 +2400,7 @@ details[open] > summary::before {
 }
 
 /* the mobile layout: no edges around the panels, nor corners cut at the screen's, but the red edge around the turn and
-   the decision while the game waits for the viewer. The turn's panel scrolls as a whole, the decision at its height,
-   and its two boxes meet across the narrower gap */
+   the decision while the game waits for the viewer. The turn's panel at its height, with the column scrolling */
 .table-main.mobile .panel.cf {
     --bw: 0px;
 }
@@ -2447,9 +2410,8 @@ details[open] > summary::before {
     clip-path: none;
 }
 
-.table-main.mobile > .table-side.left > .turn-input > .input-panel {
+.table-main.mobile > .table-side.left > .turn-input {
     flex: none;
-    margin-top: -7px;
 }
 
 /* the last lines of the log and the chat scroll clear of the switch, the box to write in stays beside it and the arrow
@@ -2471,7 +2433,7 @@ details[open] > summary::before {
     bottom: calc(var(--switch-room) + 8px);
 }
 
-.table-main.stacked > .table-side.left > .turn-input > .input-panel,
+.table-main.stacked > .table-side.left > .turn-input,
 .table-main.stacked > .table-side.left > .log {
     flex: none;
 }
@@ -6268,7 +6230,7 @@ button.playable.picked .art {
 }
 
 /* the reference's book and the settings' gear at the tab's right */
-.table-page .turn .tab .tab-links {
+.table-page .tab .tab-links {
     flex: none;
     margin-left: auto;
     display: flex;
