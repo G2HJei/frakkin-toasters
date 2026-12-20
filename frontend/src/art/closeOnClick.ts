@@ -102,6 +102,11 @@ function click(event: MouseEvent) {
   });
 }
 
+/** Closes every popover, e.g. as what they show for goes off the screen. */
+export function closeLayers() {
+  layers.forEach((layer) => layer.close());
+}
+
 /** Closes the layer on the next click; returns the way to stop, for an effect's cleanup. */
 export function closesOnClick(layer: HoverLayer): () => void {
   if (layers.size === 0) {

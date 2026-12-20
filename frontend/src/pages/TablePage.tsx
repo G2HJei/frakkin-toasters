@@ -284,7 +284,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
   const mobile = layout === 'mobile';
   const chatInLog = useChatPlace((state) => state.place) === 'IN_LOG' && !noTalk;
   const chatApart = !chatInLog && !noTalk;
-  const { panel, previous, panels, pick: pickPanel } = useMobilePanel(chatApart);
+  const { panel, previous, panels, pick: pickPanel } = useMobilePanel(chatApart, mobile);
   const chatIn: MobilePanel | null = noTalk ? null : chatInLog ? 'log' : 'chat';
   // a narrow screen's switch shows the chat in the log's place; a wide one has it under the turn
   const switches = chatApart && !wide && !mobile;

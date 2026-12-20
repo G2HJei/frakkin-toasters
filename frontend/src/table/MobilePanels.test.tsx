@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../api/queries';
-import { mobilePanels, PanelSwitch } from './MobilePanels';
+import { closesOnClick } from '../art/closeOnClick';
+import type { Move } from '../input/answers';
+import { useSelection } from '../input/selection';
+import { mobilePanels, PanelSwitch, useMobilePanel } from './MobilePanels';
 import { useSettings } from './settings/SettingsDialog';
 
 function renderSwitch({ room = null as Room | null, onPick = vi.fn() } = {}) {
@@ -14,7 +17,59 @@ function renderSwitch({ room = null as Room | null, onPick = vi.fn() } = {}) {
   return { onPick, menu: screen.getByRole('dialog', { name: 'panels', hidden: true }) };
 }
 
-afterEach(() => useSettings.getState().hide());
+afterEach(() => {
+  useSettings.getState().hide();
+  useSelection.getState().clear();
+});
+
+function picker(kind: 'SkillCardPick' | 'ShipPick'): Move {
+  return { option: 0, followup: null, event: { kind: 'MoveEvent' }, submits: true, pick: { kind } } as unknown as Move;
+}
+
+describe('useMobilePanel', () => {
+  it("brings the turn's panel as a picker opens, and lets the player look at the board meanwhile", () => {
+    const { result } = renderHook(() => useMobilePanel(true, true));
+    expect(result.current.panel).toBe('board');
+
+    act(() => useSelection.getState().startPick(picker('SkillCardPick')));
+    expect(result.current.panel).toBe('turn');
+    expect(result.current.previous).toBe('board');
+
+    act(() => result.current.pick('board'));
+    expect(result.current.panel).toBe('board');
+
+    // the next destination's picker
+    act(() => useSelection.getState().startPick(picker('SkillCardPick')));
+    expect(result.current.panel).toBe('turn');
+  });
+
+  it("closes the board's popovers as the turn's panel comes, but none of the turn's own", () => {
+    const close = vi.fn();
+    const stop = closesOnClick({ shown: () => null, close });
+    renderHook(() => useMobilePanel(true, true));
+
+    act(() => useSelection.getState().startPick(picker('SkillCardPick')));
+    expect(close).toHaveBeenCalledTimes(1);
+
+    act(() => useSelection.getState().startPick(picker('SkillCardPick')));
+    expect(close).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('stays on the board for a picker of ships, which the board takes', () => {
+    const { result } = renderHook(() => useMobilePanel(true, true));
+
+    act(() => useSelection.getState().startPick(picker('ShipPick')));
+    expect(result.current.panel).toBe('board');
+  });
+
+  it('keeps its panel for a picker in another layout, where the turn shows beside the board', () => {
+    const { result } = renderHook(() => useMobilePanel(true, false));
+
+    act(() => useSelection.getState().startPick(picker('SkillCardPick')));
+    expect(result.current.panel).toBe('board');
+  });
+});
 
 describe('PanelSwitch', () => {
   it('lists the way back and the settings, a line, the panels, then the double tap', () => {

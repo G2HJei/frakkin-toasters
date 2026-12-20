@@ -1,6 +1,8 @@
-import { useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Room } from '../api/queries';
+import { closeLayers } from '../art/closeOnClick';
+import { useSelection } from '../input/selection';
 import { resourceIconUrl } from './board/resources';
 import { GearIcon, settingsAttention } from './settings/SettingsButton';
 import { useSettings } from './settings/SettingsDialog';
@@ -21,14 +23,26 @@ export function mobilePanels(chatApart: boolean): MobilePanel[] {
 
 /**
  * The mobile layout's open panel, the board at first, and the one open before it, which the switch's double tap goes
- * back to. The chat's is the log's while the chat is in the log.
+ * back to. The chat's is the log's while the chat is in the log. A picker that opens, e.g. of the card
+ * a move on the board discards, brings the turn's panel: only it shows the picker, and the board lights nothing meanwhile.
+ * A picker of ships doesn't, as the board takes them.
  */
-export function useMobilePanel(chatApart: boolean) {
+export function useMobilePanel(chatApart: boolean, mobile: boolean) {
   const [picked, setPicked] = useState<{ open: MobilePanel; before: MobilePanel | null }>({ open: 'board', before: null });
+  const picker = useSelection((state) => (state.picking?.pick?.kind === 'ShipPick' ? null : state.picking));
   const shown = (one: MobilePanel) => (one === 'chat' && !chatApart ? 'log' : one);
   const panel = shown(picked.open);
   const before = picked.before && shown(picked.before);
   const pick = (next: MobilePanel) => setPicked((now) => (shown(now.open) === next ? now : { open: next, before: shown(now.open) }));
+  useEffect(() => {
+    if (mobile && picker && panel !== 'turn') {
+      pick('turn');
+      // the preview the tap on the board opened would lie over the picker
+      closeLayers();
+    }
+    // only as a picker opens: the player may look at the board again while it is open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobile, picker]);
   return { panel, previous: before !== panel ? before : null, panels: mobilePanels(chatApart), pick };
 }
 

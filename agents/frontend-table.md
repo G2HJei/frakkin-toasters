@@ -568,8 +568,9 @@ The board and the mats answer the pending input (`src/input/boardAnswers.ts`, `A
   while it takes more, a click picks one into it (the selection's `pickedShips`, the panel's tiles pressed with them),
   and its picks show picked, a click taking one back. A Boarding Party space's centurions are one target, as a stack's
   alike ships are: a click picks the first lit one.
-- A click picks the target: the only move left is sent, a shape opens its picker in the panel, and several stay in the
-  panel and in `AnswerPopover` next to the click (e.g. a card's targets), but not when every one but a pass is lit on
+- A click picks the target: the only move left is sent, a shape opens its picker in the panel (`mobile` goes to the
+  turn's panel for it and closes the tap's preview, `useMobilePanel`, but not for a picker of ships, which the board
+  takes), and several stay in the panel and in `AnswerPopover` next to the click (e.g. a card's targets), but not when every one but a pass is lit on
   the board (a viper's moves, attacks and escorts: a click there picks it, the pass is in the panel), nor for ships
   that a picker's part takes (`shipPartGroup`, Communications' 2 civilian ships): the panel keeps the picker, and the
   board takes the next one.
