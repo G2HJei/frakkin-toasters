@@ -12,9 +12,9 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.*;
 
 /**
  * Every skill check in scope: crisis and super crisis cards, the game board locations that call for one, and the Earth
- * objective's Mission Cards. The Ionian Nebula's cards call for none. The New Caprica objective's checks ("Resistance
- * HQ", "Detention" and its Crisis Cards) come with new-caprica-plan.md's phases 5 and 6. Each constant lists the printed
- * difficulty, the partial pass number when the card has one, and the skill types that count as positive strength.
+ * objective's Mission Cards. The Ionian Nebula's cards call for none. The checks of New Caprica's Crisis Cards come with
+ * new-caprica-plan.md's phase 6. Each constant lists the printed difficulty, the partial pass number when the card has
+ * one, and the skill types that count as positive strength.
  */
 @Getter
 @Accessors(fluent = true)
@@ -142,7 +142,11 @@ public enum SkillCheckType {
     MISSION_NEEDS_OF_THE_PEOPLE(18, POLITICS, LEADERSHIP, ENGINEERING),
     MISSION_RESCUE_HERA(20, POLITICS, TACTICS, PILOTING),
     MISSION_THE_RED_STRIPES(16, TACTICS, PILOTING, ENGINEERING),
-    MISSION_THE_SEARCH_FOR_HOME(25, POLITICS, LEADERSHIP, TACTICS, ENGINEERING);
+    MISSION_THE_SEARCH_FOR_HOME(25, POLITICS, LEADERSHIP, TACTICS, ENGINEERING),
+
+    // New Caprica's game board locations (rule 10.3.3)
+    RESISTANCE_HQ(7, LEADERSHIP, TACTICS, TREACHERY),
+    DETENTION(9, POLITICS, TACTICS);
 
 
     /**
@@ -152,7 +156,8 @@ public enum SkillCheckType {
     private final Integer              partialPass;
     private final List<SkillCardColor> skillCheckColors;
 
-    private static final Set<SkillCheckType> LOCATION_SKILL_CHECKS = Set.of(ADMIRALS_QUARTERS, AIRLOCK, BRIG);
+    private static final Set<SkillCheckType> LOCATION_SKILL_CHECKS = Set.of(ADMIRALS_QUARTERS, AIRLOCK, BRIG,
+            RESISTANCE_HQ, DETENTION);
     private static final Set<SkillCheckType> SUPER_CRISES          = Set.of(BOMB_ON_COLONIAL_1, CYLON_INTRUDERS,
             FIRE_ALL_MISSILES, FLEET_MOBILIZATION, FOOTAGE_TRANSMITTED, HUMAN_PRISONER, INBOUND_NUKES, THE_FARM);
 

@@ -18,7 +18,7 @@ public class PrepareForJumpStepEventProcessor extends EventProcessor<PrepareForJ
 
     @Override
     public Followup process() {
-        if (game.turn().endedEarly()) {
+        if (game.turn().endedEarly() || game.turn().prepareForJumpSkipped()) {
             return NONE;
         }
         // Not skipped on a revealed Cylon's turn: a Crisis Card chosen at "Caprica" counts too (rule 6.1.3.4).

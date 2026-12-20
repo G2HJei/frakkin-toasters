@@ -15,7 +15,7 @@ public class ActivateCylonShipsStepEventProcessor extends EventProcessor<Activat
 
     @Override
     public Followup process() {
-        if (game.turn().endedEarly() || !game.currentPlayer().isHuman()) {
+        if (game.turn().endedEarly() || !game.currentPlayer().isHuman() && !game.turn().cardActivationAdded()) {
             // Revealed Cylons have no Activate Cylon Ships step (rules 8.6, 6.1.3). A Crisis Card chosen at "Caprica"
             // has none either.
             return NONE;

@@ -98,6 +98,17 @@ public interface TurnView {
     boolean crisisDrawSkipped();
 
     /**
+     * "Breeder's Canyon"'s Cylon Action was taken this turn: it has no Prepare for Jump step.
+     */
+    boolean prepareForJumpSkipped();
+
+    /**
+     * A revealed Cylon's turn has no Activate Cylon Ships step (rule 6.1.3), but "Breeder's Canyon" drew a Crisis Card
+     * in it, whose icon it activates (choices.md).
+     */
+    boolean cardActivationAdded();
+
+    /**
      * The "Engine Room" was activated this turn and waits for the next Crisis Card, which it treats as if it had a
      * "prepare for jump" icon.
      */

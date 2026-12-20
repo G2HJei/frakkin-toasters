@@ -39,6 +39,8 @@ public class Turn implements TurnView {
     private       boolean                   returnsToCrisisStep    = false;
     private       boolean                   cylonShipsHeld         = false;
     private       boolean                   crisisDrawSkipped      = false;
+    private       boolean                   prepareForJumpSkipped  = false;
+    private       boolean                   cardActivationAdded    = false;
     private       boolean                   engineRoomActivated    = false;
     @Getter(NONE)
     private       CrisisCard                jumpIconGiven;
@@ -96,6 +98,8 @@ public class Turn implements TurnView {
         endRemoteAction();
         cylonShipsHeld = false;
         crisisDrawSkipped = false;
+        prepareForJumpSkipped = false;
+        cardActivationAdded = false;
         engineRoomActivated = false;
         jumpIconGiven = null;
         allyEncounter = null;
@@ -218,6 +222,16 @@ public class Turn implements TurnView {
     @Mutates
     public void skipCrisisDraw() {
         crisisDrawSkipped = true;
+    }
+
+    @Mutates
+    public void skipPrepareForJump() {
+        prepareForJumpSkipped = true;
+    }
+
+    @Mutates
+    public void addCardActivation() {
+        cardActivationAdded = true;
     }
 
     @Mutates

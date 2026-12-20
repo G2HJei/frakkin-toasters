@@ -63,6 +63,9 @@ public class PlayInterruptCardEventProcessor extends EventProcessor<PlayInterrup
                     && !Boolean.FALSE.equals(calculationsChangesOutcome(game.turn().dieRoll()));
             // A reroll needs a die: not after "Hotshot" set the face.
             case EVASIVE_MANOEUVRES -> RollAbilities.canReroll(game.turn().dieRoll());
+            // the attacker, who is the one acting, while the roll has a die to reroll
+            case MAXIMUM_FIREPOWER -> player.number() == game.turn().actingPlayerNumber()
+                    && RollAbilities.canReroll(game.turn().dieRoll());
             // "The first 4 raiders activating in your space area": the player pilots a viper where raiders are.
             case RUN_INTERFERENCE -> pilotedFighterArea(game, player)
                     .filter(area -> !game.boards().galactica().shipsIn(area, Raider.class).isEmpty())

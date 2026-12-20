@@ -92,6 +92,14 @@ public sealed interface GameFact extends Fact {
     record CrisisDrawSkipped() implements GameFact {
     }
 
+    // "Breeder's Canyon": this turn has no Prepare for Jump step.
+    record PrepareForJumpSkipped() implements GameFact {
+    }
+
+    // "Breeder's Canyon"'s Crisis Card in a revealed Cylon's turn: the turn activates its icon all the same.
+    record CardActivationAdded() implements GameFact {
+    }
+
     // The "Engine Room" activated this turn treats the Crisis Card that just came into the turn as if it had a "prepare
     // for jump" icon. That uses the activation up.
     record JumpIconGiven(CrisisCard card) implements GameFact {

@@ -9,7 +9,9 @@
   a playable "Action:" Skill Card, a Quorum Card, a Mutiny Card, a Title Card's action through `TitleActions.canAct`,
   the Cylon reveal through `RevealCylonEventProcessor.canReveal`, a Personal Goal through
   `RevealPersonalGoalEventProcessor.canReveal`, the Infiltration Card's return through
-  `ReturnToResurrectionShipEventProcessor.canReturn`, an "Action:" of the character sheet through
+  `ReturnToResurrectionShipEventProcessor.canReturn`, the attack on the occupation forces or the detention of a human
+  on New Caprica (`AttackOccupationForcesEventProcessor.canAttack`, `DetainHumanEventProcessor.canDetain`, rule 8.4.2),
+  an "Action:" of the character sheet through
   `CharacterActions.canUseAny`),
   and
   `offerAction(game, n)` builds the choice: `one(decision<ActionEvent>, NoOpEvent)`, for a pilot

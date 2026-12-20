@@ -16,16 +16,18 @@ import java.util.Map;
 import java.util.Set;
 
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.NEW_CAPRICA;
+import static xyz.zlatanov.frakkintoasters.state.ship.ShipZone.LOCKED_CIVILIAN_SHIPS;
 
 // The New Caprica board (rules 9.8, 14.2), in play from the phase on: its locations can't be damaged, so it is no
-// battlestar board. Its two boxes hold the civilian ships in stacks.
+// battlestar board. Its two boxes hold the civilian ships in stacks, and the occupation forces stand along its bottom.
 public class NewCapricaBoard implements Board, NewCapricaBoardView {
 
-    private final EnumSet<Location>            locations     = EnumSet.copyOf(NEW_CAPRICA.locations());
-    private final EnumMap<Character, Location> characters    = new EnumMap<>(Character.class);
-    private final List<CivilianShip>           lockedShips   = new ArrayList<>();
-    private final List<CivilianShip>           preparedShips = new ArrayList<>();
-    private       NewCapricaStep               step          = null;
+    private final EnumSet<Location>            locations        = EnumSet.copyOf(NEW_CAPRICA.locations());
+    private final EnumMap<Character, Location> characters       = new EnumMap<>(Character.class);
+    private final List<CivilianShip>           lockedShips      = new ArrayList<>();
+    private final List<CivilianShip>           preparedShips    = new ArrayList<>();
+    private final EnumMap<Location, Integer>   occupationForces = new EnumMap<>(Location.class);
+    private       NewCapricaStep               step             = null;
 
     @Override
     public Set<Location> locations() {
@@ -52,6 +54,11 @@ public class NewCapricaBoard implements Board, NewCapricaBoardView {
         return List.copyOf(preparedShips);
     }
 
+    @Override
+    public int occupationForces(Location location) {
+        return occupationForces.getOrDefault(location, 0);
+    }
+
     @Mutates
     public void begin() {
         assert step == null;
@@ -67,6 +74,33 @@ public class NewCapricaBoard implements Board, NewCapricaBoardView {
     @Mutates
     public void addOnTop(ShipZone stack, CivilianShip ship) {
         stack(stack).addFirst(ship);
+    }
+
+    // Rule 14.3.1: a prepared ship goes under the ones prepared before it.
+    @Mutates
+    public void prepare(int shipId) {
+        preparedShips.addLast(remove(LOCKED_CIVILIAN_SHIPS, shipId));
+    }
+
+    @Mutates
+    public void putTopLockedShipAtBottom() {
+        lockedShips.addLast(lockedShips.removeFirst());
+    }
+
+    @Mutates
+    public void placeOccupationForce(Location location) {
+        if (!OCCUPATION_TRACK.contains(location) || occupationForcesInSupply() == 0) {
+            throw new FrakCallTheAdmiralException("No occupation force goes to " + location);
+        }
+        occupationForces.merge(location, 1, Integer::sum);
+    }
+
+    @Mutates
+    public void removeOccupationForce(Location location) {
+        if (occupationForces(location) == 0) {
+            throw new FrakCallTheAdmiralException("No occupation force on " + location);
+        }
+        occupationForces.merge(location, -1, Integer::sum);
     }
 
     @Mutates

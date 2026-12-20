@@ -537,6 +537,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PutAllyCardOnTopEvent: 'Setup: {card} on top of the Ally deck',
   PutCrossroadsCardOnTopEvent: 'Setup: {card} on top of the Crossroads deck',
   RelocateCivilianShipEvent: 'Setup: {shipId} to {to}[ at {location}]',
+  SetOccupationForcesEvent: 'Setup: {count} occupation {count#force} on {location}',
   PlaceAllyEvent: 'Setup: {card} joins the board',
 
   // the Ionian Nebula: trauma, allies, the Crossroads phase and the Trial
@@ -575,6 +576,27 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   NewCapricaPhaseEvent: 'The fleet settles on New Caprica',
   PresidentDetentionRollEvent: '{playerNumber} rolls to stay out of {Location:DETENTION}',
   PresidentDetentionResultEvent: '{playerNumber} gets the result of playing a Quorum Card on New Caprica',
+  ResistanceHqEvent: '{playerNumber} tries to execute {targetPlayer} at {Location:RESISTANCE_HQ}',
+  DetentionEvent: '{playerNumber} tries to leave {Location:DETENTION}',
+  MoveFromDetentionEvent: '{playerNumber} leaves {Location:DETENTION} for {destination}',
+  OccupationAuthorityEvent: '{playerNumber} draws a Quorum Card at {Location:OCCUPATION_AUTHORITY}',
+  OccupationAuthorityCylonEvent: '{playerNumber} activates the occupation forces from {Location:OCCUPATION_AUTHORITY} and places one there',
+  BreedersCanyonEvent: '{playerNumber} spends a resource at {Location:BREEDERS_CANYON} to advance the jump preparation track',
+  BreedersCanyonCylonEvent: '{playerNumber} draws a Crisis Card at {Location:BREEDERS_CANYON}',
+  ShipyardEvent: '{playerNumber} [evacuates a civilian ship to {launchArea}|prepares a civilian ship] at {Location:SHIPYARD}',
+  ShipyardCylonEvent: '{playerNumber} looks at the top Locked Civilian Ship at {Location:SHIPYARD}',
+  PlaceLockedShipEvent: '{playerNumber} puts the ship {top?back on top:at the bottom} of the Locked Civilian Ships',
+  PrepareCivilianShipEvent: '{playerNumber} prepares a civilian ship',
+  EvacuateCivilianShipEvent: '{playerNumber} evacuates a civilian ship to {area}',
+  MoveToGalacticaEvent: '{playerNumber} goes up to {destination}',
+  DestroyStackedShipEvent: 'A civilian ship of the stacks is <-destroyed>',
+  PlaceOccupationForceEvent: 'An occupation force goes onto {location}',
+  ActivateOccupationForcesEvent: 'The occupation forces <-activate>',
+  DestroyOccupationForceEvent: '{playerNumber} <+destroys> an occupation force on {location}',
+  AttackOccupationForcesEvent: '{playerNumber} attacks the occupation forces',
+  AttackOccupationForcesResultEvent: 'The attack on the occupation forces on {location} is resolved',
+  DetainHumanEvent: '{playerNumber} detains {targetPlayerNumber}',
+  DetainHumanResultEvent: 'The detention of {targetPlayerNumber} is resolved',
   SetUpIonianBattleEvent: 'The Cylons wait in the Ionian Nebula',
   DealCrossroadsCardsEvent: 'Everyone is dealt a Crossroads Card',
   PlayCrossroadsTokenEvent: `{playerNumber} plays {!token}${A_TOKEN} trauma token`,
@@ -621,6 +643,8 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   ModificationsEvent:
     '{activation=ACTIVATE_RAIDERS:Activate the raiders|LAUNCH_RAIDERS:Launch raiders from the basestars|ACTIVATE_HEAVY_RAIDERS:Activate the heavy raiders|*:Activate the basestars} instead',
   // only a Cylon location other than the Resurrection Ship (or Hub Destroyed) spends "Meticulous" and grants the action
+  ShipyardEvent: '[Evacuate a civilian ship to {launchArea}|Prepare a civilian ship]',
+  PlaceLockedShipEvent: '{top?Put it back on top:Put it at the bottom}',
   MeticulousEvent: '{location=RESURRECTION_SHIP:Return to|HUB_DESTROYED:Return to|MEDICAL_CENTER:Return to|*:Go to} {location}{location=RESURRECTION_SHIP:|HUB_DESTROYED:|MEDICAL_CENTER:|*: and take another action}',
 };
 
@@ -654,6 +678,7 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   SendToSickbayEvent: 'sends {targetPlayerNumber} to {Location:SICKBAY}',
   SendToBrigEvent: 'sends {targetPlayerNumber} to [{location}|{Location:BRIG}]',
   MoveFromBrigEvent: 'frees {targetPlayerNumber}, who goes to {destination}',
+  PlaceLockedShipEvent: 'puts the ship {top?back on top:at the bottom}',
   ResolveCapricaCrisisCardEvent: 'resolves {crisisCardToPlay}',
   DiscardNukeTokenEvent: 'discards a {!Token:NUKE}nuke',
   LoseResourceEvent: 'has the fleet lose <-{amount} {resource|lower}>',
@@ -698,6 +723,7 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
   DiscardTraumaEvent: '{playerNumber} discards trauma tokens',
   PlaceTraumaOnAllyEvent: '{playerNumber} puts {!Token:TRAUMA}a trauma token on the new ally',
   PlayCrossroadsTokenEvent: '{playerNumber} plays {!Token:TRAUMA}a trauma token face down',
+  PlaceLockedShipEvent: '{playerNumber} puts the ship back onto the Locked Civilian Ships',
 };
 
 export const FACT_TEMPLATES: Record<string, string> = {
@@ -761,6 +787,8 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'GameFact.NukeGained': 'The {Title:ADMIRAL} gains a {!Token:NUKE}nuke',
   'GameFact.CylonShipsHeld': 'The Cylon ships hold still this turn',
   'GameFact.CrisisDrawSkipped': 'No Crisis Card this turn',
+  'GameFact.PrepareForJumpSkipped': 'No Prepare for Jump step this turn',
+  'GameFact.CardActivationAdded': "The Crisis Card's Cylon ships activate this turn",
   'GameFact.JumpIconGiven': '{Location:ENGINE_ROOM} gives {card} the {!JumpIcon:PREPARE_FOR_JUMP}prepare for jump icon',
   'MissionFact.Activated': '{card} is activated',
   'MissionFact.Resolved': 'The mission {outcome=PASSED:<+succeeds>|*:<-fails>}',
@@ -818,5 +846,12 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'CrossroadsFact.TokensBoxed': 'Every trauma token leaves the game',
   'NewCapricaFact.PhaseStarted': 'The New Caprica phase begins: Galactica is away, and Colonial One is <-destroyed>',
   'NewCapricaFact.ShipsLocked': '{ships|number} civilian {ships#ship} go face down onto the Locked Civilian Ships',
+  'NewCapricaFact.ShipPrepared': 'The top Locked Civilian Ship goes to the bottom of the Prepared Civilian Ships',
+  'NewCapricaFact.LockedShipSeen': '{playerNumber} looks at the top Locked Civilian Ship: {ship}',
+  'NewCapricaFact.LockedShipPutBack': '{playerNumber} puts it {onTop?back on top:at the bottom} of the Locked Civilian Ships',
+  'NewCapricaFact.OccupationForcePlaced': 'An occupation force goes onto {location}',
+  'NewCapricaFact.OccupationForceMoved': 'An occupation force moves from {from} to {to}',
+  'NewCapricaFact.OccupationForceLeft': 'An occupation force leaves {from} and <-destroys> a civilian ship',
+  'NewCapricaFact.OccupationForceDestroyed': 'An occupation force on {location} is <+destroyed>',
   'PlayerFact.Eliminated': '{playerNumber} is out of the game',
 };

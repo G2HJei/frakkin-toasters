@@ -31,11 +31,11 @@ class SkillCheckTypeTest {
     }
 
     @Test
-    void shouldBeTriggeredByLocationOnlyForGameBoardLocations() {
+    void shouldBeTriggeredByLocationOnlyForTheLocationsChecks() {
         val triggeredByLocation = Arrays.stream(SkillCheckType.values())
                 .filter(SkillCheckType::triggeredByLocation)
                 .collect(toSet());
 
-        assertEquals(Set.of(ADMIRALS_QUARTERS, AIRLOCK, BRIG), triggeredByLocation);
+        assertEquals(Set.of(ADMIRALS_QUARTERS, AIRLOCK, BRIG, RESISTANCE_HQ, DETENTION), triggeredByLocation);
     }
 }

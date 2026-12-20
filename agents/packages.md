@@ -4,12 +4,15 @@
 
 - root: `EventProcessor` (base class of all processors), the attacks and the viper activation.
 - `event/`: event records and their processors, grouped by area: `action`, `board`, `character`, `crisis`, `deck`,
-  `endgame`, `interrupt`, `jump`, `location/{galactica,pegasus,colonialone,cylon,rebelbasestar}`, `loyalty`, `officials`, `player`,
-  `sandbox`, `ship`, `skillcheck`, `skillcheck/ability`, `skillcheck/result`, `turn`. Also `placeholder/`
-  (`PlayerDecisionEvent`) and `constraint/` (`EventConstraint`, `ConstrainedEvent`). See [events.md](events.md).
+  `endgame`, `interrupt`, `jump`, `location/{galactica,pegasus,colonialone,cylon,rebelbasestar,demetrius,newcaprica}`,
+  `loyalty`, `officials`, `player`, `sandbox`, `ship`, `skillcheck`, `skillcheck/ability`, `skillcheck/result`, `turn`.
+  Also `placeholder/` (`PlayerDecisionEvent`) and `constraint/` (`EventConstraint`, `ConstrainedEvent`). See
+  [events.md](events.md).
   - `location/`: `LocationActionProcessor`, the base of the location action processors. `location/rebelbasestar/`
     holds the Rebel Basestar's actions, `RebelBasestarCost` (a miracle token or a Super Crisis Card for each) and
-    `PlaceRebelBasestarEvent`; `location/demetrius/` Demetrius' ("Bridge", "Tactical Plot", "Captain's Cabin").
+    `PlaceRebelBasestarEvent`; `location/demetrius/` Demetrius' ("Bridge", "Tactical Plot", "Captain's Cabin");
+    `location/newcaprica/` the New Caprica board's "Human Actions" and "Cylon Actions", with `ActionSide`, who takes
+    which ([new-caprica.md](new-caprica.md#the-boards-actions)).
   - `mission/`: a Mission Card's life on "Active Mission": `MissionResolvedEvent`, `TurnMissionFaceDownEvent` and
     `RemoveMissionCardEvent` (the jump's step 3).
   - `trauma/`: the Ionian Nebula's trauma tokens: the draws (`DrawTraumaEvent`, `DrawStartingTraumaEvent`), a
@@ -20,8 +23,10 @@
   - `crossroads/`: the Ionian Nebula's Crossroads phase: the battle, the deal, the token picks, the reveals with
     `CrossroadsCardFollowups` and the events only its results need, the Trial (`TrialEvent`) and the elimination
     (`EliminatePlayerEvent`); `CrossroadsSides` ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)).
-  - `newcaprica/`: New Caprica's phase, its setup (`NewCapricaPhaseEvent`), the President's roll for a Quorum Card
-    ([new-caprica.md](new-caprica.md#the-phase-and-its-board)).
+  - `newcaprica/`: New Caprica's phase, its setup (`NewCapricaPhaseEvent`), the President's roll for a Quorum Card,
+    the occupation forces and the stacks' events, the attack on the occupation forces and the detention of a human,
+    and the moves out of "Detention" and up to Galactica
+    ([new-caprica.md](new-caprica.md#occupation-forces-and-the-stacks)).
   - `action/`: `Actions` (what a player can do now), the Skill, Quorum and Mutiny Card plays, the character actions and
     movements, the grants; an event per Skill Card "Action:"/"Movement:" (`action/skillcard/`), per Quorum Card
     (`action/quorum/`), per Mutiny Card (`action/mutiny/`), per sheet "Action:"/"Movement:" (`action/character/`), and

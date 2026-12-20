@@ -112,6 +112,8 @@ public final class Disclosure {
             entry("PlaceCrisisCardsEvent.top", false),
             entry("PlaceDestinationCardsEvent.bottom", false),
             entry("PlaceDestinationCardsEvent.top", false),
+            entry("PlaceLockedShipEvent.bottom", false), // back in the Locked stack, only he saw it
+            entry("PlaceLockedShipEvent.top", false),
             entry("PlaceMissionCardsEvent.bottom", false),
             entry("PlaceMissionCardsEvent.top", false),
             entry("PlayCardsBeforeSkillCheckEvent.skillCards", false), // face down until they are revealed

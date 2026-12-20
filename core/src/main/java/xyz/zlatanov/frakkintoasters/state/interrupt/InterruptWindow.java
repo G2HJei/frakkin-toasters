@@ -108,6 +108,21 @@ public sealed interface InterruptWindow {
         }
     }
 
+    // The roll of an attack on the occupation forces. Its player may discard a "Maximum Firepower" to reroll it (rule
+    // 8.4.2). Otherwise an AfterDieRoll.
+    record AfterOccupationForcesAttacked() implements InterruptWindow {
+
+        @Override
+        public Set<SkillCardType> cards() {
+            return Set.of(CALCULATIONS, MAXIMUM_FIREPOWER);
+        }
+
+        @Override
+        public boolean followsDieRoll() {
+            return true;
+        }
+    }
+
     // "Run Interference": "Play before raiders are activated. The first 4 raiders activating in your space area
     // automatically miss (do not roll for them)."
     record BeforeRaidersActivate() implements InterruptWindow {

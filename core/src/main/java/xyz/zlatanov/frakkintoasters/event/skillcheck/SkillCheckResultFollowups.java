@@ -36,6 +36,7 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 import java.util.Arrays;
 import java.util.List;
 import xyz.zlatanov.frakkintoasters.event.jump.ObjectiveInstructionsEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEvent;
 
 import java.util.Optional;
 import java.util.function.IntFunction;
@@ -46,6 +47,7 @@ import java.util.stream.Stream;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.*;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.*;
+import static xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEventProcessor.inDetention;
 import static xyz.zlatanov.frakkintoasters.event.officials.MakePresidentEventProcessor.canBecomePresident;
 import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.anyoneToExamine;
 import static xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEventProcessor.canExamine;
@@ -93,6 +95,12 @@ public class SkillCheckResultFollowups {
             // "Pass this skill check to move to any location", on Galactica only (rule 9.2.4)
             case BRIG -> inBrig(game.player(target()))
                     ? single(new PlayerDecisionEvent<>(target(), LeaveBrigEvent.class, DESTINATION_GALACTICA))
+                    : NONE;
+            // "a character on New Caprica, human or Cylon": a Cylon player too, as at "Resistance Bombing"
+            // (rule A2.3.11.1)
+            case RESISTANCE_HQ -> single(new ExecuteEvent(target(), false, false, true));
+            case DETENTION -> inDetention(game, game.player(target()))
+                    ? single(new PlayerDecisionEvent<>(target(), MoveFromDetentionEvent.class))
                     : NONE;
             case COLONIAL_DAY, IN_THE_RING, JOES_BAR -> single(gain(MORALE, 1));
             case FORCED_WATER_MINING, SCOUTING_FOR_WATER, THE_BLACK_MARKET -> single(gain(FOOD, 1));
@@ -262,7 +270,7 @@ public class SkillCheckResultFollowups {
             case THE_PASSAGE -> single(new DestroyCivilianShipsEvent(2));
             case HUMAN_PRISONER -> single(new HumanPrisonerFailEvent());
             case THE_FARM -> all(lose(FOOD, 1), lose(POPULATION, 1), new KeepCrisisCardInPlayEvent(type));
-            case ADMIRALS_QUARTERS, AIRLOCK, BRIG -> NONE;
+            case ADMIRALS_QUARTERS, AIRLOCK, BRIG, RESISTANCE_HQ, DETENTION -> NONE;
             // Mission Cards (rule 9.9.3): a basestar in front of Galactica, which is damaged
             case MISSION_ATTACK_ON_THE_COLONY ->
                     mission(FAILED, all(new PlaceShipsEvent(1, 0, 0), new DamageBattlestarEvent()));

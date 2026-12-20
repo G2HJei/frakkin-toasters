@@ -260,19 +260,27 @@ public record GameProjection(
     /**
      * The New Caprica objective's parts, null under the other objectives.
      *
-     * @param step      null until the New Caprica phase begins (rule 14.2)
-     * @param locations the board's locations, none until the phase
+     * @param step                     null until the New Caprica phase begins (rule 14.2)
+     * @param locations                the board's locations, none until the phase
+     * @param occupationForces         the locations of their track with how many stand there, 0 too, in its order, none
+     *                                 until the phase
+     * @param occupationForcesInSupply the tokens off the board
      */
     public record NewCapricaProjection(NewCapricaStep step, List<LocationProjection> locations,
+                                       List<OccupationForces> occupationForces, int occupationForcesInSupply,
                                        CivilianShipStack lockedShips, CivilianShipStack preparedShips) {
+    }
+
+    public record OccupationForces(Location location, int count) {
     }
 
     /**
      * A stack of civilian ships on the New Caprica board, face down.
      *
+     * @param known the ships the viewer looked at, by id: where they lie now may be another Cylon's secret
      * @param ships top first, {@code null} but for a viewer who sees everything
      */
-    public record CivilianShipStack(int size, List<ShipProjection> ships) {
+    public record CivilianShipStack(int size, List<ShipProjection> known, List<ShipProjection> ships) {
     }
 
     /**

@@ -13,6 +13,8 @@ import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.TurnLimit;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.CardActivationAdded;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.PrepareForJumpSkipped;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -278,6 +280,18 @@ public class GameOps extends AbstractOps {
 
     public void skipCrisisDraw() {
         record(new CrisisDrawSkipped());
+    }
+
+    public void skipPrepareForJump() {
+        record(new PrepareForJumpSkipped());
+    }
+
+    /**
+     * The turn of a revealed Cylon activates the icon of the Crisis Card it just drew, which no Cylon's turn does
+     * otherwise.
+     */
+    public void addCardActivation() {
+        record(new CardActivationAdded());
     }
 
     public void useTurnLimit(int playerNumber, TurnLimit limit) {

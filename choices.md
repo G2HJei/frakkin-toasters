@@ -352,6 +352,26 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
   viper, as nobody launches then.
 - While Galactica is away only New Caprica's locations can be activated, from afar too. The FAQ says so of "Organized" and
   "Resolute"; "Unorthodox Plan" follows them.
+- "Resistance HQ" chooses another character on New Caprica, one in "Detention" too: nobody asks for his own execution.
+  A Cylon player may be chosen, and is executed as rule 7.1 says: the location names "a character on New Caprica, human
+  or Cylon", and "Resistance Bombing"'s execution is one a revealed Cylon may not ignore either (A2.3.11.1).
+- "Detention"'s pass moves the player who took the action to a New Caprica location that isn't hazardous: the "Medical
+  Center" is no place he chose to go. If someone freed him during the check, the pass does nothing.
+- An activation of the occupation forces places a token only on a board that has none when it begins, not on one its
+  moves emptied. "Occupation Authority"'s Cylon Action on an empty board so leaves 2 tokens there.
+- "Breeder's Canyon"'s Cylon Action draws the turn's Crisis Card, whoever's turn it is: in a Cylon player's turn, which
+  has no Activate Cylon Ships step, its icon activates all the same, and no turn has a Prepare for Jump step after it.
+  The "Human Action" is for while Galactica is away, as the jump track is.
+- The "Shipyard"'s Cylon Action shows the ship to him alone, and only he learns where he put it: the others see that he
+  looked and put it back. Each player is shown the ships he looked at without their places, as another Cylon may have
+  moved one since.
+- "Resolute" takes a New Caprica location's "Human Action" or its "Cylon Action" (FAQ), from afar or where Athena
+  stands; without it she takes her side's. After an evacuation it offers the move to Galactica only to a human on New
+  Caprica: a Cylon player isn't let on board, and one elsewhere has nowhere to come from.
+- "Maximum Firepower" rerolls only its player's own attack on the occupation forces, once as any reroll, in the window
+  after the roll, and the cards played on the roll stay on the new one (rule 8.4.2). No auto-pass toggle passes it.
+- A Cylon player detains a human only where both stand with a token; 4 to 7 sends him to the "Medical Center" (FAQ
+  errata), whatever the "Sickbay" text of an older printing says.
 
 ## Out of scope
 

@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.engine.journal.fact;
 
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 
 import java.util.List;
@@ -18,5 +19,32 @@ public sealed interface NewCapricaFact extends Fact {
     // first (rule 14.2 step 5). The order is random and the ids are dealt to the cargo anew, as a shuffle of the pile
     // deals them, so nobody knows which ship lies where.
     record ShipsLocked(List<CivilianShip> ships) implements NewCapricaFact {
+    }
+
+    // The ship from the top of the Locked stack to the bottom of the Prepared one (rule 14.3.1).
+    record ShipPrepared(int shipId) implements NewCapricaFact {
+    }
+
+    // The "Shipyard"'s Cylon Action: he looks at the top Locked ship, and knows its cargo from then on.
+    record LockedShipSeen(int playerNumber, CivilianShip ship) implements NewCapricaFact {
+    }
+
+    // The ship he looked at stays on top of the Locked stack or goes to its bottom.
+    record LockedShipPutBack(int playerNumber, boolean onTop) implements NewCapricaFact {
+    }
+
+    record OccupationForcePlaced(Location location) implements NewCapricaFact {
+    }
+
+    record OccupationForceMoved(Location from, Location to) implements NewCapricaFact {
+    }
+
+    // Activated on the last space of its track: back to the supply (rule 8.6.1.2). The ship it destroys is
+    // ShipFact.ShipMoved, with the losses after it.
+    record OccupationForceLeft(Location from) implements NewCapricaFact {
+    }
+
+    // Back to the supply by an attack or a card (rule 8.4.2).
+    record OccupationForceDestroyed(Location location) implements NewCapricaFact {
     }
 }

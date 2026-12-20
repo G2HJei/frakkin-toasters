@@ -30,7 +30,8 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   `CrisisStepEvent`, `ActivateCylonShipsStepEvent`, `PrepareForJumpStepEvent`, `DiscardStepEvent`.
 - Each step records `StepChanged` and applies its own exceptions. A step a player doesn't have records nothing: revealed
   Cylons (and Cylon Leaders who aren't Infiltrating, see `isHuman()`) have no Crisis and no Activate Cylon Ships step,
-  and characters in the "Brig" no Crisis step. A turn in which the "Bridge" was activated has its Crisis step but draws
+  unless "Breeder's Canyon"'s Cylon Action drew the turn's Crisis Card (`GameFact.CardActivationAdded`), and
+  characters in the "Brig" no Crisis step. A turn in which the "Bridge" was activated has its Crisis step but draws
   no card (`GameFact.CrisisDrawSkipped`, rule 9.9.1), so the steps after it find none either. Movement and Action are a
   `OneOf` with a `NoOpEvent`. The Action step
   offers what `Actions.offerAction` finds (see [Actions and Skill Cards](actions.md)): an `ActionEvent` decision when the player can
@@ -57,11 +58,13 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   `TurnView.returnsToCrisisStep()`: the step then also queues `CrisisStepEvent(again = true)`, which draws and resolves a
   new card and queues the Activate Cylon Ships step of that card. A Crisis step that is skipped queues none.
 - `PrepareForJumpStepEvent` happens only when a Crisis Card of the turn has the "prepare for jump" icon, because with
-  the Kobol objective the icon is all the step does. The "Engine Room" (`BoardFact.EngineRoomActivated`) gives the icon
-  to the next card `GameOps.playCrisisCard` brings into the turn (`GameFact.JumpIconGiven`), which uses the activation
-  up; `TurnStarted` clears both. It queues an `IncreaseJumpPreparationEvent` per icon, and the
-  Mutineer draws a Mutiny Card (rule 8.7.1). `IncreaseJumpPreparationEvent` queues `JumpingTheFleetEvent` when the
-  token moves past `MINUS_1`: the track has no "Auto Jump" space, the token goes back to `START`.
+  the Kobol objective the icon is all the step does, and not at all in a turn whose Crisis Card "Breeder's Canyon"
+  drew (`GameFact.PrepareForJumpSkipped`, [new-caprica.md](new-caprica.md#the-boards-actions)). The "Engine Room"
+  (`BoardFact.EngineRoomActivated`) gives the icon to the next card `GameOps.playCrisisCard` brings into the turn
+  (`GameFact.JumpIconGiven`), which uses the activation up; `TurnStarted` clears both, and the two facts of "Breeder's
+  Canyon". It queues an `IncreaseJumpPreparationEvent` per icon, and the Mutineer draws a Mutiny Card (rule 8.7.1).
+  `IncreaseJumpPreparationEvent` queues `JumpingTheFleetEvent` when the token moves past `MINUS_1`: the track has no
+  "Auto Jump" space, the token goes back to `START`.
 - `EndTurnEvent` is the only resource check (rule 16.1). It queues `CylonsWinEvent` at 0, otherwise it passes the
   current player token to the left, past the players eliminated in the Ionian Nebula's Trial, and queues the next
   `StartTurnEvent`.

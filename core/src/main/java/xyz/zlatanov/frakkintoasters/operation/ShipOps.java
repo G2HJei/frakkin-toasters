@@ -64,6 +64,18 @@ public class ShipOps extends GameOps {
         destroyCivilianShip(civilianShip, CIVILIAN_DECK);
     }
 
+    /**
+     * Destroys a civilian ship of the New Caprica board's stacks (rule 8.6.1.2). "Escort" doesn't apply, as the ship isn't
+     * in space.
+     */
+    public void destroyFromStack() {
+        val board = game.boards().newCaprica();
+        val locked = board.lockedShips().stream().filter(ship -> ship.id() == shipId).findFirst();
+        val ship = locked.or(() -> board.preparedShips().stream().filter(prepared -> prepared.id() == shipId).findFirst())
+                .orElseThrow(FrakCallTheAdmiralException::new);
+        destroyCivilianShip(ship, locked.isPresent() ? LOCKED_CIVILIAN_SHIPS : PREPARED_CIVILIAN_SHIPS);
+    }
+
     public void repair() {
         if (galacticaBoard().damagedShips().stream().anyMatch(ship -> ship.id() == shipId)) {
             record(new ShipMoved(shipId, DAMAGED, RESERVES, null));

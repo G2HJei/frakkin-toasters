@@ -12,6 +12,8 @@ import xyz.zlatanov.frakkintoasters.event.action.title.TitleActions;
 import xyz.zlatanov.frakkintoasters.event.character.CharacterMoves;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEventProcessor;
@@ -36,8 +38,8 @@ public final class Actions {
     /**
      * @return whether the player can take an action that isn't his location's: one printed on a Skill Card, a Quorum
      * Card (rule 8.4), a Mutiny Card (rule 5.2.3.1), his Title Card (rule 4.4), the Infiltration Card (rule 6.2.3.5) or
-     * his character sheet (rule 6.2.1.2), or the reveal of a "You Are a Cylon" Loyalty Card (rule 6.1) or a Personal
-     * Goal (rule 5.3.1)
+     * his character sheet (rule 6.2.1.2), the reveal of a "You Are a Cylon" Loyalty Card (rule 6.1) or a Personal Goal
+     * (rule 5.3.1), or one printed on the New Caprica board for its locations with occupation forces (rule 8.4.2)
      */
     public static boolean canTakeOtherAction(GameView game, PlayerView player) {
         return canTakeOtherAction(game, player, null);
@@ -51,7 +53,9 @@ public final class Actions {
                 || ReturnToResurrectionShipEventProcessor.canReturn(game, player)
                 || RevealCylonEventProcessor.canReveal(game, player)
                 || RevealPersonalGoalEventProcessor.canReveal(game, player)
-                || CharacterActions.canUseAny(game, player);
+                || CharacterActions.canUseAny(game, player)
+                || AttackOccupationForcesEventProcessor.canAttack(game, player)
+                || DetainHumanEventProcessor.canDetain(game, player);
     }
 
     public static boolean hasAnAction(GameView game, PlayerView player) {

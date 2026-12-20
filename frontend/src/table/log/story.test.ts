@@ -1455,6 +1455,44 @@ describe('logStory', () => {
       ]);
     });
   });
+
+  describe("the New Caprica board's tokens and stacks", () => {
+    const words = (...facts: FactProjection[]) => factSentences(facts, CONTEXT).map((one) => partsText(one.parts));
+    const hidden = (fact: string) =>
+      ({ kind: 'Hidden', fact, playerNumber: 1, otherPlayerNumber: null, deck: null, pile: null, skillCheckPile: null, count: 1, location: null }) as unknown as FactProjection;
+    const ship = { id: 2001, fuelCost: 1, moraleCost: 0, populationCost: 1 };
+    const linesOf = (...entries: LogEntry[]) => logStory(entries, CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    // only the Cylon at the "Shipyard" knows the ship he saw and where it went
+    it('tells the others that a Cylon looked at a ship, not which one nor where he put it', () => {
+      expect(words(shown({ kind: 'NewCapricaFact.LockedShipSeen', playerNumber: 1, ship }), shown({ kind: 'NewCapricaFact.LockedShipPutBack', playerNumber: 1, onTop: false }))).toEqual([
+        'Player 1 looks at the top Locked Civilian Ship: a civilian ship carrying 1 fuel and 1 population',
+        'Player 1 puts it at the bottom of the Locked Civilian Ships',
+      ]);
+      expect(words(hidden('NewCapricaFact.LockedShipSeen'), hidden('NewCapricaFact.LockedShipPutBack'))).toEqual([
+        'Player 1 looks at the top Locked Civilian Ship',
+        'Player 1 puts it back onto the Locked Civilian Ships',
+      ]);
+      expect(lineText(linesOf(scope(1, 'PlaceLockedShipEvent', null, hidden('NewCapricaFact.LockedShipPutBack')))[0])).toBe('puts the ship back onto the Locked Civilian Ships');
+    });
+
+    it('tells an activation of the occupation forces token by token', () => {
+      expect(words(
+        shown({ kind: 'NewCapricaFact.OccupationForceLeft', from: 'SHIPYARD' }),
+        shown({ kind: 'NewCapricaFact.OccupationForceMoved', from: 'OCCUPATION_AUTHORITY', to: 'BREEDERS_CANYON' }),
+        shown({ kind: 'NewCapricaFact.OccupationForceDestroyed', location: 'SHIPYARD' }),
+      )).toEqual([
+        'An occupation force leaves the Shipyard and destroys a civilian ship',
+        "An occupation force moves from Occupation Authority to Breeder's Canyon",
+        'An occupation force on the Shipyard is destroyed',
+      ]);
+    });
+
+    it("words the detention's three outcomes", () => {
+      const outcome = (result: number, outcome: number) => partsText(rollOutcomeParts({ source: 'DETAIN_HUMAN', steps: [4, 8], kind: 'OTHER', value: result, result, outcome }) ?? []);
+      expect([outcome(3, 0), outcome(4, 1), outcome(8, 2)]).toEqual(['sent to Detention', 'sent to the Medical Center', 'no effect']);
+    });
+  });
 });
 
 describe('the cards and the space areas a line names', () => {

@@ -97,7 +97,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   `…|Location:MAIN_BATTERIES`, `…|Location:PEGASUS_CIC`, `…|Location:BASESTAR_BRIDGE` for both its rolls; such a roll
   is no `RollKind:OTHER`, `PassToggles.rollContext`). `PassModes.RECOMMENDED` is a new user's defaults and the "Recommended defaults" of the settings and the table: "Calculations",
   "Strategic Planning", "ECO Officer" and "Hotshot" passed on a raider's attack, an attack on a raider, the Cylon
-  Fleet placement and the rolls with toggles of their own, "Evasive Manoeuvres" when the attack missed, everything else asked. `PassToggles` is the catalog: the cards of every `InterruptWindow`, the cards played before a check, the
+  Fleet placement and the rolls with toggles of their own, "Evasive Manoeuvres" when the attack missed, everything else asked. `PassToggles` is the catalog: the cards of every `InterruptWindow` (but "Maximum Firepower",
+  whose reroll of an attack on the occupation forces `AutoPass` never passes), the cards played before a check, the
   cards put into one, the Quorum Cards that ask, and the abilities that may be skipped (`TRIGGER`, and not an "Action:"
   or "Movement:" taken as one). `PassToggles.allows` says the modes a toggle takes: `CARDS_INTO_CHECK` never `PASS`
   (`PassModes` drops it), and the engine drops its unused `PASS_ONCE` when a skill check ends (`AutoPass.checkEnded`,

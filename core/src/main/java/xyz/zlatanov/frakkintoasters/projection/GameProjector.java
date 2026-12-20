@@ -19,6 +19,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.DetermineSkillCheckResultEv
 import xyz.zlatanov.frakkintoasters.event.skillcheck.ShuffleAndDivideCardsEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.TotalSkillCheckStrengthEventProcessor;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.*;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection.OccupationForces;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -43,6 +44,7 @@ import xyz.zlatanov.frakkintoasters.state.view.BoardView;
 import xyz.zlatanov.frakkintoasters.state.view.DeckView;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
+import xyz.zlatanov.frakkintoasters.state.view.NewCapricaBoardView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 import xyz.zlatanov.frakkintoasters.state.view.SkillCheckView;
 
@@ -338,13 +340,23 @@ final class GameProjector {
             return null;
         }
         val board = game.boards().newCaprica();
-        return new NewCapricaProjection(board.step(), locations(board, null), stack(board.lockedShips()),
-                stack(board.preparedShips()));
+        val occupationForces = board.inPlay()
+                ? NewCapricaBoardView.OCCUPATION_TRACK.stream()
+                .map(location -> new OccupationForces(location, board.occupationForces(location)))
+                .toList()
+                : List.<OccupationForces>of();
+        return new NewCapricaProjection(board.step(), locations(board, null), occupationForces,
+                board.occupationForcesInSupply(), stack(board.lockedShips()), stack(board.preparedShips()));
     }
 
     // The stacks lie face down (choices.md).
     private CivilianShipStack stack(List<CivilianShip> ships) {
         return new CivilianShipStack(ships.size(),
+                ships.stream()
+                        .filter(ship -> knowsCargo(ship.id()))
+                        .sorted(Ship.BY_ID)
+                        .map(ship -> ship(ship, null, false))
+                        .toList(),
                 seesEverything() ? ships.stream().map(ship -> ship(ship, null, false)).toList() : null);
     }
 

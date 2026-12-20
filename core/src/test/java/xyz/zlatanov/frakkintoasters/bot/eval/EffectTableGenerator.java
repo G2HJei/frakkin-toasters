@@ -79,6 +79,10 @@ import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.event.ally.AllyCardFollowups;
 import xyz.zlatanov.frakkintoasters.event.ally.ResolveAllyRollEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesResultEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesResultEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanResultEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.ally.AllyCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
@@ -219,8 +223,9 @@ public final class EffectTableGenerator extends TestHarness {
         }
     }
 
-    // A centurion boarded for the rolls that destroy one, the main batteries' targets of each kind in their area, and a
-    // President on New Caprica for the roll of his Title Card.
+    // A centurion boarded for the rolls that destroy one, the main batteries' targets of each kind in their area, a
+    // President on New Caprica for the roll of his Title Card, and an occupation force beside the two whose action the other
+    // rolls of New Caprica are.
     private void prepare(RollSource source) {
         if (source == RollSource.ARMORY || source == RollSource.SEND_A_MESSAGE) {
             galacticaBoard.boardGalactica(centurion());
@@ -231,6 +236,15 @@ public final class EffectTableGenerator extends TestHarness {
         if (source == RollSource.PRESIDENT_DETENTION) {
             ops.newCaprica().start();
             ops.player(PRESIDENT).moveTo(RESISTANCE_HQ);
+        }
+        if (source == RollSource.OCCUPATION_FORCES_ATTACK || source == RollSource.DETAIN_HUMAN) {
+            ops.newCaprica().start();
+            ops.player(CURRENT).moveTo(SHIPYARD);
+            ops.player(CAG).moveTo(SHIPYARD);
+            ops.newCaprica().placeOccupationForce(SHIPYARD);
+        }
+        if (source == RollSource.DETAIN_HUMAN) {
+            reveal(LoyaltyCard.CYLON_REDUCE_MORALE);
         }
     }
 
@@ -288,6 +302,9 @@ public final class EffectTableGenerator extends TestHarness {
             }
             case PRESIDENT_DETENTION -> new Rolled(PresidentDetentionResultEventProcessor.ROLL_FOR,
                     new PresidentDetentionResultEvent(PRESIDENT));
+            case OCCUPATION_FORCES_ATTACK -> new Rolled(AttackOccupationForcesResultEventProcessor.ROLL_FOR,
+                    new AttackOccupationForcesResultEvent(CURRENT, SHIPYARD));
+            case DETAIN_HUMAN -> new Rolled(DetainHumanResultEventProcessor.ROLL_FOR, new DetainHumanResultEvent(CURRENT, CAG));
         };
     }
 
@@ -365,10 +382,14 @@ public final class EffectTableGenerator extends TestHarness {
         }
     }
 
-    // The "Brig" check is a prisoner's: its target sits there before it.
+    // The "Brig" and the "Detention" check are a prisoner's: their target sits there before them.
     private void prepare(SkillCheckType type) {
         if (type == SkillCheckType.BRIG) {
             moveTo(Location.BRIG, LEE_APOLLO_ADAMA);
+        }
+        if (type == SkillCheckType.DETENTION) {
+            ops.newCaprica().start();
+            moveTo(DETENTION, LEE_APOLLO_ADAMA);
         }
     }
 
@@ -461,7 +482,7 @@ public final class EffectTableGenerator extends TestHarness {
                 .filter(card -> card.type().color() == SkillCardColor.TREACHERY)
                 .count());
         values.put(Measure.BRIG, located(BRIG) + located(DETENTION)); // the "Brig" of New Caprica (rule 9.8.2)
-        values.put(Measure.SICKBAY, located(SICKBAY));
+        values.put(Measure.SICKBAY, located(SICKBAY) + located(MEDICAL_CENTER)); // New Caprica's "Sickbay" (rule 9.8.3)
         values.put(Measure.EXECUTED, (int) game.removedComponents().items().stream()
                 .filter(Character.class::isInstance)
                 .count());

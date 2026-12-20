@@ -156,14 +156,13 @@ On that groundwork:
 
 New Caprica is being built by `new-caprica-plan.md` (started 2026-12-20: phase 1, the objective, a sandbox starts one;
 phase 2, the New Caprica phase, its board and its moves; phase 3, what is ignored while Galactica is away; phase 4,
-"Detention", the "Medical Center" and the executions;
-[new-caprica.md](agents/new-caprica.md) says what is in);
-Earth is done (2026-12-05), the Ionian Nebula (2026-12-13). Each objective is a bundle of rules,
-components and setup. The engine has the seams Earth used: the objective as a start parameter (`ObjectiveCard`, the
-lobby's pick), setup by objective (`StartGameEventProcessor`), `Location`'s areas, the boards in `BoardsHolder`, and the
-table's layout per objective (`layoutFor`). Earth's way is the model: list what the objective touches, show after each
-phase that a Kobol game's journal doesn't change by a byte (the fuzzer's digests per seed), and open it in the lobby
-last.
+"Detention", the "Medical Center" and the executions; phase 5, the occupation forces, the stacks and the board's
+actions; [new-caprica.md](agents/new-caprica.md) says what is in); Earth is done (2026-12-05), the Ionian Nebula
+(2026-12-13). Each objective is a bundle of rules, components and setup. The engine has the seams Earth used: the
+objective as a start parameter (`ObjectiveCard`, the lobby's pick), setup by objective (`StartGameEventProcessor`),
+`Location`'s areas, the boards in `BoardsHolder`, and the table's layout per objective (`layoutFor`). Earth's way is the
+model: list what the objective touches, show after each phase that a Kobol game's journal doesn't change by a byte (the
+fuzzer's digests per seed), and open it in the lobby last.
 
 - **New Caprica**: the New Caprica board and its locations (Detention, Resistance HQ, ...), its Crisis Cards and the
   occupation forces. A new board, new locations, new damage and loss rules: the largest change to `Location` and to

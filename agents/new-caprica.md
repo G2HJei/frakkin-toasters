@@ -16,8 +16,8 @@ stays out.
 - A sandbox starts one (`NewSandboxPage` lists every constant). The lobby doesn't offer it until phase 10: `RoomPage`
   keeps its tile disabled (`NOT_OPEN`) and `Lobby.objective` refuses it.
 - The journal's format 68 (`V49__format_68.sql`) added the constant, 69 the phase and its board, 70 the President's roll
-  and the components of `SendToBrigEvent`, `ExecuteEvent` and `FinishExecutionEvent`. Each migration moves the stored
-  games over.
+  and the components of `SendToBrigEvent`, `ExecuteEvent` and `FinishExecutionEvent`, 71 the board's actions, the
+  occupation forces and the stacks' events. Each migration moves the stored games over.
 - The fuzzer's `Endings` has `NEW_CAPRICA_HUMANS` and `NEW_CAPRICA_CYLONS`. Its `-Pobjective` and the arena's take
   New Caprica from phase 8.
 
@@ -50,7 +50,59 @@ stays out.
 - The moves (`CharacterMoves.mayEnter`): New Caprica's locations are open to both sides (rule 9.8), the hazardous two
   only through effects (`MoveEventProcessor`). While Galactica is away only they are open (rules 14.4.3, 14.5.3); as
   one area, a move among them needs no discard. After the return the general rule holds again.
-- Their actions come with phase 5: `LocationEvent` has none for them yet, nor the bots' `ActionValues` (phase 8).
+
+## The board's actions
+
+- The six locations' events are in `event/location/newcaprica/`, each a `LocationEvent` with `LocationActionProcessor`,
+  and `LocationEvent.canAct` has their cases. A "Human Action" is a human player's, an Infiltrating Leader's too, and a
+  "Cylon Action" a Cylon player's (rule 9.8.1, `ActionSide`). "Resolute" takes either (FAQ): `RemoteActions` passes
+  `canAct` its `eitherSide` with the Cylon locations, so "Organized" takes only the human ones.
+- "Resistance HQ" (`ResistanceHqEvent`): `SkillCheckType.RESISTANCE_HQ` (7: Leadership, Tactics, Treachery) on another
+  character on New Caprica, "Detention" included; the pass is `ExecuteEvent` with `cylonToo`.
+- "Detention" (`DetentionEvent`): `SkillCheckType.DETENTION` (9: Politics, Tactics) on whoever takes it; the pass asks
+  him for `MoveFromDetentionEvent`, a New Caprica location that isn't hazardous, unless someone freed him meanwhile.
+  "Friends in Low Places" changes it in place of the "Brig"'s check while Zarek is on New Caprica (rule A2.1.1.17).
+  Both checks are triggered by a location (`LOCATION_SKILL_CHECKS`): the window before them opens, "Political Prowess"
+  plays on them.
+- "Occupation Authority": the President draws a Quorum Card, while any are left, then may play one
+  (`OccupationAuthorityEvent`, the "Quorum Chamber"'s pattern); the Cylon Action activates the occupation forces, then
+  places one there (`OccupationAuthorityCylonEvent`).
+- "Breeder's Canyon": the highest resource −1, the current player picking among tied ones, then the jump track
+  advances, only while Galactica is away (`BreedersCanyonEvent`). The Cylon Action draws a Crisis Card that resolves as
+  "Caprica"'s does and is the turn's Crisis Card (`BreedersCanyonCylonEvent`): `GameFact.PrepareForJumpSkipped` leaves
+  out that turn's Prepare for Jump step, and in a Cylon player's turn `GameFact.CardActivationAdded` gives it the
+  Activate Cylon Ships step for the card's icon (choices.md). `Turn` holds both until the next turn.
+- "Shipyard": `ShipyardEvent(launchArea)` prepares a ship (`launchArea` null) or evacuates the top Prepared one to a
+  viper launch area, then offers `MoveToGalacticaEvent` (a Galactica location that isn't hazardous, without a
+  discard) to who stands on New Caprica as a human. The evacuation needs Galactica in orbit, so it can't happen before
+  phase 7. `ShipyardCylonEvent` shows him the top Locked ship (`LockedShipSeen`) and asks
+  `PlaceLockedShipEvent(top, bottom)`, the ship in one of the two.
+- The "Medical Center" has none.
+- On every location with a token (rules 8.4.2, 14.4.6), offered through `Actions.canTakeOtherAction`: a human's
+  `AttackOccupationForcesEvent` rolls (`RollSource.OCCUPATION_FORCES_ATTACK`), 5 or more destroys one; a Cylon player's
+  `DetainHumanEvent(target)` on a human there rolls (`DETAIN_HUMAN`): 1 to 3 "Detention", 4 to 7 the "Medical Center",
+  8 nothing (FAQ errata). The table pictures the Objective Card for both rolls (`RollSource.source()`).
+- The attack's roll opens `InterruptWindow.AfterOccupationForcesAttacked` after it, where the attacker may play
+  "Maximum Firepower" as an interrupt card ([Interrupts](interrupts.md)); its close rerolls with the cards on the roll
+  kept, and opens the window again. No auto-pass toggle passes it.
+- The bots value the board's actions at nothing until phase 8 (`ActionValues`); the effect table measures the two
+  checks and the two rolls.
+
+## Occupation forces and the stacks
+
+- `NewCapricaBoard` holds the tokens on the track ("Occupation Authority", "Breeder's Canyon", "Shipyard":
+  `NewCapricaBoardView.OCCUPATION_TRACK`), the 4 of them the limit; the rest are in the supply.
+- `ActivateOccupationForcesEvent` (rule 8.6.1.2): on a board without a token when it begins it places one on
+  "Occupation Authority" and nothing moves; otherwise `advanceOccupationForces` moves each token a step, those on the
+  "Shipyard" leaving first (`OccupationForceLeft`), and each that left queues `DestroyStackedShipEvent`. Until phase 6
+  only "Occupation Authority" activates them.
+- `PlaceOccupationForceEvent(location)` takes one from the supply, nothing when it is empty;
+  `DestroyOccupationForceEvent(player, location)` destroys one (`OccupationForceDestroyed`). Phase 6's cards queue
+  them.
+- `DestroyStackedShipEvent` destroys the top Locked ship, else the top Prepared one, else nothing
+  (`NewCapricaBoardView.nextShipLost`, `ShipOps.destroyFromStack`): a `ShipMoved` to `REMOVED` and its resources.
+- `PrepareCivilianShipEvent` moves the top Locked ship to the bottom of the Prepared stack (`ShipPrepared`);
+  `EvacuateCivilianShipEvent(area)` the top Prepared one into space (`ShipMoved`), from Galactica's return on.
 
 ## Galactica away
 
@@ -92,13 +144,13 @@ stays out.
   stands there already).
 - `ExecuteEvent.cylonToo` executes a Cylon player too, whom every other execution passes over (rule 6.1.2.1): he
   discards his hand and miracle tokens, `resurrect()`s, keeps his Super Crisis Cards (FAQ), costs no morale, and his
-  turn ends if it is his. Only tests set it until "Resistance HQ" (phase 5) and "Resistance Bombings" (phase 6).
+  turn ends if it is his. "Resistance HQ" sets it, and "Resistance Bombings" will (phase 6).
 - A character chosen while Galactica is away starts at "Resistance HQ" (rule 14.4.7), Apollo without a viper. Boomer
   goes on to "Detention" when the one she replaces was executed on New Caprica (`FinishExecutionEvent.onNewCaprica`,
   rule A2.1.1.15).
 - The abilities: "Coup" from "Detention", "Attorney" and "Meticulous" on New Caprica ([Character
-  Abilities](character-abilities.md)). "Friends in Low Places" leaves the "Brig"'s check while Zarek is on New Caprica;
-  "Detention"'s own check comes with phase 5.
+  Abilities](character-abilities.md)). "Friends in Low Places" changes "Detention"'s check instead of the "Brig"'s while
+  Zarek is on New Caprica.
 - The bots weigh only the "Brig" and "Sickbay" until phase 8.
 - The log tells a send by its `CharacterMoved`, so the place is right there. The words of an option that sends someone
   still say the "Brig" or "Sickbay" until phase 9 (`labels/templates.ts`), and those of a reveal or a Leader's return the
@@ -106,9 +158,12 @@ stays out.
 
 ## What each viewer sees
 
-- `GameProjection.newCaprica` (null in the other objectives): the step, the locations with their characters, and the
-  two stacks as `CivilianShipStack`s, their sizes for everyone and their ships top first only for a viewer who
-  `seesEverything()` (choices.md). In the live log `ShipsLocked` is hidden but its count; `PhaseStarted` is public.
+- `GameProjection.newCaprica` (null in the other objectives): the step, the locations with their characters, the tokens
+  on each location of the track (`OccupationForces`) and in the supply, and the two stacks as `CivilianShipStack`s:
+  their sizes for everyone, their ships top first only for a viewer who `seesEverything()`, and the ships the viewer
+  looked at (`known`, from his `revealedCivilianShipIds`) by id, not by place, as another Cylon may have moved one
+  since (choices.md). In the live log `ShipsLocked` is hidden but its count, `LockedShipSeen` and `LockedShipPutBack`
+  but to their player, and `PlaceLockedShipEvent`'s ship is private (`Disclosure`); the tokens' facts are public.
 - `GalacticaProjection.colonialOneDestroyed` reads `GameView.colonialOneDestroyed()`.
 - The table doesn't draw the board yet (phase 9): the labels name the locations and the facts, and a ship that goes
   to a stack is worded in `describe.ts`.
@@ -116,7 +171,8 @@ stays out.
 ## The sandbox
 
 - `RelocateCivilianShipEvent` moves a civilian ship between the pile, space and the two stacks (onto the top), one
-  `ShipMoved`; the stacks only once the board is in play. `SetupForm` offers it from the schema, as every tool.
+  `ShipMoved`; the stacks only once the board is in play. `SetOccupationForcesEvent(location, count)` sets the tokens on
+  a location of the track, within the supply. `SetupForm` offers them from the schema, as every tool.
 
 ## Kobol, Earth and the Ionian Nebula stay the same
 

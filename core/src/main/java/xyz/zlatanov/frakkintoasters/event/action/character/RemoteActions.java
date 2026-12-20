@@ -32,13 +32,13 @@ public final class RemoteActions {
      *                    location costs a token or a Super Crisis Card on top
      * @return the locations whose action the player could take there now: undamaged, with something for the action to
      * do. Not the "Brig" and "Detention", whose action is to leave them. While Galactica is away only New Caprica's
-     * locations have one (FAQ)
+     * locations have one, whose Cylon Actions go with the Cylon locations (FAQ)
      */
     public static List<Location> locations(GameView game, PlayerView player, boolean withCylonLocations, int spentTokens) {
         return Arrays.stream(Location.values())
                 .filter(location -> !location.isSpaceLocation() && location != BRIG && location != DETENTION)
                 .filter(location -> withCylonLocations || !location.isCylonLocation())
-                .filter(location -> LocationEvent.canAct(game, player, location))
+                .filter(location -> LocationEvent.canAct(game, player, location, withCylonLocations))
                 .filter(location -> location.area() != REBEL_BASESTAR
                         || RebelBasestarCost.canPayAfterSpending(player, spentTokens))
                 .toList();

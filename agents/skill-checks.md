@@ -87,12 +87,13 @@ the state at that moment what follows.
   `SkillCheckView.politicsCountPositive()`) before any card goes in, and "Probation" (`UseProbationEvent`, a
   `CardsLookedAt` only the President sees) after its holder put cards in, which are then the top of the pile. It
   isn't offered when they all go in face up: in an investigated check, or the single card "Logic-Bound" shows.
-- The game board skill checks are the "Admiral's Quarters", the "Brig" and the "Airlock" (rule 10.3.3). The Daybreak
+- The game board skill checks are the "Admiral's Quarters", the "Brig" and the "Airlock" (rule 10.3.3), and on New
+  Caprica's board "Resistance HQ" and "Detention" ([new-caprica.md](new-caprica.md#the-boards-actions)). The Daybreak
   "Administration" has no skill check: it draws a Mutiny Card, and `ReplaceMutinousPresidentEvent` then lets the
   player choose a new President if the President holds one. With "Accept Prophecy" in play the President is first
   asked whether to discard it and keep the title (`DefendPresidencyEvent`), and while a Vice President isn't President
   he takes the title without a choice. `SkillCheckView.targetPlayerNumber()` is the character the location check is
-  about, the player himself at the "Brig".
+  about, the player himself at the "Brig" and "Detention".
 
 ## Mission Cards
 

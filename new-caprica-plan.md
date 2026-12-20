@@ -1,6 +1,6 @@
 # New Caprica objective plan (roadmap H)
 
-Status (2026-12-20): phases 1 to 4 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
+Status (2026-12-20): phases 1 to 5 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
 taken on `master` at `c1eb423b`, before it; a local copy is in `.claude/digests/master-c1eb423b/` (gitignored), and a
 run at that commit makes them again. This plan brings the New Caprica
 Objective Card into scope, the rules the combined rulebook prints on a blue background: the New Caprica phase from 7
@@ -218,10 +218,10 @@ Expansions with New Caprica") and one ruling on page 9 were read whole.
 - A new fact area, `NewCapricaFact`, recorded by a new `NewCapricaOps`:
   - `PhaseStarted`, `CrisisDeckReplaced(removed)`, `ShipsLocked(ships)` (the stack's order, every ship named; who sees
     it is the projections' job);
-  - `OccupationForcePlaced(location)`, `OccupationForceMoved(from, to)`, `OccupationForceRemoved(location, reason)`
-    (destroyed, off the track);
-  - `ShipPrepared(ship)`, `ShipEvacuated(ship, area)`, `StackedShipDestroyed(ship, stack)`, `LockedShipSeen(player,
-    ship)`, `LockedShipPutBack(onTop)`;
+  - `OccupationForcePlaced(location)`, `OccupationForceMoved(from, to)`, `OccupationForceLeft(from)` (off the track),
+    `OccupationForceDestroyed(location)`;
+  - `ShipPrepared(shipId)`, `LockedShipSeen(player, ship)`, `LockedShipPutBack(player, onTop)`; an evacuation and a
+    stacked ship's destruction are `ShipFact.ShipMoved`, as every ship's move;
   - `GalacticaReturned`, `GalacticaLeft`.
   - The characters' moves and the resource losses use the facts there are.
 
@@ -315,8 +315,9 @@ Action" and "Cylon Action" by `isHuman()`, 9.8.1, decision 9).
   way: the ship in one of the two fields, both private, so the others don't learn where it went.
 - Open to everyone on the board (8.4, 14.4.6), offered through `Actions.canTakeOtherAction`:
   - `AttackOccupationForcesEvent`, for a human where a token stands: a roll (`RollSource`), 5 or more removes one.
-    After the roll a window answer, `MaximumFirepowerRerollEvent`, discards a "Maximum Firepower" to reroll; a
-    "Strategic Planning" played on the roll stays on the new one (8.4.2).
+    After the roll the window `AfterOccupationForcesAttacked` takes a "Maximum Firepower" through
+    `PlayInterruptCardEvent`, whose close rerolls; a "Strategic Planning" played on the roll stays on the new one
+    (8.4.2).
   - `DetainHumanEvent(target)`, for a Cylon player who shares a location with the human and a token: a roll, 1 to 3
     "Detention", 4 to 7 the "Medical Center", 8 nothing (FAQ errata).
 

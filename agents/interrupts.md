@@ -1,13 +1,15 @@
 # Interrupt Cards and die rolls
 
-Nine Skill Cards are played in response to something, outside the Action step: "Strategic Planning", "Calculations",
-"Evasive Maneuvers", "Run Interference", "Best of the Best" and "Major Victory", and in a skill check "Political
-Prowess", "Declare Emergency" and "Change of Plans" (see [Skill Checks](skill-checks.md)). They are played in interrupt
+Ten Skill Cards are played in response to something, outside the Action step: "Strategic Planning", "Calculations",
+"Evasive Maneuvers", "Run Interference", "Best of the Best" and "Major Victory", "Maximum Firepower" after an attack on
+New Caprica's occupation forces, and in a skill check "Political Prowess", "Declare Emergency" and "Change of Plans"
+(see [Skill Checks](skill-checks.md)). They are played in interrupt
 windows, in `event/interrupt/`.
 
 - `InterruptWindow` (`state/interrupt/`) is a sealed set of records, one per window, and `cards()` lists the card types
   each takes: before a die roll, before a piloted viper's attack roll, after a die roll, after the "FTL Control" roll
-  (`AfterFtlControlRoll`, for "FTL Operator"), after a viper is attacked, before raiders activate, after a basestar or
+  (`AfterFtlControlRoll`, for "FTL Operator"), after an attack on the occupation forces
+(`AfterOccupationForcesAttacked`), after a viper is attacked, before raiders activate, after a basestar or
   centurion is destroyed, before a location's skill check is made (`BeforeSkillCheckMade`), once a check's strength is
   totaled (`AfterStrengthTotaled`) and after it passes (`AfterSkillCheckPassed`). `startsDieRoll()` and
   `followsDieRoll()` say where it stands to its roll.
@@ -61,10 +63,13 @@ windows, in `event/interrupt/`.
 - A processor that rolls queues the roll, and a `XxxResultEvent` in its package does what the roll decides, e.g.
   `ArmoryEvent` and `ArmoryResultEvent`.
 - Card effects: "Strategic Planning" +2, "Calculations" +1 or -1 once per roll. "Evasive Maneuvers" queues a reroll and
-  the same window again, -2 once for a piloted viper. "Best of the Best" marks the attack's own roll, and the attack's
-  result destroys that many raiders instead (`DestroyRaidersEventProcessor.destroyRaidersIn`). "Run Interference"
-  records `RaidersWillMiss(area, count)`, at most the raiders there, and `ActivateRaiderEventProcessor` counts them
-  down with `RaiderMissed`. "Major Victory" is for the acting player, once a turn (`TurnView.resolvedInterruptCards()`),
-  and rolls for 1 morale. "Political Prowess" asks its player to pass or fail the check (`PoliticalProwessEvent`),
-  "Declare Emergency" lowers its difficulty by 2 and "Change of Plans" replaces its pass result with 2 Skill Cards for
-  each human. `TurnStarted` clears the roll, the resolved cards and the misses.
+  the same window again, -2 once for a piloted viper. "Maximum Firepower", the attacker's own and while the die may be
+  rerolled, rerolls the attack on the occupation forces with the cards on the roll kept ("Strategic Planning"'s +2,
+  rule 8.4.2) and opens the same window again; `AutoPass` offers no pass where it is offered, as no toggle skips it.
+  "Best of the Best" marks the attack's own roll, and the attack's result destroys that many raiders instead
+  (`DestroyRaidersEventProcessor.destroyRaidersIn`). "Run Interference" records `RaidersWillMiss(area, count)`, at most
+  the raiders there, and `ActivateRaiderEventProcessor` counts them down with `RaiderMissed`. "Major Victory" is for the
+  acting player, once a turn (`TurnView.resolvedInterruptCards()`), and rolls for 1 morale. "Political Prowess" asks its
+  player to pass or fail the check (`PoliticalProwessEvent`), "Declare Emergency" lowers its difficulty by 2 and "Change
+  of Plans" replaces its pass result with 2 Skill Cards for each human. `TurnStarted` clears the roll, the resolved
+  cards and the misses.

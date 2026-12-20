@@ -11,6 +11,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.FRIENDS_IN_LOW_PLACES;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.BRIG;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType.DETENTION;
 
 public class FriendsInLowPlacesEventProcessor extends EventProcessor<FriendsInLowPlacesEvent> {
 
@@ -20,8 +21,8 @@ public class FriendsInLowPlacesEventProcessor extends EventProcessor<FriendsInLo
         val skillCheck = game.activeSkillCheck();
         return player.hasAbility(FRIENDS_IN_LOW_PLACES)
                 && CharacterAbilities.canAffectSkillCheck(game)
-                && skillCheck.type() == BRIG
-                && !game.onNewCaprica(player) // there it is "Detention"'s check he changes (rule 9.8.2)
+                // on New Caprica it is "Detention"'s check he changes, not the "Brig"'s (rule 9.8.2)
+                && skillCheck.type() == (game.onNewCaprica(player) ? DETENTION : BRIG)
                 && skillCheck.result() == null
                 && skillCheck.totalStrength() == null;
     }

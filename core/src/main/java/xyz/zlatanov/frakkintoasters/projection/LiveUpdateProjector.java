@@ -182,7 +182,7 @@ final class LiveUpdateProjector {
     }
 
     // The civilian ships' stacks lie face down: the others learn how many ships the Locked stack takes, not which ones or
-    // in what order (choices.md).
+    // in what order, nor which ship a Cylon saw at the "Shipyard" and where he put it (choices.md).
     private FactProjection newCapricaFact(NewCapricaFact fact) {
         if (seesEverything) {
             return shown(fact);
@@ -190,6 +190,17 @@ final class LiveUpdateProjector {
         return switch (fact) {
             case NewCapricaFact.PhaseStarted f -> shown(f);
             case NewCapricaFact.ShipsLocked f -> hidden(f, null, null, null, null, null, f.ships());
+            case NewCapricaFact.ShipPrepared f -> shown(f);
+            case NewCapricaFact.LockedShipSeen f -> sees(f.playerNumber())
+                    ? shown(f)
+                    : hidden(f, f.playerNumber(), null, null, null, null, List.of(f.ship()));
+            case NewCapricaFact.LockedShipPutBack f -> sees(f.playerNumber())
+                    ? shown(f)
+                    : new Hidden(f.getClass(), f.playerNumber(), null, null, null, null, 1, null);
+            case NewCapricaFact.OccupationForcePlaced f -> shown(f);
+            case NewCapricaFact.OccupationForceMoved f -> shown(f);
+            case NewCapricaFact.OccupationForceLeft f -> shown(f);
+            case NewCapricaFact.OccupationForceDestroyed f -> shown(f);
         };
     }
 

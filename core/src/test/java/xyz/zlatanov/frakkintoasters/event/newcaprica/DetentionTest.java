@@ -154,22 +154,22 @@ class DetentionTest extends NewCapricaHarness {
         assertFalse(PlayCardsIntoSkillCheckEventProcessor.canContribute(game, player(1), 2));
     }
 
-    // A turn takes one "Executive Order" (A2.3.8.4), so the one the target holds is no action to him: two prisoners who
-    // each hold one can't order each other.
+    // A turn takes one "Executive Order" (A2.3.8.4), so the one the target holds is no action to him. Laura Roslin can't pay
+    // for "Detention"'s action with it alone ("Terminal Illness"), and has no other.
     @Test
-    void twoPrisonersWithExecutiveOrders() {
+    void aPrisonerWithoutAnActionTakesNoExecutiveOrder() {
         newGame(3);
         seat(1, KARA_STARBUCK_THRACE, DETENTION);
-        seat(2, WILLIAM_ADAMA, DETENTION);
-        seat(3, CHIEF_GALEN_TYROL, DETENTION);
+        seat(2, LAURA_ROSLIN, DETENTION);
         occupy();
-        for (int player = 1; player <= 3; player++) {
+        ops.player(2).loseMiracleTokens();
+        for (int player = 1; player <= 2; player++) {
             moveTo(DETENTION, player(player).character());
             player(player).gainSkillCards(new SkillCard(1, EXECUTIVE_ORDER));
         }
         assertFalse(SkillCardPlays.canPlay(game, player(1), EXECUTIVE_ORDER));
 
-        moveTo(RESISTANCE_HQ, CHIEF_GALEN_TYROL);
+        moveTo(RESISTANCE_HQ, LAURA_ROSLIN);
 
         assertTrue(SkillCardPlays.canPlay(game, player(1), EXECUTIVE_ORDER));
     }

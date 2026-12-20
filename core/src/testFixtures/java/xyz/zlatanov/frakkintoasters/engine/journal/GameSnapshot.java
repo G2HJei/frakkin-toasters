@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheck;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.view.DieRollView;
+import xyz.zlatanov.frakkintoasters.state.view.NewCapricaBoardView;
 
 import java.util.*;
 
@@ -47,6 +48,8 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("lossReductions", new TreeSet<>(game.turn().lossReductions()));
         s.put("cylonShipsHeld", game.turn().cylonShipsHeld());
         s.put("engineRoomActivated", game.turn().engineRoomActivated());
+        s.put("prepareForJumpSkipped", game.turn().prepareForJumpSkipped());
+        s.put("cardActivationAdded", game.turn().cardActivationAdded());
         s.put("jumpIconGiven", game.turn().jumpIconGiven().orElse(null));
         s.put("usedTurnLimits", game.turn().usedTurnLimits());
         s.put("usedAbilities", game.turn().usedAbilities());
@@ -97,6 +100,7 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("newCaprica.step", String.valueOf(newCaprica.step()));
         s.put("newCaprica.lockedShips", newCaprica.lockedShips().stream().map(GameSnapshot::describe).toList());
         s.put("newCaprica.preparedShips", newCaprica.preparedShips().stream().map(GameSnapshot::describe).toList());
+        s.put("newCaprica.occupationForces", NewCapricaBoardView.OCCUPATION_TRACK.stream().map(newCaprica::occupationForces).toList());
         val missions = game.missions();
         s.put("missions.active", String.valueOf(missions.active()));
         s.put("missions.activeFaceDown", missions.activeFaceDown());

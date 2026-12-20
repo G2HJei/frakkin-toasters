@@ -130,11 +130,11 @@ public final class AutoPass {
         if (played.isEmpty() || played.stream().anyMatch(move -> cardsOf(move).isEmpty())) {
             return Optional.empty();
         }
-        val offers = played.stream()
-                .flatMap(move -> cardsOf(move).stream())
-                .distinct()
-                .map(type -> offerOf(PassToggles.card(type), roll))
-                .toList();
+        val types = played.stream().flatMap(move -> cardsOf(move).stream()).distinct().toList();
+        if (!PassToggles.INTERRUPT_CARDS.containsAll(types)) {
+            return Optional.empty(); // "Maximum Firepower", the reroll of his own attack: no toggle skips it
+        }
+        val offers = types.stream().map(type -> offerOf(PassToggles.card(type), roll)).toList();
         return Optional.of(new AnswerPass(pass.get().event(), offers));
     }
 

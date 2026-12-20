@@ -19,9 +19,11 @@ the frontend owns the wording.
   revealed. `PlayerProjection.eliminated` marks an eliminated seat, which stays in `players`, and
   `GameReport.PlayerReport.eliminated` marks him in the results. The Ally and Crossroads
   decks are in `decks` only in an Ionian game, as the Mission deck only in Earth's. Under New Caprica `newCaprica`
-  (`NewCapricaProjection`, `null` otherwise) holds the phase's step (`null` before it), the board's locations in play
-  and the Locked and Prepared Civilian Ships as `CivilianShipStack`s: their sizes for everyone, their ships top first
-  only to a viewer who sees everything, as they lie face down ([new-caprica.md](new-caprica.md#what-each-viewer-sees)).
+  (`NewCapricaProjection`, `null` otherwise) holds the phase's step (`null` before it), the board's locations in play,
+  the occupation forces on each location of their track and in the supply, and the Locked and Prepared Civilian Ships
+  as `CivilianShipStack`s: their sizes for everyone, their ships top first only to a viewer who sees everything, as
+  they lie face down, and the ships the viewer looked at, without their places
+  ([new-caprica.md](new-caprica.md#what-each-viewer-sees)).
   `GalacticaProjection.colonialOneDestroyed` reads `GameView.colonialOneDestroyed()`. A hidden card is a
   count (a face down Skill Card doesn't show its color either, in a hand or in a skill check), and a field holding
   cards is `null` for a viewer who may not see them (`SkillHand`, `HiddenCards<T>`). `GameProjector`'s javadoc lists the rules: hands, Loyalty and other

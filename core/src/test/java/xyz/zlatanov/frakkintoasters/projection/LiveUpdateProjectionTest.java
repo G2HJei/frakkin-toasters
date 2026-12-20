@@ -142,6 +142,8 @@ class LiveUpdateProjectionTest {
             new Sample(new SkillCheckFact.CardsShown(1, List.of(new SkillCard(3, EXECUTIVE_ORDER))), Rule.PUBLIC),
             new Sample(new GameFact.CylonShipsHeld(), Rule.PUBLIC),
             new Sample(new GameFact.CrisisDrawSkipped(), Rule.PUBLIC),
+            new Sample(new GameFact.PrepareForJumpSkipped(), Rule.PUBLIC),
+            new Sample(new GameFact.CardActivationAdded(), Rule.PUBLIC),
             new Sample(new GameFact.JumpIconGiven(CrisisCard.DETENTE), Rule.PUBLIC),
             new Sample(new MissionFact.Activated(MissionCard.RESCUE_HERA), Rule.PUBLIC),
             new Sample(new MissionFact.Resolved(MissionOutcome.PASSED), Rule.PUBLIC),
@@ -255,6 +257,13 @@ class LiveUpdateProjectionTest {
             new Sample(new NewCapricaFact.PhaseStarted(), Rule.PUBLIC),
             // the stacks lie face down
             new Sample(new NewCapricaFact.ShipsLocked(List.of(new CivilianShip(2001, 1, 0, 0))), Rule.NOBODY),
+            new Sample(new NewCapricaFact.ShipPrepared(2001), Rule.PUBLIC),
+            new Sample(new NewCapricaFact.LockedShipSeen(1, new CivilianShip(2001, 1, 0, 0)), Rule.PLAYER_1),
+            new Sample(new NewCapricaFact.LockedShipPutBack(1, false), Rule.PLAYER_1),
+            new Sample(new NewCapricaFact.OccupationForcePlaced(SHIPYARD), Rule.PUBLIC),
+            new Sample(new NewCapricaFact.OccupationForceMoved(BREEDERS_CANYON, SHIPYARD), Rule.PUBLIC),
+            new Sample(new NewCapricaFact.OccupationForceLeft(SHIPYARD), Rule.PUBLIC),
+            new Sample(new NewCapricaFact.OccupationForceDestroyed(SHIPYARD), Rule.PUBLIC),
             new Sample(new PlayerFact.Eliminated(2), Rule.PUBLIC));
 
     @Test

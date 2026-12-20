@@ -60,6 +60,21 @@ public final class FactApplier {
                 game.decks().civilianShips().setDrawOrder(List.of());
                 newCaprica.lock(f.ships());
             }
+            case NewCapricaFact.ShipPrepared f -> newCaprica.prepare(f.shipId());
+            case NewCapricaFact.LockedShipSeen f -> 
+                    game.player(f.playerNumber()).revealedCivilianShipIds().add(f.ship().id());
+            case NewCapricaFact.LockedShipPutBack f -> {
+                if (!f.onTop()) {
+                    newCaprica.putTopLockedShipAtBottom();
+                }
+            }
+            case NewCapricaFact.OccupationForcePlaced f -> newCaprica.placeOccupationForce(f.location());
+            case NewCapricaFact.OccupationForceMoved f -> {
+                newCaprica.removeOccupationForce(f.from());
+                newCaprica.placeOccupationForce(f.to());
+            }
+            case NewCapricaFact.OccupationForceLeft f -> newCaprica.removeOccupationForce(f.from());
+            case NewCapricaFact.OccupationForceDestroyed f -> newCaprica.removeOccupationForce(f.location());
         }
     }
 
@@ -284,6 +299,8 @@ public final class FactApplier {
             case GameFact.LossReduced f -> game.turn().useLossReduction(f.resource());
             case GameFact.CylonShipsHeld ignored -> game.turn().holdCylonShips();
             case GameFact.CrisisDrawSkipped ignored -> game.turn().skipCrisisDraw();
+            case GameFact.PrepareForJumpSkipped ignored -> game.turn().skipPrepareForJump();
+            case GameFact.CardActivationAdded ignored -> game.turn().addCardActivation();
             case GameFact.JumpIconGiven f -> game.turn().giveJumpIcon(f.card());
             case GameFact.TurnLimitUsed f -> game.turn().useTurnLimit(f.playerNumber(), f.limit());
             case GameFact.StartLocationNoted f -> game.turn().noteStartLocation(f.location());

@@ -6,6 +6,7 @@ import lombok.experimental.Accessors;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
@@ -73,7 +74,10 @@ public enum RollSource {
     CALLANDRA_CALLY_TYROL(AllyCard.CALLANDRA_CALLY_TYROL),
     KARL_HELO_AGATHON(AllyCard.KARL_HELO_AGATHON),
     // the President's Title Card, after a Quorum Card played on New Caprica
-    PRESIDENT_DETENTION(Title.PRESIDENT);
+    PRESIDENT_DETENTION(Title.PRESIDENT),
+    // the two actions of the New Caprica board itself (rule 8.4.2)
+    OCCUPATION_FORCES_ATTACK(ObjectiveCard.NEW_CAPRICA),
+    DETAIN_HUMAN(ObjectiveCard.NEW_CAPRICA);
 
     private final Enum<?> source;
 

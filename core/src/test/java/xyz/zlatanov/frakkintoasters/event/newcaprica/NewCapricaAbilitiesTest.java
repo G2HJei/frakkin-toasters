@@ -165,7 +165,7 @@ class NewCapricaAbilitiesTest extends NewCapricaHarness {
     }
 
     @Test
-    void friendsInLowPlacesLeavesTheBrigOnceOnNewCaprica() {
+    void friendsInLowPlacesIsForTheBrigOffNewCapricaAndForDetentionOnIt() {
         afterTheReturn();
         seat(1, TOM_ZAREK, COMMAND);
         ops.skillCheck().start(SkillCheckType.BRIG, 3);
@@ -173,6 +173,12 @@ class NewCapricaAbilitiesTest extends NewCapricaHarness {
 
         moveTo(RESISTANCE_HQ, TOM_ZAREK);
 
+        assertFalse(FriendsInLowPlacesEventProcessor.canUse(game, player(1)));
+
+        ops.skillCheck().start(SkillCheckType.DETENTION, 2);
+        assertTrue(FriendsInLowPlacesEventProcessor.canUse(game, player(1)));
+
+        moveTo(COMMAND, TOM_ZAREK);
         assertFalse(FriendsInLowPlacesEventProcessor.canUse(game, player(1)));
     }
 
@@ -205,21 +211,23 @@ class NewCapricaAbilitiesTest extends NewCapricaHarness {
         assertFalse(PlayCardsIntoSkillCheckEventProcessor.canContribute(game, player(1), 3));
     }
 
-    // Before Galactica returns to orbit neither ability activates a location off the New Caprica board (FAQ). New Caprica's
-    // own actions come with the plan's phase 5.
+    // Before Galactica returns to orbit neither ability activates a location off the New Caprica board (FAQ). "Organized"
+    // takes a human's actions, "Resolute" either side's.
     @Test
     void organizedAndResoluteReachNoOtherLocation() {
         afterTheReturn();
         seat(1, LOUIS_HOSHI, RESISTANCE_HQ);
+        assertTrue(RemoteActions.locations(game, player(1), false, 0).contains(COMMAND));
+        occupy();
+        ops.newCaprica().lockCivilianShips();
+
         assertTrue(OrganizedEventProcessor.canUse(game, player(1)));
+        assertEquals(List.of(RESISTANCE_HQ, BREEDERS_CANYON, SHIPYARD), RemoteActions.locations(game, player(1), false, 0));
+        assertEquals(List.of(RESISTANCE_HQ, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD),
+                RemoteActions.locations(game, player(1), true, 0));
+
         moveTo(DETENTION, LOUIS_HOSHI);
         assertFalse(OrganizedEventProcessor.canUse(game, player(1)));
-
-        moveTo(RESISTANCE_HQ, LOUIS_HOSHI);
-        occupy();
-
-        assertFalse(OrganizedEventProcessor.canUse(game, player(1)));
-        assertEquals(List.of(), RemoteActions.locations(game, player(1), true, 0));
     }
 
     private Followup endOfAnIdleTurnIn(Location location) {

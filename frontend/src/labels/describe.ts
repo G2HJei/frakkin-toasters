@@ -320,6 +320,7 @@ const WINDOWS: Record<string, string> = {
   BeforeSkillCheckMade: 'before the skill check is made',
   AfterStrengthTotaled: "once the skill check's strength is totaled",
   AfterSkillCheckPassed: 'after the skill check passes',
+  AfterOccupationForcesAttacked: 'after the attack on the occupation forces',
 };
 
 export function windowLabel(kind: string | null | undefined): string {
@@ -366,8 +367,8 @@ export function rollParts(roll: RollLabel | null | undefined, context: LabelCont
 
 // What a roll's result does, by the outcome it reaches, the lowest first, as good or bad news for the fleet. A card's or
 // a location's roll of two outcomes fails below its step (SUCCESS_OR_FAIL): every one does but the Cylons' "Basestar
-// Bridge" and the President's on New Caprica. An attack is named by its kind; where the board decides how many outcomes a roll has (the attack's target, a
-// basestar in the nuke's area), by how many it has.
+// Bridge", the President's on New Caprica and the detention of a human there. An attack is named by its kind; where the
+// board decides how many outcomes a roll has (the attack's target, a basestar in the nuke's area), by how many it has.
 const SUCCESS_OR_FAIL = ['<-fail>', '<+success>'];
 const CYLON_ATTACK = ['<+miss>', '<-hit>'];
 const ATTACK = ['<-miss>', '<+hit>'];
@@ -390,6 +391,7 @@ const ROLL_OUTCOMES: Record<string, Record<number, string[]>> = {
   BASESTAR_BRIDGE_JUMP_OR_PURSUIT: { 2: ['<-the jump preparation track moves back>', '<-the Cylon pursuit advances>'] },
   BASESTAR_BRIDGE_GALACTICA_DAMAGE: { 2: ['<-hit>', '<+miss>'] },
   PRESIDENT_DETENTION: { 2: ['<-sent to Detention>', 'no effect'] },
+  DETAIN_HUMAN: { 3: ['<-sent to Detention>', '<-sent to the Medical Center>', 'no effect'] },
 };
 const FLEET_AREAS = ['CYLON_FLEET_SPACE_1', 'CYLON_FLEET_SPACE_2', 'CYLON_FLEET_SPACE_3', 'CYLON_FLEET_SPACE_4', 'CYLON_FLEET_SPACE_5_6', 'CYLON_FLEET_SPACE_7_8'];
 
@@ -632,12 +634,19 @@ export function cardParts(card: unknown, type: TypeRef, context: LabelContext): 
   return [{ text: cardLabel(card) }];
 }
 
+const CARGO = [['fuelCost', 'fuel'], ['moraleCost', 'morale'], ['populationCost', 'population']] as const;
+
 function refParts(value: Record<string, unknown>, name: string, context: LabelContext): Part[] {
   switch (name) {
     case 'SkillCard':
       return cardParts(value, { t: 'ref', nullable: false, name }, context);
     case 'ViperActivation':
       return activationParts(value, context, 'third');
+    // a face-down ship someone looked at, by what its destruction costs
+    case 'CivilianShip': {
+      const cargo = CARGO.filter(([cost]) => Number(value[cost]) > 0).map(([cost, resource]) => [{ text: `${value[cost]} ${resource}` }]);
+      return [{ text: 'a civilian ship carrying ' }, ...(cargo.length > 0 ? joinParts(cargo) : [{ text: 'nothing' }])];
+    }
     // a card or an ability someone played: "Laura Roslin's Declare Emergency 5"
     case 'PlayedCard':
     case 'PlayedInterruptCard':
@@ -1531,6 +1540,11 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
     // the New Caprica board's stacks lie face down: nobody knows which ship lies where
     case 'NewCapricaFact.ShipsLocked':
       return [{ text: `${fact.count} civilian ${many ? 'ships go' : 'ship goes'} face down onto the Locked Civilian Ships` }];
+    // a Cylon at the "Shipyard" alone knows the ship he saw and where he put it
+    case 'NewCapricaFact.LockedShipSeen':
+      return [who, { text: ' looks at the top Locked Civilian Ship' }];
+    case 'NewCapricaFact.LockedShipPutBack':
+      return [who, { text: ' puts it back onto the Locked Civilian Ships' }];
     default:
       return [who, { text: `: ${typeLabel(fact.fact ?? '')}, ` }, ...cards];
   }

@@ -37,10 +37,12 @@ character pauses where it did.
   location)` lets that player take the location's action from wherever he is, through the location's own decision
   (`TurnView.remoteActionLocation`, which `LocationActionProcessor` honours: only that location then), and
   `EndRemoteActionEvent` ends it. `RemoteActions.locations` lists those he could act at: in play, undamaged, with an
-  action, not the "Brig" or "Detention", and only New Caprica's while Galactica is away. Both abilities spend a miracle token first, so a check made before that (`spentTokens`) offers
-  a Rebel Basestar location only when its cost is still there after it: a second token or a Super Crisis Card
-  (`RebelBasestarCost.canPayAfterSpending`). An Infiltrating Athena who takes "Hub Destroyed"'s action this way ends her
-  Infiltration at the "Cylon Fleet" (A2.1.1.1, `HubDestroyedDrawEventProcessor`).
+  action, not the "Brig" or "Detention", and only New Caprica's while Galactica is away. On New Caprica's board
+  "Resolute" takes the "Human Action" or the "Cylon Action" (FAQ), "Organized" only the human one (`eitherSide` of
+  `LocationEvent.canAct`, `ActionSide.actsByResolute`). Both abilities spend a miracle token first, so a check made
+  before that (`spentTokens`) offers a Rebel Basestar location only when its cost is still there after it: a second
+  token or a Super Crisis Card (`RebelBasestarCost.canPayAfterSpending`). An Infiltrating Athena who takes "Hub
+  Destroyed"'s action this way ends her Infiltration at the "Cylon Fleet" (A2.1.1.1, `HubDestroyedDrawEventProcessor`).
 - "Blind Jump" queues `JumpingTheFleetEvent(true)`: the Admiral draws 1 Destination Card and the fleet goes there
   (`DrawDestinationCardsEvent(blindJump)`). "Expert Pilot" records its use when Starbuck starts her turn piloting;
   the Action step then adds `GrantEvent(ACTION, EXPERT_PILOT)`. "Meticulous" turns Aaron Doral's return action into a
@@ -101,9 +103,10 @@ character pauses where it did.
     for the strength only, their abilities don't resolve) and "Command Authority" (`CommandAuthorityEvent`:
     `SkillCheckOps.takeRevealedCard` for each revealed card).
   - Location checks: "Insubordinate" (-3 when Starbuck is chosen) and "Cylon Hatred" (`CylonHatredEvent`, -3) at the
-    "Admiral's Quarters", "Friends in Low Places" (`FriendsInLowPlacesEvent`, ±2) at the "Brig", through
-    `SkillCheckFact.DifficultyAdjusted`, and "Intolerant" (`IntolerantEvent` beside the `SendToBrigEvent` of an
-    "Admiral's Quarters" pass of 10 or more, `SkillCheckResultFollowups`).
+    "Admiral's Quarters", "Friends in Low Places" (`FriendsInLowPlacesEvent`, ±2) at the "Brig", or at "Detention" while
+    Zarek is on New Caprica (rule A2.1.1.17), through `SkillCheckFact.DifficultyAdjusted`, and "Intolerant"
+    (`IntolerantEvent` beside the `SendToBrigEvent` of an "Admiral's Quarters" pass of 10 or more,
+    `SkillCheckResultFollowups`).
 - The other triggers, queued only in games with their character, each offered only when it can be used:
   - Right after any event that caused it: an op notes the trigger (`PlayerFact.AbilityTriggered`,
     `TurnView.triggeredAbilities()`), and the engine's `AbilityTriggers.check` (after `WinChecks`) queues its offer,

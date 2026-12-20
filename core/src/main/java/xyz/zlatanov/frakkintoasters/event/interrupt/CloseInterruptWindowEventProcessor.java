@@ -40,6 +40,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONG
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.MAXIMUM_FIREPOWER;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.POLITICAL_PROWESS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.RUN_INTERFERENCE;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_PLANNING;
@@ -86,7 +87,7 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
             }
             ops.interrupts().resolve(card);
             effects.add(resolve(window, card));
-            rerolled |= card.card().type() == EVASIVE_MANOEUVRES;
+            rerolled |= card.card().type() == EVASIVE_MANOEUVRES || card.card().type() == MAXIMUM_FIREPOWER;
         }
         for (val ability : game.turn().windowAbilities()) {
             if (rerolled && rerolls(ability.ability())) {
@@ -142,6 +143,7 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
             case BEST_OF_THE_BEST ->
                     playOnDieRoll(card, 0); // the attack's result destroys raiders instead of attacking
             case EVASIVE_MANOEUVRES -> evasiveManoeuvres((AfterViperAttacked) window);
+            case MAXIMUM_FIREPOWER -> rerollOccupationForcesAttack(window);
             case RUN_INTERFERENCE -> runInterference(card);
             case MAJOR_VICTORY -> rollDie(MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent());
             // "it automatically passes or fails (your choice)"
@@ -184,6 +186,12 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
         val subtracted = game.turn().dieRoll().cards().contains(EVASIVE_MANOEUVRES);
         ops.playOnDieRoll(EVASIVE_MANOEUVRES, piloted && !subtracted ? EVASIVE_MANOEUVRES_PENALTY : 0);
         return all(new RollDieEvent(), new OpenInterruptWindowEvent(window)); // the window opens again on the new roll
+    }
+
+    // The cards played on the roll stay on the new one, e.g. a "Strategic Planning" (rule 8.4.2).
+    private Followup rerollOccupationForcesAttack(InterruptWindow window) {
+        ops.playOnDieRoll(MAXIMUM_FIREPOWER, 0);
+        return all(new RollDieEvent(), new OpenInterruptWindowEvent(window));
     }
 
     // "Instead of resolving the "pass" result, each human player draws 2 Skill Cards."

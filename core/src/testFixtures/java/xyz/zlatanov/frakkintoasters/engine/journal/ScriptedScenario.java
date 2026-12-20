@@ -325,12 +325,26 @@ public final class ScriptedScenario {
 
         ops.galactica().reachDestination(DestinationCard.DEEP_SPACE);
         ops.galactica().resetJumpPreparation();
-        // the New Caprica phase: the board in play, the Locked stack, and a ship of it through the Prepared stack into space
+        // the New Caprica phase: the board in play, the stacks with a look at a ship, a ship of them into space, and the
+        // occupation forces over the whole track
         ops.newCaprica().start();
         ops.newCaprica().lockCivilianShips();
         val locked = game.boards().newCaprica().lockedShips().getFirst().id();
         ops.sandbox().relocateCivilianShip(locked, ShipZone.LOCKED_CIVILIAN_SHIPS, ShipZone.PREPARED_CIVILIAN_SHIPS, null);
         ops.sandbox().relocateCivilianShip(locked, ShipZone.PREPARED_CIVILIAN_SHIPS, ShipZone.GALACTICA_SPACE, GALACTICA_SPACE_1);
+        ops.newCaprica().prepareShip();
+        ops.newCaprica().lookAtTopLockedShip(3);
+        ops.newCaprica().putBackTopLockedShip(3, true);
+        ops.newCaprica().putBackTopLockedShip(3, false);
+        ops.newCaprica().placeOccupationForce(OCCUPATION_AUTHORITY);
+        ops.newCaprica().advanceOccupationForces();
+        ops.newCaprica().advanceOccupationForces();
+        ops.newCaprica().advanceOccupationForces();
+        ops.newCaprica().placeOccupationForce(BREEDERS_CANYON);
+        ops.newCaprica().placeOccupationForce(SHIPYARD);
+        ops.newCaprica().destroyOccupationForce(SHIPYARD);
+        ops.skipPrepareForJump();
+        ops.addCardActivation();
         ops.endGame(Team.CYLONS, List.of());
 
         return game;

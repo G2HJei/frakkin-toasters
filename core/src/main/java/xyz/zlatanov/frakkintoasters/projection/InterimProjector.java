@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.BoardFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
@@ -120,6 +121,11 @@ final class InterimProjector {
             case BoardFact.ResourceIncreased f -> new BoardFact.ResourceIncreased(f.resource(), 0);
             case BoardFact f -> f;
             case PlayerFact.CharacterMoved f -> f;
+            case NewCapricaFact.ShipPrepared ignored -> new NewCapricaFact.ShipPrepared(0);
+            case NewCapricaFact.OccupationForcePlaced f -> f;
+            case NewCapricaFact.OccupationForceMoved f -> f;
+            case NewCapricaFact.OccupationForceLeft f -> f;
+            case NewCapricaFact.OccupationForceDestroyed f -> f;
             default -> null;
         };
     }

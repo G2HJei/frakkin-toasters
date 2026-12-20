@@ -35,6 +35,8 @@ public enum ComponentRole {
             "turnsStartedInBrig", "sentToSickbay", "turnsStartedInSickbay", "executiveOrders", "rollsChanged", "cylonSinceTurn",
             "crisisCardsWithoutJumpIcon", "jumpPreparationLost", "rolls", "faces", "raiderAttacks", "raiderHits", "viperAttacks",
             "viperHits",
+            // the occupation forces New Caprica's board has left to place
+            "occupationForcesInSupply",
             // the seats the host closed in a lobby (the backend's Room)
             "closedSeats",
             // where in an update an interim game stands (InterimProjection)
