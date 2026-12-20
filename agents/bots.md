@@ -54,7 +54,10 @@ an undo: fold anew from 0). It holds:
 - each skill check (`CheckMemory`): who put how many cards in (a `CardsLost` from a hand, shown or hidden, then the
   cards placed; a card from a hand straight into a divided pile, "Force Their Hand", counts too), the Destiny cards,
   the seat's own cards (hidden in its log too: its hand showed them leaving), the cards each player played before it
-  (the seat's own when it plays them, everyone's at the reveal, `PlayedBeforeRevealed`), the divided piles, cards
+  (the seat's own when it plays them, everyone's at the reveal, `PlayedBeforeRevealed`), the colors that count
+  (`counted`: its own, Engineering after "Scientific Research", Treachery after "At Any Cost" unless it lost the
+  tiebreak, Politics for the Chief of Staff), the divided piles (`against` and `helping` judge a card put in as the
+  engine totals it: the pile it lies on, a non-matching card of a color that counts helping), cards
   shown or looked at, the strength and the result;
 - who went to the "Brig" or "Sickbay" (`Confinement`), with the events that led there and their actors;
 - the Loyalty Cards the seat saw, the ones revealed, the Final Five cards shown, the Motive Cards revealed, the
@@ -131,7 +134,8 @@ folding it as it went gave.
   cards the seat knows, over the cards he holds that nobody showed the seat; a Cylon Leader starts even. A revealed
   Cylon or a Cylon card the seat saw is certain, a human card it saw since his last deal clears him. Evidence in
   log-odds (`Suspicion.Weights` in `BotTuning.suspicion`): strength against a divided check that the seat's own
-  cards, the Destiny cards' average and the cards shown don't explain, shared by the cards each put in and raised by
+  cards, the Destiny cards' average and the cards shown don't explain (each card by `CheckMemory.against` at its face
+  value, the Destiny cards by the colors that count), shared by the cards each put in and raised by
   the check's stakes; a clean pass clears its helpers a little; cards shown or looked at; a section that cost the
   humans beyond the other by the table (half for a check's top, its odds unknown); sending to the "Brig" a player the
   seat knows to be human; ◆ helping before the Sleeper Agent phase and holding back after it; ◆ keeping out of a

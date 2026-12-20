@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.event.crisis.ChooseSuperCrisisSectionEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.FactProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Hidden;
@@ -34,6 +35,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
@@ -178,6 +180,9 @@ public final class BotMemory {
         private       int                       destinyCards;
         private final Map<Integer, Integer>     playedBefore  = new TreeMap<>();
         private final Map<Integer, List<SkillCard>> revealedBefore = new TreeMap<>();
+        // the cards played before it that lost the tiebreak and went back to their hands
+        private final List<SkillCard>           returnedBefore = new ArrayList<>();
+        private       boolean                   politicsCountPositive;
         private final List<SkillCard>           matching      = new ArrayList<>();
         private final List<SkillCard>           nonMatching   = new ArrayList<>();
         private final Map<Integer, List<SkillCard>> shown     = new TreeMap<>();
@@ -202,6 +207,49 @@ public final class BotMemory {
 
         public boolean divided() {
             return !matching.isEmpty() || !nonMatching.isEmpty();
+        }
+
+        /**
+         * The colors whose cards count for the check: its own, Engineering after "Scientific Research", Treachery after
+         * "At Any Cost", Politics for the Chief of Staff (SkillCheckView.countsPositive).
+         */
+        public List<SkillCardColor> counted() {
+            val colors = new ArrayList<>(type.skillCheckColors());
+            val standing = new ArrayList<SkillCard>();
+            revealedBefore.values().forEach(standing::addAll);
+            returnedBefore.forEach(standing::remove);
+            if (standing.stream().anyMatch(card -> card.type() == SkillCardType.SCIENTIFIC_RESEARCH)) {
+                countAlso(colors, SkillCardColor.ENGINEERING);
+            }
+            if (standing.stream().anyMatch(card -> card.type() == SkillCardType.AT_ANY_COST)) {
+                countAlso(colors, SkillCardColor.TREACHERY);
+            }
+            if (politicsCountPositive) {
+                countAlso(colors, SkillCardColor.POLITICS);
+            }
+            return colors;
+        }
+
+        /**
+         * Whether a card put in went against the check as the engine totals it: on the non-matching pile, its color
+         * not counting (TotalSkillCheckStrengthEventProcessor).
+         */
+        public boolean against(SkillCard card) {
+            return nonMatching.contains(card) && !counted().contains(card.type().color());
+        }
+
+        /**
+         * Whether a card put in helped the check as the engine totals it: on the matching pile, or on the other with
+         * its color counting.
+         */
+        public boolean helping(SkillCard card) {
+            return matching.contains(card) || nonMatching.contains(card) && counted().contains(card.type().color());
+        }
+
+        private static void countAlso(List<SkillCardColor> colors, SkillCardColor color) {
+            if (!colors.contains(color)) {
+                colors.add(color);
+            }
         }
     }
 
@@ -440,7 +488,7 @@ public final class BotMemory {
                 return From.DESTINY;
             }
             case SkillCheckFact skillCheckFact -> {
-                return skillCheck(skillCheckFact, source);
+                return skillCheck(scope, skillCheckFact, source);
             }
             default -> {
             }
@@ -476,7 +524,7 @@ public final class BotMemory {
         return source;
     }
 
-    private From skillCheck(SkillCheckFact fact, From source) {
+    private From skillCheck(ScopeLog scope, SkillCheckFact fact, From source) {
         if (fact instanceof SkillCheckFact.SkillCheckStarted f) {
             check = new CheckMemory(f.type(), turn);
             checks.add(check);
@@ -508,7 +556,11 @@ public final class BotMemory {
             case SkillCheckFact.CardRemoved f -> {
                 check.matching.remove(f.card());
                 check.nonMatching.remove(f.card());
+                if (scope.event() == TiebreakCardsBeforeSkillCheckEvent.class) {
+                    check.returnedBefore.add(f.card());
+                }
             }
+            case SkillCheckFact.PoliticsCountPositive ignored -> check.politicsCountPositive = true;
             case SkillCheckFact.TotalStrengthDetermined f -> check.strength = f.totalStrength();
             case SkillCheckFact.ResultDetermined f -> check.result = f.result();
             case SkillCheckFact.SkillCheckEnded ignored -> {

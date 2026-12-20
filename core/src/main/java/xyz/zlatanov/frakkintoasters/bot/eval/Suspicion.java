@@ -321,19 +321,18 @@ public final class Suspicion {
             if (!check.divided() || !check.ended()) {
                 return 0;
             }
-            val colors = check.type().skillCheckColors();
-            double against = against(check.nonMatching(), colors);
+            double against = against(check, check.nonMatching());
             if (!exposure) {
-                against -= against(check.ownCards(), colors);
+                against -= against(check, check.ownCards());
             }
-            against -= check.destinyCards() * destinyAgainst(colors);
+            against -= check.destinyCards() * destinyAgainst(check.counted());
             double direct = 0;
             for (val shown : List.of(check.shown(), check.lookedAt())) {
                 for (val entry : shown.entrySet()) {
-                    val cardsAgainst = against(entry.getValue(), colors);
+                    val cardsAgainst = against(check, entry.getValue());
                     against -= cardsAgainst;
                     if (entry.getKey() == player) {
-                        direct += weights.shownAgainst() * cardsAgainst - weights.shownFor() * helping(entry.getValue(), colors);
+                        direct += weights.shownAgainst() * cardsAgainst - weights.shownFor() * helping(check, entry.getValue());
                     }
                 }
             }
@@ -358,12 +357,14 @@ public final class Suspicion {
             return Math.clamp(1 + stakes / STAKES_UNIT, 1, STAKES_MOST);
         }
 
-        private static double against(List<SkillCard> cards, List<SkillCardColor> colors) {
-            return cards.stream().filter(card -> !colors.contains(card.type().color())).mapToInt(SkillCard::value).sum();
+        // Each card by its face value: what its player chose to put in, before "Blind Devotion" or "Establish Network"
+        // changed its strength.
+        private static double against(CheckMemory check, List<SkillCard> cards) {
+            return cards.stream().filter(check::against).mapToInt(SkillCard::value).sum();
         }
 
-        private static double helping(List<SkillCard> cards, List<SkillCardColor> colors) {
-            return cards.stream().filter(card -> colors.contains(card.type().color())).mapToInt(SkillCard::value).sum();
+        private static double helping(CheckMemory check, List<SkillCard> cards) {
+            return cards.stream().filter(check::helping).mapToInt(SkillCard::value).sum();
         }
 
         // what a Destiny card puts against a check of these colors, on average
@@ -454,7 +455,7 @@ public final class Suspicion {
                 if (check.result() != SkillCheckResult.FAIL || check.cardsIn(player) > 0 || stakesScale(check) < WITHHELD_STAKES) {
                     continue;
                 }
-                val colors = check.type().skillCheckColors();
+                val colors = check.counted();
                 val drawn = memory.draws().stream()
                         .filter(draw -> draw.player() == player && colors.contains(draw.color())
                                 && draw.turn() <= check.turn() && draw.turn() > check.turn() - round)

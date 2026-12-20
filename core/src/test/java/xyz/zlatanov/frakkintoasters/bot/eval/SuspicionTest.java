@@ -150,6 +150,45 @@ class SuspicionTest extends TestHarness {
         assertEquals(PRIOR, suspicion.of(3), 1e-9);
     }
 
+    // Under player 3's "Scientific Research" player 2 put an Engineering card in face up ("Investigative Committee"):
+    // it helped the check, which failed all the same.
+    @Test
+    void anEngineeringCardShownUnderScientificResearchHelpsTheCheck() {
+        val repair = new SkillCard(5, REPAIR);
+        scope(new Shown(new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED)));
+        scope(new Shown(new SkillCheckFact.PlayedBeforeRevealed(), List.of(
+                new GameProjection.ShownCards(3, List.of(new SkillCard(3, SCIENTIFIC_RESEARCH))),
+                new GameProjection.ShownCards(4, List.of(new SkillCard(3, INVESTIGATIVE_COMMITTEE))))));
+        destinyCards();
+        cardsIn(2, 1);
+        scope(new Shown(new SkillCheckFact.CardsShown(2, List.of(repair))));
+        scope(new Shown(new SkillCheckFact.CardsPlaced(SkillCheckPile.MATCHING,
+                        List.of(repair, new SkillCard(2, CONSOLIDATE_POWER)), false)),
+                new Shown(new SkillCheckFact.CardsPlaced(SkillCheckPile.NON_MATCHING,
+                        List.of(new SkillCard(1, EVASIVE_MANOEUVRES)), false)),
+                new Shown(new SkillCheckFact.TotalStrengthDetermined(6)),
+                new Shown(new SkillCheckFact.ResultDetermined(FAIL)),
+                new Shown(new SkillCheckFact.SkillCheckEnded()));
+
+        val suspicion = suspicion();
+
+        assertFalse(suspicion.suspects(2), suspicion.all().toString());
+        assertTrue(suspicion.of(2) < PRIOR, suspicion.all().toString());
+    }
+
+    // The seat's own Engineering card helped the check under "Scientific Research", so it explains none of what went
+    // against it.
+    @Test
+    void theSeatsEngineeringCardUnderScientificResearchExplainsNothingAgainstTheCheck() {
+        sabotagedCheckUnderScientificResearch(false);
+        val without = suspicion().of(2);
+        log.subList(1, log.size()).clear();
+
+        sabotagedCheckUnderScientificResearch(true);
+
+        assertEquals(without, suspicion().of(2), 1e-12);
+    }
+
     private void sabotagedCheck() {
         sabotagedCheck(0);
     }
@@ -171,6 +210,36 @@ class SuspicionTest extends TestHarness {
                 new Shown(new SkillCheckFact.TotalStrengthDetermined(-14)),
                 new Shown(new SkillCheckFact.ResultDetermined(FAIL)),
                 new Shown(new SkillCheckFact.SkillCheckEnded()));
+    }
+
+    // Water Sabotaged under player 4's "Scientific Research", failed with Treachery against it: player 2 put two cards
+    // in, player 3 one and, when it does, the seat an Engineering 5.
+    private void sabotagedCheckUnderScientificResearch(boolean seatRepair) {
+        scope(new Shown(new SkillCheckFact.SkillCheckStarted(SkillCheckType.WATER_SABOTAGED)));
+        scope(new Shown(new SkillCheckFact.PlayedBeforeRevealed(),
+                List.of(new GameProjection.ShownCards(4, List.of(new SkillCard(3, SCIENTIFIC_RESEARCH))))));
+        destinyCards();
+        cardsIn(2, 2);
+        cardsIn(3, 1);
+        val matching = new ArrayList<>(List.of(new SkillCard(1, REPAIR)));
+        if (seatRepair) {
+            val repair = new SkillCard(5, REPAIR);
+            scope(new Shown(new PlayerFact.CardsLost(SEAT, PlayerPile.SKILL, List.of(repair))),
+                    new Hidden(SkillCheckFact.CardsPlaced.class, null, null, null, null, SkillCheckPile.CARDS, 1));
+            matching.add(repair);
+        }
+        scope(new Shown(new SkillCheckFact.CardsPlaced(SkillCheckPile.MATCHING, matching, false)),
+                new Shown(new SkillCheckFact.CardsPlaced(SkillCheckPile.NON_MATCHING,
+                        List.of(new SkillCard(5, EXPLOIT_A_WEAKNESS), new SkillCard(5, EXPLOIT_A_WEAKNESS),
+                                new SkillCard(4, VIOLENT_OUTBURSTS)), false)),
+                new Shown(new SkillCheckFact.TotalStrengthDetermined(-13)),
+                new Shown(new SkillCheckFact.ResultDetermined(FAIL)),
+                new Shown(new SkillCheckFact.SkillCheckEnded()));
+    }
+
+    private void destinyCards() {
+        scope(new Hidden(DeckFact.CardsDrawn.class, null, null, DeckId.DESTINY, null, null, 2),
+                new Hidden(SkillCheckFact.CardsPlaced.class, null, null, null, null, SkillCheckPile.CARDS, 2));
     }
 
     private void cardsIn(int player, int count) {

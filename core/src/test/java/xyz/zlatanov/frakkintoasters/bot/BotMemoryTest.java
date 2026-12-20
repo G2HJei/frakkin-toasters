@@ -4,12 +4,28 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.SkillCheckFact;
+import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.EndSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.RevealCardsBeforeSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.TiebreakCardsBeforeSkillCheckEvent;
+import xyz.zlatanov.frakkintoasters.event.skillcheck.UseChiefOfStaffEvent;
+import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.FactProjection;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Shown;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -125,6 +141,34 @@ class BotMemoryTest {
             assertFalse(memory.sectionChoices().isEmpty(), "seat " + seat);
             assertEquals(play.memories[1].sectionChoices(), memory.sectionChoices());
         }
+    }
+
+    // "Scientific Research" makes Engineering count and the Chief of Staff Politics, but an "At Any Cost" that lost the
+    // tiebreak to "Restore Order" went back to its hand; the cards discarded as the check ends still counted.
+    @Test
+    void aCheckCountsTheColorsTheCardsPlayedBeforeItMadeCount() {
+        val scientificResearch = new SkillCard(3, SkillCardType.SCIENTIFIC_RESEARCH);
+        val atAnyCost = new SkillCard(3, SkillCardType.AT_ANY_COST);
+        val log = List.<LiveUpdateProjection.LogEntry>of(
+                scope(1, NoOpEvent.class, new Shown(new SkillCheckFact.SkillCheckStarted(SkillCheckType.ADMIRALS_QUARTERS))),
+                scope(2, RevealCardsBeforeSkillCheckEvent.class, new Shown(new SkillCheckFact.PlayedBeforeRevealed(), List.of(
+                        new GameProjection.ShownCards(2, List.of(scientificResearch)),
+                        new GameProjection.ShownCards(3, List.of(atAnyCost)),
+                        new GameProjection.ShownCards(4, List.of(new SkillCard(3, SkillCardType.RESTORE_ORDER)))))),
+                scope(3, TiebreakCardsBeforeSkillCheckEvent.class, new Shown(new SkillCheckFact.CardRemoved(atAnyCost, 3))),
+                scope(4, UseChiefOfStaffEvent.class, new Shown(new SkillCheckFact.PoliticsCountPositive())),
+                scope(5, EndSkillCheckEvent.class, new Shown(new SkillCheckFact.CardRemoved(scientificResearch, 2)),
+                        new Shown(new SkillCheckFact.SkillCheckEnded())));
+        val memory = new BotMemory(1);
+
+        memory.fold(new LiveUpdateProjection(log), log.size());
+
+        assertEquals(List.of(SkillCardColor.LEADERSHIP, SkillCardColor.TACTICS, SkillCardColor.ENGINEERING,
+                SkillCardColor.POLITICS), memory.checks().getFirst().counted());
+    }
+
+    private static ScopeLog scope(int id, Class<? extends Event> event, FactProjection... facts) {
+        return new ScopeLog(id, 0, 1, event, null, List.of(facts), false, Instant.EPOCH);
     }
 
     @Test
