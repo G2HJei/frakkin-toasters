@@ -273,15 +273,20 @@ const HEXAGON = [
 const SPACE_SECTORS: Record<string, number> = { '5_6': 0, '3': 1, '1': 2, '2': 3, '4': 4, '7_8': 5 };
 const SPACE_AREA = /^(GALACTICA|CYLON_FLEET)_SPACE_(\d(?:_\d)?)$/;
 
-/** A space area in a hexagon cut into the six, the area lit in the dradis blue. Null for a location that isn't one. */
+/**
+ * A space area in a hexagon cut into the six, the area lit in the dradis blue on Galactica's board and in the Cylons'
+ * red (the stylesheet's `--cylon`) on the Cylon Fleet board. Null for a location that isn't one.
+ */
 export function spaceAreaArt(location: Constant): ArtRef | null {
-  const sector = SPACE_SECTORS[location?.match(SPACE_AREA)?.[2] ?? ''];
+  const area = location?.match(SPACE_AREA);
+  const sector = SPACE_SECTORS[area?.[2] ?? ''];
   if (sector === undefined || !location) {
     return null;
   }
+  const lit = area?.[1] === 'CYLON_FLEET' ? '#c96262' : '#4fa3e0';
   const pieces = HEXAGON.map((corner, at) => {
     const next = HEXAGON[(at + 1) % HEXAGON.length];
-    return `<path d="M15 8L${corner.join(' ')}L${next.join(' ')}z" fill="${at === sector ? '#4fa3e0' : '#6d7783'}"/>`;
+    return `<path d="M15 8L${corner.join(' ')}L${next.join(' ')}z" fill="${at === sector ? lit : '#6d7783'}"/>`;
   });
   // the cuts are left out of the pieces, so they show whatever lies under the icon
   const cuts = HEXAGON.map((corner) => `M15 8L${corner.join(' ')}`).join('');

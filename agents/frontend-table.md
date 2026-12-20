@@ -160,7 +160,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   Quorum Card", `titlePart`). The Mutineer card shows the Mutineer's insignia in front of its name and of the words "the
   Mutineer card" (`{!LoyaltyCard:MUTINEER}`, `mutineerIconArt`). A space area of Galactica's or of the Cylon Fleet
   board has its icon in front of its name wherever a line names it: a hexagon wider than high cut into the six as the
-  boards lay them out, the area in dradis blue and the others gray (`spaceAreaArt`, `partIcon`'s `Location`; the
+  boards lay them out, the area in dradis blue (in the Cylons' red on the Cylon Fleet board) and the others gray
+  (`spaceAreaArt`, `partIcon`'s `Location`; the
   viper's activations, `activationParts`, and the fleet placement's roll, `rollOutcomeParts`, too). A ship's space area is the one at the time of the line: every move names
   where the ship leaves, the area it is in ("Raider moves from Space 3 to Space 4", "moves Viper from Space 2 to Space
   1", "Viper returns from Space 4 to the Reserves", "Civilian ship goes from Space 3 back into the deck", Dee's "moves
