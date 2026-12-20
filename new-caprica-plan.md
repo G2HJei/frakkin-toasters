@@ -1,10 +1,10 @@
 # New Caprica objective plan (roadmap H)
 
-Status (2026-12-17): written; no phase started. This plan brings the New Caprica Objective Card into scope, the rules
-the combined rulebook prints on a blue background: the New Caprica phase from 7 distance, its board with six
-locations, "Detention" and the "Medical Center", the occupation forces, the Locked and Prepared Civilian Ships, the 30
-New Caprica Crisis Cards, Galactica's return to orbit, and the Admiral's order to leave, which ends the game. The BSG
-Campaign (Appendix A5) stays out of scope.
+Status (2026-12-20): written, and its open questions answered; no phase started. This plan brings the New Caprica
+Objective Card into scope, the rules the combined rulebook prints on a blue background: the New Caprica phase from 7
+distance, its board with six locations, "Detention" and the "Medical Center", the occupation forces, the Locked and
+Prepared Civilian Ships, the 30 New Caprica Crisis Cards, Galactica's return to orbit, and the Admiral's order to
+leave, which ends the game. The BSG Campaign (Appendix A5) stays out of scope.
 
 ## Context
 
@@ -47,7 +47,7 @@ Campaign (Appendix A5) stays out of scope.
   - The journal's format is 67 (`V42__format_67.sql`); the last migration is `V45`.
 - The art is in `materials-unsorted/`: the board (`New Caprica.webp`), its six location cards, the Objective Card, the
   30 New Caprica Crisis Cards and their back, and the Pegasus prints of the President and Admiral Title Cards. There
-  is no scan of an occupation forces token.
+  is no scan of an occupation forces token: the table draws its own.
 
 ### How the blue rules were found
 
@@ -82,7 +82,7 @@ Expansions with New Caprica") and one ruling on page 9 were read whole.
 | 14.5.4 | After the return, civilian ships may be placed in space again, but never from the stacks, and the CAG places none when the Pursuit marker reaches a civilian ship space. | `AdvancePursuitTrackEventProcessor` |
 | 8.5.4, A2.3.11 | In the phase the Crisis step draws from the New Caprica Crisis deck, and every effect that targets the Crisis deck targets it ("Launch Scout"). Its discards are reshuffled when it runs out. | the deck swap |
 | 8.6.1, 8.6.1.1 | Until the return the Cylon ship icons are ignored, and the occupation forces icon activates the occupation forces. The heavy raiders and centurions icon doesn't activate them, and theirs moves no centurion. | `ActivateCylonShipsStepEventProcessor` |
-| 8.6.1.2 | An activation (a card's icon or "Occupation Authority") moves each token one space right along the track at the board's bottom ("Occupation Authority", "Breeder's Canyon", "Shipyard"). A token activated on the "Shipyard" leaves the board and destroys the top Locked ship, else the top Prepared one, else none. With no token on the board, one goes on "Occupation Authority". The 4 tokens are the limit. | `ActivateOccupationForcesEvent` |
+| 8.6.1.2 | An activation (a card's icon or "Occupation Authority") moves each token one space right along the track at the board's bottom ("Occupation Authority", "Breeder's Canyon", "Shipyard"). A token activated on the "Shipyard" leaves the board and destroys the top Locked ship, else the top Prepared one, else none. With no token on the board when the activation begins, one goes on "Occupation Authority" instead. The 4 tokens are the limit. | `ActivateOccupationForcesEvent` |
 | 8.7.2 | The prepare for jump icon moves the track as usual until the return; after it, the track and the jump icons aren't used. | `IncreaseJumpPreparationEventProcessor` |
 | 9.8, 9.8.1 | Six locations. A "Human Action" is only for human players, a "Cylon Action" only for Cylon players. | `LocationsArea.NEW_CAPRICA`, `event/location/newcaprica/` |
 | 9.8.2 | An effect that sends a character on New Caprica to the "Brig" sends him to "Detention". The Admiral and the CAG keep their titles there, and Cylon players can't be sent there. An ability that applies to the "Brig" applies to "Detention" while its character is on New Caprica. | `SendToBrigEventProcessor` and the audit |
@@ -126,7 +126,7 @@ Expansions with New Caprica") and one ruling on page 9 were read whole.
 | Medical Center | none | none | hazardous; draws 1 Skill Card |
 | Resistance HQ | choose a character on New Caprica (human or Cylon), then pass the check to execute him | none | check 7: Leadership, Tactics, Treachery |
 | Detention | an "Action:" (no side named): pass the check to move to any New Caprica location | | hazardous; no move, at most 2 cards into a check; check 9: Politics, Tactics |
-| Occupation Authority | the President may draw a Quorum Card, then may play one | activate 1 occupation force, then place 1 there | |
+| Occupation Authority | the President may draw a Quorum Card, then may play one | activate 1 occupation force (an activation: every token moves), then place 1 there | |
 | Breeder's Canyon | lose 1 of the highest resource to move the fleet marker 1 space | draw and resolve the top Crisis Card, and skip this turn's Prepare for Jump step | |
 | Shipyard | prepare or evacuate a ship; after an evacuation, may move to any Galactica location | look at the top Locked ship, then put it back on top or at the bottom | |
 
@@ -138,8 +138,8 @@ Expansions with New Caprica") and one ruling on page 9 were read whole.
 - **Occupation forces**: 4 tokens (A2.5.11).
 - **The 30 New Caprica Crisis Cards** (A2.3.11), in short. The checks are as read off the small scans (P Politics, L
   Leadership, T Tactics, Pi Piloting, E Engineering, partial pass after the slash, a partial pass doing nothing unless
-  the row says). Phase 6 confirms them and reads the icons, which the scans show too small to read here. "/" separates
-  a chooser's two sections.
+  the row says). Phase 6 confirms them, and reads the icons and "Contact Raptor"'s skill types off these scans, cropped
+  and enlarged where they are small: no better scans are coming. "/" separates a chooser's two sections.
 
 | Card | Chooser | Check | In short |
 |---|---|---|---|
@@ -259,7 +259,8 @@ Expansions with New Caprica") and one ruling on page 9 were read whole.
 **"Detention", the "Medical Center" and the executions** (9.8.2, 9.8.3, decisions 16 to 23).
 
 - One place each decides where an effect sends a character: `GameView.brigFor(player)` is "Detention" for a character
-  on New Caprica, else the "Brig"; `sickbayFor(player)` is the "Medical Center" there (FAQ errata);
+  on New Caprica, else the "Brig", but a Quorum Card's "Brig" asks where the President is instead (9.8.2.1, decision
+  18); `sickbayFor(player)` is the "Medical Center" there (FAQ errata);
   `resurrectionLocation()` is the "Medical Center" while Galactica is away (9.8.3, 6.1.1, 7.1). `SendToBrigEvent`,
   `SendToSickbayEvent` and every direct send go through them: the reveal powers, "Kleptomania", "Sleeper Agent", the
   Mutiny Cards ("Peaceful Resistance", "Violent Protest", "Assume Command", "Make a Deal"), the Crisis Cards' results.
@@ -298,7 +299,8 @@ Action" and "Cylon Action" by `isHuman()`, 9.8.1, decision 9).
   New Caprica location (A2.2.6.1).
 - `OccupationAuthorityEvent` (the President alone): `DrawQuorumCardEvent`, then `one(decision<QuorumCardEvent>,
   NoOpEvent)`, the "Quorum Chamber"'s pattern; the play rolls as above.
-- `OccupationAuthorityCylonEvent`: activates one token (decision 13), then places one on "Occupation Authority".
+- `OccupationAuthorityCylonEvent`: activates the occupation forces (`ActivateOccupationForcesEvent`, every token,
+  decision 13), then places one on "Occupation Authority".
 - `BreedersCanyonEvent`: the highest resource −1 (the current player picks among tied ones, 13.2), then
   `IncreaseJumpPreparationEvent`; only while Galactica is away (decision 25).
 - `BreedersCanyonCylonEvent`: draws the top Crisis Card and resolves it as "Caprica"'s card resolves
@@ -419,18 +421,28 @@ Action" and "Cylon Action" by `isHuman()`, 9.8.1, decision 9).
 - The picker enables New Caprica (`pickable`) in phase 10; `RoomPage.test.tsx` and `lobby.spec.ts` change with it.
 - The art goes into `assets/`, named after the enums (`art/images.ts`), and into the assets repository
   ([assets.md](agents/assets.md)): `ObjectiveCard/NEW_CAPRICA`, `CrisisCard/<constant>` for the 30 and the New Caprica
-  back, `Location/<constant>` for the six, the board as `Board/new-caprica` (measured in `new-caprica.layout.json`),
-  and an occupation forces token (open question 5).
+  back, `Location/<constant>` for the six, and the board as `Board/new-caprica` (measured in `new-caprica.layout.json`).
+- The occupation forces token has no scan, so the table draws its own: an SVG component of its own shape and colors
+  (not a trace of the board's silhouettes), sized to stand on the track's three spaces, with no image in `assets/`.
 
 **The table.**
 
-- **The board**: the New Caprica board lies on the table from the phase's start (14.2 step 1: beside the main board),
-  at a place `layoutFor('NEW_CAPRICA')` gives it (open question 4). Its locations work as any other (standees, hovers
-  with the location's card, board answers). The occupation forces stand as tokens on their three locations, the track's
+- **The Cylon locations from the start**: under New Caprica, `layoutFor('NEW_CAPRICA')` lays the Cylon locations
+  overlay at the top and the Cylon reserves' frame on the Cylon Fleet board from the game's start, where Earth's layout
+  puts them (`slots.cylonLocations`, `.cylonReserves` and `.cylonLocationsLabel` get a `NEW_CAPRICA` entry with
+  Earth's places, and `layoutFor`'s cache keys by objective layout, not by Earth alone). Earth's ship box doesn't come:
+  the room under the overlay is free starfield until the phase.
+- **The board's place**: once the phase begins, the New Caprica board shows in Colonial One's place and the room the
+  overlay left above it (a new `slots.newCapricaBoard`, measured in phase 9 so it clears Pegasus and the jump track).
+  It fades in as Colonial One goes: setup step 3 destroys Colonial One for the rest of the game, so nothing of it shows
+  during the phase. Before the phase, Colonial One lies where it always does. The board's image fades out at its edges
+  into the starfield (a mask, as `BoardFade` fades the starfield's edges), with no hard rectangle, the fade narrow
+  enough to leave the location cards and the title box whole. Its locations work as any other (standees, hovers with
+  the location's card, board answers). The occupation forces stand as tokens on their three locations, the track's
   arrows between them; the two stacks lie on their boxes as piles of civilian ships with their counts, a hover showing
   the costs the viewer knows.
 - **Galactica away**: Galactica's and Pegasus' locations are veiled as destroyed ones are, under a plate ("Galactica
-  away: back at Auto Jump"); the ships left in space are dimmed; Colonial One shows destroyed. The jump track's "Auto
+  away: back at Auto Jump"); the ships left in space are dimmed; Colonial One's place is the New Caprica board's. The jump track's "Auto
   Jump" reads "Galactica returns", and after the return the track shows "in orbit" and stops.
 - **The turn panel**: the New Caprica Crisis Cards as any; the attack and detain rolls with the reroll window; the
   "Shipyard"'s look; the Admiral's order as an answer that says what it leaves behind ("leaves 3 ships and 2 humans
@@ -460,7 +472,8 @@ A sketch of the board during the occupation, for the mockups (placeholders for t
 
 To make at the start of phase 9, before the table changes, from the table's images and the scans:
 
-1. the table during the occupation, with the board where each candidate place of open question 4 puts it;
+1. the table under New Caprica before the phase (the Cylon locations at the top, the room under them free) and during
+   the occupation (the board in Colonial One's place and that room, its edges fading into the starfield);
 2. after the return: the battle above Galactica, an evacuation flying from the Prepared stack to a launch area;
 3. the Admiral's order in the turn panel, and the results after it;
 4. an attack on the occupation forces, with its reroll window;
@@ -523,15 +536,17 @@ These are the choices where the rules are silent or unclear; each goes to `choic
     deck's draw and discard piles leave the game, and the set-aside New Caprica deck becomes the draw pile, in its
     order. Every effect on the Crisis deck then reaches the New Caprica one (8.5.4); a card kept in play stays in play.
 11. **"Gas Cloud"** looks at the set-aside deck when its jump begins the phase (A2.3.14.1).
-12. **An activation of the occupation forces** (8.6.1.2): the tokens on the "Shipyard" leave first, each destroying a
-    ship; then those on "Breeder's Canyon" step to the "Shipyard", and those on "Occupation Authority" to "Breeder's
-    Canyon". With none on the board, one goes on "Occupation Authority"; with none in the supply, nothing happens. The
-    tokens are alike, so nothing is chosen.
-13. **"Activate 1 occupation force"** ("Occupation Authority") moves one token one step, the Cylon choosing its
-    location; with none on the board, it places one on "Occupation Authority". Then the action places one more there.
-    (Open question 1.)
+12. **An activation of the occupation forces** (8.6.1.2), by an icon, "Occupation Authority" or a card: with no token
+    on the board when it begins, one goes on "Occupation Authority" and nothing moves (the supply holds all 4 then).
+    Otherwise every token moves one step: the tokens on the "Shipyard" leave first, each destroying a ship, then those
+    on "Breeder's Canyon" step to the "Shipyard", and those on "Occupation Authority" to "Breeder's Canyon". A board
+    that the moves leave empty gets no new token. The tokens are alike, so nothing is chosen.
+13. **"Activate 1 occupation force"** ("Occupation Authority"'s Cylon action) is an activation as in decision 12, which
+    moves every token (8.6.1.2: "each time they are activated, each token is moved"), or places one when none is on
+    the board. Then the action places one more there, from the supply (none when it is empty), so an activation that
+    began with an empty board leaves 2 on "Occupation Authority".
 14. **The occupation forces icon still counts after the return**: 14.5.1 lifts the ban on the ships' icons and says
-    nothing of it. The ships activate first, then the tokens. (Open question 2.)
+    nothing of it. The ships activate first, then the tokens.
 15. **"Prepare or evacuate"** offers only what can happen: preparing needs a Locked ship, evacuating needs Galactica in
     orbit and a Prepared ship, and with neither it does nothing. The current player picks the launch area (14.5.2),
     the acting player at the "Shipyard". The "Shipyard"'s move after an evacuation costs no card, and goes to a
@@ -545,7 +560,8 @@ These are the choices where the rules are silent or unclear; each goes to `choic
     **What it doesn't**: the titles (kept), the Crisis Card ban (its card prints none), the 1 card limit (its own is 2),
     and the "Airlock"'s −4 (a location's rule, not an ability).
 18. **9.8.2.1 as printed**: while the President is on New Caprica, a Quorum Card's "Brig" is "Detention", wherever its
-    target is. (Open question 8.)
+    target is: after the return, a target on Galactica goes to "Detention" too. A President off New Caprica sends to
+    the "Brig", whoever the target is.
 19. **The President's roll** comes after the Quorum Card resolves, only for a card the President played while on New
     Caprica (FAQ: nobody else rolls). It is a die roll, open to the roll interrupts.
 20. **A Cylon player is executed only by an effect that names one**: "Resistance HQ"'s target and "Resistance
@@ -560,7 +576,7 @@ These are the choices where the rules are silent or unclear; each goes to `choic
     Caprica location instead (FAQ).
 24. **"Breeder's Canyon"'s Cylon draw** resolves as "Caprica"'s card does (the Cylon ignores what targets him,
     6.1.2.1). It is the turn's Crisis Card, so the Activate Cylon Ships step activates its icons, in a Cylon's turn
-    too; its Prepare for Jump step is skipped, as the location says. (Open question 3.)
+    too; its Prepare for Jump step is skipped, as the location says.
 25. **"Breeder's Canyon"'s human action** is offered only while Galactica is away. Among tied highest resources, the
     current player picks (13.2).
 26. **The jump track isn't used after the return** (8.7.2): nothing moves it, no jump comes from it, a jump icon does
@@ -584,7 +600,7 @@ These are the choices where the rules are silent or unclear; each goes to `choic
     the Cylon alone, a destroyed ship's costs show to everyone, and an evacuated ship lies face down in space like any
     civilian ship.
 34. **The Admiral's art stays today's print**, whose nuke is the one the code follows (11.6.1). The order is rule 14.6's
-    action, which the turn panel and the reference name. (Open question 6.)
+    action, which the turn panel and the reference name. The Pegasus print isn't used.
 
 ## Phases
 
@@ -644,7 +660,8 @@ makes wrong, and updates `roadmap.md`.
 
 ### Phase 6: the New Caprica Crisis deck
 
-- The 30 constants with their checks and icons, read off the scans; their effects in the followup builders; the new
+- The 30 constants with their checks and icons, read off the scans (cropped and enlarged where small, "Contact Raptor"'s
+  skill types among them); their effects in the followup builders; the new
   events; setup step 6; "Gas Cloud"; the steps (the occupation forces icon, the skipped Prepare for Jump step).
 - Tests: `NewCapricaCrisisCardsTest`, `NewCapricaCrisisDeckTest`.
 - Docs: `agents/crisis-cards.md`, `agents/turn-loop.md`.
@@ -668,9 +685,10 @@ makes wrong, and updates `roadmap.md`.
 ### Phase 9: the table
 
 - The mockups first, for the user's review, then the changes asked for.
-- The art sorted into `assets/` and committed in the assets repository, not pushed.
-- The board and its place, Galactica away, the jump track's words, the turn panel, the decks dialog, the results,
-  the labels, the log, the rules index and the reference.
+- The art sorted into `assets/` and committed in the assets repository, not pushed; the occupation forces token drawn.
+- The Cylon locations at Earth's places from the start; the board in Colonial One's place with its edges fading;
+  Galactica away, the jump track's words, the turn panel, the decks dialog, the results, the labels, the log, the
+  rules index and the reference.
 - Tests: vitest for each; e2e `new-caprica.spec.ts`.
 - Docs: `agents/frontend-table.md`, `agents/frontend.md`.
 
@@ -687,23 +705,20 @@ makes wrong, and updates `roadmap.md`.
 
 ## Open questions
 
-1. **"Activate 1 occupation force"** (decision 13): one token, as planned, or every token, as 8.6.1.2's "each time
-   they are activated, each token is moved" could also be read.
-2. **The occupation forces icon after the return** (decision 14): it still counts, as planned, or it stops when the
-   ships' icons come back.
-3. **"Breeder's Canyon"'s Cylon draw** (decision 24): its card's icons activate in the Cylon's turn, as planned, or
-   only its text resolves, as at "Caprica".
-4. **The board's place on the table**: the board grows to the right for it (rule 14.2 step 1), or it takes Colonial
-   One's place (destroyed for the whole phase), or it swaps with Galactica like Earth's ship box (though after the
-   return both matter at once). The mockups show the first two.
-5. **The occupation forces token**: no scan exists. The table can draw one from the board's centurion silhouettes, or
-   you scan the token.
-6. **The Admiral's art** (decision 34): today's print, with the order in the turn panel and the reference, or the
-   Pegasus print in New Caprica games, whose nuke line the code doesn't follow.
-7. **"Contact Raptor"'s skill types and all 30 cards' icons**: phase 6 reads them off the scans; if those are too small,
-   better scans.
-8. **9.8.2.1 off New Caprica** (decision 18): after the return, a Quorum Card played by a President on New Caprica sends
-   a target on Galactica to "Detention" too, as printed, or only targets on New Caprica.
+None. The eight were answered on 2026-12-20:
+
+1. "Activate 1 occupation force" is an activation, which moves every token; a new one is placed only when none is on
+   the board as the activation begins, not when the moves empty it (decisions 12 and 13).
+2. The occupation forces icon still counts after the return (decision 14).
+3. "Breeder's Canyon"'s Cylon draw activates its card's icons in the Cylon's turn, and its Prepare for Jump step is
+   skipped (decision 24).
+4. The Cylon locations lie where Earth puts them from the game's start; the New Caprica board takes Colonial One's
+   place and the room they left, shows once the phase begins, and fades out at its edges (Frontend, "The table").
+5. The table draws the occupation forces token (Frontend, "Lobby and art").
+6. The Admiral's art stays today's print (decision 34).
+7. Phase 6 reads "Contact Raptor"'s skill types and the cards' icons off these scans.
+8. 9.8.2.1 as printed: a Quorum Card played by a President on New Caprica sends a target on Galactica to "Detention"
+   too (decision 18).
 
 ## Not in this plan
 
