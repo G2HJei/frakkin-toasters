@@ -155,6 +155,13 @@ public class GameOps extends AbstractOps {
         record(new DeckShuffled(BASESTAR_DAMAGE, game.randomness().shuffled(List.of(BasestarDamage.values()))));
     }
 
+    /**
+     * The New Caprica objective's set up (rule A3.6.1). The New Caprica Crisis deck, set aside, comes with its cards
+     * (new-caprica-plan.md, phase 6). The 4 occupation forces need no fact: the objective implies them.
+     */
+    public void setUpNewCaprica() {
+    }
+
     // "Hybrid Tank": the order is the first on top.
     public void reorderTopCrisisCards(List<CrisisCard> order) {
         if (!order.isEmpty()) {

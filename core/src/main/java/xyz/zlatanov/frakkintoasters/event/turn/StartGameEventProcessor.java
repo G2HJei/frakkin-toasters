@@ -32,6 +32,7 @@ public class StartGameEventProcessor extends EventProcessor<StartGameEvent> {
             }
             case EARTH -> ops.setUpEarth(); // A3.6.3
             case IONIAN_NEBULA -> ops.setUpIonianNebula(); // A3.6.2
+            case NEW_CAPRICA -> ops.setUpNewCaprica(); // A3.6.1
         }
         val firstPlayer = ops.chooseFirstPlayer(); // A3.7.1
         val steps = new ArrayList<>(List.of(

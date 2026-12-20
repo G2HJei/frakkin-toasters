@@ -1,6 +1,8 @@
 # New Caprica objective plan (roadmap H)
 
-Status (2026-12-20): written, and its open questions answered; no phase started. This plan brings the New Caprica
+Status (2026-12-20): phase 1 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
+taken on `master` at `c1eb423b`, before it; a local copy is in `.claude/digests/master-c1eb423b/` (gitignored), and a
+run at that commit makes them again. This plan brings the New Caprica
 Objective Card into scope, the rules the combined rulebook prints on a blue background: the New Caprica phase from 7
 distance, its board with six locations, "Detention" and the "Medical Center", the occupation forces, the Locked and
 Prepared Civilian Ships, the 30 New Caprica Crisis Cards, Galactica's return to orbit, and the Admiral's order to
@@ -44,7 +46,8 @@ leave, which ends the game. The BSG Campaign (Appendix A5) stays out of scope.
     (`PositionValue`, `ActionValues`, `JumpPolicy`, `Outcomes`).
   - The Pursuit track places civilian ships (`AdvancePursuitTrackEventProcessor`, `placeCivilianShips`), and only a
     basestar activation advances it.
-  - The journal's format is 67 (`V42__format_67.sql`); the last migration is `V45`.
+  - The journal's format was 67 (`V42__format_67.sql`) and the last migration `V48`; phase 1 made it 68
+    (`V49__format_68.sql`).
 - The art is in `materials-unsorted/`: the board (`New Caprica.webp`), its six location cards, the Objective Card, the
   30 New Caprica Crisis Cards and their back, and the Pegasus prints of the President and Admiral Title Cards. There
   is no scan of an occupation forces token: the table draws its own.
@@ -405,7 +408,7 @@ Action" and "Cylon Action" by `isHuman()`, 9.8.1, decision 9).
 
 - Each phase that changes the journal's format raises `FORMAT_VERSION` once (68 first), updates the lock
   (`-DupdateFormatLock=true`) and adds its migration, which raises the stored games' `format_version`
-  (`V46__format_68.sql` first, as `V42__format_67.sql` did). It also runs `:backend:exportSchema`, then `npm run gen`
+  (`V49__format_68.sql` first, as `V42__format_67.sql` did). It also runs `:backend:exportSchema`, then `npm run gen`
   in the frontend. A push to `master` deploys, so each phase is a deployable step.
 - Rooms and rematches already carry the objective. The sandbox can start a New Caprica game from phase 1; the lobby
   offers it only from phase 10.
@@ -613,7 +616,8 @@ makes wrong, and updates `roadmap.md`.
 - Before any change: the Kobol, Earth and Ionian Nebula digests from `master`.
 - `ObjectiveCard.NEW_CAPRICA` with its New Caprica distance, and `setUpNewCaprica()` (empty for now). Until phase 7 a
   New Caprica game keeps Kobol's final jump at 8, so it plays Kobol's rules and ends.
-- Backend: the format (68, the lock, `V46__format_68.sql`, the schema). The sandbox can start one.
+- Backend: the format (68, the lock, `V49__format_68.sql`, the schema). The sandbox can start one; the lobby refuses
+  it (`Lobby.objective`, and `RoomPage`'s `NOT_OPEN` keeps its tile disabled).
 - Tests: a New Caprica game starts, journals `NEW_CAPRICA` and ends at its final jump.
 - Docs:
   - `CLAUDE.md` "Scope": New Caprica is being built by this plan, and no agent removes its parts; the Campaign stays
@@ -694,7 +698,8 @@ makes wrong, and updates `roadmap.md`.
 
 ### Phase 10: open New Caprica, e2e and docs
 
-- The lobby enables it. `lobby.spec.ts` picks it, and `playthrough.spec.ts` plays a New Caprica game to its end.
+- The lobby enables it: `Lobby.objective`'s refusal and `RoomPage`'s `NOT_OPEN` go. `lobby.spec.ts` picks it, and
+  `playthrough.spec.ts` plays a New Caprica game to its end.
 - `CLAUDE.md` ("Scope" without the "being built" note, "Status"), the topic files, `choices.md` (a "New Caprica"
   section; "Out of scope" keeps only the Campaign), and `roadmap.md` (H out, its chart going from G to the Campaign).
 - The `/roadmap` page (New Caprica reached), the home page's copy on the objectives, and the scope memory note.

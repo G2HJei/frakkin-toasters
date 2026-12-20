@@ -11,9 +11,13 @@ import {BotMenu, BotVisor} from '../table/session/BotMenu';
 import {type ObjectiveCard, ObjectiveCard_VALUES} from '../wire/types';
 import {ConnectionLost} from './ConnectionLost';
 
-// The four Objective Cards. Only the ones core plays (its ObjectiveCard) can be picked: the other is out of scope
-// (CLAUDE.md "Scope"), shown so the host knows the game has it.
+// The four Objective Cards. Only the ones core plays (its ObjectiveCard) and the lobby opens can be picked: New
+// Caprica's rules are being built (new-caprica-plan.md, which opens it in phase 10), shown so the host knows the game
+// has it.
 const OBJECTIVES = ['KOBOL', 'EARTH', 'IONIAN_NEBULA', 'NEW_CAPRICA'];
+
+// the server's Lobby.objective refuses it as well
+const NOT_OPEN = ['NEW_CAPRICA'];
 
 const SEATS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -254,7 +258,8 @@ function ObjectivePicker({
     );
 }
 
-// The card with its name under it. An objective the engine doesn't play has no image: an empty card stands for it.
+// The card with its name under it. New Caprica's image comes with new-caprica-plan.md's phase 9: until then an empty
+// card stands for it.
 function ObjectiveFace({objective}: { objective: string }) {
     const art = cardArt('ObjectiveCard', objective);
     return (
@@ -272,5 +277,5 @@ function ObjectiveFace({objective}: { objective: string }) {
 }
 
 function pickable(objective: string): boolean {
-    return (ObjectiveCard_VALUES as readonly string[]).includes(objective);
+    return (ObjectiveCard_VALUES as readonly string[]).includes(objective) && !NOT_OPEN.includes(objective);
 }

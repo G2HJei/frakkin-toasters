@@ -239,7 +239,8 @@ public final class FuzzReport {
 
     private static boolean atFinalJump(Ending ending) {
         return switch (ending) {
-            case KOBOL_HUMANS, KOBOL_CYLONS, EARTH_HUMANS, EARTH_CYLONS, IONIAN_HUMANS, IONIAN_CYLONS -> true;
+            case KOBOL_HUMANS, KOBOL_CYLONS, EARTH_HUMANS, EARTH_CYLONS, IONIAN_HUMANS, IONIAN_CYLONS,
+                 NEW_CAPRICA_HUMANS, NEW_CAPRICA_CYLONS -> true;
             default -> false;
         };
     }

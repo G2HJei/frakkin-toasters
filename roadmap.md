@@ -154,7 +154,8 @@ On that groundwork:
 
 ### H. The other objective
 
-New Caprica is out of scope today (`CLAUDE.md` "Scope"); Earth is done (2026-12-05), the Ionian Nebula (2026-12-13). Each objective is a bundle of rules,
+New Caprica is being built by `new-caprica-plan.md` (started 2026-12-20: phase 1, the objective, a sandbox starts one;
+[new-caprica.md](agents/new-caprica.md) says what is in); Earth is done (2026-12-05), the Ionian Nebula (2026-12-13). Each objective is a bundle of rules,
 components and setup. The engine has the seams Earth used: the objective as a start parameter (`ObjectiveCard`, the
 lobby's pick), setup by objective (`StartGameEventProcessor`), `Location`'s areas, the boards in `BoardsHolder`, and the
 table's layout per objective (`layoutFor`). Earth's way is the model: list what the objective touches, show after each
@@ -165,7 +166,8 @@ last.
   occupation forces. A new board, new locations, new damage and loss rules: the largest change to `Location` and to
   the board's layout.
 
-The rules the code notes as "out of scope" come back with their rulebook sections, the ones with a blue background.
+The rules the code notes as "out of scope" or "comes with new-caprica-plan.md" come back with their rulebook sections,
+the ones with a blue background.
 After it: the **BSG Campaign** (Appendix A5), which plays the objectives one after the other with the
 changes between them (Earth at 13 distance).
 

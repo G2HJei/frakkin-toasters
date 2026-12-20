@@ -5,15 +5,17 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
 /**
- * The objectives in scope (the New Caprica one is not).
+ * The four objectives. New Caprica's rules are being built by {@code new-caprica-plan.md}: until its phase 7 a New
+ * Caprica game plays Kobol's rules, its final jump at 8.
  */
 @Getter
 @Accessors(fluent = true)
 @RequiredArgsConstructor
 public enum ObjectiveCard {
-    KOBOL(4, 8, null),
-    EARTH(4, 10, null), // rule A2.3.1
-    IONIAN_NEBULA(4, 8, 8); // rules A2.3.1, 12.4.4
+    KOBOL(4, 8, null, null),
+    EARTH(4, 10, null, null), // rule A2.3.1
+    IONIAN_NEBULA(4, 8, 8, null), // rules A2.3.1, 12.4.4
+    NEW_CAPRICA(4, 8, null, 7); // rules A2.3.1, 12.4.3
 
     /**
      * The distance that starts the Sleeper Agent phase.
@@ -29,4 +31,8 @@ public enum ObjectiveCard {
      * The distance that starts the Crossroads phase (rule 15), none without one.
      */
     private final Integer crossroadsDistance;
+    /**
+     * The distance that starts the New Caprica phase (rule 14), none without one.
+     */
+    private final Integer newCapricaDistance;
 }

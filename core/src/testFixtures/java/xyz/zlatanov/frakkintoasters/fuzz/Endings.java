@@ -34,6 +34,8 @@ public final class Endings {
         EARTH_CYLONS("Earth, a resource at 0 after the Personal Goals"),
         IONIAN_HUMANS("Ionian Nebula, the humans win"),
         IONIAN_CYLONS("Ionian Nebula, a resource at 0 after the Personal Goals"),
+        NEW_CAPRICA_HUMANS("New Caprica, the humans win"),
+        NEW_CAPRICA_CYLONS("New Caprica, a resource at 0 after the Personal Goals"),
         NO_HUMAN_LEFT("No human left after the Trial");
 
         public final String label;
@@ -53,6 +55,7 @@ public final class Endings {
             case KOBOL -> Ending.KOBOL_HUMANS;
             case EARTH -> Ending.EARTH_HUMANS;
             case IONIAN_NEBULA -> Ending.IONIAN_HUMANS;
+            case NEW_CAPRICA -> Ending.NEW_CAPRICA_HUMANS;
         };
     }
 
@@ -61,6 +64,7 @@ public final class Endings {
             case KOBOL -> Ending.KOBOL_CYLONS;
             case EARTH -> Ending.EARTH_CYLONS;
             case IONIAN_NEBULA -> Ending.IONIAN_CYLONS;
+            case NEW_CAPRICA -> Ending.NEW_CAPRICA_CYLONS;
         };
     }
 

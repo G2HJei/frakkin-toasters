@@ -82,7 +82,8 @@ needs it), any other record is a civilian ship.
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
   (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol, Earth or the Ionian Nebula; New
-  Caprica an empty card, out of scope; everyone else sees the pick alone), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
+  Caprica an empty card, disabled (`NOT_OPEN`) until `new-caprica-plan.md`'s phase 10, while `NewSandboxPage` lists
+  every constant; everyone else sees the pick alone), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
