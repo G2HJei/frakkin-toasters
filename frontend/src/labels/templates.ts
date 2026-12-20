@@ -536,6 +536,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   SetLocationTraumaEvent: `Setup: {!token}${A_TOKEN} trauma token on {location}`,
   PutAllyCardOnTopEvent: 'Setup: {card} on top of the Ally deck',
   PutCrossroadsCardOnTopEvent: 'Setup: {card} on top of the Crossroads deck',
+  RelocateCivilianShipEvent: 'Setup: {shipId} to {to}[ at {location}]',
   PlaceAllyEvent: 'Setup: {card} joins the board',
 
   // the Ionian Nebula: trauma, allies, the Crossroads phase and the Trial
@@ -571,6 +572,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   RepairLocationsEvent: '{playerNumber} <+repairs> {locations}',
   ReturnCivilianShipEvent: '{playerNumber} returns {shipId} to the pile',
   CrossroadsPhaseEvent: 'The fleet reaches the Crossroads',
+  NewCapricaPhaseEvent: 'The fleet settles on New Caprica',
   SetUpIonianBattleEvent: 'The Cylons wait in the Ionian Nebula',
   DealCrossroadsCardsEvent: 'Everyone is dealt a Crossroads Card',
   PlayCrossroadsTokenEvent: `{playerNumber} plays {!token}${A_TOKEN} trauma token`,
@@ -812,5 +814,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'CrossroadsFact.TrialTokensShown': '{playerNumber} shows {tokens|number} trauma {tokens#token}: {tokens|pictured}',
   'CrossroadsFact.TrialTokensDiscarded': '{playerNumber} discards {tokens|number} trauma {tokens#token}: {tokens|pictured}',
   'CrossroadsFact.TokensBoxed': 'Every trauma token leaves the game',
+  'NewCapricaFact.PhaseStarted': 'The New Caprica phase begins: Galactica is away, and Colonial One is <-destroyed>',
+  'NewCapricaFact.ShipsLocked': '{ships|number} civilian {ships#ship} go face down onto the Locked Civilian Ships',
   'PlayerFact.Eliminated': '{playerNumber} is out of the game',
 };

@@ -92,6 +92,11 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("rebelBasestar.characters", new TreeMap<>(characters(rebelBasestar)));
         s.put("rebelBasestar.allegiance", String.valueOf(rebelBasestar.allegiance()));
         s.put("demetrius.characters", new TreeMap<>(characters(game.boards().demetrius())));
+        val newCaprica = game.boards().newCaprica();
+        s.put("newCaprica.characters", new TreeMap<>(characters(newCaprica)));
+        s.put("newCaprica.step", String.valueOf(newCaprica.step()));
+        s.put("newCaprica.lockedShips", newCaprica.lockedShips().stream().map(GameSnapshot::describe).toList());
+        s.put("newCaprica.preparedShips", newCaprica.preparedShips().stream().map(GameSnapshot::describe).toList());
         val missions = game.missions();
         s.put("missions.active", String.valueOf(missions.active()));
         s.put("missions.activeFaceDown", missions.activeFaceDown());
@@ -134,7 +139,6 @@ public record GameSnapshot(Map<String, Object> values) {
         s.put("galactica.morale", board.morale());
         s.put("galactica.population", board.population());
         s.put("galactica.jumpPreparation", board.jumpPreparation());
-        s.put("galactica.colonialOneDestroyed", board.colonialOneDestroyed());
         s.put("galactica.hubDestroyed", board.hubDestroyed());
         s.put("galactica.characters", new TreeMap<>(characters(board)));
         s.put("galactica.damagedLocations", sorted(board.damagedLocations()));

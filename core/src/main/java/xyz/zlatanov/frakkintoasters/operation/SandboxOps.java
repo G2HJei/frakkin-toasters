@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsPulled;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.DestinationReached;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CardsGained;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CharacterMoved;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact.ShipMoved;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TitleFact.PresidentQuorumCardGained;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.TraumaFact;
 import xyz.zlatanov.frakkintoasters.state.Game;
@@ -25,6 +26,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.crisis.SuperCrisisCard;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.CylonShip;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
@@ -107,6 +109,11 @@ public class SandboxOps extends AbstractOps {
 
     public void moveCharacter(Character character, Location to) {
         record(new CharacterMoved(character, to));
+    }
+
+    // onto the top of a pile or stack, or into a space area of Galactica
+    public void relocateCivilianShip(int shipId, ShipZone from, ShipZone to, Location location) {
+        record(new ShipMoved(shipId, from, to, location));
     }
 
     public void placeCylonShip(Class<? extends CylonShip> type, Location location) {

@@ -55,6 +55,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
+import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckPile;
@@ -251,6 +252,9 @@ class LiveUpdateProjectionTest {
             new Sample(new CrossroadsFact.TrialTokensDiscarded(1, List.of(TraumaToken.BENEVOLENT)), Rule.PUBLIC),
             new Sample(new CrossroadsFact.TokensBoxed(), Rule.PUBLIC),
             new Sample(new CrossroadsFact.PhaseEnded(), Rule.PUBLIC),
+            new Sample(new NewCapricaFact.PhaseStarted(), Rule.PUBLIC),
+            // the stacks lie face down
+            new Sample(new NewCapricaFact.ShipsLocked(List.of(new CivilianShip(2001, 1, 0, 0))), Rule.NOBODY),
             new Sample(new PlayerFact.Eliminated(2), Rule.PUBLIC));
 
     @Test

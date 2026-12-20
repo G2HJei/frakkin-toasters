@@ -11,4 +11,6 @@ public interface BoardsHolderView {
     RebelBasestarBoardView rebelBasestar();
 
     BoardView demetrius();
+
+    NewCapricaBoardView newCaprica();
 }

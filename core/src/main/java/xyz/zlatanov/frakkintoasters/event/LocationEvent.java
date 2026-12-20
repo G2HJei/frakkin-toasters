@@ -84,7 +84,9 @@ public interface LocationEvent extends ActionEvent {
             case COMMAND, COMMUNICATIONS, PRESIDENTS_OFFICE, MAIN_BATTERIES, CAPRICA, HUMAN_FLEET,
                  BASESTAR_BRIDGE, BRIG, ADMINISTRATION -> true;
             // No action.
-            case SICKBAY -> false;
+            case SICKBAY, MEDICAL_CENTER -> false;
+            // their actions come with new-caprica-plan.md's phase 5
+            case RESISTANCE_HQ, DETENTION, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD -> false;
             case GALACTICA_SPACE_3, GALACTICA_SPACE_1, GALACTICA_SPACE_2, GALACTICA_SPACE_4,
                  GALACTICA_SPACE_7_8, GALACTICA_SPACE_5_6, CYLON_FLEET_SPACE_1, CYLON_FLEET_SPACE_2,
                  CYLON_FLEET_SPACE_3, CYLON_FLEET_SPACE_4, CYLON_FLEET_SPACE_5_6, CYLON_FLEET_SPACE_7_8 -> false;

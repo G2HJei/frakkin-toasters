@@ -1301,7 +1301,7 @@ export function isDestroyed(from: string | null, to: string | null): boolean {
 export function shipMove(fact: Record<string, unknown>, context: LabelContext): ShipMove {
   const from = fact.from as string | null;
   const to = fact.to as string | null;
-  const civilian = from === 'CIVILIAN_DECK' || to === 'CIVILIAN_DECK';
+  const civilian = from === 'CIVILIAN_DECK' || to === 'CIVILIAN_DECK' || STACKS.has(from ?? '') || STACKS.has(to ?? '');
   const ship = shipPart(fact.shipId as number, context, civilian);
   const type = context.shipType?.(fact.shipId as number) ?? null;
   const cylon = type ? CYLON_SHIPS.has(type) : CYLON_ZONES.has(from ?? '') || CYLON_ZONES.has(to ?? '');
@@ -1330,7 +1330,7 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
           ? move('moves from', 'move from', [...where(left), { text: ' to' }, ...where(fact.location)])
           : move('moves to', 'move to', where(fact.location));
       }
-      if (from === 'CIVILIAN_DECK') {
+      if (from === 'CIVILIAN_DECK' || STACKS.has(from ?? '')) {
         return move('appears at', 'appear at', where(fact.location));
       }
       if (from === 'CYLON_FLEET_SPACE') {
@@ -1355,12 +1355,18 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
       return move('goes back to the supply', 'go back to the supply');
     case 'REMOVED':
       return move('leaves the game', 'leave the game');
+    case 'LOCKED_CIVILIAN_SHIPS':
+      return move('goes on top of the Locked Civilian Ships', 'go on top of the Locked Civilian Ships');
+    case 'PREPARED_CIVILIAN_SHIPS':
+      return move('goes on top of the Prepared Civilian Ships', 'go on top of the Prepared Civilian Ships');
     default:
       return move('moves', 'move');
   }
 }
 
 const SUPPLIES = new Set(['HUMAN_SUPPLY', 'CYLON_SUPPLY', 'CENTURION_SUPPLY']);
+// the New Caprica board's two boxes of civilian ships
+const STACKS = new Set(['LOCKED_CIVILIAN_SHIPS', 'PREPARED_CIVILIAN_SHIPS']);
 
 // Where a ship was destroyed: "in Space 4" where the log knows its area, "in the Reserves", "aboard Galactica" for a
 // centurion of the boarding party; nothing in space where the log doesn't know the area.
@@ -1519,6 +1525,9 @@ function hiddenFactParts(fact: Extract<FactProjection, { kind: 'Hidden' }>, cont
       return [who, { text: ' is dealt a Crossroads Card' }];
     case 'CrossroadsFact.TokenPlayed':
       return [who, ...trauma(' plays ', 'a trauma token face down')];
+    // the New Caprica board's stacks lie face down: nobody knows which ship lies where
+    case 'NewCapricaFact.ShipsLocked':
+      return [{ text: `${fact.count} civilian ${many ? 'ships go' : 'ship goes'} face down onto the Locked Civilian Ships` }];
     default:
       return [who, { text: `: ${typeLabel(fact.fact ?? '')}, ` }, ...cards];
   }

@@ -98,6 +98,10 @@ public class GameOps extends AbstractOps {
         return new CrossroadsOps(game, recorder);
     }
 
+    public NewCapricaOps newCaprica() {
+        return new NewCapricaOps(game, recorder);
+    }
+
     public InterruptOps interrupts() {
         return new InterruptOps(game, recorder);
     }

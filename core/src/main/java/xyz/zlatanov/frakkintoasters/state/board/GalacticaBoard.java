@@ -16,7 +16,6 @@ import java.util.stream.Stream;
 import static java.util.Comparator.comparingInt;
 import static java.util.stream.Collectors.toCollection;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BASESTAR_BRIDGE;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.*;
 import static xyz.zlatanov.frakkintoasters.state.track.BoardingParty.HUMANS_LOSE;
 import static xyz.zlatanov.frakkintoasters.state.track.BoardingParty.START;
@@ -29,7 +28,6 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
     private       int                               morale               = 10;
     private       int                               population           = 12;
     private       JumpPreparation                   jumpPreparation      = JumpPreparation.START;
-    private       boolean                           colonialOneDestroyed = false;
     private       boolean                           hubDestroyed         = false;
     // Declared with their concrete types, so the getters' copies keep the order: new TreeSet<>(TreeSet) keeps the
     // comparator, and EnumSet.copyOf(EnumSet) works on an empty set too.
@@ -66,10 +64,6 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
     @Override
     public JumpPreparation jumpPreparation() {
         return jumpPreparation;
-    }
-
-    public boolean colonialOneDestroyed() {
-        return colonialOneDestroyed;
     }
 
     @Override
@@ -184,15 +178,6 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
     @Mutates
     public void flipCylonOverlay() {
         hubDestroyed = true;
-    }
-
-    @Mutates
-    public void destroyColonialOne() {
-        for (val location : COLONIAL_ONE.locations()) {
-            charactersIn(location).forEach(c -> place(SICKBAY, c));
-            locations.remove(location);
-        }
-        colonialOneDestroyed = true;
     }
 
     @Mutates

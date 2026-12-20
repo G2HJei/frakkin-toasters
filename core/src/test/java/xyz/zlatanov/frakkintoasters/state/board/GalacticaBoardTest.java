@@ -7,11 +7,9 @@ import xyz.zlatanov.frakkintoasters.state.ship.ViperMarkVII;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
-import static xyz.zlatanov.frakkintoasters.state.character.Character.GAIUS_BALTAR;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARL_HELO_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.track.JumpPreparation.POSITION_1;
 import static xyz.zlatanov.frakkintoasters.state.track.JumpPreparation.START;
@@ -19,20 +17,6 @@ import static xyz.zlatanov.frakkintoasters.state.track.JumpPreparation.START;
 class GalacticaBoardTest {
 
     GalacticaBoard board = new GalacticaBoard();
-
-    @Test
-    void shouldDestroyColonialOne() {
-        board.destroyColonialOne();
-        assertTrue(board.locations().stream().noneMatch(l -> Set.of(QUORUM_CHAMBER, PRESS_ROOM, PRESIDENTS_OFFICE, ADMINISTRATION).contains(l)));
-        assertTrue(board.colonialOneDestroyed());
-    }
-
-    @Test
-    void shouldSendCharactersFromDestroyedColonialOneToSickbay() {
-        board.place(PRESIDENTS_OFFICE, GAIUS_BALTAR);
-        board.destroyColonialOne();
-        assertEquals(Optional.of(SICKBAY), board.locate(GAIUS_BALTAR));
-    }
 
     @Test
     void shouldStartWithAllResources() {

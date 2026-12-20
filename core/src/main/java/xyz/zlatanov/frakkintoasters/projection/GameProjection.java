@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
@@ -72,6 +73,7 @@ public record GameProjection(
         List<LocationProjection> demetrius,
         MissionsProjection missions,
         IonianNebulaProjection ionianNebula,
+        NewCapricaProjection newCaprica,
         CylonSupply cylonSupply,
         List<DeckProjection> decks,
         HiddenCards<QuorumCard> presidentHand,
@@ -253,6 +255,24 @@ public record GameProjection(
 
     // Null until the Rebel Basestar is in play (rule 9.10).
     public record RebelBasestarProjection(Allegiance allegiance, List<LocationProjection> locations) {
+    }
+
+    /**
+     * The New Caprica objective's parts, null under the other objectives.
+     *
+     * @param step      null until the New Caprica phase begins (rule 14.2)
+     * @param locations the board's locations, none until the phase
+     */
+    public record NewCapricaProjection(NewCapricaStep step, List<LocationProjection> locations,
+                                       CivilianShipStack lockedShips, CivilianShipStack preparedShips) {
+    }
+
+    /**
+     * A stack of civilian ships on the New Caprica board, face down.
+     *
+     * @param ships top first, {@code null} but for a viewer who sees everything
+     */
+    public record CivilianShipStack(int size, List<ShipProjection> ships) {
     }
 
     /**

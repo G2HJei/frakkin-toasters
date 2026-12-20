@@ -53,6 +53,8 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
     CYLON_FLEET_SPACE_5_6: 'Cylon Fleet space 5–6',
     CYLON_FLEET_SPACE_7_8: 'Cylon Fleet space 7–8',
     CAPTAINS_CABIN: "Captain's Cabin",
+    RESISTANCE_HQ: 'Resistance HQ',
+    BREEDERS_CANYON: "Breeder's Canyon",
   },
   JumpPreparation: {
     MINUS_3: '−3 distance',
@@ -385,6 +387,8 @@ export const TYPE_LABELS: Record<string, string> = {
   PutAllyCardOnTopEvent: 'Put an ally on top',
   PutCrossroadsCardOnTopEvent: 'Put a Crossroads Card on top',
   PlaceAllyEvent: 'Place an ally',
+  // New Caprica
+  RelocateCivilianShipEvent: 'Move a civilian ship to the pile, space or a stack',
   HybridTankEvent: 'Hybrid Tank',
   RaiderBayEvent: 'Raider Bay',
   ReorderTopCrisisCardsEvent: 'Put the Crisis Cards back',

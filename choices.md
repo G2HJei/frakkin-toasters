@@ -296,6 +296,29 @@ different answer changes only the code named. The Kobol and the Earth objective 
   the Crossroads board's last picture.
 - The secrecy rule (3.2.7) isn't enforced: the chat stays free, and the reference states the rule.
 
+## New Caprica
+
+Being built by `new-caprica-plan.md`; each choice comes here in the phase that makes it.
+
+- The New Caprica phase begins once, the first time the distance reaches 7, wherever that happens: at a jump, through
+  "Legendary Discovery", or in the sandbox. At a jump the setup's jump track reset (rule 14.2 step 7) takes the place
+  of the jump's own, and "Lion's Head Nebula"'s +2 comes after it (A2.3.14.2). Away from a jump the setup resets the
+  track all the same, and the turn goes on.
+- The setup's "human players" are the `isHuman()` ones, so an unrevealed Cylon and an Infiltrating Cylon Leader go to
+  "Resistance HQ", from wherever they are, the "Brig" and "Sickbay" too. A pilot leaves his viper in the Reserves, as at
+  a reveal. Everyone else, the revealed Cylons and the Leaders who aren't Infiltrating, goes to "Occupation Authority".
+  A "Stranded" Karl "Helo" Agathon stays off the board.
+- The whole "Brig" empties at once, so its titles stay where they are: their holders were the highest in line among
+  all the humans, every one of whom was in it, as `BrigTitles.afterLeaving` finds.
+- The Locked Civilian Ships take every civilian ship not destroyed, from the pile and from space, in a random order
+  that nobody knows. As after a shuffle of the pile, the ids are dealt anew and whoever looked at a ship forgets it.
+- What lies in space when the phase begins stays there until Galactica returns (rule 14.2 step 2), unmanned vipers
+  too; assault raptors go back to the Reserves with the pilots' vipers.
+- New Caprica's locations are open to humans and Cylons alike (rule 9.8), the hazardous two ("Medical Center" and
+  "Detention") only through effects. While Galactica is away they are the only locations a character may move to; a
+  move among them takes no discard, as they are one area.
+- Both stacks lie face down: everyone sees how many ships each holds, nobody which ones; the sandbox sees them.
+
 ## Out of scope
 
 The BSG Campaign (see `CLAUDE.md`). New Caprica is being built by `new-caprica-plan.md`, and until its phase 4 these

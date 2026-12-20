@@ -41,7 +41,8 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   character with neither (e.g. in "Sickbay" without a card, see `LocationEvent.canAct`) gets no Action choice. The
   Movement step offers what `Actions.offerMovement` finds: a `MoveEvent` decision when he can move (not from the
   "Brig"; `CharacterMoves.mayEnter` says where: a location in play on his side, the Rebel Basestar's while its marker
-  shows his side), and a `MovementAbilityEvent` decision when he can play a "Movement:" card or use a "Movement:" ability of
+  shows his side, New Caprica's for either side, and only those while Galactica is away, see
+  [new-caprica.md](new-caprica.md#the-phase-and-its-board)), and a `MovementAbilityEvent` decision when he can play a "Movement:" card or use a "Movement:" ability of
   his sheet, in the "Brig" too (rule 10.4.1). The Movement and Action steps queue `EndOfMovementStepEvent` and
   `EndOfActionStepEvent` after the player's choice, only when he has an ability that acts then (see [Character
   Abilities](character-abilities.md)).

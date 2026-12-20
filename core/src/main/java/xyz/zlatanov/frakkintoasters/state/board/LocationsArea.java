@@ -62,7 +62,14 @@ public enum LocationsArea {
     DEMETRIUS(
             BRIDGE,
             TACTICAL_PLOT,
-            CAPTAINS_CABIN);
+            CAPTAINS_CABIN),
+    NEW_CAPRICA(
+            MEDICAL_CENTER,
+            RESISTANCE_HQ,
+            DETENTION,
+            OCCUPATION_AUTHORITY,
+            BREEDERS_CANYON,
+            SHIPYARD);
 
     private final List<Location> locations;
 
@@ -79,7 +86,7 @@ public enum LocationsArea {
     }
 
     public static final List<Location> SPACE_LOCATIONS     = Stream.of(GALACTICA_SPACE.locations(), CYLON_FLEET_SPACE.locations()).flatMap(List::stream).toList();
-    public static final List<Location> HAZARDOUS_LOCATIONS = List.of(SICKBAY, BRIG, RESURRECTION_SHIP, HUB_DESTROYED);
+    public static final List<Location> HAZARDOUS_LOCATIONS = List.of(SICKBAY, BRIG, RESURRECTION_SHIP, HUB_DESTROYED, MEDICAL_CENTER, DETENTION); // rule 8.3.1
 
     public static final Map<Location, Map<Location, Integer>> DISTANCE_LOOKUP_TABLE = Map.of(
             GALACTICA_SPACE_1, Map.of(

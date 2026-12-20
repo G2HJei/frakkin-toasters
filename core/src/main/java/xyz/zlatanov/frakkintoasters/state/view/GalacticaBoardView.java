@@ -20,8 +20,6 @@ public interface GalacticaBoardView extends BattlestarBoardView, SpaceLocationsB
 
     List<Location> VIPER_LAUNCH_SPACES = List.of(GALACTICA_SPACE_2, GALACTICA_SPACE_4);
 
-    boolean colonialOneDestroyed();
-
     /**
      * @return whether the Cylon Locations overlay shows its "Hub Destroyed" side (rule 9.5.1)
      */

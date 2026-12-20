@@ -53,8 +53,11 @@ const keys = (map: Map<string, unknown>) => [...map.keys()].sort();
 
 describe('the board', () => {
   it.each(['KOBOL', 'EARTH'])('places every location of the schema under %s', (objective) => {
-    // Demetrius and the Rebel Basestar come only with Earth, in its ship box
-    const offBoard = objective === 'EARTH' ? [] : ['HYBRID_TANK', 'DATASTREAM', 'RAIDER_BAY', 'BRIDGE', 'TACTICAL_PLOT', 'CAPTAINS_CABIN'];
+    // Demetrius and the Rebel Basestar come only with Earth, in its ship box; the New Caprica board only with New
+    // Caprica, which new-caprica-plan.md's phase 9 brings to the table
+    const newCaprica = ['MEDICAL_CENTER', 'RESISTANCE_HQ', 'DETENTION', 'OCCUPATION_AUTHORITY', 'BREEDERS_CANYON', 'SHIPYARD'];
+    const earth = ['HYBRID_TANK', 'DATASTREAM', 'RAIDER_BAY', 'BRIDGE', 'TACTICAL_PLOT', 'CAPTAINS_CABIN'];
+    const offBoard = objective === 'EARTH' ? newCaprica : [...earth, ...newCaprica];
     const locations = (schema.types.Location as { values: string[] }).values
       .filter((location) => !offBoard.includes(location));
     const placed = layoutFor(objective).locations;

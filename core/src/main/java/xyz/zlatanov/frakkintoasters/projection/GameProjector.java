@@ -127,6 +127,7 @@ final class GameProjector {
                 game.objective() == ObjectiveCard.EARTH ? locations(game.boards().demetrius(), null) : null,
                 missions(),
                 ionianNebula(),
+                newCaprica(),
                 new CylonSupply(game.cylonShips().ships().stream().map(ship -> ship(ship, null, false)).toList(),
                         game.cylonShips().availableCenturions()),
                 decks(),
@@ -268,7 +269,7 @@ final class GameProjector {
                 board.morale(),
                 board.population(),
                 board.jumpPreparation(),
-                board.colonialOneDestroyed(),
+                game.colonialOneDestroyed(),
                 locations(board, board),
                 ships(board.shipsInSpace()),
                 board.reserves().stream().map(ship -> ship(ship, null, false)).toList(),
@@ -330,6 +331,21 @@ final class GameProjector {
         val missions = game.missions();
         return new MissionsProjection(missions.active(), missions.activeFaceDown(), missions.outcome(), missions.reached(),
                 game.decks().<MissionCard>deck(DeckId.MISSION).discardedCards());
+    }
+
+    private NewCapricaProjection newCaprica() {
+        if (game.objective() != ObjectiveCard.NEW_CAPRICA) {
+            return null;
+        }
+        val board = game.boards().newCaprica();
+        return new NewCapricaProjection(board.step(), locations(board, null), stack(board.lockedShips()),
+                stack(board.preparedShips()));
+    }
+
+    // The stacks lie face down (choices.md).
+    private CivilianShipStack stack(List<CivilianShip> ships) {
+        return new CivilianShipStack(ships.size(),
+                seesEverything() ? ships.stream().map(ship -> ship(ship, null, false)).toList() : null);
     }
 
     private RebelBasestarProjection rebelBasestar() {

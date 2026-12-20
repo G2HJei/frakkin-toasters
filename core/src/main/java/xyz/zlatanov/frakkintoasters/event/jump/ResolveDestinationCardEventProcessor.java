@@ -29,9 +29,9 @@ public class ResolveDestinationCardEventProcessor extends EventProcessor<Resolve
         }
         val distanceBefore = game.distanceTraveled();
         ops.galactica().reachDestination(card);
-        if (ObjectiveInstructionsEventProcessor.crossroadsBegins(game, distanceBefore)) {
-            // the phase's battle resets the jump track in place of the Reset step, and "Lion's Head Nebula" still comes
-            // after it (rule 15.2, A2.3.14.2)
+        if (ObjectiveInstructionsEventProcessor.phaseResetsJumpTrack(game, distanceBefore)) {
+            // the Crossroads phase's battle or the New Caprica phase's setup resets the jump track in place of the Reset
+            // step, and "Lion's Head Nebula" still comes after it (rules 15.2, 14.2 step 7, A2.3.14.2)
             return allOf(DestinationCardFollowups.effects(game, card), single(new ObjectiveInstructionsEvent(distanceBefore)),
                     DestinationCardFollowups.afterReset(card));
         }

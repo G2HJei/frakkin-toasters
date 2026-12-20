@@ -20,6 +20,8 @@
   - `crossroads/`: the Ionian Nebula's Crossroads phase: the battle, the deal, the token picks, the reveals with
     `CrossroadsCardFollowups` and the events only its results need, the Trial (`TrialEvent`) and the elimination
     (`EliminatePlayerEvent`); `CrossroadsSides` ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)).
+  - `newcaprica/`: New Caprica's phase, its setup (`NewCapricaPhaseEvent`) so far
+    ([new-caprica.md](new-caprica.md#the-phase-and-its-board)).
   - `action/`: `Actions` (what a player can do now), the Skill, Quorum and Mutiny Card plays, the character actions and
     movements, the grants; an event per Skill Card "Action:"/"Movement:" (`action/skillcard/`), per Quorum Card
     (`action/quorum/`), per Mutiny Card (`action/mutiny/`), per sheet "Action:"/"Movement:" (`action/character/`), and
@@ -31,7 +33,7 @@
     ([cylons-and-loyalty.md](cylons-and-loyalty.md)).
 - `operation/`: the game ops, the only code that decides what changes. `GameOps` (entry point) hands out `PlayerOps`,
   `ShipOps`, `GalacticaOps`, `PegasusOps`, `CylonFleetOps`, `SkillCheckOps`, `LoyaltyDeckOps`, `TitleOps`,
-  `InterruptOps`, `MissionOps`, `TraumaOps`, `AllyOps`, `CrossroadsOps`. They extend `AbstractOps` (holds the `Game` and a `FactRecorder`; offers `record`, `draw`,
+  `InterruptOps`, `MissionOps`, `TraumaOps`, `AllyOps`, `CrossroadsOps`, `NewCapricaOps`. They extend `AbstractOps` (holds the `Game` and a `FactRecorder`; offers `record`, `draw`,
   `shuffle`). Ops record facts, they never write to components ([journal.md](journal.md)).
 - `engine/`: `GameEngine`, `Agenda` (stack of pending followups), `AgendaReplayer`, `ProcessorRegistry` (event class
   to processor) and `EventCatalog` (every event type), both scanned once by `ClasspathScanner`; `PendingInput`,
@@ -54,10 +56,11 @@
     state only through these.
   - `state/board/`: `Board` (tracks characters by location) -> `BattlestarBoard` (damage) ->
     `GalacticaBoard`/`PegasusBoard`; `CylonFleetBoard`, `SpaceLocationsBoard`, `RebelBasestarBoard` (its `Allegiance`
-    marker, `null` until it is in play), `DemetriusBoard`, `BoardsHolder` (all boards). The `Location` enum has the 42
+    marker, `null` until it is in play), `DemetriusBoard`, `NewCapricaBoard` (its `NewCapricaStep`, `null` until the
+    phase, and the Locked and Prepared Civilian Ships), `BoardsHolder` (all boards). The `Location` enum has the 48
     board spaces in scope, Colonial One as in Daybreak; `HUB_DESTROYED` is the Cylon Locations overlay's other side,
     `HYBRID_TANK`, `DATASTREAM` and `RAIDER_BAY` the Rebel Basestar's, `BRIDGE`, `TACTICAL_PLOT` and `CAPTAINS_CABIN`
-    Demetrius'. Each lies in a `LocationsArea` of its own, and `isCylonLocation()` asks the area, not the declaration
+    Demetrius', the last six New Caprica's. Each lies in a `LocationsArea` of its own, and `isCylonLocation()` asks the area, not the declaration
     order (the codec writes enums by name, so a new constant shifts no journal). `GameView.inPlay(location)` says which
     are on the table.
   - `state/ship/`: `Ship` with `Viper`, `ViperMarkVII`, `Raptor`, `AssaultRaptor`, `Basestar`, `Raider`,

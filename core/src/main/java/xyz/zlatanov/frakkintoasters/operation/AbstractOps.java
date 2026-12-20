@@ -71,18 +71,18 @@ public abstract class AbstractOps {
         all.addAll(deck.discardedCards());
         List<Object> order = game.randomness().shuffled(all);
         if (id == CIVILIAN_SHIPS) {
-            order = dealCivilianShipIds(order);
+            order = new ArrayList<>(dealCivilianShipIds(order.stream().map(CivilianShip.class::cast).toList()));
         }
         record(new DeckShuffled(id, order));
     }
 
     // A ship keeps its id on the board, so the id of a ship that comes out of the deck must say nothing about its
     // cargo: every shuffle deals the ids of the ships in the deck to their cargo anew.
-    private List<Object> dealCivilianShipIds(List<Object> ships) {
-        val ids = game.randomness().shuffled(ships.stream().map(ship -> ((CivilianShip) ship).id()).toList());
-        val dealt = new ArrayList<Object>();
+    protected List<CivilianShip> dealCivilianShipIds(List<CivilianShip> ships) {
+        val ids = game.randomness().shuffled(ships.stream().map(CivilianShip::id).toList());
+        val dealt = new ArrayList<CivilianShip>();
         for (int i = 0; i < ships.size(); i++) {
-            val cargo = (CivilianShip) ships.get(i);
+            val cargo = ships.get(i);
             dealt.add(new CivilianShip(ids.get(i), cargo.fuelCost(), cargo.moraleCost(), cargo.populationCost()));
         }
         return dealt;

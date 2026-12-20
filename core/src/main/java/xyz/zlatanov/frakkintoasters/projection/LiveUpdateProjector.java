@@ -177,6 +177,19 @@ final class LiveUpdateProjector {
             case TraumaFact f -> traumaFact(f);
             case AllyFact f -> shown(f); // the Ally Cards lie face up, and an encounter reveals its token
             case CrossroadsFact f -> crossroadsFact(f);
+            case NewCapricaFact f -> newCapricaFact(f);
+        };
+    }
+
+    // The civilian ships' stacks lie face down: the others learn how many ships the Locked stack takes, not which ones or
+    // in what order (choices.md).
+    private FactProjection newCapricaFact(NewCapricaFact fact) {
+        if (seesEverything) {
+            return shown(fact);
+        }
+        return switch (fact) {
+            case NewCapricaFact.PhaseStarted f -> shown(f);
+            case NewCapricaFact.ShipsLocked f -> hidden(f, null, null, null, null, null, f.ships());
         };
     }
 

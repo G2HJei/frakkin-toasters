@@ -57,7 +57,15 @@ public enum Location {
     // the Demetrius board (rule 9.9), Earth only
     BRIDGE,
     TACTICAL_PLOT,
-    CAPTAINS_CABIN;
+    CAPTAINS_CABIN,
+
+    // the New Caprica board (rule 9.8): in play from the New Caprica phase on (rule 14.2), New Caprica only
+    MEDICAL_CENTER,
+    RESISTANCE_HQ,
+    DETENTION,
+    OCCUPATION_AUTHORITY,
+    BREEDERS_CANYON,
+    SHIPYARD;
 
     public boolean isSpaceLocation() {
         return SPACE_LOCATIONS.contains(this);

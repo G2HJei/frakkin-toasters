@@ -16,7 +16,9 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   (`DestinationCardFollowups`, the card text in its comments), `ObjectiveInstructionsEvent(distanceBefore)` and
   `ResetJumpPreparationEvent`. "Lion's Head Nebula" advances the track after the reset, "Misjump" draws its new card at
   once. A jump that begins the Ionian Nebula's Crossroads phase leaves the reset to the phase's battle
-  ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)). `DestinationCard` has the printed distance and how many copies the deck holds, and "Mining Asteroid" is left out because the Crisis deck has no
+  ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)), and one that begins the New Caprica phase to its setup's
+  step 7 ([new-caprica.md](new-caprica.md#the-phase-and-its-board)): `phaseResetsJumpTrack`. "Lion's Head Nebula"'s
+  +2 comes after either. `DestinationCard` has the printed distance and how many copies the deck holds, and "Mining Asteroid" is left out because the Crisis deck has no
   "Scar". "Legendary Discovery" counts as 1 distance too, through `crisisCardsInPlay()`, and so do the Mission Cards
   through `MissionsView.distance()`.
 - The cards that ask the Admiral: `RiskShipsEvent` (with `RiskResultEvent` after the roll, only when enough ships are in
@@ -27,7 +29,8 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   count, then a `NoOpEvent`); which ones of a kind is the best for the fleet, Mark VIIs first.
 - `ObjectiveInstructionsEvent` queues `SleeperAgentPhaseEvent` when the distance reaches the objective's
   `sleeperAgentDistance()` (4 for all three) for the first time, and then, under the Ionian Nebula, `CrossroadsPhaseEvent`
-  when it reaches `crossroadsDistance()` (8). After the phase, the next jump ends the game as Kobol's final jump does; a
+  when it reaches `crossroadsDistance()` (8), or under New Caprica `NewCapricaPhaseEvent` when it reaches
+  `newCapricaDistance()` (7). After the Crossroads phase, the next jump ends the game as Kobol's final jump does; a
   Trial that leaves no human ends it at once, the Cylons winning.
   It deals a card per player with `DealLoyaltyCardsEvent` (Motive Cards to a Cylon Leader), two to Boomer, whose "Sleeper
   Agent" then sends her to the "Brig" (`SleeperAgentEvent`) unless she is a revealed Cylon; Baltar's "Coward" card

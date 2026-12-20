@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.state.deck.Deck;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
+import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.HumanFighter;
 import xyz.zlatanov.frakkintoasters.state.trauma.TraumaToken;
 
@@ -43,6 +44,22 @@ public final class FactApplier {
             case TraumaFact f -> apply(game, f);
             case AllyFact f -> apply(game, f);
             case CrossroadsFact f -> apply(game, f);
+            case NewCapricaFact f -> apply(game, f);
+        }
+    }
+
+    private static void apply(Game game, NewCapricaFact fact) {
+        val newCaprica = game.boards().newCaprica();
+        switch (fact) {
+            case NewCapricaFact.PhaseStarted ignored -> newCaprica.begin();
+            case NewCapricaFact.ShipsLocked f -> {
+                val galactica = game.boards().galactica();
+                galactica.shipsInSpace().keySet().stream()
+                        .filter(CivilianShip.class::isInstance)
+                        .forEach(galactica::remove);
+                game.decks().civilianShips().setDrawOrder(List.of());
+                newCaprica.lock(f.ships());
+            }
         }
     }
 

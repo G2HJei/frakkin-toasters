@@ -65,6 +65,8 @@ final class ShipZones {
             }
             case BOARDING_PARTY:
                 return galactica.destroyCenturion(id);
+            case LOCKED_CIVILIAN_SHIPS, PREPARED_CIVILIAN_SHIPS:
+                return game.boards().newCaprica().remove(zone, id);
             default:
                 throw new FrakCallTheAdmiralException();
         }
@@ -83,6 +85,7 @@ final class ShipZones {
             case CYLON_FLEET_SPACE -> game.boards().cylonFleet().place(location, (Ship) piece);
             case BOARDING_PARTY -> galactica.boardGalactica((Centurion) piece);
             case REMOVED -> game.removedComponents().add(piece);
+            case LOCKED_CIVILIAN_SHIPS, PREPARED_CIVILIAN_SHIPS -> game.boards().newCaprica().addOnTop(zone, (CivilianShip) piece);
         }
     }
 

@@ -155,7 +155,8 @@ On that groundwork:
 ### H. The other objective
 
 New Caprica is being built by `new-caprica-plan.md` (started 2026-12-20: phase 1, the objective, a sandbox starts one;
-[new-caprica.md](agents/new-caprica.md) says what is in); Earth is done (2026-12-05), the Ionian Nebula (2026-12-13). Each objective is a bundle of rules,
+phase 2, the New Caprica phase, its board and its moves; [new-caprica.md](agents/new-caprica.md) says what is in);
+Earth is done (2026-12-05), the Ionian Nebula (2026-12-13). Each objective is a bundle of rules,
 components and setup. The engine has the seams Earth used: the objective as a start parameter (`ObjectiveCard`, the
 lobby's pick), setup by objective (`StartGameEventProcessor`), `Location`'s areas, the boards in `BoardsHolder`, and the
 table's layout per objective (`layoutFor`). Earth's way is the model: list what the objective touches, show after each

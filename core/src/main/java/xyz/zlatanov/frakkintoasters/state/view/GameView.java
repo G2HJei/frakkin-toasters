@@ -5,6 +5,7 @@ import xyz.zlatanov.frakkintoasters.state.RemovedComponents;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
+import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
@@ -87,11 +88,12 @@ public interface GameView {
     List<SkillCheckType> crisisCardsInPlay();
 
     /**
-     * @return whether "Bomb on Colonial One" failed and stays in play: nobody may move to Colonial One for the rest of the
-     * game (rule 9.4), and its locations have no action
+     * @return whether "Bomb on Colonial One" failed and stays in play, or the New Caprica phase began, which flips
+     * Colonial One's overlay to its destroyed side (rule 14.2 step 3): nobody may move to Colonial One for the rest of
+     * the game (rule 9.4), and its locations have no action
      */
     default boolean colonialOneDestroyed() {
-        return crisisCardsInPlay().contains(SkillCheckType.BOMB_ON_COLONIAL_1);
+        return crisisCardsInPlay().contains(SkillCheckType.BOMB_ON_COLONIAL_1) || boards().newCaprica().inPlay();
     }
 
     /**
@@ -106,7 +108,7 @@ public interface GameView {
     /**
      * @return whether the location is on the table: the "Resurrection Ship" and "Hub Destroyed" by the side the Cylon
      * Locations overlay shows (rule 9.5.1), the Rebel Basestar's once it is placed (rule 9.10), Demetrius' in an Earth
-     * game (rule A3.6.3). Every list of candidate locations asks it.
+     * game (rule A3.6.3), New Caprica's from its phase on (rule 14.2). Every list of candidate locations asks it.
      */
     default boolean inPlay(Location location) {
         return switch (location) {
@@ -114,8 +116,18 @@ public interface GameView {
             case HUB_DESTROYED -> boards().galactica().hubDestroyed();
             case HYBRID_TANK, DATASTREAM, RAIDER_BAY -> boards().rebelBasestar().inPlay();
             case BRIDGE, TACTICAL_PLOT, CAPTAINS_CABIN -> objective() == ObjectiveCard.EARTH;
+            case MEDICAL_CENTER, RESISTANCE_HQ, DETENTION, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD ->
+                    boards().newCaprica().inPlay();
             default -> true;
         };
+    }
+
+    /**
+     * @return whether Galactica is away from New Caprica: from the New Caprica phase's setup until it returns at "Auto
+     * Jump" (rules 14.4, 14.5)
+     */
+    default boolean galacticaAway() {
+        return boards().newCaprica().step() == NewCapricaStep.OCCUPIED;
     }
 
     /**

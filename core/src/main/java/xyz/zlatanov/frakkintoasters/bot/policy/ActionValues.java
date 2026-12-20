@@ -441,6 +441,8 @@ final class ActionValues {
             case TACTICAL_PLOT -> LOOK;
             case CAPTAINS_CABIN -> cabinColor() == null ? 0 : captainsCabin(cabinColor());
             case HYBRID_TANK, DATASTREAM, RAIDER_BAY -> 0;
+            // valued by new-caprica-plan.md's phase 8
+            case MEDICAL_CENTER, RESISTANCE_HQ, DETENTION, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD -> 0;
             case HUMAN_FLEET -> me.character() != null && me.character().type() == CharacterType.CYLON_LEADER
                     ? INFILTRATE : -RevealedCylonPolicy.location(situation, outcomes, location);
             default -> -RevealedCylonPolicy.location(situation, outcomes, location);

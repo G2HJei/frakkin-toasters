@@ -5,7 +5,7 @@ The journal records exactly what the game ops did, so a game can be rebuilt from
 - `Fact` (`engine/journal/fact/`) is a sealed interface, grouped by area: `BoardFact`, `DeckFact`, `GameFact`,
   `InterruptFact`, `MissionFact` (Earth's Mission Cards on "Active Mission"), `PlayerFact`, `ShipFact`,
   `SkillCheckFact`, `TitleFact`, `TraumaFact` (the Ionian Nebula's trauma tokens), `AllyFact` (its allies), `CrossroadsFact` (its Crossroads phase
-  and Trial; an elimination is `PlayerFact.Eliminated`). The records are nested in the area interfaces, because a
+  and Trial; an elimination is `PlayerFact.Eliminated`), `NewCapricaFact` (New Caprica's phase and its stacks). The records are nested in the area interfaces, because a
   sealed hierarchy can't span packages without a `module-info`. A new fact has to be handled in `FactApplier`'s
   exhaustive `switch`.
 - `Journal` is an append-only flat list of `ScopeOpened(scopeId, parentId, event, actor)` / `FactRecorded` /
