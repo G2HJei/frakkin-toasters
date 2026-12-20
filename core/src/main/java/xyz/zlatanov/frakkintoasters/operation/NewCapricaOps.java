@@ -38,6 +38,7 @@ public class NewCapricaOps extends AbstractOps {
         ships.forEach(ship -> ids.add(ship.id()));
         game.players().forEach(player -> player.revealedCivilianShipIds().stream()
                 .filter(ids::contains)
+                .toList() // each fact takes one out of the set
                 .forEach(id -> record(new CivilianShipForgotten(player.number(), id))));
         // the id of a ship that leaves a stack says nothing of its cargo, as after a shuffle of the pile
         record(new ShipsLocked(dealCivilianShipIds(game.randomness().shuffled(ships))));

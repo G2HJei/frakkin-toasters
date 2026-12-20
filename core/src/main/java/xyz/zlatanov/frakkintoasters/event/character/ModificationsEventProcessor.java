@@ -42,6 +42,9 @@ public class ModificationsEventProcessor extends EventProcessor<ModificationsEve
     }
 
     private static Optional<? extends PlayerView> simon(GameView game) {
+        if (game.galacticaAway()) {
+            return Optional.empty(); // the activation he picks would be ignored (rule 14.4.1)
+        }
         return game.players().stream()
                 .filter(player -> CharacterAbilities.canUseMiracle(game, player, MODIFICATIONS))
                 .findFirst();

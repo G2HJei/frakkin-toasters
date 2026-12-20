@@ -17,9 +17,10 @@ public class NecessaryRiskEventProcessor extends MutinyCardEventProcessor<Necess
         return MutinyCard.NECESSARY_RISK;
     }
 
+    // While Galactica is away no Cylon ship is placed (rule 14.4), so there is no area to choose.
     @Override
     protected boolean isValidPlay() {
-        return isSpaceArea(event.area());
+        return game.galacticaAway() ? event.area() == null : isSpaceArea(event.area());
     }
 
     // The ops place the Cylon ships that are left, so the card is played even when some can't be.

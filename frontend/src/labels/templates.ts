@@ -280,7 +280,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   FeedThePeopleEvent: '{playerNumber} plays {$card}',
   ImpeachmentEvent: '{playerNumber} plays {$card}, discarding {discards}',
   MakeADealEvent: '{playerNumber} plays {$card}: {targetPlayerNumber} goes to {destination} and {drawerPlayerNumber} draws a Mutiny Card',
-  NecessaryRiskEvent: '{playerNumber} plays {$card} at {area}',
+  NecessaryRiskEvent: '{playerNumber} plays {$card}[ at {area}]',
   PanicEvent: '{playerNumber} plays {$card}',
   PeacefulResistanceEvent: '{playerNumber} plays {$card}',
   PeacefulResistanceResultEvent: 'Peaceful Resistance is resolved',

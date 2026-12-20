@@ -69,3 +69,14 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   Basestars and heavy raiders activate clockwise, where the order can't change the outcome. A basestar with a "Disabled
   Hangar" launches no raider or heavy raider, wherever the launch comes from (`Launches`,
   rule 11.7.3).
+- While Galactica is away in New Caprica's phase (`GameView.galacticaAway()`, rule 14.4) nothing here happens: a new
+  processor that places, moves, damages or destroys ships in Galactica's space areas, or centurions on the Boarding
+  Party track, or that damages or repairs a location, asks it too. A queued effect returns `NONE` from `process()`
+  (failing `isValid()` would be a bug), an offer is withdrawn in the `canPlay`, `canUse`, `canAct` and `isValid` it goes
+  through. `GalacticaAwayTest` lists both.
+  - No Cylon ship launches or activates: `GameView.cylonShipsHeld()`, "Negotiation"'s check, holds then too. The Pursuit
+    track and the Cylon Fleet board stand still (`AdvancePursuitTrackEvent`, choices.md).
+  - `DamageBattlestarEvent` does nothing, so every "damage Galactica" ends there, and `RepairEventProcessor.isDamaged` and
+    `isAnyLocationDamaged`, which every repair of a location asks, are false.
+  - No viper launches or activates (`canActivateUnmanned`, `isValidActivation`, `LaunchViperEvent`), and nobody pilots one.
+    `DamageVipersEventProcessor.candidates`, which "Dogfight" and "Gas Giant" ask too, has only the "Reserves".

@@ -22,13 +22,15 @@ public final class MutinyCardPlays {
         }
         return switch (card) {
             case ARMED_RESISTANCE, BAIT_AND_SWITCH, BETRAYAL_OF_TRUST, CONTROVERSIAL_SPEECH, FEED_THE_PEOPLE, NECESSARY_RISK,
-                 PANIC, PEACEFUL_RESISTANCE, RUINED_REPUTATION, SCAVENGING_FOR_PARTS, SELFISH_ACT, SEND_A_MESSAGE,
-                 THE_STRONG_SURVIVE, VIOLENT_PROTEST -> true;
+                 PEACEFUL_RESISTANCE, RUINED_REPUTATION, SELFISH_ACT, THE_STRONG_SURVIVE, VIOLENT_PROTEST -> true;
             case ASSUME_COMMAND -> AssumeCommandEventProcessor.canPlay(game, player);
             case BLACKMAIL -> BlackmailEventProcessor.canPlay(game, player);
             case CLIPPED_WINGS -> ClippedWingsEventProcessor.canPlay(game);
             case IMPEACHMENT -> ImpeachmentEventProcessor.canPlay(game, player);
             case MAKE_A_DEAL -> MakeADealEventProcessor.canPlay(game);
+            case PANIC -> PanicEventProcessor.canPlay(game);
+            case SCAVENGING_FOR_PARTS -> ScavengingForPartsEventProcessor.canPlay(game);
+            case SEND_A_MESSAGE -> SendAMessageEventProcessor.canPlay(game);
             case SET_THE_AGENDA -> SetTheAgendaEventProcessor.canPlay(game, player);
             case UNAUTHORIZED_USAGE -> UnauthorizedUsageEventProcessor.canPlay(game);
             case WEAPONS_ARMED -> WeaponsArmedEventProcessor.canPlay(game);

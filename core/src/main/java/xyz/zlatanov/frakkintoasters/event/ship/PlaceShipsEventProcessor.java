@@ -23,6 +23,9 @@ public class PlaceShipsEventProcessor extends EventProcessor<PlaceShipsEvent> {
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4
+        }
         val cylonArea = event.cylonArea() == null ? IN_FRONT : event.cylonArea();
         // The ops take a Cylon ship from the Cylon Fleet board when the supply has none left (rule 11.4.2).
         for (int i = 0; i < event.basestars(); i++) {

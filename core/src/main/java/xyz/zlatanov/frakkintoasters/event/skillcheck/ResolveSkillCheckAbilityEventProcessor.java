@@ -22,6 +22,6 @@ public class ResolveSkillCheckAbilityEventProcessor extends EventProcessor<Resol
     public Followup process() {
         // The abilities that change the strength or the result take effect later, when the check reads them.
         ops.skillCheck().resolveAbility(event.type());
-        return skillCheckAbilityFollowup(game.currentPlayer(), event.type());
+        return skillCheckAbilityFollowup(game, event.type());
     }
 }

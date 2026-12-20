@@ -37,9 +37,10 @@ public class CylonPowerDamageGalacticaEventProcessor extends EventProcessor<Cylo
         return Math.min(TOKENS_DRAWN, galacticaTokensLeft(game) + pegasusTokensLeft(game));
     }
 
-    // A token of either pile to draw, Pegasus' too while it is in play (FAQ).
+    // A token of either pile to draw, Pegasus' too while it is in play (FAQ). Neither is damaged while Galactica is away
+    // (rule 14.4).
     static boolean canDraw(GameView game) {
-        return tokensDrawn(game) > 0;
+        return tokensDrawn(game) > 0 && !game.galacticaAway();
     }
 
     @Override

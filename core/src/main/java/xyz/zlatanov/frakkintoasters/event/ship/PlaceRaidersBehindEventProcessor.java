@@ -14,6 +14,9 @@ public class PlaceRaidersBehindEventProcessor extends EventProcessor<PlaceRaider
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4
+        }
         // The ops take a raider from the Cylon Fleet board when the supply has none left (rule 11.4.2).
         for (int i = 0; i < event.count(); i++) {
             ops.galactica().placeRaider(BEHIND);

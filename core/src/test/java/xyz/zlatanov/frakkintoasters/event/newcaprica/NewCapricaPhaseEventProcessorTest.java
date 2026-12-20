@@ -115,13 +115,13 @@ class NewCapricaPhaseEventProcessorTest extends EventTestHarness<NewCapricaPhase
     }
 
     // Step 5: the ships of the pile and of space go onto the Locked stack in a random order, each id dealt anew, so a
-    // ship's id says nothing of its cargo, and who looked at a ship in space forgets it.
+    // ship's id says nothing of its cargo, and who looked at ships in space forgets them.
     @Test
     void everyCivilianShipGoesOntoTheLockedStack() {
-        val inSpace = civilianShipAt(GALACTICA_SPACE_1);
-        ops.player(2).lookAtShip(inSpace.id());
+        val inSpace = List.of(civilianShipAt(GALACTICA_SPACE_1), civilianShipAt(GALACTICA_SPACE_2));
+        inSpace.forEach(ship -> ops.player(2).lookAtShip(ship.id()));
         val ships = new ArrayList<>(civilianShips.cards());
-        ships.add(inSpace);
+        ships.addAll(inSpace);
 
         execute(new NewCapricaPhaseEvent());
 

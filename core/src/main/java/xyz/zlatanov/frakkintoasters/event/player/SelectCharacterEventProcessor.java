@@ -169,9 +169,10 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
     }
 
     // "Setup: Launch and pilot a viper". Selected after an execution with no viper in the "Reserves", nor an assault
-    // raptor, which counts as one (rule 11.3.2.2), he starts on the "Hangar Deck" instead (rule A2.1.1.12).
+    // raptor, which counts as one (rule 11.3.2.2), he starts on the "Hangar Deck" instead (rule A2.1.1.12). So he does
+    // while Galactica is away, when nobody launches (rule 14.4).
     private Followup launchApollo() {
-        if (galacticaBoard.reserves().stream().noneMatch(HumanFighterView.class::isInstance)) {
+        if (game.galacticaAway() || galacticaBoard.reserves().stream().noneMatch(HumanFighterView.class::isInstance)) {
             ops.player(selectedCharacter).moveTo(HANGAR_DECK);
             return NONE;
         }

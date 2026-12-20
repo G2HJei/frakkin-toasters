@@ -28,7 +28,8 @@ public class AuthorizationOfBrutalForceEventProcessor extends QuorumCardEventPro
     private static final int RAIDERS = 3;
 
     public static boolean canPlay(GameView game) {
-        return !raiders(game).isEmpty() || !heavyRaiders(game).isEmpty() || !centurions(game).isEmpty();
+        return !game.galacticaAway() // rule 14.4
+                && (!raiders(game).isEmpty() || !heavyRaiders(game).isEmpty() || !centurions(game).isEmpty());
     }
 
     @Override
@@ -39,7 +40,8 @@ public class AuthorizationOfBrutalForceEventProcessor extends QuorumCardEventPro
     @Override
     protected boolean isValidPlay() {
         val ids = event.shipIds();
-        if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull) || new HashSet<>(ids).size() != ids.size()) {
+        if (!canPlay(game) || ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)
+                || new HashSet<>(ids).size() != ids.size()) {
             return false;
         }
         if (ids.size() == 1 && (heavyRaiders(game).contains(ids.getFirst()) || centurions(game).contains(ids.getFirst()))) {

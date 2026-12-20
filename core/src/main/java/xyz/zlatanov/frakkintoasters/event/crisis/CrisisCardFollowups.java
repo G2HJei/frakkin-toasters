@@ -454,8 +454,8 @@ public class CrisisCardFollowups {
     }
 
     static boolean canLaunchHimself(GameView game, PlayerView player) {
-        // A character piloting a viper is in a space area, not on Galactica.
-        return player.isHuman() && player.character().canPilot()
+        // A character piloting a viper is in a space area, not on Galactica. Nobody launches while it is away (rule 14.4).
+        return !game.galacticaAway() && player.isHuman() && player.character().canPilot()
                 && game.locate(player.character()).filter(l -> GALACTICA.locations().contains(l) && l != BRIG).isPresent();
     }
 

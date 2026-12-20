@@ -41,6 +41,9 @@ public class ActivateViperEventProcessor extends EventProcessor<ActivateViperEve
     }
 
     public static boolean canActivateUnmanned(GameView game) {
+        if (game.galacticaAway()) {
+            return false; // rule 14.4
+        }
         // One in the "Reserves" can be launched, and one in space can at least move.
         val galactica = game.boards().galactica();
         return galactica.reserves().stream().anyMatch(HumanFighterView.class::isInstance)
@@ -51,6 +54,9 @@ public class ActivateViperEventProcessor extends EventProcessor<ActivateViperEve
                                             Predicate<HumanFighterView> mayActivate, boolean mayLaunch) {
         if (activation == null || namedFields(activation) != 2) {
             return false; // exactly one option of rule 11.1.1
+        }
+        if (game.galacticaAway()) {
+            return false; // rule 14.4
         }
         if (activation.launchShipType() != null) {
             return mayLaunch && canLaunchFromReserves(game, activation.launchShipType(), activation.launchLocation());

@@ -13,6 +13,9 @@ public class StrangeBeaconPassEventProcessor extends EventProcessor<StrangeBeaco
     // The current player chooses one of the space areas that has Cylon ships (nobody chooses when there are none).
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4
+        }
         return Followup.one(GALACTICA_SPACE.locations().stream()
                 .filter(area -> !galacticaBoard.shipsIn(area, CylonShip.class).isEmpty())
                 .map(DestroyCylonShipsEvent::new)

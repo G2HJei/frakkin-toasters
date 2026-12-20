@@ -15,7 +15,7 @@ public class LaunchRaidersEventProcessor extends EventProcessor<LaunchRaidersEve
     @Override
     public Followup process() {
         if (game.cylonShipsHeld()) {
-            return NONE; // "Negotiation": no Cylon ship launches or activates for the rest of the turn
+            return NONE; // "Negotiation", or Galactica is away (rule 14.4.1)
         }
         if (galacticaBoard.shipsInSpace(BasestarView.class).isEmpty()) {
             return event.icon() ? placeBasestarOnCylonFleetBoard() : NONE;

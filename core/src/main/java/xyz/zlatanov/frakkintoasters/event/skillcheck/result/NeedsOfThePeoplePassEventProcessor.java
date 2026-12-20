@@ -7,10 +7,9 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 public class NeedsOfThePeoplePassEventProcessor extends EventProcessor<NeedsOfThePeoplePassEvent> {
 
-    // Galactica's or Pegasus': the card names no ship. Asked only when one is damaged.
+    // Asked only when there is one to repair.
     public static boolean canRepair(GameView game) {
-        return !game.boards().galactica().damagedLocations().isEmpty()
-                || !game.boards().pegasus().destroyed() && !game.boards().pegasus().damagedLocations().isEmpty();
+        return RepairEventProcessor.isAnyLocationDamaged(game);
     }
 
     @Override

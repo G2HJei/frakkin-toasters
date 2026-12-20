@@ -9,6 +9,9 @@ public class BaitEventProcessor extends EventProcessor<BaitEvent> {
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4.4
+        }
         if (game.decks().civilianShipsLeft() > 0) {
             ops.galactica().placeCivilianShip(GALACTICA_SPACE_1);
         }

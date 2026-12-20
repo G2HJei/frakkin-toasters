@@ -9,6 +9,9 @@ public class DradisContactEventProcessor extends EventProcessor<DradisContactEve
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4
+        }
         ops.galactica().placeRaider(GALACTICA_SPACE_7_8);
         ops.galactica().placeRaider(GALACTICA_SPACE_7_8);
         return Followup.NONE;

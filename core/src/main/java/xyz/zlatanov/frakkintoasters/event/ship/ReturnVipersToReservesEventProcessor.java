@@ -12,6 +12,9 @@ public class ReturnVipersToReservesEventProcessor extends EventProcessor<ReturnV
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4
+        }
         // Mark VIIs and assault raptors count as vipers (rules 11.3.1.1 and 11.3.2.2).
         for (val fighter : galacticaBoard.shipsInSpace(HumanFighterView.class)) {
             if (event.exceptAssaultRaptors() && fighter instanceof AssaultRaptor) {

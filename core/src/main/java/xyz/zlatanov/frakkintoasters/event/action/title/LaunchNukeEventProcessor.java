@@ -17,7 +17,8 @@ public class LaunchNukeEventProcessor extends EventProcessor<LaunchNukeEvent> {
         return player.isHuman()
                 && player.character() != null
                 && player.character() == game.admiral()
-                && game.nukes() > 0;
+                && game.nukes() > 0
+                && !game.galacticaAway(); // rule 14.4
     }
 
     @Override

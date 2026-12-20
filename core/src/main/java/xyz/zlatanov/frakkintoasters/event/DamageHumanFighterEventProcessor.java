@@ -1,12 +1,10 @@
 package xyz.zlatanov.frakkintoasters.event;
 
 import xyz.zlatanov.frakkintoasters.event.character.CharacterPenalties;
-import lombok.val;
 import xyz.zlatanov.frakkintoasters.EventProcessor;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEvent;
+import xyz.zlatanov.frakkintoasters.event.ship.DamageVipersEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
-import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
-
-import java.util.stream.Stream;
 
 public class DamageHumanFighterEventProcessor extends EventProcessor<DamageHumanFighterEvent> {
 
@@ -28,10 +26,7 @@ public class DamageHumanFighterEventProcessor extends EventProcessor<DamageHuman
 
     // A viper in a space area or in the "Reserves", e.g. for "Dogfight".
     public static boolean canBeDamaged(GameView game, int shipId) {
-        val galactica = game.boards().galactica();
-        return Stream.concat(
-                        galactica.shipsInSpace(HumanFighterView.class).stream(),
-                        galactica.reserves().stream().filter(HumanFighterView.class::isInstance))
+        return DamageVipersEventProcessor.candidates(game, DamageVipersEvent.Area.SPACE_OR_RESERVES).stream()
                 .anyMatch(fighter -> fighter.id() == shipId);
     }
 }

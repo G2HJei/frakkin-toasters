@@ -14,6 +14,9 @@ public class DerelictBasestarEventProcessor extends EventProcessor<DerelictBases
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return NONE; // rule 14.4
+        }
         // A civilian ship that isn't left isn't placed (rule 13.4).
         val civilianShips = Math.min(2, game.decks().civilianShipsLeft());
         for (int i = 0; i < civilianShips; i++) {

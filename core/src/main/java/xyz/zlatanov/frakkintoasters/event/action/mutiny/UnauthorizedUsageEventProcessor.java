@@ -17,7 +17,7 @@ import static xyz.zlatanov.frakkintoasters.event.action.title.LaunchNukeEventPro
 public class UnauthorizedUsageEventProcessor extends MutinyCardEventProcessor<UnauthorizedUsageEvent> {
 
     public static boolean canPlay(GameView game) {
-        return game.nukes() > 0;
+        return game.nukes() > 0 && !game.galacticaAway(); // rule 14.4
     }
 
     @Override

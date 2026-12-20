@@ -7,16 +7,14 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.action.skillcard.RepairEventProcessor.areDamagedVipers;
+import static xyz.zlatanov.frakkintoasters.event.action.skillcard.RepairEventProcessor.isAnyLocationDamaged;
 import static xyz.zlatanov.frakkintoasters.event.action.skillcard.RepairEventProcessor.isDamaged;
 import static xyz.zlatanov.frakkintoasters.event.action.skillcard.RepairEventProcessor.repairLocation;
 
 public class ResourcesForGalacticaEventProcessor extends QuorumCardEventProcessor<ResourcesForGalacticaEvent> {
 
-    // Any damaged location, Galactica's or Pegasus': the card names no ship.
     public static boolean canPlay(GameView game) {
-        return !game.boards().galactica().damagedLocations().isEmpty()
-                || !game.boards().pegasus().destroyed() && !game.boards().pegasus().damagedLocations().isEmpty()
-                || !game.boards().galactica().damagedShips().isEmpty();
+        return isAnyLocationDamaged(game) || !game.boards().galactica().damagedShips().isEmpty();
     }
 
     @Override

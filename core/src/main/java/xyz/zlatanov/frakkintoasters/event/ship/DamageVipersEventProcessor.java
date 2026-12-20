@@ -38,14 +38,15 @@ public class DamageVipersEventProcessor extends EventProcessor<DamageVipersEvent
 
     /**
      * @return the fighters a "damage vipers" effect can pick in the area: vipers and Mark VIIs, and assault raptors, which
-     * count as vipers (rule 11.3.2.2), but can't go to the "Damaged Vipers" box. The "Reserves" first, then space
+     * count as vipers (rule 11.3.2.2), but can't go to the "Damaged Vipers" box. The "Reserves" first, then space, whose
+     * ships nothing touches while Galactica is away (rule 14.4)
      */
     public static List<HumanFighterView> candidates(GameView game, DamageVipersEvent.Area area) {
         val galactica = game.boards().galactica();
         Stream<HumanFighterView> inReserves = area == SPACE || area == UNMANNED_SPACE ? Stream.empty() : galactica.reserves().stream()
                 .filter(HumanFighterView.class::isInstance)
                 .map(HumanFighterView.class::cast);
-        Stream<HumanFighterView> inSpace = area == RESERVES ? Stream.empty()
+        Stream<HumanFighterView> inSpace = area == RESERVES || game.galacticaAway() ? Stream.empty()
                 : galactica.shipsInSpace(HumanFighterView.class).stream();
         return Stream.concat(inReserves, inSpace)
                 .filter(fighter -> fighter instanceof Viper

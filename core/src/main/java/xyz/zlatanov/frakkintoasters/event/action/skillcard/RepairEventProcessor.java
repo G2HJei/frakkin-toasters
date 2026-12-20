@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.toSet;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
@@ -64,10 +65,21 @@ public class RepairEventProcessor extends SkillCardEventProcessor<RepairEvent> {
         return MaintenanceEngineerEventProcessor.offer(game, player); // "Chief" Galen Tyrol's another action
     }
 
+    /**
+     * @return whether the location can be repaired: damaged, and not while Galactica is away (rule 14.4)
+     */
     public static boolean isDamaged(GameView game, Location location) {
         // A destroyed Pegasus is out of the game, damage tokens and all (rule 11.7.2.4).
-        return game.boards().galactica().isDamaged(location)
-                || game.boards().pegasus().isDamaged(location) && !game.boards().pegasus().destroyed();
+        return !game.galacticaAway()
+                && (game.boards().galactica().isDamaged(location)
+                || game.boards().pegasus().isDamaged(location) && !game.boards().pegasus().destroyed());
+    }
+
+    // Any location, Galactica's or Pegasus', for the cards that name no ship.
+    public static boolean isAnyLocationDamaged(GameView game) {
+        return Stream.concat(game.boards().galactica().damagedLocations().stream(),
+                        game.boards().pegasus().damagedLocations().stream())
+                .anyMatch(location -> isDamaged(game, location));
     }
 
     public static void repairLocation(GameView game, GameOps ops, Location location) {

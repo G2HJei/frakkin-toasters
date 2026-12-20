@@ -26,6 +26,6 @@ public class DrawAndResolveRecklessCardsEventProcessor extends EventProcessor<Dr
     }
 
     private Followup abilityFollowup(SkillCard card) {
-        return FollowupUtils.skillCheckAbilityFollowup(game.currentPlayer(), card.type());
+        return FollowupUtils.skillCheckAbilityFollowup(game, card.type());
     }
 }

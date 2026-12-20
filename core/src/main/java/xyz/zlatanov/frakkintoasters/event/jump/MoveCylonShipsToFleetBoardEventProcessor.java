@@ -7,6 +7,9 @@ public class MoveCylonShipsToFleetBoardEventProcessor extends EventProcessor<Mov
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4
+        }
         ops.cylonFleet().moveShipsFromGalactica();
         return Followup.NONE;
     }

@@ -29,7 +29,7 @@ public class CivilianSelfDefenseEventProcessor extends QuorumCardEventProcessor<
     // A civilian ship with a raider or a heavy raider beside it: otherwise only the roll would happen.
     public static boolean canPlay(GameView game) {
         val board = game.boards().galactica();
-        return board.shipsInSpace().entrySet().stream()
+        return !game.galacticaAway() && board.shipsInSpace().entrySet().stream() // rule 14.4
                 .filter(entry -> entry.getKey() instanceof CivilianShip)
                 .anyMatch(entry -> !board.shipsIn(entry.getValue(), Raider.class).isEmpty()
                         || !board.shipsIn(entry.getValue(), HeavyRaider.class).isEmpty());
@@ -43,7 +43,7 @@ public class CivilianSelfDefenseEventProcessor extends QuorumCardEventProcessor<
     @Override
     protected boolean isValidPlay() {
         val area = civilianShipArea(game, event.civilianShipId());
-        return area.isPresent()
+        return canPlay(game) && area.isPresent()
                 && (event.target() == RAIDER || event.target() == HEAVY_RAIDER)
                 && !galacticaBoard.shipsIn(area.get(), event.target().shipClass()).isEmpty();
     }

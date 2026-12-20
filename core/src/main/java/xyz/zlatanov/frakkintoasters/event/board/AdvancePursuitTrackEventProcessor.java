@@ -9,6 +9,9 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.placeCivilianShip
 public class AdvancePursuitTrackEventProcessor extends EventProcessor<AdvancePursuitTrackEvent> {
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // the Cylon Fleet board stands still (choices.md)
+        }
         val pursuit = ops.cylonFleet().advancePursuit();
         switch (pursuit) {
             case ONE_CIVILIAN_SHIP:

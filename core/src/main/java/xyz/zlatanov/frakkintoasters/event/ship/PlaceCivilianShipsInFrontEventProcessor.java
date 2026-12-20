@@ -15,6 +15,9 @@ public class PlaceCivilianShipsInFrontEventProcessor extends EventProcessor<Plac
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4.4
+        }
         // A civilian ship that isn't left isn't placed (rule 13.4).
         val count = Math.min(event.count(), game.decks().civilianShipsLeft());
         for (int i = 0; i < count; i++) {

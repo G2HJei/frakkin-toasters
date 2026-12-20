@@ -219,10 +219,11 @@ public interface GameView {
     }
 
     /**
-     * "Negotiation": no Cylon ship launches or activates for the rest of the turn, which the Crossroads phase interrupts.
+     * @return whether no Cylon ship launches or activates: after a "Negotiation", for the rest of the turn, which the
+     * Crossroads phase interrupts, and while Galactica is away (rule 14.4.1)
      */
     default boolean cylonShipsHeld() {
-        return turn().cylonShipsHeld() && !turnInterrupted();
+        return turn().cylonShipsHeld() && !turnInterrupted() || galacticaAway();
     }
 
     /**

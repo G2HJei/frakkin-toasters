@@ -20,9 +20,10 @@ public class PrimacyEventProcessor extends CharacterActionEventProcessor<Primacy
         return CharacterAbility.PRIMACY;
     }
 
-    // He can always use it: with no basestar to place he may still take one off or place the raiders.
+    // With no basestar to place he may still take one off or place the raiders, so only Galactica's absence stops him (rule
+    // 14.4).
     public static boolean canUse(GameView game, PlayerView player) {
-        return true;
+        return !game.galacticaAway();
     }
 
     // A basestar is placed, from the Cylon Fleet board when the supply is out (rule 11.4.2). Only when every basestar is

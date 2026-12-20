@@ -15,7 +15,8 @@ public class DestroyCivilianShipsEventProcessor extends EventProcessor<DestroyCi
     @Override
     public Followup process() {
         val civilianShips = galacticaBoard.shipsInSpace(CivilianShip.class);
-        if (event.count() <= 0 || civilianShips.isEmpty()) {
+        // While Galactica is away nothing in space is destroyed (rule 14.4).
+        if (event.count() <= 0 || civilianShips.isEmpty() || game.galacticaAway()) {
             return Followup.NONE;
         }
         // One at a time, because the ships left to choose from depend on the first choice.

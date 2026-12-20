@@ -318,6 +318,15 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
   "Detention") only through effects. While Galactica is away they are the only locations a character may move to; a
   move among them takes no discard, as they are one area.
 - Both stacks lie face down: everyone sees how many ships each holds, nobody which ones; the sandbox sees them.
+- While Galactica is away (rule 14.4) an effect that does only what is ignored isn't offered, so nobody wastes an action
+  on it: the nuke, "Panic", "Command". A larger effect goes on without the ignored part: "Necessary Risk" gains its food
+  and asks for no space area, "Clipped Wings" still needs a viper in space, leaves it there, repairs the damaged ones and
+  draws its cards, "Negotiation" draws its card, and "damage 2 vipers" takes them from the "Reserves" alone.
+- The Cylon Fleet board and the Pursuit track stand still while Galactica is away. Rule 14.4 names only the space areas
+  around Galactica, but what moves the two are the ignored Cylon ship icons, and what "Detente", "Review Camera Footage"
+  and the "Basestar Bridge" would do to them ends in those space areas. So these skip that part too.
+- The Locked and the Prepared ships are neither the pile nor in space, so "draw and destroy a civilian ship" finds none
+  while Galactica is away.
 
 ## Out of scope
 

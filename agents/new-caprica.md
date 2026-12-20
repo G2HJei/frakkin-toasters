@@ -27,8 +27,7 @@ stays out.
   (`HAZARDOUS_LOCATIONS`, rule 8.3.1). `NewCapricaBoard` (`state/board/`, `NewCapricaBoardView`) holds its characters,
   the step and the two stacks; `GameView.inPlay` has its locations from the phase on.
 - `NewCapricaStep`: null until the phase, then `OCCUPIED` (Galactica away, rule 14.4), `GALACTICA_IN_ORBIT` (after
-  the return, 14.5, phase 7) and `LEFT` (after the order, 14.6). `GameView.galacticaAway()` is `OCCUPIED`; phase 3
-  audits what it stops.
+  the return, 14.5, phase 7) and `LEFT` (after the order, 14.6). `GameView.galacticaAway()` is `OCCUPIED`.
 - The Locked and the Prepared Civilian Ships are `ShipZone`s (`LOCKED_CIVILIAN_SHIPS`, `PREPARED_CIVILIAN_SHIPS`): a
   ship goes onto the top of its stack through `ShipMoved` and `ShipZones`, as into the other zones.
 - `GameView.colonialOneDestroyed()` is "Bomb on Colonial 1" in play or the phase begun (rule 14.2 step 3), the one
@@ -50,6 +49,22 @@ stays out.
   only through effects (`MoveEventProcessor`). While Galactica is away only they are open (rules 14.4.3, 14.5.3); as
   one area, a move among them needs no discard. After the return the general rule holds again.
 - Their actions come with phase 5: `LocationEvent` has none for them yet, nor the bots' `ActionValues` (phase 8).
+
+## Galactica away
+
+- Until the return the ships in Galactica's space areas, the centurions on the Boarding Party track and Galactica's and
+  Pegasus' locations stay as they are (rule 14.4). Every processor that would change one asks `galacticaAway()`:
+  [Combat](combat.md) says how the effects skip it, [Actions](actions.md) which offers are withdrawn. An effect that is
+  only what is ignored isn't offered, a larger one goes on without that part (choices.md).
+- The reveal powers "damage Galactica" and "place a centurion" are left out of the reveal (`CylonRevealPowers`), Simon's
+  "Modifications" isn't asked, "Protect the Fleet" in a skill check neither. "Basestar Bridge" keeps only its jump or
+  pursuit roll, whose pursuit half does nothing.
+- Lee "Apollo" Adama, chosen meanwhile, can't launch and starts on the "Hangar Deck"; phase 4 makes it "Resistance HQ".
+- The effects of allies, Mission Cards and the Rebel Basestar don't ask: no New Caprica game has them. Nor do the
+  sandbox's tools, which are setups.
+- Until phase 4 an effect still sends a character of New Caprica to the "Brig" or "Sickbay". From there he may go only
+  to New Caprica (rule 14.4.3): the "Brig"'s "move to any location on Galactica" has no answer, and a move takes a Skill
+  Card he may not have.
 
 ## What each viewer sees
 

@@ -31,7 +31,9 @@ public final class CylonRevealPowers {
 
     public static Followup power(GameView game, int revealer, LoyaltyCard card) {
         return switch (card) {
-            case CYLON_CAN_PLACE_CENTURION -> optional(revealer, new CylonPowerPlaceCenturionEvent(revealer));
+            case CYLON_CAN_PLACE_CENTURION -> game.galacticaAway()
+                    ? NONE // rule 14.4
+                    : optional(revealer, new CylonPowerPlaceCenturionEvent(revealer));
             case CYLON_DAMAGE_GALACTICA -> !CylonPowerDamageGalacticaEventProcessor.canDraw(game)
                     ? NONE
                     : optional(revealer, new CylonPowerDamageGalacticaEvent(revealer));

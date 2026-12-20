@@ -19,7 +19,8 @@ public class QuarantineEventProcessor extends CharacterActionEventProcessor<Quar
     }
 
     public static boolean canUse(GameView game, PlayerView player) {
-        return !game.boards().galactica().shipsInSpace(CivilianShip.class).isEmpty();
+        return !game.galacticaAway() // rule 14.4
+                && !game.boards().galactica().shipsInSpace(CivilianShip.class).isEmpty();
     }
 
     @Override

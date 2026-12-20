@@ -19,7 +19,7 @@ public class ActivateCylonBasestarsEventProcessor extends EventProcessor<Activat
     @Override
     public Followup process() {
         if (game.cylonShipsHeld()) {
-            return NONE; // "Negotiation": no Cylon ship launches or activates for the rest of the turn
+            return NONE; // "Negotiation", or Galactica is away (rule 14.4.1)
         }
         val galactica = galacticaBoard;
         val basestars = galactica.shipsInSpace(BasestarView.class);

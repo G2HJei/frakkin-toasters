@@ -119,6 +119,9 @@ public class FollowupUtils {
      * each decision has an answer
      */
     public static Followup placeCivilianShips(GameView game, int count) {
+        if (game.galacticaAway()) {
+            return NONE; // rule 14.4.4
+        }
         val cag = game.playerNumber(game.cag());
         val placements = Collections.nCopies(Math.min(count, game.decks().civilianShipsLeft()),
                 single(new PlayerDecisionEvent<>(cag, PlaceCivilianShipEvent.class)));
@@ -203,7 +206,8 @@ public class FollowupUtils {
                 .toList();
     }
 
-    public static Followup skillCheckAbilityFollowup(PlayerView player, SkillCardType type) {
+    public static Followup skillCheckAbilityFollowup(GameView game, SkillCardType type) {
+        val player = game.currentPlayer();
         return switch (type) {
             case DOGFIGHT -> single(new PlayerDecisionEvent<>(player.number(), DogfightEvent.class));
             case FORCE_THEIR_HAND -> player.isHuman()
@@ -216,7 +220,9 @@ public class FollowupUtils {
             case EXPLOIT_A_WEAKNESS -> single(new PlayerDecisionEvent<>(player.number(), ExploitAWeaknessEvent.class));
             case PERSONAL_VICES -> single(new PersonalVicesEvent());
             case VIOLENT_OUTBURSTS -> single(new ViolentOutburstsEvent());
-            case PROTECT_THE_FLEET -> single(new PlayerDecisionEvent<>(player.number(), ProtectTheFleetEvent.class));
+            case PROTECT_THE_FLEET -> game.galacticaAway()
+                    ? Followup.NONE // no viper activates (rule 14.4)
+                    : single(new PlayerDecisionEvent<>(player.number(), ProtectTheFleetEvent.class));
             case RED_TAPE -> single(new RedTapeEvent());
             case TRUST_INSTINCTS -> single(new TrustInstinctsEvent());
             case INSTALL_UPGRADES,

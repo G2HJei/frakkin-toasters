@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.MutinyCardEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
+import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -12,6 +13,11 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.damageGalactica;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
 
 public class SendAMessageEventProcessor extends MutinyCardEventProcessor<SendAMessageEvent> {
+
+    // Galactica's damage and the attack on a centurion are ignored while Galactica is away (rule 14.4).
+    public static boolean canPlay(GameView game) {
+        return !game.galacticaAway();
+    }
 
     @Override
     public MutinyCard card() {
@@ -22,9 +28,9 @@ public class SendAMessageEventProcessor extends MutinyCardEventProcessor<SendAMe
     @Override
     protected boolean isValidPlay() {
         val track = galacticaBoard.boardingPartyTrack().keySet();
-        return event.centurionId() == null
+        return canPlay(game) && (event.centurionId() == null
                 ? track.isEmpty()
-                : track.stream().anyMatch(centurion -> centurion.id() == event.centurionId());
+                : track.stream().anyMatch(centurion -> centurion.id() == event.centurionId()));
     }
 
     @Override

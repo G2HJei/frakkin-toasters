@@ -21,7 +21,8 @@ public class LaunchViperEventProcessor extends EventProcessor<LaunchViperEvent> 
 
     @Override
     protected boolean isValid() {
-        return event.pilot() == null ? validUnmannedLaunch() : validPilotedLaunch();
+        return !game.galacticaAway() // rule 14.4
+                && (event.pilot() == null ? validUnmannedLaunch() : validPilotedLaunch());
     }
 
     @Override

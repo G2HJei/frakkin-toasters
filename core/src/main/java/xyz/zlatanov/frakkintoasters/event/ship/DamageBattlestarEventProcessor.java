@@ -10,6 +10,9 @@ public class DamageBattlestarEventProcessor extends EventProcessor<DamageBattles
 
     @Override
     public Followup process() {
+        if (game.galacticaAway()) {
+            return Followup.NONE; // rule 14.4
+        }
         // Decided when the hit lands, not when it was queued: an earlier hit may have destroyed Pegasus.
         return pegasusBoard.destroyed()
                 ? single(new DamageGalacticaEvent())

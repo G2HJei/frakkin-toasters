@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.player.PlaceCivilianShipEvent;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.rollDie;
+import static xyz.zlatanov.frakkintoasters.event.location.cylon.BasestarBridgeAbility.JUMP_OR_PURSUIT;
 
 public class BasestarBridgeAbilityEventProcessor extends EventProcessor<BasestarBridgeAbilityEvent> {
 
@@ -19,6 +20,11 @@ public class BasestarBridgeAbilityEventProcessor extends EventProcessor<Basestar
 
     @Override
     public Followup process() {
+        // While Galactica is away only the jump track can move: no civilian ship is placed, Galactica isn't damaged (rule
+        // 14.4) and the Cylon Fleet board stands still (choices.md).
+        if (game.galacticaAway() && event.ability() != JUMP_OR_PURSUIT) {
+            return NONE;
+        }
         return switch (event.ability()) {
             case CAG_PLACES_CIVILIAN_SHIP -> cagPlacesCivilianShip();
             case JUMP_OR_PURSUIT, GALACTICA_DAMAGE ->
