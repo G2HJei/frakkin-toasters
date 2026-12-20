@@ -179,7 +179,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   current player, `KEPT_BY_CURRENT_PLAYER`). Left out: a pass (`NoOpEvent`), so a step where nobody did anything has no
   header, a miracle ability left unused (`leavesMiracleUnused`: what "Secret Destiny", "Moral Compass",
   "Modifications" or "Escort" picks when it isn't used is told as when nobody could use it), the scopes that only ask,
-  an event about no player that changed nothing, the rest of an effect on ships taken one at a time, queued under it as
+  the grant of "Maintenance Engineer" and of an Executive Order (`SAID_GRANTS`: "takes another action", "plays
+  Executive Order 1 on ..." and the move or action that follows tell it; the other grants keep their "may take an
+  action"), an event about no player that changed nothing, the rest of an effect on ships taken one at a time, queued under it as
   the same event with one less or with the ships done so far (`ONE_AT_A_TIME`: "2 vipers are damaged" says it, never
   "1 viper is damaged" after the first, and Dee's "moves civilian ships" isn't said again after each move, whose choice
   is told by the move it makes first, `firstOfOneAtATime`: "moves Civilian ship from Space 2 to Space 1"), a random
@@ -222,7 +224,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   CAG's pilot action, whose "acts again" the action it grants says), and joins the line of a card's or the CAG title's
   that says it with them (`SAY_THE_LAUNCH`: Combat Veteran, Protect the Fleet, the title passed). A ship is named by its type, never its id (it means nothing on the table), and ships that moved alike
   are counted ("2 raiders move to Space 4", `countedShipParts`); Ragnar Anchorage's line counts the ships its repairs put
-  back into the "Reserves" ("2 vipers and Raptor are repaired at Ragnar Anchorage", `ragnarAnchorageParts`). The table knows the type of a ship that left the
+  back into the "Reserves" ("2 vipers and Raptor are repaired at Ragnar Anchorage", `ragnarAnchorageParts`), and a
+  Repair card's the location its fact repairs, which the event leaves to where its player stands ("plays Repair 1 and
+  repairs the Engine Room": `{$location}`, `repairedLocation`; an answer says "a location"). The table knows the type of a ship that left the
   board too: the projection lists the Cylon supply's ships (`CylonSupply.ships`) and the destroyed ones. A centurion
   back in its supply or a civilian ship back in the deck, which it doesn't list, is named by the type a typed field
   of the log or its move gave it (`learnedShips`: `centurionId`, a `civilian` field), and "a ship" without one.

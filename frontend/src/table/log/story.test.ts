@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partArt, partIcon } from '../../art/Words';
-import { partsText, rollOutcomeParts, type RollLabel } from '../../labels/describe';
+import { eventParts, partsText, rollOutcomeParts, type RollLabel } from '../../labels/describe';
 import { factSentences } from '../../labels/facts';
 import type { FactProjection, GameProjection, LogEntry, SkillCard } from '../../wire/types';
 import { tableContext } from '../tableContext';
@@ -1001,6 +1001,19 @@ describe('logStory', () => {
         expect(lines.map(lineText)).toContain('launches in a viper from the Hangar Deck');
         expect(lines.map(lineText)).toContain('launches himself in a Viper from the Reserves to Space 2');
       });
+
+      it('has no line for the grant of Maintenance Engineer or of an Executive Order, which the lines around it tell', () => {
+        const granted = (scopeId: number, parentId: number, playerNumber: number, grant: string, grantedBy: string) => queued(scopeId, parentId, { kind: 'GrantEvent', playerNumber, grant, grantedBy });
+        const engineer = told(event(2, { kind: 'MaintenanceEngineerEvent', playerNumber: 1 }), granted(3, 2, 1, 'ACTION', 'MAINTENANCE_ENGINEER'));
+        const order = told(
+          event(2, { kind: 'ExecutiveOrderEvent', playerNumber: 1, card: { type: 'EXECUTIVE_ORDER', value: 1 }, targetPlayerNumber: 2 }),
+          granted(3, 2, 2, 'MOVE', 'EXECUTIVE_ORDER'),
+          granted(4, 2, 2, 'ACTION', 'EXECUTIVE_ORDER'),
+        );
+
+        expect(engineer.map(lineText)).toEqual(['takes another action']);
+        expect(order.map(lineText)).toEqual(['plays Executive Order 1 on Player 2']);
+      });
     });
 
     describe('on a location', () => {
@@ -1033,6 +1046,15 @@ describe('logStory', () => {
 
         expect(chosen.map(lineText)).toEqual(['chooses to damage the Engine Room', 'William Adama is injured and goes to Sickbay']);
         expect(sacrifice.map(lineText)).toEqual(['goes to Sickbay to destroy a ship']);
+      });
+
+      it('names the location a Repair card repairs, which its event leaves to where its player stands', () => {
+        const repair = { kind: 'RepairEvent', playerNumber: 1, card: { type: 'REPAIR', value: 1 }, viperIds: [] };
+        const lines = linesOf(event(1, repair, shown({ kind: 'BoardFact.LocationRepaired', location: 'ENGINE_ROOM' })));
+
+        expect(lines.map(lineText)).toEqual(['plays Repair 1 and repairs the Engine Room']);
+        // an answer has no facts
+        expect(partsText(eventParts(repair, CONTEXT))).toBe('Player 1 plays Repair 1 and repairs a location');
       });
     });
 

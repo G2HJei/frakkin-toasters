@@ -782,6 +782,9 @@ function componentOf(fill: Fill, name: string): { value: unknown; type: TypeRef 
   if (name === '$outcome') {
     return { value: rollOutcomeParts(fill.context.rollFor?.(), fill.context), type: undefined };
   }
+  if (name === '$location') {
+    return { value: fill.value.$location ?? null, type: LOCATION };
+  }
   return { value: fill.value[name], type: record?.components.find((candidate) => candidate.name === name)?.type };
 }
 
@@ -941,8 +944,9 @@ function galacticaDamageParts(tokens: unknown[], context: LabelContext): Part[] 
   return merged(joinParts([damage, lose].filter((words) => words.length > 0)));
 }
 
-// "[a|b]": a when every field it names has a value, otherwise b, or nothing. A field it names only for its icon is a
-// condition too: "[{!discardAcceptProphecy}discards …|gives up …]".
+// "[a|b]": a when every field it names has a value, otherwise b, or nothing; "[a|b|c]" the first of a and b that has
+// them, otherwise c. A field it names only for its icon is a condition too: "[{!discardAcceptProphecy}discards …|gives
+// up …]".
 function chooseAlternative(segment: string, fill: Fill): string {
   const alternatives: string[] = [];
   let depth = 0;
@@ -961,10 +965,14 @@ function chooseAlternative(segment: string, fill: Fill): string {
   const prints = (match: RegExpMatchArray) => match[3] === undefined && match[4] === undefined && match[6] === undefined;
   const valueOf = (match: RegExpMatchArray) => (match[2] === 'area' ? shipAreaOf(fill, match[1]) : componentOf(fill, match[1].replace(/^!/, '')).value);
   const fits = (alternative: string) => [...alternative.matchAll(PLACEHOLDER)].filter(prints).every((match) => present(valueOf(match)));
-  if (fits(alternatives[0])) {
-    return alternatives[0];
+  const fitting = alternatives.slice(0, -1).find(fits);
+  if (fitting !== undefined) {
+    return fitting;
   }
-  return alternatives.length > 1 ? alternatives[alternatives.length - 1] : '';
+  if (alternatives.length === 1) {
+    return fits(alternatives[0]) ? alternatives[0] : '';
+  }
+  return alternatives[alternatives.length - 1];
 }
 
 export function fillTemplate(template: string, value: Record<string, unknown>, recordName: string, context: LabelContext): Part[] {

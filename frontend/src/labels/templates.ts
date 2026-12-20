@@ -25,13 +25,15 @@
 //   {$outcome}       what that result does (rollOutcomeParts): "success", "fail", "hit", nothing where unknown
 //   {$count}         in a hidden template: how many cards the event's facts moved, which everyone sees; {$onTop} and
 //                    {$toBottom} how many they put on top of a deck and at its bottom; none of any being no value
+//   {$location}      in the log, the location the event's facts repair, where its fields don't name it
 //   {Enum:CONSTANT}  a constant the template names itself, worded like a field: {Resource:FUEL|lower}; a title
 //                    ({Title:PRESIDENT}) with its insignia, never its holder's portrait, and its card on hover
 //   {!field}         only the icon of the value (a ship type, a resource), in front of the template's own words:
 //                    {!ShipType:RAIDER}raiders; {!Token:MIRACLE}, {!Token:NUKE}, {!Token:CENTURION} and {!Token:TRAUMA}
 //                    (a trauma token's back) for the tokens
 //   [a|b]            a when every field it names has a value (a list: an element), otherwise b, or nothing; a
-//                    {!field} in a is a condition alone: [{!discardAcceptProphecy}discards …|gives up …]
+//                    {!field} in a is a condition alone: [{!discardAcceptProphecy}discards …|gives up …]; [a|b|c]
+//                    the first of a and b that has them, otherwise c
 //   <+words>         good news for the fleet, green in the log; <-words> bad news, red. Fields inside take the tone,
 //                    and the words of a {field?a:b} or a {field=A:a} may have their own
 // An event about a player starts with {playerNumber}, so the log can name him once above several of his lines.
@@ -223,7 +225,8 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   CombatVeteranEvent: '{playerNumber} plays {card} and {first}',
   FullThrottleEvent: '{playerNumber} plays {card}[ and flies to {destination}]',
   LaunchReservesEvent: '{playerNumber} plays {card} and launches {shipTypes|count} from the Reserves to {area}',
-  RepairEvent: '{playerNumber} plays {card} and <+repairs> [{viperIds|count}|a location]',
+  // an answer has no facts to name the location by
+  RepairEvent: '{playerNumber} plays {card} and <+repairs> [{viperIds|count}|{$location}|a location]',
   RaptorSpecialistEvent: '{playerNumber} plays {card} to {choice=BUILD_ASSAULT_RAPTOR:build an|*:return a destroyed} {!choice}{choice=BUILD_ASSAULT_RAPTOR:assault raptor|*:raptor}',
   TestTheLimitsEvent: '{playerNumber} plays {card}',
   TestTheLimitsResultEvent: 'Test the Limits is resolved',

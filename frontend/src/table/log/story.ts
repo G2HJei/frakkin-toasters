@@ -342,6 +342,11 @@ function firstOfOneAtATime(option: Followup | null | undefined, offeredBy: Scope
   return head.event as unknown as Record<string, unknown> | null;
 }
 
+// The grants the lines around them tell already: "Maintenance Engineer"'s by "takes another action", an Executive
+// Order's by "plays Executive Order 1 on Tom Zarek" (and the choice of a move, then an action), and each by the move or
+// action it lets the player take.
+const SAID_GRANTS = new Set(['MAINTENANCE_ENGINEER', 'EXECUTIVE_ORDER']);
+
 // Events about a player that only ask him something: the answer is the story, unless they changed something.
 const ASKS = new Set([
   'DetermineSkillCheckAbilitiesOrderEvent',
@@ -1375,6 +1380,9 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
   if (kind === 'NoOpEvent') {
     return [];
   }
+  if (kind === 'GrantEvent' && SAID_GRANTS.has(String(details?.grantedBy))) {
+    return [];
+  }
 
   if (sentences.length === 0) {
     if (!player && chosenBy === null && !KEEP_EMPTY.has(kind)) {
@@ -1385,7 +1393,7 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
     }
   }
 
-  const told = chosen ?? (details ? eventParts(details, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
+  const told = chosen ?? (details ? eventParts({ ...details, $location: repairedLocation(facts) }, context) : hiddenEventParts(kind, actor, context, { count: cardsIntoSkillCheck(facts), ...cardsPutBack(facts) }));
   // an "Investigative Committee" shows the cards a player puts in
   const shownFaceUp = kind === 'PlayCardsIntoSkillCheckEvent' && facts.some((fact) => factKind(fact) === 'SkillCheckFact.CardsShown');
   const words = shownFaceUp ? [...told, { text: ' face up' }] : told;
@@ -1435,6 +1443,12 @@ function startingPlayerLines(facts: FactProjection[], key: string, base: { entry
       ? [{ ...base, key: `${key}-starting`, actor: (fact.fact as unknown as { playerNumber: number }).playerNumber, namesUser: true, words: [{ text: STARTING_PLAYER_WORDS }], source: null, told: [fact], art: [] }]
       : [],
   );
+}
+
+// for a template's `{$location}`: a Repair card repairs where its player stands, which its event doesn't name
+function repairedLocation(facts: FactProjection[]): string | null {
+  const repaired = facts.find((fact) => fact.kind === 'Shown' && factKind(fact) === 'BoardFact.LocationRepaired');
+  return repaired?.kind === 'Shown' ? (repaired.fact as unknown as { location: string }).location : null;
 }
 
 // the ships moved back into the "Reserves": a repair, from the damaged ones or from out of the game
