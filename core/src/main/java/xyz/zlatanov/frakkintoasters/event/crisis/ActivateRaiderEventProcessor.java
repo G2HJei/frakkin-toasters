@@ -13,8 +13,10 @@ import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
@@ -47,13 +49,48 @@ public class ActivateRaiderEventProcessor extends EventProcessor<ActivateRaiderE
             return destroyCivilianShip(civiliansHere);
         }
 
-        val allCivilians = galacticaBoard.shipsInSpace(CivilianShip.class);
-        if (!allCivilians.isEmpty()) {
-            moveTowardNearestCivilian(raider, location, allCivilians);
+        val civilianAreas = galacticaBoard.shipsInSpace(CivilianShip.class).stream().map(galacticaBoard::locate).toList();
+        val next = towardNearestCivilianShip(location, civilianAreas);
+        if (next.isPresent()) {
+            ops.ship(raider.id()).moveTo(next.get());
             return Followup.NONE;
         }
 
         return single(new AttackGalacticaEvent(raider.id()));
+    }
+
+    /**
+     * @return the area a raider with neither a viper nor a civilian ship in its own area moves to: one area toward the
+     * nearest civilian ship, clockwise on a tie; none when no civilian ship is left, and it attacks Galactica
+     */
+    public static Optional<Location> towardNearestCivilianShip(Location raiderLocation, Collection<Location> civilianAreas) {
+        val raiderIndex = SPACE_AREAS_CLOCKWISE.indexOf(raiderLocation);
+        val size = SPACE_AREAS_CLOCKWISE.size();
+
+        int bestDist = Integer.MAX_VALUE;
+        boolean moveClockwise = true;
+
+        for (val civilianArea : civilianAreas) {
+            val civIndex = SPACE_AREAS_CLOCKWISE.indexOf(civilianArea);
+            val clockwiseDist = (civIndex - raiderIndex + size) % size;
+            val counterClockwiseDist = (raiderIndex - civIndex + size) % size;
+            val minDist = Math.min(clockwiseDist, counterClockwiseDist);
+
+            if (minDist < bestDist) {
+                bestDist = minDist;
+                moveClockwise = clockwiseDist <= counterClockwiseDist;
+            } else if (minDist == bestDist && clockwiseDist <= counterClockwiseDist) {
+                moveClockwise = true;
+            }
+        }
+        if (bestDist == Integer.MAX_VALUE) {
+            return Optional.empty();
+        }
+
+        val nextIndex = moveClockwise
+                ? (raiderIndex + 1) % size
+                : (raiderIndex - 1 + size) % size;
+        return Optional.of(SPACE_AREAS_CLOCKWISE.get(nextIndex));
     }
 
     private Followup attackViper(Raider raider, List<HumanFighterView> humanFighters) {
@@ -70,34 +107,5 @@ public class ActivateRaiderEventProcessor extends EventProcessor<ActivateRaiderE
         return one(civilians.stream()
                 .map(c -> new DestroyCivilianShipEvent(c.id()))
                 .toArray(Event[]::new));
-    }
-
-    private void moveTowardNearestCivilian(Raider raider, Location raiderLocation,
-                                           List<CivilianShip> civilians) {
-        val galactica = galacticaBoard;
-        val raiderIndex = SPACE_AREAS_CLOCKWISE.indexOf(raiderLocation);
-        val size = SPACE_AREAS_CLOCKWISE.size();
-
-        int bestDist = Integer.MAX_VALUE;
-        boolean moveClockwise = true;
-
-        for (val civilian : civilians) {
-            val civIndex = SPACE_AREAS_CLOCKWISE.indexOf(galactica.locate(civilian));
-            val clockwiseDist = (civIndex - raiderIndex + size) % size;
-            val counterClockwiseDist = (raiderIndex - civIndex + size) % size;
-            val minDist = Math.min(clockwiseDist, counterClockwiseDist);
-
-            if (minDist < bestDist) {
-                bestDist = minDist;
-                moveClockwise = clockwiseDist <= counterClockwiseDist;
-            } else if (minDist == bestDist && clockwiseDist <= counterClockwiseDist) {
-                moveClockwise = true;
-            }
-        }
-
-        val nextIndex = moveClockwise
-                ? (raiderIndex + 1) % size
-                : (raiderIndex - 1 + size) % size;
-        ops.ship(raider.id()).moveTo(SPACE_AREAS_CLOCKWISE.get(nextIndex));
     }
 }

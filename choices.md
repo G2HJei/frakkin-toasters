@@ -119,7 +119,10 @@ different answer changes only the code named. The Kobol and the Earth objective 
   raptor counts as a viper and is destroyed.
 - The Loyalty deck has the 18 plain "You Are Not a Cylon" cards of the Appendix's component list.
 - Raiders activate one space area at a time in the current player's order; basestars and heavy raiders clockwise,
-  where the order can't change the outcome.
+  where the order can't change the outcome. The raiders' order is asked only where it can change what a raider does: an
+  area's raiders may destroy the last civilian ship of their area, and another area's would then move toward a
+  different one or attack Galactica; or "Escort" may destroy a viper of another area. Otherwise the first area
+  clockwise goes without a question, as the order then only changes which roll comes first.
 - "Psychological Warfare" rebuilds the Destiny deck from as many Treachery cards as are left, up to 6.
 - Who may enter and activate the Rebel Basestar is `isHuman()`'s answer: an Infiltrating Cylon Leader counts as human,
   as he does for the Crisis step (rule 6.2.3.4), and one who isn't Infiltrating as a Cylon.

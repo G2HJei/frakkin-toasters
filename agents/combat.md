@@ -59,8 +59,12 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   in the supply moves every ship of the highest-numbered Cylon space area holding one of its type to the main board
   instead (rule 11.4.1.2, `PlaceShipOnCylonFleetBoardEvent`), and nothing when there is none.
 - The raiders of an activation activate one space area at a time, in the order the current player chooses (rule 11.5):
-  `ActivateRaiderAreasEvent` offers the areas left as `ActivateRaiderAreaEvent` options, without a choice for one area.
-  It carries the raiders it activates, so Earth's "Raider Bay" activates only the 2 it placed (rule 9.10.2), and its 4
+  `ActivateRaiderAreasEvent` offers the areas left as `ActivateRaiderAreaEvent` options, without a choice for one area
+  or where the order can't change what a raider does (`orderMatters`, choices.md): the first area clockwise goes, and
+  the areas left are judged again. The order matters only where one area's raiders may take the last civilian ship out
+  of their area while another area's may find neither a viper nor a civilian ship and would move elsewhere, or onto
+  Galactica, without it (`ActivateRaiderEventProcessor.towardNearestCivilianShip`, every set of such areas emptied), or
+  where "Escort" may destroy a viper of another area. It carries the raiders it activates, so Earth's "Raider Bay" activates only the 2 it placed (rule 9.10.2), and its 4
   vipers each get one `ViperActivationRoundEvent` (see [Actions](actions.md)).
   Basestars and heavy raiders activate clockwise, where the order can't change the outcome. A basestar with a "Disabled
   Hangar" launches no raider or heavy raider, wherever the launch comes from (`Launches`,

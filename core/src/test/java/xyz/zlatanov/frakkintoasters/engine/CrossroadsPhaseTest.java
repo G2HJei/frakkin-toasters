@@ -32,6 +32,7 @@ import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.GiveTraumaTokenEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceAllyEvent;
+import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceShipEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.CrossroadsSeat;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
@@ -43,6 +44,7 @@ import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsCard;
 import xyz.zlatanov.frakkintoasters.state.crossroads.CrossroadsStep;
 import xyz.zlatanov.frakkintoasters.state.ship.Basestar;
 import xyz.zlatanov.frakkintoasters.state.ship.Raider;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
@@ -145,6 +147,10 @@ class CrossroadsPhaseTest {
         assertTrue(facts().contains(new CrossroadsFact.CardRevealed(2, THE_OPERA_HOUSE, BENEVOLENT)));
         play(engine -> engine.choose(2, single(new CrossroadsTargetEvent(2, THE_OPERA_HOUSE, BENEVOLENT, 3))));
         assertTrue(facts().contains(new CrossroadsFact.CardRevealed(3, SCANNED, null)));
+        // the raider at 7-8 may destroy its civilian ship, and those at 5-6 then move to 3, toward the ones at 1, instead
+        // of to 7-8: the order of the areas matters
+        play(engine -> engine.inject(new PlaceShipEvent(ShipType.RAIDER, GALACTICA_SPACE_7_8)));
+        play(engine -> engine.inject(new PlaceShipEvent(ShipType.CIVILIAN, GALACTICA_SPACE_7_8)));
         play(engine -> engine.choose(3, single(new ChooseCrossroadsResultEvent(3, ANTAGONISTIC))));
         activateRaiders(3);
 
