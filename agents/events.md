@@ -106,7 +106,7 @@ instead, e.g. `FollowupUtils.chooseCharacterForSickbay` (rule 9.3.2), and a card
   they bind every way of activating a location (see [Character Abilities](character-abilities.md)).
 - A rule that another processor or a followup needs too is a public static check on its processor, e.g.
   `SendToBrigEventProcessor.canBeSentToBrig`, `MakePresidentEventProcessor.canBecomePresident` or
-  `MakeAdmiralEventProcessor.canBecomeAdmiral` (and `MakeCagEventProcessor.canBecomeCag`: not in the "Brig").
+  `MakeAdmiralEventProcessor.canBecomeAdmiral` (and `MakeCagEventProcessor.canBecomeCag`: not in the "Brig", but in "Detention").
 - `EventProcessor.isPlayer(n)` checks a player number from the client, and `holdsSkillCards(cards)` the hand. It counts
   copies, because the decks hold equal cards.
 - A decision must always have a legal answer, or the game waits forever. A processor queues one only when an answer
@@ -117,8 +117,8 @@ instead, e.g. `FollowupUtils.chooseCharacterForSickbay` (rule 9.3.2), and a card
 - Clients may send null fields, so a check that would throw on one rejects it instead (the state's `List.copyOf`
   lists throw on `contains(null)` too).
 - A followup is built before the events ahead of it run, so a queued event may find its character changed: an event
-  that names him tolerates it, e.g. `SendToBrigEvent` leaves a character already in the "Brig" or a revealed Cylon
-  where he is, `MakeAdmiralEvent` gives no title to one sent to the "Brig" meanwhile, and `AttackCylonShipResultEvent`
+  that names him tolerates it, e.g. `SendToBrigEvent` leaves a character already in the "Brig" or "Detention", or a revealed
+  Cylon, where he is, `MakeAdmiralEvent` gives no title to one sent to the "Brig" meanwhile, and `AttackCylonShipResultEvent`
   misses once its fighter or target is gone (queued before the roll, whose cards and abilities can move them). A
   queued `PlayerEvent` of a player eliminated since does nothing, whatever its processor (`prepareQueued`). A rule that binds a player's choice goes in the event he answers with, e.g.
   `ChooseCharacterForBrigEvent` (rule 9.2.3, `ChooseCharacterForBrigEventProcessor.offer`). An offer that depends on

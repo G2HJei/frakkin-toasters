@@ -130,11 +130,53 @@ public interface GameView {
         return boards().newCaprica().step() == NewCapricaStep.OCCUPIED;
     }
 
+    default boolean onNewCaprica(PlayerView player) {
+        return locate(player.character()).filter(LocationsArea.NEW_CAPRICA.locations()::contains).isPresent();
+    }
+
     /**
-     * @return where an effect that names the "Resurrection Ship" sends a character: "Hub Destroyed" once the overlay is
-     * flipped (rule 9.5.1)
+     * @return whether the player's character is in the "Brig" or in "Detention", where what applies to the "Brig" applies
+     * too (rule 9.8.2). The titles, the Crisis Card ban and the "Airlock" ask the "Brig" alone.
+     */
+    default boolean imprisoned(PlayerView player) {
+        return locate(player.character())
+                .filter(location -> location == Location.BRIG || location == Location.DETENTION).isPresent();
+    }
+
+    /**
+     * @return where an effect that names the "Brig" sends the player's character (rule 9.8.2). A Quorum Card asks
+     * {@link #quorumBrig()}.
+     */
+    default Location brigFor(PlayerView player) {
+        return onNewCaprica(player) ? Location.DETENTION : Location.BRIG;
+    }
+
+    /**
+     * @return what the "Brig" on a Quorum Card is: "Detention" while the President is on New Caprica, wherever the card's
+     * target is (rule 9.8.2.1), and while Galactica is away, when the target can only be there (rule 9.8.2): the President
+     * may be a "Stranded" Helo off the board, and another player hold the card ("Popular Influence")
+     */
+    default Location quorumBrig() {
+        val president = president();
+        return galacticaAway() || president != null && onNewCaprica(player(playerNumber(president)))
+                ? Location.DETENTION : Location.BRIG;
+    }
+
+    /**
+     * @return where an effect that names "Sickbay" sends the player's character (FAQ errata)
+     */
+    default Location sickbayFor(PlayerView player) {
+        return onNewCaprica(player) ? Location.MEDICAL_CENTER : Location.SICKBAY;
+    }
+
+    /**
+     * @return where an effect that names the "Resurrection Ship" sends a character: the "Medical Center" while Galactica
+     * is away (rule 9.8.3), else "Hub Destroyed" once the overlay is flipped (rule 9.5.1)
      */
     default Location resurrectionLocation() {
+        if (galacticaAway()) {
+            return Location.MEDICAL_CENTER;
+        }
         return boards().galactica().hubDestroyed() ? Location.HUB_DESTROYED : Location.RESURRECTION_SHIP;
     }
 

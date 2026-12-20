@@ -10,7 +10,6 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 public class AttorneyEventProcessor extends CharacterActionEventProcessor<AttorneyEvent> {
 
@@ -20,14 +19,18 @@ public class AttorneyEventProcessor extends CharacterActionEventProcessor<Attorn
     }
 
     public static boolean canUse(GameView game, PlayerView player) {
-        return !game.boards().galactica().charactersIn(BRIG).isEmpty();
+        return game.players().stream().anyMatch(prisoner -> isPrisoner(game, player, prisoner));
+    }
+
+    private static boolean isPrisoner(GameView game, PlayerView romo, PlayerView prisoner) {
+        return game.locate(prisoner.character()).filter(game.brigFor(romo)::equals).isPresent();
     }
 
     @Override
     protected boolean isValidUse() {
         return isPlayer(event.targetPlayerNumber())
-                && galacticaBoard.charactersIn(BRIG).contains(game.player(event.targetPlayerNumber()).character())
-                && MoveFromBrigEventProcessor.isValidDestination(event.destination());
+                && isPrisoner(game, player, game.player(event.targetPlayerNumber()))
+                && MoveFromBrigEventProcessor.isValidDestination(game.brigFor(player), event.destination());
     }
 
     // Another player's character: Romo takes his Skill Cards too.

@@ -18,6 +18,7 @@ import java.util.ArrayList;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.DETENTION;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.GAIUS_BALTAR;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.SHARON_BOOMER_VALERII;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.CYLON_DETECTOR;
@@ -47,11 +48,14 @@ public class FinishExecutionEventProcessor extends EventProcessor<FinishExecutio
             followups.add(new DrawMutinyCardEvent(player.number()));
         }
         followups.add(new DealLoyaltyCardsEvent(player.number(), loyaltyCardsToDeal(), false));
-        val toBrig = player.character() == SHARON_BOOMER_VALERII && sleeperAgentPhaseDone();
-        if (toBrig) {
-            // "If selected after the Sleeper Agent phase, she is immediately placed in the "Brig"" (rule A2.1.1.15)
-            followups.add(new SendToBrigEvent(player.number()));
+        val imprisoned = player.character() == SHARON_BOOMER_VALERII && sleeperAgentPhaseDone();
+        if (imprisoned) {
+            // "If selected after the Sleeper Agent phase, she is immediately placed in the "Brig"", or in "Detention" for a
+            // character executed on New Caprica (rule A2.1.1.15)
+            followups.add(new SendToBrigEvent(player.number(), event.onNewCaprica() ? DETENTION : null));
         }
+        // "Detention" takes no title from anyone (rule 9.8.2)
+        val toBrig = imprisoned && !event.onNewCaprica();
         if (player.character() == GAIUS_BALTAR && sleeperAgentPhaseDone()) {
             // "If Gaius Baltar is selected as a new character after the Sleeper Agent phase, he may not use his "Cylon
             // Detector" ability" (rule A2.1.1.6). He keeps the miracle token, which pays for other effects.

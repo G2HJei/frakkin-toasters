@@ -19,9 +19,9 @@ public class CoupEventProcessor extends CharacterActionEventProcessor<CoupEvent>
         return CharacterAbility.COUP;
     }
 
-    // Out of the "Brig" he has to be able to hold the title; from the "Brig" he moves out first.
+    // Out of the "Brig" he has to be able to hold the title; from the "Brig" or "Detention" he moves out first.
     public static boolean canUse(GameView game, PlayerView player) {
-        return inBrig(game, player)
+        return game.imprisoned(player)
                 ? player.isHuman() && player.character() != game.admiral()
                 : MakeAdmiralEventProcessor.canBecomeAdmiral(game, player.character());
     }
@@ -33,16 +33,13 @@ public class CoupEventProcessor extends CharacterActionEventProcessor<CoupEvent>
 
     @Override
     protected Followup resolve() {
-        val fromBrig = inBrig(game, player);
-        if (fromBrig) {
-            ops.player(event.playerNumber()).moveTo(Location.COMMAND);
+        val prisoner = game.imprisoned(player);
+        if (prisoner) {
+            // without the discard of a move to another area (FAQ)
+            ops.player(event.playerNumber()).moveTo(game.galacticaAway() ? Location.RESISTANCE_HQ : Location.COMMAND);
         }
         ops.titles().assignAdmiral(player.character());
         // Leaving the "Brig" may hand him the CAG title too, when everyone else is there.
-        return fromBrig ? BrigTitles.afterLeaving(game) : NONE;
-    }
-
-    private static boolean inBrig(GameView game, PlayerView player) {
-        return game.locate(player.character()).filter(Location.BRIG::equals).isPresent();
+        return prisoner ? BrigTitles.afterLeaving(game) : NONE;
     }
 }

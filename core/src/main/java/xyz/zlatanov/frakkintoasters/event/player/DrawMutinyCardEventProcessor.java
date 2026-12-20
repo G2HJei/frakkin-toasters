@@ -11,11 +11,9 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.Collections;
-import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.Followup.*;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 public class DrawMutinyCardEventProcessor extends EventProcessor<DrawMutinyCardEvent> {
 
@@ -45,7 +43,8 @@ public class DrawMutinyCardEventProcessor extends EventProcessor<DrawMutinyCardE
     }
 
     private static Followup keepWhatHeMay(GameView game, PlayerView player) {
-        // The second Mutiny Card sends a player to the "Brig", the third the Mutineer (rules 5.2.3.2 and 5.2.3.3).
+        // The second Mutiny Card sends a player to the "Brig", the third the Mutineer (rules 5.2.3.2 and 5.2.3.3), on New
+        // Caprica to "Detention" (rule 9.8.2).
         val cardsToKeep = player.isMutineer() ? 2 : 1;
         val extraCards = player.mutinyCards().size() - cardsToKeep;
         if (extraCards <= 0) {
@@ -53,8 +52,7 @@ public class DrawMutinyCardEventProcessor extends EventProcessor<DrawMutinyCardE
         }
         // In the "Brig" he keeps that many and discards the rest. So does a "Stranded" Karl "Helo" Agathon, who isn't
         // on the board and doesn't move (rule A2.1.1.10).
-        val location = game.locate(player.character());
-        val staysWhereHeIs = location.isEmpty() || location.equals(Optional.of(BRIG));
+        val staysWhereHeIs = game.locate(player.character()).isEmpty() || game.imprisoned(player);
         return staysWhereHeIs
                 ? discard(player.number(), extraCards)
                 : all(single(new SendToBrigEvent(player.number())), discard(player.number(), extraCards));

@@ -8,8 +8,6 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.STIM_JUNKIE;
 
 public class EndOfActionStepEventProcessor extends EventProcessor<EndOfActionStepEvent> {
@@ -18,8 +16,8 @@ public class EndOfActionStepEventProcessor extends EventProcessor<EndOfActionSte
         return player.hasAbility(STIM_JUNKIE);
     }
 
-    // "Stim Junkie": still in the location or space area where her turn started, she goes to "Sickbay". In "Sickbay"
-    // already nothing changes, and in the "Brig" she stays (rule 9.3.2).
+    // "Stim Junkie": still in the location or space area where her turn started, she goes to "Sickbay", on New Caprica to
+    // the "Medical Center". There already nothing changes, and in the "Brig" or "Detention" she stays (rule 9.3.2, FAQ).
     @Override
     public Followup process() {
         val current = game.currentPlayer();
@@ -28,7 +26,8 @@ public class EndOfActionStepEventProcessor extends EventProcessor<EndOfActionSte
         }
         val location = game.locate(current.character());
         val start = game.turn().startLocation();
-        if (location.isEmpty() || !location.equals(start) || location.get() == SICKBAY || location.get() == BRIG) {
+        if (location.isEmpty() || !location.equals(start) || location.get() == game.sickbayFor(current)
+                || game.imprisoned(current)) {
             return NONE;
         }
         ops.player(current.number()).useAbility(STIM_JUNKIE);

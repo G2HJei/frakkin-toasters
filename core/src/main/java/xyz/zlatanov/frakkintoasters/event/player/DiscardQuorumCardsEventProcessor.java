@@ -13,7 +13,7 @@ public class DiscardQuorumCardsEventProcessor extends EventProcessor<DiscardQuor
 
     @Override
     protected boolean isValid() {
-        return player.character() == game.president() && cardsInHand() && meetsDiscardLimit();
+        return player.character() == game.president() && event.cards() != null && cardsInHand() && meetsDiscardLimit();
     }
 
     @Override

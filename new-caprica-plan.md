@@ -1,6 +1,6 @@
 # New Caprica objective plan (roadmap H)
 
-Status (2026-12-20): phases 1 to 3 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
+Status (2026-12-20): phases 1 to 4 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
 taken on `master` at `c1eb423b`, before it; a local copy is in `.claude/digests/master-c1eb423b/` (gitignored), and a
 run at that commit makes them again. This plan brings the New Caprica
 Objective Card into scope, the rules the combined rulebook prints on a blue background: the New Caprica phase from 7

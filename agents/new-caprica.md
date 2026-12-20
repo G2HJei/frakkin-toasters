@@ -15,7 +15,9 @@ stays out.
   Crisis deck there: the same seed deals what a Kobol game deals, after `GameStarted` (`NewCapricaObjectiveTest`).
 - A sandbox starts one (`NewSandboxPage` lists every constant). The lobby doesn't offer it until phase 10: `RoomPage`
   keeps its tile disabled (`NOT_OPEN`) and `Lobby.objective` refuses it.
-- The journal's format 68 (`V49__format_68.sql`) added the constant.
+- The journal's format 68 (`V49__format_68.sql`) added the constant, 69 the phase and its board, 70 the President's roll
+  and the components of `SendToBrigEvent`, `ExecuteEvent` and `FinishExecutionEvent`. Each migration moves the stored
+  games over.
 - The fuzzer's `Endings` has `NEW_CAPRICA_HUMANS` and `NEW_CAPRICA_CYLONS`. Its `-Pobjective` and the arena's take
   New Caprica from phase 8.
 
@@ -43,8 +45,8 @@ stays out.
   Locked stack (`NewCapricaOps.lockCivilianShips`, `ShipsLocked`: every ship of the pile and of space in a random
   order, its ids dealt anew, and who looked at one forgets it); the jump track reset. Step 2 changes nothing: what lies
   in space stays, unmanned vipers too. Step 6, the Crisis deck, comes with phase 6. The whole "Brig" leaves at once,
-  so `BrigTitles.afterLeaving` finds nobody left and the titles stand. A "Stranded" Helo stays off the board until
-  phase 4.
+  so `BrigTitles.afterLeaving` finds nobody left and the titles stand. A "Stranded" Helo stays off the board, and
+  `StartTurnEventProcessor` brings him to "Resistance HQ".
 - The moves (`CharacterMoves.mayEnter`): New Caprica's locations are open to both sides (rule 9.8), the hazardous two
   only through effects (`MoveEventProcessor`). While Galactica is away only they are open (rules 14.4.3, 14.5.3); as
   one area, a move among them needs no discard. After the return the general rule holds again.
@@ -59,12 +61,48 @@ stays out.
 - The reveal powers "damage Galactica" and "place a centurion" are left out of the reveal (`CylonRevealPowers`), Simon's
   "Modifications" isn't asked, "Protect the Fleet" in a skill check neither. "Basestar Bridge" keeps only its jump or
   pursuit roll, whose pursuit half does nothing.
-- Lee "Apollo" Adama, chosen meanwhile, can't launch and starts on the "Hangar Deck"; phase 4 makes it "Resistance HQ".
+- Galactica's, Pegasus' and the Cylon locations have no action meanwhile, from afar either (`LocationEvent.canAct`, FAQ).
 - The effects of allies, Mission Cards and the Rebel Basestar don't ask: no New Caprica game has them. Nor do the
   sandbox's tools, which are setups.
-- Until phase 4 an effect still sends a character of New Caprica to the "Brig" or "Sickbay". From there he may go only
-  to New Caprica (rule 14.4.3): the "Brig"'s "move to any location on Galactica" has no answer, and a move takes a Skill
-  Card he may not have.
+
+## Detention, the Medical Center and the executions
+
+- `GameView` says where a character is sent: `brigFor(player)` is "Detention" for a character on New Caprica (rule
+  9.8.2), `sickbayFor(player)` the "Medical Center" (FAQ errata), `resurrectionLocation()` the "Medical Center" for
+  everyone while Galactica is away (rule 9.8.3). `SendToBrigEvent` and `SendToSickbayEvent` ask as they run, so the
+  effects that queue them name no place. `SendToBrigEvent.location` is null then; a Quorum Card, the President's roll
+  and a new Boomer name one.
+- `GameView.imprisoned(player)` is the "Brig" or "Detention". It is asked where both bind: no move, no second send, no
+  way out through "Sickbay", no reveal power (rule 9.8.2.2), no "Assume Command", the discard down to 3 of a returning
+  Leader, the Mutiny Cards over the limit, "Impulsive" and "Calculating", "Stim Junkie", and the goals and
+  Motive Cards that name the "Brig".
+- What stays the "Brig"'s alone: the titles (`BrigTitles`, the lines of succession, `MakeAdmiral`: rule 9.8.2 keeps them
+  in "Detention"), the skipped Crisis step, the "Airlock"'s −4 and the "Brig"'s own action. `PlayCardsIntoSkillCheckEvent`
+  takes 2 cards in "Detention" (rule 10.3.1), 1 in the "Brig".
+- `MoveFromBrigEvent` frees a prisoner of either to a location of the same board (`isOnItsBoard`, `isValidDestination`
+  without the hazardous ones): "Presidential Pardon", "Make a Deal", "Attorney".
+- The Quorum Cards that name the "Brig" ("Arrest Order", "Execute Prisoner", "Presidential Pardon") ask
+  `GameView.quorumBrig()`: "Detention" while the President is on New Caprica (rule 9.8.2.1), whoever the target is,
+  and always while Galactica is away.
+- The President's Title Card: `QuorumCardEventProcessor.process()` queues `PresidentDetentionRollEvent` after a Quorum
+  Card the President plays from a New Caprica location, and 3 or less sends to "Detention". It doesn't roll for
+  one who can't go there any more (in it already, or executed or revealed by the card).
+- The "Medical Center": the Receive Skills step draws 1 card there, for everyone (rule 9.8.3). A hidden Cylon who
+  reveals, an executed one and a returning Infiltrating Leader go there (`PlayerOps.resurrect`, which moves nobody who
+  stands there already).
+- `ExecuteEvent.cylonToo` executes a Cylon player too, whom every other execution passes over (rule 6.1.2.1): he
+  discards his hand and miracle tokens, `resurrect()`s, keeps his Super Crisis Cards (FAQ), costs no morale, and his
+  turn ends if it is his. Only tests set it until "Resistance HQ" (phase 5) and "Resistance Bombings" (phase 6).
+- A character chosen while Galactica is away starts at "Resistance HQ" (rule 14.4.7), Apollo without a viper. Boomer
+  goes on to "Detention" when the one she replaces was executed on New Caprica (`FinishExecutionEvent.onNewCaprica`,
+  rule A2.1.1.15).
+- The abilities: "Coup" from "Detention", "Attorney" and "Meticulous" on New Caprica ([Character
+  Abilities](character-abilities.md)). "Friends in Low Places" leaves the "Brig"'s check while Zarek is on New Caprica;
+  "Detention"'s own check comes with phase 5.
+- The bots weigh only the "Brig" and "Sickbay" until phase 8.
+- The log tells a send by its `CharacterMoved`, so the place is right there. The words of an option that sends someone
+  still say the "Brig" or "Sickbay" until phase 9 (`labels/templates.ts`), and those of a reveal or a Leader's return the
+  "Resurrection Ship", as they do on "Hub Destroyed".
 
 ## What each viewer sees
 

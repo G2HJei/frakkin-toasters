@@ -29,6 +29,6 @@ public class ArrestOrderEventProcessor extends QuorumCardEventProcessor<ArrestOr
 
     @Override
     protected Followup resolve() {
-        return all(new SendToBrigEvent(event.targetPlayerNumber()), thenDiscard());
+        return all(new SendToBrigEvent(event.targetPlayerNumber(), game.quorumBrig()), thenDiscard());
     }
 }

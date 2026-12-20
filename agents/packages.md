@@ -20,7 +20,7 @@
   - `crossroads/`: the Ionian Nebula's Crossroads phase: the battle, the deal, the token picks, the reveals with
     `CrossroadsCardFollowups` and the events only its results need, the Trial (`TrialEvent`) and the elimination
     (`EliminatePlayerEvent`); `CrossroadsSides` ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)).
-  - `newcaprica/`: New Caprica's phase, its setup (`NewCapricaPhaseEvent`) so far
+  - `newcaprica/`: New Caprica's phase, its setup (`NewCapricaPhaseEvent`), the President's roll for a Quorum Card
     ([new-caprica.md](new-caprica.md#the-phase-and-its-board)).
   - `action/`: `Actions` (what a player can do now), the Skill, Quorum and Mutiny Card plays, the character actions and
     movements, the grants; an event per Skill Card "Action:"/"Movement:" (`action/skillcard/`), per Quorum Card

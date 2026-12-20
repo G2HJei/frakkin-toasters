@@ -1040,6 +1040,13 @@ describe('logStory', () => {
         expect(lines.map(lineText)).toEqual(['The Engine Room is hit', 'William Adama is injured and goes to Sickbay']);
       });
 
+      it('tells a send on New Caprica by where it went', () => {
+        const moved = (to: string) => shown({ kind: 'PlayerFact.CharacterMoved', character: 'WILLIAM_ADAMA', to });
+        const brig = linesOf(event(1, { kind: 'SendToBrigEvent', targetPlayerNumber: 3, location: null }, moved('DETENTION')));
+        const sickbay = linesOf(event(1, { kind: 'SendToSickbayEvent', targetPlayerNumber: 3 }, moved('MEDICAL_CENTER')));
+        expect([...brig, ...sickbay].map(lineText)).toEqual(['William Adama is sent to Detention', 'William Adama goes to the Medical Center']);
+      });
+
       it("doesn't tell again the place the words name", () => {
         const chosen = linesOf(event(1, { kind: 'ChooseGalacticaDamageEvent', playerNumber: 1, resolved: 'ENGINE_ROOM' }, hit, injured));
         const sacrifice = linesOf(event(1, { kind: 'SacrificeEvent', playerNumber: 1, shipIds: [1001] }, shown({ kind: 'PlayerFact.CharacterMoved', character: 'KARA_STARBUCK_THRACE', to: 'SICKBAY' })));

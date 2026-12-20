@@ -27,7 +27,7 @@ class ArrestOrderEventProcessorTest extends EventTestHarness<ArrestOrderEvent> {
     void theTargetGoesToTheBrig() {
         execute(new ArrestOrderEvent(1, 2));
 
-        assertFollowup(all(new SendToBrigEvent(2), new DiscardPlayedQuorumCardEvent(ARREST_ORDER)));
+        assertFollowup(all(new SendToBrigEvent(2, BRIG), new DiscardPlayedQuorumCardEvent(ARREST_ORDER)));
     }
 
     @Test

@@ -108,6 +108,7 @@ export const CONSTANT_LABELS: Record<string, Record<string, string>> = {
   // what rolls the die where the card it pictures doesn't name it (rollParts); the others are named by their source
   RollSource: {
     NUKE: "the Admiral's nuke",
+    PRESIDENT_DETENTION: "the President's Quorum Card",
   },
   CharacterAbility: {
     DONT_TRUST_ANYONE: "Don't Trust Anyone",

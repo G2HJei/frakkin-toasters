@@ -22,17 +22,11 @@ import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
-import java.util.EnumSet;
-import java.util.Set;
-
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
+import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.NEW_CAPRICA;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.REBEL_BASESTAR;
 
 public interface LocationEvent extends ActionEvent {
-
-    // Their actions do only what is ignored while Galactica is away (rule 14.4).
-    Set<Location> IDLE_WHILE_GALACTICA_IS_AWAY = EnumSet.of(COMMAND, COMMUNICATIONS, HANGAR_DECK, ARMORY, WEAPONS_CONTROL,
-            PEGASUS_CIC, MAIN_BATTERIES);
 
     Location location();
 
@@ -62,8 +56,8 @@ public interface LocationEvent extends ActionEvent {
         if (!game.inPlay(location)) {
             return false; // e.g. the "Resurrection Ship" once the hub is destroyed
         }
-        if (game.galacticaAway() && IDLE_WHILE_GALACTICA_IS_AWAY.contains(location)) {
-            return false;
+        if (game.galacticaAway() && location.area() != NEW_CAPRICA) {
+            return false; // nobody is elsewhere, and no ability acts there from afar (FAQ)
         }
         if (location.area() == REBEL_BASESTAR && !CharacterMoves.onTheBasestarsSide(game, player)) {
             return false; // the other side may stand there, after another "Cylon Civil War", but not act (rule 9.10.1)

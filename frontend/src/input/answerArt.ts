@@ -300,7 +300,7 @@ function locationActionArt(kind: string): ArtRef[] {
 }
 
 // "Meticulous" back to where any Infiltration ends spends nothing: only another Cylon location takes the token
-const PLAIN_RETURNS = new Set(['RESURRECTION_SHIP', 'HUB_DESTROYED']);
+const PLAIN_RETURNS = new Set(['RESURRECTION_SHIP', 'HUB_DESTROYED', 'MEDICAL_CENTER']);
 
 function fromMiracle(event: Answer): boolean {
   if (event.kind === 'MeticulousEvent' && PLAIN_RETURNS.has(String(event.location))) {

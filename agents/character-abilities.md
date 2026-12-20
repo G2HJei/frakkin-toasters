@@ -37,7 +37,7 @@ character pauses where it did.
   location)` lets that player take the location's action from wherever he is, through the location's own decision
   (`TurnView.remoteActionLocation`, which `LocationActionProcessor` honours: only that location then), and
   `EndRemoteActionEvent` ends it. `RemoteActions.locations` lists those he could act at: in play, undamaged, with an
-  action, not the "Brig". Both abilities spend a miracle token first, so a check made before that (`spentTokens`) offers
+  action, not the "Brig" or "Detention", and only New Caprica's while Galactica is away. Both abilities spend a miracle token first, so a check made before that (`spentTokens`) offers
   a Rebel Basestar location only when its cost is still there after it: a second token or a Super Crisis Card
   (`RebelBasestarCost.canPayAfterSpending`). An Infiltrating Athena who takes "Hub Destroyed"'s action this way ends her
   Infiltration at the "Cylon Fleet" (A2.1.1.1, `HubDestroyedDrawEventProcessor`).
@@ -45,7 +45,9 @@ character pauses where it did.
   (`DrawDestinationCardsEvent(blindJump)`). "Expert Pilot" records its use when Starbuck starts her turn piloting;
   the Action step then adds `GrantEvent(ACTION, EXPERT_PILOT)`. "Meticulous" turns Aaron Doral's return action into a
   choice of `MeticulousEvent`s (the "Resurrection Ship" or "Hub Destroyed", or another Cylon location in play and
-  `GrantEvent(ACTION, METICULOUS)`).
+  `GrantEvent(ACTION, METICULOUS)`); while Galactica is away, of the "Medical Center" or another New Caprica location that
+  isn't hazardous (FAQ). "Coup" from "Detention" goes to "Resistance HQ", or to "Command" once Galactica is back, and
+  "Attorney" on New Caprica frees a prisoner of "Detention" to a location there (FAQ).
 - The "Movement:" abilities ("Intimate", "Aggressive Tactics", "Glimpse the Face of God") are
   `CharacterMovementEvent`s (`MovementAbilityEvent`s) with `CharacterMovementEventProcessor` and `CharacterMovements`,
   as the actions have; `Actions.offerMovement` asks `CharacterMovements.canUseAny`, Cylon Leaders included (rule
@@ -67,7 +69,8 @@ character pauses where it did.
   human there, then a `DRAW_EXACTLY_2` decision) and applies "Kleptomania" (a forced discard of 2, or
   `GameFact.SentToBrigAtEndOfTurn`, which the Discard step turns into a `KleptomaniaBrigEvent` after the discards).
   `EndOfActionStepEvent` applies "Stim Junkie": `StartTurnEvent` notes Kat's start (`GameFact.StartLocationNoted`,
-  `TurnView.startLocation()`), and she goes to "Sickbay" when she ends her Action step there.
+  `TurnView.startLocation()`), and she goes to "Sickbay" (the "Medical Center" on New Caprica) when she ends her Action step there, but not from the
+  "Brig" or "Detention".
 - The Crisis Card abilities, none of which touches a Super Crisis Card or a Mission Card (`SkillCheckType.onCrisisCard()`):
   - Drawing: "Religious Visions" (the Crisis step draws 2, `ReligiousVisionsEvent`, nothing to choose between two
     copies), "Delusional Intuition" (`DelusionalIntuitionEvent`, a `DRAW_EXACTLY_1_OF_ANY_COLOR` decision, also after the Gas
@@ -88,7 +91,7 @@ character pauses where it did.
   the audit is in [Mission Cards](skill-checks.md#mission-cards)),
   each with an `offer(game)` that is `NONE` when nobody can use it (see [Skill Check Sequence](skill-checks.md#skill-check-sequence) for where):
   - Cards into a check: `PlayCardsIntoSkillCheckEventProcessor.maxCards` and `canContribute` hold the limits, "Vanity",
-    "Calculating" and "Misguided" included, and "Impulsive" (never exactly 1 outside the "Brig"). Only a player who may
+    "Calculating" and "Misguided" included, and "Impulsive" (never exactly 1 outside the "Brig" and "Detention"). Only a player who may
     put a card in is asked (`eachPlayerFromTheLeft` with a filter). "Logic-Bound" then asks Simon O'Neill which of his
     cards goes face up (`LogicBoundEvent`, a `CardsShown`).
   - "Fast Learner" (`FastLearnerEvent`: the top 3 of a deck into Dee's hand, then `FastLearnerIntoCheckEvent` or not),

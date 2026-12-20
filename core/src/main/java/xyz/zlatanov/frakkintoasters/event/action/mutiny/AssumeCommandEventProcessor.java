@@ -8,11 +8,8 @@ import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
-import java.util.Optional;
-
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEventProcessor.canBecomeAdmiral;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 public class AssumeCommandEventProcessor extends MutinyCardEventProcessor<AssumeCommandEvent> {
 
@@ -20,7 +17,7 @@ public class AssumeCommandEventProcessor extends MutinyCardEventProcessor<Assume
 
     public static boolean canPlay(GameView game, PlayerView player) {
         return player.skillCards().size() >= DISCARDS
-                && !game.locate(player.character()).equals(Optional.of(BRIG))
+                && !game.imprisoned(player)
                 && canBecomeAdmiral(game, player.character());
     }
 

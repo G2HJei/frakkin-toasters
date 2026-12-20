@@ -15,7 +15,6 @@ import java.util.Set;
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEventProcessor.damagedOrDestroyedVipers;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.ADMIRALS_QUARTERS;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.FTL_CONTROL;
 import static xyz.zlatanov.frakkintoasters.state.card.MotiveCard.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor.ENGINEERING;
@@ -68,7 +67,7 @@ public final class MotiveCards {
             case REMOVE_THE_THREAT -> damagedOrDestroyedVipers(game) >= 4;
             case MAKE_AN_ALLY -> !player.mutinyCards().cards().isEmpty() && game.players().stream()
                     .filter(other -> other.number() != player.number())
-                    .anyMatch(other -> game.locate(other.character()).filter(BRIG::equals).isPresent());
+                    .anyMatch(game::imprisoned);
         };
     }
 

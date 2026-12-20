@@ -109,7 +109,7 @@ the existing gates use it. Every hook of the sequence, with the seven rule 9.9.3
 | Political Prowess, Arbitrator, Accept Prophecy | never asked: only on a location's check | `triggeredByLocation()`, the "Admiral's Quarters" |
 | Command Authority*, Blind Devotion*, Fast Learner, Quick Fix, Human Delusion, Intolerant, Cylon Hatred, Friends in Low Places | off | `CharacterAbilities.canAffectSkillCheck` |
 | Mysterious Intuition and the Crisis Card abilities | off: a mission is no Crisis Card | `onCrisisCard()`, `canAffectSkillCheck` |
-| Card-count limits: Vanity, Calculating, Misguided, Impulsive, the "Brig", a Cylon player, an Infiltrating Cylon Leader | stay | `CharacterAbilities.limitContributions` |
+| Card-count limits: Vanity, Calculating, Misguided, Impulsive, the "Brig", "Detention", a Cylon player, an Infiltrating Cylon Leader | stay | `CharacterAbilities.limitContributions` |
 | Probation (Quorum Card in play) | off | `PlayCardsIntoSkillCheckEventProcessor.probation`, `UseProbationEventProcessor` |
 | Skill check abilities (rule 10.4.2): Strategic Planning, Iron Will, Scientific Research and the rest | off | `ShuffleAndDivideCardsEventProcessor.abilitiesNotResolved` |
 | Declare Emergency* | off | `DetermineSkillCheckResultEventProcessor.declareEmergencyChangesOutcome` |

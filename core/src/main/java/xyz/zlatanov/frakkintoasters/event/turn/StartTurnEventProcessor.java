@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.event.character.CharacterPenalties;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.HANGAR_DECK;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.RESISTANCE_HQ;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.KARL_HELO_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.EXPERT_PILOT;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.STIM_JUNKIE;
@@ -53,13 +54,13 @@ public class StartTurnEventProcessor extends EventProcessor<StartTurnEvent> {
 
     // Stranded: "At the start of your 2nd turn, place your character on the Hangar Deck location." His own turns,
     // because the turn number counts everyone's. An execution restarts the count, so a Helo selected then is Stranded
-    // for his player's next turn (rule A2.1.1.10).
+    // for his player's next turn (rule A2.1.1.10). While Galactica is away he arrives on New Caprica (rule 14.4.7).
     private void placeStrandedHelo() {
         val current = game.currentPlayer();
         if (current.character() == KARL_HELO_AGATHON
                 && game.locate(KARL_HELO_AGATHON).isEmpty()
                 && current.turns() == 2) {
-            ops.player(current.number()).moveTo(HANGAR_DECK);
+            ops.player(current.number()).moveTo(game.galacticaAway() ? RESISTANCE_HQ : HANGAR_DECK);
         }
     }
 }

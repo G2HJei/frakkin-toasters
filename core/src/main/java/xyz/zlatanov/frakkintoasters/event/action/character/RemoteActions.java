@@ -16,6 +16,7 @@ import java.util.List;
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.DETENTION;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.REBEL_BASESTAR;
 
 /**
@@ -30,11 +31,12 @@ public final class RemoteActions {
      * @param spentTokens the miracle tokens the ability is yet to spend, when it is asked before them: a Rebel Basestar
      *                    location costs a token or a Super Crisis Card on top
      * @return the locations whose action the player could take there now: undamaged, with something for the action to
-     * do. Not the "Brig", whose action is to leave it
+     * do. Not the "Brig" and "Detention", whose action is to leave them. While Galactica is away only New Caprica's
+     * locations have one (FAQ)
      */
     public static List<Location> locations(GameView game, PlayerView player, boolean withCylonLocations, int spentTokens) {
         return Arrays.stream(Location.values())
-                .filter(location -> !location.isSpaceLocation() && location != BRIG)
+                .filter(location -> !location.isSpaceLocation() && location != BRIG && location != DETENTION)
                 .filter(location -> withCylonLocations || !location.isCylonLocation())
                 .filter(location -> LocationEvent.canAct(game, player, location))
                 .filter(location -> location.area() != REBEL_BASESTAR

@@ -9,7 +9,6 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.player.ExecuteEventProcessor.canBeExecuted;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 public class ExecutePrisonerEventProcessor extends QuorumCardEventProcessor<ExecutePrisonerEvent> {
 
@@ -36,7 +35,7 @@ public class ExecutePrisonerEventProcessor extends QuorumCardEventProcessor<Exec
     }
 
     private static boolean isPrisoner(GameView game, int playerNumber) {
-        return game.boards().galactica().charactersIn(BRIG).contains(game.player(playerNumber).character())
+        return game.locate(game.player(playerNumber).character()).filter(game.quorumBrig()::equals).isPresent()
                 && canBeExecuted(game, playerNumber);
     }
 }

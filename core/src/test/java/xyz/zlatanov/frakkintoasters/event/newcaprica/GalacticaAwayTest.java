@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import xyz.zlatanov.frakkintoasters.TestHarness;
-import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.engine.journal.GameSnapshot;
 import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.ActivateViperEventProcessor;
@@ -56,12 +54,10 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.result.NeedsOfThePeoplePass
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.NeedsOfThePeoplePassEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.SetATrapPassEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.StrangeBeaconPassEvent;
-import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
-import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.ship.*;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
@@ -78,7 +74,6 @@ import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_CAN_PLACE_CENTURION;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.CYLON_DAMAGE_GALACTICA;
 import static xyz.zlatanov.frakkintoasters.state.card.MutinyCard.*;
-import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.NEW_CAPRICA;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
@@ -92,7 +87,7 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
  * President. A basestar, a raider, a heavy raider, a civilian ship and an unmanned viper are in one space area, a
  * centurion on the track, "Research Lab" and a viper damaged, and Kara holds a "Repair" card.
  */
-class GalacticaAwayTest extends TestHarness {
+class GalacticaAwayTest extends NewCapricaHarness {
 
     private static final Location  AREA        = GALACTICA_SPACE_2;
     private static final SkillCard REPAIR_CARD = new SkillCard(1, REPAIR);
@@ -105,13 +100,10 @@ class GalacticaAwayTest extends TestHarness {
 
     @BeforeEach
     void layOut() {
-        setUpGame(Game.builder(3).objective(NEW_CAPRICA).build());
-        player(1).character(KARA_STARBUCK_THRACE);
-        player(2).character(WILLIAM_ADAMA);
-        player(3).character(LAURA_ROSLIN);
-        moveTo(RESEARCH_LAB, KARA_STARBUCK_THRACE);
-        moveTo(COMMAND, WILLIAM_ADAMA);
-        moveTo(PRESIDENTS_OFFICE, LAURA_ROSLIN);
+        newGame(3);
+        seat(1, KARA_STARBUCK_THRACE, RESEARCH_LAB);
+        seat(2, WILLIAM_ADAMA, COMMAND);
+        seat(3, LAURA_ROSLIN, PRESIDENTS_OFFICE);
         cag(KARA_STARBUCK_THRACE);
         admiral(WILLIAM_ADAMA);
         president(LAURA_ROSLIN);
@@ -212,10 +204,11 @@ class GalacticaAwayTest extends TestHarness {
         assertFalse(offer.test(this));
     }
 
-    // Also from afar, e.g. through "Organized" or "Unorthodox Plan".
+    // From afar neither, through "Resolute" or "Organized" (FAQ), also where an action would still do something, e.g. in
+    // the "Admiral's Quarters".
     @ParameterizedTest
     @EnumSource(value = Location.class, names = {"COMMAND", "COMMUNICATIONS", "HANGAR_DECK", "ARMORY", "WEAPONS_CONTROL",
-            "PEGASUS_CIC", "MAIN_BATTERIES"})
+            "ADMIRALS_QUARTERS", "PEGASUS_CIC", "MAIN_BATTERIES"})
     void theLocationHasNoAction(Location location) {
         assertTrue(LocationEvent.canAct(game, player(1), location));
 
@@ -225,13 +218,16 @@ class GalacticaAwayTest extends TestHarness {
     }
 
     @Test
-    void theCylonFleetHasNoAction() {
-        assertTrue(LocationEvent.canAct(game, player(2), CYLON_FLEET));
+    void theCylonLocationsHaveNoAction() {
+        for (val location : List.of(CYLON_FLEET, CAPRICA)) {
+            assertTrue(LocationEvent.canAct(game, player(2), location));
+        }
 
         ops.newCaprica().start();
 
-        assertFalse(LocationEvent.canAct(game, player(2), CYLON_FLEET));
-        assertTrue(LocationEvent.canAct(game, player(2), CAPRICA));
+        for (val location : List.of(CYLON_FLEET, CAPRICA)) {
+            assertFalse(LocationEvent.canAct(game, player(2), location));
+        }
     }
 
     // A client may send what isn't offered.
@@ -341,17 +337,5 @@ class GalacticaAwayTest extends TestHarness {
         for (val card : cards) {
             player(1).mutinyCards().addOnTop(card);
         }
-    }
-
-    private void prepare(Event event) {
-        ProcessorRegistry.create(event).prepare(game, event);
-    }
-
-    private Followup run(Event event) {
-        return ProcessorRegistry.create(event).prepare(game, event).run(ops);
-    }
-
-    private void assertRefused(Event event) {
-        assertThrows(InvalidActionException.class, () -> prepare(event), event.toString());
     }
 }

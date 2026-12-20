@@ -8,9 +8,9 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   Leader. It records `LoyaltyCardRevealed`, then follows rule 6.1.1 in this order: step 1 (all Mutiny Cards, the miracle
   token, the Quorum Cards given to him, "Accept Prophecy" if he is President, and down to 3 Skill Cards through a
   `DISCARD_DOWN_TO_3` decision, `ForcedDiscards.downTo`), the card's
-  power (none in the "Brig"), then `FinishCylonRevealEvent(n, true)`: the titles first (`GiveTitlesToNextInLineEvent`),
-  the "Resurrection Ship" (`GameView.resurrectionLocation()`, which is "Hub Destroyed" once the overlay is flipped; a
-  piloted viper goes back to the "Reserves"), a Super Crisis Card, the other Loyalty Cards
+  power (none in the "Brig" or "Detention"), then `FinishCylonRevealEvent(n, true)`: the titles first (`GiveTitlesToNextInLineEvent`),
+  the "Resurrection Ship" (`GameView.resurrectionLocation()`, which is "Hub Destroyed" once the overlay is flipped, and the
+  "Medical Center" while Galactica is away; `PlayerOps.resurrect`; a piloted viper goes back to the "Reserves"), a Super Crisis Card, the other Loyalty Cards
   to a human (not from 7 distance on), the Mutineer card to a human, and the end of his turn if it is his. "Draw
   Treachery Cards" says its player discards down to 3 before he draws, hence the order.
 - A Cylon Leader never receives a Loyalty Card, also while Infiltrating as a human (rules 6.2.1.3, 6.2.2):
@@ -19,7 +19,7 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   `isHuman()`. With no such human left the cards stay where they are.
 - `CylonRevealPowers.power` gives each card's power as concrete `CylonPower...Event`s that name the revealer, in a
   `one(..., NoOpEvent)` for the "may" ones (all but "Draw Treachery Cards"). "Send to Brig" and "Send to Sickbay" target a
-  character on a Galactica location (`CylonRevealPowers.isOnGalactica`). "Damage Galactica" draws up to 5 tokens and
+  character on a Galactica or a New Caprica location (`CylonRevealPowers.isWithinReach`, choices.md). "Damage Galactica" draws up to 5 tokens and
   offers every pair as a `ChooseGalacticaDamageTokensEvent` (resolved, returned). While Pegasus is in play the current
   player first picks how many come from Pegasus' pile (`CylonPowerDamagePilesEvent`, FAQ), and a pair holding a
   Pegasus token is a `ChooseBattlestarDamageTokensEvent`, which destroys a wrecked Pegasus.
@@ -43,10 +43,10 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
   revealed card leaves `loyaltyCards().cards()` for `revealedCards()`, so the end game charges only the unrevealed ones,
   and an execution discards the revealed ones too (`Deck.remove` takes revealed cards).
 - `PlayerOps.endInfiltration()` ends a Cylon Leader's Infiltration for any reason (rule 6.2.3.5): `InfiltrationEnded`,
-  back to the "Resurrection Ship" (or "Hub Destroyed"), the Quorum Cards given to him and his Mutiny Cards discarded.
+  back to the "Resurrection Ship" (or "Hub Destroyed", or the "Medical Center"), the Quorum Cards given to him and his Mutiny Cards discarded.
   He keeps his miracle
   token (rule 4.3.2). `ReturnToResurrectionShipEvent` (`event/player/`) is the Infiltration Card's action, which
-  `Actions.canTakeOtherAction` offers; from the "Brig" it then asks for a discard down to 3 Skill Cards
+  `Actions.canTakeOtherAction` offers; from the "Brig" or "Detention" it then asks for a discard down to 3 Skill Cards
   (`DISCARD_DOWN_TO_3`, `ReturnToResurrectionShipEventProcessor.returnAsAction`, "Meticulous" too). An end that isn't
   this action ("Visions", "Hub Destroyed") discards none. A Cylon Leader who starts on a location of the humans starts
   Infiltrating there (`PlaceInSetupLocationEventProcessor.startAt`): Sharon "Athena" Agathon, and D'Anna Biers at the
@@ -59,7 +59,9 @@ The Loyalty Cards' actions and effects, in `event/loyalty/`, and the Cylon Leade
 ## Execution
 
 `ExecuteEvent(playerNumber)` follows rule 7.1. Its player carries out the steps, so he is the player of the event.
-`ExecuteEventProcessor.canBeExecuted` allows humans only: a revealed Cylon ignores it (rule 6.1.2.1).
+`ExecuteEventProcessor.canBeExecuted` allows humans only: a revealed Cylon ignores it (rule 6.1.2.1), unless the effect
+names a Cylon player too (`ExecuteEvent.cylonToo`, New Caprica's, see
+[new-caprica.md](new-caprica.md#detention-the-medical-center-and-the-executions)).
 
 - The player discards his Skill and Mutiny Cards, his miracle tokens, and the Quorum Cards given to him
   (`TitleOps.discardQuorumCardsGivenTo`, also for an Infiltrating Cylon Leader, rule 6.2.3.5); a Cylon revealed

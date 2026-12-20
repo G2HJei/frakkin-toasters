@@ -26,8 +26,9 @@ public final class CharacterBans {
         if ((location == FTL_CONTROL || location == ENGINE_ROOM) && player.hasAbility(BENT_ON_REVENGE)) {
             return false;
         }
-        // Tom Zarek's "Convicted Criminal": no location another character is in, but the "Brig".
-        return location == BRIG || !player.hasAbility(CONVICTED_CRIMINAL) || !occupiedByAnother(game, player, location);
+        // Tom Zarek's "Convicted Criminal": no location another character is in, but the "Brig", or "Detention" while he
+        // is on New Caprica (rule 9.8.2).
+        return location == game.brigFor(player) || !player.hasAbility(CONVICTED_CRIMINAL) || !occupiedByAnother(game, player, location);
     }
 
     /**
@@ -41,10 +42,10 @@ public final class CharacterBans {
 
     /**
      * @return whether the player may take the action of a "You Are a Cylon" card: Gaius Baltar (alt.)'s "Spiritual
-     * Crisis" allows it only in the "Brig"
+     * Crisis" allows it only in the "Brig" or "Detention"
      */
     public static boolean canUseCylonCardAction(GameView game, PlayerView player) {
-        return !player.hasAbility(SPIRITUAL_CRISIS) || game.locate(player.character()).filter(BRIG::equals).isPresent();
+        return !player.hasAbility(SPIRITUAL_CRISIS) || game.imprisoned(player);
     }
 
     private static boolean occupiedByAnother(GameView game, PlayerView player, Location location) {

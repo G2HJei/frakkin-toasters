@@ -10,7 +10,9 @@ import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.List;
 
+import static xyz.zlatanov.frakkintoasters.state.board.Location.RESISTANCE_HQ;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
+import static xyz.zlatanov.frakkintoasters.state.character.Character.KARL_HELO_AGATHON;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_LEADER;
 
 public class PlaceInSetupLocationEventProcessor extends EventProcessor<PlaceInSetupLocationEvent> {
@@ -23,6 +25,11 @@ public class PlaceInSetupLocationEventProcessor extends EventProcessor<PlaceInSe
 
     public static List<Location> startLocations(GameView game, Character character) {
         val setup = List.of(character.setup());
+        if (game.galacticaAway() && character != KARL_HELO_AGATHON) {
+            // "use the "Resistance HQ" location instead of the character's normal starting location" (rule 14.4.7). A
+            // "Stranded" Helo has none, and arrives there (StartTurnEventProcessor).
+            return List.of(RESISTANCE_HQ);
+        }
         val open = setup.stream().filter(location -> !game.isDestroyed(location)).toList();
         if (!setup.isEmpty() && open.isEmpty()) {
             // "If the character's normal starting location is unavailable (for example, as a result of the "Bomb on

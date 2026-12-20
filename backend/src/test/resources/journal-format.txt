@@ -1,4 +1,4 @@
-format version 69
+format version 70
 enum Allegiance = HUMAN, CYLON
 enum AllyCard = AARON_DORAL, AARON_KELLY, ALEX_CRASHDOWN_QUARTARARO, ANASTASIA_DEE_DUALLA, BILLY_KEIKEYA, BRENDAN_HOT_DOG_COSTANZA, BROTHER_CAVIL, CALLANDRA_CALLY_TYROL, CAPRICA_SIX, CHIEF_GALEN_TYROL, DANNA_BIERS, DIANA_HARDBALL_SEELIX, SHERMAN_COTTLE, ELLEN_TIGH, FELIX_GAETA, GAIUS_BALTAR, HELENA_CAIN, KARA_STARBUCK_THRACE, KARL_HELO_AGATHON, KENDRA_SHAW, LAURA_ROSLIN, LEE_APOLLO_ADAMA, LEOBEN_CONOY, LOUANNE_KAT_KATRAINE, LOUIS_HOSHI, MARGARET_RACETRACK_EDMONDSON, PRIESTESS_ELOSHA, ROMO_LAMPKIN, SAMUEL_T_ANDERS, SAUL_TIGH, SHARON_BOOMER_VALERII, SIMON_ONEILL, TOM_ZAREK, TORY_FOSTER, WILLIAM_ADAMA
 enum AllyRemoval = ENCOUNTERED, LOCATION_DAMAGED, CHARACTER_CHOSEN
@@ -34,7 +34,7 @@ enum QuorumCard = ESTABLISH_DOGSVILLE, PRESIDENTIAL_ORDER, RESIGNATION, ACCEPT_P
 enum Resource = FUEL, FOOD, MORALE, POPULATION
 enum Risk = CYLON_REFINERY, ICY_MOON, TYLIUM_PLANET
 enum RollKind = RAIDER_ATTACK, BASESTAR_ATTACK, ATTACK_ON_RAIDER, ATTACK_ON_HEAVY_RAIDER, ATTACK_ON_BASESTAR, CYLON_FLEET_PLACEMENT, OTHER
-enum RollSource = ARMORY, FTL_CONTROL, MAIN_BATTERIES, PEGASUS_CIC, BASESTAR_BRIDGE_JUMP_OR_PURSUIT, BASESTAR_BRIDGE_GALACTICA_DAMAGE, NUKE, AUTHORIZATION_OF_BRUTAL_FORCE, CIVILIAN_SELF_DEFENSE, ENCOURAGE_MUTINY, FOOD_RATIONING, INSPIRATIONAL_SPEECH, RELEASE_CYLON_MUGSHOTS, CONTROVERSIAL_SPEECH, PEACEFUL_RESISTANCE, RUINED_REPUTATION, SEND_A_MESSAGE, UNAUTHORIZED_USAGE, LAUNCH_SCOUT, SCOUT_FOR_FUEL, TEST_THE_LIMITS, MAJOR_VICTORY, CYLON_REFINERY, ICY_MOON, TYLIUM_PLANET, AN_AMBITIOUS_OPERATION, ANALYZE_ENEMY_FIGHTER, BOMB_THREAT, CRIPPLED_RAIDER, CYLON_GENOCIDE, DEFENDING_A_PRISONER, FOOD_HOARDING_IN_THE_FLEET, GALACTICA_FALLING_APART, INFORMING_THE_PUBLIC, KEEP_TABS_ON_VISITOR, ONE_LAST_COCKTAIL, RELIGIOUS_TURMOIL, REQUISITION_FOR_DEMETRIUS, SCOUTING_FOR_FUEL, SEND_SURVEY_TEAM, SET_A_TRAP, STARVATION_IN_DOGSVILLE, THE_PASSAGE, ALEX_CRASHDOWN_QUARTARARO, BRENDAN_HOT_DOG_COSTANZA, CALLANDRA_CALLY_TYROL, KARL_HELO_AGATHON
+enum RollSource = ARMORY, FTL_CONTROL, MAIN_BATTERIES, PEGASUS_CIC, BASESTAR_BRIDGE_JUMP_OR_PURSUIT, BASESTAR_BRIDGE_GALACTICA_DAMAGE, NUKE, AUTHORIZATION_OF_BRUTAL_FORCE, CIVILIAN_SELF_DEFENSE, ENCOURAGE_MUTINY, FOOD_RATIONING, INSPIRATIONAL_SPEECH, RELEASE_CYLON_MUGSHOTS, CONTROVERSIAL_SPEECH, PEACEFUL_RESISTANCE, RUINED_REPUTATION, SEND_A_MESSAGE, UNAUTHORIZED_USAGE, LAUNCH_SCOUT, SCOUT_FOR_FUEL, TEST_THE_LIMITS, MAJOR_VICTORY, CYLON_REFINERY, ICY_MOON, TYLIUM_PLANET, AN_AMBITIOUS_OPERATION, ANALYZE_ENEMY_FIGHTER, BOMB_THREAT, CRIPPLED_RAIDER, CYLON_GENOCIDE, DEFENDING_A_PRISONER, FOOD_HOARDING_IN_THE_FLEET, GALACTICA_FALLING_APART, INFORMING_THE_PUBLIC, KEEP_TABS_ON_VISITOR, ONE_LAST_COCKTAIL, RELIGIOUS_TURMOIL, REQUISITION_FOR_DEMETRIUS, SCOUTING_FOR_FUEL, SEND_SURVEY_TEAM, SET_A_TRAP, STARVATION_IN_DOGSVILLE, THE_PASSAGE, ALEX_CRASHDOWN_QUARTARARO, BRENDAN_HOT_DOG_COSTANZA, CALLANDRA_CALLY_TYROL, KARL_HELO_AGATHON, PRESIDENT_DETENTION
 enum Section = TOP, BOTTOM
 enum ShipType = ASSAULT_RAPTOR, BASESTAR, HEAVY_RAIDER, RAIDER, RAPTOR, VIPER, VIPER_MARK_VII, CIVILIAN
 enum ShipZone = CYLON_SUPPLY, CENTURION_SUPPLY, CIVILIAN_DECK, RESERVES, HUMAN_SUPPLY, DAMAGED, GALACTICA_SPACE, CYLON_FLEET_SPACE, BOARDING_PARTY, REMOVED, LOCKED_CIVILIAN_SHIPS, PREPARED_CIVILIAN_SHIPS
@@ -337,7 +337,7 @@ record EscortEvent(playerNumber: int, civilianShipId: int, viperId: int)
 record EstablishDogsvilleEvent(playerNumber: int)
 record EulogyEvent(playerNumber: int)
 record EventInjected(event: Event)
-record ExecuteEvent(playerNumber: int, withoutMoraleLoss: boolean, handDiscarded: boolean)
+record ExecuteEvent(playerNumber: int, withoutMoraleLoss: boolean, handDiscarded: boolean, cylonToo: boolean)
 record ExecutePrisonerEvent(playerNumber: int, targetPlayerNumber: int)
 record ExecutiveOrderEvent(playerNumber: int, card: SkillCard, targetPlayerNumber: int?)
 record ExploitAWeaknessEvent(playerNumber: int, targetHumanPlayer: int)
@@ -348,7 +348,7 @@ record FastLearnerEvent(playerNumber: int, color: SkillCardColor)
 record FastLearnerIntoCheckEvent(playerNumber: int, cards: List<SkillCard>)
 record FeedThePeopleEvent(playerNumber: int)
 record FinishCylonRevealEvent(playerNumber: int, drawsSuperCrisisCard: boolean)
-record FinishExecutionEvent(playerNumber: int, executedCharacter: Character)
+record FinishExecutionEvent(playerNumber: int, executedCharacter: Character, onNewCaprica: boolean)
 record FinishSleeperAgentPhaseEvent()
 record FinishTrialEvent()
 record FirstRerollEvent(ability: CharacterAbility)
@@ -580,6 +580,8 @@ record PoliticallyAdroitEvent(playerNumber: int, targetPlayerNumber: int, card: 
 record PopularInfluenceChoiceEvent(playerNumber: int, given: QuorumCard, other: QuorumCard)
 record PopularInfluenceEvent(playerNumber: int, card: SkillCard)
 record PrepareForJumpStepEvent()
+record PresidentDetentionResultEvent(playerNumber: int)
+record PresidentDetentionRollEvent(playerNumber: int, president: Character)
 record PresidentTitleActionEvent(playerNumber: int)
 record PresidentialOrderEvent(playerNumber: int, targetPlayerNumber: int, title: Title)
 record PresidentialPardonEvent(playerNumber: int, targetPlayerNumber: int, destination: Location)
@@ -683,7 +685,7 @@ record SelectCharacterEvent(playerNumber: int, selectedCharacter: Character)
 record SelfishActEvent(playerNumber: int)
 record SendAMessageEvent(playerNumber: int, centurionId: int?)
 record SendAMessageResultEvent(centurionId: int)
-record SendToBrigEvent(targetPlayerNumber: int)
+record SendToBrigEvent(targetPlayerNumber: int, location: Location)
 record SendToSickbayEvent(targetPlayerNumber: int)
 record SetATrapPassEvent()
 record SetJumpPreparationEvent(position: JumpPreparation)

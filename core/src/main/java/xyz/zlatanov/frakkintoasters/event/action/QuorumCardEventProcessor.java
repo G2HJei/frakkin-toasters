@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.action.quorum.DiscardPlayedQuorumCardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.AdaptableEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.character.OfferAdaptableEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.PresidentDetentionRollEvent;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
@@ -29,6 +30,10 @@ public abstract class QuorumCardEventProcessor<T extends QuorumCardEvent> extend
 
     @Override
     public final Followup process() {
+        // only for a card the President plays (FAQ), and from where he is as he plays it
+        val detentionRoll = player.character() == game.president() && game.onNewCaprica(player)
+                ? single(new PresidentDetentionRollEvent(player.number(), player.character()))
+                : NONE;
         if (player.quorumCards().cards().contains(card())) {
             ops.player(player.number()).playHeldQuorumCard(card());
         } else {
@@ -36,7 +41,7 @@ public abstract class QuorumCardEventProcessor<T extends QuorumCardEvent> extend
         }
         // Tory Foster's "Adaptable" answers any player's Quorum Card, after its action.
         val adaptable = AdaptableEventProcessor.mayBeOffered(game) ? single(new OfferAdaptableEvent()) : NONE;
-        return allOf(resolve(), adaptable);
+        return allOf(resolve(), detentionRoll, adaptable);
     }
 
     protected abstract Followup resolve();

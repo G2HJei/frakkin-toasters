@@ -20,6 +20,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.drawExactly;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.RECEIVE_SKILLS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.HUB_DESTROYED;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.MEDICAL_CENTER;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.RESURRECTION_SHIP;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA;
@@ -28,7 +29,7 @@ import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_L
 
 public class ReceiveSkillsStepEventProcessor extends EventProcessor<ReceiveSkillsStepEvent> {
 
-    private static final Set<Location> DRAW_ONE_CARD = Set.of(SICKBAY, RESURRECTION_SHIP); // rules 9.3, 9.5
+    private static final Set<Location> DRAW_ONE_CARD = Set.of(SICKBAY, RESURRECTION_SHIP, MEDICAL_CENTER); // rules 9.3, 9.5, 9.8.3
 
     @Override
     public Followup process() {
@@ -79,7 +80,7 @@ public class ReceiveSkillsStepEventProcessor extends EventProcessor<ReceiveSkill
     }
 
     // An Infiltrating Cylon Leader draws 1 more (rule 6.2.3.2), Aaron Doral 2 more ("Industrious"). Neither applies in
-    // "Sickbay", where every player draws 1.
+    // "Sickbay" or the "Medical Center", where every player draws 1.
     private static int infiltrationCards(PlayerView player) {
         if (!player.isInfiltrating()) {
             return 0;

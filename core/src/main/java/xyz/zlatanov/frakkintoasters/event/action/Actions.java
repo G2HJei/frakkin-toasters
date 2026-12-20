@@ -15,6 +15,7 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEventProcess
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEventProcessor;
+import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
@@ -24,7 +25,6 @@ import java.util.List;
 import static lombok.AccessLevel.PRIVATE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class Actions {
@@ -40,7 +40,11 @@ public final class Actions {
      * Goal (rule 5.3.1)
      */
     public static boolean canTakeOtherAction(GameView game, PlayerView player) {
-        return SkillCardPlays.canPlayAction(game, player)
+        return canTakeOtherAction(game, player, null);
+    }
+
+    private static boolean canTakeOtherAction(GameView game, PlayerView player, SkillCardType excluded) {
+        return SkillCardPlays.canPlayAction(game, player, excluded)
                 || QuorumCardPlays.canPlayAny(game, player)
                 || MutinyCardPlays.canPlayAny(game, player)
                 || TitleActions.canAct(game, player)
@@ -51,8 +55,15 @@ public final class Actions {
     }
 
     public static boolean hasAnAction(GameView game, PlayerView player) {
+        return hasAnActionBesides(game, player, null);
+    }
+
+    /**
+     * @return whether the player has an action once another player played the card, of which a turn takes one
+     */
+    public static boolean hasAnActionBesides(GameView game, PlayerView player, SkillCardType card) {
         return game.locate(player.character()).isPresent()
-                && (isPilot(game, player) || canTakeAction(game, player));
+                && (isPilot(game, player) || LocationEvent.canAct(game, player) || canTakeOtherAction(game, player, card));
     }
 
     public static Followup offerAction(GameView game, int playerNumber) {
@@ -74,17 +85,16 @@ public final class Actions {
     }
 
     /**
-     * @return whether the player can move: not from the "Brig" (rule 9.2), nor off the board (a "Stranded" Karl "Helo"
-     * Agathon)
+     * @return whether the player can move: not from the "Brig" (rule 9.2) or "Detention" (rule 9.8.2), nor off the board
+     * (a "Stranded" Karl "Helo" Agathon)
      */
     public static boolean canMove(GameView game, PlayerView player) {
-        val location = game.locate(player.character());
-        return location.isPresent() && location.get() != BRIG && !CharacterMoves.hereticHeld(game, player);
+        return game.locate(player.character()).isPresent() && !game.imprisoned(player) && !CharacterMoves.hereticHeld(game, player);
     }
 
     /**
      * @return the player's choice in his Movement step: move, use a "Movement:" ability instead (rule 8.3.5), even in the
-     * "Brig" (rule 10.4.1), or pass. {@link Followup#NONE} when he has nothing to choose
+     * "Brig" or "Detention" (rule 10.4.1), or pass. {@link Followup#NONE} when he has nothing to choose
      */
     public static Followup offerMovement(GameView game, int playerNumber) {
         val player = game.player(playerNumber);

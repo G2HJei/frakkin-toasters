@@ -15,7 +15,6 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.ACCEPT_PROPHECY;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_LEADER;
 
@@ -52,8 +51,8 @@ public class RevealCylonEventProcessor extends EventProcessor<RevealCylonEvent> 
     @Override
     public Followup process() {
         val playerNumber = player.number();
-        // In the "Brig" he may not use the card's power (rule 6.1).
-        val inBrig = game.locate(player.character()).filter(BRIG::equals).isPresent();
+        // In the "Brig" he may not use the card's power (rule 6.1), nor in "Detention" (rule 9.8.2.2).
+        val imprisoned = game.imprisoned(player);
         ops.player(playerNumber).revealLoyaltyCard(event.card());
         // Step 1, "Discard", before the power: "Draw Treachery Cards" draws "after you discard down to 3".
         ops.player(playerNumber).discard(player.mutinyCards().cards().toArray(MutinyCard[]::new));
@@ -65,7 +64,7 @@ public class RevealCylonEventProcessor extends EventProcessor<RevealCylonEvent> 
         return allOf(
                 CharacterPenalties.cylonCardRevealed(game), // "Lies and Secrets"
                 discardSkillCards,
-                inBrig ? NONE : CylonRevealPowers.power(game, playerNumber, event.card()),
+                imprisoned ? NONE : CylonRevealPowers.power(game, playerNumber, event.card()),
                 single(new FinishCylonRevealEvent(playerNumber, true)));
     }
 }

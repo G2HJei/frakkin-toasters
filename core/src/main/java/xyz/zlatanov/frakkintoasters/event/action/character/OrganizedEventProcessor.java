@@ -23,12 +23,8 @@ public class OrganizedEventProcessor extends CharacterActionEventProcessor<Organ
     static final int LOCATIONS = 3;
 
     public static boolean canUse(GameView game, PlayerView player) {
-        return !inBrig(game, player)
+        return !game.imprisoned(player)
                 && !RemoteActions.locations(game, player, false, CharacterAbility.ORGANIZED.miracleTokens()).isEmpty();
-    }
-
-    private static boolean inBrig(GameView game, PlayerView player) {
-        return game.locate(player.character()).filter(Location.BRIG::equals).isPresent();
     }
 
     @Override
@@ -38,12 +34,12 @@ public class OrganizedEventProcessor extends CharacterActionEventProcessor<Organ
 
     /**
      * @return the choice of the next location, one he hasn't used, or nothing once he used 3, none is left or he is in
-     * the "Brig"
+     * the "Brig" or "Detention"
      */
     // After the ability spent its miracle token.
     static Followup next(GameView game, int playerNumber, List<Location> used) {
         // A Treachery Card he discarded for "Dutiful" may have drawn him the Mutiny Card that sent him to the "Brig".
-        if (used.size() >= LOCATIONS || inBrig(game, game.player(playerNumber))) {
+        if (used.size() >= LOCATIONS || game.imprisoned(game.player(playerNumber))) {
             return NONE;
         }
         return one(RemoteActions.locations(game, game.player(playerNumber), false, 0).stream()

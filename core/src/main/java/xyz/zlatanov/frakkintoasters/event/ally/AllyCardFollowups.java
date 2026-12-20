@@ -354,7 +354,7 @@ public class AllyCardFollowups {
             return NONE;
         }
         val options = new ArrayList<Event>(LocationsArea.GALACTICA.locations().stream()
-                .filter(MoveFromBrigEventProcessor::isGalacticaDestination)
+                .filter(location -> MoveFromBrigEventProcessor.isOnItsBoard(Location.BRIG, location))
                 .filter(game::inPlay)
                 .map(location -> new MoveFromBrigEvent(you, location))
                 .toList());

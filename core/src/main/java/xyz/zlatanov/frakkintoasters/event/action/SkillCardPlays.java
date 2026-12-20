@@ -55,8 +55,9 @@ public final class SkillCardPlays {
         };
     }
 
-    public static boolean canPlayAction(GameView game, PlayerView player) {
-        return held(player).filter(SkillCardType::isAction).anyMatch(type -> canPlay(game, player, type));
+    // excluded: a card he can't play once the one that asks is played, null for none
+    static boolean canPlayAction(GameView game, PlayerView player, SkillCardType excluded) {
+        return held(player).filter(type -> type.isAction() && type != excluded).anyMatch(type -> canPlay(game, player, type));
     }
 
     public static boolean canPlayMovementAbility(GameView game, PlayerView player) {

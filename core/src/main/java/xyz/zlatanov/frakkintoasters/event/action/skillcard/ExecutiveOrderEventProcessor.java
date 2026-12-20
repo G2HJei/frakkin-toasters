@@ -28,11 +28,11 @@ public class ExecutiveOrderEventProcessor extends SkillCardEventProcessor<Execut
     }
 
     // Another player, who can move or act. A Cylon player may not benefit from it, and a revealed one can't be targeted
-    // (A2.3.8.4, A2.3.8.6).
+    // (A2.3.8.4, A2.3.8.6). His own "Executive Order" is no action to him then, as a turn takes one.
     private static boolean canTarget(GameView game, PlayerView player, PlayerView target) {
         return target.number() != player.number()
                 && target.isHuman()
-                && (Actions.canMove(game, target) || Actions.hasAnAction(game, target));
+                && (Actions.canMove(game, target) || Actions.hasAnActionBesides(game, target, SkillCardType.EXECUTIVE_ORDER));
     }
 
     @Override

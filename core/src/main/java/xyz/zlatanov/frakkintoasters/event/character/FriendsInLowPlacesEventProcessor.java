@@ -21,6 +21,7 @@ public class FriendsInLowPlacesEventProcessor extends EventProcessor<FriendsInLo
         return player.hasAbility(FRIENDS_IN_LOW_PLACES)
                 && CharacterAbilities.canAffectSkillCheck(game)
                 && skillCheck.type() == BRIG
+                && !game.onNewCaprica(player) // there it is "Detention"'s check he changes (rule 9.8.2)
                 && skillCheck.result() == null
                 && skillCheck.totalStrength() == null;
     }

@@ -6,13 +6,16 @@ import xyz.zlatanov.frakkintoasters.event.PlayerEvent;
 // character carries out the steps, so he is the player of the event.
 // withoutMoraleLoss: the execution of a human costs no morale, as Anastasia "Dee" Dualla's "Emotionally Fragile" says.
 // handDiscarded: "For Love" was asked about his hand's discard, which is done (FAQ).
-public record ExecuteEvent(int playerNumber, boolean withoutMoraleLoss, boolean handDiscarded) implements PlayerEvent {
+// cylonToo: the effect names a Cylon player too, who ignores any other execution (rule 6.1.2.1): "Resistance HQ" and
+// "Resistance Bombings" (rule A2.3.11.1).
+public record ExecuteEvent(int playerNumber, boolean withoutMoraleLoss, boolean handDiscarded, boolean cylonToo)
+        implements PlayerEvent {
 
     public ExecuteEvent(int playerNumber) {
         this(playerNumber, false);
     }
 
     public ExecuteEvent(int playerNumber, boolean withoutMoraleLoss) {
-        this(playerNumber, withoutMoraleLoss, false);
+        this(playerNumber, withoutMoraleLoss, false, false);
     }
 }

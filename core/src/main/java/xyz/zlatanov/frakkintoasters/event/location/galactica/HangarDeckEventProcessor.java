@@ -14,7 +14,6 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.action.GrantEvent.Grant.ACTION;
 import static xyz.zlatanov.frakkintoasters.event.action.GrantEvent.GrantedBy.HANGAR_DECK;
 import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MUST_LAUNCH_IN_VIPER;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 public class HangarDeckEventProcessor extends LocationActionProcessor<HangarDeckEvent> {
 
@@ -22,14 +21,13 @@ public class HangarDeckEventProcessor extends LocationActionProcessor<HangarDeck
         val galactica = game.boards().galactica();
         val fighterInReserves = galactica.reserves().stream().anyMatch(HumanFighterView.class::isInstance);
         val unmannedFighterInSpace = galactica.shipsInSpace(HumanFighterView.class).stream().anyMatch(s -> s.pilot() == null);
-        // Not from the "Brig", e.g. through "Resolute" (errata A2.1.1.1): the launch would take the prisoner out of it.
-        val inBrig = game.locate(player.character()).filter(BRIG::equals).isPresent();
         // Nor for a pilot, who is in space, e.g. a second "Hangar Deck" through "Resolute": he flies one ship.
         val piloting = galactica.pilotedFighter(player.character()).isPresent();
+        // Not from the "Brig", e.g. through "Resolute" (errata A2.1.1.1): the launch would take the prisoner out of it.
         // A Cylon player flies none of the humans' ships (the reveal sends his viper back to the "Reserves").
         return player.character().canPilot()
                 && player.isHuman()
-                && !inBrig
+                && !game.imprisoned(player)
                 && !piloting
                 && (fighterInReserves || unmannedFighterInSpace);
     }

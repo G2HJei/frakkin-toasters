@@ -59,6 +59,8 @@ import xyz.zlatanov.frakkintoasters.event.location.pegasus.MainBatteriesResultEv
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.PegasusCicResultEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.PegasusCicResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CylonRevealPowers;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.PresidentDetentionResultEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.PresidentDetentionResultEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.SkillCheckResultFollowups;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.DefendingAPrisonerFailResultEvent;
@@ -217,13 +219,18 @@ public final class EffectTableGenerator extends TestHarness {
         }
     }
 
-    // A centurion boarded for the rolls that destroy one, and the main batteries' targets of each kind in their area.
+    // A centurion boarded for the rolls that destroy one, the main batteries' targets of each kind in their area, and a
+    // President on New Caprica for the roll of his Title Card.
     private void prepare(RollSource source) {
         if (source == RollSource.ARMORY || source == RollSource.SEND_A_MESSAGE) {
             galacticaBoard.boardGalactica(centurion());
         }
         if (source == RollSource.MAIN_BATTERIES) {
             place(GALACTICA_SPACE_1, viper(), civilianShip(), raider(), raider());
+        }
+        if (source == RollSource.PRESIDENT_DETENTION) {
+            ops.newCaprica().start();
+            ops.player(PRESIDENT).moveTo(RESISTANCE_HQ);
         }
     }
 
@@ -279,6 +286,8 @@ public final class EffectTableGenerator extends TestHarness {
                 val card = (AllyCard) source.source();
                 yield new Rolled(AllyCardFollowups.rollFor(card), new ResolveAllyRollEvent(card));
             }
+            case PRESIDENT_DETENTION -> new Rolled(PresidentDetentionResultEventProcessor.ROLL_FOR,
+                    new PresidentDetentionResultEvent(PRESIDENT));
         };
     }
 
@@ -451,7 +460,7 @@ public final class EffectTableGenerator extends TestHarness {
         values.put(Measure.TREACHERY, (int) destinyDeck.cards().stream()
                 .filter(card -> card.type().color() == SkillCardColor.TREACHERY)
                 .count());
-        values.put(Measure.BRIG, located(BRIG));
+        values.put(Measure.BRIG, located(BRIG) + located(DETENTION)); // the "Brig" of New Caprica (rule 9.8.2)
         values.put(Measure.SICKBAY, located(SICKBAY));
         values.put(Measure.EXECUTED, (int) game.removedComponents().items().stream()
                 .filter(Character.class::isInstance)

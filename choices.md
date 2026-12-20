@@ -26,7 +26,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   viper once.
 - "Unorthodox Plan" works from anywhere. "Negotiation" stops whole launches and activations, not placements.
 - "Preventative Policy" reduces the next loss of the resource, whatever causes it.
-- An "Executive Order" target may be in the "Brig" (two actions) or in a viper.
+- An "Executive Order" target may be in the "Brig" (two actions) or in a viper. An "Executive Order" he holds himself is no
+  action to him, as a turn takes one (A2.3.8.4).
 - "Eulogy" counts any execution earlier in the game that cost morale. "Destroy 3 raiders" destroys all of them when
   fewer are on the board. "Resources for Galactica" repairs a Galactica or a Pegasus location.
 - "Consult the Oracle" takes the card decks but Loyalty and Motive, and not an empty one.
@@ -307,7 +308,7 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
 - The setup's "human players" are the `isHuman()` ones, so an unrevealed Cylon and an Infiltrating Cylon Leader go to
   "Resistance HQ", from wherever they are, the "Brig" and "Sickbay" too. A pilot leaves his viper in the Reserves, as at
   a reveal. Everyone else, the revealed Cylons and the Leaders who aren't Infiltrating, goes to "Occupation Authority".
-  A "Stranded" Karl "Helo" Agathon stays off the board.
+  A "Stranded" Karl "Helo" Agathon stays off the board and arrives at "Resistance HQ" at the start of his second turn.
 - The whole "Brig" empties at once, so its titles stay where they are: their holders were the highest in line among
   all the humans, every one of whom was in it, as `BrigTitles.afterLeaving` finds.
 - The Locked Civilian Ships take every civilian ship not destroyed, from the pile and from space, in a random order
@@ -327,9 +328,31 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
   and the "Basestar Bridge" would do to them ends in those space areas. So these skip that part too.
 - The Locked and the Prepared ships are neither the pile nor in space, so "draw and destroy a civilian ship" finds none
   while Galactica is away.
+- The "Brig" is "Detention" for a character on New Caprica (rule 9.8.2) and "Sickbay" the "Medical Center" (FAQ errata),
+  for every effect that sends him there, also for the two "You Are a Cylon" powers whose text says "a character on
+  Galactica". What else names the "Brig" or "Sickbay" reads the two as well: "Make an Ally", "Political Intrigue",
+  "Self Destruction", "Convicted Criminal", "Spiritual Crisis", "Assume Command".
+- A prisoner of "Detention" draws a Crisis Card in his turn and keeps his titles: the rules take these from the "Brig"'s
+  prisoners alone.
+- "Calculating" and "Impulsive" are disregarded in "Detention", as in the "Brig": its limit of two cards is the only one.
+- While the President is on New Caprica, a Quorum Card that names the "Brig" names "Detention" (rule 9.8.2.1), whoever the
+  target is; with the President elsewhere after Galactica's return it names the "Brig". So "Arrest Order" may then carry a
+  character from one board to the other, as the rule is printed.
+- The President rolls after the Quorum Card's effect and before "Adaptable" puts it back, for where he was as he played it.
+  No roll for a President who is in "Detention" already, or whom the card itself executed or revealed. Only the President
+  rolls, not the player of "Popular Influence" (FAQ).
+- "Make a Deal" moves a prisoner of "Detention" to any New Caprica location, the "Medical Center" too, as on Galactica it
+  takes "Sickbay". "Attorney", "Meticulous" and "Presidential Pardon" take only those that aren't hazardous: the FAQ's "any
+  New Caprica location" for the first two meets its own rule that nobody moves to a hazardous location unless told to.
+- An executed Cylon player discards his miracle tokens with his hand, as rule 7.1's first step says, and keeps his Super
+  Crisis Cards (FAQ).
+- A Cylon Leader who returns, or a Cylon who reveals, in the "Medical Center" stays where he is: no move, so nothing that
+  a move would trigger.
+- Lee "Apollo" Adama, chosen while Galactica is away, starts at "Resistance HQ" like everyone (rule 14.4.7), without a
+  viper, as nobody launches then.
+- While Galactica is away only New Caprica's locations can be activated, from afar too. The FAQ says so of "Organized" and
+  "Resolute"; "Unorthodox Plan" follows them.
 
 ## Out of scope
 
-The BSG Campaign (see `CLAUDE.md`). New Caprica is being built by `new-caprica-plan.md`, and until its phase 4 these
-clauses of in-scope cards wait with it: the Detention notes on Felix Gaeta's "Coup" and Kat's "Stim Junkie", and rule
-9.8.2.1.
+The BSG Campaign (see `CLAUDE.md`). New Caprica is being built by `new-caprica-plan.md`.

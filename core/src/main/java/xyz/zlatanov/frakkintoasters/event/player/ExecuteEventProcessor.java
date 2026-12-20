@@ -30,14 +30,15 @@ import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.CYLON_L
 
 public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
 
-    // A revealed Cylon may ignore an execution (rule 6.1.2.1), and a Cylon Leader counts as one unless Infiltrating.
+    // A revealed Cylon may ignore an execution (rule 6.1.2.1), and a Cylon Leader counts as one unless Infiltrating. An
+    // effect that names a Cylon player executes him all the same (ExecuteEvent.cylonToo).
     public static boolean canBeExecuted(GameView game, int playerNumber) {
         return game.player(playerNumber).isHuman();
     }
 
     @Override
     protected boolean isValid() {
-        return canBeExecuted(game, event.playerNumber());
+        return event.cylonToo() || canBeExecuted(game, event.playerNumber());
     }
 
     @Override
@@ -46,13 +47,16 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
         if (!event.handDiscarded() && !player.skillCards().isEmpty()
                 && ForLoveEventProcessor.athenaFor(game, player.number(), HAND, 0).isPresent()) {
             return all(new ForcedDiscardEvent(player.number(), HAND, 0, false),
-                    new ExecuteEvent(player.number(), event.withoutMoraleLoss(), true));
+                    new ExecuteEvent(player.number(), event.withoutMoraleLoss(), true, event.cylonToo()));
         }
         discardCards();
         val cylonCards = player.loyaltyCards().cards().stream().filter(LoyaltyCard::isCylon).distinct().toList();
         Followup followup;
-        if (player.character().type() == CYLON_LEADER) {
-            followup = cylonLeader();
+        if (!player.isHuman()) {
+            ops.player(player.number()).resurrect(); // he keeps his Super Crisis Cards (FAQ)
+            followup = NONE;
+        } else if (player.character().type() == CYLON_LEADER) {
+            followup = infiltratingLeader();
         } else if (!cylonCards.isEmpty()) {
             // He reveals one "You Are a Cylon" card, his choice when he holds two different ones, and gives the others
             // away with his other Loyalty Cards.
@@ -85,7 +89,7 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
 
     // "If a player is a Cylon Leader, he has no Loyalty Cards to reveal": his Infiltration ends at the "Resurrection
     // Ship". Cylon Leaders hold no titles (rule 6.2.3.3).
-    private Followup cylonLeader() {
+    private Followup infiltratingLeader() {
         ops.player(player.number()).endInfiltration();
         return NONE;
     }
@@ -95,6 +99,7 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
     private Followup human() {
         val playerNumber = player.number();
         val character = player.character();
+        val onNewCaprica = game.onNewCaprica(player);
         val playerOps = ops.player(playerNumber);
         val loyaltyCards = player.loyaltyCards().cards().stream().filter(card -> card != MUTINEER).toList();
         val finalFive = loyaltyCards.stream().filter(LoyaltyCard::isFinalFive).toList();
@@ -123,7 +128,7 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
         val followups = new ArrayList<Event>();
         finalFive.forEach(card -> followups.addAll(finalFiveRevealed(game, playerNumber)));
         followups.add(new PlayerDecisionEvent<>(playerNumber, SelectCharacterEvent.class));
-        followups.add(new FinishExecutionEvent(playerNumber, character));
+        followups.add(new FinishExecutionEvent(playerNumber, character, onNewCaprica));
         return all(followups.toArray(Event[]::new));
     }
 

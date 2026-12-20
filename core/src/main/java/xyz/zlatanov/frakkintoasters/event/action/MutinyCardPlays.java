@@ -27,7 +27,7 @@ public final class MutinyCardPlays {
             case BLACKMAIL -> BlackmailEventProcessor.canPlay(game, player);
             case CLIPPED_WINGS -> ClippedWingsEventProcessor.canPlay(game);
             case IMPEACHMENT -> ImpeachmentEventProcessor.canPlay(game, player);
-            case MAKE_A_DEAL -> MakeADealEventProcessor.canPlay(game);
+            case MAKE_A_DEAL -> MakeADealEventProcessor.canPlay(game, player);
             case PANIC -> PanicEventProcessor.canPlay(game);
             case SCAVENGING_FOR_PARTS -> ScavengingForPartsEventProcessor.canPlay(game);
             case SEND_A_MESSAGE -> SendAMessageEventProcessor.canPlay(game);

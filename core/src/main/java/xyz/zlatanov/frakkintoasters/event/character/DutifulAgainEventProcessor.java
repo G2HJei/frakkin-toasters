@@ -9,7 +9,6 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 public class DutifulAgainEventProcessor extends EventProcessor<DutifulAgainEvent> {
 
@@ -21,7 +20,7 @@ public class DutifulAgainEventProcessor extends EventProcessor<DutifulAgainEvent
     @Override
     public Followup process() {
         val here = game.locate(player.character());
-        if (here.isEmpty() || here.get() == BRIG || !LocationEvent.canAct(game, player, event.location())) {
+        if (here.isEmpty() || game.imprisoned(player) || !LocationEvent.canAct(game, player, event.location())) {
             return NONE;
         }
         // From elsewhere, e.g. after an "Unorthodox Plan", he acts there again as a remote action.

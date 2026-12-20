@@ -285,7 +285,7 @@ class ExecuteEventProcessorTest extends EventTestHarness<ExecuteEvent> {
         execute(new ExecuteEvent(2));
 
         assertEquals(List.of(LAUNCH_SCOUT_3), player(2).skillCards().cards());
-        assertFollowup(all(new ForcedDiscardEvent(2, HAND, 0, false), new ExecuteEvent(2, false, true)));
+        assertFollowup(all(new ForcedDiscardEvent(2, HAND, 0, false), new ExecuteEvent(2, false, true, false)));
     }
 
     // The card "For Love" kept stays with him.
@@ -299,7 +299,7 @@ class ExecuteEventProcessorTest extends EventTestHarness<ExecuteEvent> {
         player(2).gainSkillCards(LAUNCH_SCOUT_3);
         player(2).loyaltyCards().addOnTop(NOT_CYLON);
 
-        execute(new ExecuteEvent(2, false, true));
+        execute(new ExecuteEvent(2, false, true, false));
 
         assertEquals(List.of(LAUNCH_SCOUT_3), player(2).skillCards().cards());
         assertFollowupSelection();

@@ -10,10 +10,10 @@ import static xyz.zlatanov.frakkintoasters.event.player.SendToBrigEventProcessor
 
 public class CylonPowerSendToBrigEventProcessor extends EventProcessor<CylonPowerSendToBrigEvent> {
 
-    // A character on Galactica, not already in the "Brig".
+    // A character on Galactica, or on New Caprica (choices.md), not already in the "Brig" or "Detention".
     public static boolean canTarget(GameView game, int targetPlayerNumber) {
         return canBeSentToBrig(game, targetPlayerNumber)
-                && CylonRevealPowers.isOnGalactica(game, game.player(targetPlayerNumber));
+                && CylonRevealPowers.isWithinReach(game, game.player(targetPlayerNumber));
     }
 
     @Override

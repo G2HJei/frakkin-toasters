@@ -366,7 +366,7 @@ export function rollParts(roll: RollLabel | null | undefined, context: LabelCont
 
 // What a roll's result does, by the outcome it reaches, the lowest first, as good or bad news for the fleet. A card's or
 // a location's roll of two outcomes fails below its step (SUCCESS_OR_FAIL): every one does but the Cylons' "Basestar
-// Bridge". An attack is named by its kind; where the board decides how many outcomes a roll has (the attack's target, a
+// Bridge" and the President's on New Caprica. An attack is named by its kind; where the board decides how many outcomes a roll has (the attack's target, a
 // basestar in the nuke's area), by how many it has.
 const SUCCESS_OR_FAIL = ['<-fail>', '<+success>'];
 const CYLON_ATTACK = ['<+miss>', '<-hit>'];
@@ -389,6 +389,7 @@ const ROLL_OUTCOMES: Record<string, Record<number, string[]>> = {
   PEGASUS_CIC: { 3: ['<-Pegasus damaged>', '<+basestar damaged>', '<+basestar damaged twice>'] },
   BASESTAR_BRIDGE_JUMP_OR_PURSUIT: { 2: ['<-the jump preparation track moves back>', '<-the Cylon pursuit advances>'] },
   BASESTAR_BRIDGE_GALACTICA_DAMAGE: { 2: ['<-hit>', '<+miss>'] },
+  PRESIDENT_DETENTION: { 2: ['<-sent to Detention>', 'no effect'] },
 };
 const FLEET_AREAS = ['CYLON_FLEET_SPACE_1', 'CYLON_FLEET_SPACE_2', 'CYLON_FLEET_SPACE_3', 'CYLON_FLEET_SPACE_4', 'CYLON_FLEET_SPACE_5_6', 'CYLON_FLEET_SPACE_7_8'];
 
@@ -725,6 +726,8 @@ const WITH_ARTICLE = new Set([
   'HUMAN_FLEET',
   'RESURRECTION_SHIP',
   'BASESTAR_BRIDGE',
+  'MEDICAL_CENTER',
+  'SHIPYARD',
 ]);
 
 const PLACEHOLDER = /\{(\$?\w+|!?[A-Z]\w*:\w+|!\$?\w+)(?:\|(lower|die|damage|count|number|pictured|self|a|area|signed)|#([^}]+)|\?([^:}]*):([^}]*)|=([^}]+))?\}/g;

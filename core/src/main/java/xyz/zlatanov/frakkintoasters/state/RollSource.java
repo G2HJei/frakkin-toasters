@@ -71,7 +71,9 @@ public enum RollSource {
     ALEX_CRASHDOWN_QUARTARARO(AllyCard.ALEX_CRASHDOWN_QUARTARARO),
     BRENDAN_HOT_DOG_COSTANZA(AllyCard.BRENDAN_HOT_DOG_COSTANZA),
     CALLANDRA_CALLY_TYROL(AllyCard.CALLANDRA_CALLY_TYROL),
-    KARL_HELO_AGATHON(AllyCard.KARL_HELO_AGATHON);
+    KARL_HELO_AGATHON(AllyCard.KARL_HELO_AGATHON),
+    // the President's Title Card, after a Quorum Card played on New Caprica
+    PRESIDENT_DETENTION(Title.PRESIDENT);
 
     private final Enum<?> source;
 

@@ -75,7 +75,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   MoveEvent: '{playerNumber} moves to {destination}[, discarding {discardCard}]',
   LeaveBrigEvent: '{playerNumber} leaves {Location:BRIG} for {destination}',
   MoveFromBrigEvent: '{targetPlayerNumber} leaves {Location:BRIG} for {destination}',
-  SendToBrigEvent: '{targetPlayerNumber} goes to {Location:BRIG}',
+  SendToBrigEvent: '{targetPlayerNumber} goes to [{location}|{Location:BRIG}]',
   SendToSickbayEvent: '{targetPlayerNumber} goes to {Location:SICKBAY}',
   ChooseCharacterForBrigEvent: '{playerNumber} sends {targetPlayerNumber} to {Location:BRIG}',
   DrawSkillCardsEvent: '{playerNumber} draws {selection}',
@@ -573,6 +573,8 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   ReturnCivilianShipEvent: '{playerNumber} returns {shipId} to the pile',
   CrossroadsPhaseEvent: 'The fleet reaches the Crossroads',
   NewCapricaPhaseEvent: 'The fleet settles on New Caprica',
+  PresidentDetentionRollEvent: '{playerNumber} rolls to stay out of {Location:DETENTION}',
+  PresidentDetentionResultEvent: '{playerNumber} gets the result of playing a Quorum Card on New Caprica',
   SetUpIonianBattleEvent: 'The Cylons wait in the Ionian Nebula',
   DealCrossroadsCardsEvent: 'Everyone is dealt a Crossroads Card',
   PlayCrossroadsTokenEvent: `{playerNumber} plays {!token}${A_TOKEN} trauma token`,
@@ -619,7 +621,7 @@ export const OPTION_TEMPLATES: Record<string, string> = {
   ModificationsEvent:
     '{activation=ACTIVATE_RAIDERS:Activate the raiders|LAUNCH_RAIDERS:Launch raiders from the basestars|ACTIVATE_HEAVY_RAIDERS:Activate the heavy raiders|*:Activate the basestars} instead',
   // only a Cylon location other than the Resurrection Ship (or Hub Destroyed) spends "Meticulous" and grants the action
-  MeticulousEvent: '{location=RESURRECTION_SHIP:Return to|HUB_DESTROYED:Return to|*:Go to} {location}{location=RESURRECTION_SHIP:|HUB_DESTROYED:|*: and take another action}',
+  MeticulousEvent: '{location=RESURRECTION_SHIP:Return to|HUB_DESTROYED:Return to|MEDICAL_CENTER:Return to|*:Go to} {location}{location=RESURRECTION_SHIP:|HUB_DESTROYED:|MEDICAL_CENTER:|*: and take another action}',
 };
 
 /** The name of a choice among cards, which lie as tiles to pick one of (`input/AnswerPanel.tsx`, `CardChoice`). */
@@ -650,7 +652,7 @@ export const CHOSEN_TEMPLATES: Record<string, string> = {
   DestroyCivilianShipEvent: '<-destroys> {shipId}[ in {shipId|area}]',
   LaunchShipsEvent: 'has the {!ShipType:BASESTAR}basestar[ in {basestarId|area}] launch {count} {!shipType}{shipType=HEAVY_RAIDER:heavy |*:}{count#raider}',
   SendToSickbayEvent: 'sends {targetPlayerNumber} to {Location:SICKBAY}',
-  SendToBrigEvent: 'sends {targetPlayerNumber} to {Location:BRIG}',
+  SendToBrigEvent: 'sends {targetPlayerNumber} to [{location}|{Location:BRIG}]',
   MoveFromBrigEvent: 'frees {targetPlayerNumber}, who goes to {destination}',
   ResolveCapricaCrisisCardEvent: 'resolves {crisisCardToPlay}',
   DiscardNukeTokenEvent: 'discards a {!Token:NUKE}nuke',
@@ -701,7 +703,7 @@ export const HIDDEN_TEMPLATES: Record<string, string> = {
 export const FACT_TEMPLATES: Record<string, string> = {
   'PlayerFact.CharacterSelected': '{playerNumber} plays {character}',
   // a hit on his location, his ship destroyed or a card's effect: always an injury
-  'PlayerFact.CharacterMoved': '{character} {to=SICKBAY:is injured and goes to|BRIG:is sent to|*:moves to} {to}',
+  'PlayerFact.CharacterMoved': '{character} {to=SICKBAY:is injured and goes to|MEDICAL_CENTER:goes to|BRIG:is sent to|DETENTION:is sent to|*:moves to} {to}',
   'PlayerFact.CharacterRemoved': '{character} leaves the game',
   'PlayerFact.CharacterRemovedFromBoards': '{character} leaves the board',
   'PlayerFact.CardsGained': '{playerNumber} gets {cards}',

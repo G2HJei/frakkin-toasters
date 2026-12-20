@@ -41,7 +41,8 @@
   makes the player the acting player when it runs (so grants nest), and offers through `Actions`. `grantedBy` brings
   its card's rules: an "Executive Order" grant does nothing for a Cylon player or once the turn ended early (A2.3.8.4,
   A2.3.8.6), a "State of Emergency" one always resolves. `ResetActingPlayerEvent` ends the card.
-- "Executive Order" targets another human who can move or act, and queues `one(all(MOVE, ACTION), all(ACTION,
+- "Executive Order" targets another human who can move or act, his own "Executive Order" aside, as a turn takes one
+  (`Actions.hasAnActionBesides`; two prisoners who each hold one would ask each other without end), and queues `one(all(MOVE, ACTION), all(ACTION,
   ACTION))` (the first only when he can move), which he chooses because the grants name him. "State of Emergency"
   loses 1 food, then grants `MOVE_OR_ACTION` to every player clockwise from its player, Cylons included.
 - The "Hangar Deck"'s "1 more action" is an `ACTION` grant, offered once the pilot is in space.
@@ -94,8 +95,7 @@
   while they are held, so a Crisis Card's activation stops too, and the "Cylon Fleet" location has no action then.
   `GameView.cylonShipsHeld()` also holds while Galactica is away (rule 14.4.1).
 - While Galactica is away (rule 14.4, see [Combat](combat.md)) an action that does only what is ignored isn't offered:
-  the locations of `LocationEvent.IDLE_WHILE_GALACTICA_IS_AWAY`, from afar too ("Organized", "Resolute", "Unorthodox
-  Plan"), "Combat Veteran", the nuke, the CAG's title, "Panic", "Scavenging for Parts", "Send a Message", "Unauthorized
+  every location off New Caprica, from afar too ("Organized", "Resolute", "Unorthodox Plan", FAQ), "Combat Veteran", the nuke, the CAG's title, "Panic", "Scavenging for Parts", "Send a Message", "Unauthorized
   Usage", "Authorization of Brutal Force", "Civilian Self Defense", "Primacy" and "Quarantine". "Repair" and "Resources
   for Galactica" repair only vipers. A card with another effect keeps it: "Necessary Risk" gains its food, and its `area`
   is null then. The cards that risk a raptor stay (rule 14.4.5).

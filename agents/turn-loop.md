@@ -40,7 +40,7 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   `ActivateViperEvent` decision too. A
   character with neither (e.g. in "Sickbay" without a card, see `LocationEvent.canAct`) gets no Action choice. The
   Movement step offers what `Actions.offerMovement` finds: a `MoveEvent` decision when he can move (not from the
-  "Brig"; `CharacterMoves.mayEnter` says where: a location in play on his side, the Rebel Basestar's while its marker
+  "Brig" or "Detention"; `CharacterMoves.mayEnter` says where: a location in play on his side, the Rebel Basestar's while its marker
   shows his side, New Caprica's for either side, and only those while Galactica is away, see
   [new-caprica.md](new-caprica.md#the-phase-and-its-board)), and a `MovementAbilityEvent` decision when he can play a "Movement:" card or use a "Movement:" ability of
   his sheet, in the "Brig" too (rule 10.4.1). The Movement and Action steps queue `EndOfMovementStepEvent` and
@@ -68,6 +68,6 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
 - `GameOps.endTurnEarly()` (`TurnEndedEarly`) ends a turn before its steps do, e.g. when the current player is
   executed. The Movement, Action, Crisis, Activate Cylon Ships and Prepare for Jump steps that are left then do nothing,
   the Discard step and `EndTurnEvent` still happen. `TurnStarted` clears `TurnView.endedEarly()`.
-- A Stranded Karl "Helo" Agathon is off the board until `StartTurnEvent` puts him on the Hangar Deck at his player's
+- A Stranded Karl "Helo" Agathon is off the board until `StartTurnEvent` puts him on the Hangar Deck ("Resistance HQ" while Galactica is away) at his player's
   2nd turn (`PlayerView.turns()`, which an execution starts again for the new character). Until then the Movement and
   Action steps skip him, and `SendToBrigEvent` and `SendToSickbayEvent` leave him alone.

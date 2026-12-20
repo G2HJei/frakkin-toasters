@@ -16,6 +16,7 @@ import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.DETENTION;
 import static xyz.zlatanov.frakkintoasters.state.card.QuorumCard.PROBATION;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
 
@@ -25,12 +26,13 @@ public class PlayCardsIntoSkillCheckEventProcessor extends EventProcessor<PlayCa
 
     /**
      * @return how many cards the player may put into the active skill check: 1 in the "Brig" or as a Cylon, 2 when
-     * Infiltrating (rules 6.1.2.3 and 6.2.3.2), and what his character's abilities change, none for a Super Crisis
+     * Infiltrating (rules 6.1.2.3 and 6.2.3.2) or in "Detention" (rule 10.3.1), and what his character's abilities change,
+     * none for a Super Crisis
      */
     public static int maxCards(GameView game, PlayerView player) {
-        val inBrig = game.locate(player.character()).filter(BRIG::equals).isPresent();
-        var max = inBrig || !player.isHuman() ? 1
-                : player.isInfiltrating() ? 2
+        val location = game.locate(player.character());
+        var max = location.filter(BRIG::equals).isPresent() || !player.isHuman() ? 1
+                : player.isInfiltrating() || location.filter(DETENTION::equals).isPresent() ? 2
                 : UNLIMITED;
         if (!CharacterAbilities.limitContributions(game)) {
             return max;
@@ -41,8 +43,8 @@ public class PlayCardsIntoSkillCheckEventProcessor extends EventProcessor<PlayCa
                 && game.turn().currentPlayerNumber() != player.number()) {
             return 0;
         }
-        // "Calculating": 2, or 3 Infiltrating, except in the "Brig".
-        if (player.hasAbility(CALCULATING) && !inBrig) {
+        // "Calculating": 2, or 3 Infiltrating, except in the "Brig" or "Detention".
+        if (player.hasAbility(CALCULATING) && !game.imprisoned(player)) {
             max = player.isInfiltrating() ? 3 : 2;
         }
         // "Misguided": never more than 3.
@@ -56,10 +58,11 @@ public class PlayCardsIntoSkillCheckEventProcessor extends EventProcessor<PlayCa
         if (count == 0) {
             return true;
         }
-        // "Impulsive": none or 2 and more, but in the "Brig" a single card is all she may play.
+        // "Impulsive": none or 2 and more, disregarded in the "Brig", where a single card is all she may play, and in
+        // "Detention" with it (rule 9.8.2).
         val impulsive = CharacterAbilities.limitContributions(game)
                 && player.hasAbility(IMPULSIVE)
-                && game.locate(player.character()).filter(BRIG::equals).isEmpty();
+                && !game.imprisoned(player);
         return count <= maxCards(game, player) && !(impulsive && count == 1);
     }
 

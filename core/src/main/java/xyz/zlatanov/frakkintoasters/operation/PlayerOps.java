@@ -429,9 +429,23 @@ public class PlayerOps extends GameOps {
      */
     public void endInfiltration(Location destination) {
         record(new InfiltrationEnded(player.number()));
-        sendTo(destination);
+        sendUnlessThere(destination);
         titles().discardQuorumCardsGivenTo(player.number());
         discard(player.mutinyCards().cards().toArray(MutinyCard[]::new));
+    }
+
+    /**
+     * Sends a Cylon player to the "Resurrection Ship", or to what stands for it ({@code GameView.resurrectionLocation}).
+     */
+    public void resurrect() {
+        sendUnlessThere(game.resurrectionLocation());
+    }
+
+    // While Galactica is away he may stand in the "Medical Center" already.
+    private void sendUnlessThere(Location destination) {
+        if (!game.locate(player.character()).equals(Optional.of(destination))) {
+            sendTo(destination);
+        }
     }
 
     private void gain(PlayerPile pile, List<?> cards) {

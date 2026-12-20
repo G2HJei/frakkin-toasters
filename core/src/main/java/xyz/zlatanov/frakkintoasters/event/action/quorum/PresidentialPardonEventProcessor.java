@@ -9,7 +9,6 @@ import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.player.MoveFromBrigEventProcessor.isValidDestination;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
 
 public class PresidentialPardonEventProcessor extends QuorumCardEventProcessor<PresidentialPardonEvent> {
 
@@ -26,7 +25,7 @@ public class PresidentialPardonEventProcessor extends QuorumCardEventProcessor<P
     protected boolean isValidPlay() {
         return isPlayer(event.targetPlayerNumber())
                 && isOtherPrisoner(game, player, game.player(event.targetPlayerNumber()))
-                && isValidDestination(event.destination());
+                && isValidDestination(game.quorumBrig(), event.destination());
     }
 
     @Override
@@ -36,6 +35,6 @@ public class PresidentialPardonEventProcessor extends QuorumCardEventProcessor<P
 
     private static boolean isOtherPrisoner(GameView game, PlayerView player, PlayerView other) {
         return other.number() != player.number()
-                && game.boards().galactica().charactersIn(BRIG).contains(other.character());
+                && game.locate(other.character()).filter(game.quorumBrig()::equals).isPresent();
     }
 }

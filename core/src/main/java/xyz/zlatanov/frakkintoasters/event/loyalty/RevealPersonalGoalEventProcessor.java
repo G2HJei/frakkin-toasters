@@ -20,8 +20,6 @@ import java.util.stream.Stream;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.FollowupUtils.allOf;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.BRIG;
-import static xyz.zlatanov.frakkintoasters.state.board.Location.SICKBAY;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_SELFISH;
 
 public class RevealPersonalGoalEventProcessor extends EventProcessor<RevealPersonalGoalEvent> {
@@ -51,12 +49,12 @@ public class RevealPersonalGoalEventProcessor extends EventProcessor<RevealPerso
         return switch (card) {
             case NOT_CYLON_ACQUIRE_POWER -> titles(game, player) >= TITLES_FOR_POWER;
             case NOT_CYLON_DEVASTATION -> game.nukes() == 0;
-            case NOT_CYLON_POLITICAL_INTRIGUE -> game.locate(game.president()).filter(BRIG::equals).isPresent();
+            case NOT_CYLON_POLITICAL_INTRIGUE -> game.president() != null
+                    && game.imprisoned(game.player(game.playerNumber(game.president())));
             case NOT_CYLON_SACRIFICE -> damagedOrDestroyedVipers(game) >= SACRIFICED_VIPERS;
             case NOT_CYLON_SELFISH -> strength(player.skillCards().cards()) >= SELFISH_STRENGTH;
-            case NOT_CYLON_SELF_DESTRUCTION -> game.locate(player.character())
-                    .filter(location -> location == BRIG || location == SICKBAY)
-                    .isPresent();
+            case NOT_CYLON_SELF_DESTRUCTION -> game.imprisoned(player)
+                    || game.locate(player.character()).filter(game.sickbayFor(player)::equals).isPresent();
             case NOT_CYLON_STAND_AND_FIGHT -> galactica.shipsInSpace(Raider.class).size() >= RAIDERS_TO_FIGHT;
             case NOT_CYLON_USE_CAUTION -> game.destinations().stream().map(DestinationCard::distance).anyMatch(d -> d == 1);
             case NOT_CYLON, FINAL_FIVE_YOU_ARE_SENT_TO_BRIG, FINAL_FIVE_YOU_ARE_EXECUTED, FINAL_FIVE_THEY_ARE_EXECUTED,

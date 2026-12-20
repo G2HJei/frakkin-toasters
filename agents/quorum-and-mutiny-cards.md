@@ -16,6 +16,8 @@ on its event.
 - Who plays: the President, as his action (rule 8.4) from his hand, also from the "Brig" and as a pilot; the President
   at the Quorum Chamber, which draws a card and then offers `one(DrawQuorumCardEvent, decision<QuorumCardEvent>,
   NoOpEvent)`; and the player of "Popular Influence" (see [Actions and Skill Cards](actions.md)).
+- While the President is on New Caprica the cards that name the "Brig" name "Detention", and each card he plays there
+  costs him a die roll against going there ([new-caprica.md](new-caprica.md#detention-the-medical-center-and-the-executions)).
 - `PresidentTitleActionEvent` (`action/title/`) is the President Title Card's action: draw a Quorum Card. The
   Admiral's and the CAG's are beside it (see [Combat](combat.md)).
 - A played card is in no pile while it resolves and goes where its text says, usually last: the discard pile
@@ -37,9 +39,9 @@ on its event.
 
 ## Mutiny Cards
 
-- To draw a Mutiny Card, queue a `DrawMutinyCardEvent`. Its processor sends the player to the "Brig" on the second card
+- To draw a Mutiny Card, queue a `DrawMutinyCardEvent`. Its processor sends the player to the "Brig" ("Detention" on New Caprica) on the second card
   (the Mutineer on the third, `PlayerView.isMutineer()`), and asks for a `Discard1MutinyCardEvent` per card over the
-  limit (rules 5.2.3.2 and 5.2.3.3). In the "Brig" and off the board (a Stranded Helo) the player only discards. Only
+  limit (rules 5.2.3.2 and 5.2.3.3). In the "Brig", in "Detention" and off the board (a Stranded Helo) the player only discards. Only
   the Press Room calls `PlayerOps.drawMutinyCard()`, because its target doesn't move. Discarding a "Bait" or a "Dradis
   Contact" by choice draws one once a turn per player (`TurnLimit.MUTINY_CARD_FROM_TREACHERY`, rule A2.3.8.1): every
   discard of cards the player picked asks `TreacheryDiscards.mutinyCardFor` (`DiscardSkillCardsEvent`, moving between

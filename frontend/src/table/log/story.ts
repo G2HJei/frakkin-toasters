@@ -683,7 +683,8 @@ function runsCheck(line: StoryLine, state: CheckState): boolean {
 }
 
 function changesTitleOrBrig(line: StoryLine): boolean {
-  const toBrig = (fact: FactProjection) => fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.CharacterMoved' && (fact.fact as unknown as { to: string | null }).to === 'BRIG';
+  const toBrig = (fact: FactProjection) =>
+    fact.kind === 'Shown' && factKind(fact) === 'PlayerFact.CharacterMoved' && ['BRIG', 'DETENTION'].includes((fact.fact as unknown as { to: string }).to);
   const chooses = line.entry.kind === 'ScopeLog' && line.entry.event === 'ChooseCharacterForBrigEvent';
   return chooses || line.told.some((fact) => factKind(fact) in TITLES_ASSIGNED || toBrig(fact));
 }

@@ -58,6 +58,11 @@ class DiscardQuorumCardsEventProcessorTest extends EventTestHarness<DiscardQuoru
     }
 
     @Test
+    void shouldRejectAnAnswerWithoutCards() {
+        assertInvalid(new DiscardQuorumCardsEvent(1, null, DISCARD_DOWN_TO_HAND_LIMIT));
+    }
+
+    @Test
     void onlyThePresidentHoldsQuorumCards() {
         assertInvalid(new DiscardQuorumCardsEvent(2, List.of(hand.get(0))));
     }

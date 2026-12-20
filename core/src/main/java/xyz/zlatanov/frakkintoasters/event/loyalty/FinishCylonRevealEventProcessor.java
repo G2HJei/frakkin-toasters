@@ -29,7 +29,7 @@ public class FinishCylonRevealEventProcessor extends EventProcessor<FinishCylonR
     public Followup process() {
         val playerNumber = player.number();
         // 3. "Resurrect": a viper he pilots goes back to the "Reserves".
-        ops.player(playerNumber).sendTo(game.resurrectionLocation()); // or "Hub Destroyed" (rule 9.5.1)
+        ops.player(playerNumber).resurrect(); // or "Hub Destroyed" (rule 9.5.1), or the "Medical Center" (rule 9.8.3)
         // 4. "Receive Super Crisis", unless he was executed.
         val superCrisisDeck = game.decks().deck(DeckId.SUPER_CRISIS);
         if (event.drawsSuperCrisisCard() && superCrisisDeck.size() + superCrisisDeck.discardSize() > 0) {

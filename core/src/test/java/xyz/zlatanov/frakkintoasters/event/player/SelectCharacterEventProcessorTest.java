@@ -245,14 +245,15 @@ class SelectCharacterEventProcessorTest extends EventTestHarness<SelectCharacter
         assertEquals(HANGAR_DECK, locate(LEE_APOLLO_ADAMA));
     }
 
-    // Nobody launches while Galactica is away (rule 14.4), so he starts there with the "Reserves" full too.
+    // "use the "Resistance HQ" location instead of the character's normal starting location" (rule 14.4.7): without a
+    // viper, though the "Reserves" are full.
     @Test
-    void shouldPlaceApolloOnTheHangarDeckWhileGalacticaIsAway() {
+    void shouldPlaceApolloAtResistanceHqWhileGalacticaIsAway() {
         ops.newCaprica().start();
 
         execute(select(LEE_APOLLO_ADAMA));
 
-        assertEquals(HANGAR_DECK, locate(LEE_APOLLO_ADAMA));
+        assertEquals(RESISTANCE_HQ, locate(LEE_APOLLO_ADAMA));
     }
 
     // "Assault raptors are treated as vipers, not raptors, for all game effects." (rule 11.3.2.2)
