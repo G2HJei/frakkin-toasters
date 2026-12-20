@@ -863,7 +863,7 @@ describe('logStory', () => {
         'Viper moves from Space 5–6 to Space 4',
         'Viper returns from Space 4 to the Reserves',
         'Raider launches from the supply to Space 2',
-        'Raider goes from Space 2 to Fleet space 2 of the Cylon Fleet board',
+        'Raider goes from Space 2 to Cylon Fleet space 2',
         'Civilian ship appears at Space 3',
         'Civilian ship goes from Space 3 back into the deck',
       ]);
@@ -1282,7 +1282,7 @@ describe('logStory', () => {
     // with a basestar in the area, and without
     expect(outcome({ source: 'NUKE', steps: [3, 7, 8], outcome: 2 })).toEqual(['basestar and 3 raiders destroyed', 'good']);
     expect(outcome({ source: 'NUKE', steps: [7, 8], outcome: 0 })).toEqual(['no effect', undefined]);
-    expect(outcome({ kind: 'CYLON_FLEET_PLACEMENT', steps: [2, 3, 4, 5, 7], outcome: 4 })).toEqual(['Fleet space 5–6', undefined]);
+    expect(outcome({ kind: 'CYLON_FLEET_PLACEMENT', steps: [2, 3, 4, 5, 7], outcome: 4 })).toEqual(['Cylon Fleet space 5–6', undefined]);
     // "Best of the Best" makes the result a count, one outcome says nothing, and an unknown source neither
     expect(outcome({ kind: 'ATTACK_ON_RAIDER', steps: null, outcome: null })).toBeNull();
     expect(outcome({ source: 'BASESTAR_BRIDGE_GALACTICA_DAMAGE', steps: [], outcome: 0 })).toBeNull();

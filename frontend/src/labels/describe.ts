@@ -1344,7 +1344,7 @@ export function shipMove(fact: Record<string, unknown>, context: LabelContext): 
       }
       return move('launches to', 'launch to', where(fact.location));
     case 'CYLON_FLEET_SPACE':
-      return move(left ? 'goes from' : 'goes to', left ? 'go from' : 'go to', [...(left ? [...where(left), { text: ' to' }] : []), ...where(fact.location), { text: ' of the Cylon Fleet board' }]);
+      return move(left ? 'goes from' : 'goes to', left ? 'go from' : 'go to', [...(left ? [...where(left), { text: ' to' }] : []), ...where(fact.location)]);
     case 'BOARDING_PARTY':
       return move('<-boards Galactica>', '<-board Galactica>');
     case 'CIVILIAN_DECK':
