@@ -139,6 +139,7 @@ export function BoardSvg() {
       {/* by the board shown, so the other one fades in as it comes */}
       {shipBox && shipView && <ShipBoxImage key={shipView.shown} shipBox={shipBox} shown={shipView.shown} allegiance={game.rebelBasestar?.allegiance ?? null} />}
       <SpaceSectorDefs />
+      <ShotDefs />
       <StandeeLiftDef />
       <ReservesFrame frame={SLOTS.damagedVipers} />
       <ReservesFrame frame={SLOTS.shipReserves} />
@@ -880,7 +881,7 @@ const svgPoints = (points: number[][]) => points.map(([x, y]) => `${x},${y}`).jo
 function Resources({ game }: { game: GameProjection }) {
   return (
     <g className="resources">
-      <ShieldDefs />
+      <ArmorDefs />
       {RESOURCE_NAMES.map((resource) => (
         <ResourceSlot key={resource} game={game} resource={resource} />
       ))}
@@ -889,7 +890,7 @@ function Resources({ game }: { game: GameProjection }) {
 }
 
 /**
- * A resource's gauge, and while "Preventive Policy" makes its next loss this turn smaller a shield around it, which
+ * A resource's gauge, and while "Preventive Policy" makes its next loss this turn smaller armor around it, which
  * explains that in the table's popover.
  */
 function ResourceSlot({ game, resource }: { game: GameProjection; resource: ResourceName }) {
@@ -903,56 +904,67 @@ function ResourceSlot({ game, resource }: { game: GameProjection; resource: Reso
   );
   return (
     <g {...handlers}>
-      {reduction > 0 && <Shield resource={resource} box={box} label={explained} />}
+      {reduction > 0 && <Armor resource={resource} box={box} label={explained} />}
       <Gauge resource={resource} value={game.galactica?.[resource] ?? null} box={box} />
     </g>
   );
 }
 
-// the shield reaches past the gauge's box on every side, and short of the next gauge's shield
-const SHIELD_PAD_X = 14;
-const SHIELD_PAD_Y = 12;
-// the hexagons of the field, flat on top: a hexagon and the edge to the next column tile it
-const CELL = 7;
-const CELL_HEIGHT = Math.sqrt(3) * CELL;
+// the armor reaches past the gauge's box on every side, and short of the next gauge's armor
+const ARMOR_PAD_X = 14;
+const ARMOR_PAD_Y = 12;
+// a corner plate: as thick as a rail is apart from the box, its arms along the top and down the side, its corner cut
+const PLATE = 9;
+const PLATE_ARM_X = 46;
+const PLATE_ARM_Y = 30;
+const PLATE_CUT = 10;
+const RAIL = 4;
+const RAIL_INSET = 3;
+const BOLT = 2.6;
+// the top left plate, and its outer edge: lit on the top plates, amber on the bottom ones
+const PLATE_OUTLINE = `M0,${PLATE_CUT} L${PLATE_CUT},0 H${PLATE_ARM_X} V${PLATE} H${PLATE} V${PLATE_ARM_Y} H0 Z`;
+const PLATE_EDGE = `M0,${PLATE_ARM_Y} V${PLATE_CUT} L${PLATE_CUT},0 H${PLATE_ARM_X}`;
 
-// The field's gradient, its cells and the mask that keeps them to its edge, once for every shield: each is drawn in its
-// shield's own box.
-function ShieldDefs() {
-  const half = CELL_HEIGHT / 2;
+// The steel's and the bolts' gradients, once for every armor.
+function ArmorDefs() {
   return (
     <defs>
-      <radialGradient id="shield-field">
-        <stop offset="0%" stopColor="#8fd0ff" stopOpacity={0} />
-        <stop offset="62%" stopColor="#8fd0ff" stopOpacity={0.02} />
-        <stop offset="100%" stopColor="#8fd0ff" stopOpacity={0.16} />
+      <linearGradient id="armor-steel" x1={0} x2={0} y1={0} y2={1}>
+        <stop offset="0" stopColor="#c3cbd4" />
+        <stop offset="0.45" stopColor="#7f8a96" />
+        <stop offset="1" stopColor="#3b434c" />
+      </linearGradient>
+      <radialGradient id="armor-bolt" cx={0.35} cy={0.3} r={0.75}>
+        <stop offset="0" stopColor="#f4f7fa" />
+        <stop offset="0.5" stopColor="#9ba5b0" />
+        <stop offset="1" stopColor="#3b434c" />
       </radialGradient>
-      <radialGradient id="shield-edge-fade">
-        <stop offset="35%" stopColor="#000" />
-        <stop offset="100%" stopColor="#fff" />
-      </radialGradient>
-      <mask id="shield-edge" maskContentUnits="objectBoundingBox">
-        <rect width={1} height={1} fill="url(#shield-edge-fade)" />
-      </mask>
-      <pattern id="shield-cells" width={3 * CELL} height={CELL_HEIGHT} patternUnits="userSpaceOnUse">
-        <path
-          className="shield-cell"
-          d={`M0,${half} L${CELL / 2},0 L${1.5 * CELL},0 L${2 * CELL},${half} L${1.5 * CELL},${CELL_HEIGHT} L${CELL / 2},${CELL_HEIGHT} Z M${2 * CELL},${half} L${3 * CELL},${half}`}
-        />
-      </pattern>
     </defs>
   );
 }
 
-function Shield({ resource, box, label }: { resource: ResourceName; box: Box; label: string }) {
-  const [x, y, width, height] = [box.x - SHIELD_PAD_X, box.y - SHIELD_PAD_Y, box.width + 2 * SHIELD_PAD_X, box.height + 2 * SHIELD_PAD_Y];
-  const radius = height / 2;
-  const outline = `M${x + radius},${y} H${x + width - radius} A${radius},${radius} 0 0 1 ${x + width - radius},${y + height} H${x + radius} A${radius},${radius} 0 0 1 ${x + radius},${y} Z`;
+/** Four bolted steel plates at the corners of the gauge on rails along its top and bottom, its sides open. */
+function Armor({ resource, box, label }: { resource: ResourceName; box: Box; label: string }) {
+  const [x, y, width, height] = [box.x - ARMOR_PAD_X, box.y - ARMOR_PAD_Y, box.width + 2 * ARMOR_PAD_X, box.height + 2 * ARMOR_PAD_Y];
+  const rail = { x: x + PLATE_ARM_X - 2, width: width - 2 * PLATE_ARM_X + 4, height: RAIL };
+  // each corner's plate is the top left one turned over onto it
+  const corners = [
+    [x, y, 1, 1],
+    [x + width, y, -1, 1],
+    [x, y + height, 1, -1],
+    [x + width, y + height, -1, -1],
+  ];
   return (
-    <g className="shield" data-shield={resource} data-motion={`shield:${resource}`} role="img" aria-label={label}>
-      <path className="shield-field" d={outline} fill="url(#shield-field)" />
-      <path className="shield-cells" d={outline} fill="url(#shield-cells)" mask="url(#shield-edge)" />
-      <path className="shield-rim" d={outline} />
+    <g className="armor" data-armor={resource} data-motion={`armor:${resource}`} role="img" aria-label={label}>
+      <rect className="armor-rail" {...rail} y={y + RAIL_INSET} />
+      <rect className="armor-rail" {...rail} y={y + height - RAIL_INSET - RAIL} />
+      {corners.map(([cornerX, cornerY, flipX, flipY]) => (
+        <g key={`${flipX}${flipY}`} transform={`translate(${cornerX} ${cornerY}) scale(${flipX} ${flipY})`}>
+          <path className="armor-plate" d={PLATE_OUTLINE} />
+          <path className={flipY > 0 ? 'armor-lit' : 'armor-edge'} d={PLATE_EDGE} />
+          <circle className="armor-bolt" cx={PLATE / 2 + 2} cy={PLATE / 2 + 2} r={BOLT} />
+        </g>
+      ))}
     </g>
   );
 }
@@ -969,7 +981,7 @@ const PIP_GAP = 3;
 const FIVES_GAP = 4;
 // the amount hangs off the box's bottom left corner, as a deck's count does, and covers no icon: it ends left of where
 // the narrow ones start (the phoenix 19 in) and starts under where the battlestar ends (39 down); growing left, it stays
-// short of the gauge before and its shield
+// short of the gauge before and its armor
 const AMOUNT_SIZE = 24;
 const AMOUNT_RIGHT = 16;
 const AMOUNT_TOP = 40;
@@ -1259,6 +1271,25 @@ function FreeSpace({ game }: { game: GameProjection }) {
         </g>
       </RevealGroup>
     </g>
+  );
+}
+
+// The paint of an attack's rounds and flashes (table/spotlight.ts): a round runs from a clear tail to a white-hot head.
+function ShotDefs() {
+  return (
+    <defs>
+      <linearGradient id="shot-round">
+        <stop offset="0" stopColor="#ff6a10" stopOpacity={0} />
+        <stop offset="0.55" stopColor="#ffa733" stopOpacity={0.85} />
+        <stop offset="0.86" stopColor="#ffe7a8" />
+        <stop offset="1" stopColor="#fff" />
+      </linearGradient>
+      <radialGradient id="shot-flash">
+        <stop offset="0" stopColor="#fffbe8" />
+        <stop offset="0.35" stopColor="#ffd36b" stopOpacity={0.9} />
+        <stop offset="1" stopColor="#ff7a1a" stopOpacity={0} />
+      </radialGradient>
+    </defs>
   );
 }
 

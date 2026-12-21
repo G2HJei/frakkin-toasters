@@ -54,7 +54,7 @@ describe('attackOf', () => {
     expect(attackOf(line({ kind: 'AttackGalacticaEvent', cylonShipId: 4 }))).toEqual({ from: ship(4), to: galactica });
     expect(attackOf(line({ kind: 'AttackCylonShipEvent', humanFighterId: 9, cylonShipId: 4 }))).toEqual({ from: ship(9), to: ship(4) });
     expect(attackOf(line({ kind: 'AttackCylonShipEvent', humanFighterId: null, cylonShipId: 4 }))).toEqual({ from: galactica, to: ship(4) });
-    expect(attackOf(line({ kind: 'LaunchNukeEvent', playerNumber: 1, area: 'SPACE_3' }))).toEqual({ from: galactica, to: '.board-svg [data-location="SPACE_3"]' });
+    expect(attackOf(line({ kind: 'LaunchNukeEvent', playerNumber: 1, area: 'SPACE_3' }))).toEqual({ from: galactica, to: '.board-svg [data-location="SPACE_3"]', nuke: true });
     expect(attackOf(line({ kind: 'MoveEvent', playerNumber: 1, destination: 'ARMORY' }))).toBeNull();
   });
 });

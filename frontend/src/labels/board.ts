@@ -21,7 +21,7 @@ export const CRITICAL_DAMAGE_LABEL = 'Critical damage';
 
 export const CRITICAL_DAMAGE_EXPLAINED = 'Galactica is destroyed when 6 of its locations are damaged, and the Cylons win.';
 
-// the shield around a resource whose next loss this turn is smaller, the card that raised it and what its popover
+// the armor around a resource whose next loss this turn is smaller, the card that raised it and what its popover
 // explains
 export const LOSS_REDUCTION_CARD = 'PREVENTIVE_POLICY';
 

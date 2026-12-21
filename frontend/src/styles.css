@@ -1570,27 +1570,41 @@ details[open] > summary::before {
     fill: #ff4f43;
 }
 
-/* "Preventive Policy"'s shield around a resource: a faint force field in the dradis glow, clear in the middle, its cells
-   and rim lit at the edge */
-/* the pattern's hexagon, styled where the board defines it */
-.board-svg .shield-cell {
-    fill: none;
-    stroke: var(--dradis-glow);
-    stroke-width: 0.7;
+/* "Preventive Policy"'s armor around a resource: steel plates lit from above, casting a shadow on the starfield, the
+   bottom ones edged in the answers' amber */
+.board-svg .armor {
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.75));
 }
 
-.board-svg .shield-cells {
-    opacity: 0.3;
-    pointer-events: none;
+.board-svg .armor-plate {
+    fill: url(#armor-steel);
+    stroke: #11161c;
+    stroke-width: 1.2;
 }
 
-.board-svg .shield-rim {
+.board-svg .armor-rail {
+    fill: #59636e;
+    stroke: #11161c;
+    stroke-width: 1;
+}
+
+.board-svg .armor-lit {
     fill: none;
-    stroke: var(--dradis-glow);
-    stroke-width: 1.5;
-    opacity: 0.5;
-    filter: drop-shadow(0 0 3px rgba(79, 163, 224, 0.5));
-    pointer-events: none;
+    stroke: rgba(240, 244, 248, 0.7);
+    stroke-width: 1.1;
+}
+
+.board-svg .armor-edge {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 1.4;
+    opacity: 0.85;
+}
+
+.board-svg .armor-bolt {
+    fill: url(#armor-bolt);
+    stroke: #1a2027;
+    stroke-width: 0.6;
 }
 
 .board-svg .marker polygon {
@@ -1617,14 +1631,26 @@ details[open] > summary::before {
     pointer-events: none;
 }
 
-/* an attack, from the attacker to its target (table/spotlight.ts) */
-.board-svg .tracer {
-    stroke: #ffb199;
-    stroke-width: 7;
-    stroke-linecap: round;
-    stroke-dasharray: 0.25 2;
-    filter: drop-shadow(0 0 8px rgba(255, 90, 60, 0.95));
+/* an attack: tracer rounds from the attacker to its target, a flash at the muzzle and sparks where each hits
+   (table/spotlight.ts) */
+.board-svg .shot {
     pointer-events: none;
+}
+
+.board-svg .shot .round {
+    filter: drop-shadow(0 0 4px rgba(255, 160, 50, 0.95));
+}
+
+.board-svg .shot .flash {
+    fill: #fff3c8;
+    filter: drop-shadow(0 0 5px rgba(255, 190, 80, 1));
+}
+
+.board-svg .shot .spark {
+    stroke: #ffd27a;
+    stroke-width: 2;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 3px rgba(255, 150, 40, 1));
 }
 
 /* what only changes its color, as the acting player's standee and mat do, changes it as softly as a piece comes and goes

@@ -408,7 +408,9 @@ with the cards it moves flying. It never jumps ahead or speeds up by itself; "Ju
   written twice but the stylesheet's (`EFFECT`).
 - What the line is about glows while it shows, as the line does in the log (`table/spotlight.ts`): `spotsOf` finds the
   pieces, places, players, resources and tracks by the names of the fields of its facts and its event, so a new fact or
-  event needs nothing there. An attack (`attackOf`) draws a tracer from the attacker to its target.
+  event needs nothing there. An attack (`attackOf`) fires a burst of three tracer rounds from the attacker's hull at the
+  target's, with a muzzle flash and sparks for each, that jolts a ship it hits (`trace`, its paint in `ShotDefs`); a
+  nuke flies as one big round into its area.
 - `TablePlayback` connects the two: it takes the messages in (a run of them, as the bots answer at once, every 200 ms),
   tells the story and shows the beats. A tab in the background plays on; its timers come late, so it shows what is due
   by then. Less motion (`prefers-reduced-motion`), or the speed "Instant", shows each message at once. After a reconnect the lines go on where
@@ -519,7 +521,8 @@ below their numbers.
 - From 4 damaged Galactica locations (`isCriticallyDamaged`) a "Critical damage" plate shows; hovering it explains that
   6 destroy Galactica.
 - Resources (`RESOURCES`, `resources.tsx`) mark their red zone. While "Preventive Policy" makes a resource's next loss
-  this turn smaller (`TurnProjection.lossReductions`) it shows, explained in the popover.
+  this turn smaller (`TurnProjection.lossReductions`), armor shows around it: bolted steel plates at its corners on
+  rails, explained in the popover.
 - The Boarding Party track isn't printed: `boarding-party.png` lies over the hull.
 - The Engine Room shows "activated" (`pegasus.engineRoomActivated`) from its action until the next Crisis Card takes
   its icon, or the turn ends.
