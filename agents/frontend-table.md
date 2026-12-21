@@ -135,7 +135,9 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   check runs and can't be closed. Once it is over and its last line has played, it folds on its own after a moment
   (`FOLD_AFTER`) into its overview (`CheckOverview`: the target, "Played before", "Face down" by player with as many
   backs, a thin rule, the piles, the interrupts, the strength and result; its cards lie half over each other, each right
-  of the one before it, in the shuffle's line too) and, under a rule, every line of what the check did to the game, before its result
+  of the one before it, in the shuffle's line too; hovering a row's cards shows them all in the popover as the turn
+  panel's frame of the group does, a player named by the character he had then, `CardsRow`, the face-down backs only
+  where a player is known) and, under a rule, every line of what the check did to the game, before its result
   too (`checkPart: 'effect'`). `runsCheck` leaves out what only runs the check: its steps (`CHECK_STEPS`: the reveal
   and tiebreak of the cards played before it, the Destiny cards, the shuffle, "Dradis Contact takes effect", the
   Treachery cards Reckless draws, the total, the result, Political Prowess's, the discard), cards played into it (from
@@ -686,7 +688,8 @@ opening it, each without a preview of its own (`Revealing`, `RevealingTiles`, `C
 face-up hand, the face-up cards of a mat's pile ("Revealed" apart from the viewer's own; its back keeps its own
 popover), the Quorum Cards in play, a skill check's frames (played before, face up, face down, matching, not matching,
 resolved: the whole frame, each player's cards under his portrait, large; the portraits in the frame have no tooltip),
-the cards in an interrupt window and played as interrupts this turn (by player in the same way), the Crisis Cards in
+the rows of cards of the log's overview of a skill check and of its shuffle's line in the same way (`sectionsByPlayer`
+builds both), the cards in an interrupt window and played as interrupts this turn (by player in the same way), the Crisis Cards in
 play (turn panel and board), the cards that changed a die roll, and each player's Loyalty and Motive Cards in the
 results. A popover opened in a dialog lies over it (`over-dialog`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the preview a second one;
 inside a lit target the board's images drop their `<title>` tooltip (`InTarget`). A click anywhere closes the pile's

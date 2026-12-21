@@ -174,6 +174,20 @@ export const SKILL_CHECK_ROWS = {
   result: 'Result',
 };
 
+// The titles of the popovers of a skill check's groups of cards, the turn panel's frames and the log overview's rows.
+export const SKILL_CHECK_POPOVERS = {
+  before: 'Played before the check',
+  faceUp: 'Put in face up',
+  faceDown: "The skill check's face-down cards",
+  matching: 'Matching cards',
+  notMatching: 'Cards not matching',
+  interrupts: 'Interrupt cards played',
+  // the headings of the cards nobody is known to have put in: the Destiny cards among the face-down backs, and in the
+  // piles the cards put in face down
+  destiny: 'Destiny',
+  putInFaceDown: 'Put in face down',
+};
+
 /** The title of a skill check's group in the log: "Skill check: Crash Landing", its card on hover. */
 export function skillCheckTitleParts(type: string | null, context: LabelContext): Part[] {
   return fillTemplate('Skill check: {type}', { type }, 'SkillCheckFact.SkillCheckStarted', context);

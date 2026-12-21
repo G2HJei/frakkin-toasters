@@ -5,13 +5,14 @@ import { characterArt, skillBackArt, skillCardArt } from '../../art/images';
 import { Words } from '../../art/Words';
 import { PassIcon } from '../../input/ArtSlot';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
-import { constantLabel, playerLabel, SKILL_CHECK_ROWS, skillCardLabel } from '../../labels/describe';
+import { constantLabel, playerLabel, SKILL_CHECK_POPOVERS, SKILL_CHECK_ROWS, skillCardLabel } from '../../labels/describe';
 import { isNewTo, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, SkillCard } from '../../wire/types';
 import { ChatCompose, ChatLineItem, continues, useCharactersSaid } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
 import { NewMark } from '../NewMark';
+import { revealSkillBacks, revealSkillCards, sectionsByPlayer, useRevealHandlers, type RevealCard, type RevealSection } from '../reveal';
 import { useTable } from '../tableContext';
 import { checkPiles, faceDownBy, type CheckCount, type CheckPile, type CheckStory, type LogLine, type TurnStory } from './story';
 import { useFollowBottom } from './useFollowBottom';
@@ -366,30 +367,21 @@ function CheckOverview({ check }: { check: CheckStory }) {
         </div>
       )}
       {check.before.length > 0 && (
-        <div>
-          <dt>{SKILL_CHECK_ROWS.before}</dt>
-          <dd>
-            <CardsByPlayer list={check.before} />
-          </dd>
-        </div>
+        <CardsRow label={SKILL_CHECK_ROWS.before} reveal={cardsReveal(`${check.key}-before`, SKILL_CHECK_POPOVERS.before, check.before)}>
+          <CardsByPlayer list={check.before} />
+        </CardsRow>
       )}
       {faceDown.length > 0 && (
-        <div className="face-down">
-          <dt>{SKILL_CHECK_ROWS.faceDown}</dt>
-          <dd>
-            <CountsByPlayer list={faceDown} />
-          </dd>
-        </div>
+        <CardsRow className="face-down" label={SKILL_CHECK_ROWS.faceDown} reveal={faceDownReveal(`${check.key}-face-down`, faceDown)}>
+          <CountsByPlayer list={faceDown} />
+        </CardsRow>
       )}
       {faceDown.length > 0 && piles.length > 0 && <div className="piles-rule" role="presentation" />}
-      <PileRows piles={piles} />
+      <PileRows id={check.key} piles={piles} />
       {check.interrupts.length > 0 && (
-        <div>
-          <dt>{SKILL_CHECK_ROWS.interrupts}</dt>
-          <dd>
-            <CardsByPlayer list={check.interrupts} />
-          </dd>
-        </div>
+        <CardsRow label={SKILL_CHECK_ROWS.interrupts} reveal={cardsReveal(`${check.key}-interrupts`, SKILL_CHECK_POPOVERS.interrupts, check.interrupts)}>
+          <CardsByPlayer list={check.interrupts} />
+        </CardsRow>
       )}
       {(check.strength !== null || check.outcome) && (
         <div className={`total ${tone}`.trim()}>
@@ -408,25 +400,64 @@ function CheckOverview({ check }: { check: CheckStory }) {
   );
 }
 
+interface RowReveal {
+  id: string;
+  title: string;
+  sections: RevealSection[];
+}
+
+// A row of cards, whose cards show all at once on hover as a turn panel's frame shows its group: each player's under his
+// portrait and name, large. So a card or a portrait in it has no preview or tooltip of its own.
+function CardsRow({ className, label, reveal, children }: { className?: string; label: string; reveal: RowReveal; children: ReactNode }) {
+  const handlers = useRevealHandlers(reveal.id, reveal.title, reveal.sections);
+  return (
+    <div className={className}>
+      <dt>{label}</dt>
+      <dd {...handlers}>{children}</dd>
+    </div>
+  );
+}
+
+// the popover's sections by player, each named by the character he had then, as the lines name him
+function byPlayer(groups: { player: number | null; character: string | null; cards: RevealCard[] }[], nobody = ''): RevealSection[] {
+  return sectionsByPlayer(
+    groups.map(({ player, character, cards }) => ({ player: player === null ? null : { name: playerLabel(player, character), portrait: character ? characterArt(character) : null }, cards })),
+    nobody,
+  );
+}
+
+function cardsReveal(id: string, title: string, list: { player: number | null; character: string | null; cards: SkillCard[] }[], nobody = ''): RowReveal {
+  return { id, title, sections: byPlayer(list.map((one) => ({ ...one, cards: revealSkillCards(one.cards) })), nobody) };
+}
+
+// the backs by player, as the turn panel's face-down frame shows them; none where nobody is known, as the row shows it all
+function faceDownReveal(id: string, list: CheckCount[]): RowReveal {
+  const known = list.some((one) => one.player !== null);
+  const sections = known ? byPlayer(list.map((one) => ({ ...one, cards: revealSkillBacks(one.count) })), SKILL_CHECK_POPOVERS.destiny) : [];
+  return { id, title: SKILL_CHECK_POPOVERS.faceDown, sections };
+}
+
 // each player's portrait, then his cards; the cards nobody is known to have played have none: the Destiny cards
 function CardsByPlayer({ list }: { list: { player: number | null; character: string | null; cards: SkillCard[] }[] }) {
   return list.map((one) => (
     <span key={one.player ?? 'nobody'} className="check-by">
-      {one.player !== null && <CheckPlayer player={one.player} character={one.character} />}
+      {one.player !== null && <CheckPlayer player={one.player} character={one.character} inRow />}
       <CardImages cards={one.cards} />
     </span>
   ));
 }
 
-// each player's portrait, then the backs of the cards he put in face down; the Destiny cards have none
+// each player's portrait, then the backs of the cards he put in face down; the Destiny cards have none. Where a player
+// is known the row's popover counts them, otherwise their tooltip does
 function CountsByPlayer({ list }: { list: CheckCount[] }) {
   const back = skillBackArt();
+  const known = list.some((one) => one.player !== null);
   return list.map((one) => {
     const words = `${one.count} Skill Card${one.count === 1 ? '' : 's'}`;
     return (
       <span key={one.player ?? 'nobody'} className="check-by">
-        {one.player !== null && <CheckPlayer player={one.player} character={one.character} />}
-        <span className="check-cards" role="img" aria-label={words} title={words}>
+        {one.player !== null && <CheckPlayer player={one.player} character={one.character} inRow />}
+        <span className="check-cards" role="img" aria-label={words} title={known ? undefined : words}>
           {back ? Array.from({ length: one.count }, (_, at) => <ArtImg key={at} art={back} preview={false} />) : words}
         </span>
       </span>
@@ -434,35 +465,44 @@ function CountsByPlayer({ list }: { list: CheckCount[] }) {
   });
 }
 
-// a row per pile that holds cards, its cards by who put them in face up
-function PileRows({ piles }: { piles: CheckPile[] }) {
+// a row per pile that holds cards, its cards by who put them in face up; the id is the check's or the shuffle line's
+function PileRows({ id, piles }: { id: string; piles: CheckPile[] }) {
   return piles.map((pile) => (
-    <div key={pile.matching ? 'matching' : 'not-matching'} className={pile.matching ? 'matching' : 'not-matching'}>
-      <dt>{pile.matching ? SKILL_CHECK_ROWS.matching : SKILL_CHECK_ROWS.notMatching}</dt>
-      <dd>
-        <CardsByPlayer list={pile.cards} />
-      </dd>
-    </div>
+    <CardsRow
+      key={pile.matching ? 'matching' : 'not-matching'}
+      className={pile.matching ? 'matching' : 'not-matching'}
+      label={pile.matching ? SKILL_CHECK_ROWS.matching : SKILL_CHECK_ROWS.notMatching}
+      reveal={cardsReveal(
+        `${id}-${pile.matching ? 'matching' : 'not-matching'}`,
+        pile.matching ? SKILL_CHECK_POPOVERS.matching : SKILL_CHECK_POPOVERS.notMatching,
+        pile.cards,
+        SKILL_CHECK_POPOVERS.putInFaceDown,
+      )}
+    >
+      <CardsByPlayer list={pile.cards} />
+    </CardsRow>
   ));
 }
 
-function CheckPlayer({ player, character }: { player: number; character: string | null }) {
+// a player's portrait, his initial before he has a character; in a row of cards, whose popover names him, without a
+// tooltip or a preview of its own
+function CheckPlayer({ player, character, inRow = false }: { player: number; character: string | null; inRow?: boolean }) {
   const portrait = character ? characterArt(character) : null;
   const name = playerLabel(player, character);
   return (
-    <span className="check-player" title={name}>
-      {portrait ? <ArtImg art={portrait} /> : <span className="initial">{name.slice(0, 1)}</span>}
+    <span className="check-player" title={inRow ? undefined : name}>
+      {portrait ? <ArtImg art={portrait} preview={!inRow} /> : <span className="initial">{name.slice(0, 1)}</span>}
     </span>
   );
 }
 
-// the same card may be there twice, so by place
+// the same card may be there twice, so by place; the row's popover shows them
 function CardImages({ cards }: { cards: SkillCard[] }) {
   return (
     <span className="check-cards">
       {cards.map((card, index) => {
         const art = skillCardArt(card);
-        return art ? <ArtImg key={index} art={art} /> : <span key={index}>{skillCardLabel(card)}</span>;
+        return art ? <ArtImg key={index} art={art} preview={false} /> : <span key={index}>{skillCardLabel(card)}</span>;
       })}
     </span>
   );
@@ -530,7 +570,7 @@ function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; 
       <li ref={ref} className="scope game piles" data-line={line.key}>
         <span className="line-token" />
         <dl className="check-overview">
-          <PileRows piles={line.piles} />
+          <PileRows id={line.key} piles={line.piles} />
         </dl>
         {onReplay && <ReplayButton onClick={() => onReplay(line.key)} />}
       </li>

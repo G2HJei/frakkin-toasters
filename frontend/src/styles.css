@@ -5859,7 +5859,9 @@ button.playable.picked .art {
     color: var(--steel-300);
 }
 
+/* as wide as its cards, which a row's popover opens over (CardsRow), not the whole log's */
 .table-page .log .check-overview dd {
+    justify-self: start;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

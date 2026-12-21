@@ -4,6 +4,7 @@ import { useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, LogEntry, SkillCard } from '../../wire/types';
 import { usePlayback } from '../playback';
+import { RevealLayer, useReveal } from '../reveal';
 import { LogPanel, type LogPanelProps } from './LogPanel';
 import type { CheckStory, LogLine, TurnStory } from './story';
 
@@ -197,9 +198,31 @@ describe('LogPanel with a skill check', () => {
   };
   const title = () => screen.getByRole('button', { name: /Skill check: Crash Landing/ });
   const shows = (words: string) => items().some((item) => item === words);
+  const renderWithReveal = () =>
+    render(
+      <>
+        <LogPanel />
+        <RevealLayer />
+      </>,
+    );
+  // the groups of a row's cards: whose portrait leads them, if any, and how many cards follow
+  const groups = (row: Element) =>
+    [...row.querySelectorAll('.check-by')].map((group) => [group.querySelector('.check-player img')?.getAttribute('alt') ?? null, group.querySelectorAll('.check-cards > *').length]);
+  // the popover a row opens on hover: each section's heading, the portrait that leads it, and its cards
+  const hover = (row: Element) => {
+    act(() => {
+      fireEvent.pointerEnter(row.querySelector('dd')!, { clientX: 10, clientY: 10 });
+    });
+    return [...document.querySelectorAll('.reveal-pop .reveal-section')].map((section) => [
+      section.querySelector('.reveal-section-title')?.textContent ?? '',
+      section.querySelector('.reveal-portrait')?.getAttribute('alt') ?? null,
+      [...section.querySelectorAll('ol img')].map((image) => image.getAttribute('alt')),
+    ]);
+  };
 
   afterEach(() => {
     vi.useRealTimers();
+    useReveal.getState().hide();
   });
 
   it('folds a check that is over into what it came to, and what its result did, and opens to all its lines on a click', () => {
@@ -224,43 +247,82 @@ describe('LogPanel with a skill check', () => {
     expect(shows('Moves to the Armory')).toBe(true);
   });
 
-  it('names in its piles who put a card in face up, after the cards nobody played', () => {
+  it('names in its piles who put a card in face up, after the cards nobody played, and shows a pile whole on hover', () => {
     const destiny = { type: 'EXECUTIVE_ORDER', value: 1 } as unknown as SkillCard;
     const [turn] = story(true);
-    const faceUp: CheckStory = { ...check(true), faceUp: [{ player: 3, character: null, cards: [LAUNCH_SCOUT_2] }], matching: [LAUNCH_SCOUT_2, destiny] };
+    const faceUp: CheckStory = { ...check(true), faceUp: [{ player: 3, character: 'LAURA_ROSLIN', cards: [LAUNCH_SCOUT_2] }], matching: [LAUNCH_SCOUT_2, destiny] };
     const lines = turn.steps[0].lines.map((one) => (one.check ? { ...one, check: faceUp } : one));
     usePlayback.setState({ story: [{ ...turn, steps: [{ ...turn.steps[0], lines }] }] });
-    render(<LogPanel />);
+    renderWithReveal();
 
     expect(screen.queryByText('Face up')).toBeNull();
-    const pile = [...document.querySelectorAll('.check-overview .matching .check-by')];
-    expect(pile.map((group) => [group.querySelector('.check-player')?.getAttribute('title') ?? null, group.querySelectorAll('.check-cards > *').length])).toEqual([
+    const row = document.querySelector('.check-overview .matching')!;
+    expect(groups(row)).toEqual([
       [null, 1],
-      ['Player 3', 1],
+      ['Laura Roslin', 1],
+    ]);
+    // the popover names him, not a tooltip of his portrait
+    expect(row.querySelector('.check-player')?.getAttribute('title')).toBeNull();
+    expect(hover(row)).toEqual([
+      ['Put in face down · 1', null, ['Executive Order 1']],
+      ['Laura Roslin · 1', 'Laura Roslin', ['Launch Scout 2']],
     ]);
   });
 
-  it('counts who put how many cards in face down, the Destiny cards first, apart from the piles', () => {
+  it('shows a pile nobody is known to have put a card in face up whole on hover, without headings', () => {
+    const destiny = { type: 'EXECUTIVE_ORDER', value: 1 } as unknown as SkillCard;
+    const [turn] = story(true);
+    const lines = turn.steps[0].lines.map((one) => (one.check ? { ...one, check: { ...check(true), matching: [LAUNCH_SCOUT_2, destiny] } } : one));
+    usePlayback.setState({ story: [{ ...turn, steps: [{ ...turn.steps[0], lines }] }] });
+    renderWithReveal();
+
+    expect(hover(document.querySelector('.check-overview .matching')!)).toEqual([['', null, ['Launch Scout 2', 'Executive Order 1']]]);
+  });
+
+  it('shows the cards played before it and the interrupts together on hover, by player', () => {
+    const strategic = { type: 'STRATEGIC_PLANNING', value: 4 } as unknown as SkillCard;
+    const [turn] = story(true);
+    const played: CheckStory = {
+      ...check(true),
+      before: [{ player: 2, character: 'WILLIAM_ADAMA', cards: [LAUNCH_SCOUT_2] }],
+      interrupts: [{ player: 3, character: 'LAURA_ROSLIN', cards: [strategic] }],
+    };
+    const lines = turn.steps[0].lines.map((one) => (one.check ? { ...one, check: played } : one));
+    usePlayback.setState({ story: [{ ...turn, steps: [{ ...turn.steps[0], lines }] }] });
+    renderWithReveal();
+
+    const row = (name: string) => screen.getByText(name, { selector: 'dt' }).parentElement!;
+    expect(hover(row('Played before'))).toEqual([['William Adama · 1', 'William Adama', ['Launch Scout 2']]]);
+    expect(hover(row('Interrupts'))).toEqual([['Laura Roslin · 1', 'Laura Roslin', ['Strategic Planning 4']]]);
+  });
+
+  it('counts who put how many cards in face down, the Destiny cards first, apart from the piles, and shows the backs by player on hover', () => {
     const [turn] = story(true);
     const faceDown: CheckStory = {
       ...check(true),
       faceDown: [
         { player: null, character: null, count: 2 },
-        { player: 2, character: null, count: 1 },
-        { player: 3, character: null, count: 2 },
+        { player: 2, character: 'LAURA_ROSLIN', count: 1 },
+        { player: 3, character: 'WILLIAM_ADAMA', count: 2 },
       ],
     };
     const lines = turn.steps[0].lines.map((one) => (one.check ? { ...one, check: faceDown } : one));
     usePlayback.setState({ story: [{ ...turn, steps: [{ ...turn.steps[0], lines }] }] });
-    render(<LogPanel />);
+    renderWithReveal();
 
     const rows = [...document.querySelectorAll('.check-overview > *')].map((row) => row.className);
     expect(rows.slice(0, 3)).toEqual(['face-down', 'piles-rule', 'matching']);
-    const counted = [...document.querySelectorAll('.check-overview .face-down .check-by')];
-    expect(counted.map((group) => [group.querySelector('.check-player')?.getAttribute('title') ?? null, group.querySelector('.check-cards')?.getAttribute('aria-label')])).toEqual([
+    const row = document.querySelector('.check-overview .face-down')!;
+    const counted = [...row.querySelectorAll('.check-by')];
+    expect(counted.map((group) => [group.querySelector('.check-player img')?.getAttribute('alt') ?? null, group.querySelector('.check-cards')?.getAttribute('aria-label')])).toEqual([
       [null, '2 Skill Cards'],
-      ['Player 2', '1 Skill Card'],
-      ['Player 3', '2 Skill Cards'],
+      ['Laura Roslin', '1 Skill Card'],
+      ['William Adama', '2 Skill Cards'],
+    ]);
+    expect(hover(row)).toEqual([
+      ['Destiny · 2', null, ['Skill Card', 'Skill Card']],
+      ['Laura Roslin · 1', 'Laura Roslin', ['Skill Card']],
+      ['William Adama · 2', 'William Adama', ['Skill Card', 'Skill Card']],
     ]);
   });
 
@@ -271,21 +333,25 @@ describe('LogPanel with a skill check', () => {
       ...line('shuffle', DRAWS, ''),
       words: [],
       piles: [
-        { matching: true, cards: [{ player: null, character: null, cards: [destiny] }, { player: 3, character: null, cards: [LAUNCH_SCOUT_2] }] },
+        { matching: true, cards: [{ player: null, character: null, cards: [destiny] }, { player: 3, character: 'LAURA_ROSLIN', cards: [LAUNCH_SCOUT_2] }] },
         { matching: false, cards: [{ player: null, character: null, cards: [redTape] }] },
       ],
     };
     usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [shuffle] }] }] });
-    render(<LogPanel />);
+    renderWithReveal();
 
     const rows = [...document.querySelectorAll('.lines > li.piles .check-overview > div')];
     expect(rows.map((row) => [row.className, row.querySelector('dt')?.textContent])).toEqual([
       ['matching', 'Matching'],
       ['not-matching', 'Not matching'],
     ]);
-    expect([...rows[0].querySelectorAll('.check-by')].map((group) => [group.querySelector('.check-player')?.getAttribute('title') ?? null, group.querySelectorAll('.check-cards > *').length])).toEqual([
+    expect(groups(rows[0])).toEqual([
       [null, 1],
-      ['Player 3', 1],
+      ['Laura Roslin', 1],
+    ]);
+    expect(hover(rows[0])).toEqual([
+      ['Put in face down · 1', null, ['Executive Order 1']],
+      ['Laura Roslin · 1', 'Laura Roslin', ['Launch Scout 2']],
     ]);
   });
 

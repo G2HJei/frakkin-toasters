@@ -5,9 +5,11 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ArtImg, CardTile, type CardSize } from '../art/Art';
-import type { ArtRef } from '../art/images';
+import { skillBackArt, skillCardArt, type ArtRef } from '../art/images';
 import { closesOnClick, isTap, tapOpener } from '../art/closeOnClick';
 import { roomBeside, usePlaceNear, type Point } from '../art/nearPointer';
+import { skillCardLabel } from '../labels/describe';
+import type { SkillCard } from '../wire/types';
 import { useTable } from './tableContext';
 
 export interface RevealCard {
@@ -100,6 +102,31 @@ export const useReveal = create<RevealState>((set, get) => ({
   },
   hide: () => set({ open: null, closing: null }),
 }));
+
+/** The player a section's cards are his: his name, and his portrait, null before he has a character. */
+export interface SectionPlayer {
+  name: string;
+  portrait: ArtRef | null;
+}
+
+/**
+ * A group's popover: all its cards, each player's under his portrait and name, large, to tell at a glance who played
+ * what, after the ones nobody is known to have played under the nobody heading; only the cards where nobody is known.
+ */
+export function sectionsByPlayer(groups: { player: SectionPlayer | null; cards: RevealCard[]; hidden?: boolean }[], nobody = ''): RevealSection[] {
+  const known = groups.some((group) => group.player !== null);
+  return groups.map(({ player, cards, hidden }) => (player === null ? { title: known ? nobody : '', cards, hidden } : { title: player.name, cards, hidden, portrait: player.portrait }));
+}
+
+/** Skill Cards in a popover, the back for one the viewer may not see. */
+export function revealSkillCards(cards: readonly (SkillCard | null)[]): RevealCard[] {
+  const back = skillBackArt();
+  return cards.map((card) => (card ? { art: skillCardArt(card), label: skillCardLabel(card) } : { art: back, label: back?.label ?? skillCardLabel(null) }));
+}
+
+export function revealSkillBacks(count: number): RevealCard[] {
+  return revealSkillCards(Array.from({ length: count }, () => null));
+}
 
 export function visibleSections(sections: RevealSection[], sandbox: boolean): RevealSection[] {
   return sections.filter((section) => section.cards.length > 0 && (!section.hidden || sandbox));
