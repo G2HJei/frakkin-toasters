@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import overlay from './cylon-locations.layout.json';
-import { BOARD_BUTTONS, BOARD_HEIGHT, BOARD_WIDTH, CYLON_SUPPLY, DISTANCE, layoutFor, SLOTS, type Box } from './layout';
+import { BOARD_BUTTONS, BOARD_HEIGHT, BOARD_WIDTH, CYLON_SUPPLY, DISTANCE, layoutFor, PIECES, SLOTS, type Box } from './layout';
 
 const CYLON_LOCATIONS = Object.keys(overlay.locations);
 
@@ -134,13 +134,19 @@ describe("New Caprica's board", () => {
   const NEW_CAPRICA = ['DETENTION', 'MEDICAL_CENTER', 'RESISTANCE_HQ', 'OCCUPATION_AUTHORITY', 'BREEDERS_CANYON', 'SHIPYARD'] as const;
   const pegasus = ['PEGASUS_CIC', 'AIRLOCK', 'MAIN_BATTERIES', 'ENGINE_ROOM'] as const;
 
-  it("lies in Colonial One's place, on the board, clear of Pegasus and the objective's column", () => {
+  it("lies in Colonial One's place and the room above it, on the board, clear of everything around it", () => {
     expect(inside(board.image, BOARD)).toBe(true);
     expect(apart(board.image, COLUMN)).toBe(true);
+    // the distance count, which goes down the column as destinations are reached, ends right of it (BoardSvg's Objective)
+    expect(board.image.x).toBeGreaterThanOrEqual(DISTANCE.x + DISTANCE.width + 8);
+    expect(apart(board.image, PIECES.pegasus)).toBe(true);
     for (const name of pegasus) {
       expect(apart(board.image, layout.locations[name]), name).toBe(true);
     }
     expect(apart(board.image, layout.cylonLocations)).toBe(true);
+    for (const reserves of ['damagedVipers', 'shipReserves'] as const) {
+      expect(board.image.y + board.image.height, reserves).toBeLessThanOrEqual(layout.labels[reserves]!.y - LABEL_HALF);
+    }
   });
 
   it("holds its locations, the size of Colonial One's ones, the stacks and the occupation forces' slots", () => {
@@ -166,9 +172,9 @@ describe("New Caprica's board", () => {
     }
   });
 
-  it("labels the board inside its top edge, as Pegasus' label lies on its own", () => {
+  it("labels the board in the middle of its top edge, as Pegasus' label lies on its own", () => {
     const label = layout.labels.newCaprica!;
-    expect(label.x).toBeGreaterThan(board.image.x);
+    expect(label.x).toBe(board.image.x + board.image.width / 2);
     expect(label.y - LABEL_HALF).toBeGreaterThanOrEqual(board.image.y);
     expect(label.y + LABEL_HALF).toBeLessThanOrEqual(Math.min(...NEW_CAPRICA.map((name) => layout.locations[name].y)));
   });

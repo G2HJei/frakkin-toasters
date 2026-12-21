@@ -1771,9 +1771,14 @@ details[open] > summary::before {
     fill: #9fb6d4;
 }
 
-/* the occupation forces stand on their slots as the pieces do on the board, casting a shadow */
+/* the occupation forces stand on their slots with a red edge, casting a shadow, and a stack's civilian ships lie lifted
+   off its picture with a white edge (NewCapricaPieceDefs in board/BoardSvg) */
 .board-svg .occupation-force {
-    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.85));
+    filter: url(#occupation-force-edge);
+}
+
+.board-svg .stack-ship {
+    filter: url(#stack-ship-lift);
 }
 
 /* a damaged location's label, like the Engine Room's "activated" but red */

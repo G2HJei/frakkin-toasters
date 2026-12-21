@@ -932,6 +932,9 @@ describe('the board under New Caprica', () => {
         const slot = layoutFor('NEW_CAPRICA').newCaprica!.forces.OCCUPATION_AUTHORITY!;
         const first = forces('OCCUPATION_AUTHORITY').querySelector('image.occupation-force')!;
         expect(Number(first.getAttribute('y'))).toBeGreaterThanOrEqual(slot.y);
+        // their red edge and the stacks' lift (styles.css) are the board's filters
+        expect(board.querySelector('filter#occupation-force-edge')).not.toBeNull();
+        expect(board.querySelector('filter#stack-ship-lift')).not.toBeNull();
     });
 
     it('shows the two stacks with their counts, and what the viewer may see of them on hover', () => {
@@ -941,6 +944,7 @@ describe('the board under New Caprica', () => {
         expect(stack('LOCKED').getAttribute('data-pile-size')).toBe('9');
         expect(stack('PREPARED').getAttribute('data-pile-size')).toBe('2');
         expect(stack('LOCKED').getAttribute('data-pile-holds')).toBe('CIVILIAN');
+        expect(stack('PREPARED').querySelectorAll('image.stack-ship')).toHaveLength(2);
 
         fireEvent.pointerEnter(board.querySelector('[data-reveal="stack-LOCKED"]')!);
         const open = useReveal.getState().open!;

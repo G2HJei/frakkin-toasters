@@ -651,6 +651,7 @@ function NewCapricaPieces({ board, newCaprica }: { board: NewCapricaBoard; newCa
   const token = tokenArt('OCCUPATION_FORCE');
   return (
     <g className="new-caprica-pieces">
+      <NewCapricaPieceDefs />
       {(newCaprica.occupationForces ?? []).map(({ location, count }) => {
         const slot = location ? board.forces[location] : undefined;
         if (!location || !slot || count <= 0 || !token) {
@@ -675,6 +676,51 @@ function NewCapricaPieces({ board, newCaprica }: { board: NewCapricaBoard; newCa
   );
 }
 
+// The pieces on the settlement picture would sink into it: an occupation force takes a red edge along its outline, and
+// a stack's civilian ships a white one with the standees' two shadows, lifted off the stack's picture
+// (`.occupation-force` and `.stack-ship` in styles.css). In the board's pixels, about 2 a screen pixel.
+function NewCapricaPieceDefs() {
+  return (
+    <defs>
+      <filter id="occupation-force-edge" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
+        <feMorphology in="SourceAlpha" operator="dilate" radius={2.5} />
+        <feGaussianBlur stdDeviation={0.5} result="grown" />
+        <feFlood floodColor="#e5372c" />
+        <feComposite in2="grown" operator="in" result="edge" />
+        <feGaussianBlur in="SourceAlpha" stdDeviation={3} />
+        <feOffset dy={4} result="drop" />
+        <feFlood floodColor="#000" floodOpacity={0.85} />
+        <feComposite in2="drop" operator="in" result="shadow" />
+        <feMerge>
+          <feMergeNode in="shadow" />
+          <feMergeNode in="edge" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="stack-ship-lift" x="-50%" y="-50%" width="200%" height="240%" colorInterpolationFilters="sRGB">
+        <feMorphology in="SourceAlpha" operator="dilate" radius={2.5} />
+        <feGaussianBlur stdDeviation={0.5} result="grown" />
+        <feFlood floodColor="#fff" />
+        <feComposite in2="grown" operator="in" result="edge" />
+        <feGaussianBlur in="SourceAlpha" stdDeviation={2.5} />
+        <feOffset dy={5} result="near" />
+        <feFlood floodColor="#000" floodOpacity={0.9} />
+        <feComposite in2="near" operator="in" result="contact" />
+        <feGaussianBlur in="SourceAlpha" stdDeviation={8} />
+        <feOffset dy={14} result="far" />
+        <feFlood floodColor="#000" floodOpacity={0.6} />
+        <feComposite in2="far" operator="in" result="ambient" />
+        <feMerge>
+          <feMergeNode in="ambient" />
+          <feMergeNode in="contact" />
+          <feMergeNode in="edge" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  );
+}
+
 function CivilianStackPile({ name, board, stack }: { name: CivilianStack; board: NewCapricaBoard; stack: NewCapricaProjection['lockedShips'] }) {
   const back = shipArt('CIVILIAN');
   const count = stack?.size ?? 0;
@@ -692,7 +738,7 @@ function CivilianStackPile({ name, board, stack }: { name: CivilianStack; board:
         <rect className="hotspot" {...board.stacks[name]} />
         {back &&
           Array.from({ length: shown }, (_, index) => (
-            <SvgArt key={index} art={back} x={left + index * step} y={top + (shown - 1 - index) * 6} width={width} height={height} className="piece" preview={false} motion={`stack:${name}:${index}`} />
+            <SvgArt key={index} art={back} x={left + index * step} y={top + (shown - 1 - index) * 6} width={width} height={height} className="stack-ship" preview={false} motion={`stack:${name}:${index}`} />
           ))}
         <Count x={picture.x + picture.width - 4} y={picture.y + 4} value={count} size={24} align="end" motion={`stacked:${name}`} />
       </g>

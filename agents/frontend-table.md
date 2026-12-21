@@ -529,18 +529,26 @@ below their numbers.
   up or down as on the board, and "ally token: benevolent" ("unknown" face down), then "location token: ..." for the
   location's own.
 - Under New Caprica the Cylon locations lie at the top from the start, as under Earth (`NEW_CAPRICA`'s entries in
-  `board.layout.json`). Once its phase begins (`newCaprica.step`), New Caprica's board takes Colonial One's place
-  (`slots.newCapricaBoard`, `NewCapricaPiece`, fading in as it comes): `Board/new-caprica.webp`, composed on the
-  settlement picture of `materials-unsorted/` (its edges fading into the starfield) with the location cards' pictures
-  cut from the board's scan, and measured in its own pixels (`new-caprica.layout.json`, placed by `layout.ts` as
-  `layout.newCaprica`): "Detention", the "Medical Center" and "Resistance HQ" in the top row, "Occupation Authority",
-  "Breeder's Canyon" and the "Shipyard" under them with the Prepared stack above the Locked one at their right, and
-  the occupation forces' empty slots under the bottom row. Its label is a section label like Pegasus'. Its locations
-  work as any other, of Colonial One's size; hovering one shows the whole card cut from the scan (`Location/`).
+  `board.layout.json`). Once its phase begins (`newCaprica.step`), New Caprica's board takes Colonial One's place and
+  all the room around it (`slots.newCapricaBoard`, `NewCapricaPiece`, fading in as it comes): from under the Cylon
+  locations down to the reserves' labels, between the objective's column (with its distance count) and Pegasus,
+  which `layout.test.ts` checks. It is `Board/new-caprica`, composed on the settlement picture of `materials-unsorted/`
+  (its edges fading into the starfield), and measured in its own pixels (`new-caprica.layout.json`, placed by
+  `layout.ts` as `layout.newCaprica`). Its locations lie in Galactica's frames, flat gray and cut from
+  `Board/galactica` (the Research Lab's, and for "Detention" and the "Medical Center" the Brig's hazard frame, its band
+  outside the location's box as on Galactica), with the pictures of their `Location/` cards and their names in
+  Galactica's printed font (Copperplate Gothic Bold): "Detention", the "Medical Center" and "Resistance HQ" in the top
+  row, centered and spaced for the bands, "Occupation Authority", "Breeder's Canyon" and the "Shipyard" under them with
+  the Prepared stack above the Locked one at their right, and the occupation forces' empty slots under the bottom row,
+  the arrows of their track between them. Its label is a section label like Pegasus', in the middle of its top edge.
+  Its locations work as any other, of Colonial One's size; hovering one shows the whole card cut from the scan
+  (`Location/`).
   - The occupation forces stand on their slots (`NewCapricaPieces`, `Token/OCCUPATION_FORCE`: the scan's piece, cut
-    along its outline), up to 3 a slot, a count past one. Attacking them and detaining a human are answers in the turn
-    panel: nothing on the board answers them.
-  - The stacks are piles of civilian backs with their counts (`CivilianStackPile`). Hovering one shows what the
+    along its outline, with a red edge so it stands out on the picture: `NewCapricaPieceDefs`), up to 3 a slot, a
+    count past one. Attacking them and detaining a human are answers in the turn panel: nothing on the board answers
+    them.
+  - The stacks are piles of civilian backs with their counts (`CivilianStackPile`), each back with a white edge and
+    the standees' two shadows, lifted off the stack's picture (`.stack-ship`). Hovering one shows what the
     viewer may see (`stackSections`: the ships he looked at, or a sandbox every ship top first), and a civilian ship
     that leaves a stack for space, or joins one, glides from or to it (`data-pile-holds` and `data-pile-size`: of the
     piles that hold civilian ships besides their own kind, motion.ts takes the one whose count changed before the

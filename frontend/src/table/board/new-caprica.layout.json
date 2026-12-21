@@ -1,47 +1,47 @@
 {
- "image": "assets/Board/new-caprica.webp",
- "note": "pixels of the image: the settlement picture faded at its edges, with the locations, the two civilian ship stacks and the occupation forces' slots cut from the scan (materials-unsorted/New Caprica.webp); boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; stacks are the boxes of the Prepared and Locked Civilian Ships, their piles on the pictures; forces are the slots the occupation forces stand on; label is the middle of the board's name label; the board lies at slots.newCapricaBoard during the New Caprica phase",
- "width": 804,
- "height": 680,
+ "image": "assets/Board/new-caprica-v2.webp",
+ "note": "pixels of the image: the settlement picture (materials-unsorted/New Caprica - Board Background.webp) cover-fitted and faded at its edges, the locations in Galactica's frames (cut from Board/galactica: the Research Lab's, and the Brig's hazard frame for Detention and the Medical Center, its band outside the box as on Galactica) with the Location cards' pictures and the names in Galactica's printed font, the two civilian ship stacks cut from the scan (materials-unsorted/New Caprica.webp), and the occupation forces' slots drawn from the token's outline with the arrows of their track; boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; stacks are the boxes of the Prepared and Locked Civilian Ships, their piles on the pictures; forces are the slots the occupation forces stand on; label is the middle of the board's name label, in the middle of its top edge; the board lies at slots.newCapricaBoard during the New Caprica phase",
+ "width": 806,
+ "height": 786,
  "locations": {
   "DETENTION": [
-   26,
-   56,
+   100,
+   72,
    172,
    242,
    "newCaprica"
   ],
   "MEDICAL_CENTER": [
-   220,
-   56,
+   334,
+   72,
    172,
    242,
    "newCaprica"
   ],
   "RESISTANCE_HQ": [
-   414,
-   56,
+   551,
+   72,
    172,
    242,
    "newCaprica"
   ],
   "OCCUPATION_AUTHORITY": [
-   26,
-   318,
+   27,
+   388,
    172,
    242,
    "newCaprica"
   ],
   "BREEDERS_CANYON": [
-   220,
-   318,
+   221,
+   388,
    172,
    242,
    "newCaprica"
   ],
   "SHIPYARD": [
-   414,
-   318,
+   415,
+   388,
    172,
    242,
    "newCaprica"
@@ -49,92 +49,92 @@
  },
  "locationTitles": {
   "DETENTION": [
-   33,
-   176,
-   158,
+   106,
+   196,
+   160,
    113
   ],
   "MEDICAL_CENTER": [
-   227,
-   176,
-   158,
+   340,
+   196,
+   160,
    113
   ],
   "RESISTANCE_HQ": [
-   421,
-   176,
-   158,
+   557,
+   196,
+   160,
    113
   ],
   "OCCUPATION_AUTHORITY": [
    33,
-   438,
-   158,
+   512,
+   160,
    113
   ],
   "BREEDERS_CANYON": [
    227,
-   438,
-   158,
+   512,
+   160,
    113
   ],
   "SHIPYARD": [
    421,
-   438,
-   158,
+   512,
+   160,
    113
   ]
  },
  "stacks": {
   "PREPARED": [
-   608,
-   318,
+   609,
+   388,
    170,
    140
   ],
   "LOCKED": [
-   608,
-   466,
+   609,
+   536,
    170,
    140
   ]
  },
  "stackPictures": {
   "PREPARED": [
-   612,
-   322,
+   613,
+   392,
    162,
    111
   ],
   "LOCKED": [
-   612,
-   470,
+   613,
+   540,
    162,
    111
   ]
  },
  "forces": {
   "OCCUPATION_AUTHORITY": [
-   67,
-   572,
+   68,
+   646,
    90,
    80
   ],
   "BREEDERS_CANYON": [
-   261,
-   572,
+   262,
+   646,
    90,
    80
   ],
   "SHIPYARD": [
-   455,
-   572,
+   456,
+   646,
    90,
    80
   ]
  },
  "label": [
-  112,
-  30
+  403,
+  26
  ]
 }
