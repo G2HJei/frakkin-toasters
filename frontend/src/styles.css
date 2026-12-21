@@ -4208,7 +4208,7 @@ details[open] > summary::before {
 /* the input's buttons (the Crossroads board's answers too), the reference's and the sandbox's tools, cut like the log's
    arrow: steel at rest, lit like the dradis under the pointer or the keyboard. The edge is the background and the fill
    a layer inset by --bw, as in .cf. Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar, .playback-row) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
 .table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button) {
     --c: 6px;
     --edge: var(--steel-500);
@@ -4223,7 +4223,7 @@ details[open] > summary::before {
     color: var(--steel-100);
 }
 
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar, .playback-row) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
 .table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button)::before {
     content: '';
     position: absolute;
@@ -4233,7 +4233,7 @@ details[open] > summary::before {
     clip-path: var(--chamfer);
 }
 
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar, .playback-row) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
 .table-page :is(.reference-tabs, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     --fill: #16263a;
@@ -5191,30 +5191,42 @@ button.playable.picked .art {
     text-align: center;
 }
 
-/* while the table plays on up to the live game: in the answers' place, and in the mobile layout over the top of the
-   other panels, clear of the switch and the log's newest lines (table/PlaybackBar.tsx) */
-.to-come {
+/* the play-by-play's buttons while the table plays on: under the turn's row, where they stay as the turn's cards come
+   and go, how far it is behind under them; in the mobile layout over the top of the log and the chat, clear of their
+   newest lines, and over the bottom of the other panels, clear of the switch (table/PlaybackBar.tsx) */
+.playback-row {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 0 0 8px;
 }
 
-.to-come p,
+/* one line, at its end the rest in the title's place */
+.playback-row p {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .playback-bar p {
     margin: 0;
 }
 
-.to-come-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.playback-controls {
+.playback-controls,
+.playback-speeds {
     flex: none;
     display: flex;
     gap: 6px;
+}
+
+.playback-speeds {
+    gap: 4px;
 }
 
 .table-page .playback-controls .chip {
@@ -5232,6 +5244,26 @@ button.playable.picked .art {
     fill: currentColor;
 }
 
+/* the speed it plays at: amber, as the reference's open tab, brighter under the pointer */
+.table-page .playback-controls .chip.on {
+    --edge: var(--amber);
+    --fill: #3b2d10;
+    color: var(--amber);
+}
+
+.table-page .playback-controls .chip.on:is(:hover, :focus-visible) {
+    filter: brightness(1.3);
+}
+
+.table-page .playback-row .jump-to-live {
+    flex: none;
+    gap: 6px;
+    height: 30px;
+    margin-left: auto;
+    padding: 0 10px;
+    font: 600 13px/1 var(--display);
+}
+
 .jump-to-live {
     padding-left: 14px;
 }
@@ -5243,9 +5275,14 @@ button.playable.picked .art {
     fill: currentColor;
 }
 
+/* as small as in the row, so its words keep one line beside the speeds on a phone */
+:is(.playback-row, .playback-bar) .jump-to-live svg {
+    width: 15px;
+    height: 15px;
+}
+
 .table-page .playback-bar.panel.cf {
     position: fixed;
-    top: 12px;
     left: 12px;
     right: 12px;
     z-index: 20;
@@ -5256,6 +5293,16 @@ button.playable.picked .art {
     min-height: 52px;
     padding: 8px 8px 8px 12px;
     filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+}
+
+.table-page .playback-bar.panel.cf.at-top {
+    top: 12px;
+}
+
+/* beside the switch, as high as it at least (.panel-switch-open: 52px, 12px from the screen's edges) */
+.table-page .playback-bar.panel.cf.at-bottom {
+    right: calc(12px + 52px + 8px);
+    bottom: 12px;
 }
 
 /* the words above, the buttons under them */
@@ -5275,14 +5322,15 @@ button.playable.picked .art {
 
 .playback-bar .jump-to-live {
     flex: 1;
+    gap: 6px;
     width: auto;
     min-height: 38px;
     padding-inline: 10px;
     font-size: 13px;
 }
 
-/* the notes lie at the top of the mats' panel too, under the bar (the table's containment stacks them in it), ✕ and
-   all: the bar gives way while they are open */
+/* the notes lie over the mats' panel down to the switch, under the bar (the table's containment stacks them in it): the
+   bar gives way while they are open */
 .table-page:has(> .table-main.mobile > .notes:not([hidden])) > .playback-bar {
     display: none;
 }

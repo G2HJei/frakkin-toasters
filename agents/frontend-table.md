@@ -42,7 +42,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   and the settings' gear. It stays, while the rest of the panel scrolls as a whole under it (`.turn-scroll`), and a new
   input brings the decision's top back under it where it went past it (`InputPanel`). The rest is `TurnPanel`: the
   turn's number, the current character and the acting one, the
-  steps, the ally the current player encountered this turn leading the turn's cards until his Movement step ends
+  steps, under them the play-by-play's controls (but in `mobile`, [Playback](#playback)), the ally the current player encountered this turn leading the turn's cards until his Movement step ends
   (`TurnProjection.allyEncounter`, Ionian Nebula: its token flips over, with a shadow, on the icon of the result it
   picked, which is lit, at the same place on every Ally Card, a disaster between the two, `EncounterMarks`), in its
   place and on top the ally a player drew while he puts his token on it (`allyToPlaceOn`: the last ally in play without
@@ -410,14 +410,17 @@ with the cards it moves flying. It never jumps ahead or speeds up by itself; "Ju
   by then. Less motion (`prefers-reduced-motion`), or the speed "Instant", shows each message at once. After a reconnect the lines go on where
   the log only grew (`goneOn` in `gameStore`), and what was missed shows with the last one as one step; an undo drops
   the lines to come and shows the live game as one step.
-- "Jump to live" (`table/PlaybackBar.tsx`) is in the decision panel, in the answers' place, under how many lines are to
-  come and whether it is the viewer's move then, beside a pause (or P) and the speed, 1× or 2×. The mobile layout shows
-  them over the top of its other panels too, clear of the switch and the log's newest lines, with the line that plays;
-  not while the notes, which lie there too, are open.
+- The play-by-play's controls (`table/PlaybackBar.tsx`) show while the table plays on, never at the live game: under
+  the turn's row (`PlaybackRow`), where they stay as the turn's cards come and go, a pause (or P), a button for each
+  speed (0.5×, 1×, 2×, the one it plays at amber) and "Jump to live", and under them how many lines are to come and
+  whether it is the viewer's move then. The mobile layout shows them with the line that plays (`PlaybackBar`): over the
+  top of the log and the chat, clear of their newest lines, and over the bottom of the other panels, beside the switch;
+  not while the notes, which lie over the mats down to the switch, are open.
 - A pause holds the player and freezes what plays (`playingNow` in `motion.ts`: the animations that play once, not
-  the transitions or what goes on and on); the line then gets the time it had left. The speed is 1×, 2× or "Instant"
-  (`table/playbackSpeed.tsx`, the settings' "Display", kept in this browser as `frakkin:playback`): 2× halves the
-  lengths and plays the running animations at twice their rate, "Instant" works as less motion does.
+  the transitions or what goes on and on); the line then gets the time it had left. The speed is 0.5×, 1×, 2× or
+  "Instant" (`table/playbackSpeed.tsx`, the settings' "Display", kept in this browser as `frakkin:playback`): 0.5×
+  doubles the lengths and 2× halves them, the running animations playing at that rate; "Instant" works as less motion
+  does.
 - "Replay from here", after the words of a line the table has played (on the line under the pointer, always without
   one), goes back to the game before it in one step and plays on from it to the live game, with what comes meanwhile.
   The player keeps what it played for that, the last 400 lines (`KEPT`); older lines are for the replay viewer of

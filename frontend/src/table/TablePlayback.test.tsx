@@ -4,6 +4,7 @@ import { InputPanel } from '../input/InputPanel';
 import { useGameStore } from '../live/gameStore';
 import type { GameProjection, LogEntry, ServerMessage } from '../wire/types';
 import { lengthOf } from './lengths';
+import { PlaybackRow } from './PlaybackBar';
 import { storyLines, useIsLive, usePlayback, useShown, useShownGame, type Beat } from './playback';
 import { usePlaybackSpeed } from './playbackSpeed';
 import * as story from './log/story';
@@ -46,6 +47,7 @@ function Page() {
       <p>
         {shown?.galactica?.food} food, {isLive ? 'live' : 'behind'}, asks {shown?.input?.kind ?? 'nothing'}
       </p>
+      <PlaybackRow />
       <InputPanel onMove={() => {}} />
       <TablePlayback names={tableContext(live, false, askedIn(live))} />
     </Table.Provider>
@@ -113,6 +115,32 @@ describe('TablePlayback', () => {
     expect(shows('2 food, live, asks Decide')).toBe(true);
     expect(usePlayback.getState().hidden.size).toBe(0);
     expect(screen.queryByRole('button', { name: 'Jump to live' })).toBeNull();
+  });
+
+  it('shows its buttons only while it plays on, not at the live game', () => {
+    render(<Page />);
+    expect(screen.queryByRole('group', { name: 'Speed' })).toBeNull();
+    drops(8, 6);
+    expect(screen.getByRole('button', { name: '1×' })).toHaveAttribute('aria-pressed', 'true');
+
+    act(() => vi.advanceTimersByTime(line()));
+    expect(shows('6 food, live, asks nothing')).toBe(true);
+    expect(screen.queryByRole('group', { name: 'Speed' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+  });
+
+  it('plays at the speed of the button picked, the line that runs too, half as fast at 0.5×', () => {
+    render(<Page />);
+    drops(8, 5);
+    act(() => screen.getByRole('button', { name: '0.5×' }).click());
+    expect(usePlaybackSpeed.getState().speed).toBe('0.5');
+    expect(screen.getByRole('button', { name: '0.5×' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '1×' })).toHaveAttribute('aria-pressed', 'false');
+
+    act(() => vi.advanceTimersByTime(line() * 1.5));
+    expect(shows('7 food, behind, asks nothing')).toBe(true);
+    act(() => vi.advanceTimersByTime(line() / 2));
+    expect(shows('6 food, behind, asks nothing')).toBe(true);
   });
 
   it('takes a run of messages in together, and tells the story of the log once for them', () => {

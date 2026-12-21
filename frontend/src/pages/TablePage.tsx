@@ -429,7 +429,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
                 <div className={`panel cf turn-input ${asks ? 'your-move' : ''}`.trim()}>
                   <TurnTab name={name} connection={connection} room={room} />
                   <div className="turn-scroll">
-                    <TurnPanel />
+                    <TurnPanel playback={!mobile} />
                     <InputPanel
                       onMove={sendMove}
                       onCardsAhead={(event) => {
@@ -471,7 +471,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
               )}
             </div>
           )}
-          {mobile && panel !== 'turn' && <PlaybackBar />}
+          {mobile && <PlaybackBar top={panel === 'log' || panel === 'chat'} />}
           {game && mobile && (
             <PanelSwitch
               panel={panel}

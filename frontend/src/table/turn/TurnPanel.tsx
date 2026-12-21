@@ -19,6 +19,7 @@ import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { useReference } from '../reference/ReferenceDrawer';
 import { SettingsButton } from '../settings/SettingsButton';
 import { TipButton } from '../TipButton';
+import { PlaybackRow } from '../PlaybackBar';
 
 const STEPS: TurnStep[] = ['RECEIVE_SKILLS', 'MOVEMENT', 'ACTION', 'CRISIS', 'ACTIVATE_CYLON_SHIPS', 'PREPARE_FOR_JUMP', 'DISCARD'];
 
@@ -46,7 +47,8 @@ export function TurnTab({ name, connection, room }: { name: string; connection: 
   );
 }
 
-export function TurnPanel() {
+/** @param playback whether the play-by-play's controls lie under the turn's row: not in the mobile layout (TablePage) */
+export function TurnPanel({ playback = false }: { playback?: boolean }) {
   const table = useTable();
   const game = table.game;
   const lastInput = useLastInput();
@@ -94,6 +96,7 @@ export function TurnPanel() {
           <Steps step={turn.step} />
         </div>
       )}
+      {playback && <PlaybackRow />}
       {!over && turn && (turn.endedEarly || turn.returnsToCrisisStep) && (
         <p className="note" data-motion={`note:${turn.endedEarly}:${turn.returnsToCrisisStep}`}>
           {turn.endedEarly ? 'The turn ended early. ' : ''}

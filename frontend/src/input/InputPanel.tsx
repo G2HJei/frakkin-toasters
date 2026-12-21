@@ -11,7 +11,6 @@ import { ruleFor } from '../labels/rules';
 import { RuleLink } from '../table/reference/ReferenceDrawer';
 import { useGameStore } from '../live/gameStore';
 import { useIsLive } from '../table/playback';
-import { ToCome } from '../table/PlaybackBar';
 import { useResults } from '../table/results/ResultsDialog';
 import { sandboxUser, useTable } from '../table/tableContext';
 import { activeAllyArt, PlayerPortrait } from '../table/turn/TurnPanel';
@@ -116,7 +115,6 @@ export function InputPanel({ onMove, onCardsAhead }: InputPanelProps) {
         )}
       </div>
       <div className="input-body">
-        <ToCome />
         {outcome && (
           <div className="game-over">
             {/* the winners by their characters, as the play page's last game shows them */}

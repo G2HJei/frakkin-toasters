@@ -2,12 +2,15 @@ import { useId } from 'react';
 import { create } from 'zustand';
 import { reducedMotion } from './motion';
 
-/** How fast the table plays the lines of a move (playback.ts): at once, as for who asked for less motion, or 1× or 2×. */
-export type PlaybackSpeed = '1' | '2' | 'INSTANT';
+/** How fast the table plays the lines of a move (playback.ts): 0.5×, 1× or 2×, or at once, as for who asked for less motion. */
+export type PlaybackSpeed = '0.5' | '1' | '2' | 'INSTANT';
 
-const SPEEDS: PlaybackSpeed[] = ['1', '2', 'INSTANT'];
-export const SPEED_LABELS: Record<PlaybackSpeed, string> = { '1': '1×', '2': '2×', INSTANT: 'Instant' };
-const SPEED_TITLES: Record<PlaybackSpeed, string> = {
+const SPEEDS: PlaybackSpeed[] = ['0.5', '1', '2', 'INSTANT'];
+/** The speeds that play line by line, a button each beside the pause (PlaybackBar.tsx); "Instant" is only the settings'. */
+export const LINE_SPEEDS: PlaybackSpeed[] = ['0.5', '1', '2'];
+export const SPEED_LABELS: Record<PlaybackSpeed, string> = { '0.5': '0.5×', '1': '1×', '2': '2×', INSTANT: 'Instant' };
+export const SPEED_TITLES: Record<PlaybackSpeed, string> = {
+  '0.5': 'Each move plays line by line, half as fast',
   '1': 'Each move plays line by line with the log',
   '2': 'Each move plays line by line, twice as fast',
   INSTANT: 'Each move shows at once, without animations',
@@ -42,7 +45,7 @@ export const usePlaybackSpeed = create<PlaybackSpeedState>((set) => ({
 }));
 
 export function rateOf(speed: PlaybackSpeed): number {
-  return speed === '2' ? 2 : 1;
+  return speed === 'INSTANT' ? 1 : Number(speed);
 }
 
 /** Whether the table shows each message at once. */
@@ -50,7 +53,7 @@ export function showsAtOnce(): boolean {
   return reducedMotion() || usePlaybackSpeed.getState().speed === 'INSTANT';
 }
 
-/** 1×, 2×, Instant as one control, like the layout's. */
+/** 0.5×, 1×, 2×, Instant as one control, like the layout's. */
 export function PlaybackSpeedSwitch() {
   const speed = usePlaybackSpeed((state) => state.speed);
   const name = useId();
