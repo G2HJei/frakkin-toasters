@@ -173,6 +173,23 @@ class LeaveNewCapricaTest extends NewCapricaHarness {
         assertEquals(CAVIL, player(4).character());
     }
 
+    // With every human left behind, the President's reveal at the last execution hands the title to nobody: it stays
+    // vacant until the End Game, which the Cylons win with no human left.
+    @Test
+    void aCylonPresidentLeftBehindLast() {
+        moveTo(RESISTANCE_HQ, KARA_STARBUCK_THRACE);
+        president(LAURA_ROSLIN);
+        player(3).loyaltyCards().addOnTop(CYLON_REDUCE_MORALE);
+
+        play(new ExecuteEvent(1, false, false, false, true));
+        play(new ExecuteEvent(2, false, false, false, true));
+        run(new ExecuteEvent(3, false, false, false, true));
+        play(new RevealCylonOnExecutionEvent(3, CYLON_REDUCE_MORALE));
+
+        assertNull(game.president());
+        assertTrue(player(3).isRevealedCylon());
+    }
+
     // The Personal Goal of a human left behind goes with his Loyalty Cards as he is executed (rule 7.1), so only the
     // others' count (rule 16.2).
     @Test

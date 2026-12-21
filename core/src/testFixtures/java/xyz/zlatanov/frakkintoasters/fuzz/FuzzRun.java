@@ -29,11 +29,30 @@ import java.util.stream.Stream;
  * a change that must leave the games alone can be compared with a run from before it. Such a run plays only legal
  * answers, without probes and mutations: their candidates come from every event class and constant, so a new one would
  * move the run's random draws although no game changed. {@code --objective} takes {@code KOBOL} (the default),
- * {@code EARTH}, {@code IONIAN_NEBULA} or {@code all}, which plays the three by turns (Kobol, Earth, the Ionian Nebula from
- * seed 1). With {@code --auto-pass}
+ * {@code EARTH}, {@code IONIAN_NEBULA}, {@code NEW_CAPRICA} or {@code all}, which plays the four by turns (Kobol, Earth,
+ * the Ionian Nebula, New Caprica from seed 1). With {@code --auto-pass}
  * every seat gets random auto-pass toggles, which change now and then, so the engine passes for the players.
  */
 public final class FuzzRun {
+
+    /** What {@code --objective} takes, upper case: an objective, or {@code ALL} for the four by turns. */
+    public static final List<String> OBJECTIVES = List.of("KOBOL", "EARTH", "IONIAN_NEBULA", "NEW_CAPRICA", "ALL");
+
+    /**
+     * The objective a seed plays under {@code --objective}: the one named, or for {@code all} the four by turns
+     * (Kobol, Earth, the Ionian Nebula, New Caprica from seed 1), so the same seed always plays the same objective.
+     */
+    public static ObjectiveCard objective(String objective, long seed) {
+        if (!objective.equalsIgnoreCase("ALL")) {
+            return ObjectiveCard.valueOf(objective.toUpperCase());
+        }
+        return switch ((int) Math.floorMod(seed, 4L)) {
+            case 1 -> ObjectiveCard.KOBOL;
+            case 2 -> ObjectiveCard.EARTH;
+            case 3 -> ObjectiveCard.IONIAN_NEBULA;
+            default -> ObjectiveCard.NEW_CAPRICA;
+        };
+    }
 
     record Arguments(int games, List<Integer> players, String playersText, long firstSeed, Long seed, int threads,
                      int rounds, Path report, Path traces, boolean digests, String objective, boolean autoPass) {
@@ -73,26 +92,16 @@ public final class FuzzRun {
             if (games < 1 || threads < 1 || rounds < 1) {
                 throw new IllegalArgumentException("--games, --threads and --rounds take 1 or more");
             }
-            if (!List.of("KOBOL", "EARTH", "IONIAN_NEBULA", "ALL").contains(objective.toUpperCase())) {
-                throw new IllegalArgumentException("--objective takes KOBOL, EARTH, IONIAN_NEBULA or all: " + objective);
+            if (!OBJECTIVES.contains(objective.toUpperCase())) {
+                throw new IllegalArgumentException("--objective takes KOBOL, EARTH, IONIAN_NEBULA, NEW_CAPRICA or all: "
+                        + objective);
             }
             return new Arguments(games, playerCounts(players), players, firstSeed, seed, threads, rounds, report,
                     traces, digests, objective, autoPass);
         }
 
-        // "all" rotates by seed (Kobol, Earth, the Ionian Nebula from seed 1), so the same seed always plays the same
-        // objective.
         ObjectiveCard objective(long seed) {
-            return switch (objective.toUpperCase()) {
-                case "KOBOL" -> ObjectiveCard.KOBOL;
-                case "EARTH" -> ObjectiveCard.EARTH;
-                case "IONIAN_NEBULA" -> ObjectiveCard.IONIAN_NEBULA;
-                default -> switch ((int) Math.floorMod(seed, 3L)) {
-                    case 1 -> ObjectiveCard.KOBOL;
-                    case 2 -> ObjectiveCard.EARTH;
-                    default -> ObjectiveCard.IONIAN_NEBULA;
-                };
-            };
+            return FuzzRun.objective(objective, seed);
         }
 
         static List<Integer> playerCounts(String text) {

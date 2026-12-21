@@ -3,17 +3,20 @@ package xyz.zlatanov.frakkintoasters.bot.eval;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
+import java.util.Map;
+
 /**
  * V, how well the humans stand (agents/bots.md, "Evaluation"): a hidden or revealed Cylon plays for −V. Its unit is a
  * resource at 8, so "stakes" read as resources: each resource counts through a concave curve with a cliff at 0, where
  * the humans lose, so the same loss matters more the lower the resource. Stakes are the difference V makes between two
- * outcomes in the current position.
+ * outcomes in the current position. In New Caprica's phase what the Admiral's order to leave is likely to leave behind
+ * counts as lost already ({@link #leftBehind}), each resource at its worth at the level it stands at, so the goal there
+ * is the return, then the ships and the humans off the planet.
  */
 public final class PositionValue {
 
     /**
      * @return the distance the fleet travels toward: the final jump's, or for New Caprica, which has none, its phase's
-     * (the bots' goal there until new-caprica-plan.md's phase 8)
      */
     public static int goalDistance(ObjectiveCard objective) {
         val finalJumpDistance = objective.finalJumpDistance();
@@ -27,6 +30,22 @@ public final class PositionValue {
     // how much each civilian ship in space adds to the threat of the Cylon ships there
     private static final double EXPOSED_SHIP   = 0.15;
     private static final double SHORT_STEP     = 0.2;
+
+    /**
+     * The average civilian ship's cargo, lost with it (AllCardsProvider.civilianShipsDeck): a population, and a twelfth
+     * of fuel and of morale.
+     */
+    public static final Effect CARGO = Effect.of(Map.of(Measure.POPULATION, -1.0, Measure.FUEL, -1 / 12.0,
+            Measure.MORALE, -1 / 12.0));
+    // The order to leave New Caprica destroys the ships of both stacks and executes the humans on the planet (rule
+    // 14.6): the chance each is still there then, while Galactica is away and once it is in orbit. A Locked ship has to
+    // be prepared and then evacuated after the return, a Prepared one only evacuated, a human moves aboard for a card.
+    private static final double[] LOCKED_LEFT   = {0.85, 0.8};
+    private static final double[] PREPARED_LEFT = {0.55, 0.4};
+    private static final double[] HUMAN_LEFT    = {0.2, 0.5};
+    // An occupation force destroys the top Locked ship when it leaves the "Shipyard" (rule 8.6.1.2): the chance it gets
+    // there from each place of the track, for a ship that might have been saved otherwise.
+    private static final double[] FORCE_REACHES = {0.3, 0.45, 0.6};
 
     /**
      * @param resourceScale how quickly a resource's worth falls as it grows: the lower, the more concave
@@ -61,14 +80,20 @@ public final class PositionValue {
     }
 
     public static double value(Position position, Weights weights) {
+        // An expected loss counted into the levels would sink below the cliff, where the curve is flat and a ship saved
+        // would be worth nothing: it counts at each unit's worth where the level stands.
+        val left = leftBehind(position);
         double value = 0;
         for (val resource : new Measure[]{Measure.FUEL, Measure.FOOD, Measure.MORALE, Measure.POPULATION}) {
-            value += resource(position.level(resource), weights);
+            value += resource(position.level(resource), weights)
+                    + left.get(resource) * slope(position.level(resource), weights);
         }
         val goal = goalDistance(position.objective());
         val distance = distance(position.level(Measure.DISTANCE), goal);
         value += weights.distance() * distance * (1 + distance / goal);
-        value += weights.jump() * position.level(Measure.JUMP);
+        // the track isn't used once Galactica is back in orbit (rule 8.7.2)
+        val occupation = position.occupation();
+        value += occupation != null && !occupation.away() ? 0 : weights.jump() * position.level(Measure.JUMP);
         val damage = position.level(Measure.GALACTICA_DAMAGE);
         value -= weights.galacticaDamage() * (damage + damage * damage / 4) + (damage >= DESTROYED_AT ? weights.cliff() : 0);
         value -= weights.pegasusDamage() * position.level(Measure.PEGASUS_DAMAGE);
@@ -88,6 +113,25 @@ public final class PositionValue {
                 - weights.executed() * position.level(Measure.EXECUTED)
                 + weights.nuke() * position.nukes();
         return value;
+    }
+
+    /**
+     * What New Caprica's phase is likely to lose at the order to leave (rule 14.6), as it stands: each ship of the stacks
+     * and each human on the planet by the chance he is still there, and the ships the occupation forces would destroy
+     * that might have been saved. Nothing outside the phase.
+     */
+    public static Effect leftBehind(Position position) {
+        val occupation = position.occupation();
+        if (occupation == null) {
+            return Effect.NONE;
+        }
+        val step = occupation.away() ? 0 : 1;
+        val forces = FORCE_REACHES[0] * occupation.authority() + FORCE_REACHES[1] * occupation.canyon()
+                + FORCE_REACHES[2] * occupation.shipyard();
+        val ships = LOCKED_LEFT[step] * occupation.locked() + PREPARED_LEFT[step] * occupation.prepared()
+                + Math.min(forces, occupation.locked()) * (1 - LOCKED_LEFT[step]);
+        return CARGO.times(ships)
+                .plus(Effect.of(Map.of(Measure.MORALE, -HUMAN_LEFT[step] * occupation.humans())));
     }
 
     /**
@@ -113,6 +157,16 @@ public final class PositionValue {
             return distance;
         }
         return twoShort + SHORT_STEP * (distance - twoShort);
+    }
+
+    // What one unit more is worth at the level: the curve's slope, the slide to the cliff below 1, nothing once lost.
+    static double slope(double level, Weights weights) {
+        val scale = weights.resourceScale();
+        val top = scale * Math.exp(UNIT_LEVEL / scale);
+        if (level >= 1) {
+            return top / scale * Math.exp(-level / scale);
+        }
+        return level > 0 ? top * (1 - Math.exp(-1 / scale)) + weights.cliff() : 0;
     }
 
     // K(1 - e^(-x/k)), with K so that a unit at UNIT_LEVEL is worth 1; below 1 it slides linearly to the cliff at 0.

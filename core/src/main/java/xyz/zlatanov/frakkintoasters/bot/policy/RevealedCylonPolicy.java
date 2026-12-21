@@ -4,7 +4,9 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
+import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
+import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.CapricaDrawAndResolveCrisisCardsEvent;
@@ -14,6 +16,10 @@ import xyz.zlatanov.frakkintoasters.event.location.cylon.HubDestroyedEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetLookAtTopCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.HumanFleetLookAtTopDestinationCardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.cylon.ResurrectionShipEvent;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.BreedersCanyonCylonEvent;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.OccupationAuthorityCylonEvent;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.ShipyardCylonEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
@@ -21,6 +27,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -28,7 +35,9 @@ import java.util.Optional;
  * takes it. "Caprica" plays his worst Super Crisis Card, or draws two Crisis Cards; the "Cylon Fleet" activates the
  * ships of the type that does the most harm, or launches from the basestars; the "Resurrection Ship" draws a Super
  * Crisis Card when he has none; the "Human Fleet" looks at a deck. Earth's "Hub Destroyed" counts its Super Crisis Card
- * and its "Cylon Fleet" against the cards it costs.
+ * and its "Cylon Fleet" against the cards it costs. On New Caprica's board (rule 9.8) "Occupation Authority" activates the
+ * occupation forces toward the ships, "Breeder's Canyon" draws a Crisis Card, the "Shipyard" looks at a ship, and the
+ * detain sends a human where an occupation force stands to "Detention" or the "Medical Center".
  */
 public final class RevealedCylonPolicy implements Policy {
 
@@ -51,6 +60,17 @@ public final class RevealedCylonPolicy implements Policy {
     private static final double LOOK          = 0.4;
     // what "Hub Destroyed"'s 3 Skill Cards are worth to him
     private static final double HUB_CARDS     = 0.6;
+    // "Breeder's Canyon": a Crisis Card, and while Galactica is away the Prepare for Jump step it skips, which a jump
+    // icon brings about one time in two
+    private static final double CRISIS        = 0.8;
+    private static final double JUMP_ICON     = 0.5;
+    // the "Shipyard"'s look puts a costly ship where the occupation forces take it first
+    private static final double SHIP_LOOK     = 0.15;
+    // the occupation forces and their supply (rule A2.5.11)
+    private static final int    FORCES        = 4;
+    // the detain's roll: 1 to 3 "Detention", 4 to 7 the "Medical Center" (FAQ errata)
+    private static final double DETENTION     = 3 / 8.0;
+    private static final double MEDICAL       = 4 / 8.0;
 
     @Override
     public String name() {
@@ -96,7 +116,8 @@ public final class RevealedCylonPolicy implements Policy {
         Location best = here;
         double most = here == null ? Double.NEGATIVE_INFINITY : location(situation, outcomes, here);
         for (val location : List.of(Location.CAPRICA, Location.CYLON_FLEET, Location.HUMAN_FLEET,
-                Location.RESURRECTION_SHIP, Location.HUB_DESTROYED)) {
+                Location.RESURRECTION_SHIP, Location.HUB_DESTROYED, Location.OCCUPATION_AUTHORITY,
+                Location.BREEDERS_CANYON, Location.SHIPYARD)) {
             if (location == here || !asked.answers().covers(new MoveEvent(situation.seat(), location, null))) {
                 continue;
             }
@@ -125,6 +146,9 @@ public final class RevealedCylonPolicy implements Policy {
             case HUMAN_FLEET -> LOOK;
             case RESURRECTION_SHIP -> resurrection(situation, outcomes);
             case HUB_DESTROYED -> hubDestroyed(situation, outcomes);
+            case OCCUPATION_AUTHORITY -> Math.max(occupationAuthority(outcomes), detain(situation, outcomes, location));
+            case BREEDERS_CANYON -> Math.max(breedersCanyon(outcomes), detain(situation, outcomes, location));
+            case SHIPYARD -> Math.max(SHIP_LOOK, detain(situation, outcomes, location));
             default -> 0;
         };
     }
@@ -139,8 +163,72 @@ public final class RevealedCylonPolicy implements Policy {
             case HumanFleetLookAtTopCrisisCardEvent ignored -> LOOK;
             case HumanFleetLookAtTopDestinationCardEvent ignored -> LOOK;
             case HubDestroyedEvent ignored -> hubDestroyed(situation, outcomes);
+            case OccupationAuthorityCylonEvent ignored -> occupationAuthority(outcomes);
+            case BreedersCanyonCylonEvent ignored -> breedersCanyon(outcomes);
+            case ShipyardCylonEvent ignored -> SHIP_LOOK;
+            case DetainHumanEvent e -> detain(outcomes, e.targetPlayerNumber());
             default -> Double.NaN;
         };
+    }
+
+    // "Occupation Authority" (rule 8.6.1.2, choices.md): an activation, each token a step toward the "Shipyard", those
+    // leaving it destroying a ship each, the Locked ones first, or one token placed on a board without any; then one
+    // more placed there from the supply.
+    static double occupationAuthority(Outcomes outcomes) {
+        val occupation = outcomes.position().occupation();
+        if (occupation == null) {
+            return 0;
+        }
+        int authority = occupation.authority();
+        int canyon = occupation.canyon();
+        int shipyard = occupation.shipyard();
+        var destroyed = 0;
+        if (authority + canyon + shipyard == 0) {
+            authority = 1;
+        } else {
+            destroyed = shipyard;
+            shipyard = canyon;
+            canyon = authority;
+            authority = 0;
+        }
+        if (authority + canyon + shipyard < FORCES) {
+            authority++;
+        }
+        val fromLocked = Math.min(destroyed, occupation.locked());
+        val fromPrepared = Math.min(destroyed - fromLocked, occupation.prepared());
+        val changed = occupation.withForces(authority, canyon, shipyard)
+                .withShips(occupation.locked() - fromLocked, occupation.prepared() - fromPrepared);
+        return -outcomes.gain(changed, PositionValue.CARGO.times(fromLocked + fromPrepared));
+    }
+
+    // "Breeder's Canyon": a Crisis Card resolved as "Caprica"'s, and the Prepare for Jump step skipped.
+    private static double breedersCanyon(Outcomes outcomes) {
+        val occupation = outcomes.position().occupation();
+        val delay = occupation != null && occupation.away() ? JUMP_ICON * Math.max(0, outcomes.gain(Measure.JUMP, 1)) : 0;
+        return CRISIS + delay;
+    }
+
+    // The best detain at the location: a human there, while an occupation force stands there too (rule 14.4.6).
+    private static double detain(Situation situation, Outcomes outcomes, Location location) {
+        val newCaprica = situation.projection().newCaprica();
+        if (newCaprica == null || newCaprica.occupationForces().stream()
+                .noneMatch(forces -> forces.location() == location && forces.count() > 0)) {
+            return 0;
+        }
+        return situation.projection().players().stream()
+                .filter(player -> player.location() == location && player.number() != situation.seat()
+                        && !player.revealedCylon())
+                .mapToDouble(player -> detain(outcomes, player.number()))
+                .max().orElse(0);
+    }
+
+    // What the detain's roll does to the humans: "Detention" as good as the "Brig" on a Cylon, the "Medical Center" as
+    // "Sickbay".
+    private static double detain(Outcomes outcomes, int target) {
+        val detention = outcomes.value(Effect.of(Map.of(Measure.BRIG, 1)), target);
+        val medical = outcomes.value(Effect.of(Map.of(Measure.SICKBAY, 1)), target);
+        val now = outcomes.value();
+        return now - (DETENTION * detention + MEDICAL * medical + (1 - DETENTION - MEDICAL) * now);
     }
 
     private static double heldSuperCrisis(Situation situation, Outcomes outcomes) {

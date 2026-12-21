@@ -6,42 +6,45 @@ the default policy alone, `random` the fuzzer's answers. Notes go outside the ma
 <!-- arena:begin -->
 ## Run
 
-2026-12-16 07:58 at `a7070eb6`, 300 games per player count (3-7, seeds 1 to 300), ALL, humans `steady`, Cylons `steady`, a cap of 300 rounds, in 4 min 41 s.
+2026-12-21 08:13 at `19d97abe`, 300 games per player count (3-7, seeds 1 to 300), ALL, humans `steady`, Cylons `steady`, a cap of 300 rounds, in 5 min 30 s.
 
 ## Results
 
 | Players | Games | Humans won | Cylons won | No ending | "Brig" stalls | Rounds (mean) | Distance (mean) |
 |---|---|---|---|---|---|---|---|
-| 3 | 300 | 22 (7%) | 278 (93%) | 0 | 0 | 10.5 | 6.4 |
-| 4 | 300 | 32 (11%) | 268 (89%) | 0 | 0 | 7.5 | 6.9 |
-| 5 | 300 | 14 (5%) | 286 (95%) | 0 | 0 | 6.0 | 6.5 |
-| 6 | 300 | 19 (6%) | 281 (94%) | 0 | 0 | 4.8 | 6.9 |
-| 7 | 300 | 14 (5%) | 286 (95%) | 0 | 0 | 4.1 | 6.5 |
+| 3 | 300 | 25 (8%) | 275 (92%) | 0 | 0 | 11.6 | 6.5 |
+| 4 | 300 | 29 (10%) | 271 (90%) | 0 | 0 | 8.2 | 7.0 |
+| 5 | 300 | 8 (3%) | 292 (97%) | 0 | 0 | 6.0 | 6.5 |
+| 6 | 300 | 25 (8%) | 275 (92%) | 0 | 0 | 5.0 | 6.9 |
+| 7 | 300 | 11 (4%) | 289 (96%) | 0 | 0 | 4.3 | 6.4 |
 
 ## Objectives
 
 | Objective | Games | Humans won | Cylons won | No ending | "Brig" stalls | Rounds (mean) | Distance (mean) |
 |---|---|---|---|---|---|---|---|
-| KOBOL | 500 | 45 (9%) | 455 (91%) | 0 | 0 | 6.7 | 6.5 |
-| EARTH | 500 | 21 (4%) | 479 (96%) | 0 | 0 | 7.2 | 6.9 |
-| IONIAN_NEBULA | 500 | 35 (7%) | 465 (93%) | 0 | 0 | 5.9 | 6.5 |
+| KOBOL | 375 | 50 (13%) | 325 (87%) | 0 | 0 | 6.8 | 6.5 |
+| EARTH | 375 | 17 (5%) | 358 (95%) | 0 | 0 | 7.6 | 7.3 |
+| IONIAN_NEBULA | 375 | 19 (5%) | 356 (95%) | 0 | 0 | 6.4 | 6.4 |
+| NEW_CAPRICA | 375 | 12 (3%) | 363 (97%) | 0 | 0 | 7.2 | 6.3 |
 
 ## Endings
 
 | Ending | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
-| Fuel at 0 | 20 | 18 | 12 | 18 | 17 |
-| Food at 0 | 4 | 1 | 1 | 3 | 3 |
-| Morale at 0 | 68 | 42 | 45 | 31 | 52 |
-| Population at 0 | 77 | 94 | 122 | 124 | 106 |
-| 6 damaged Galactica locations | 33 | 25 | 27 | 19 | 27 |
-| Centurions at the end of the Boarding Party track | 25 | 22 | 22 | 12 | 22 |
-| Kobol, the humans win | 9 | 17 | 6 | 9 | 4 |
-| Kobol, a resource at 0 after the Personal Goals | 21 | 21 | 22 | 25 | 17 |
-| Earth, the humans win | 4 | 7 | 2 | 2 | 6 |
-| Earth, a resource at 0 after the Personal Goals | 7 | 12 | 12 | 19 | 12 |
-| Ionian Nebula, the humans win | 9 | 8 | 6 | 8 | 4 |
-| Ionian Nebula, a resource at 0 after the Personal Goals | 23 | 33 | 23 | 30 | 30 |
+| Fuel at 0 | 22 | 14 | 18 | 16 | 16 |
+| Food at 0 | 2 | 4 | 3 | 6 | 7 |
+| Morale at 0 | 76 | 51 | 53 | 46 | 56 |
+| Population at 0 | 78 | 100 | 127 | 116 | 131 |
+| 6 damaged Galactica locations | 43 | 30 | 25 | 27 | 34 |
+| Centurions at the end of the Boarding Party track | 17 | 18 | 16 | 18 | 9 |
+| Kobol, the humans win | 11 | 10 | 5 | 16 | 8 |
+| Kobol, a resource at 0 after the Personal Goals | 11 | 22 | 18 | 13 | 15 |
+| Earth, the humans win | 5 | 8 | 0 | 4 | 0 |
+| Earth, a resource at 0 after the Personal Goals | 9 | 7 | 8 | 10 | 8 |
+| Ionian Nebula, the humans win | 6 | 7 | 2 | 1 | 3 |
+| Ionian Nebula, a resource at 0 after the Personal Goals | 16 | 24 | 20 | 19 | 11 |
+| New Caprica, the humans win | 3 | 4 | 1 | 4 | 0 |
+| New Caprica, a resource at 0 after the Personal Goals | 1 | 1 | 4 | 4 | 2 |
 
 ## Losses
 
@@ -49,31 +52,31 @@ Per game, each resource lost, the Skill Cards that left and reached the hands, t
 
 | What | Per game | In |
 |---|---|---|
-| Food lost | 3.95 | LoseResource < ChooseCrisisSection < ResolveCrisisCard 2.37<br>LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult 0.87<br>LoseResource < ResolveCrisisRoll < ChooseCrisisSection 0.21<br>DamageGalactica < DamageBattlestar < AttackGalacticaResult 0.16<br>LoseResource < ResolveCrisisSection < ChooseCrisisSection 0.16<br>DamageGalactica < DamageBattlestar < ResolveSkillCheckResult 0.02<br>EndGame < JumpingTheFleet < FTLControlResult 0.02<br>DamageGalactica < DamageBattlestar < ChooseCrisisSection 0.02<br> |
-| Fuel lost | 6.18 | LoseResource < ResolveDestinationCard < ChooseDestination 3.89<br>LoseResource < ChooseCrisisSection < ResolveCrisisCard 0.63<br>LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult 0.52<br>DestroyCivilianShip < ActivateRaider < ActivateRaiderArea 0.43<br>LoseResource < ResolveCrisisRoll < ChooseCrisisSection 0.17<br>DamageGalactica < DamageBattlestar < AttackGalacticaResult 0.17<br>LoseResource < ResolveDestinationCard < DrawDestinationCards 0.08<br>LoseResource < CrashLandingFail < ResolveSkillCheckResult 0.03<br> |
-| Morale lost | 7.72 | LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult 3.00<br>LoseResource < ChooseCrisisSection < ResolveCrisisCard 2.74<br>DestroyCivilianShip < ActivateRaider < ActivateRaiderArea 0.45<br>LoseResource < ResolveDestinationCard < ChooseDestination 0.27<br>Execute < TraumaDisaster < TakeLocationTrauma 0.18<br>LoseResource < ResolveCrisisRoll < ChooseCrisisSection 0.18<br>LoseResource < ResolveCrisisSection < ChooseCrisisSection 0.15<br>LoseResource < CylonPowerReduceMorale < RevealCylon 0.09<br> |
-| Mutiny Cards drawn | 8.09 | PersonalVices < ResolveSkillCheckAbility < DetermineSkillCheckAbilitiesOrder 1.87<br>ExploitAWeakness < ResolveSkillCheckAbility < DetermineSkillCheckAbilitiesOrder 1.48<br>PrepareForJumpStep < StartTurn < EndTurn 1.21<br>DiscardSkillCards < ChooseCrisisSection < ResolveCrisisCard 0.49<br>ChooseCrisisSection < ResolveCrisisCard < CrisisStep 0.48<br>ResolveSkillCheckResult < DetermineSkillCheckResult < TotalSkillCheckStrength 0.39<br>RevealMutineer < CreateLoyaltyDeck < StartGame 0.26<br>DiscardSkillCards < DiscardStep < StartTurn 0.25<br> |
-| Population lost | 10.61 | DestroyCivilianShip < ActivateRaider < ActivateRaiderArea 5.12<br>FTLControlResult < FTLControl < ActionStep 1.75<br>LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult 0.93<br>LoseResource < ChooseCrisisSection < ResolveCrisisCard 0.87<br>DrawAndDestroyCivilianShips < ResolveDestinationCard < ChooseDestination 0.26<br>DrawAndDestroyCivilianShips < ChooseCrisisSection < ResolveCrisisCard 0.21<br>LoseResource < ResolveCrisisRoll < ChooseCrisisSection 0.19<br>DrawAndDestroyCivilianShips < ResolveSkillCheckResult < DetermineSkillCheckResult 0.17<br> |
-| Sent to the "Brig" | 3.57 | ResolveSkillCheckResult < DetermineSkillCheckResult < TotalSkillCheckStrength 0.68<br>DrawMutinyCard < PrepareForJumpStep < StartTurn 0.58<br>DrawMutinyCard < PersonalVices < ResolveSkillCheckAbility 0.45<br>DrawMutinyCard < ExploitAWeakness < ResolveSkillCheckAbility 0.38<br>SleeperAgent < SleeperAgentPhase < ObjectiveInstructions 0.29<br>ChooseCharacterForBrig < ResolveCrisisSectionThen < ChooseCrisisSection 0.15<br>CylonPowerSendToBrig < RevealCylon < ActionStep 0.11<br>NecessarySteps < DrawMutinyCard < PrepareForJumpStep 0.09<br> |
-| Skill Cards gained | 196.91 | DrawSkillCards < ReceiveSkillsStep < StartTurn 127.03<br>DrawSkillCards < ReceiveStartingSkills < StartGame 11.84<br>PersonalVices < ResolveSkillCheckAbility < DetermineSkillCheckAbilitiesOrder 7.46<br>DrawSkillCards < ReceiveSkillCards < ReceiveSkillsStep 6.72<br>CaptainsCabin < Grant < ExecutiveOrder 5.77<br>CaptainsCabin < ActionStep < StartTurn 4.88<br>DrawSkillCardsOfColor < ChooseCrisisSection < ResolveCrisisCard 4.46<br>DrawSkillCards < ResolveCardsBeforeSkillCheck < RevealCardsBeforeSkillCheck 3.71<br> |
-| Skill Cards lost | 172.83 | PlayCardsIntoSkillCheck < ResolveCardsBeforeSkillCheck < RevealCardsBeforeSkillCheck 81.15<br>DiscardSkillCards < DiscardStep < StartTurn 12.92<br>DiscardSkillCards < ChooseCrisisSection < ResolveCrisisCard 11.67<br>Move < MovementStep < StartTurn 7.02<br>DiscardSkillCards < RevealCylon < ActionStep 6.41<br>PlayCardsBeforeSkillCheck < MakeSkillCheck < ResolveCrisisCard 5.84<br>EngineRoom < ActionStep < StartTurn 4.19<br>ExecutiveOrder < ActionStep < StartTurn 3.19<br> |
+| Food lost | 4.01 | LoseResource < ChooseCrisisSection < ResolveCrisisCard 2.41<br>LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult 0.91<br>DamageGalactica < DamageBattlestar < AttackGalacticaResult 0.19<br>LoseResource < ResolveCrisisRoll < ChooseCrisisSection 0.19<br>LoseResource < ResolveCrisisSection < ChooseCrisisSection 0.15<br>ChooseBattlestarDamageTokens < CylonPowerDamagePiles < CylonPowerDamageGalactica 0.02<br>DamageGalactica < DamageBattlestar < ResolveSkillCheckResult 0.02<br>ChooseGalacticaDamageTokens < CylonPowerDamagePiles < CylonPowerDamageGalactica 0.02<br> |
+| Fuel lost | 6.41 | LoseResource < ResolveDestinationCard < ChooseDestination 4.13<br>LoseResource < ChooseCrisisSection < ResolveCrisisCard 0.61<br>LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult 0.47<br>DestroyCivilianShip < ActivateRaider < ActivateRaiderArea 0.42<br>LoseResource < ResolveCrisisRoll < ChooseCrisisSection 0.19<br>DamageGalactica < DamageBattlestar < AttackGalacticaResult 0.19<br>LoseResource < ResolveDestinationCard < DrawDestinationCards 0.12<br>LoseResource < ResolveCrisisSection < ChooseCrisisSection 0.03<br> |
+| Morale lost | 7.80 | LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult 2.98<br>LoseResource < ChooseCrisisSection < ResolveCrisisCard 2.83<br>DestroyCivilianShip < ActivateRaider < ActivateRaiderArea 0.39<br>LoseResource < ResolveDestinationCard < ChooseDestination 0.33<br>LoseResource < ResolveCrisisSection < ChooseCrisisSection 0.16<br>Execute < TraumaDisaster < TakeLocationTrauma 0.15<br>LoseResource < ResolveCrisisRoll < ChooseCrisisSection 0.14<br>LoseResource < CylonPowerReduceMorale < RevealCylon 0.10<br> |
+| Mutiny Cards drawn | 7.92 | PersonalVices < ResolveSkillCheckAbility < DetermineSkillCheckAbilitiesOrder 1.67<br>ExploitAWeakness < ResolveSkillCheckAbility < DetermineSkillCheckAbilitiesOrder 1.42<br>PrepareForJumpStep < StartTurn < EndTurn 1.19<br>ChooseCrisisSection < ResolveCrisisCard < CrisisStep 0.48<br>DiscardSkillCards < ChooseCrisisSection < ResolveCrisisCard 0.47<br>DiscardSkillCards < DiscardStep < StartTurn 0.31<br>RevealMutineer < CreateLoyaltyDeck < StartGame 0.25<br>Move < MovementStep < StartTurn 0.24<br> |
+| Population lost | 10.55 | DestroyCivilianShip < ActivateRaider < ActivateRaiderArea 4.75<br>FTLControlResult < FTLControl < ActionStep 1.76<br>LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult 0.98<br>LoseResource < ChooseCrisisSection < ResolveCrisisCard 0.92<br>DrawAndDestroyCivilianShips < ResolveDestinationCard < ChooseDestination 0.31<br>LoseResource < ResolveCrisisRoll < ChooseCrisisSection 0.18<br>FTLControlResult < FTLControl < Grant 0.16<br>DrawAndDestroyCivilianShips < ChooseCrisisSection < ResolveCrisisCard 0.15<br> |
+| Sent to the "Brig" | 3.58 | ResolveSkillCheckResult < DetermineSkillCheckResult < TotalSkillCheckStrength 0.65<br>DrawMutinyCard < PrepareForJumpStep < StartTurn 0.57<br>DrawMutinyCard < PersonalVices < ResolveSkillCheckAbility 0.40<br>DrawMutinyCard < ExploitAWeakness < ResolveSkillCheckAbility 0.38<br>SleeperAgent < SleeperAgentPhase < ObjectiveInstructions 0.28<br>ChooseCharacterForBrig < ResolveCrisisSectionThen < ChooseCrisisSection 0.18<br>CylonPowerSendToBrig < RevealCylon < ActionStep 0.10<br>SendHumanOnNewCaprica < ChooseCrisisSection < ResolveCrisisCard 0.09<br> |
+| Skill Cards gained | 204.20 | DrawSkillCards < ReceiveSkillsStep < StartTurn 135.52<br>DrawSkillCards < ReceiveStartingSkills < StartGame 11.84<br>PersonalVices < ResolveSkillCheckAbility < DetermineSkillCheckAbilitiesOrder 6.68<br>DrawSkillCards < ReceiveSkillCards < ReceiveSkillsStep 5.30<br>DrawSkillCardsOfColor < ChooseCrisisSection < ResolveCrisisCard 4.71<br>CaptainsCabin < Grant < ExecutiveOrder 3.98<br>DrawSkillCards < CloseInterruptWindow < OpenInterruptWindow 3.94<br>DrawSkillCards < ResolveCardsBeforeSkillCheck < RevealCardsBeforeSkillCheck 3.70<br> |
+| Skill Cards lost | 179.83 | PlayCardsIntoSkillCheck < ResolveCardsBeforeSkillCheck < RevealCardsBeforeSkillCheck 77.05<br>DiscardSkillCards < DiscardStep < StartTurn 16.77<br>DiscardSkillCards < ChooseCrisisSection < ResolveCrisisCard 11.80<br>Move < MovementStep < StartTurn 7.36<br>PlayCardsBeforeSkillCheck < MakeSkillCheck < ResolveCrisisCard 6.59<br>DiscardSkillCards < RevealCylon < ActionStep 6.47<br>EngineRoom < ActionStep < StartTurn 4.87<br>ExecutiveOrder < ActionStep < StartTurn 3.95<br> |
 
 The losses that emptied a resource, in the games that ended with it at 0:
 
 | Resource and loss | Games |
 |---|---|
-| POPULATION DestroyCivilianShip < ActivateRaider < ActivateRaiderArea | 507 |
-| MORALE LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult | 202 |
-| POPULATION LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult | 77 |
-| FUEL LoseResource < ResolveDestinationCard < ChooseDestination | 64 |
-| MORALE DestroyCivilianShip < ActivateRaider < ActivateRaiderArea | 34 |
-| MORALE LoseResource < ChooseCrisisSection < ResolveCrisisCard | 31 |
-| FUEL LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult | 29 |
-| FUEL DestroyCivilianShip < ActivateRaider < ActivateRaiderArea | 27 |
-| MORALE Execute < TraumaDisaster < TakeLocationTrauma | 22 |
-| POPULATION DrawAndDestroyCivilianShips < ResolveSkillCheckResult < DetermineSkillCheckResult | 22 |
-| MORALE EliminatePlayer < Trial < CrossroadsPhase | 13 |
-| FUEL DamageGalactica < DamageBattlestar < AttackGalacticaResult | 12 |
+| POPULATION DestroyCivilianShip < ActivateRaider < ActivateRaiderArea | 457 |
+| MORALE LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult | 215 |
+| POPULATION LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult | 85 |
+| FUEL LoseResource < ResolveDestinationCard < ChooseDestination | 43 |
+| FUEL LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult | 38 |
+| MORALE LoseResource < ChooseCrisisSection < ResolveCrisisCard | 30 |
+| POPULATION DestroyStackedShip < ActivateOccupationForces < ActivateCylonShipsStep | 24 |
+| MORALE DestroyCivilianShip < ActivateRaider < ActivateRaiderArea | 23 |
+| MORALE Execute < TraumaDisaster < TakeLocationTrauma | 21 |
+| POPULATION DestroyStackedShip < ActivateOccupationForces < OccupationAuthorityCylon | 21 |
+| FOOD LoseResource < ResolveSkillCheckResult < DetermineSkillCheckResult | 18 |
+| POPULATION LoseResource < ChooseCrisisSection < ResolveCrisisCard | 17 |
 
 ## Actions
 
@@ -81,46 +84,46 @@ Per game, what the humans and the Cylons did with their actions (an action's dec
 
 | Action | Humans | Cylons |
 |---|---|---|
-| ExecutiveOrder | 3.44 | 0.03 |
-| Command | 3.40 | 0.02 |
-| Brig | 3.20 | 0.16 |
-| EngineRoom | 3.05 | 0.00 |
-| ActivateViper: launch | 1.97 | 0.01 |
-| CaptainsCabin | 1.82 | 0.04 |
-| FTLControl | 1.72 | 0.01 |
-| ActivateViper: move | 1.66 | 0.01 |
-| ActivateViper: escort | 1.67 | 0.01 |
-| HangarDeck | 1.66 | 0.00 |
-| CylonFleet | 0.00 | 1.63 |
-| LaunchNuke | 1.51 | 0.00 |
-| ActivateUnmannedViper: escort | 1.48 | 0.02 |
-| CagPilotAction | 1.44 | 0.00 |
-| RevealCylon | 0.00 | 1.15 |
+| ExecutiveOrder | 4.26 | 0.05 |
+| Command | 3.80 | 0.02 |
+| EngineRoom | 3.64 | 0.00 |
+| Brig | 2.29 | 0.13 |
+| ActivateViper: launch | 2.10 | 0.01 |
+| ActivateViper: escort | 1.88 | 0.01 |
+| FTLControl | 1.77 | 0.01 |
+| HangarDeck | 1.74 | 0.01 |
+| ActivateViper: move | 1.70 | 0.02 |
+| ActivateUnmannedViper: escort | 1.58 | 0.01 |
+| LaunchNuke | 1.59 | 0.00 |
+| CylonFleet | 0.00 | 1.55 |
+| CagPilotAction | 1.54 | 0.00 |
+| ConsolidatePower | 0.91 | 0.44 |
+| PresidentsOffice | 1.20 | 0.14 |
+| CaptainsCabin | 1.28 | 0.04 |
+| LaunchScout | 0.22 | 0.99 |
+| PresidentTitleAction | 0.96 | 0.24 |
 | CapricaDrawAndResolveCrisisCards | 0.00 | 1.13 |
-| PresidentsOffice | 0.96 | 0.14 |
-| LaunchScout | 0.15 | 0.94 |
-| AdmiralsQuarters | 0.90 | 0.15 |
-| Armory | 0.98 | 0.01 |
-| ConsolidatePower | 0.59 | 0.40 |
-| ActivateUnmannedViper: attack | 0.97 | 0.01 |
-| RevealPersonalGoal | 0.97 | 0.00 |
-| ActivateUnmannedViper: move | 0.92 | 0.01 |
-| ResearchLab | 0.20 | 0.67 |
-| Communications | 0.85 | 0.01 |
-| PresidentTitleAction | 0.64 | 0.21 |
-| ActivateViper: attack | 0.84 | 0.01 |
-| ActivateUnmannedViper: launch | 0.74 | 0.03 |
-| CapricaPlaySuperCrisisCard | 0.00 | 0.73 |
-| UnorthodoxPlan | 0.60 | 0.01 |
-| Bridge | 0.59 | 0.00 |
-| MaximumFirepower | 0.43 | 0.00 |
-| WeaponsControl | 0.32 | 0.01 |
-| ScoutForFuel | 0.24 | 0.00 |
-| MainBatteries | 0.22 | 0.00 |
-| CombatVeteran | 0.18 | 0.00 |
-| FullThrottle | 0.18 | 0.00 |
-| PassCagTitle | 0.16 | 0.01 |
-| no action | 0.12 | 0.03 |
+| ActivateUnmannedViper: attack | 1.11 | 0.01 |
+| RevealCylon | 0.00 | 1.11 |
+| ActivateUnmannedViper: move | 0.97 | 0.01 |
+| Armory | 0.96 | 0.01 |
+| ResearchLab | 0.29 | 0.67 |
+| ActivateViper: attack | 0.93 | 0.00 |
+| AdmiralsQuarters | 0.78 | 0.16 |
+| Communications | 0.90 | 0.03 |
+| ActivateUnmannedViper: launch | 0.83 | 0.03 |
+| UnorthodoxPlan | 0.72 | 0.01 |
+| CapricaPlaySuperCrisisCard | 0.00 | 0.66 |
+| RevealPersonalGoal | 0.62 | 0.00 |
+| Shipyard | 0.55 | 0.01 |
+| MaximumFirepower | 0.54 | 0.00 |
+| Bridge | 0.53 | 0.00 |
+| WeaponsControl | 0.35 | 0.00 |
+| ScoutForFuel | 0.32 | 0.00 |
+| Detention | 0.30 | 0.00 |
+| MainBatteries | 0.30 | 0.00 |
+| BreedersCanyonCylon | 0.00 | 0.27 |
+| CombatVeteran | 0.24 | 0.00 |
 
 ## Events
 
@@ -128,66 +131,66 @@ Per game, the 60 most frequent:
 
 | Event | Per game |
 |---|---|
-| OpenInterruptWindowEvent | 102.65 |
-| PlayCardsIntoSkillCheckEvent | 79.16 |
-| PlayCardsBeforeSkillCheckEvent | 66.04 |
-| ActivateRaiderEvent | 53.98 |
-| DrawSkillCardsEvent | 41.54 |
-| RollDieEvent | 39.95 |
-| CrisisStepEvent | 31.78 |
-| ActivateCylonShipsStepEvent | 31.77 |
-| MovementStepEvent | 31.76 |
-| ReceiveSkillsStepEvent | 31.76 |
-| StartTurnEvent | 31.76 |
-| ActionStepEvent | 31.76 |
-| PrepareForJumpStepEvent | 31.55 |
-| DiscardStepEvent | 31.51 |
-| EndTurnEvent | 31.51 |
-| PlayInterruptCardEvent | 27.28 |
-| CloseInterruptWindowEvent | 24.52 |
-| ResolveCrisisCardEvent | 24.05 |
-| DetermineSkillCheckAbilitiesOrderEvent | 22.18 |
-| MoveEvent | 18.15 |
-| DiscardSkillCardsEvent | 18.03 |
-| NoOpEvent | 17.85 |
-| IncreaseJumpPreparationEvent | 17.26 |
-| ActivateRaiderAreaEvent | 17.20 |
-| ActivateRaiderAreasEvent | 17.20 |
-| MakeSkillCheckEvent | 16.54 |
-| ResolveSkillCheckResultEvent | 16.54 |
-| EndSkillCheckEvent | 16.53 |
-| ResolveCardsBeforeSkillCheckEvent | 15.95 |
-| RevealCardsBeforeSkillCheckEvent | 15.95 |
-| ShuffleAndDivideCardsEvent | 15.95 |
-| DetermineSkillCheckResultEvent | 15.95 |
-| TotalSkillCheckStrengthEvent | 15.95 |
-| PlayFromDestinyDeckEvent | 15.92 |
-| LoseResourceEvent | 15.66 |
-| ChooseCrisisSectionEvent | 14.46 |
-| AttackGalacticaEvent | 13.07 |
-| AttackGalacticaResultEvent | 13.07 |
-| ActivateRaidersEvent | 13.06 |
-| ResolveSkillCheckAbilityEvent | 12.75 |
-| GrantEvent | 10.79 |
-| EndOfMovementStepEvent | 10.67 |
-| ResolveConsequencesEvent | 10.46 |
-| OfferAllyEncounterEvent | 9.40 |
-| AdvancePursuitTrackEvent | 9.04 |
-| PlaceShipOnCylonFleetBoardEvent | 8.80 |
-| DrawMutinyCardEvent | 8.09 |
-| PlaceShipOnCylonFleetBoardResultEvent | 7.18 |
-| PlaceCivilianShipEvent | 6.78 |
-| DealLoyaltyCardsEvent | 6.60 |
-| ActivateViperEvent | 6.17 |
-| DestroyCivilianShipEvent | 5.62 |
-| SelectCharacterEvent | 5.52 |
-| ActivateHeavyRaidersAndCenturionsEvent | 5.09 |
-| LaunchViperEvent | 4.88 |
+| OpenInterruptWindowEvent | 109.26 |
+| PlayCardsIntoSkillCheckEvent | 78.85 |
+| PlayCardsBeforeSkillCheckEvent | 66.49 |
+| ActivateRaiderEvent | 54.73 |
+| DrawSkillCardsEvent | 44.38 |
+| RollDieEvent | 43.38 |
+| CrisisStepEvent | 33.35 |
+| ActivateCylonShipsStepEvent | 33.35 |
+| MovementStepEvent | 33.33 |
+| ReceiveSkillsStepEvent | 33.33 |
+| StartTurnEvent | 33.33 |
+| ActionStepEvent | 33.33 |
+| PlayInterruptCardEvent | 33.30 |
+| PrepareForJumpStepEvent | 33.11 |
+| DiscardStepEvent | 33.08 |
+| EndTurnEvent | 33.08 |
+| CloseInterruptWindowEvent | 28.80 |
+| ResolveCrisisCardEvent | 25.64 |
+| DetermineSkillCheckAbilitiesOrderEvent | 21.19 |
+| DiscardSkillCardsEvent | 19.88 |
+| MoveEvent | 19.05 |
+| NoOpEvent | 18.10 |
+| IncreaseJumpPreparationEvent | 17.95 |
+| ActivateRaiderAreaEvent | 17.19 |
+| ActivateRaiderAreasEvent | 17.19 |
+| MakeSkillCheckEvent | 16.50 |
+| ResolveSkillCheckResultEvent | 16.49 |
+| EndSkillCheckEvent | 16.48 |
+| LoseResourceEvent | 16.12 |
+| ResolveCardsBeforeSkillCheckEvent | 15.91 |
+| RevealCardsBeforeSkillCheckEvent | 15.91 |
+| ShuffleAndDivideCardsEvent | 15.91 |
+| DetermineSkillCheckResultEvent | 15.91 |
+| TotalSkillCheckStrengthEvent | 15.91 |
+| PlayFromDestinyDeckEvent | 15.43 |
+| ChooseCrisisSectionEvent | 15.38 |
+| AttackGalacticaEvent | 14.61 |
+| AttackGalacticaResultEvent | 14.61 |
+| ActivateRaidersEvent | 13.60 |
+| GrantEvent | 12.73 |
+| ResolveSkillCheckAbilityEvent | 12.20 |
+| ResolveConsequencesEvent | 10.05 |
+| AdvancePursuitTrackEvent | 9.48 |
+| PlaceShipOnCylonFleetBoardEvent | 9.26 |
+| EndOfMovementStepEvent | 8.99 |
+| DrawMutinyCardEvent | 7.92 |
+| PlaceShipOnCylonFleetBoardResultEvent | 7.59 |
+| OfferAllyEncounterEvent | 7.52 |
+| PlaceCivilianShipEvent | 7.08 |
+| ActivateViperEvent | 6.66 |
+| DealLoyaltyCardsEvent | 6.01 |
+| SelectCharacterEvent | 5.53 |
+| ActivateHeavyRaidersAndCenturionsEvent | 5.25 |
+| LaunchViperEvent | 5.20 |
+| DestroyCivilianShipEvent | 5.20 |
+| ActivateCylonBasestarsEvent | 5.06 |
+| DamageBattlestarEvent | 4.98 |
 | AttackViperEvent | 4.79 |
 | AttackViperResultEvent | 4.79 |
-| DamageBattlestarEvent | 4.71 |
-| ActivateCylonBasestarsEvent | 4.70 |
-| DrawSkillCardsOfColorEvent | 4.66 |
+| AttackCylonShipEvent | 4.74 |
 
 ## Skill checks
 
@@ -195,10 +198,10 @@ By their stakes when their cards were first asked for: how much better a pass le
 
 | Stakes | Checks | Passed | Partly passed | Cards in (mean) | Flipped by hidden Cylons |
 |---|---|---|---|---|---|
-| 0 to 1 | 3548 | 1667 (47%) | 61 (2%) | 4.1 | 517 (15%) |
-| 1 to 3 | 13765 | 6793 (49%) | 319 (2%) | 5.0 | 1195 (9%) |
-| 3 to 10 | 5856 | 2482 (42%) | 163 (3%) | 6.0 | 422 (7%) |
-| 10 and more | 750 | 198 (26%) | 18 (2%) | 5.3 | 15 (2%) |
+| 0 to 1 | 3295 | 1542 (47%) | 66 (2%) | 3.7 | 536 (16%) |
+| 1 to 3 | 13034 | 6913 (53%) | 338 (3%) | 4.8 | 1299 (10%) |
+| 3 to 10 | 6637 | 3027 (46%) | 211 (3%) | 5.6 | 558 (8%) |
+| 10 and more | 895 | 270 (30%) | 28 (3%) | 5.2 | 21 (2%) |
 
 ## Suspicion
 
@@ -206,10 +209,10 @@ How suspect the human bots found the players who were hidden Cylons and those wh
 
 | Rounds | Hidden Cylons (mean) | Humans (mean) | Readings |
 |---|---|---|---|
-| 1 to 3 | 0.26 | 0.18 | 290990 |
-| 4 to 6 | 0.41 | 0.26 | 123422 |
-| 7 to 9 | 0.56 | 0.18 | 26194 |
-| 10 on | 0.54 | 0.22 | 7643 |
+| 1 to 3 | 0.24 | 0.18 | 290640 |
+| 4 to 6 | 0.40 | 0.26 | 131376 |
+| 7 to 9 | 0.53 | 0.18 | 30385 |
+| 10 on | 0.64 | 0.16 | 11022 |
 
 ## Cylons
 
@@ -217,30 +220,30 @@ The players who held a "You Are a Cylon" card (a Cylon Leader not counted): how 
 
 | Hidden Cylons | Revealed | At their execution | Never revealed | Sent to the "Brig" while hidden | Of those, revealed later |
 |---|---|---|---|---|---|
-| 2188 | 1801 (82%) | 103 (5%) | 387 (18%) | 724 (33%) | 649 (90%) |
+| 2159 | 1758 (81%) | 105 (5%) | 401 (19%) | 717 (33%) | 635 (89%) |
 
 The reveals by the reason of the bot's answer (its numbers left out; `executed` for the reveal an execution brings, `unrecorded` where no bot answered), with the round and the distance they came at, and how often the Cylons won in the turn of the reveal:
 
 | Reason | Reveals | Round (mean) | Distance (mean) | Cylons won that turn |
 |---|---|---|---|---|
-| reveal: exposed, # | 817 | 4.4 | 4.6 | 0 (0%) |
-| reveal: a turn in the Brig | 294 | 4.7 | 5.0 | 0 (0%) |
-| reveal: accused into the Brig | 258 | 4.2 | 4.6 | 0 (0%) |
-| reveal: the power costs the humans # | 212 | 3.7 | 4.6 | 0 (0%) |
-| reveal: no way out of the Brig, # | 134 | 4.3 | 4.8 | 0 (0%) |
-| executed | 107 | 4.0 | 4.6 | 5 (5%) |
-| reveal: it wins now | 10 | 4.9 | 5.8 | 7 (70%) |
-| unrecorded | 7 | 6.0 | 8.6 | 3 (43%) |
+| reveal: exposed, # | 753 | 4.5 | 4.8 | 0 (0%) |
+| reveal: a turn in the Brig | 301 | 4.8 | 5.0 | 0 (0%) |
+| reveal: the power costs the humans # | 231 | 3.8 | 4.4 | 0 (0%) |
+| reveal: accused into the Brig | 230 | 4.5 | 4.5 | 0 (0%) |
+| reveal: no way out of the Brig, # | 144 | 4.4 | 4.8 | 0 (0%) |
+| executed | 108 | 4.0 | 5.0 | 9 (8%) |
+| reveal: it wins now | 8 | 6.9 | 6.1 | 8 (100%) |
+| unrecorded | 3 | 7.0 | 8.0 | 1 (33%) |
 
 | Power | Reveals | Round (mean) | Distance (mean) | Cylons won that turn |
 |---|---|---|---|---|
-| CYLON_CAN_PLACE_CENTURION | 252 | 4.5 | 4.9 | 0 (0%) |
-| CYLON_DECREASE_JUMP_TRACK | 252 | 4.7 | 5.0 | 2 (1%) |
-| CYLON_DRAW_TREACHERY_CARDS | 235 | 4.6 | 5.0 | 3 (1%) |
-| CYLON_SEND_TO_BRIG | 290 | 4.0 | 4.4 | 1 (0%) |
-| CYLON_DAMAGE_GALACTICA | 287 | 3.8 | 4.2 | 3 (1%) |
-| CYLON_REDUCE_MORALE | 257 | 4.4 | 4.8 | 4 (2%) |
-| CYLON_SEND_TO_SICKBAY | 266 | 4.3 | 4.8 | 2 (1%) |
+| CYLON_CAN_PLACE_CENTURION | 235 | 4.5 | 4.9 | 2 (1%) |
+| CYLON_DECREASE_JUMP_TRACK | 243 | 4.6 | 5.0 | 1 (0%) |
+| CYLON_DRAW_TREACHERY_CARDS | 239 | 4.8 | 4.7 | 2 (1%) |
+| CYLON_SEND_TO_BRIG | 255 | 4.0 | 4.3 | 3 (1%) |
+| CYLON_DAMAGE_GALACTICA | 288 | 4.0 | 4.4 | 2 (1%) |
+| CYLON_REDUCE_MORALE | 277 | 4.8 | 5.1 | 8 (3%) |
+| CYLON_SEND_TO_SICKBAY | 241 | 4.6 | 5.1 | 0 (0%) |
 
 ## Findings
 
@@ -252,130 +255,130 @@ None.
 
 ## Decisions
 
-715941 bot answers, 4492 (1%) of them by the default policy. The 40 most frequent kinds (D a decision on that action, C a choice among those events):
+736554 bot answers, 4098 (1%) of them by the default policy. The 40 most frequent kinds (D a decision on that action, C a choice among those events):
 
 | Kind | Answers | By policy |
 |---|---|---|
-| D PlayCardsIntoSkillCheckEvent | 118745 | cylon_leader skill check 4491<br>hidden_cylon skill check 14374<br>human skill check 86576<br>revealed_cylon skill check 13304<br> |
-| D PlayCardsBeforeSkillCheckEvent | 99061 | cylon_leader motive 1<br>cylon_leader skill check 1812<br>hidden_cylon skill check 13872<br>human skill check 83376<br> |
-| D DrawSkillCardsEvent | 62308 | cylon_leader cards 1521<br>cylon_leader motive 2<br>hidden_cylon cards 8649<br>human cards 47581<br>revealed_cylon cards 4555<br> |
-| D ActionEvent | 60002 | cylon_leader intent 1228<br>hidden_cylon intent 6387<br>human intent 47773<br>revealed_cylon intent 4614<br> |
-| C ActionEvent/NoOpEvent | 54407 | cylon_leader accuse 13<br>cylon_leader motive 4<br>cylon_leader turn 1231<br>hidden_cylon accuse 283<br>hidden_cylon reveal 5701<br>hidden_cylon turn 311<br>human accuse 3793<br>human turn 38459<br>revealed_cylon cylon turn 4612<br> |
-| C MoveEvent/NoOpEvent | 30589 | cylon_leader accuse 3<br>cylon_leader turn 478<br>hidden_cylon accuse 538<br>hidden_cylon turn 3423<br>human accuse 1231<br>human turn 20304<br>revealed_cylon cylon turn 4612<br> |
-| D MoveEvent | 27228 | cylon_leader intent 645<br>hidden_cylon intent 3513<br>human intent 20279<br>revealed_cylon intent 2791<br> |
-| D DiscardSkillCardsEvent | 23650 | cylon_leader cards 452<br>hidden_cylon cards 2759<br>human cards 18656<br>human intent 18<br>revealed_cylon cards 1765<br> |
-| C ChooseCrisisSectionEvent | 20932 | cylon_leader crisis 216<br>hidden_cylon crisis 2893<br>human crisis 17356<br>revealed_cylon crisis 467<br> |
-| D PlayInterruptCardEvent | 20250 | cylon_leader interrupt 156<br>hidden_cylon interrupt 3981<br>human interrupt 16113<br> |
-| C ActivateRaiderAreaEvent | 12188 | cylon_leader combat 486<br>cylon_leader motive 6<br>hidden_cylon combat 1146<br>human combat 7499<br>revealed_cylon combat 3051<br> |
-| D PlaceCivilianShipEvent | 10166 | hidden_cylon combat 1567<br>human combat 8599<br> |
-| C ResolveCrisisCardEvent/SecretDestinyEvent | 9874 | hidden_cylon ability 1286<br>human ability 8588<br> |
-| D ActivateViperEvent | 9251 | cylon_leader intent 35<br>hidden_cylon intent 18<br>human intent 9198<br> |
-| C ActionEvent/ActivateViperEvent/NoOpEvent | 9241 | cylon_leader turn 5<br>hidden_cylon reveal 124<br>human accuse 2<br>human turn 9110<br> |
-| C MoveEvent/MovementAbilityEvent/NoOpEvent | 9178 | cylon_leader accuse 8<br>cylon_leader turn 553<br>hidden_cylon accuse 204<br>hidden_cylon turn 1371<br>human accuse 298<br>human turn 6744<br> |
-| D SelectCharacterEvent | 8277 | human setup 8277<br> |
-| C ActivateUnmannedViperEvent/NoOpEvent | 6354 | cylon_leader turn 39<br>hidden_cylon turn 27<br>human turn 6288<br> |
-| D ActivateUnmannedViperEvent | 6259 | cylon_leader intent 38<br>hidden_cylon intent 20<br>hidden_cylon turn 38<br>human intent 6125<br>human turn 38<br> |
-| C ActivateViperEvent/NoOpEvent | 5906 | cylon_leader turn 35<br>hidden_cylon turn 4<br>human turn 5867<br> |
-| C ResolveSkillCheckAbilityEvent | 5158 | cylon_leader ability 148<br>hidden_cylon ability 364<br>human ability 4075<br>revealed_cylon ability 571<br> |
-| C GrantEvent | 5069 | cylon_leader turn 8<br>hidden_cylon turn 170<br>human turn 4891<br> |
-| C DamageGalacticaEvent/DamagePegasusEvent | 5061 | cylon_leader combat 123<br>cylon_leader motive 1<br>hidden_cylon combat 648<br>human combat 3521<br>revealed_cylon combat 768<br> |
-| C ChooseDestinationEvent | 5039 | cylon_leader jump 1<br>hidden_cylon jump 691<br>human jump 4347<br> |
-| D Discard1MutinyCardEvent | 4491 | cylon_leader cards 213<br>hidden_cylon cards 338<br>human cards 3935<br>human intent 5<br> |
-| C BlindDevotionEvent/NoOpEvent | 4080 | hidden_cylon ability 689<br>human ability 3391<br> |
-| C FastLearnerEvent/NoOpEvent | 4048 | hidden_cylon ability 540<br>human ability 3508<br> |
-| D MovementAbilityEvent | 3547 | cylon_leader intent 37<br>hidden_cylon intent 103<br>human intent 3407<br> |
-| C PlaceCrisisCardsEvent | 3415 | hidden_cylon jump 501<br>human jump 2914<br> |
-| C MoveCivilianShipEvent/NoOpEvent | 3121 | cylon_leader combat 30<br>hidden_cylon combat 9<br>human combat 3031<br>human default 51<br> |
-| C DestroyCivilianShipEvent | 2963 | cylon_leader combat 156<br>hidden_cylon combat 342<br>human combat 1537<br>revealed_cylon combat 928<br> |
-| C NoOpEvent/ReconEvent | 2944 | hidden_cylon ability 325<br>human ability 2619<br> |
-| C GrantedViperActivationEvent/NoOpEvent | 2898 | cylon_leader turn 4<br>hidden_cylon turn 13<br>human turn 2881<br> |
-| C DrawSkillCardsEvent/NoOpEvent | 2887 | cylon_leader cards 33<br>hidden_cylon cards 293<br>human cards 2561<br> |
-| C DiscardSkillCardsEvent | 2884 | hidden_cylon cards 303<br>human cards 2581<br> |
-| C MementoEvent/NoOpEvent | 2702 | hidden_cylon ability 464<br>human ability 2238<br> |
-| D LaunchViperEvent | 2551 | cylon_leader turn 4<br>hidden_cylon intent 14<br>human default 1<br>human intent 16<br>human turn 2516<br> |
-| D ExploitAWeaknessEvent | 2328 | cylon_leader ability 71<br>hidden_cylon ability 179<br>human ability 1817<br>revealed_cylon ability 261<br> |
-| C NoOpEvent/ReturnAssaultRaptorEvent | 2191 | cylon_leader jump 5<br>hidden_cylon jump 21<br>human jump 2162<br>revealed_cylon jump 3<br> |
-| D LeaveBrigEvent | 2145 | cylon_leader turn 44<br>hidden_cylon intent 6<br>hidden_cylon turn 44<br>human intent 45<br>human turn 2006<br> |
+| D PlayCardsIntoSkillCheckEvent | 118275 | cylon_leader skill check 4443<br>hidden_cylon skill check 14140<br>human skill check 86914<br>revealed_cylon skill check 12778<br> |
+| D PlayCardsBeforeSkillCheckEvent | 99730 | cylon_leader motive 1<br>cylon_leader skill check 1942<br>hidden_cylon skill check 13683<br>human skill check 84104<br> |
+| D DrawSkillCardsEvent | 66581 | cylon_leader cards 1649<br>cylon_leader motive 7<br>hidden_cylon cards 8990<br>human cards 51062<br>revealed_cylon cards 4873<br> |
+| D ActionEvent | 65040 | cylon_leader intent 1272<br>hidden_cylon intent 6537<br>human intent 52311<br>revealed_cylon intent 4920<br> |
+| C ActionEvent/NoOpEvent | 58985 | cylon_leader accuse 16<br>cylon_leader motive 1<br>cylon_leader turn 1286<br>hidden_cylon accuse 257<br>hidden_cylon new caprica 13<br>hidden_cylon reveal 5772<br>hidden_cylon turn 329<br>human accuse 2252<br>human new caprica 8<br>human turn 44132<br>revealed_cylon cylon turn 4919<br> |
+| C MoveEvent/NoOpEvent | 32164 | cylon_leader accuse 13<br>cylon_leader turn 592<br>hidden_cylon accuse 474<br>hidden_cylon turn 3468<br>human accuse 1097<br>human turn 21601<br>revealed_cylon cylon turn 4919<br> |
+| D MoveEvent | 28575 | cylon_leader intent 717<br>hidden_cylon intent 3609<br>human intent 21335<br>revealed_cylon intent 2914<br> |
+| D DiscardSkillCardsEvent | 26228 | cylon_leader cards 386<br>hidden_cylon cards 2969<br>human cards 21022<br>human intent 8<br>revealed_cylon cards 1843<br> |
+| C ChooseCrisisSectionEvent | 22238 | cylon_leader crisis 207<br>hidden_cylon crisis 2975<br>human crisis 18410<br>revealed_cylon crisis 646<br> |
+| D PlayInterruptCardEvent | 21403 | cylon_leader interrupt 184<br>hidden_cylon interrupt 3539<br>human interrupt 17680<br> |
+| C ResolveCrisisCardEvent/SecretDestinyEvent | 11318 | hidden_cylon ability 1666<br>human ability 9652<br> |
+| D PlaceCivilianShipEvent | 10624 | hidden_cylon combat 1709<br>human combat 8915<br> |
+| D ActivateViperEvent | 9992 | cylon_leader intent 36<br>hidden_cylon intent 31<br>human intent 9925<br> |
+| C ActionEvent/ActivateViperEvent/NoOpEvent | 9896 | cylon_leader turn 14<br>hidden_cylon accuse 1<br>hidden_cylon reveal 210<br>human accuse 1<br>human new caprica 3<br>human turn 9667<br> |
+| C MoveEvent/MovementAbilityEvent/NoOpEvent | 9627 | cylon_leader accuse 3<br>cylon_leader turn 509<br>hidden_cylon accuse 178<br>hidden_cylon turn 1529<br>human accuse 262<br>human turn 7146<br> |
+| D SelectCharacterEvent | 8296 | human setup 8296<br> |
+| D ActivateUnmannedViperEvent | 6825 | cylon_leader intent 38<br>hidden_cylon intent 24<br>hidden_cylon turn 24<br>human intent 6487<br>human turn 252<br> |
+| C ActivateUnmannedViperEvent/NoOpEvent | 6750 | cylon_leader turn 40<br>hidden_cylon turn 31<br>human turn 6679<br> |
+| C ActivateViperEvent/NoOpEvent | 6582 | cylon_leader turn 36<br>hidden_cylon turn 4<br>human turn 6542<br> |
+| C GrantEvent | 6029 | cylon_leader turn 8<br>hidden_cylon turn 179<br>human turn 5842<br> |
+| C DamageGalacticaEvent/DamagePegasusEvent | 5265 | cylon_leader combat 171<br>cylon_leader motive 3<br>hidden_cylon combat 619<br>human combat 3661<br>revealed_cylon combat 811<br> |
+| C ChooseDestinationEvent | 5162 | hidden_cylon jump 674<br>human jump 4488<br> |
+| C ResolveSkillCheckAbilityEvent | 4972 | cylon_leader ability 163<br>hidden_cylon ability 359<br>human ability 3683<br>revealed_cylon ability 767<br> |
+| D Discard1MutinyCardEvent | 4135 | cylon_leader cards 200<br>hidden_cylon cards 336<br>human cards 3594<br>human intent 5<br> |
+| C BlindDevotionEvent/NoOpEvent | 4117 | hidden_cylon ability 616<br>human ability 3501<br> |
+| D MovementAbilityEvent | 3888 | cylon_leader intent 45<br>hidden_cylon intent 131<br>human intent 3712<br> |
+| C FastLearnerEvent/NoOpEvent | 3724 | hidden_cylon ability 678<br>human ability 3046<br> |
+| C GrantedViperActivationEvent/NoOpEvent | 3536 | cylon_leader turn 9<br>hidden_cylon turn 20<br>human turn 3507<br> |
+| C MoveCivilianShipEvent/NoOpEvent | 3509 | cylon_leader combat 55<br>hidden_cylon combat 46<br>human combat 3382<br>human default 26<br> |
+| C PlaceCrisisCardsEvent | 3214 | cylon_leader jump 1<br>hidden_cylon jump 455<br>human jump 2758<br> |
+| C ActivateRaiderAreaEvent | 3191 | cylon_leader combat 136<br>hidden_cylon combat 451<br>human combat 1869<br>revealed_cylon combat 735<br> |
+| C DrawSkillCardsEvent/NoOpEvent | 3100 | cylon_leader cards 60<br>hidden_cylon cards 323<br>human cards 2716<br>revealed_cylon cards 1<br> |
+| C DiscardSkillCardsEvent | 2950 | hidden_cylon cards 296<br>human cards 2654<br> |
+| C NoOpEvent/ReconEvent | 2872 | hidden_cylon ability 310<br>human ability 2562<br> |
+| C MementoEvent/NoOpEvent | 2714 | hidden_cylon ability 432<br>human ability 2282<br> |
+| D LaunchViperEvent | 2657 | cylon_leader intent 1<br>cylon_leader turn 9<br>hidden_cylon intent 7<br>human default 1<br>human intent 14<br>human turn 2625<br> |
+| C DestroyCivilianShipEvent | 2576 | cylon_leader combat 108<br>hidden_cylon combat 393<br>human combat 1278<br>revealed_cylon combat 797<br> |
+| C NoOpEvent/ReturnAssaultRaptorEvent | 2399 | cylon_leader jump 9<br>hidden_cylon jump 50<br>human jump 2338<br>revealed_cylon jump 2<br> |
+| C MovementAbilityEvent/NoOpEvent | 2284 | cylon_leader turn 41<br>hidden_cylon turn 227<br>human turn 2016<br> |
+| D ExploitAWeaknessEvent | 2261 | cylon_leader ability 57<br>hidden_cylon ability 174<br>human ability 1697<br>revealed_cylon ability 333<br> |
 
 The kinds the default policy answered, with the share of the kind's answers it gave:
 
 | Kind | By the default policy | Of the kind |
 |---|---|---|
-| C ChooseADifferentPathEvent/ChooseCrisisSectionEvent | 475 | 475 (100%) |
-| C ForLoveOnPaidDiscardEvent/PaidDiscardEvent | 419 | 419 (100%) |
-| C LoseResourceEvent/NoOpEvent | 402 | 402 (100%) |
-| C DrawSkillCardsOfColorEvent | 272 | 272 (100%) |
-| C PlaceInSetupLocationEvent | 267 | 267 (100%) |
-| C CrossroadsTargetEvent | 220 | 220 (96%) |
-| C TreatmentGiveEvent | 198 | 198 (100%) |
-| C CylonPowerDamagePilesEvent | 167 | 167 (100%) |
-| C OrganizedLocationEvent | 164 | 164 (100%) |
-| C ScanRaidersEvent | 154 | 154 (100%) |
-| C MoveFromBrigEvent/NoOpEvent | 143 | 143 (100%) |
-| C NoOpEvent/OneOf | 97 | 97 (100%) |
-| C AllyTargetEvent/NoOpEvent | 96 | 96 (100%) |
-| C IntolerantEvent/SendToBrigEvent | 95 | 95 (100%) |
-| C LoseResourceEvent | 92 | 92 (95%) |
-| C DamageChosenBasestarEvent | 90 | 90 (100%) |
-| C NoOpEvent/UseChiefOfStaffEvent | 59 | 59 (100%) |
-| C SkilledPoliticianChoiceEvent | 58 | 58 (100%) |
-| D ChooseCrisisTargetEvent | 58 | 58 (15%) |
-| C ChooseCharacterForBrigEvent/NoOpEvent | 57 | 57 (100%) |
-| C DestroyCylonShipsEvent | 55 | 55 (100%) |
-| D SetTheAgendaChoiceEvent | 55 | 55 (100%) |
-| C MoveCivilianShipEvent/NoOpEvent | 51 | 51 (2%) |
-| C CollateralDamageEvent | 44 | 44 (100%) |
-| C DrawQuorumCardEvent/NoOpEvent/QuorumCardEvent | 44 | 44 (100%) |
-| C LookAtAllLoyaltyCardsEvent | 42 | 42 (100%) |
-| C AbusePowerChoiceEvent | 35 | 35 (100%) |
-| D ReorderTopQuorumCardsEvent | 34 | 34 (100%) |
-| C DiscardHeldQuorumCardEvent/InspirationalSpeechEvent | 32 | 32 (100%) |
-| C NoOpEvent/UseProbationEvent | 30 | 30 (100%) |
-| D NeedsOfThePeoplePassEvent | 30 | 30 (100%) |
-| C DiscardSkillCardsEvent/DrawTraumaEvent | 28 | 28 (100%) |
-| C NoOpEvent/UseArbitratorEvent | 24 | 24 (100%) |
-| C ChooseAllyDrawerEvent | 22 | 22 (100%) |
-| C DestroyShipsInAreaEvent | 22 | 22 (100%) |
-| C LaunchViperEvent/ViperActivationRoundEvent | 20 | 20 (100%) |
-| C MakeAdmiralEvent/MakePresidentEvent/NoOpEvent | 20 | 20 (100%) |
-| C NoOpEvent/RepairDamagedVipersEvent | 20 | 20 (100%) |
-| C PlaceMissionCardsEvent | 20 | 20 (100%) |
-| C DiscardFromDestinyDeckEvent | 18 | 18 (100%) |
-| C MoralCompassEvent/ResolveDifferentPathEvent | 18 | 18 (100%) |
-| C ArrestOrderEvent/DiscardHeldQuorumCardEvent | 16 | 16 (100%) |
-| C ReturnCivilianShipEvent | 16 | 16 (100%) |
-| C AuthorizationOfBrutalForceEvent/DiscardHeldQuorumCardEvent | 15 | 15 (100%) |
-| C DiscardFromDestinyDeckEvent/NoOpEvent | 14 | 14 (100%) |
-| C DiscardHeldQuorumCardEvent/FoodRationingEvent | 14 | 14 (100%) |
-| C ConsultTheOracleEvent/DiscardHeldQuorumCardEvent | 13 | 13 (100%) |
-| C DiscardHeldQuorumCardEvent/EnactProductionQuotasEvent | 13 | 13 (100%) |
-| D GlimpseTheFaceOfGodPlaceEvent | 12 | 12 (100%) |
-| D ChooseCharacterForBrigEvent | 11 | 11 (4%) |
-| C DiscardHeldQuorumCardEvent/EncourageMutinyEvent | 10 | 10 (100%) |
-| C DiscardHeldQuorumCardEvent/ResourcesForGalacticaEvent | 9 | 9 (100%) |
-| C Discard1MutinyCardEvent/NoOpEvent | 8 | 8 (100%) |
-| C DiscardHeldQuorumCardEvent/ReleaseCylonMugshotsEvent | 8 | 8 (100%) |
-| D MoveAnywhereEvent | 8 | 8 (100%) |
+| C ChooseADifferentPathEvent/ChooseCrisisSectionEvent | 457 | 457 (100%) |
+| C ForLoveOnPaidDiscardEvent/PaidDiscardEvent | 434 | 434 (100%) |
+| C LoseResourceEvent/NoOpEvent | 311 | 311 (100%) |
+| C PlaceInSetupLocationEvent | 282 | 282 (100%) |
+| C TreatmentGiveEvent | 271 | 271 (100%) |
+| C OrganizedLocationEvent | 179 | 179 (100%) |
+| C CylonPowerDamagePilesEvent | 166 | 166 (100%) |
+| C CrossroadsTargetEvent | 142 | 142 (95%) |
+| C ScanRaidersEvent | 140 | 140 (100%) |
+| C MoveFromBrigEvent/NoOpEvent | 129 | 129 (100%) |
+| C NoOpEvent/UseChiefOfStaffEvent | 109 | 109 (100%) |
+| D SetTheAgendaChoiceEvent | 90 | 90 (100%) |
+| C AllyTargetEvent/NoOpEvent | 80 | 80 (100%) |
+| C ChooseCharacterForBrigEvent/NoOpEvent | 71 | 71 (100%) |
+| C LaunchShipsEvent | 67 | 67 (100%) |
+| C DamageChosenBasestarEvent | 65 | 65 (100%) |
+| C SkilledPoliticianChoiceEvent | 62 | 62 (100%) |
+| C IntolerantEvent/SendToBrigEvent | 54 | 54 (100%) |
+| C NoOpEvent/UseProbationEvent | 54 | 54 (100%) |
+| C AbusePowerChoiceEvent | 50 | 50 (100%) |
+| C DrawQuorumCardEvent/NoOpEvent/QuorumCardEvent | 50 | 50 (100%) |
+| D ChooseCrisisTargetEvent | 50 | 50 (13%) |
+| D ReorderTopQuorumCardsEvent | 48 | 48 (100%) |
+| C CollateralDamageEvent | 40 | 40 (100%) |
+| C DestroyCylonShipsEvent | 40 | 40 (100%) |
+| C ArrestOrderEvent/DiscardHeldQuorumCardEvent | 35 | 35 (100%) |
+| D NeedsOfThePeoplePassEvent | 33 | 33 (100%) |
+| C DiscardHeldQuorumCardEvent/InspirationalSpeechEvent | 31 | 31 (100%) |
+| C NoOpEvent/UseArbitratorEvent | 27 | 27 (100%) |
+| C LookAtAllLoyaltyCardsEvent | 26 | 26 (100%) |
+| C MoveCivilianShipEvent/NoOpEvent | 26 | 26 (1%) |
+| C DiscardHeldQuorumCardEvent/ProbationEvent | 23 | 23 (100%) |
+| C NoOpEvent/RepairDamagedVipersEvent | 23 | 23 (100%) |
+| C MakeAdmiralEvent/MakePresidentEvent/NoOpEvent | 22 | 22 (100%) |
+| C PlaceMissionCardsEvent | 22 | 22 (100%) |
+| C ChooseAllyDrawerEvent | 21 | 21 (100%) |
+| C DiscardFromDestinyDeckEvent | 19 | 19 (100%) |
+| C DiscardHeldQuorumCardEvent/FoodRationingEvent | 19 | 19 (100%) |
+| C DiscardFromDestinyDeckEvent/NoOpEvent | 18 | 18 (100%) |
+| C ConsultTheOracleEvent/DiscardHeldQuorumCardEvent | 16 | 16 (100%) |
+| C DestroyShipsInAreaEvent | 16 | 16 (100%) |
+| C DiscardHeldQuorumCardEvent/PresidentialPardonEvent | 16 | 16 (100%) |
+| C DiscardSkillCardsEvent/DrawTraumaEvent | 16 | 16 (100%) |
+| C MoralCompassEvent/ResolveDifferentPathEvent | 15 | 15 (100%) |
+| C DiscardHeldQuorumCardEvent/EstablishDogsvilleEvent | 14 | 14 (100%) |
+| C DiscardHeldQuorumCardEvent/PresidentialOrderEvent | 14 | 14 (100%) |
+| C ReturnCivilianShipEvent | 14 | 14 (100%) |
+| C AcceptProphecyEvent/DiscardHeldQuorumCardEvent | 12 | 12 (100%) |
+| C DiscardHeldQuorumCardEvent/EncourageMutinyEvent | 11 | 11 (100%) |
+| C DiscardHeldQuorumCardEvent/ResignationEvent | 11 | 11 (100%) |
+| C DiscardHeldQuorumCardEvent/ResourcesForGalacticaEvent | 11 | 11 (100%) |
+| C DiscardHeldQuorumCardEvent/UnsavoryConnectionsEvent | 11 | 11 (100%) |
+| C LaunchViperEvent/ViperActivationRoundEvent | 11 | 11 (100%) |
+| C QuarantineChoiceEvent | 11 | 11 (100%) |
+| C DiscardHeldQuorumCardEvent/ExecutePrisonerEvent | 10 | 10 (100%) |
+| C DiscardHeldQuorumCardEvent/ReleaseCylonMugshotsEvent | 10 | 10 (100%) |
+| C PlaceCivilianShipsInFrontEvent/PlaceShipsEvent | 10 | 10 (100%) |
+| C Discard1MutinyCardEvent/NoOpEvent | 9 | 9 (100%) |
+| D GlimpseTheFaceOfGodPlaceEvent | 9 | 9 (100%) |
 | C AssignMissionSpecialistEvent/DiscardHeldQuorumCardEvent | 7 | 7 (100%) |
-| C DiscardHeldQuorumCardEvent/ExecutePrisonerEvent | 7 | 7 (100%) |
-| C DiscardHeldQuorumCardEvent/ProbationEvent | 7 | 7 (100%) |
+| C DiscardHeldQuorumCardEvent/EnactProductionQuotasEvent | 7 | 7 (100%) |
+| C AssignArbitratorEvent/DiscardHeldQuorumCardEvent | 6 | 6 (100%) |
 | C AssignChiefOfStaffEvent/DiscardHeldQuorumCardEvent | 6 | 6 (100%) |
-| C QuarantineChoiceEvent | 6 | 6 (100%) |
-| D LookAtLoyaltyCardEvent | 6 | 6 (4%) |
-| C AcceptProphecyEvent/DiscardHeldQuorumCardEvent | 4 | 4 (100%) |
+| D ChooseCharacterForBrigEvent | 6 | 6 (2%) |
+| D MoveAnywhereEvent | 6 | 6 (100%) |
+| C AuthorizationOfBrutalForceEvent/DiscardHeldQuorumCardEvent | 5 | 5 (100%) |
 | C AssignVicePresidentEvent/DiscardHeldQuorumCardEvent | 4 | 4 (100%) |
-| C DiscardHeldQuorumCardEvent/EstablishDogsvilleEvent | 4 | 4 (100%) |
-| C DiscardHeldQuorumCardEvent/PresidentialPardonEvent | 4 | 4 (100%) |
-| C DiscardHeldQuorumCardEvent/ResignationEvent | 4 | 4 (100%) |
-| C DiscardHeldQuorumCardEvent/UnsavoryConnectionsEvent | 3 | 3 (100%) |
-| C DrawQuorumCardEvent/NoOpEvent | 3 | 3 (100%) |
-| C AssignArbitratorEvent/DiscardHeldQuorumCardEvent | 2 | 2 (100%) |
-| C DiscardHeldQuorumCardEvent/PresidentialOrderEvent | 2 | 2 (100%) |
-| C DrawTraumaEvent/ForcedDiscardEvent | 2 | 2 (100%) |
-| C NoOpEvent/RepairDamagedVipersEvent/RepairLocationsEvent | 2 | 2 (100%) |
-| C NoOpEvent/UnmannedVipersStrikeEvent | 1 | 1 (100%) |
-| C TakeQuorumCardEvent | 1 | 1 (100%) |
-| D ArrestOrderEvent | 1 | 1 (8%) |
+| C CivilianSelfDefenseEvent/DiscardHeldQuorumCardEvent | 4 | 4 (100%) |
+| C DamageHumanFighterEvent | 3 | 3 (100%) |
+| C DrawQuorumCardEvent/NoOpEvent | 2 | 2 (100%) |
+| C DrawSkillCardsOfColorEvent | 2 | 2 (100%) |
+| D LookAtLoyaltyCardEvent | 2 | 2 (1%) |
+| C NoOpEvent/RepairDamagedVipersEvent/RepairLocationsEvent | 1 | 1 (100%) |
+| C TakeQuorumCardEvent | 1 | 1 (50%) |
+| D ArrestOrderEvent | 1 | 1 (5%) |
 | D LaunchViperEvent | 1 | 1 (0%) |
 | D LocationEvent | 1 | 1 (0%) |
 
@@ -383,7 +386,7 @@ The kinds the default policy answered, with the share of the kind's answers it g
 
 | | Median | 99th percentile | Most |
 |---|---|---|---|
-| A bot's answer | 0.05 ms | 0.95 ms | 42.75 ms |
-| Folding its log | 0.07 ms | 0.31 ms | 29.06 ms |
+| A bot's answer | 0.05 ms | 0.95 ms | 57.57 ms |
+| Folding its log | 0.07 ms | 0.30 ms | 23.34 ms |
 
 <!-- arena:end -->

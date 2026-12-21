@@ -63,7 +63,8 @@ character pauses where it did.
   discards a card for its strength +2, in a window before it. Both faces are fixed: a "Strategic Planning" played with
   them goes back to the hand, and nothing modifies or rerolls them (rule A2.1.1.13).
 - Moving (`CharacterMoves`): "Clouded" refuses a destination with another character for every move Leoben chooses
-  (`MoveEvent`, the "Human Fleet" infiltration, `LeaveBrigEvent`, the return to the "Resurrection Ship"); "Heretic" makes D'Anna pay a Super Crisis Card to
+  (`MoveEvent`, the "Human Fleet" infiltration, `LeaveBrigEvent`, the return to the "Resurrection Ship"), and the
+  Movement step offers him no move without one (`MoveEventProcessor.hasDestination`); "Heretic" makes D'Anna pay a Super Crisis Card to
   leave the "Resurrection Ship" but not "Hub Destroyed", as her sheet says (`HereticDiscardEvent` options after the
   move, `PlayerOps.discardSuperCrisisCard`), and
   `Actions.canMove` is false while she has none.

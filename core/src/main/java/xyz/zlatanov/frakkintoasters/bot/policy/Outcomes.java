@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.SkillSetOption;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisChooser;
@@ -25,6 +26,7 @@ import xyz.zlatanov.frakkintoasters.state.skill.SkillCardColor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
 import java.util.List;
 import java.util.Map;
@@ -74,6 +76,12 @@ final class Outcomes {
     private static final double ROUNDS_PER_DISTANCE = 1.5;
     private static final int    LOW_RESOURCE  = 2;
     private static final double LOW_FACTOR    = 0.5;
+    // New Caprica's phase after its distance (rule 14): the rounds a step of the jump track takes to the return, and
+    // those the evacuation takes after it; and how far toward the end the distance to the phase brings the game
+    private static final double ROUNDS_PER_SPACE    = 0.7;
+    private static final double EVACUATION_ROUNDS   = 2;
+    private static final double PHASE_SHARE         = 0.7;
+    private static final double RETURN_SHARE        = 0.2;
 
     private final Situation   situation;
     private final Position    position;
@@ -185,6 +193,24 @@ final class Outcomes {
 
     double gain(Effect effect) {
         return value(effect, null) - value();
+    }
+
+    /**
+     * How much better the humans stand with New Caprica's phase changed so: a ship prepared or evacuated, a human off
+     * the planet, an occupation force less. Nothing outside the phase.
+     */
+    double gain(Position.Occupation changed) {
+        return gain(changed, Effect.NONE);
+    }
+
+    /**
+     * The same with an effect besides: the resources of the ships the change destroys.
+     */
+    double gain(Position.Occupation changed, Effect effect) {
+        if (position.occupation() == null) {
+            return 0;
+        }
+        return PositionValue.value(position.with(changed).plus(effect), situation.tuning().value()) - value();
     }
 
     double check(SkillCheckType type, SkillCheckResult result, Integer hit) {
@@ -369,7 +395,24 @@ final class Outcomes {
         for (val resource : new Measure[]{Measure.FUEL, Measure.FOOD, Measure.MORALE, Measure.POPULATION}) {
             low |= position.level(resource) <= LOW_RESOURCE;
         }
-        return left * ROUNDS_PER_DISTANCE * (low ? LOW_FACTOR : 1);
+        return (left * ROUNDS_PER_DISTANCE + phaseRounds()) * (low ? LOW_FACTOR : 1);
+    }
+
+    // New Caprica's phase still to play: the jump track to Galactica's return (rule 14.5), then the evacuation.
+    private double phaseRounds() {
+        if (position.objective() != ObjectiveCard.NEW_CAPRICA) {
+            return 0;
+        }
+        val occupation = position.occupation();
+        if (occupation == null) {
+            return JumpPreparation.values().length * ROUNDS_PER_SPACE + EVACUATION_ROUNDS;
+        }
+        return occupation.away() ? spacesToReturn() * ROUNDS_PER_SPACE + EVACUATION_ROUNDS : EVACUATION_ROUNDS;
+    }
+
+    // the steps of the jump track to "Auto Jump", which brings Galactica back
+    private double spacesToReturn() {
+        return JumpPreparation.values().length - position.level(Measure.JUMP);
     }
 
     private Optional<Integer> chooser(CrisisChooser chooser) {
@@ -522,9 +565,21 @@ final class Outcomes {
                 : player.character().skillSet().stream().mapToInt(SkillSetOption::count).sum();
     }
 
-    // how far the fleet is toward its final jump, 0 to 1
+    // how far the fleet is toward its final jump, 0 to 1; at New Caprica the distance brings it to the phase, the
+    // jump track to the return, and the evacuation the rest
     double progress() {
-        return Math.clamp(position.level(Measure.DISTANCE) / PositionValue.goalDistance(position.objective()), 0, 1);
+        val distance = Math.clamp(position.level(Measure.DISTANCE) / PositionValue.goalDistance(position.objective()), 0, 1);
+        if (position.objective() != ObjectiveCard.NEW_CAPRICA) {
+            return distance;
+        }
+        val occupation = position.occupation();
+        if (occupation == null) {
+            return PHASE_SHARE * distance;
+        }
+        if (!occupation.away()) {
+            return PHASE_SHARE + RETURN_SHARE + (1 - PHASE_SHARE - RETURN_SHARE) / 2;
+        }
+        return PHASE_SHARE + RETURN_SHARE * (1 - spacesToReturn() / JumpPreparation.values().length);
     }
 
     /**

@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.fuzz.Finding;
+import xyz.zlatanov.frakkintoasters.fuzz.FuzzRun;
 import xyz.zlatanov.frakkintoasters.fuzz.Playout;
 import xyz.zlatanov.frakkintoasters.fuzz.PlayoutResult;
 import xyz.zlatanov.frakkintoasters.fuzz.ProductionEvents;
@@ -77,8 +78,9 @@ public final class ArenaRun {
             if (games < 1 || threads < 1 || rounds < 1) {
                 throw new IllegalArgumentException("--games, --threads and --rounds take 1 or more");
             }
-            if (!List.of("KOBOL", "EARTH", "IONIAN_NEBULA", "ALL").contains(objective.toUpperCase())) {
-                throw new IllegalArgumentException("--objective takes KOBOL, EARTH, IONIAN_NEBULA or all: " + objective);
+            if (!FuzzRun.OBJECTIVES.contains(objective.toUpperCase())) {
+                throw new IllegalArgumentException("--objective takes KOBOL, EARTH, IONIAN_NEBULA, NEW_CAPRICA or all: "
+                        + objective);
             }
             ArenaPlayer.parse(humans, humanTuning);
             ArenaPlayer.parse(cylons, cylonTuning);
@@ -86,18 +88,9 @@ public final class ArenaRun {
                     traceDir, humans, cylons, humanTuning, cylonTuning, objective);
         }
 
+        // "all" plays the four by turns, as the fuzzer's
         ObjectiveCard objective(long seed) {
-            return switch (objective.toUpperCase()) {
-                case "KOBOL" -> ObjectiveCard.KOBOL;
-                case "EARTH" -> ObjectiveCard.EARTH;
-                case "IONIAN_NEBULA" -> ObjectiveCard.IONIAN_NEBULA;
-                // the three by turns from seed 1, as the fuzzer's "all"
-                default -> switch ((int) Math.floorMod(seed, 3L)) {
-                    case 1 -> ObjectiveCard.KOBOL;
-                    case 2 -> ObjectiveCard.EARTH;
-                    default -> ObjectiveCard.IONIAN_NEBULA;
-                };
-            };
+            return FuzzRun.objective(objective, seed);
         }
 
         static List<Integer> playerCounts(String text) {

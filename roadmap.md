@@ -158,8 +158,8 @@ New Caprica is being built by `new-caprica-plan.md` (started 2026-12-20: phase 1
 phase 2, the New Caprica phase, its board and its moves; phase 3, what is ignored while Galactica is away; phase 4,
 "Detention", the "Medical Center" and the executions; phase 5, the occupation forces, the stacks and the board's
 actions; phase 6, the 30 New Caprica Crisis Cards and their deck; phase 7, Galactica's return, the evacuation icon and
-the Admiral's order to leave, which ends the game; [new-caprica.md](agents/new-caprica.md) says
-what is in); Earth is done (2026-12-05), the Ionian Nebula (2026-12-13). Each objective is a bundle of rules,
+the Admiral's order to leave, which ends the game; phase 8 (2026-12-21), the fuzzer's and the arena's New Caprica
+games and the bots' policies for it; [new-caprica.md](agents/new-caprica.md) says what is in); Earth is done (2026-12-05), the Ionian Nebula (2026-12-13). Each objective is a bundle of rules,
 components and setup. The engine has the seams Earth used: the objective as a start parameter (`ObjectiveCard`,
 the lobby's pick), setup by objective (`StartGameEventProcessor`), `Location`'s areas, the boards in `BoardsHolder`, and
 the table's layout per objective (`layoutFor`). Earth's way is the model: list what the objective touches, show after

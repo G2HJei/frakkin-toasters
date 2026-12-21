@@ -6,7 +6,10 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection.LocationProjection
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
+import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 
@@ -20,6 +23,31 @@ import java.util.stream.Stream;
  */
 public final class Position {
 
+    /**
+     * New Caprica's phase as the seat sees it (rule 14), until the Admiral's order to leave: its step, the ships of the
+     * Locked and the Prepared stacks, the human players on its locations, and the occupation forces on the three
+     * locations of their track ("Occupation Authority", "Breeder's Canyon", the "Shipyard").
+     */
+    public record Occupation(NewCapricaStep step, int locked, int prepared, int humans, int authority, int canyon,
+                             int shipyard) {
+
+        public Occupation withShips(int locked, int prepared) {
+            return new Occupation(step, locked, prepared, humans, authority, canyon, shipyard);
+        }
+
+        public Occupation withHumans(int humans) {
+            return new Occupation(step, locked, prepared, humans, authority, canyon, shipyard);
+        }
+
+        public Occupation withForces(int authority, int canyon, int shipyard) {
+            return new Occupation(step, locked, prepared, humans, authority, canyon, shipyard);
+        }
+
+        public boolean away() {
+            return step == NewCapricaStep.OCCUPIED;
+        }
+    }
+
     private static final Set<ShipType> VIPERS  = Set.of(ShipType.VIPER, ShipType.VIPER_MARK_VII);
     private static final Set<ShipType> RAPTORS = Set.of(ShipType.RAPTOR, ShipType.ASSAULT_RAPTOR);
 
@@ -28,12 +56,15 @@ public final class Position {
     private final int           nukes;
     // what the Cylon ships in space threaten
     private final int           civiliansInSpace;
+    // null outside New Caprica's phase
+    private final Occupation    occupation;
 
-    private Position(double[] levels, ObjectiveCard objective, int nukes, int civiliansInSpace) {
+    private Position(double[] levels, ObjectiveCard objective, int nukes, int civiliansInSpace, Occupation occupation) {
         this.levels = levels;
         this.objective = objective;
         this.nukes = nukes;
         this.civiliansInSpace = civiliansInSpace;
+        this.occupation = occupation;
     }
 
     public static Position of(GameProjection game) {
@@ -68,7 +99,37 @@ public final class Position {
         levels[Measure.SICKBAY.ordinal()] = located(humans, Location.SICKBAY);
         levels[Measure.EXECUTED.ordinal()] = game.removedCharacters().size();
         levels[Measure.MUTINY_CARDS.ordinal()] = humans.stream().mapToInt(player -> player.mutinyCards().count()).sum();
-        return new Position(levels, game.objective(), game.nukes(), civilians);
+        return new Position(levels, game.objective(), game.nukes(), civilians, occupation(game, humans));
+    }
+
+    /**
+     * Whether the player is human as the seat sees him: not revealed, and a Cylon Leader only while Infiltrating
+     * (rule 9.8.1), as the order to leave New Caprica executes (rule 14.6).
+     */
+    public static boolean human(PlayerProjection player) {
+        return !player.revealedCylon() && (player.character() == null
+                || player.character().type() != CharacterType.CYLON_LEADER || player.infiltrating());
+    }
+
+    private static Occupation occupation(GameProjection game, List<PlayerProjection> humans) {
+        val newCaprica = game.newCaprica();
+        if (newCaprica == null || newCaprica.step() == null || newCaprica.step() == NewCapricaStep.LEFT) {
+            return null;
+        }
+        val there = (int) humans.stream()
+                .filter(player -> human(player) && player.location() != null
+                        && LocationsArea.NEW_CAPRICA.locations().contains(player.location()))
+                .count();
+        return new Occupation(newCaprica.step(), newCaprica.lockedShips().size(), newCaprica.preparedShips().size(),
+                there, forces(newCaprica, Location.OCCUPATION_AUTHORITY), forces(newCaprica, Location.BREEDERS_CANYON),
+                forces(newCaprica, Location.SHIPYARD));
+    }
+
+    private static int forces(GameProjection.NewCapricaProjection newCaprica, Location location) {
+        return newCaprica.occupationForces().stream()
+                .filter(forces -> forces.location() == location)
+                .mapToInt(GameProjection.OccupationForces::count)
+                .sum();
     }
 
     /**
@@ -79,7 +140,14 @@ public final class Position {
         for (val measure : Measure.values()) {
             values[measure.ordinal()] = levels.get(measure);
         }
-        return new Position(values, objective, 0, 0);
+        return new Position(values, objective, 0, 0, null);
+    }
+
+    /**
+     * The same position in New Caprica's phase as given: what an answer there changes.
+     */
+    public Position with(Occupation occupation) {
+        return new Position(levels, objective, nukes, civiliansInSpace, occupation);
     }
 
     public double level(Measure measure) {
@@ -91,7 +159,7 @@ public final class Position {
         for (val measure : Measure.values()) {
             values[measure.ordinal()] += effect.get(measure);
         }
-        return new Position(values, objective, nukes, civiliansInSpace);
+        return new Position(values, objective, nukes, civiliansInSpace, occupation);
     }
 
     public ObjectiveCard objective() {
@@ -104,6 +172,13 @@ public final class Position {
 
     public int civiliansInSpace() {
         return civiliansInSpace;
+    }
+
+    /**
+     * @return New Caprica's phase, {@code null} outside it and after the order to leave
+     */
+    public Occupation occupation() {
+        return occupation;
     }
 
     private static int damaged(List<LocationProjection> locations) {

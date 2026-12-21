@@ -22,7 +22,7 @@ import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.NEW_CAPRICA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 
 /**
- * The setup of the New Caprica phase (rule 14.2), but its step 6, which comes with new-caprica-plan.md's phase 6. Kara
+ * The setup of the New Caprica phase (rule 14.2), but its step 6, which NewCapricaCrisisDeckTest covers. Kara
  * "Starbuck" Thrace is player 1, Lee "Apollo" Adama player 2 and Gaius Baltar player 3.
  */
 class NewCapricaPhaseEventProcessorTest extends EventTestHarness<NewCapricaPhaseEvent> {

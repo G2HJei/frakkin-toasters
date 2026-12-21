@@ -49,7 +49,8 @@ public final class FuzzReport {
     private static final DateTimeFormatter MINUTE   = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     /**
-     * @param objective {@code KOBOL}, {@code EARTH}, {@code IONIAN_NEBULA} or {@code all} (the three by turns), as
+     * @param objective {@code KOBOL}, {@code EARTH}, {@code IONIAN_NEBULA}, {@code NEW_CAPRICA} or {@code all} (the
+     *                  four by turns), as
      *                  {@code -Pobjective} gave it
      */
     public record Run(LocalDateTime started, Duration duration, String commit, int changedFiles, long firstSeed,
@@ -224,7 +225,7 @@ public final class FuzzReport {
                 }
             }
             if (ofCount.stream().noneMatch(g -> g.ending().filter(FuzzReport::atFinalJump).isPresent())) {
-                result.add(count + " players: no final jump's ending in " + plural(ofCount.size(), "game") + ".");
+                result.add(count + " players: no ending at the objective in " + plural(ofCount.size(), "game") + ".");
             }
         }
         val ionian = games.stream().anyMatch(g -> g.objective() == ObjectiveCard.IONIAN_NEBULA);
@@ -251,7 +252,8 @@ public final class FuzzReport {
             case "KOBOL" -> "";
             case "EARTH" -> "Earth, ";
             case "IONIAN_NEBULA" -> "Ionian Nebula, ";
-            default -> "the three objectives by turns, ";
+            case "NEW_CAPRICA" -> "New Caprica, ";
+            default -> "the four objectives by turns, ";
         };
     }
 

@@ -80,7 +80,7 @@ final class ArenaReport {
                     .append(" |\n");
         });
 
-        // each objective of the run apart, as "all" plays the three by turns
+        // each objective of the run apart, as "all" plays the four by turns
         out.append("\n## Objectives\n\n");
         out.append("| Objective | Games | Humans won | Cylons won | No ending | \"Brig\" stalls | Rounds (mean) | Distance (mean) |\n");
         out.append("|---|---|---|---|---|---|---|---|\n");

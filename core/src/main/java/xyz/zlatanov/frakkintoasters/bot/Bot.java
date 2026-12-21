@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.bot.policy.DefaultPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.InterruptPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.JumpPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.MotivePolicy;
+import xyz.zlatanov.frakkintoasters.bot.policy.NewCapricaPolicy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy;
 import xyz.zlatanov.frakkintoasters.bot.policy.Policy.Proposal;
 import xyz.zlatanov.frakkintoasters.bot.policy.RevealPolicy;
@@ -54,9 +55,9 @@ public final class Bot {
      */
     public static Bot standard() {
         return new Bot(List.of(new MotivePolicy(), new SkillCheckPolicy(), new CrisisPolicy(), new InterruptPolicy(),
-                new TargetPolicy(), new AccusePolicy(), new RevealPolicy(), new RevealedCylonPolicy(), new CardsPolicy(),
-                new SetupPolicy(), new CombatPolicy(), new JumpPolicy(), new AbilityPolicy(), new IonianPolicy(),
-                new TurnPolicy()));
+                new TargetPolicy(), new NewCapricaPolicy(), new AccusePolicy(), new RevealPolicy(),
+                new RevealedCylonPolicy(), new CardsPolicy(), new SetupPolicy(), new CombatPolicy(), new JumpPolicy(),
+                new AbilityPolicy(), new IonianPolicy(), new TurnPolicy()));
     }
 
     /**

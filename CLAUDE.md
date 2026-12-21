@@ -45,12 +45,13 @@ finished games), and the bots of roadmap J (seats a bot holds in a lobby or a ru
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
 humans win about 12%, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending
-(`./gradlew :core:fuzz`, also `-Pobjective=EARTH` and `IONIAN_NEBULA`; 10,000 seeds per player count leave only `NO_END`
-games that are a valid stall: every human in the "Brig", where nobody draws a Crisis Card), legal-move hints, the
+(`./gradlew :core:fuzz`, also `-Pobjective=EARTH`, `IONIAN_NEBULA` and `NEW_CAPRICA`; 10,000 seeds per player count leave only `NO_END`
+games, a valid stall (every human in the "Brig", where nobody draws a Crisis Card) or a slow game that ends with
+more rounds), legal-move hints, the
 table's inputs (`playthrough.spec.ts` plays a Kobol, an Earth and an Ionian Nebula game to an ending through the answers), and sessions
 that survive real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
 Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`, and H, New
-Caprica, by `new-caprica-plan.md` (phases 1 to 7 done). `choices.md` records the choices made where the cards
+Caprica, by `new-caprica-plan.md` (phases 1 to 8 done). `choices.md` records the choices made where the cards
 and rules are silent.
 
 ## Build Commands
@@ -63,7 +64,7 @@ and rules are silent.
 ./gradlew :backend:test  # Run tests in the backend module (Testcontainers: Docker has to run)
 ./gradlew :core:fuzz -Pgames=100 -Pplayers=3-7  # Random games played to an ending, writes fuzzer-report.md
 ./gradlew :core:fuzz -Pplayers=4 -Pseed=117     # One game, with a full trace in core/build/fuzz
-./gradlew :core:fuzz -Pobjective=EARTH          # Earth games (also IONIAN_NEBULA; all: the three by turns)
+./gradlew :core:fuzz -Pobjective=EARTH          # Earth games (also IONIAN_NEBULA, NEW_CAPRICA; all: the four by turns)
 ./gradlew :core:arena -Pgames=200 -Phumans=steady -Pcylons=default  # bots against bots, writes bot-report.md
 ./gradlew :core:arena -Pplayers=4 -Pseed=3      # One bot game, its answers and turns traced in core/build/arena
 ./gradlew :core:arena -PhumanTuning=helpRate=0.5,value.jump=0.5 -Preport=tmp.md  # A side's weights moved for a run

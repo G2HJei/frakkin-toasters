@@ -53,6 +53,14 @@ public class DetermineNextPresidentEventProcessor extends EventProcessor<Determi
         return Followup.NONE;
     }
 
+    // Nobody is in line only once no human holds a character: Galactica left them all on New Caprica, and a hidden
+    // Cylon President revealed by the last execution gives the title to nobody before the End Game (rule 14.6). It stays
+    // vacant then, as the Admiral's and the CAG's do.
+    @Override
+    public Character noNextInLine() {
+        return null;
+    }
+
     private boolean firstPresident() {
         return game.president() == null;
     }

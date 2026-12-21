@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesEvent
 import xyz.zlatanov.frakkintoasters.event.newcaprica.DetainHumanEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.player.MoveEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCardType;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -128,7 +129,7 @@ public final class Actions {
     }
 
     private static List<Event> moveDecisions(GameView game, int playerNumber) {
-        return canMove(game, game.player(playerNumber))
+        return MoveEventProcessor.hasDestination(game, game.player(playerNumber))
                 ? List.of(new PlayerDecisionEvent<>(playerNumber, MoveEvent.class))
                 : List.of();
     }

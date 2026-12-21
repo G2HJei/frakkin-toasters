@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.GAIUS_BALTAR;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.LAURA_ROSLIN;
 
@@ -34,5 +35,16 @@ class DetermineNextPresidentEventProcessorTest extends EventTestHarness<Determin
     void shouldIgnoreExcludedPlayer() {
         execute(new DetermineNextPresidentEvent(2));
         assertEquals(GAIUS_BALTAR, president());
+    }
+
+    // Every other human left behind on New Caprica and executed (rule 14.6): the title stays vacant.
+    @Test
+    void theTitleStaysVacantWithNobodyInLine() {
+        president(LAURA_ROSLIN);
+        ops.player(1).removeCharacter();
+
+        execute(new DetermineNextPresidentEvent(2));
+
+        assertNull(president());
     }
 }

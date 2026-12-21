@@ -24,9 +24,11 @@ import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerSendToBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.CylonPowerSendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.GiveLoyaltyCardsEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.PassMutineerCardEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.SendHumanOnNewCapricaEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ChooseCharacterForBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LookAtLoyaltyCardEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
+import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 
 import java.util.ArrayList;
@@ -150,6 +152,9 @@ public final class TargetPolicy implements Policy {
             case AdmiralsQuartersEvent e -> List.of(Hit.of(e.targetPlayer(), Kind.BRIG));
             case CylonPowerSendToBrigEvent e -> List.of(Hit.of(e.targetPlayerNumber(), Kind.BRIG));
             case CylonPowerSendToSickbayEvent e -> List.of(Hit.of(e.targetPlayerNumber(), Kind.SICKBAY));
+            // a New Caprica Crisis Card's send: "Detention" as the "Brig", the "Medical Center" as "Sickbay" (rule 9.8)
+            case SendHumanOnNewCapricaEvent e -> List.of(Hit.of(e.targetPlayerNumber(),
+                    e.location() == Location.MEDICAL_CENTER ? Kind.SICKBAY : Kind.BRIG));
             case ExecutePrisonerEvent e -> List.of(Hit.of(e.targetPlayerNumber(), Kind.EXECUTED));
             case AirlockEvent e -> List.of(Hit.of(e.targetPlayer(), Kind.EXECUTED));
             // the Mutineer card: a Mutiny Card, and the titles given away

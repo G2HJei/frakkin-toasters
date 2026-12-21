@@ -1,8 +1,10 @@
 package xyz.zlatanov.frakkintoasters.event.newcaprica;
 
+import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.event.Followup;
+import xyz.zlatanov.frakkintoasters.event.action.Actions;
 import xyz.zlatanov.frakkintoasters.event.action.GrantEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.AttorneyEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.CoupEvent;
@@ -11,6 +13,9 @@ import xyz.zlatanov.frakkintoasters.event.action.character.OrganizedEventProcess
 import xyz.zlatanov.frakkintoasters.event.action.character.RemoteActions;
 import xyz.zlatanov.frakkintoasters.event.character.CharacterBans;
 import xyz.zlatanov.frakkintoasters.event.character.FriendsInLowPlacesEventProcessor;
+import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
+import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
+import xyz.zlatanov.frakkintoasters.event.player.MoveEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.player.ReturnToResurrectionShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SendToSickbayEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEventProcessor;
@@ -234,6 +239,24 @@ class NewCapricaAbilitiesTest extends NewCapricaHarness {
         moveTo(location, player(1).character());
         ops.noteStartLocation(location);
         return run(new EndOfActionStepEvent());
+    }
+
+    // "Clouded": with others at "Resistance HQ", "Breeder's Canyon" and the "Shipyard" while Galactica is away, Leoben
+    // Conoy has nowhere to move, so his Movement step doesn't offer the move.
+    @Test
+    void cloudedLeobenWithNowhereToMove() {
+        seat(1, LEOBEN_CONOY, OCCUPATION_AUTHORITY);
+        seat(4, KARA_STARBUCK_THRACE, BREEDERS_CANYON);
+        moveTo(SHIPYARD, WILLIAM_ADAMA);
+        val move = new Followup.Single(new PlayerDecisionEvent<>(1, MoveEvent.class));
+
+        assertFalse(MoveEventProcessor.hasDestination(game, player(1)));
+        assertFalse(Actions.offerMovement(game, 1) instanceof Followup.OneOf offer && offer.options().contains(move));
+
+        moveTo(DETENTION, WILLIAM_ADAMA);
+        assertTrue(MoveEventProcessor.hasDestination(game, player(1)));
+        assertInstanceOf(Followup.OneOf.class, Actions.offerMovement(game, 1));
+        assertTrue(((Followup.OneOf) Actions.offerMovement(game, 1)).options().contains(move));
     }
 
     private void replace(Character character, Location location) {

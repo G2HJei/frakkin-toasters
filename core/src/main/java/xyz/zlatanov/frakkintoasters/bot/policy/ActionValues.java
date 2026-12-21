@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
 import xyz.zlatanov.frakkintoasters.bot.eval.Dice;
 import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
+import xyz.zlatanov.frakkintoasters.bot.eval.Position;
 import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
@@ -26,6 +27,7 @@ import xyz.zlatanov.frakkintoasters.event.action.skillcard.*;
 import xyz.zlatanov.frakkintoasters.event.action.title.CagPilotActionEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.LaunchNukeEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.PassCagTitleEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.OrderGalacticaToLeaveEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.PresidentTitleActionEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.AdministrationEvent;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.PresidentsOfficeEvent;
@@ -36,6 +38,11 @@ import xyz.zlatanov.frakkintoasters.event.location.demetrius.BridgeEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.CaptainsCabinEvent;
 import xyz.zlatanov.frakkintoasters.event.location.demetrius.TacticalPlotEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.*;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.BreedersCanyonEvent;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.DetentionEvent;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.OccupationAuthorityEvent;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.ResistanceHqEvent;
+import xyz.zlatanov.frakkintoasters.event.location.newcaprica.ShipyardEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.AirlockEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.location.pegasus.MainBatteriesEvent;
@@ -45,6 +52,11 @@ import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.HybridTankEvent
 import xyz.zlatanov.frakkintoasters.event.location.rebelbasestar.RaiderBayEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealCylonEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.AttackOccupationForcesEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.EvacuateCivilianShipEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.MoveFromDetentionEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.MoveToGalacticaEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.PrepareCivilianShipEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LeaveBrigEvent;
 import xyz.zlatanov.frakkintoasters.event.player.MoveEvent;
@@ -57,6 +69,7 @@ import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MutinyCard;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
@@ -190,6 +203,8 @@ final class ActionValues {
     private static final double CABIN_MOST_PRESS = 0.5;
     // A Treachery card in a human's hand: it fills the hand and counts against nearly every check
     private static final double TREACHERY_HELD   = DRAW * 0.5;
+    // An attack on the occupation forces destroys one on a 5 or more (rule 8.4.2)
+    private static final double FORCE_HIT        = 4 / 8.0;
 
     private final Situation situation;
     private final Outcomes  outcomes;
@@ -219,7 +234,14 @@ final class ActionValues {
             case MoveEvent move -> lands(move.destination()) && !board.mayLand(situation.me().character()) ? Double.NaN
                     : intoBrig(move.discardCard()) ? INTO_BRIG
                     : location(move.destination()) - paidMove(move.discardCard()) + fighterMove(move.destination())
-                    - crowded(move.destination());
+                    - crowded(move.destination()) + offNewCaprica(move.destination());
+            case MoveFromDetentionEvent move -> location(move.destination());
+            case MoveToGalacticaEvent move -> location(move.destination()) + offNewCaprica(move.destination());
+            // the Admiral's order to leave is NewCapricaPolicy's: it ends the game
+            case OrderGalacticaToLeaveEvent ignored -> Double.NaN;
+            case AttackOccupationForcesEvent ignored -> attack(situation.me().location());
+            case PrepareCivilianShipEvent ignored -> prepare();
+            case EvacuateCivilianShipEvent evacuate -> evacuate(evacuate.area());
             case LeaveBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case MoveFromBrigEvent leave -> leave.destination() == null ? 0 : location(leave.destination());
             case ActivateViperEvent viper -> activation(viper.activation());
@@ -276,6 +298,14 @@ final class ActionValues {
             case HybridTankEvent tank -> LOOK - rebelCost(tank.superCrisisCard() == null);
             case DatastreamEvent stream -> 3 * DRAW - rebelCost(stream.superCrisisCard() == null);
             case RaiderBayEvent bay -> 2 * LAUNCH + 4 * RAIDER_HIT * 0.3 - rebelCost(bay.superCrisisCard() == null);
+            case ResistanceHqEvent hq -> check(SkillCheckType.RESISTANCE_HQ, hq.targetPlayer());
+            // as the "Brig"'s: the check out costs nothing when it fails
+            case DetentionEvent ignored -> Math.max(situation.playing().cylon() ? Double.NEGATIVE_INFINITY : UNKNOWN,
+                    check(SkillCheckType.DETENTION, situation.seat()));
+            case OccupationAuthorityEvent ignored -> DRAW + LOOK;
+            case BreedersCanyonEvent ignored -> breedersCanyon();
+            case ShipyardEvent shipyard -> shipyard.launchArea() == null ? prepare()
+                    : evacuate(shipyard.launchArea()) + Math.max(0, offNewCaprica(Location.COMMAND));
             default -> {
                 val harm = RevealedCylonPolicy.harm(situation, outcomes, event);
                 yield Double.isNaN(harm) ? (event instanceof RevealCylonEvent ? Double.NaN : UNKNOWN) : -harm;
@@ -442,8 +472,16 @@ final class ActionValues {
             case TACTICAL_PLOT -> LOOK;
             case CAPTAINS_CABIN -> cabinColor() == null ? 0 : captainsCabin(cabinColor());
             case HYBRID_TANK, DATASTREAM, RAIDER_BAY -> 0;
-            // valued by new-caprica-plan.md's phase 8
-            case MEDICAL_CENTER, RESISTANCE_HQ, DETENTION, OCCUPATION_AUTHORITY, BREEDERS_CANYON, SHIPYARD -> 0;
+            case MEDICAL_CENTER -> 0;
+            case RESISTANCE_HQ -> humanAction(me) ? resistanceHq()
+                    : -RevealedCylonPolicy.location(situation, outcomes, location);
+            case DETENTION -> humanAction(me) ? Math.max(UNKNOWN, check(SkillCheckType.DETENTION, me.number())) : 0;
+            case OCCUPATION_AUTHORITY -> Math.max(attack(location), humanAction(me) ? (president ? DRAW + LOOK : 0)
+                    : -RevealedCylonPolicy.location(situation, outcomes, location));
+            case BREEDERS_CANYON -> Math.max(attack(location), humanAction(me) ? breedersCanyon()
+                    : -RevealedCylonPolicy.location(situation, outcomes, location));
+            case SHIPYARD -> Math.max(attack(location), humanAction(me) ? shipyard()
+                    : -RevealedCylonPolicy.location(situation, outcomes, location));
             case HUMAN_FLEET -> me.character() != null && me.character().type() == CharacterType.CYLON_LEADER
                     ? INFILTRATE : -RevealedCylonPolicy.location(situation, outcomes, location);
             default -> -RevealedCylonPolicy.location(situation, outcomes, location);
@@ -613,6 +651,132 @@ final class ActionValues {
                 })
                 .findFirst()
                 .orElse(0);
+    }
+
+    // A "Human Action" of New Caprica's board is a human player's, an Infiltrating Cylon Leader's too (rule 9.8.1).
+    private static boolean humanAction(PlayerProjection me) {
+        return Position.human(me);
+    }
+
+    private static boolean onNewCaprica(Location location) {
+        return location != null && LocationsArea.NEW_CAPRICA.locations().contains(location);
+    }
+
+    // "Resistance HQ": the check on the other character on New Caprica it pays most to execute (rule 14.4.6).
+    private double resistanceHq() {
+        return situation.projection().players().stream()
+                .filter(player -> player.number() != situation.seat() && onNewCaprica(player.location()))
+                .mapToDouble(player -> check(SkillCheckType.RESISTANCE_HQ, player.number()))
+                .max().orElse(0);
+    }
+
+    // "Breeder's Canyon", while Galactica is away: the highest resource for a step of the jump track toward the return.
+    private double breedersCanyon() {
+        val occupation = outcomes.position().occupation();
+        if (occupation == null || !occupation.away()) {
+            return 0;
+        }
+        val position = outcomes.position();
+        var highest = Measure.FUEL;
+        for (val resource : new Measure[]{Measure.FOOD, Measure.MORALE, Measure.POPULATION}) {
+            if (position.level(resource) > position.level(highest)) {
+                highest = resource;
+            }
+        }
+        return outcomes.gain(Effect.of(Map.of(highest, -1, Measure.JUMP, 1)));
+    }
+
+    // "Shipyard": an evacuation once Galactica is in orbit, else a ship prepared.
+    private double shipyard() {
+        val occupation = outcomes.position().occupation();
+        if (occupation == null) {
+            return 0;
+        }
+        val evacuation = occupation.away() || occupation.prepared() == 0 ? Double.NEGATIVE_INFINITY
+                : Board.LAUNCH_AREAS.stream().mapToDouble(this::evacuate).max().orElse(Double.NEGATIVE_INFINITY);
+        return Math.max(prepare(), evacuation);
+    }
+
+    // The top Locked ship to the Prepared stack (rule 14.3.1), whose ships stay behind less often.
+    private double prepare() {
+        val occupation = outcomes.position().occupation();
+        if (occupation == null || occupation.locked() == 0) {
+            return 0;
+        }
+        return outcomes.gain(occupation.withShips(occupation.locked() - 1, occupation.prepared() + 1));
+    }
+
+    // The top Prepared ship into the launch area (rule 14.3.2): off the planet, in the raiders' reach there.
+    private double evacuate(Location area) {
+        val occupation = outcomes.position().occupation();
+        if (occupation == null || occupation.prepared() == 0) {
+            return 0;
+        }
+        return outcomes.gain(occupation.withShips(occupation.locked(), occupation.prepared() - 1))
+                + outcomes.gain(Measure.CIVILIAN_SHIPS, 1) - board.civilianThreat() * board.raiderReach(area);
+    }
+
+    // A human's move off New Caprica once Galactica is in orbit saves him from being left behind (rule 14.6); a move
+    // back there costs it.
+    private double offNewCaprica(Location destination) {
+        val me = situation.me();
+        val occupation = outcomes.position().occupation();
+        if (occupation == null || occupation.away() || !humanAction(me) || destination == null
+                || onNewCaprica(destination) == onNewCaprica(me.location())) {
+            return 0;
+        }
+        val humans = occupation.humans() + (onNewCaprica(destination) ? 1 : -1);
+        return outcomes.gain(occupation.withHumans(Math.max(0, humans)));
+    }
+
+    // An attack on the occupation force at the location, the seat's if it is human (rules 8.4.2, 14.4.6): one fewer on
+    // the track toward the "Shipyard".
+    private double attack(Location location) {
+        return humanAction(situation.me()) ? FORCE_HIT * forceGone(location) : 0;
+    }
+
+    /**
+     * What an occupation force destroyed at the location is worth to the humans, 0 where none stands.
+     */
+    double forceGone(Location location) {
+        val occupation = outcomes.position().occupation();
+        if (occupation == null) {
+            return 0;
+        }
+        val fewer = fewer(occupation, location);
+        return fewer == null ? 0 : outcomes.gain(fewer);
+    }
+
+    /**
+     * What so many occupation forces destroyed are worth, those furthest toward the "Shipyard" first.
+     */
+    double forcesGone(int count) {
+        var occupation = outcomes.position().occupation();
+        if (occupation == null) {
+            return 0;
+        }
+        for (int destroyed = 0; destroyed < count; destroyed++) {
+            for (val location : List.of(Location.SHIPYARD, Location.BREEDERS_CANYON, Location.OCCUPATION_AUTHORITY)) {
+                val fewer = fewer(occupation, location);
+                if (fewer != null) {
+                    occupation = fewer;
+                    break;
+                }
+            }
+        }
+        return outcomes.gain(occupation);
+    }
+
+    private static Position.Occupation fewer(Position.Occupation occupation, Location location) {
+        return switch (location) {
+            case OCCUPATION_AUTHORITY -> occupation.authority() == 0 ? null
+                    : occupation.withForces(occupation.authority() - 1, occupation.canyon(), occupation.shipyard());
+            case BREEDERS_CANYON -> occupation.canyon() == 0 ? null
+                    : occupation.withForces(occupation.authority(), occupation.canyon() - 1, occupation.shipyard());
+            case SHIPYARD -> occupation.shipyard() == 0 ? null
+                    : occupation.withForces(occupation.authority(), occupation.canyon(), occupation.shipyard() - 1);
+            case null, default -> null;
+        };
     }
 
     // "Administration" draws the seat a Mutiny Card.

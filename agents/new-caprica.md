@@ -11,7 +11,8 @@ stays out.
   (`newCapricaDistance()`, null for the other three; rules A2.3.1, 12.4.3). Its `finalJumpDistance()` is null: no
   jump ends its game, the Admiral's order to leave does (rule 14.6). Its readers ask: `JumpingTheFleetEventProcessor`
   ends the game only at a final jump distance, the fuzzer's `Endings` takes the step `LEFT` for the objective
-  reached, and the bots aim for the phase's 7 until phase 8 (`PositionValue.goalDistance`).
+  reached, and the bots aim for the phase's 7 (`PositionValue.goalDistance`), then the return, then the ships and the
+  humans off the planet ([bots.md](bots.md#new-caprica)).
 - `StartGameEventProcessor` calls `ops.setUpNewCaprica()` (rule A3.6.1), which shuffles the 30 New Caprica Crisis Cards
   and sets them aside ([crisis-cards.md](crisis-cards.md#new-caprica-crisis-cards)): up to that shuffle the same seed
   deals what a Kobol game deals, after `GameStarted` (`NewCapricaObjectiveTest`).
@@ -23,8 +24,8 @@ stays out.
   the order to leave and `ExecuteEvent.leftBehind`. Each migration moves the stored games over, but
   `V53__format_72.sql` leaves a New Caprica game behind: one of 71 has no set-aside deck (choices.md). One of 72 plays on
   under the new rules (`V54__format_73.sql`).
-- The fuzzer's `Endings` has `NEW_CAPRICA_HUMANS` and `NEW_CAPRICA_CYLONS`. Its `-Pobjective` and the arena's take
-  New Caprica from phase 8.
+- The fuzzer's `Endings` has `NEW_CAPRICA_HUMANS` and `NEW_CAPRICA_CYLONS`. Its `-Pobjective=NEW_CAPRICA` and the
+  arena's play New Caprica games, and `all` plays the four objectives by turns ([testing.md](testing.md#random-playouts)).
 
 ## The phase and its board
 
@@ -55,7 +56,9 @@ stays out.
   `StartTurnEventProcessor` brings him to "Resistance HQ".
 - The moves (`CharacterMoves.mayEnter`): New Caprica's locations are open to both sides (rule 9.8), the hazardous two
   only through effects (`MoveEventProcessor`). While Galactica is away only they are open (rules 14.4.3, 14.5.3); as
-  one area, a move among them needs no discard. After the return the general rule holds again.
+  one area, a move among them needs no discard. After the return the general rule holds again. With Galactica away
+  Leoben's "Clouded" can leave him nowhere to go, others at the four open locations: the Movement step offers a move
+  only to a player with a destination (`MoveEventProcessor.hasDestination`).
 
 ## The board's actions
 
@@ -90,7 +93,7 @@ stays out.
 - The attack's roll opens `InterruptWindow.AfterOccupationForcesAttacked` after it, where the attacker may play
   "Maximum Firepower" as an interrupt card ([Interrupts](interrupts.md)); its close rerolls with the cards on the roll
   kept, and opens the window again. No auto-pass toggle passes it.
-- The bots value the board's actions at nothing until phase 8 (`ActionValues`); the effect table measures the two
+- The bots value the board's actions (`ActionValues`, [bots.md](bots.md#new-caprica)); the effect table measures the two
   checks and the two rolls, and the 30 Crisis Cards' sections, checks and rolls, in a phase `EffectTableGenerator` sets
   up for them.
 
@@ -196,7 +199,7 @@ stays out.
 - The abilities: "Coup" from "Detention", "Attorney" and "Meticulous" on New Caprica ([Character
   Abilities](character-abilities.md)). "Friends in Low Places" changes "Detention"'s check instead of the "Brig"'s while
   Zarek is on New Caprica.
-- The bots weigh only the "Brig" and "Sickbay" until phase 8.
+- The bots weigh "Detention" as the "Brig" and the "Medical Center" as "Sickbay" (`TargetPolicy`).
 - The log tells a send by its `CharacterMoved`, so the place is right there. The words of an option that sends someone
   still say the "Brig" or "Sickbay" until phase 9 (`labels/templates.ts`), and those of a reveal or a Leader's return the
   "Resurrection Ship", as they do on "Hub Destroyed".

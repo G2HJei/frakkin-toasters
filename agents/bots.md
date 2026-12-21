@@ -103,7 +103,8 @@ folding it as it went gave.
   (the unit one short of it counts a fifth: the fleet needs a jump from there as from two short, so fuel isn't spent
   on it),
   the jump track, Galactica's damage with a cliff at the sixth location, the boarding party, the Cylon ships in space
-  (more with civilian ships there), the vipers, raptors, civilian ships, nukes and Skill Cards. `stakes(position, a, b)`
+  (more with civilian ships there), the vipers, raptors, civilian ships, nukes and Skill Cards, and in New Caprica's
+  phase what the order to leave is likely to cost ([New Caprica](#new-caprica)). `stakes(position, a, b)`
   is V after `a` less V after `b`: "Water Sabotaged"'s fail costs about two resources at 8 food and the game at 2.
   The weights are `PositionValue.Weights` in `BotTuning.value`.
 - `CheckOdds`: the chance of each result of the active check, a sum of normal contributions: the seat's own cards
@@ -152,8 +153,8 @@ seat, and fold a hand-built log where they need one.
 ## Policies
 
 `Bot.standard()` asks `MotivePolicy`, `SkillCheckPolicy`, `CrisisPolicy`, `InterruptPolicy`, `TargetPolicy`,
-`AccusePolicy`, `RevealPolicy`, `RevealedCylonPolicy`, `CardsPolicy`, `SetupPolicy`, `CombatPolicy`, `JumpPolicy`,
-`AbilityPolicy`, `IonianPolicy` and `TurnPolicy`, then `DefaultPolicy`. They play for `Situation.playing()`:
+`NewCapricaPolicy` ([New Caprica](#new-caprica)), `AccusePolicy`, `RevealPolicy`, `RevealedCylonPolicy`, `CardsPolicy`,
+`SetupPolicy`, `CombatPolicy`, `JumpPolicy`, `AbilityPolicy`, `IonianPolicy` and `TurnPolicy`, then `DefaultPolicy`. They play for `Situation.playing()`:
 the seat's side, and for a Cylon Leader the team of his Motive Cards (`Side.leaderTeam`: the allegiance of most of
 them, a revealed one counting twice, the Cylons on a tie), as a human or as a revealed Cylon, since everyone knows what
 he is. `Outcomes` (`bot/policy/`) is what they share, read once per answer: the humans' value after a row of the table,
@@ -436,9 +437,49 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
 The tests (`bot/policy/`, `PolicyHarness`) ask a policy about a set-up four-player game projected for the seat, with
 a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lists.
 
+### New Caprica
+
+The objective's goal: its 7 distance, then Galactica's return, then the ships and the humans off the planet
+(`new-caprica-plan.md`, phase 8).
+
+- `Position.of` reads the phase until the order to leave (`Position.Occupation`: the step, the Locked and the Prepared
+  stacks' sizes, the human players on its locations, the occupation forces on the three locations of the track).
+  `PositionValue.leftBehind` is what the order is likely to cost as things stand: each Locked ship by 0.85 while
+  Galactica is away and 0.8 in orbit, each Prepared one by 0.55 and 0.4, the Locked ships the occupation forces would
+  destroy first (a token reaches them 0.3, 0.45 or 0.6 of the time by its place on the track), each ship the average
+  cargo (`PositionValue.CARGO`: a population, a twelfth of fuel and of morale), and a morale for each human on the
+  planet by 0.2 and 0.5. `value` counts it at each resource's worth where its level stands (`slope`), not into the
+  level: below the cliff the curve is flat, and a ship saved there would be worth nothing. The jump track counts only
+  while Galactica is away.
+- `Outcomes.roundsLeft` adds the phase's rounds (0.7 a step of the jump track to the return, 2 for the evacuation), and
+  `progress` gives the distance 70% of the way, the track to the return 20% and the evacuation the rest.
+- `ActionValues` values the board's "Human Actions" by what they change: "Resistance HQ" by its check on the other
+  character there whose execution pays most, "Detention" as the "Brig", "Occupation Authority" for the President as the
+  "Quorum Chamber", "Breeder's Canyon" a step of the jump track for the highest resource while Galactica is away, the
+  "Shipyard" a ship prepared or, in orbit, evacuated (a civilian ship in space, in the raiders' reach of its area) with
+  the move aboard after it, and the attack on the occupation forces a token less 4 times in 8. In orbit a human's move
+  off the planet is worth what being left behind would cost, and a move back costs it. The order to leave isn't
+  weighed: `NewCapricaPolicy` gives it.
+- `RevealedCylonPolicy` moves to the board's locations too, by their "Cylon Actions": "Occupation Authority"'s
+  activation (each token a step, those leaving the "Shipyard" destroying a Locked ship, then one more placed), "Breeder's
+  Canyon"'s Crisis Card and the Prepare for Jump step it skips while Galactica is away, the "Shipyard"'s look, and the
+  detain of a human where a token stands (3 in 8 "Detention", as good as the "Brig" on a Cylon, 4 in 8 the "Medical
+  Center"). `TargetPolicy` weighs a New Caprica Crisis Card's send to "Detention" as the "Brig" and to the "Medical
+  Center" as "Sickbay".
+- `NewCapricaPolicy`: the Admiral's order to leave (rule 14.6) by the chance it empties a resource (`losingChance`:
+  the stacks' ships the seat looked at as they are and every way to draw the others from the rest of the deck's 12, a
+  morale for each human on the planet, then the unrevealed Personal Goals, the seat's own as it holds them and each
+  card of the others one on a given resource 2 times in 31). A human Admiral orders at 10% or less, since waiting only
+  risks the game, or at 35% or less once a resource is at 2 or below; a Cylon one at 50% or more. The evacuation's
+  launch area and the choice between preparing and evacuating by `ActionValues`; the move aboard after the "Shipyard"'s
+  evacuation against staying; the move out of "Detention"; the occupation force destroyed, the furthest toward the
+  ships on a tie (a Cylon the least harmful); "Resistance Bombings"' pass, 1 morale against a revealed Cylon executed
+  or two tokens destroyed; and the "Shipyard"'s Cylon look, which puts a ship costlier than the average on top of the
+  Locked stack for a Cylon and at the bottom for a human. `NewCapricaPolicyTest` covers each.
+
 ## Arena
 
-`./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default [-Pobjective=EARTH|IONIAN_NEBULA|all]
+`./gradlew :core:arena -Pgames=200 -Pplayers=3-7 -Phumans=steady -Pcylons=default [-Pobjective=EARTH|IONIAN_NEBULA|NEW_CAPRICA|all]
 [-Pseed=S] [-Prounds=300] [-PhumanTuning=...] [-PcylonTuning=...] [-Preport=path]` plays seeded games with a player
 per side: a preset's name, `default` for `Bot.plain()`, `random` for the fuzzer's answers. Each seat (`ArenaSeat`, an
 `Answerer` for `Playout`) builds its projection and folds its log at each pause, as the backend does, and plays for its
@@ -452,7 +493,7 @@ evidence weights), the coordinate search by hand; the report's run line names th
 elsewhere.
 
 `ArenaReport` writes `bot-report.md` between its markers: win rates and game lengths per player count and per
-objective (`all` plays the three by turns), the endings
+objective (`all` plays the four by turns, as the fuzzer's), the endings
 per player count (the fuzzer's `Endings`), the losses per game (each resource, the Skill Cards that left and reached
 the hands, the Mutiny Cards drawn and the players sent to the "Brig", each by the events it happened in, and the loss
 that emptied the resource a game ended on), what each side did with its actions (`ArenaGame.acted`: an action's
@@ -483,6 +524,12 @@ pilots' launches below):
 - The three objectives by turns (`-Pobjective=all`, 300 games per player count, 2026-12-13, with `IonianPolicy`):
   "Steady" humans win 31 Kobol games in 500, 14 Earth and 36 Ionian Nebula games, no fallback and no finding. In 22
   of the Ionian games the morale a human's elimination in the Trial costs was the last loss.
+- The four objectives by turns (`-Pobjective=all`, 300 games per player count, 2026-12-21, with `NewCapricaPolicy`):
+  "Steady" humans win 50 Kobol games in 375, 17 Earth, 19 Ionian Nebula and 12 New Caprica games, no fallback and no
+  finding, and the default policy answers no New Caprica decision. New Caprica alone (200 games per player count): the
+  humans win 33 games in 1,000, and 48 more lose at the Admiral's order to leave, 26 to the Personal Goals after it and
+  22 to the ships it leaves behind. The occupation forces destroying Locked ships end 105 games; a human takes the
+  "Shipyard" 2.1 times a game and "Detention" 1.1 times, a Cylon "Breeder's Canyon" 1.1 times.
 - Where the humans lose: the population (10.2 a game of 12; raiders reaching civilian ships 4.5, "FTL Control"'s roll
   1.7) ends a third of the games, a raider's attack on a civilian ship being the last loss in 324 of 1,000; morale 7.6
   (4.0 from failed checks). The checks pass 26% to 40% by stakes with 2.9 to 4.8 cards. The hands aren't what fails

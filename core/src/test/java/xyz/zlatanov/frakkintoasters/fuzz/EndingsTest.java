@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.fuzz;
 
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.TestHarness;
+import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 
@@ -13,6 +14,7 @@ import static xyz.zlatanov.frakkintoasters.fuzz.Endings.Ending.*;
 import static xyz.zlatanov.frakkintoasters.state.Team.CYLONS;
 import static xyz.zlatanov.frakkintoasters.state.Team.HUMANS;
 import static xyz.zlatanov.frakkintoasters.state.card.DestinationCard.*;
+import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.NEW_CAPRICA;
 
 class EndingsTest extends TestHarness {
 
@@ -77,6 +79,41 @@ class EndingsTest extends TestHarness {
         ops.endGame(HUMANS, List.of(1, 2, 3));
 
         assertEquals(Optional.empty(), Endings.classify(game));
+    }
+
+    // No jump ends a New Caprica game: the Admiral's order to leave does (rule 14.6).
+    @Test
+    void theHumansLeaveNewCaprica() {
+        leaveNewCaprica();
+        ops.endGame(HUMANS, List.of(1, 2, 3));
+
+        assertEquals(Optional.of(NEW_CAPRICA_HUMANS), Endings.classify(game));
+    }
+
+    @Test
+    void whatStaysBehindEmptiesAResource() {
+        leaveNewCaprica();
+        ops.galactica().decreaseResource(Resource.POPULATION, galacticaBoard.population());
+        ops.endGame(CYLONS, List.of());
+
+        assertEquals(Optional.of(NEW_CAPRICA_CYLONS), Endings.classify(game));
+    }
+
+    @Test
+    void aHumanWinInOrbitIsNoEnding() {
+        setUpGame(Game.builder(3).objective(NEW_CAPRICA).build());
+        ops.newCaprica().start();
+        ops.newCaprica().returnGalactica();
+        ops.endGame(HUMANS, List.of(1, 2, 3));
+
+        assertEquals(Optional.empty(), Endings.classify(game));
+    }
+
+    private void leaveNewCaprica() {
+        setUpGame(Game.builder(3).objective(NEW_CAPRICA).build());
+        ops.newCaprica().start();
+        ops.newCaprica().returnGalactica();
+        ops.newCaprica().leave();
     }
 
     private void reachKobol() {

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.TestHarness;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
@@ -103,6 +104,27 @@ class PositionValueTest extends TestHarness {
 
         assertTrue(seventh < fuel, seventh + " against a fuel's " + fuel);
         assertTrue(seventh < sixth / 2, seventh + " against the sixth's " + sixth);
+    }
+
+    // Twelve Locked ships would take more population than the fleet has: one prepared still counts, as the curve is
+    // flat past the cliff.
+    @Test
+    void aPreparedShipCountsWhenTheStacksWouldCostTheGame() {
+        val occupied = new Position.Occupation(NewCapricaStep.OCCUPIED, 12, 0, 0, 0, 0, 0);
+        val position = Position.of(ObjectiveCard.NEW_CAPRICA, Effect.of(Map.of(Measure.FUEL, 6, Measure.FOOD, 6,
+                Measure.MORALE, 6, Measure.POPULATION, 6, Measure.DISTANCE, 7)));
+        assertTrue(position.plus(PositionValue.leftBehind(position.with(occupied))).level(Measure.POPULATION) < 0);
+
+        val locked = PositionValue.value(position.with(occupied), WEIGHTS);
+        val prepared = PositionValue.value(position.with(occupied.withShips(11, 1)), WEIGHTS);
+        assertTrue(prepared > locked + 0.1, prepared + " against " + locked);
+        assertTrue(PositionValue.value(position, WEIGHTS) > prepared, "what stays behind costs");
+    }
+
+    @Test
+    void nothingStaysBehindOutsideThePhase() {
+        assertNull(position().occupation());
+        assertTrue(PositionValue.leftBehind(position()).isNone());
     }
 
     private static Position at(int distance) {
