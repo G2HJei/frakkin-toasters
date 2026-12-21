@@ -7,6 +7,7 @@ export const BOARD_LABELS = {
   demetrius: 'Demetrius',
   rebelBasestar: 'Rebel Basestar',
   colonialOne: 'Colonial One',
+  newCaprica: 'New Caprica',
   pegasus: 'Pegasus',
   damagedVipers: 'Damaged vipers',
   shipReserves: 'Ship reserves',
@@ -27,3 +28,15 @@ export const LOSS_REDUCTION_CARD = 'PREVENTIVE_POLICY';
 export function lossReductionExplained(resource: string, amount: number): string {
   return `The next ${resource} loss this turn is reduced by ${amount}.`;
 }
+
+// While Galactica is away from New Caprica (rule 14.4), the plates over its board and Pegasus', and the words at the
+// jump track's end: where it was "Jump", Galactica's return, then that it stays in orbit and the track is done.
+export const AWAY_PLATES = {
+  galactica: { title: 'Galactica away', line: 'returns at the jump track’s end' },
+  pegasus: { title: 'Pegasus away', line: 'returns with Galactica' },
+} as const;
+
+export const JUMP_TRACK_END = {
+  OCCUPIED: 'Galactica returns',
+  IN_ORBIT: 'In orbit',
+} as const;

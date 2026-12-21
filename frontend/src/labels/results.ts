@@ -107,6 +107,8 @@ export function momentParts(moment: Moment, context: LabelContext): Part[] {
       return sentence('Centurions board Galactica', fromParts(moment, context), ` ${boardingResult(moment)}`);
     case 'PEGASUS_DESTROYED':
       return sentence('Pegasus is destroyed', fromParts(moment, context));
+    case 'LEFT_NEW_CAPRICA':
+      return sentence(moment.character || moment.playerNumber !== null ? sentence(who, ' orders Galactica to leave New Caprica') : 'Galactica leaves New Caprica', `, ${leftBehind(moment)}`);
     case 'WORST_TURN':
       return sentence('The fleet’s worst turn', fromParts(moment, context), `: ${resourcesLost(moment)} lost`);
     case 'GAME_ENDED': {
@@ -185,6 +187,17 @@ function resourcesLost(moment: Moment): string {
   return joinWords(Resource_VALUES.filter((resource) => losses[resource]).map((resource) => `${losses[resource]} ${commonNoun('Resource', resource)}`));
 }
 
+// the civilian ships of New Caprica's stacks are destroyed with what they carry; the humans left there have lines of
+// their own
+function leftBehind(moment: Moment): string {
+  const ships = moment.destroyed?.CIVILIAN ?? 0;
+  if (ships === 0) {
+    return 'leaving no civilian ship behind';
+  }
+  const lost = resourcesLost(moment);
+  return `leaving ${ships} ${ships === 1 ? 'civilian ship' : 'civilian ships'} behind${lost ? `, which cost ${lost}` : ''}`;
+}
+
 function nukeResult(moment: Moment): string {
   const ships = moment.destroyed ?? {};
   const destroyed = ShipType_VALUES.filter((type) => ships[type]).map((type) => {
@@ -212,6 +225,10 @@ function boardingResult(moment: Moment): string {
 function endingReason(moment: Moment, context: LabelContext): Part[] {
   switch (moment.ending) {
     case 'OBJECTIVE_REACHED':
+      // New Caprica is left, not reached: its phase ends the game as Galactica leaves (rule 14.6)
+      if (moment.objective === 'NEW_CAPRICA') {
+        return sentence('Galactica led the fleet away from ', namedPart('ObjectiveCard', moment.objective, context));
+      }
       return sentence('the fleet reached ', moment.objective === 'IONIAN_NEBULA' ? 'the ' : '', namedPart('ObjectiveCard', moment.objective, context));
     case 'RESOURCES_DEPLETED':
       return sentence(`${joinWords((moment.depleted ?? []).map((resource) => commonNoun('Resource', resource)))} ran out`);

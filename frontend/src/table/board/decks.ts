@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { deckCardArt, deckCards } from '../../art/images';
 import { cardLabel, constantLabel } from '../../labels/describe';
-import type { CivilianShip, DeckProjection, GameProjection } from '../../wire/types';
+import type { CivilianShip, CivilianShipStack, DeckProjection, GameProjection, ShipProjection } from '../../wire/types';
 import type { RevealCard, RevealSection } from '../reveal';
 import { cargoText } from './resources';
 
@@ -16,9 +16,10 @@ export function hasSkillBack(deck: string): boolean {
 }
 
 // The decks dialog's rows, as the deck rack laid them out before it left the board: the decks of its top row, then
-// the Mission deck and the player cards, then the five skill colors, then the Ionian Nebula's decks.
+// the Mission deck and the player cards, then the five skill colors, then the Ionian Nebula's decks. New Caprica's
+// Crisis deck lies set aside beside the Crisis deck until its phase makes it the Crisis deck.
 const DECK_ROWS = [
-  ['DESTINATION', 'CRISIS', 'SUPER_CRISIS', 'QUORUM', 'MUTINY'],
+  ['DESTINATION', 'CRISIS', 'NEW_CAPRICA_CRISIS', 'SUPER_CRISIS', 'QUORUM', 'MUTINY'],
   ['MISSION', 'LOYALTY', 'MOTIVE', 'DESTINY', 'TREACHERY'],
   ['POLITICS', 'LEADERSHIP', 'TACTICS', 'PILOTING', 'ENGINEERING'],
   ['ALLY', 'CROSSROADS'],
@@ -32,10 +33,13 @@ const DECK_ROWS = [
 export function deckRows(game: GameProjection): DeckProjection[][] {
   const decks = game.decks ?? [];
   const dealt = !!game.ionianNebula?.crossroads;
+  const newCapricaPhase = !!game.newCaprica?.step;
   return DECK_ROWS.map((row) =>
     row.flatMap((id) => {
       const deck = decks.find((candidate) => candidate.deck === id);
-      return deck && (id !== 'MOTIVE' || deck.size > 0 || deck.discarded) && !(id === 'CROSSROADS' && dealt) ? [deck] : [];
+      return deck && (id !== 'MOTIVE' || deck.size > 0 || deck.discarded) && !(id === 'CROSSROADS' && dealt) && !(id === 'NEW_CAPRICA_CRISIS' && newCapricaPhase)
+        ? [deck]
+        : [];
     }),
   ).filter((row) => row.length > 0);
 }
@@ -63,6 +67,25 @@ export function deckSections(deck: DeckProjection | undefined): RevealSection[] 
       cards: pileCards(deck.discardTop === null ? [] : [deck.discardTop], kind),
       hidden: FACEDOWN_DISCARDS.has(deck.deck ?? ''),
     },
+  ];
+}
+
+// A New Caprica stack's face-down ships: those the viewer looked at, with what each costs when destroyed (by ship, not by
+// place: a Cylon may have moved one since), and the whole stack top first, which only a sandbox sees.
+export function stackSections(name: string, stack: CivilianShipStack | null | undefined): RevealSection[] {
+  const ship = (one: ShipProjection): RevealCard => ({
+    art: deckCardArt(one, 'CivilianShip'),
+    label: one.cargo ? `Civilian ship: ${cargoText(one.cargo)}` : 'Civilian ship',
+  });
+  const known = stack?.known ?? [];
+  if (stack?.ships) {
+    return [{ title: `${name}: top first`, cards: stack.ships.map(ship), hidden: true }];
+  }
+  return [
+    known.length > 0
+      ? { title: `${name}: looked at`, cards: known.map(ship) }
+      : { title: '', cards: [{ art: null, label: `${stack?.size ?? 0} face down; you have looked at none of them.` }] },
+    { title: `${name}: top first`, cards: (stack?.ships ?? []).map(ship), hidden: true },
   ];
 }
 

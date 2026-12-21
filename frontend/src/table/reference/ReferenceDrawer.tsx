@@ -495,6 +495,37 @@ function CheatSheets() {
                     </li>
                 </ul>
             </Sheet>
+            <Sheet title="New Caprica" article="14.1">
+                <ul>
+                    <li>
+                        At 7 distance the fleet settles on New Caprica: Galactica and Pegasus leave with their locations,
+                        Colonial One is lost, and the New Caprica Crisis deck becomes the Crisis deck.{' '}
+                        <RuleLink article="14.1"/> <RuleLink article="14.2"/>
+                    </li>
+                    <li>
+                        Its board takes Colonial One's place. A character on New Caprica goes to "Detention" in place of the
+                        "Brig", and to the "Medical Center" in place of "Sickbay". <RuleLink article="9.8"/>
+                    </li>
+                    <li>
+                        The civilian ships wait face down in the Locked stack. The "Shipyard" moves them to the Prepared
+                        stack, and after Galactica's return it evacuates the top Prepared ship into space.{' '}
+                        <RuleLink article="14.3"/>
+                    </li>
+                    <li>
+                        The occupation forces stand under the bottom row of locations. A human may attack them as an
+                        action, and a Cylon player may try to detain a human. <RuleLink article="9.8"/>
+                    </li>
+                    <li>
+                        Galactica stays away until the jump track reaches its end, which brings it back into orbit.{' '}
+                        <RuleLink article="14.4"/> <RuleLink article="14.5"/>
+                    </li>
+                    <li>
+                        Then the Admiral may order Galactica to leave, which ends the game: the ships still in the stacks
+                        are destroyed with what they carry, and the humans still on New Caprica are executed.{' '}
+                        <RuleLink article="14.6"/>
+                    </li>
+                </ul>
+            </Sheet>
             <Sheet title="Loyalty" article="5.1">
                 <ul>
                     <li>

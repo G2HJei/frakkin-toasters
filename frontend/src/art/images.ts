@@ -148,7 +148,7 @@ export function isTitleName(constant: Constant): constant is TitleName {
   return constant === 'PRESIDENT' || constant === 'ADMIRAL' || constant === 'CAG' || constant === 'INFILTRATING';
 }
 
-export type TokenName = 'CURRENT_PLAYER' | 'MIRACLE' | 'NUKE' | 'CENTURION' | 'REBEL_BASESTAR_HUMAN' | 'REBEL_BASESTAR_CYLON';
+export type TokenName = 'CURRENT_PLAYER' | 'MIRACLE' | 'NUKE' | 'CENTURION' | 'REBEL_BASESTAR_HUMAN' | 'REBEL_BASESTAR_CYLON' | 'OCCUPATION_FORCE';
 
 const TOKEN_LABELS: Record<TokenName, string> = {
   CURRENT_PLAYER: 'Current player',
@@ -157,6 +157,7 @@ const TOKEN_LABELS: Record<TokenName, string> = {
   CENTURION: 'Centurion',
   REBEL_BASESTAR_HUMAN: 'Allegiance: human side',
   REBEL_BASESTAR_CYLON: 'Allegiance: Cylon side',
+  OCCUPATION_FORCE: 'Occupation force',
 };
 
 export function tokenArt(token: TokenName): ArtRef | null {

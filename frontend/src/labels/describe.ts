@@ -1,5 +1,6 @@
 // The wording of the game: a name for every enum constant and type, and the sentences of events, facts and options
 // (`templates.ts`). A template names fields in braces; a value is worded by its type in the schema.
+import { sentTo, type LeftOnNewCaprica } from './newCaprica';
 import { humanizeConstant, humanizeType } from './humanize';
 import { CHECK_STAGE_WORDS, CONSTANT_LABELS, TYPE_LABELS } from './overrides';
 import { CARD_CHOICE_TITLES, CHOSEN_TEMPLATES, EVENT_TEMPLATES, FACT_TEMPLATES, HIDDEN_TEMPLATES, OPTION_TEMPLATES } from './templates';
@@ -8,6 +9,10 @@ import type { FactProjection, Followup, ShownCards } from '../wire/types';
 
 export interface LabelContext {
   playerName(playerNumber: number): string;
+  // the game's objective, where the words depend on it: a New Caprica game ends without a final jump
+  objective?: string | null;
+  // what the Admiral's order to leave New Caprica would leave behind now, during its phase
+  leftOnNewCaprica?(): LeftOnNewCaprica | null;
   shipName?(id: number): string;
   shipType?(id: number): string | null;
   // the image a value names, for a name to hover (`Words`); the labels don't load images themselves
@@ -990,7 +995,7 @@ function chooseAlternative(segment: string, fill: Fill): string {
 export function fillTemplate(template: string, value: Record<string, unknown>, recordName: string, context: LabelContext): Part[] {
   const fill: Fill = { value, recordName, context };
   // the optional segments first, so their placeholders fill like the others
-  const chosen = template.replace(/\[([^\]]*)]/g, (_, segment: string) => chooseAlternative(segment, fill));
+  const chosen = sentTo(template, recordName, value, context.locationOf).replace(/\[([^\]]*)]/g, (_, segment: string) => chooseAlternative(segment, fill));
   // a ship whose words say its area isn't named by its place too: "Civilian ship #1 moves from Space 2 to Space 1"
   const placed = new Set([...chosen.matchAll(PLACEHOLDER)].filter((match) => match[2] === 'area' && shipAreaOf(fill, match[1]) !== null).map((match) => match[1]));
   const placeless: Fill = { ...fill, context: withoutPlaces(context) };
@@ -1064,6 +1069,9 @@ export function eventLabel(event: Record<string, unknown> | null | undefined, co
   return partsText(eventParts(event, context));
 }
 
+// Under New Caprica the game ends as Galactica leaves (rule 14.6), not at a final jump: the lines before tell the leaving
+const NEW_CAPRICA_END = 'The game ends';
+
 export function eventParts(event: Record<string, unknown> | null | undefined, context: LabelContext): Part[] {
   if (!event) {
     return [{ text: '—' }];
@@ -1073,7 +1081,7 @@ export function eventParts(event: Record<string, unknown> | null | undefined, co
   if (placed) {
     return fillTemplate(placementTemplate(placed, false), placed, 'PlaceShipsEvent', context);
   }
-  const template = EVENT_TEMPLATES[kind] ?? fallbackTemplate(kind);
+  const template = (kind === 'EndGameEvent' && context.objective === 'NEW_CAPRICA' ? NEW_CAPRICA_END : EVENT_TEMPLATES[kind]) ?? fallbackTemplate(kind);
   return template ? fillTemplate(template, event, kind, context) : [{ text: recordLabel(event, kind, context) }];
 }
 

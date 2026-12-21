@@ -21,7 +21,9 @@ The folders:
   `Die/`, `Back/`, `DeckId/` (the decks' backs) and `AllyToken/` (an ally's round token, by its card).
 - `Board/`: the board's pieces (`galactica`, `basestar`, `colonial-one`, `pegasus`, `jump-track`, `pursuit-track`,
   `cylon-locations`, `demetrius`, `rebel-basestar`, `rebel-basestar-cylon`, `boarding-party`), and `BOARD.webp`, the
-  scan they were cut from, which no page shows.
+  scan they were cut from, which no page shows. `new-caprica` is New Caprica's board, composed on the settlement picture
+  of `materials-unsorted/` with the location pictures and stacks cut from the New Caprica board's scan there, whose
+  location cards are `Location/` too, cut whole, and whose occupation force piece is `Token/OCCUPATION_FORCE`.
 - `Rules/`: the combined rulebook and its Appendix (CLAUDE.md "Scope"), which the reference opens (`labels/rules.ts`),
   and the FAQ 2.1 (`bsg_faq_2-1_hi-res.pdf`), which the code cites as "FAQ" and no page opens.
 - `Site/`: the website's own pictures (the trailer's poster).

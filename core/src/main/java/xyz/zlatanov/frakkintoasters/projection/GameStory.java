@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.JumpingTheFleetEvent;
 import xyz.zlatanov.frakkintoasters.event.action.character.BlindJumpEvent;
 import xyz.zlatanov.frakkintoasters.event.action.title.NukeResultEvent;
+import xyz.zlatanov.frakkintoasters.event.action.title.OrderGalacticaToLeaveEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.ResolveSuperCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.EliminatePlayerEvent;
 import xyz.zlatanov.frakkintoasters.event.crossroads.FinishTrialEvent;
@@ -22,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlResultEve
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.SleeperAgentPhaseEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.LeaveNewCapricaEvent;
 import xyz.zlatanov.frakkintoasters.event.player.ExecuteEvent;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.Cause;
 import xyz.zlatanov.frakkintoasters.projection.GameReport.Ending;
@@ -81,6 +83,9 @@ final class GameStory {
     // where the last nuke and the boarding of Galactica stand among the moments: what came of them is added to theirs
     private Integer                                    nuke;
     private Integer                                    boarding;
+    // the Admiral who ordered Galactica to leave New Caprica, and the leaving until its scope closes
+    private Integer                                    orderedToLeave;
+    private Leaving                                    leaving;
 
     /**
      * A jump before the track's end, until its Destination Card is told.
@@ -89,6 +94,15 @@ final class GameStory {
      * @param losses      what the fleet lost for it, the jump's own steps aside
      */
     private record EarlyJump(Integer blindJumper, Map<Resource, Integer> losses) {
+    }
+
+    /**
+     * Galactica leaving New Caprica, until its scope closes.
+     *
+     * @param ships  the civilian ships of the Locked and Prepared stacks, which it destroys
+     * @param losses what those ships cost the fleet
+     */
+    private record Leaving(int ships, Map<Resource, Integer> losses) {
     }
 
     private record TurnLosses(Map<Resource, Integer> losses, Set<Cause> causes) {
@@ -142,6 +156,10 @@ final class GameStory {
                 nuke = moments.size();
                 tell(by(game, MomentKind.NUKE_LAUNCHED, player));
             }
+            case OrderGalacticaToLeaveEvent(int player) -> orderedToLeave = player;
+            case LeaveNewCapricaEvent ignored -> leaving = new Leaving(
+                    game.boards().newCaprica().lockedShips().size() + game.boards().newCaprica().preparedShips().size(),
+                    new EnumMap<>(Resource.class));
             case SleeperAgentPhaseEvent ignored ->
                     tell(Moment.builder().kind(MomentKind.SLEEPER_AGENT_PHASE).distance(game.distanceTraveled()));
             case null, default -> {
@@ -158,6 +176,11 @@ final class GameStory {
             tell(Moment.builder().kind(MomentKind.EXECUTED).playerNumber(player).character(executed).causes(cause(game)));
         }
         executed = null;
+        if (scopes.event() instanceof LeaveNewCapricaEvent && leaving != null) {
+            val left = orderedToLeave != null ? by(game, MomentKind.LEFT_NEW_CAPRICA, orderedToLeave) : Moment.builder().kind(MomentKind.LEFT_NEW_CAPRICA);
+            tell(left.destroyed(leaving.ships() > 0 ? Map.of(ShipType.CIVILIAN, leaving.ships()) : Map.of()).losses(leaving.losses()));
+            leaving = null;
+        }
     }
 
     private static boolean queues(Followup followup, Event event) {
@@ -253,6 +276,9 @@ final class GameStory {
         lost.causes().addAll(cause(game));
         if (earlyJump != null && !scopes.comesFrom(JumpingTheFleetEvent.class)) {
             earlyJump.losses().merge(resource, amount, Integer::sum);
+        }
+        if (leaving != null && scopes.event() instanceof LeaveNewCapricaEvent) {
+            leaving.losses().merge(resource, amount, Integer::sum);
         }
     }
 

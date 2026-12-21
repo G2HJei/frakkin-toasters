@@ -1719,6 +1719,63 @@ details[open] > summary::before {
     fill: rgba(0, 0, 0, 0.6);
 }
 
+/* New Caprica's phase: its board fades in as Colonial One goes (not as the table opens on it); while Galactica is
+   away the ships left in its space are dimmed and its board and Pegasus' lie veiled under plates; once Galactica is in
+   orbit the jump track is done */
+.board-svg .new-caprica-board.appears {
+    animation: new-caprica-in 1.4s ease-out both;
+}
+
+@keyframes new-caprica-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.board-svg.galactica-away .location.galacticaSpace {
+    opacity: 0.45;
+}
+
+.board-svg.in-orbit [data-piece='jump-track'],
+.board-svg.in-orbit .marker-jumppreparation {
+    opacity: 0.35;
+}
+
+/* the words at the jump track's end, in its blue where the pursuit track's are red */
+.board-svg .pursuit-end.jump-end {
+    fill: #8fb4e3;
+}
+
+.board-svg .away-plate {
+    filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.8));
+}
+
+.board-svg .away-plate polygon {
+    fill: rgba(10, 22, 40, 0.94);
+    stroke: #5b8fd6;
+    stroke-width: 2;
+}
+
+.board-svg .away-plate .away-title {
+    font-family: var(--display);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    fill: #e6eef8;
+}
+
+.board-svg .away-plate .away-line {
+    font-weight: 600;
+    fill: #9fb6d4;
+}
+
+/* the occupation forces stand on their slots as the pieces do on the board, casting a shadow */
+.board-svg .occupation-force {
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.85));
+}
+
 /* a damaged location's label, like the Engine Room's "activated" but red */
 .board-svg .count.damaged-label polygon {
     stroke: #ff6b60;

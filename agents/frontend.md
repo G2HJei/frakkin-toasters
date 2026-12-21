@@ -164,7 +164,13 @@ the player it names ("Choose the top option of Riots").
 - `tips.ts`: static tips about the site, the table and the game (some from the bots' policies). While the game waits
   for someone else (a `WaitingFor` or a `Waiting`, not in a sandbox) the input panel's body ends with one
   (`input/WaitingTip.tsx`): the next in an order shuffled once per page, each wait and every 20 seconds of it.
-- `rules.ts`: see [Reference](frontend-table.md#reference). `board.ts`: the board's section names.
+- `rules.ts`: see [Reference](frontend-table.md#reference). `board.ts`: the board's section names, and the words
+  Galactica away puts on the board (`AWAY_PLATES`, `JUMP_TRACK_END`).
+- `newCaprica.ts`: New Caprica's locations, the Admiral's order's detail (`leftBehindText`, from the context's
+  `leftOnNewCaprica`: "leaves 3 ships and 2 humans on New Caprica"), and `sentTo`, which `fillTemplate` asks so that the
+  words of a send name "Detention" and the "Medical Center" for a target on New Caprica (an option names no place
+  before it runs). The context's `objective` makes `EndGameEvent` "The game ends" under New Caprica, where no final
+  jump ends it.
 
 ## Answers
 
@@ -486,6 +492,12 @@ input and the log are hidden behind the panel switch. They ask for less motion, 
   answer or a tile at its middle as a point, so Playwright scrolls that point into view: a card can be taller than what
   shows of the turn's panel under its tab at its least height. The Crossroads board takes the main board's
   place, never the panel's, so it answers through it.
+- `new-caprica.spec.ts`: a seeded New Caprica sandbox, brought to 7 distance by the setups: Colonial One and the
+  set-aside deck before the phase, then the board in Colonial One's place with Galactica and Pegasus away and the
+  Crisis deck New Caprica's, the occupation forces on their slot (`SetOccupationForcesEvent`), the Locked stack's
+  popover, Galactica back in orbit (`BringGalacticaBackEvent`), and the current player made the Admiral
+  (`AssignTitleEvent`), whose order to leave says what it leaves behind and ends the game with the leaving in the
+  results.
 - `crossroads.spec.ts`: a seeded Ionian Nebula sandbox, brought to 7 distance by the setups (`AddReachedDestinationEvent`),
   goes past 8 with the next and into the Crossroads phase. Its board takes the main board's place by itself as the
   cards are dealt, takes answers by its buttons and their keys (the others go through the panel, `answering.ts`), comes

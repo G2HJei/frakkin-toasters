@@ -90,6 +90,19 @@ describe('animateChanges', () => {
     expect(played[0].to.transform).toBe('translate(400px, 400px) scale(1, 1)');
   });
 
+  it("glides a civilian ship out of New Caprica's stack it left, and into the one it joins, before the civilian pile", () => {
+    const civilians = '<g data-pile-of="CIVILIAN"><image data-box="900 900 80 50"></image></g>';
+    const stack = (size: number) => `<g data-pile-of="PREPARED_CIVILIAN_SHIPS" data-pile-holds="CIVILIAN" data-pile-size="${size}"><image data-box="300 300 80 50"></image></g>`;
+    change(board(civilians + stack(2)), board(civilians + stack(1) + ship(7, '100 100 80 50', '', 'CIVILIAN')));
+
+    expect(played[0].element.getAttribute('data-motion')).toBe('ship:7');
+    expect(played[0].from.transform).toBe('translate(200px, 200px) scale(1, 1)');
+
+    played = [];
+    change(board(civilians + stack(1) + ship(7, '100 100 80 50', '', 'CIVILIAN')), board(civilians + stack(2)));
+    expect(played[0].to.transform).toBe('translate(200px, 200px) scale(1, 1)');
+  });
+
   it('bursts a destroyed ship where it was', () => {
     change(board(pile('500 500 80 50') + ship(1, '100 100 80 50')), board(pile('500 500 80 50')), { destroyed: new Set([1]) });
 

@@ -1,6 +1,6 @@
 # New Caprica objective plan (roadmap H)
 
-Status (2026-12-21): phases 1 to 8 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
+Status (2026-12-21): phases 1 to 9 done. The Kobol, Earth and Ionian Nebula digests of 1,000 seeds per player count were
 taken on `master` at `c1eb423b`, before it; a local copy is in `.claude/digests/master-c1eb423b/` (gitignored), and a
 run at that commit makes them again. This plan brings the New Caprica
 Objective Card into scope, the rules the combined rulebook prints on a blue background: the New Caprica phase from 7
@@ -426,8 +426,8 @@ Action" and "Cylon Action" by `isHuman()`, 9.8.1, decision 9).
 - The art goes into `assets/`, named after the enums (`art/images.ts`), and into the assets repository
   ([assets.md](agents/assets.md)): `ObjectiveCard/NEW_CAPRICA`, `CrisisCard/<constant>` for the 30 and the New Caprica
   back, `Location/<constant>` for the six, and the board as `Board/new-caprica` (measured in `new-caprica.layout.json`).
-- The occupation forces token has no scan, so the table draws its own: an SVG component of its own shape and colors
-  (not a trace of the board's silhouettes), sized to stand on the track's three spaces, with no image in `assets/`.
+- The occupation forces token is the board's own piece, cut from the New Caprica board's scan along its outline
+  (`Token/OCCUPATION_FORCE`), as phase 9's review asked.
 
 **The table.**
 
@@ -438,15 +438,20 @@ Action" and "Cylon Action" by `isHuman()`, 9.8.1, decision 9).
   the room under the overlay is free starfield until the phase.
 - **The board's place**: once the phase begins, the New Caprica board shows in Colonial One's place and the room the
   overlay left above it (a new `slots.newCapricaBoard`, measured in phase 9 so it clears Pegasus and the jump track).
+  As phase 9's review asked, the board is composed anew, narrower: the settlement picture behind it, its title a
+  section label as Pegasus' is, "Detention", the "Medical Center" and "Resistance HQ" in a row, "Occupation
+  Authority", "Breeder's Canyon" and the "Shipyard" under them with the Prepared stack above the Locked one, and the
+  occupation forces' empty slots under the bottom row, each location a name panel of Colonial One's size whose hover
+  shows the whole card cut from the scan.
   It fades in as Colonial One goes: setup step 3 destroys Colonial One for the rest of the game, so nothing of it shows
   during the phase. Before the phase, Colonial One lies where it always does. The board's image fades out at its edges
   into the starfield (a mask, as `BoardFade` fades the starfield's edges), with no hard rectangle, the fade narrow
   enough to leave the location cards and the title box whole. Its locations work as any other (standees, hovers with
-  the location's card, board answers). The occupation forces stand as tokens on their three locations, the track's
-  arrows between them; the two stacks lie on their boxes as piles of civilian ships with their counts, a hover showing
+  the location's card, board answers). The occupation forces stand as tokens on their slots under their three
+  locations, the track's arrows between them, and the attack and the detain stay turn panel answers; the two stacks lie on their boxes as piles of civilian ships with their counts, a hover showing
   the costs the viewer knows.
-- **Galactica away**: Galactica's and Pegasus' locations are veiled as destroyed ones are, under a plate ("Galactica
-  away: back at Auto Jump"); the ships left in space are dimmed; Colonial One's place is the New Caprica board's. The jump track's "Auto
+- **Galactica away**: Galactica's and Pegasus' locations are veiled as destroyed ones are, under plates ("Galactica
+  away", "returns at the jump track's end"; "Pegasus away"); Galactica's space areas are dimmed; Colonial One's place is the New Caprica board's. The jump track's "Auto
   Jump" reads "Galactica returns", and after the return the track shows "in orbit" and stops.
 - **The turn panel**: the New Caprica Crisis Cards as any; the attack and detain rolls with the reroll window; the
   "Shipyard"'s look; the Admiral's order as an answer that says what it leaves behind ("leaves 3 ships and 2 humans
@@ -690,7 +695,8 @@ makes wrong, and updates `roadmap.md`.
 ### Phase 9: the table
 
 - The mockups first, for the user's review, then the changes asked for.
-- The art sorted into `assets/` and committed in the assets repository, not pushed; the occupation forces token drawn.
+- The art sorted into `assets/` and committed in the assets repository, not pushed; the occupation forces token cut
+  from the scan.
 - The Cylon locations at Earth's places from the start; the board in Colonial One's place with its edges fading;
   Galactica away, the jump track's words, the turn panel, the decks dialog, the results, the labels, the log, the
   rules index and the reference.

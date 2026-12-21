@@ -51,7 +51,7 @@ more rounds), legal-move hints, the
 table's inputs (`playthrough.spec.ts` plays a Kobol, an Earth and an Ionian Nebula game to an ending through the answers), and sessions
 that survive real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
 Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`, and H, New
-Caprica, by `new-caprica-plan.md` (phases 1 to 8 done). `choices.md` records the choices made where the cards
+Caprica, by `new-caprica-plan.md` (phases 1 to 9 done). `choices.md` records the choices made where the cards
 and rules are silent.
 
 ## Build Commands

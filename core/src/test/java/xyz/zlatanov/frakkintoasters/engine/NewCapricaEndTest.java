@@ -18,15 +18,23 @@ import xyz.zlatanov.frakkintoasters.event.sandbox.MoveCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
 import xyz.zlatanov.frakkintoasters.event.turn.MovementStepEvent;
+import xyz.zlatanov.frakkintoasters.projection.GameReport;
+import xyz.zlatanov.frakkintoasters.projection.GameReport.MomentKind;
+import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
 import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
+import xyz.zlatanov.frakkintoasters.state.ship.CivilianShip;
+import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipZone;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 import xyz.zlatanov.frakkintoasters.state.track.JumpPreparation;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
@@ -102,6 +110,7 @@ class NewCapricaEndTest extends NewCapricaEngineHarness {
                 single(new MoveCharacterEvent(KARA_STARBUCK_THRACE, COMMAND)),
                 single(new ActionStepEvent())));
         val locked = game().boards().newCaprica().lockedShips();
+        val prepared = game().boards().newCaprica().preparedShips();
         assertFalse(locked.isEmpty());
 
         choose(1, single(new PlayerDecisionEvent<>(1, ActionEvent.class)));
@@ -126,5 +135,21 @@ class NewCapricaEndTest extends NewCapricaEngineHarness {
         assertTrue(facts.indexOf(lost.getLast()) < facts.indexOf(facts.stream()
                 .filter(GameFact.GameEnded.class::isInstance).findFirst().orElseThrow()));
         assertEquals(winner == Team.HUMANS ? List.of(1, 2, 3, 4) : List.of(), game().winners());
+
+        // the results tell who ordered it, the ships it left behind and what they cost
+        val leaving = GameReport.of(engine.journal().entries()).orElseThrow().story().stream()
+                .filter(moment -> moment.kind() == MomentKind.LEFT_NEW_CAPRICA)
+                .toList();
+        assertEquals(1, leaving.size());
+        assertEquals(KARA_STARBUCK_THRACE, leaving.getFirst().character());
+        assertEquals(Map.of(ShipType.CIVILIAN, locked.size() + prepared.size()), leaving.getFirst().destroyed());
+        val cost = new EnumMap<Resource, Integer>(Resource.class);
+        Stream.concat(locked.stream(), prepared.stream()).map(CivilianShip.class::cast).forEach(ship -> {
+            cost.merge(Resource.FUEL, ship.fuelCost(), Integer::sum);
+            cost.merge(Resource.MORALE, ship.moraleCost(), Integer::sum);
+            cost.merge(Resource.POPULATION, ship.populationCost(), Integer::sum);
+        });
+        cost.values().removeIf(amount -> amount == 0);
+        assertEquals(cost, leaving.getFirst().losses());
     }
 }

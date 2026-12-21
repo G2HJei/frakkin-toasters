@@ -25,7 +25,7 @@ function pileOf(frame: Box, { dx, size: [width, height] }: (typeof CYLON_SUPPLY)
   return { x: frame.x + dx, y: y, width: width + 3 * 8, height: height + 3 * 5 };
 }
 
-describe.each(['KOBOL', 'EARTH'])('the board under %s', (objective) => {
+describe.each(['KOBOL', 'EARTH', 'NEW_CAPRICA'])('the board under %s', (objective) => {
   const layout = layoutFor(objective);
   const places = Object.entries(layout.locations);
 
@@ -112,15 +112,64 @@ describe('the Cylon locations', () => {
     return { top: caprica.y, bottom: caprica.y + caprica.height };
   };
 
-  it("lie on the basestar's center line under Kobol, and at the top under Earth", () => {
+  it("lie on the basestar's center line under Kobol, and at the top under Earth and New Caprica", () => {
     const kobol = middle('KOBOL');
     expect((kobol.top + kobol.bottom) / 2).toBe(371);
     expect(middle('EARTH')).toEqual({ top: 70, bottom: 312 });
+    expect(middle('NEW_CAPRICA')).toEqual({ top: 70, bottom: 312 });
   });
 
-  it('lie as under Kobol for any objective but Earth, or none yet', () => {
+  it('lie as under Kobol for any objective but Earth and New Caprica, or none yet', () => {
     expect(layoutFor(null)).toBe(layoutFor('KOBOL'));
     expect(layoutFor(undefined)).toBe(layoutFor('KOBOL'));
     expect(layoutFor('EARTH')).not.toBe(layoutFor('KOBOL'));
+    expect(layoutFor('IONIAN_NEBULA')).toBe(layoutFor('KOBOL'));
+    expect(layoutFor('NEW_CAPRICA').shipBox).toBeNull();
+  });
+});
+
+describe("New Caprica's board", () => {
+  const layout = layoutFor('NEW_CAPRICA');
+  const board = layout.newCaprica!;
+  const NEW_CAPRICA = ['DETENTION', 'MEDICAL_CENTER', 'RESISTANCE_HQ', 'OCCUPATION_AUTHORITY', 'BREEDERS_CANYON', 'SHIPYARD'] as const;
+  const pegasus = ['PEGASUS_CIC', 'AIRLOCK', 'MAIN_BATTERIES', 'ENGINE_ROOM'] as const;
+
+  it("lies in Colonial One's place, on the board, clear of Pegasus and the objective's column", () => {
+    expect(inside(board.image, BOARD)).toBe(true);
+    expect(apart(board.image, COLUMN)).toBe(true);
+    for (const name of pegasus) {
+      expect(apart(board.image, layout.locations[name]), name).toBe(true);
+    }
+    expect(apart(board.image, layout.cylonLocations)).toBe(true);
+  });
+
+  it("holds its locations, the size of Colonial One's ones, the stacks and the occupation forces' slots", () => {
+    for (const name of NEW_CAPRICA) {
+      const place = layout.locations[name];
+      expect(place.area, name).toBe('newCaprica');
+      expect(inside(place, board.image), name).toBe(true);
+      expect([place.width, place.height], name).toEqual([layout.locations.QUORUM_CHAMBER.width, layout.locations.QUORUM_CHAMBER.height]);
+      expect(inside(layout.titles[name]!, place), name).toBe(true);
+    }
+    for (const stack of ['PREPARED', 'LOCKED'] as const) {
+      expect(inside(board.stacks[stack], board.image), stack).toBe(true);
+      expect(inside(board.stackPictures[stack], board.stacks[stack]), stack).toBe(true);
+    }
+    expect(apart(board.stacks.PREPARED, board.stacks.LOCKED)).toBe(true);
+    // the tokens' slots lie under the bottom row, one under each location of their track
+    for (const name of ['OCCUPATION_AUTHORITY', 'BREEDERS_CANYON', 'SHIPYARD'] as const) {
+      const slot = board.forces[name]!;
+      const place = layout.locations[name];
+      expect(inside(slot, board.image), name).toBe(true);
+      expect(slot.y, name).toBeGreaterThanOrEqual(place.y + place.height);
+      expect(slot.x + slot.width / 2, name).toBe(place.x + place.width / 2);
+    }
+  });
+
+  it("labels the board inside its top edge, as Pegasus' label lies on its own", () => {
+    const label = layout.labels.newCaprica!;
+    expect(label.x).toBeGreaterThan(board.image.x);
+    expect(label.y - LABEL_HALF).toBeGreaterThanOrEqual(board.image.y);
+    expect(label.y + LABEL_HALF).toBeLessThanOrEqual(Math.min(...NEW_CAPRICA.map((name) => layout.locations[name].y)));
   });
 });

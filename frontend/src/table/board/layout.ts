@@ -7,8 +7,9 @@
 // cylon-locations.layout.json), as the Cylon Locations overlay is a piece of its own on the table: where it lies, and the
 // Cylon reserves' frame with it, depends on the objective (layoutFor). The free starfield for the little that has no
 // slot is below. Under Earth the ship box under the Cylon locations shows Demetrius or the Rebel Basestar, each measured
-// in its own image's layout (demetrius.layout.json, rebel-basestar.layout.json). A test checks that every Location of
-// the schema has a place here.
+// in its own image's layout (demetrius.layout.json, rebel-basestar.layout.json); under New Caprica its board lies in
+// Colonial One's place and the room above it during its phase (new-caprica.layout.json). A test checks that every
+// Location of the schema has a place here.
 //
 // Galactica's bow points left: the area in front of it (Space 7–8, at 9 o'clock, where Cylon ships appear) is the
 // strip at the bow, the one behind it (Space 1, at 3 o'clock, where civilian ships appear) the strip at the stern, the
@@ -19,6 +20,7 @@ import type { Location } from '../../wire/types';
 import printed from './board.layout.json';
 import overlay from './cylon-locations.layout.json';
 import demetrius from './demetrius.layout.json';
+import newCapricaBoard from './new-caprica.layout.json';
 import rebelBasestar from './rebel-basestar.layout.json';
 import type { ResourceName } from './resources';
 
@@ -34,7 +36,8 @@ export type BoardArea =
   | 'cylonFleet'
   | 'cylonFleetSpace'
   | 'demetrius'
-  | 'rebelBasestar';
+  | 'rebelBasestar'
+  | 'newCaprica';
 
 export interface Place {
   x: number;
@@ -76,11 +79,18 @@ const BOARD_PLACES = {
 // the panel each location's name is printed in, under its picture
 const BOARD_TITLES = byName(printed.locationTitles, printedBox) as Partial<Record<Location, Box>>;
 
-// a slot whose place depends on the objective: the EARTH entry, or the default for any other
-type PerObjective<T> = { default: T; EARTH: T };
+// a slot whose place depends on the objective: the objective's entry, or the default for any other. New Caprica lays
+// the Cylon locations where Earth does from the start, its board taking the room under them once its phase begins.
+const OBJECTIVE_LAYOUTS = ['EARTH', 'NEW_CAPRICA'] as const;
+type ObjectiveLayout = (typeof OBJECTIVE_LAYOUTS)[number];
+type PerObjective<T> = { default: T } & Record<ObjectiveLayout, T>;
+
+function objectiveLayout(objective: string | null | undefined): ObjectiveLayout | 'default' {
+  return OBJECTIVE_LAYOUTS.find((known) => known === objective) ?? 'default';
+}
 
 function forObjective<T>(slot: PerObjective<T>, objective: string | null | undefined): T {
-  return objective === 'EARTH' ? slot.EARTH : slot.default;
+  return slot[objectiveLayout(objective)];
 }
 
 const moved = (at: Box, by: Point): Box => ({ ...at, x: at.x + by.x, y: at.y + by.y });
@@ -110,6 +120,18 @@ export interface ShipBox {
   boards: Record<ShipBoard, Location[]>;
 }
 
+export type CivilianStack = 'PREPARED' | 'LOCKED';
+
+/** Under New Caprica: its board, which the table shows during the phase, in Colonial One's place. */
+export interface NewCapricaBoard {
+  image: Box;
+  // the boxes of the two stacks, and the pictures in them their piles lie on
+  stacks: Record<CivilianStack, Box>;
+  stackPictures: Record<CivilianStack, Box>;
+  // the slot each location of the occupation forces' track has for its tokens
+  forces: Partial<Record<Location, Box>>;
+}
+
 export interface BoardLayout {
   // the location cards and the space areas, the Cylon locations at the overlay's place
   locations: Record<Location, Place>;
@@ -123,6 +145,7 @@ export interface BoardLayout {
   labels: Partial<Record<BoardLabel, Point>>;
   // Earth's ship box, whose two boards' locations lie in the same place: the table draws the shown one's
   shipBox: ShipBox | null;
+  newCaprica: NewCapricaBoard | null;
 }
 
 function shipBoxOf(objective: string | null | undefined): ShipBox | null {
@@ -141,11 +164,26 @@ function shipBoxOf(objective: string | null | undefined): ShipBox | null {
   };
 }
 
+function newCapricaOf(objective: string | null | undefined): NewCapricaBoard | null {
+  if (objective !== 'NEW_CAPRICA') {
+    return null;
+  }
+  const image = printedBox(printed.slots.newCapricaBoard);
+  const at = (value: Printed) => moved(printedBox(value), image);
+  const byStack = (entries: Record<string, Printed>) => byName(entries, at) as Record<CivilianStack, Box>;
+  return {
+    image,
+    stacks: byStack(newCapricaBoard.stacks),
+    stackPictures: byStack(newCapricaBoard.stackPictures),
+    forces: byName(newCapricaBoard.forces, at) as Partial<Record<Location, Box>>,
+  };
+}
+
 const layouts = new Map<string, BoardLayout>();
 
 /** The board's places under an objective: the table reads it once per game, so everything uses the same one. */
 export function layoutFor(objective: string | null | undefined): BoardLayout {
-  const key = objective === 'EARTH' ? 'EARTH' : 'default';
+  const key = objectiveLayout(objective);
   const known = layouts.get(key);
   if (known) {
     return known;
@@ -154,7 +192,12 @@ export function layoutFor(objective: string | null | undefined): BoardLayout {
   const at = { x, y };
   const reserves = printedBox(forObjective(printed.slots.cylonReserves as PerObjective<number[]>, objective));
   const shipBox = shipBoxOf(objective);
-  const parts = [placed(overlay, at), ...(shipBox ? [placed(demetrius, shipBox.images.DEMETRIUS), placed(rebelBasestar, shipBox.images.REBEL_BASESTAR)] : [])];
+  const newCaprica = newCapricaOf(objective);
+  const parts = [
+    placed(overlay, at),
+    ...(shipBox ? [placed(demetrius, shipBox.images.DEMETRIUS), placed(rebelBasestar, shipBox.images.REBEL_BASESTAR)] : []),
+    ...(newCaprica ? [placed(newCapricaBoard, newCaprica.image)] : []),
+  ];
   const [labelX, labelY] = forObjective(printed.slots.cylonLocationsLabel as PerObjective<number[]>, objective);
   const layout: BoardLayout = {
     locations: Object.assign({ ...BOARD_PLACES }, ...parts.map((part) => part.locations)) as Record<Location, Place>,
@@ -165,8 +208,10 @@ export function layoutFor(objective: string | null | undefined): BoardLayout {
       ...printed.labels,
       cylonReserves: { x: reserves.x + reserves.width / 2, y: reserves.y - 3 },
       cylonLocations: { x: labelX, y: labelY },
+      ...(newCaprica ? { newCaprica: { x: newCaprica.image.x + newCapricaBoard.label[0], y: newCaprica.image.y + newCapricaBoard.label[1] } } : {}),
     } as Partial<Record<BoardLabel, Point>>,
     shipBox,
+    newCaprica,
   };
   layouts.set(key, layout);
   return layout;

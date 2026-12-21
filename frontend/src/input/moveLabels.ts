@@ -1,5 +1,6 @@
 // The words of a move: a group's title (the action, the card, the location), what tells its moves apart, and what a
 // shape asks to pick. Names only, never a card's printed text.
+import { leftBehindText } from '../labels/newCaprica';
 import { componentValueLabel, constantLabel, OPTION_TEMPLATES, optionEventParts, optionLabel, partsText, typeLabel, type LabelContext } from '../labels/describe';
 import { humanizeType } from '../labels/humanize';
 import { PART_LABELS, SEND_LABELS, TYPE_LABELS } from '../labels/overrides';
@@ -46,6 +47,11 @@ export function moveDetail(move: Move, components: string[], context: LabelConte
   const event = move.event;
   if (!event) {
     return optionLabel(move.followup, context);
+  }
+  // the order to leave New Caprica says what it leaves behind, which no component of it names
+  const left = event.kind === 'OrderGalacticaToLeaveEvent' ? context.leftOnNewCaprica?.() : null;
+  if (left) {
+    return leftBehindText(left);
   }
   const record = recordNamed(event.kind);
   const parts = components

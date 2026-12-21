@@ -79,6 +79,7 @@ export function tableContext(
   };
   return {
     game,
+    objective: game?.objective ?? null,
     sandbox,
     askedPlayer,
     playerName,
@@ -91,6 +92,17 @@ export function tableContext(
     seatState: (playerNumber) => seatStates[playerNumber] ?? null,
     players: () => players.map((player) => ({ number: player.number, label: playerName(player.number) })),
     locationOf: (playerNumber) => players.find((candidate) => candidate.number === playerNumber)?.location ?? null,
+    leftOnNewCaprica: () => {
+      const newCaprica = game?.newCaprica;
+      if (!newCaprica?.step) {
+        return null;
+      }
+      const there = new Set((newCaprica.locations ?? []).map((location) => location.location));
+      return {
+        ships: (newCaprica.lockedShips?.size ?? 0) + (newCaprica.preparedShips?.size ?? 0),
+        humans: players.filter((player) => !player.revealedCylon && !player.eliminated && !!player.location && there.has(player.location)).length,
+      };
+    },
     rollFor: () => game?.turn?.dieRoll ?? null,
     deckSkillCards: () =>
       (game?.decks ?? [])

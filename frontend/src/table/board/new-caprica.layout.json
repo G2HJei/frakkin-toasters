@@ -1,0 +1,140 @@
+{
+ "image": "assets/Board/new-caprica.webp",
+ "note": "pixels of the image: the settlement picture faded at its edges, with the locations, the two civilian ship stacks and the occupation forces' slots cut from the scan (materials-unsorted/New Caprica.webp); boxes are [x, y, width, height]; location boxes end with their BoardArea; locationTitles are the panels the names are printed in; stacks are the boxes of the Prepared and Locked Civilian Ships, their piles on the pictures; forces are the slots the occupation forces stand on; label is the middle of the board's name label; the board lies at slots.newCapricaBoard during the New Caprica phase",
+ "width": 804,
+ "height": 680,
+ "locations": {
+  "DETENTION": [
+   26,
+   56,
+   172,
+   242,
+   "newCaprica"
+  ],
+  "MEDICAL_CENTER": [
+   220,
+   56,
+   172,
+   242,
+   "newCaprica"
+  ],
+  "RESISTANCE_HQ": [
+   414,
+   56,
+   172,
+   242,
+   "newCaprica"
+  ],
+  "OCCUPATION_AUTHORITY": [
+   26,
+   318,
+   172,
+   242,
+   "newCaprica"
+  ],
+  "BREEDERS_CANYON": [
+   220,
+   318,
+   172,
+   242,
+   "newCaprica"
+  ],
+  "SHIPYARD": [
+   414,
+   318,
+   172,
+   242,
+   "newCaprica"
+  ]
+ },
+ "locationTitles": {
+  "DETENTION": [
+   33,
+   176,
+   158,
+   113
+  ],
+  "MEDICAL_CENTER": [
+   227,
+   176,
+   158,
+   113
+  ],
+  "RESISTANCE_HQ": [
+   421,
+   176,
+   158,
+   113
+  ],
+  "OCCUPATION_AUTHORITY": [
+   33,
+   438,
+   158,
+   113
+  ],
+  "BREEDERS_CANYON": [
+   227,
+   438,
+   158,
+   113
+  ],
+  "SHIPYARD": [
+   421,
+   438,
+   158,
+   113
+  ]
+ },
+ "stacks": {
+  "PREPARED": [
+   608,
+   318,
+   170,
+   140
+  ],
+  "LOCKED": [
+   608,
+   466,
+   170,
+   140
+  ]
+ },
+ "stackPictures": {
+  "PREPARED": [
+   612,
+   322,
+   162,
+   111
+  ],
+  "LOCKED": [
+   612,
+   470,
+   162,
+   111
+  ]
+ },
+ "forces": {
+  "OCCUPATION_AUTHORITY": [
+   67,
+   572,
+   90,
+   80
+  ],
+  "BREEDERS_CANYON": [
+   261,
+   572,
+   90,
+   80
+  ],
+  "SHIPYARD": [
+   455,
+   572,
+   90,
+   80
+  ]
+ },
+ "label": [
+  112,
+  30
+ ]
+}

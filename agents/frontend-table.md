@@ -352,7 +352,9 @@ Its head has the ending and its summary, in the middle. Under it the story is a 
 rest one at the right, each scrolling for itself. A card, location, ability or character the story or the players name
 shows on hover, as in the log (`Words`: a Crisis Card, a destination, an ability's sheet, a character's sheet). The
 portrait of a player who ended a Cylon is ringed in red everywhere in it, also before he was revealed; a winner is
-marked only in his row of the players:
+marked only in his row of the players. Under New Caprica the story tells Galactica's leaving (`LEFT_NEW_CAPRICA`: who
+ordered it, the civilian ships of the stacks it left behind and what they cost, the executions of the humans left there
+as lines of their own after it), and a humans' win reads "Galactica led the fleet away from New Caprica":
 
 - **The players**, two in a row: his character (the last he had where he has none at the end) and the ones before, a
   winner's name in amber with a trophy (`WinnerMark`), every user who held the seat (`seatHistory`: "Gaius, then Dee"),
@@ -513,13 +515,35 @@ below their numbers.
   the location's card with its allies' cards beside it at full size (`LocationBeside`), each with its trauma token under it, face
   up or down as on the board, and "ally token: benevolent" ("unknown" face down), then "location token: ..." for the
   location's own.
+- Under New Caprica the Cylon locations lie at the top from the start, as under Earth (`NEW_CAPRICA`'s entries in
+  `board.layout.json`). Once its phase begins (`newCaprica.step`), New Caprica's board takes Colonial One's place
+  (`slots.newCapricaBoard`, `NewCapricaPiece`, fading in as it comes): `Board/new-caprica.webp`, composed on the
+  settlement picture of `materials-unsorted/` (its edges fading into the starfield) with the location cards' pictures
+  cut from the board's scan, and measured in its own pixels (`new-caprica.layout.json`, placed by `layout.ts` as
+  `layout.newCaprica`): "Detention", the "Medical Center" and "Resistance HQ" in the top row, "Occupation Authority",
+  "Breeder's Canyon" and the "Shipyard" under them with the Prepared stack above the Locked one at their right, and
+  the occupation forces' empty slots under the bottom row. Its label is a section label like Pegasus'. Its locations
+  work as any other, of Colonial One's size; hovering one shows the whole card cut from the scan (`Location/`).
+  - The occupation forces stand on their slots (`NewCapricaPieces`, `Token/OCCUPATION_FORCE`: the scan's piece, cut
+    along its outline), up to 3 a slot, a count past one. Attacking them and detaining a human are answers in the turn
+    panel: nothing on the board answers them.
+  - The stacks are piles of civilian backs with their counts (`CivilianStackPile`). Hovering one shows what the
+    viewer may see (`stackSections`: the ships he looked at, or a sandbox every ship top first), and a civilian ship
+    that leaves a stack for space, or joins one, glides from or to it (`data-pile-holds` and `data-pile-size`: of the
+    piles that hold civilian ships besides their own kind, motion.ts takes the one whose count changed before the
+    civilian pile).
+  - While Galactica is away (`OCCUPIED`, rule 14.4) Galactica's and Pegasus' locations are veiled as destroyed ones,
+    under plates (`AwayPlates`, `AWAY_PLATES`), its space areas dimmed, and the jump track's printed "Jump" is masked
+    and reads "Galactica returns" (`JumpTrack`, `JUMP_TRACK_END`); after the return it reads "In orbit", the track
+    and its marker dimmed.
 - The decks aren't on the board: the decks button at the top of the objective's column (above the Objective Card and
   the destination strips under it), cut on every corner like the table's gear and showing the backs of the Skill,
   Loyalty and Destination Cards fanned out (`BoardButtons`: an SVG at the board's scale over the column's top left
   corner, `BOARD_BUTTONS`, which stays there while the Crossroads board takes the board's place), opens the decks dialog (`DecksDialog`, `useDecks`), over the table until Escape, a
   click outside it or its ✕ (at its top left, `.modal-close`). Its decks lie in the old deck rack's rows (`deckRows`: the Mission deck only under Earth,
   the Motive deck only with cards in it, the Ally and Crossroads decks only under the Ionian Nebula, the Crossroads deck
-  until the phase deals it), wrapping where the screen is narrow, each its back with the draw pile's count
+  until the phase deals it, the New Caprica Crisis deck beside the Crisis deck until its phase makes it the Crisis
+  deck, which shows its back from then on), wrapping where the screen is narrow, each its back with the draw pile's count
   and the top of its discard pile over it, with that pile's count only to a sandbox (`DeckProjection.discardSize`:
   players may not count it, FAQ): a face-down pile (`FACEDOWN_DISCARDS`) shows its back marked "face down", an empty
   one isn't drawn (`discarded`). Hovering a pile reveals it as anywhere (a sandbox sees the draw piles).
@@ -682,7 +706,7 @@ portrait only shows its sheet on hover): every card by deck (the Skill Cards as 
 name) with a search, the character sheets, the titles' lines of succession (from the
 schema's `linesOfSuccession`), the rulebook's sections, cheat sheets (the turn, a skill check, the Attack Table from the
 schema, the Crisis Card's icons, the Ionian Nebula in short with the trauma tokens' secrecy, which the table leaves to
-the players (rule 3.2.7), loyalty) and what left the game (the executed characters' sheets, the destroyed ships
+the players (rule 3.2.7), New Caprica in short, loyalty) and what left the game (the executed characters' sheets, the destroyed ships
 with their cost, Galactica's lost resource tokens). `labels/rules.ts` indexes the in-scope articles of the combined rulebook and its Appendix by page (the
 PDFs ship as Vite assets) and gives each kind of input the article to read (`ruleFor`, the link beside the pause line).
 It names things and points to the article, never repeats the rulebook's text; section names and cheat sheets are in

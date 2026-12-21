@@ -2,8 +2,10 @@
 // and what it shows ("ship:12", "damaged:ARMORY", "strength:9"), inside a data-motion-in scope: the board, a player's
 // mat, a deck. The marks are noted right before the table shows a line and compared once it does:
 //  - a piece still there glides on the board from where it was, at the size it had there (FLIP);
-//  - what is new fades in, a ship glides out of its pile (data-home names the pile's data-pile-of);
-//  - a copy of what is gone fades out where it was, a destroyed ship bursts, another one glides to its pile.
+//  - what is new fades in, a ship glides out of its pile (data-home names the pile's data-pile-of), or out of a pile
+//    that holds its kind besides (data-pile-holds) and has fewer than before: a New Caprica stack;
+//  - a copy of what is gone fades out where it was, a destroyed ship bursts, another one glides to its pile, or to a
+//    pile that holds its kind besides and has more than before.
 // So a number that changes is one mark gone and a new one come. A mark inside another one moves with it and only fades.
 // An empty data-motion is for what has an animation of its own. What moves goes first, one piece after another, and all
 // else waits until it has arrived.
@@ -31,6 +33,8 @@ interface Mark {
 export interface Marks {
   byKey: Map<string, Mark>;
   piles: Map<string, Box>;
+  // the piles that hold a kind of piece besides its own pile, and how many they hold
+  holders?: Map<string, { holds: string; size: number }>;
 }
 
 export interface Difference {
@@ -113,13 +117,30 @@ export function marksNow(copies: boolean): Marks {
     });
   });
   const piles = new Map<string, Box>();
+  const holders = new Map<string, { holds: string; size: number }>();
   document.querySelectorAll('[data-pile-of]').forEach((pile) => {
+    const name = pile.getAttribute('data-pile-of') ?? '';
     const box = pile.querySelector('image') && boardBox(pile);
     if (box) {
-      piles.set(pile.getAttribute('data-pile-of') ?? '', box);
+      piles.set(name, box);
+    }
+    const holds = pile.getAttribute('data-pile-holds');
+    if (holds) {
+      holders.set(name, { holds, size: Number(pile.getAttribute('data-pile-size') ?? 0) });
     }
   });
-  return { byKey, piles };
+  return { byKey, piles, holders };
+}
+
+// a pile that holds this kind besides its own pile and took one (grew) or gave one since, where it lay with its pieces
+function holderOf(kind: string, before: Marks, after: Marks, grew: boolean): Box | undefined {
+  for (const [name, now] of after.holders ?? []) {
+    const was = before.holders?.get(name);
+    if (now.holds === kind && was && now.size !== was.size && now.size > was.size === grew) {
+      return grew ? (after.piles.get(name) ?? before.piles.get(name)) : (before.piles.get(name) ?? after.piles.get(name));
+    }
+  }
+  return undefined;
 }
 
 export function compare(before: Marks): Difference {
@@ -151,7 +172,7 @@ export function animateChanges({ before, after }: Difference, { destroyed, order
     if (!mark.box || (mark.outer && !before.byKey.has(mark.outer))) {
       continue;
     }
-    const home = mark.home ? (before.piles.get(mark.home) ?? after.piles.get(mark.home)) : undefined;
+    const home = mark.home ? (holderOf(mark.home, before, after, false) ?? before.piles.get(mark.home) ?? after.piles.get(mark.home)) : undefined;
     if (home) {
       mark.element.animate([{ transform: between(mark.box, home) }, { transform: STILL }], { ...inTurn(key, GLIDE_DURATION, GLIDE), fill: 'backwards' });
     } else {
@@ -161,7 +182,7 @@ export function animateChanges({ before, after }: Difference, { destroyed, order
     }
   }
   for (const { key, mark, copy, box } of leave(before, after, flown)) {
-    const home = mark.home ? (after.piles.get(mark.home) ?? before.piles.get(mark.home)) : undefined;
+    const home = mark.home ? (holderOf(mark.home, before, after, true) ?? after.piles.get(mark.home) ?? before.piles.get(mark.home)) : undefined;
     const ship = Number(/ship:(\d+)$/.exec(key)?.[1] ?? NaN);
     const gone = (leaving: Animation) => {
       const remove = () => copy.remove();

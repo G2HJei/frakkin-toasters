@@ -163,7 +163,11 @@ stays out.
   Infiltration ends there too; a revealed Cylon stays where he is.
 - `EndGame.winners` counts a player without a character once the step is `LEFT`: he was left behind, and wins with his
   side (choices.md). The Personal Goal of an executed human went with his Loyalty Cards.
-- `LeaveNewCapricaTest` covers the order and the losses, `NewCapricaEndTest` the order through an engine.
+- The results tell the leaving: `GameStory` keeps who ordered it and, through `LeaveNewCapricaEvent`'s scope, the
+  ships of the stacks it destroys and what they cost, as `MomentKind.LEFT_NEW_CAPRICA`; the executions after it are
+  `EXECUTED` moments of their own.
+- `LeaveNewCapricaTest` covers the order and the losses, `NewCapricaEndTest` the order through an engine and the
+  results' moment.
 
 ## Detention, the Medical Center and the executions
 
@@ -201,8 +205,8 @@ stays out.
   Zarek is on New Caprica.
 - The bots weigh "Detention" as the "Brig" and the "Medical Center" as "Sickbay" (`TargetPolicy`).
 - The log tells a send by its `CharacterMoved`, so the place is right there. The words of an option that sends someone
-  still say the "Brig" or "Sickbay" until phase 9 (`labels/templates.ts`), and those of a reveal or a Leader's return the
-  "Resurrection Ship", as they do on "Hub Destroyed".
+  name "Detention" or the "Medical Center" for a target on New Caprica (`labels/newCaprica.ts`, `sentTo`); those of a
+  reveal or a Leader's return still say the "Resurrection Ship", as they do on "Hub Destroyed".
 
 ## What each viewer sees
 
@@ -215,9 +219,9 @@ stays out.
   (`NEW_CAPRICA_CRISIS`) is among `GameProjection.decks` in a New Caprica game alone, its size for everyone, and
   `CrisisDeckReplaced` is hidden but its count.
 - `GalacticaProjection.colonialOneDestroyed` reads `GameView.colonialOneDestroyed()`.
-- The table doesn't draw the board yet (phase 9): the labels name the locations and the facts, and a ship that goes
-  to a stack is worded in `describe.ts`. The 30 Crisis Cards have no image in `assets/` before phase 9: the table names
-  them.
+- The table draws the board in Colonial One's place once the phase begins, with the occupation forces, the two stacks
+  and Galactica away ([frontend-table.md](frontend-table.md#the-board)); a ship that goes to a stack is worded in
+  `describe.ts`. The 30 Crisis Cards, the Objective Card and the deck's back have their images in `assets/`.
 
 ## The sandbox
 

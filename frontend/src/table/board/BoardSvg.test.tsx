@@ -856,3 +856,101 @@ describe("the Ionian Nebula's decks", () => {
         expect(dialog.querySelector('[data-deck="TRAUMA"]')).not.toBeNull();
     });
 });
+
+describe('the board under New Caprica', () => {
+    const civilian = (id: number) => ({id, type: 'CIVILIAN', location: null, pilot: null, damage: [], cargo: {fuel: 0, morale: 1, population: 1}});
+    // the phase begins at 7 distance (step OCCUPIED); before it the board isn't in play (step null)
+    const newCaprica = (step: string | null, extra: Record<string, unknown> = {}) => ({
+        ...game,
+        objective: 'NEW_CAPRICA',
+        newCaprica: {
+            step,
+            locations: step ? [location('DETENTION'), location('MEDICAL_CENTER'), location('RESISTANCE_HQ', ['SAUL_TIGH']), location('OCCUPATION_AUTHORITY'),
+                location('BREEDERS_CANYON'), location('SHIPYARD')] : [],
+            occupationForces: step ? [{location: 'OCCUPATION_AUTHORITY', count: 2}, {location: 'BREEDERS_CANYON', count: 1}] : [],
+            occupationForcesInSupply: 1,
+            lockedShips: {size: 9, known: null, ships: null},
+            preparedShips: {size: 2, known: null, ships: null},
+            ...extra,
+        },
+    }) as unknown as GameProjection;
+
+    it("keeps Colonial One's place until the phase, the Cylon locations at the top from the start", () => {
+        const layout = layoutFor('NEW_CAPRICA');
+        const board = renderBoard(NO_OFFER, newCaprica(null));
+
+        expect(board.querySelector('[data-piece="colonial-one"]')).not.toBeNull();
+        expect(board.querySelector('[data-piece="new-caprica"]')).toBeNull();
+        expect(board.querySelector('image.cylon-locations')!.getAttribute('y')).toBe(String(layout.cylonLocations.y));
+        expect(board.querySelector('[data-label="newCaprica"]')).toBeNull();
+        expect(board.querySelector('[data-label="colonialOne"]')).not.toBeNull();
+        expect(board.querySelector('.away-plate')).toBeNull();
+    });
+
+    it("draws New Caprica's board in Colonial One's place, its locations with who stands on them", () => {
+        const board = renderBoard(NO_OFFER, newCaprica('OCCUPIED'));
+
+        expect(board.querySelector('[data-piece="new-caprica"]')).not.toBeNull();
+        expect(board.querySelector('[data-piece="colonial-one"]')).toBeNull();
+        expect(board.querySelector('[data-label="newCaprica"]')).not.toBeNull();
+        expect(board.querySelector('[data-label="colonialOne"]')).toBeNull();
+        expect(board.querySelector('[data-location="RESISTANCE_HQ"] [data-character="SAUL_TIGH"]')).not.toBeNull();
+        for (const name of ['DETENTION', 'MEDICAL_CENTER', 'OCCUPATION_AUTHORITY', 'BREEDERS_CANYON', 'SHIPYARD']) {
+            expect(board.querySelector(`[data-location="${name}"]`), name).not.toBeNull();
+        }
+    });
+
+    it('stands the occupation forces on their slots under the bottom row', () => {
+        const board = renderBoard(NO_OFFER, newCaprica('OCCUPIED'));
+        const forces = (name: string) => board.querySelector(`[data-forces="${name}"]`)!;
+
+        expect(forces('OCCUPATION_AUTHORITY').getAttribute('aria-label')).toBe('2 occupation forces at Occupation Authority');
+        expect(forces('OCCUPATION_AUTHORITY').querySelectorAll('image.occupation-force')).toHaveLength(2);
+        expect(forces('BREEDERS_CANYON').getAttribute('aria-label')).toBe("1 occupation force at Breeder's Canyon");
+        expect(board.querySelector('[data-forces="SHIPYARD"]')).toBeNull();
+        const slot = layoutFor('NEW_CAPRICA').newCaprica!.forces.OCCUPATION_AUTHORITY!;
+        const first = forces('OCCUPATION_AUTHORITY').querySelector('image.occupation-force')!;
+        expect(Number(first.getAttribute('y'))).toBeGreaterThanOrEqual(slot.y);
+    });
+
+    it('shows the two stacks with their counts, and what the viewer may see of them on hover', () => {
+        const board = renderBoard(NO_OFFER, newCaprica('OCCUPIED', {lockedShips: {size: 9, known: [civilian(21)], ships: null}}));
+        const stack = (name: string) => board.querySelector(`[data-stack="${name}"]`)!;
+
+        expect(stack('LOCKED').getAttribute('data-pile-size')).toBe('9');
+        expect(stack('PREPARED').getAttribute('data-pile-size')).toBe('2');
+        expect(stack('LOCKED').getAttribute('data-pile-holds')).toBe('CIVILIAN');
+
+        fireEvent.pointerEnter(board.querySelector('[data-reveal="stack-LOCKED"]')!);
+        const open = useReveal.getState().open!;
+        expect(open.title).toBe('Locked Civilian Ships');
+        expect(open.sections[0].cards.map((card) => card.label)).toEqual(['Civilian ship: 1 population, 1 morale']);
+    });
+
+    it('veils Galactica and Pegasus under their plates while Galactica is away, and says what ends it', () => {
+        const board = renderBoard(NO_OFFER, newCaprica('OCCUPIED'));
+
+        expect(board.querySelector('svg.board-svg, .board-svg')!.classList.contains('galactica-away')).toBe(true);
+        expect(board.querySelector('[data-away="galactica"]')!.getAttribute('aria-label')).toBe('Galactica away: returns at the jump track’s end');
+        expect(board.querySelector('[data-away="pegasus"]')).not.toBeNull();
+        expect(board.querySelector('[data-location="RESEARCH_LAB"] .destroyed-veil')).not.toBeNull();
+        expect(board.querySelector('[data-jump-end="OCCUPIED"]')!.textContent).toBe('GALACTICARETURNS');
+    });
+
+    it('puts Galactica back in orbit after its return, the jump track done', () => {
+        const board = renderBoard(NO_OFFER, newCaprica('GALACTICA_IN_ORBIT'));
+
+        expect(board.querySelector('.board-svg')!.classList.contains('in-orbit')).toBe(true);
+        expect(board.querySelector('.board-svg')!.classList.contains('galactica-away')).toBe(false);
+        expect(board.querySelector('.away-plate')).toBeNull();
+        expect(board.querySelector('[data-location="RESEARCH_LAB"] .destroyed-veil')).toBeNull();
+        expect(board.querySelector('[data-jump-end="GALACTICA_IN_ORBIT"]')!.textContent).toBe('INORBIT');
+    });
+
+    it('lays out no New Caprica board under the other objectives', () => {
+        for (const objective of ['KOBOL', 'EARTH', 'IONIAN_NEBULA'] as const) {
+            expect(layoutFor(objective).newCaprica, objective).toBeNull();
+        }
+        expect(renderBoard(NO_OFFER, game).querySelector('[data-piece="new-caprica"]')).toBeNull();
+    });
+});

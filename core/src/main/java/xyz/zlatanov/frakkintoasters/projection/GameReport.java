@@ -224,6 +224,8 @@ public record GameReport(Team winner,
         // the first centurion in the boarding party
         GALACTICA_BOARDED,
         PEGASUS_DESTROYED,
+        // by the Admiral's order, who gave it: the civilian ships it leaves on New Caprica and what they cost
+        LEFT_NEW_CAPRICA,
         // the turn that cost the fleet the most resources
         WORST_TURN,
         GAME_ENDED

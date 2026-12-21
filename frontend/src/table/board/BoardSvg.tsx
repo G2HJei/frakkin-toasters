@@ -14,9 +14,9 @@ import {
   type ArtRef,
 } from '../../art/images';
 import { ArtImg, InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
-import { BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
+import { AWAY_PLATES, BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, JUMP_TRACK_END, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
 import { constantLabel, shortName } from '../../labels/describe';
-import type { AllyProjection, Character, DeckProjection, GameProjection, Location, LocationTrauma, MissionOutcome, ShipProjection, SkillCheckType } from '../../wire/types';
+import type { AllyProjection, Character, DeckProjection, GameProjection, Location, LocationTrauma, MissionOutcome, NewCapricaProjection, NewCapricaStep, ShipProjection, SkillCheckType } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
@@ -24,7 +24,7 @@ import { shipsApart, shipsOf } from '../../input/shipsApart';
 import { useRevealHandlers, type RevealSection } from '../reveal';
 import { knowingPlayer, shipMarks, useTable, type TableContext } from '../tableContext';
 import { assetUrl } from '../../art/assets';
-import { deckSections } from './decks';
+import { deckSections, stackSections } from './decks';
 import { useCrossroadsShown } from '../crossroads/crossroadsStore';
 import {
   BOARD_HEIGHT,
@@ -46,6 +46,8 @@ import {
   SPACE_NUMBERS,
   SPACE_SECTORS,
   type Box,
+  type CivilianStack,
+  type NewCapricaBoard,
   type PieceName,
   type Place,
   type Point,
@@ -73,30 +75,52 @@ export function BoardSvg() {
   // the board fades in as it comes back from the Crossroads board, not as the table opens
   const wasAside = useRef(false);
   wasAside.current ||= aside;
+  // the New Caprica board fades in as its phase begins, not as the table opens on it
+  const beforeNewCaprica = useRef<boolean | null>(null);
+  const newCapricaAppears = useRef(false);
   const game = table.game;
   if (!game) {
     return null;
   }
   const layout = layoutFor(game.objective);
   const shipBox = layout.shipBox;
+  // New Caprica's phase: its board in Colonial One's place, which setup step 3 destroyed, and Galactica away until it
+  // returns (rules 14.4, 14.5)
+  const phase = game.newCaprica?.step ?? null;
+  const newCapricaBoard = phase ? layout.newCaprica : null;
+  const away = phase === 'OCCUPIED';
+  newCapricaAppears.current ||= beforeNewCaprica.current === true && !!newCapricaBoard;
+  beforeNewCaprica.current = !newCapricaBoard;
   const shipView = shipBox ? shipBoards(game, chosenShip) : null;
   const onShip = new Set(shipView ? boardLocations(game, shipView.shown).map((location) => location.location) : []);
   const galactica = game.galactica;
   // of Earth's two ship boards, only the shown one's locations: the other is a button
   const locations = [
-    ...(galactica?.locations ?? []),
+    ...(galactica?.locations ?? []).filter((location) => !newCapricaBoard || layout.locations[location.location as Location]?.area !== 'colonialOne'),
     ...(game.pegasus?.locations ?? []),
     ...(game.cylonFleet?.locations ?? []),
     ...(shipView ? boardLocations(game, shipView.shown) : []),
+    ...(newCapricaBoard ? (game.newCaprica?.locations ?? []) : []),
   ];
   const plate = missionPlate(game);
   const ships = [...(galactica?.ships ?? []), ...(game.cylonFleet?.ships ?? [])];
   const actingCharacter = game.players?.find((player) => player.number === game.turn?.actingPlayer)?.character ?? null;
-  const labels = shipBox && shipView ? { ...layout.labels, [SHIP_LABELS[shipView.shown]]: shipBox.label } : layout.labels;
+  const labels = withoutLabel(
+    shipBox && shipView ? { ...layout.labels, [SHIP_LABELS[shipView.shown]]: shipBox.label } : layout.labels,
+    newCapricaBoard ? 'colonialOne' : 'newCaprica',
+  );
 
   return (
     <svg
-      className={['board-svg', aside ? 'aside' : wasAside.current ? 'back' : '', shipSwapped ? 'ship-swapped' : ''].filter(Boolean).join(' ')}
+      className={[
+        'board-svg',
+        aside ? 'aside' : wasAside.current ? 'back' : '',
+        shipSwapped ? 'ship-swapped' : '',
+        away ? 'galactica-away' : '',
+        phase && !away ? 'in-orbit' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
       role="img"
       aria-label="the board"
@@ -105,9 +129,9 @@ export function BoardSvg() {
       <BoardFade />
       <ShipModelPiece model="basestar" />
       <ShipModelPiece model="galactica" />
-      <Piece name="colonial-one" />
+      {newCapricaBoard ? <NewCapricaPiece board={newCapricaBoard} appears={newCapricaAppears.current} /> : <Piece name="colonial-one" />}
       <Piece name="pegasus" />
-      <Piece name="jump-track" />
+      <JumpTrack phase={phase} />
       <Piece name="pursuit-track" />
       <PursuitEnd />
       <image href={assetUrl('Board/cylon-locations')} {...layout.cylonLocations} className="board-piece cylon-locations" />
@@ -125,6 +149,7 @@ export function BoardSvg() {
       <Objective game={game} />
       <FreeSpace game={game} />
       <CriticalDamage game={game} changes={changes} />
+      {newCapricaBoard && game.newCaprica && <NewCapricaPieces board={newCapricaBoard} newCaprica={game.newCaprica} />}
 
       {locations.map((location) => {
         const name = location.location as Location;
@@ -139,7 +164,9 @@ export function BoardSvg() {
         const act = offer.acts.get(name);
         const space = place.area === 'galacticaSpace' || place.area === 'cylonFleetSpace';
         const destroyed = (place.area === 'colonialOne' && (galactica?.colonialOneDestroyed ?? false))
-          || (place.area === 'pegasus' && (game.pegasus?.destroyed ?? false));
+          || (place.area === 'pegasus' && (game.pegasus?.destroyed ?? false))
+          // away from New Caprica, out of reach as a destroyed one is
+          || (away && (place.area === 'galactica' || place.area === 'pegasus'));
         // the location's card, large enough to read, on hover of it or of an ally on it; the space areas have none.
         // Beside it the Bridge shows a completed mission's card, and a location the cards of its allies.
         const card = locationArt(name);
@@ -223,6 +250,7 @@ export function BoardSvg() {
           </g>
         );
       })}
+      {away && <AwayPlates pegasus={!!game.pegasus && !game.pegasus.destroyed} />}
       {shipBox && shipView?.hidden && (
         <ShipButton shipBox={shipBox} board={shipView.hidden} game={game} lit={boardHoldsTarget(offer, shipBox.boards[shipView.hidden])} />
       )}
@@ -527,6 +555,143 @@ function BoardFade() {
 
 function Piece({ name }: { name: PieceName }) {
   return <image href={assetUrl(`Board/${name}`)} {...PIECES[name]} className="board-piece" data-piece={name} />;
+}
+
+function withoutLabel(labels: Partial<Record<BoardLabel, Point>>, key: BoardLabel): Partial<Record<BoardLabel, Point>> {
+  const kept = { ...labels };
+  delete kept[key];
+  return kept;
+}
+
+// The New Caprica board, which fades in where Colonial One was: the settlement with its locations, the two stacks and
+// the occupation forces' slots, its edges fading into the starfield.
+function NewCapricaPiece({ board, appears }: { board: NewCapricaBoard; appears: boolean }) {
+  return <image href={assetUrl('Board/new-caprica')} {...board.image} className={appears ? 'board-piece new-caprica-board appears' : 'board-piece new-caprica-board'} data-piece="new-caprica" />;
+}
+
+// The printed "Jump" at the jump track's end, and what stands there instead during New Caprica's phase: Galactica
+// returns when the track reaches it (rule 14.5), and once in orbit the track is done.
+const JUMP_WORD: Box = { x: 700, y: 1383, width: 66, height: 36 };
+const JUMP_END_FONT = 24;
+
+function JumpTrack({ phase }: { phase: NewCapricaStep | null }) {
+  if (!phase) {
+    return <Piece name="jump-track" />;
+  }
+  const words = (phase === 'OCCUPIED' ? JUMP_TRACK_END.OCCUPIED : JUMP_TRACK_END.IN_ORBIT).toUpperCase().split(' ');
+  const line = JUMP_END_FONT * PURSUIT_END_LINE;
+  const middle = { x: JUMP_WORD.x + JUMP_WORD.width / 2, y: JUMP_WORD.y + JUMP_WORD.height / 2 };
+  const first = middle.y + JUMP_END_FONT * 0.36;
+  const track = PIECES['jump-track'];
+  return (
+    <g className="jump-track">
+      <mask id="jump-word-hidden" maskUnits="userSpaceOnUse" {...track}>
+        <rect {...track} fill="#fff" />
+        <rect {...JUMP_WORD} fill="#000" />
+      </mask>
+      <image href={assetUrl('Board/jump-track')} {...track} className="board-piece" data-piece="jump-track" mask="url(#jump-word-hidden)" />
+      <text className="pursuit-end jump-end" data-jump-end={phase} textAnchor="middle" fontSize={JUMP_END_FONT}>
+        {words.map((word, index) => (
+          <tspan key={index} x={middle.x} y={first + index * line}>
+            {word}
+          </tspan>
+        ))}
+      </text>
+    </g>
+  );
+}
+
+// While Galactica is away its board and Pegasus' lie veiled, each under a plate that says when it comes back.
+const AWAY_FONT = 26;
+const AWAY_LINE_FONT = 17;
+const AWAY_CUT = 10;
+const AWAY_PLACES = {
+  galactica: { x: 1001, y: 1858, width: 420 },
+  pegasus: { x: 1457, y: 1080, width: 360 },
+};
+
+function AwayPlates({ pegasus }: { pegasus: boolean }) {
+  return (
+    <g className="away-plates">
+      <AwayPlate at={AWAY_PLACES.galactica} {...AWAY_PLATES.galactica} name="galactica" />
+      {pegasus && <AwayPlate at={AWAY_PLACES.pegasus} {...AWAY_PLATES.pegasus} name="pegasus" />}
+    </g>
+  );
+}
+
+function AwayPlate({ at, title, line, name }: { at: { x: number; y: number; width: number }; title: string; line: string; name: string }) {
+  const height = AWAY_FONT + AWAY_LINE_FONT + 26;
+  return (
+    <g className="away-plate" data-away={name} role="img" aria-label={`${title}: ${line}`}>
+      <polygon points={notchBox(at.x - at.width / 2, at.y - height / 2, at.width, height, AWAY_CUT)} />
+      <text className="away-title" x={at.x} y={at.y - height / 2 + 10 + AWAY_FONT * 0.82} textAnchor="middle" fontSize={AWAY_FONT}>
+        {title.toUpperCase()}
+      </text>
+      <text className="away-line" x={at.x} y={at.y + height / 2 - 12} textAnchor="middle" fontSize={AWAY_LINE_FONT}>
+        {line}
+      </text>
+    </g>
+  );
+}
+
+// What lies on the New Caprica board besides its locations: the occupation forces on their slots, a few tokens of a
+// slot each a little up and right of the one under it and their count past one, and the two stacks face down as piles
+// of civilian ships with their counts. Hovering a stack shows the ships its viewer looked at, with their costs.
+const FORCES_SHOWN = 3;
+const FORCE_STEP = 8;
+const STACK_TITLES: Record<CivilianStack, string> = { PREPARED: 'Prepared Civilian Ships', LOCKED: 'Locked Civilian Ships' };
+
+function NewCapricaPieces({ board, newCaprica }: { board: NewCapricaBoard; newCaprica: NewCapricaProjection }) {
+  const token = tokenArt('OCCUPATION_FORCE');
+  return (
+    <g className="new-caprica-pieces">
+      {(newCaprica.occupationForces ?? []).map(({ location, count }) => {
+        const slot = location ? board.forces[location] : undefined;
+        if (!location || !slot || count <= 0 || !token) {
+          return null;
+        }
+        const shown = Math.min(count, FORCES_SHOWN);
+        const label = `${count} occupation force${count > 1 ? 's' : ''} at ${constantLabel('Location', location)}`;
+        return (
+          <g key={location} className="occupation-forces" data-forces={location} role="img" aria-label={label}>
+            <title>{label}</title>
+            {Array.from({ length: shown }, (_, index) => (
+              <SvgArt key={index} art={token} x={slot.x + index * FORCE_STEP} y={slot.y - index * FORCE_STEP} width={slot.width} height={slot.height} className="occupation-force" preview={false} motion={`force:${location}:${index}`} />
+            ))}
+            {count > 1 && <Count x={slot.x + slot.width + (shown - 1) * FORCE_STEP + 6} y={slot.y - (shown - 1) * FORCE_STEP - 6} value={count} size={24} align="end" motion={`forces:${location}`} />}
+          </g>
+        );
+      })}
+      {(['PREPARED', 'LOCKED'] as CivilianStack[]).map((name) => (
+        <CivilianStackPile key={name} name={name} board={board} stack={name === 'PREPARED' ? newCaprica.preparedShips : newCaprica.lockedShips} />
+      ))}
+    </g>
+  );
+}
+
+function CivilianStackPile({ name, board, stack }: { name: CivilianStack; board: NewCapricaBoard; stack: NewCapricaProjection['lockedShips'] }) {
+  const back = shipArt('CIVILIAN');
+  const count = stack?.size ?? 0;
+  const picture = board.stackPictures[name];
+  const [width, height] = SHIP_SIZE.CIVILIAN.map((side) => side * RESERVE_SCALE);
+  const shown = Math.min(count, CIVILIAN_SHOWN);
+  const step = PILE_STEP * RESERVE_SCALE;
+  const left = picture.x + (picture.width - width - Math.max(shown - 1, 0) * step) / 2;
+  const top = picture.y + (picture.height - height - Math.max(shown - 1, 0) * 6) / 2;
+  const title = STACK_TITLES[name];
+  return (
+    <RevealGroup id={`stack-${name}`} title={title} sections={stackSections(title, stack)}>
+      {/* a ship a stack gives or takes glides from or to it (motion.ts) */}
+      <g className="civilian-stack" data-stack={name} data-pile-of={`${name}_CIVILIAN_SHIPS`} data-pile-holds="CIVILIAN" data-pile-size={count} aria-label={`${title}: ${count}`}>
+        <rect className="hotspot" {...board.stacks[name]} />
+        {back &&
+          Array.from({ length: shown }, (_, index) => (
+            <SvgArt key={index} art={back} x={left + index * step} y={top + (shown - 1 - index) * 6} width={width} height={height} className="piece" preview={false} motion={`stack:${name}:${index}`} />
+          ))}
+        <Count x={picture.x + picture.width - 4} y={picture.y + 4} value={count} size={24} align="end" motion={`stacked:${name}`} />
+      </g>
+    </RevealGroup>
+  );
 }
 
 // The pursuit track's last space has no tile: its name stands on the starfield, a word a line within the space's width,

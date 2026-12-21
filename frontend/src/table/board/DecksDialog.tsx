@@ -48,7 +48,13 @@ export function DecksDialog() {
           {deckRows(game).map((row, index) => (
             <div key={index} className="decks-row">
               {row.map((deck) => (
-                <DeckCell key={deck.deck} deck={deck} out={deck.deck === 'ALLY' ? (game.ionianNebula?.alliesOut ?? []) : []} />
+                <DeckCell
+                  key={deck.deck}
+                  deck={deck}
+                  out={deck.deck === 'ALLY' ? (game.ionianNebula?.alliesOut ?? []) : []}
+                  // New Caprica's phase made its cards the Crisis deck, with their back
+                  back={deck.deck === 'CRISIS' && game.newCaprica?.step ? 'NEW_CAPRICA_CRISIS' : undefined}
+                />
               ))}
               {row.some((deck) => deck.deck === 'ALLY') && <TraumaPool count={game.ionianNebula?.traumaPool ?? 0} />}
             </div>
@@ -60,13 +66,13 @@ export function DecksDialog() {
 }
 
 // An ally leaves the game rather than for a discard pile: the allies out of it lie face up where its discard pile would.
-function DeckCell({ deck, out }: { deck: DeckProjection; out: string[] }) {
+function DeckCell({ deck, out, back: backOf }: { deck: DeckProjection; out: string[]; back?: string }) {
   const id = deck.deck ?? '';
   const name = constantLabel('DeckId', id);
   const sections = deckSections(deck);
   const draw = useRevealHandlers(`deck-${id}`, name, sections);
   const discard = useRevealHandlers(`discard-${id}`, 'Top of discard pile', [{ ...sections[1], title: 'Discarded cards' }]);
-  const back = deckBackArt(id) ?? (hasSkillBack(id) ? skillBackArt() : null);
+  const back = deckBackArt(backOf ?? id) ?? (hasSkillBack(id) ? skillBackArt() : null);
   const faceDown = FACEDOWN_DISCARDS.has(id);
   const top = deck.discardTop !== null && !faceDown ? deckCardArt(deck.discardTop, deckCards(id)) : null;
   const color = SKILL_DECKS.has(id) ? ({ '--deck-color': `var(--${id.toLowerCase()})` } as CSSProperties) : undefined;

@@ -36,7 +36,7 @@ describe('the reference', () => {
     act(() => useReference.getState().show('cards'));
 
     expect(deckLabels(/^Super Crisis Cards/).slice(0, 4)).toEqual(['Bomb on Colonial 1', 'Cylon Intruders', '"Demand Peace" Manifesto', 'Fighting Blind']);
-    expect(deckLabels(/^Objectives/)).toEqual(['Earth', 'Ionian Nebula', 'Kobol']);
+    expect(deckLabels(/^Objectives/)).toEqual(['Earth', 'Ionian Nebula', 'Kobol', 'New Caprica']);
     expect(deckLabels(/^Locations/)[0]).toBe('Administration');
     expect(deckLabels(/^Damage/)[0]).toBe("Admiral's Quarters");
   });

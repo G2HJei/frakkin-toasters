@@ -1,7 +1,7 @@
 // Where to read a rule: the combined rulebook and its Appendix are in the assets (the project is for private play),
 // and a reminder names the article and the page to open, never the rule's text. The pages are the PDFs' own page
-// numbers, which `#page=` opens. Only the sections of the Kobol, the Earth and the Ionian Nebula game are listed
-// (CLAUDE.md "Scope").
+// numbers, which `#page=` opens. Only the sections of the Kobol, the Earth, the Ionian Nebula and the New Caprica game
+// are listed (CLAUDE.md "Scope").
 import { assetUrl } from '../art/assets';
 import { recordNamed } from '../wire/schema';
 import type { InputProjection } from '../wire/types';
@@ -55,6 +55,7 @@ const MAIN: [string, string, number][] = [
   ['9.5.1', 'Hub Destroyed', 22],
   ['9.6', 'The Cylon Fleet board', 22],
   ['9.7', 'The Basestar Bridge', 23],
+  ['9.8', 'New Caprica’s locations', 23],
   ['9.9', 'Demetrius and the missions', 23],
   ['9.10', 'The Rebel Basestar', 24],
   ['10.1', 'The Destiny deck', 24],
@@ -82,6 +83,12 @@ const MAIN: [string, string, number][] = [
   ['13.4', 'Running out of components', 33],
   ['13.5', 'Raptors and risking ships', 33],
   ['13.6', 'Destroying civilian ships', 33],
+  ['14.1', 'The New Caprica phase', 34],
+  ['14.2', 'Setting up New Caprica', 34],
+  ['14.3', 'The Prepared and Locked Civilian Ships', 34],
+  ['14.4', 'While Galactica is away', 34],
+  ['14.5', 'Galactica’s return', 35],
+  ['14.6', 'The Admiral’s order to leave', 35],
   ['15.1', 'The Crossroads phase', 36],
   ['15.2', 'The battle before the Crossroads', 36],
   ['15.3', 'The Crossroads Cards', 36],
@@ -235,6 +242,39 @@ const BY_KIND: Record<string, string> = {
   FlipCylonOverlayEvent: '9.5.1',
   HubDestroyedEvent: '9.5.1',
   HubDestroyedDrawEvent: '9.5.1',
+  // New Caprica
+  NewCapricaPhaseEvent: '14.1',
+  SendHumanOnNewCapricaEvent: '14.2',
+  DetentionEvent: '9.8',
+  MoveFromDetentionEvent: '9.8',
+  PresidentDetentionRollEvent: '9.8',
+  PresidentDetentionResultEvent: '9.8',
+  ResistanceHqEvent: '9.8',
+  OccupationAuthorityEvent: '9.8',
+  OccupationAuthorityCylonEvent: '9.8',
+  BreedersCanyonEvent: '9.8',
+  BreedersCanyonCylonEvent: '9.8',
+  ShipyardEvent: '9.8',
+  ShipyardCylonEvent: '9.8',
+  AttackOccupationForcesEvent: '9.8',
+  AttackOccupationForcesResultEvent: '9.8',
+  OfferOccupationForceDestructionEvent: '9.8',
+  DestroyOccupationForceEvent: '9.8',
+  DetainHumanEvent: '9.8',
+  DetainHumanResultEvent: '9.8',
+  ActivateOccupationForcesEvent: '8.6',
+  PlaceOccupationForceEvent: '8.6',
+  PrepareCivilianShipEvent: '14.3',
+  PlaceLockedShipEvent: '14.3',
+  DestroyStackedShipEvent: '14.3',
+  OfferPrepareOrEvacuateEvent: '14.3',
+  SkipPrepareForJumpStepEvent: '14.4',
+  GalacticaReturnsEvent: '14.5',
+  OfferEvacuationEvent: '14.5',
+  EvacuateCivilianShipEvent: '14.5',
+  MoveToGalacticaEvent: '14.5',
+  OrderGalacticaToLeaveEvent: '14.6',
+  LeaveNewCapricaEvent: '14.6',
 };
 
 function ruleOfKind(kind: string | null | undefined): Rule | null {
