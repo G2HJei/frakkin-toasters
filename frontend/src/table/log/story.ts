@@ -563,14 +563,23 @@ const TITLES_ASSIGNED: Record<string, string> = { 'TitleFact.PresidentAssigned':
 const CHARACTER_SELECTED = 'PlayerFact.CharacterSelected';
 const CHARACTER_REMOVED = 'PlayerFact.CharacterRemoved';
 
+// The character a fact gives its player, or takes from him (null, an execution's).
+export function characterChange(fact: FactProjection): { playerNumber: number; character: string | null } | null {
+  const kind = factKind(fact);
+  const played = fact.kind === 'Shown' ? (fact.fact as unknown as { playerNumber: number; character: string }) : null;
+  if (played && kind === CHARACTER_SELECTED) {
+    return { playerNumber: played.playerNumber, character: played.character };
+  }
+  return played && kind === CHARACTER_REMOVED ? { playerNumber: played.playerNumber, character: null } : null;
+}
+
 function followCharacters(characters: Map<number, string>, facts: FactProjection[]) {
   for (const fact of facts) {
-    const kind = factKind(fact);
-    const played = fact.kind === 'Shown' ? (fact.fact as unknown as { playerNumber: number; character: string }) : null;
-    if (played && kind === CHARACTER_SELECTED) {
-      characters.set(played.playerNumber, played.character);
-    } else if (played && kind === CHARACTER_REMOVED) {
-      characters.delete(played.playerNumber);
+    const change = characterChange(fact);
+    if (change?.character) {
+      characters.set(change.playerNumber, change.character);
+    } else if (change) {
+      characters.delete(change.playerNumber);
     }
   }
 }

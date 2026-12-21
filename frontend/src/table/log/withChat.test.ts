@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatLine, LogEntry } from '../../wire/types';
+import type { ChatLine, FactProjection, LogEntry } from '../../wire/types';
 import type { LogLine } from './story';
-import { placeChat } from './withChat';
+import { charactersSaid, placeChat } from './withChat';
 
 function line(key: string, at: string | null): LogLine {
   const entry = { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at } as LogEntry;
@@ -52,5 +52,35 @@ describe('placeChat', () => {
       leading: [],
       after: { a: [1], c: [2] },
     });
+  });
+});
+
+describe('charactersSaid', () => {
+  const played = (at: string | null, kind: string, playerNumber: number, character: string) =>
+    ({ ...line('x', at).entry, facts: [{ kind: 'Shown', fact: { kind, playerNumber, character } } as unknown as FactProjection] }) as LogEntry;
+  const selected = (at: string | null, playerNumber: number, character: string) => played(at, 'PlayerFact.CharacterSelected', playerNumber, character);
+  const removed = (at: string, playerNumber: number, character: string) => played(at, 'PlayerFact.CharacterRemoved', playerNumber, character);
+
+  it("names each message by the character its seat played when it was said: none before he chose and after his execution, until he chose the next", () => {
+    const characterOf = charactersSaid([
+      selected('2026-12-07T13:45:00Z', 2, 'SHARON_VALERII'),
+      selected('2026-12-07T13:46:00Z', 1, 'WILLIAM_ADAMA'),
+      removed('2026-12-07T14:00:00Z', 2, 'SHARON_VALERII'),
+      selected('2026-12-07T14:05:00Z', 2, 'SAUL_TIGH'),
+    ]);
+    const at = (said: string | null) => characterOf(message(1, said));
+
+    expect(at('2026-12-07T13:40:00Z')).toBeNull();
+    expect(at('2026-12-07T13:59:59Z')).toBe('SHARON_VALERII');
+    // in the second of his execution, after it, as the log places it
+    expect(at('2026-12-07T14:00:00.500Z')).toBeNull();
+    expect(at('2026-12-07T14:06:00Z')).toBe('SAUL_TIGH');
+    expect(at(null)).toBe('SAUL_TIGH');
+    expect(characterOf({ ...message(2, '2026-12-07T13:50:00Z'), playerNumber: 1 })).toBe('WILLIAM_ADAMA');
+    expect(characterOf({ ...message(3, '2026-12-07T13:50:00Z'), playerNumber: null })).toBeNull();
+  });
+
+  it('counts a choice without a time, from before the times were kept, as before every message', () => {
+    expect(charactersSaid([selected(null, 2, 'KARA_THRACE')])(message(1, '2026-12-01T10:00:00Z'))).toBe('KARA_THRACE');
   });
 });

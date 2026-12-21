@@ -276,9 +276,12 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
 The "Chat" switch (`ChatToggle` in `TablePage`) puts the chat in the log's place and counts what came since it was last
 open; a wide screen has no switch, the chat stays open. `table/chat/ChatPanel.tsx`: one chat for everyone at the table;
 a message shows the character of the seat its writer held in amber, then his name (or his name and "observer"), and the
-time as the log's steps show theirs ("13:45", `timeOfDay`, the date on hover). An `admin` line, the site's own (the
+time as the log's steps show theirs ("13:45", `timeOfDay`, the date on hover). The character is the one the seat played
+when he said it, as the log's lines name theirs (`charactersSaid` in `table/log/withChat.ts`: by the facts that gave and
+took it in the entries the log places before the message), so a message said before the setup or between an execution
+and the next choice has none, and one said before an execution keeps the executed character. An `admin` line, the site's own (the
 warning that a lobby or a game is deleted soon), shows as on the play page: the site's mark, its name in dradis blue and "admin";
-so does a seat line, which tells who took a seat or left it, the seat by its character ("Dee left Laura Roslin's seat.",
+so does a seat line, which tells who took a seat or left it, the seat by its character then ("Dee left Laura Roslin's seat.",
 `labels/seatChange.ts`), or a lobby's, which has no seat, by the table ("Dee sat down at the table."), and the site's
 lines in a row go under its name once (`continues`). It starts in the lobby
 (`RoomPage`), where a line names only its writer. Enter sends (500 characters

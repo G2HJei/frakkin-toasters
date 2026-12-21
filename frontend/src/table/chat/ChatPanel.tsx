@@ -1,12 +1,14 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArtImg } from '../../art/Art';
 import { characterArt } from '../../art/images';
 import { dateAndTime, timeOfDay } from '../../labels/clock';
-import { constantLabel } from '../../labels/describe';
+import { constantLabel, playerLabel } from '../../labels/describe';
 import { seatChangeText } from '../../labels/seatChange';
 import { isNewTo, useChatStore } from '../../live/chatStore';
+import { useGameStore } from '../../live/gameStore';
 import type { ChatLine } from '../../wire/types';
 import { useFollowBottom } from '../log/useFollowBottom';
+import { charactersSaid } from '../log/withChat';
 import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
 
@@ -29,6 +31,7 @@ export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatP
   const { scrollRef, contentRef, following, unseen, onScroll, toBottom } = useFollowBottom(messages);
   const firstNew = useChatStore((state) => state.messages.find((line) => isNewTo(line, state.seen, myId))?.id);
   const markSeen = useChatStore((state) => state.markSeen);
+  const characterOf = useCharactersSaid();
 
   return (
     <section className="panel cf log chat" aria-label="chat">
@@ -42,7 +45,7 @@ export function ChatPanel({ head, writes, myId, send, autoFocus = false }: ChatP
               {messages.map((line, at) => (
                 <Fragment key={line.id}>
                   {line.id === firstNew && <NewMark onSeen={markSeen} />}
-                  <ChatLineItem line={line} continued={line.id !== firstNew && continues(messages[at - 1], line)} />
+                  <ChatLineItem line={line} character={characterOf(line)} continued={line.id !== firstNew && continues(messages[at - 1], line)} />
                 </Fragment>
               ))}
             </ol>
@@ -157,21 +160,30 @@ export function continues(before: ChatLine | undefined, line: ChatLine): boolean
 }
 
 /**
- * A message: the character of the seat its writer held in amber, then his name (only the name in the lobby, where nobody
- * plays one yet) or his name and "observer", the time and the words. The site's own line is as on the play page: its
- * mark, its name and "admin"; a seat line's words tell who took or left which seat (in the lobby, the table). One that
- * continues the message before it (`continues`) is its words alone, its time on hover.
+ * The character each message's seat played when its writer said it, at the table (`charactersSaid`); none in the
+ * lobby, where nobody plays one yet.
  */
-export function ChatLineItem({ line, continued = false }: { line: ChatLine; continued?: boolean }) {
-  const table = useTable();
+export function useCharactersSaid(): (line: ChatLine) => string | null {
+  const atTable = useTable().game != null;
+  const log = useGameStore((state) => state.log);
+  return useMemo(() => (atTable ? charactersSaid(log) : () => null), [atTable, log]);
+}
+
+/**
+ * A message: the character of the seat its writer held then (`useCharactersSaid`) in amber, then his name (only the
+ * name in the lobby) or his name and "observer", the time and the words. The site's own line is as on the play page:
+ * its mark, its name and "admin"; a seat line's words tell who took or left which seat (in the lobby, the table). One
+ * that continues the message before it (`continues`) is its words alone, its time on hover.
+ */
+export function ChatLineItem({ line, character: said, continued = false }: { line: ChatLine; character: string | null; continued?: boolean }) {
   const writer = useChatStore((state) => (line.userId ? state.names[line.userId] : undefined));
   const site = sitesOwn(line);
   // the site's own lines carry its name on the play page too
   const name = site ? 'Frakkin Toasters' : (writer ?? '');
-  const character = !site && line.playerNumber !== null ? (table.game?.players?.find((player) => player.number === line.playerNumber)?.character ?? null) : null;
+  const character = site ? null : said;
   const portrait = character ? characterArt(character) : null;
   // a lobby's seat line has no seat: the start closes them up
-  const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', line.playerNumber === null ? null : table.playerName(line.playerNumber)) : line.text;
+  const text = line.seatChange ? seatChangeText(line.seatChange, writer ?? 'Someone', line.playerNumber === null ? null : playerLabel(line.playerNumber, said)) : line.text;
   if (continued) {
     return (
       <li className={site ? 'chat-line continued admin' : 'chat-line continued'} title={line.at ? dateAndTime(line.at) : undefined}>

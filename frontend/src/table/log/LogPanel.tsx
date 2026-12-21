@@ -9,7 +9,7 @@ import { constantLabel, playerLabel, SKILL_CHECK_ROWS, skillCardLabel } from '..
 import { isNewTo, useChatStore } from '../../live/chatStore';
 import { useGameStore } from '../../live/gameStore';
 import type { ChatLine, SkillCard } from '../../wire/types';
-import { ChatCompose, ChatLineItem, continues } from '../chat/ChatPanel';
+import { ChatCompose, ChatLineItem, continues, useCharactersSaid } from '../chat/ChatPanel';
 import { storyLines, usePlayback } from '../playback';
 import { NewMark } from '../NewMark';
 import { useTable } from '../tableContext';
@@ -58,6 +58,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
       .sort((a, b) => a.id - b.id);
     return { leading, after, last };
   }, [story, hidden, messages]);
+  const characterSaid = useCharactersSaid();
   const chatSeen = useChatStore((state) => state.seen);
   const firstUnseen = useMemo(() => {
     if (seenBefore === null) {
@@ -90,6 +91,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
     onSeen,
     entering,
     said: said.after,
+    characterSaid,
     keep,
     played,
     // the lines after it go and come again at the end
@@ -107,7 +109,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
         <div ref={contentRef}>
           {said.leading.length > 0 && (
             <ol className="lines">
-              <Said messages={said.leading} firstUnseen={firstUnseen} onSeen={onSeen} />
+              <Said messages={said.leading} characterOf={characterSaid} firstUnseen={firstUnseen} onSeen={onSeen} />
             </ol>
           )}
           {turns.map((turn, index) => (
@@ -158,7 +160,7 @@ export function LogPanel({ toggle, seenBefore = null, onSeen, chat }: LogPanelPr
           ))}
           {said.last.length > 0 && (
             <ol className="lines">
-              <Said messages={said.last} firstUnseen={firstUnseen} onSeen={onSeen} />
+              <Said messages={said.last} characterOf={characterSaid} firstUnseen={firstUnseen} onSeen={onSeen} />
             </ol>
           )}
         </div>
@@ -202,6 +204,8 @@ interface LineView {
   onSeen?(): void;
   entering: string | null;
   said: ReadonlyMap<string, ChatLine[]>;
+  // the character a message's seat played when it was said
+  characterSaid(message: ChatLine): string | null;
   keep(element: HTMLElement | null): () => void;
   // the lines the table can go back to, and play on from
   played: ReadonlySet<string>;
@@ -231,7 +235,7 @@ function LineItem({ line, view }: { line: LogLine; view: LineView }) {
   return (
     <>
       <LineWithMark line={line} view={view} entering={line.key === view.entering} />
-      <Said messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
+      <Said messages={view.said.get(line.key)} characterOf={view.characterSaid} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
     </>
   );
 }
@@ -316,7 +320,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
                 line.checkPart === 'start' ? (
                   <Fragment key={line.key}>
                     {line.key === view.firstUnseen && <NewMark onSeen={view.onSeen} />}
-                    <Said messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
+                    <Said messages={view.said.get(line.key)} characterOf={view.characterSaid} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />
                   </Fragment>
                 ) : (
                   <LineItem key={line.key} line={line} view={view} />
@@ -338,7 +342,7 @@ function CheckGroup({ check, lines, done, view }: { check: CheckStory; lines: Lo
         </div>
       </li>
       {/* what was said during the check, after it while it is folded, grouped as between its lines */}
-      {!open && lines.map((line) => <Said key={line.key} messages={view.said.get(line.key)} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />)}
+      {!open && lines.map((line) => <Said key={line.key} messages={view.said.get(line.key)} characterOf={view.characterSaid} firstUnseen={view.firstUnseen} onSeen={view.onSeen} />)}
     </>
   );
 }
@@ -486,13 +490,13 @@ function ReplayButton({ onClick }: { onClick(): void }) {
 
 // the messages of the chat in the log at one place among its lines, with no line between them: a writer's in a row go
 // under his name once, the red line breaking them
-function Said({ messages = [], firstUnseen, onSeen }: { messages?: ChatLine[]; firstUnseen: string | null; onSeen?(): void }) {
+function Said({ messages = [], characterOf, firstUnseen, onSeen }: { messages?: ChatLine[]; characterOf(message: ChatLine): string | null; firstUnseen: string | null; onSeen?(): void }) {
   return messages.map((message, at) => {
     const unseenFromHere = saidKey(message) === firstUnseen;
     return (
       <Fragment key={saidKey(message)}>
         {unseenFromHere && <NewMark onSeen={onSeen} />}
-        <ChatLineItem line={message} continued={!unseenFromHere && continues(messages[at - 1], message)} />
+        <ChatLineItem line={message} character={characterOf(message)} continued={!unseenFromHere && continues(messages[at - 1], message)} />
       </Fragment>
     );
   });

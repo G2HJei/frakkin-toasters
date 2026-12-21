@@ -1,11 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '../../live/chatStore';
-import type { ChatLine, GameProjection, ServerMessage } from '../../wire/types';
+import { useGameStore } from '../../live/gameStore';
+import type { ChatLine, GameProjection, LogEntry, ServerMessage } from '../../wire/types';
 import { Table, tableContext } from '../tableContext';
 import { ChatPanel, continues } from './ChatPanel';
 
 const game = { players: [{ number: 1, character: 'WILLIAM_ADAMA' }, { number: 2, character: 'LAURA_ROSLIN' }] } as unknown as GameProjection;
+
+// the facts that gave the seats their characters, and took them
+function played(at: string, kind: 'CharacterSelected' | 'CharacterRemoved', playerNumber: number, character: string): LogEntry {
+  const fact = { kind: `PlayerFact.${kind}`, playerNumber, character };
+  return { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: playerNumber, event: 'NoOpEvent', details: null, facts: [{ kind: 'Shown', fact }], automatic: false, at } as unknown as LogEntry;
+}
+
+const SETUP = [played('2026-11-25T11:00:00Z', 'CharacterSelected', 1, 'WILLIAM_ADAMA'), played('2026-11-25T11:01:00Z', 'CharacterSelected', 2, 'LAURA_ROSLIN')];
 
 const line = (id: number, text: string, playerNumber: number | null = 1): ChatLine => ({
   id,
@@ -27,7 +36,10 @@ function renderPanel(props: Partial<Parameters<typeof ChatPanel>[0]> = {}) {
   return send;
 }
 
-beforeEach(() => useChatStore.getState().reset());
+beforeEach(() => {
+  useChatStore.getState().reset();
+  useGameStore.setState({ log: SETUP });
+});
 
 describe('the chat store', () => {
   it('keeps a message that came both in the log and on its own once, in order', () => {
@@ -152,6 +164,32 @@ describe('ChatPanel', () => {
     expect(head.querySelector('.actor')).toHaveTextContent('William Adama');
     expect(head.textContent).toMatch(/^William Adama Bill/);
     expect(screen.getByText('Watching').closest('li')).toHaveTextContent('Dee observer');
+  });
+
+  it('keeps the character a seat played when its writer said a message: an executed one until he chooses the next has none', () => {
+    const executed = played('2026-11-25T12:10:00Z', 'CharacterRemoved', 2, 'LAURA_ROSLIN');
+    useGameStore.setState({ log: [...SETUP, executed, played('2026-11-25T12:20:00Z', 'CharacterSelected', 2, 'SAUL_TIGH')] });
+    const left = { ...said(4, 'u3', '2026-11-25T12:30:00Z', 2), text: '', seatChange: 'LEFT' } as ChatLine;
+    useChatStore.setState({
+      messages: [said(1, 'u2', '2026-11-25T12:00:00Z', 2), said(2, 'u2', '2026-11-25T12:15:00Z', 2), said(3, 'u2', '2026-11-25T12:25:00Z', 2), left],
+      names: { u2: 'Dee', u3: 'Gaeta' },
+    });
+    // the table plays the character he chose next
+    render(
+      <Table.Provider value={tableContext({ players: [{ number: 2, character: 'SAUL_TIGH' }] } as unknown as GameProjection, false, null)}>
+        <ChatPanel head={null} writes myId="me" send={() => true} />
+      </Table.Provider>,
+    );
+
+    const portrait = (text: string) => screen.getByText(text).closest('li')!.querySelector('.line-token img')?.getAttribute('src') ?? null;
+    const actor = (text: string) => screen.getByText(text).closest('li')!.querySelector('.actor')?.textContent?.trim() ?? null;
+    expect(actor('message 1')).toBe('Laura Roslin');
+    expect(portrait('message 1')).toMatch(/Laura/i);
+    expect(actor('message 2')).toBeNull();
+    expect(screen.getByText('message 2').closest('li')!.querySelector('.initial')).toHaveTextContent('D');
+    expect(actor('message 3')).toBe('Saul Tigh');
+    expect(portrait('message 3')).toMatch(/Tigh/i);
+    expect(screen.getByText("Gaeta left Saul Tigh's seat.")).toBeVisible();
   });
 
   it('only names the writer in the lobby, where nobody plays a character yet', () => {
