@@ -5,7 +5,7 @@ import { logStory, type LogLine } from './log/story';
 import { beatsOf, storyLines, type Beat } from './playback';
 import type { FlyingCard } from './flights';
 
-const LIVE: FlightOptions = { sandbox: false, asked: [], president: null };
+const LIVE: FlightOptions = { sandbox: false, asked: [], president: null, mission: null };
 
 const POLITICS_2 = { type: 'CONSOLIDATE_POWER', value: 2 } as unknown as SkillCard;
 

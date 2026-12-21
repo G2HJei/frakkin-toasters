@@ -9609,7 +9609,11 @@
     },
     "MissionCard" : {
       "kind" : "enum",
-      "values" : [ "ATTACK_ON_THE_COLONY", "CYLON_CIVIL_WAR", "DESTROY_THE_HUB", "DIGGING_UP_THE_PAST", "NEEDS_OF_THE_PEOPLE", "RESCUE_HERA", "THE_RED_STRIPES", "THE_SEARCH_FOR_HOME" ]
+      "values" : [ "ATTACK_ON_THE_COLONY", "CYLON_CIVIL_WAR", "DESTROY_THE_HUB", "DIGGING_UP_THE_PAST", "NEEDS_OF_THE_PEOPLE", "RESCUE_HERA", "THE_RED_STRIPES", "THE_SEARCH_FOR_HOME" ],
+      "distances" : {
+        "DIGGING_UP_THE_PAST" : 1,
+        "THE_SEARCH_FOR_HOME" : 2
+      }
     },
     "MissionFact" : {
       "kind" : "union",

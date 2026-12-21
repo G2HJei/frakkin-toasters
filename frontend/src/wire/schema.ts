@@ -61,6 +61,8 @@ export interface EnumType {
   sources?: Record<string, SourceRef>;
   // CrisisCard only: the cards that print the "prepare for jump" icon
   jumpIcons?: string[];
+  // MissionCard only: the distance of the ones that count as distance once passed
+  distances?: Record<string, number>;
 }
 
 /** A line of a skill set: draw `count` Skill Cards, each of any of the colors. */
@@ -170,6 +172,11 @@ export function lineOfSuccession(title: string): string[] {
 export function printsJumpIcon(card: string | null | undefined): boolean {
   const crisisCard = schema.types.CrisisCard;
   return !!card && crisisCard?.kind === 'enum' && (crisisCard.jumpIcons ?? []).includes(card);
+}
+
+export function missionDistance(card: string | null | undefined): number {
+  const missionCard = schema.types.MissionCard;
+  return card && missionCard?.kind === 'enum' ? (missionCard.distances?.[card] ?? 0) : 0;
 }
 
 export function skillCardColor(type: string | null | undefined): string | null {

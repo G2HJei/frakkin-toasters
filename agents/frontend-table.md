@@ -465,9 +465,14 @@ drawn or discarded.
 
 How they fly (`table/cardFlights.ts`): the elements marked `data-flight` are the places (a deck's draw or discard pile,
 for which the decks button stands in, as the board shows no deck: a card drawn flies out of it and a discarded one into
-it; a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards, the Bridge and the destination
-strips). A Destination Card flies to the strips, a Mission Card into the turn, as a Crisis Card does, and at the jump from the Bridge to the
-strips, the discard pile or back into the deck; a fact that moves a card on its own is both moves. A card leaves its place, grows
+it; a mat's hand and piles, the skill check, the interrupt window, the turn's Crisis Cards, the Bridge and FTL Control
+(each location's hitbox, not a standee on it), the destination strips and the board's free space). A Destination Card
+flies from FTL Control to the strips, a Mission Card into the turn, as a Crisis Card does, and at the jump from the
+Bridge to the discard pile or back into the deck. A Crisis Card kept in play flies from the turn to the free space, or
+to the strips where it counts as distance ("Legendary Discovery", `table/distance.ts`), and a passed distance mission
+flies from the turn to the strips at its result (`FlightOptions.mission` names its card), so at the jump it flies
+nothing. Either leaves the turn's cards then, even while its check ends (`onTheBoard` in `TurnPanel`). A fact that
+moves a card on its own is both moves. A card leaves its place, grows
 to full size at a stop between the two, beside the other cards of its move for a moment, then shrinks into its new
 place; the moves of a line follow each other, each once the one before has landed. A card that leaves a face-up hand
 takes off from its tile, measured right before the table shows the line; one that comes into it lands on its tile, which
@@ -558,11 +563,14 @@ below their numbers.
   The allies out of the game lie face up where the Ally deck's discard pile would (`AlliesOut`), and the trauma pool
   beside it shows a token's back with the count, never its make-up (`TraumaPool`).
 - Civilian ships lie at the end of the ship reserves, destinations under the objective with their distance (the Mission
-  Cards reached after them, as the game keeps the two apart, and "Legendary Discovery" kept in play after those, as
-  its card says), the other Crisis Cards kept in play by the jump track.
+  Cards reached after them, as the game keeps the two apart, then a passed one with a distance still on "Active
+  Mission", which counts at once (rule 9.9.3.3, the schema's `distances`), and "Legendary Discovery" kept in play after
+  those, as its card says), the other Crisis Cards kept in play by the jump track. A card that counts as distance lies
+  only there (`table/distance.ts`): not beside the Bridge, nor among the turn's cards once it counts. The turn panel
+  shows no Crisis Cards kept in play: they lie on the board only.
 - From a mission's result until the jump the Bridge carries a plate, "mission" over "completed" (amber) or "failed"
   (red), where the Engine Room shows "activated", none while the check runs (the turn panel shows the mission's card
-  and check as a Crisis Card's). Hovering the Bridge after a completed mission shows the card beside the Bridge's.
+  and check as a Crisis Card's). Hovering the Bridge after a completed mission shows the card beside the Bridge's, but one that counts as distance.
 - Left out: the card being resolved, its skill check and the die (the turn panel shows them), the damage token piles
   (only the tokens in play show) and the nukes (the Admiral's mat).
 - Hovering a location shows its card, a standee its character sheet with its player's mat (`PlayerMatOf`, the preview's
@@ -690,7 +698,7 @@ popover), the Quorum Cards in play, a skill check's frames (played before, face 
 resolved: the whole frame, each player's cards under his portrait, large; the portraits in the frame have no tooltip),
 the rows of cards of the log's overview of a skill check and of its shuffle's line in the same way (`sectionsByPlayer`
 builds both), the cards in an interrupt window and played as interrupts this turn (by player in the same way), the Crisis Cards in
-play (turn panel and board), the cards that changed a die roll, and each player's Loyalty and Motive Cards in the
+play (on the board), the cards that changed a die roll, and each player's Loyalty and Motive Cards in the
 results. A popover opened in a dialog lies over it (`over-dialog`). A lit target's hint is the first popover of the same layer (`.hover-pop`), the preview a second one;
 inside a lit target the board's images drop their `<title>` tooltip (`InTarget`). A click anywhere closes the pile's
 popover, the hint and the preview, on them too (`art/closeOnClick.ts`: one as large as the window leaves nowhere else to

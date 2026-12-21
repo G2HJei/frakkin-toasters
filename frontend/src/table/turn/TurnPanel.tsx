@@ -1,7 +1,7 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Room } from '../../api/queries';
-import { cardArt, characterArt, dieArt, skillCardArt, skillCheckArt, skillTypeArt, traumaArt, type ArtRef } from '../../art/images';
+import { cardArt, characterArt, dieArt, MISSION_CHECK, skillCardArt, skillCheckArt, skillTypeArt, traumaArt, type ArtRef } from '../../art/images';
 import { ArtImg, CardBack, CardTile, SkillCardBack } from '../../art/Art';
 import { constantLabel, rollParts, signed, SKILL_CHECK_POPOVERS, skillCardLabel, windowLabel } from '../../labels/describe';
 import { partArt, Words } from '../../art/Words';
@@ -13,6 +13,7 @@ import { RevealingTiles, revealSkillBacks, revealSkillCards, sectionsByPlayer, u
 import { useTable, type TableContext } from '../tableContext';
 import { StepIcon, type TurnStep } from './StepIcon';
 import { useChanges } from '../changes';
+import { activeMissionReached } from '../distance';
 import { storyLines, useLastInput, usePlayback } from '../playback';
 import { faceDownBy, type CheckCount, type CheckStory } from '../log/story';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
@@ -59,13 +60,13 @@ export function TurnPanel({ playback = false }: { playback?: boolean }) {
   const otherActs = !!turn && turn.actingPlayer !== turn.currentPlayer;
   const turnName = (playerNumber: number) => table.playerName(playerNumber);
   const check = game.skillCheck;
+  // the Crisis Cards kept in play lie on the board only: in its free space, or in the distance pile
   const { cards: turnCards, active } = turnStack(game, lastInput);
-  const inPlay = game.crisisCardsInPlay ?? [];
   const resolvedInterrupts = turn?.resolvedInterruptCards ?? [];
   const interruptWindow = turn?.interruptWindow ?? null;
   // the turn's last roll stays shown, so a window about no roll gets a frame of its own
   const rollWindow = !!interruptWindow && !!turn?.dieRoll && ROLL_WINDOWS.includes(interruptWindow.kind);
-  const side = turnCards.length > 0 || inPlay.length > 0 || !!turn?.dieRoll || !!interruptWindow || resolvedInterrupts.length > 0;
+  const side = turnCards.length > 0 || !!turn?.dieRoll || !!interruptWindow || resolvedInterrupts.length > 0;
   // a game over shows the turn it ended in, then only its results (InputPanel)
   const over = !!game.outcome;
   return (
@@ -124,15 +125,6 @@ export function TurnPanel({ playback = false }: { playback?: boolean }) {
                   ))}
                 </div>
               )}
-              {inPlay.length > 0 && (
-                <Frame name="in-play" label="Crisis Cards in play">
-                  <RevealingTiles
-                    id="crisis-cards-in-play"
-                    title="Crisis Cards in play"
-                    cards={inPlay.map((type) => ({ art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) }))}
-                  />
-                </Frame>
-              )}
               {turn?.dieRoll && <DieRoll withWindow={rollWindow} />}
               {interruptWindow && !rollWindow && (
                 <Frame name={`window:${interruptWindow.kind}`} label={`Interrupt cards ${windowLabel(interruptWindow.kind)}`}>
@@ -177,11 +169,15 @@ interface TurnCard {
 // The turn's cards stacked left to right, and the one being resolved, which lies whole on top.
 function turnStack(game: GameProjection, input: InputProjection | null): { cards: TurnCard[]; active: number } {
   const turn = game.turn;
-  const crisisCards = turn?.crisisCards ?? [];
-  // a skill check about none of the turn's Crisis Cards lies beside them with its own card: its location, a Super Crisis Card
+  const drawn = turn?.crisisCards ?? [];
+  const crisisCards = drawn.filter((card) => !onTheBoard(game, card));
+  // a skill check about none of the turn's Crisis Cards lies beside them with its own card: its location, a Super Crisis
+  // Card, a mission
   const check = game.skillCheck;
   const checkCard =
-    check && !crisisCards.some((card) => card === check.type) ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) } : null;
+    check && !drawn.some((card) => card === check.type) && !onTheBoard(game, check.type)
+      ? { art: skillCheckArt(check.type), label: constantLabel('SkillCheckType', check.type) }
+      : null;
   // the ally a player drew and puts his token on, on top, in place of the one met; else the ally the current player met
   // at the end of his Movement step, until the step ends
   const placing = allyToPlaceOn(input, game.ionianNebula?.allies ?? []);
@@ -197,6 +193,16 @@ function turnStack(game: GameProjection, input: InputProjection | null): { cards
   // the card being resolved: the ally being given a token, the skill check's, otherwise the turn's last, the one just drawn
   const checked = cards.findIndex((card) => card.checked);
   return { cards, active: checked >= 0 ? checked : cards.length - 1 };
+}
+
+// Whether the card of a turn's Crisis Card or skill check has flown to the board, while the check that sent it there may
+// still be ending: one kept in play (the board's free space, or the distance pile), a passed distance mission.
+function onTheBoard(game: GameProjection, type: string | null): boolean {
+  if (type === null) {
+    return false;
+  }
+  const mission = activeMissionReached(game);
+  return (game.crisisCardsInPlay ?? []).some((kept) => kept === type) || (mission !== null && type === `${MISSION_CHECK}${mission}`);
 }
 
 /** The ally the turn panel shows as the card being resolved, which the choice about it then doesn't show again (InputPanel). */

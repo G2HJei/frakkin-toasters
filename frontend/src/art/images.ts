@@ -307,7 +307,7 @@ export function trackArt(enumName: 'JumpPreparation' | 'Pursuit', position: Cons
 }
 
 // a mission's check is named after its card: MISSION_RESCUE_HERA is the check of RESCUE_HERA
-const MISSION_CHECK = 'MISSION_';
+export const MISSION_CHECK = 'MISSION_';
 
 export function skillCheckArt(type: Constant): ArtRef | null {
   if (type?.startsWith(MISSION_CHECK)) {

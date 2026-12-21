@@ -290,7 +290,12 @@ function take(run: Run, { words, sandbox }: { words: FactContext; sandbox: boole
   let game = before;
   for (const message of messages) {
     const own = new Set(message.entries);
-    const cards = flyingCards(message.entries, { sandbox, asked: [askedIn(game), askedIn(message.game)].filter((player) => player !== null), president: presidentOf(message.game) });
+    const cards = flyingCards(message.entries, {
+      sandbox,
+      asked: [askedIn(game), askedIn(message.game)].filter((player) => player !== null),
+      president: presidentOf(message.game),
+      mission: game.missions?.active ?? message.game.missions?.active ?? null,
+    });
     beats.push(
       ...beatsOf(
         message,

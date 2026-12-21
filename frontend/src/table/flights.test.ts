@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FactProjection, LogEntry, SkillCard } from '../wire/types';
 import { flightGroups, flyingCards, spotKey, type FlightOptions, type FlyingCard } from './flights';
 
-const LIVE: FlightOptions = { sandbox: false, asked: [], president: null };
+const LIVE: FlightOptions = { sandbox: false, asked: [], president: null, mission: null };
 
 const POLITICS_2 = { type: 'CONSOLIDATE_POWER', value: 2 } as unknown as SkillCard;
 const LEADERSHIP_2 = { type: 'EXECUTIVE_ORDER', value: 2 } as unknown as SkillCard;
@@ -131,15 +131,15 @@ describe('flightGroups', () => {
     expect(legs(groups)).toEqual([['draw-CRISIS > crisis: CrisisCard/WATER_SABOTAGED']]);
   });
 
-  it('flies the Destination Card the fleet reaches from its deck to the distance strips, and not the others drawn', () => {
+  it('flies the Destination Card the fleet reaches from FTL Control to the distance strips, and not the others drawn', () => {
     const drawn = scope(shown({ kind: 'DeckFact.CardsDrawn', deck: 'DESTINATION', cards: ['GAS_GIANT', 'TYLIUM_PLANET'] }));
     const reached = scope(shown({ kind: 'GameFact.DestinationReached', card: 'TYLIUM_PLANET' }));
-    const flight = [['draw-DESTINATION > distance: DestinationCard/TYLIUM_PLANET']];
+    const flight = [['ftl-control > distance: DestinationCard/TYLIUM_PLANET']];
     expect(legs(grouped([drawn, reached], LIVE))).toEqual(flight);
     expect(legs(grouped([reached], LIVE))).toEqual(flight);
   });
 
-  it('flies a Mission Card from its deck to the turn, and at the jump from the Bridge to where it goes', () => {
+  it('flies a Mission Card from its deck to the turn, and at the jump from the Bridge to where it goes, but one in the distance pile', () => {
     const drawn = grouped(
       [scope(shown({ kind: 'DeckFact.CardsDrawn', deck: 'MISSION', cards: ['RESCUE_HERA'] }), shown({ kind: 'MissionFact.Activated', card: 'RESCUE_HERA' }))],
       LIVE,
@@ -151,11 +151,26 @@ describe('flightGroups', () => {
       { kind: 'MissionFact.Discarded', card: 'RESCUE_HERA' },
       { kind: 'MissionFact.ShuffledBack', card: 'DESTROY_THE_HUB', drawOrder: ['DESTROY_THE_HUB'] },
     ].map((fact) => legs(grouped([scope(shown(fact))], LIVE)));
+    // a mission that counts as distance lies in the distance pile from its result on
     expect(jumps).toEqual([
-      [['mission > distance: MissionCard/THE_SEARCH_FOR_HOME']],
+      [],
       [['mission > discard-MISSION: MissionCard/RESCUE_HERA']],
       [['mission > draw-MISSION: MissionCard/DESTROY_THE_HUB']],
     ]);
+  });
+
+  it('flies a passed distance mission from the turn to the distance strips at its result, and no other result', () => {
+    const resolved = (outcome: string, mission: string) =>
+      legs(grouped([scope(shown({ kind: 'MissionFact.Resolved', outcome }))], { ...LIVE, mission }));
+    expect(resolved('PASSED', 'THE_SEARCH_FOR_HOME')).toEqual([['crisis > distance: MissionCard/THE_SEARCH_FOR_HOME']]);
+    expect(resolved('FAILED', 'THE_SEARCH_FOR_HOME')).toEqual([]);
+    expect(resolved('PASSED', 'RESCUE_HERA')).toEqual([]);
+  });
+
+  it('flies a Crisis Card kept in play from the turn to the free space, "Legendary Discovery" to the distance strips', () => {
+    const kept = (type: string) => legs(grouped([scope(shown({ kind: 'GameFact.CrisisCardKeptInPlay', type }))], LIVE));
+    expect(kept('LEGENDARY_DISCOVERY')).toEqual([['crisis > distance: CrisisCard/LEGENDARY_DISCOVERY']]);
+    expect(kept('DETECTOR_SABOTAGE')).toEqual([['crisis > in-play: CrisisCard/DETECTOR_SABOTAGE']]);
   });
 
   it("shows in a sandbox only what the table shows face up: the cards of the player it answers for", () => {
@@ -164,7 +179,7 @@ describe('flightGroups', () => {
         shown({ kind: 'DeckFact.CardsDrawn', deck: 'POLITICS', cards: [POLITICS_2] }),
         shown({ kind: 'PlayerFact.CardsGained', playerNumber: player, pile: 'SKILL', cards: [POLITICS_2] }),
       );
-    const sandbox = { sandbox: true, asked: [1], president: null };
+    const sandbox = { sandbox: true, asked: [1], president: null, mission: null };
     expect(grouped([draw(1)], sandbox)[0][0].face?.key).toBe('SkillCardType/CONSOLIDATE_POWER_2');
     expect(grouped([draw(2)], sandbox)[0][0].face).toBeNull();
   });

@@ -489,6 +489,14 @@ describe('the board', () => {
         const arts = (selector: string) => [...board.querySelector(selector)!.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'));
         expect(arts('[data-flight="distance"]')).toEqual(['CrisisCard/LEGENDARY_DISCOVERY', 'DestinationCard/ALGAE_PLANET', 'ObjectiveCard/KOBOL']);
         expect(arts('[data-slot="in-play"]')).toEqual(['CrisisCard/DETECTOR_SABOTAGE']);
+        // where a card kept in play flies to
+        expect(board.querySelector('[data-flight="in-play"]')).toBe(board.querySelector('[data-slot="in-play"]'));
+    });
+
+    it('marks FTL Control as where the Destination Cards fly from: the whole location, not a standee on it', () => {
+        const galactica = {...game.galactica, locations: [...game.galactica!.locations!, location('FTL_CONTROL', ['SAUL_TIGH'])]};
+        const board = renderBoard(NO_OFFER, {...game, galactica} as GameProjection);
+        expect(board.querySelector('[data-flight="ftl-control"]')!.matches('[data-location="FTL_CONTROL"] rect.location-hotspot')).toBe(true);
     });
 });
 
@@ -620,6 +628,19 @@ describe('the board under Earth', () => {
         expect(beside.querySelector('figcaption')!.textContent).toBe('Mission completed');
         expect(beside.querySelector('img')!.getAttribute('data-art')).toBe('MissionCard/RESCUE_HERA');
         expect(hover('FAILED').extra).toBeNull();
+    });
+
+    it('lays a passed distance mission in the distance pile from its result on, not beside the Bridge, and a failed one in neither', () => {
+        const strips = (board: HTMLElement) =>
+            [...board.querySelector('[data-flight="distance"]')!.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'));
+        const passed = renderBoard(NO_OFFER, earth(mission('THE_SEARCH_FOR_HOME', 'PASSED')));
+        expect(strips(passed)).toEqual(['MissionCard/THE_SEARCH_FOR_HOME', 'DestinationCard/ALGAE_PLANET', 'ObjectiveCard/EARTH']);
+        fireEvent.pointerEnter(passed.querySelector('[data-location="BRIDGE"] .location-hotspot')!);
+        expect(usePreview.getState().art?.key).toBe('Location/BRIDGE');
+        expect(usePreview.getState().extra).toBeNull();
+
+        const failed = renderBoard(NO_OFFER, earth(mission('THE_SEARCH_FOR_HOME', 'FAILED')));
+        expect(strips(failed)).toEqual(['DestinationCard/ALGAE_PLANET', 'ObjectiveCard/EARTH']);
     });
 
     it('lays "Hub Destroyed"\'s card where the overlay prints the Resurrection Ship', () => {

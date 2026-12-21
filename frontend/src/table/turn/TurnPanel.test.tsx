@@ -271,6 +271,56 @@ describe("the turn panel's encounter", () => {
   });
 });
 
+describe('the turn panel and the cards that count as distance', () => {
+  const renderPanel = (extra: Record<string, unknown>) => {
+    const game = {
+      viewer: { kind: 'PlayerViewer', playerNumber: 1 },
+      turn: { currentPlayer: 1, actingPlayer: 1, step: 'ACTION', crisisCards: [] },
+      players: [
+        { number: 1, character: 'WILLIAM_ADAMA' },
+        { number: 2, character: 'LAURA_ROSLIN' },
+      ],
+      skillCheck: null,
+      input: null,
+      ...extra,
+    } as unknown as GameProjection;
+    return render(
+      <MemoryRouter>
+        <Table.Provider value={tableContext(game, false, 1)}>
+          <TurnPanel />
+        </Table.Provider>
+      </MemoryRouter>,
+    ).container;
+  };
+  const stack = (panel: HTMLElement) => [...panel.querySelectorAll('.turn-cards .stack-card')].map((card) => card.querySelector('.art')?.getAttribute('data-art'));
+
+  it('shows none of the Crisis Cards kept in play, which lie on the board', () => {
+    const panel = renderPanel({ crisisCardsInPlay: ['DETECTOR_SABOTAGE', 'LEGENDARY_DISCOVERY'] });
+    expect(panel.querySelector('.turn-side')).toBeNull();
+    expect(panel.querySelector('[data-art="CrisisCard/DETECTOR_SABOTAGE"], [data-art="CrisisCard/LEGENDARY_DISCOVERY"]')).toBeNull();
+  });
+
+  it('takes a Crisis Card out of the turn once it is kept in play, having flown to the board, "Legendary Discovery" too', () => {
+    for (const card of ['LEGENDARY_DISCOVERY', 'DETECTOR_SABOTAGE']) {
+      const turn = { currentPlayer: 1, actingPlayer: 1, step: 'CRISIS', crisisCards: ['WATER_SABOTAGED', card] };
+      expect(stack(renderPanel({ turn }))).toEqual(['CrisisCard/WATER_SABOTAGED', `CrisisCard/${card}`]);
+      // while its check ends, the check's card doesn't take its place
+      const kept = renderPanel({ turn, crisisCardsInPlay: [card], skillCheck: { ...CHECK, type: card } });
+      expect(stack(kept)).toEqual(['CrisisCard/WATER_SABOTAGED']);
+    }
+  });
+
+  it('takes a passed distance mission out of the turn at its result, while its check ends, and keeps any other', () => {
+    const missions = (active: string, outcome: string | null) => ({ active, activeFaceDown: false, outcome, reached: [], discards: [] });
+    const check = (mission: string) => ({ ...CHECK, type: `MISSION_${mission}` });
+    expect(stack(renderPanel({ missions: missions('THE_SEARCH_FOR_HOME', null), skillCheck: check('THE_SEARCH_FOR_HOME') }))).toEqual([
+      'MissionCard/THE_SEARCH_FOR_HOME',
+    ]);
+    expect(stack(renderPanel({ missions: missions('THE_SEARCH_FOR_HOME', 'PASSED'), skillCheck: check('THE_SEARCH_FOR_HOME') }))).toEqual([]);
+    expect(stack(renderPanel({ missions: missions('RESCUE_HERA', 'PASSED'), skillCheck: check('RESCUE_HERA') }))).toEqual(['MissionCard/RESCUE_HERA']);
+  });
+});
+
 describe('the turn panel of a game over', () => {
   it('shows the turn it ended in and nothing under it: the input panel shows the results', () => {
     const game = {

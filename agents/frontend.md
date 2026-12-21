@@ -33,7 +33,9 @@ a field that went away. `GET /api/schema` serves the same JSON. It holds:
 - the `colors` of `SkillCardType` (a hand lies by color, `table/skillCards.ts`), the `characters` of `CharacterAbility`
   (the sheet that prints each, its art) and its `miracles` (`isMiracle`), the `types` and `skillSets` of `Character`
   (the strip beside a mat's portrait), the `jumpIcons` of `CrisisCard` (the cards that print the "prepare for jump"
-  icon, `printsJumpIcon`: the log says nothing of the "Engine Room" giving one of them the icon), the `attackTable` (`AttackTable` in `core`, read from the attack results'
+  icon, `printsJumpIcon`: the log says nothing of the "Engine Room" giving one of them the icon), the `distances` of
+  `MissionCard` (the ones that count as distance once passed, `missionDistance`: the board lays a passed one with the
+  destinations at once), the `attackTable` (`AttackTable` in `core`, read from the attack results'
   thresholds, for the cheat sheet), the `linesOfSuccession` of the titles (the `DetermineNext*EventProcessor`s'
   `LINE_OF_SUCCESSION`, highest first, `lineOfSuccession(title)`, for the reference), the `autoPass` catalog
   (`PassToggles` in `core`: the cards, abilities and Quorum Cards a toggle skips, `cardsIntoCheck`, the toggles that

@@ -28,6 +28,7 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEventP
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Title;
+import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
@@ -177,6 +178,14 @@ public final class WireSchema {
                 // log tells only the cards it gives one
                 val jumpIcons = node.putArray("jumpIcons");
                 Arrays.stream(CrisisCard.values()).filter(CrisisCard::prepareForJump).forEach(card -> jumpIcons.add(card.name()));
+            }
+            if (type == MissionCard.class) {
+                // the distance a passed mission counts from its result on (rule 9.9.3.3), for the ones that print one:
+                // the table lays them with the destinations from then on, not on the Bridge
+                val distances = node.putObject("distances");
+                Arrays.stream(MissionCard.values())
+                        .filter(card -> card.distance() > 0)
+                        .forEach(card -> distances.put(card.name(), card.distance()));
             }
             if (type == CharacterAbility.class) {
                 val characters = node.putObject("characters");

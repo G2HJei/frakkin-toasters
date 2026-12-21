@@ -6,18 +6,20 @@
 // in its color for a Skill Card drawn or discarded.
 import { deckBackArt, deckCardArt, deckCards, skillBackArt, skillColorBackArt, type ArtRef } from '../art/images';
 import { factKind } from '../labels/facts';
+import { missionDistance } from '../wire/schema';
 import type { FactProjection, LogEntry } from '../wire/types';
 import { FACEDOWN_DISCARDS } from './board/decks';
+import { countsAsDistance } from './distance';
 
 // Where a card is: a deck's draw or discard pile on the board, one of a player's piles on his mat (SKILL is his hand,
 // PRESIDENT the President's Quorum Cards, IN_PLAY the Quorum Cards in play before him), the skill check, the
-// interrupt window, the turn's Crisis Cards, the active mission (on the Bridge) or the distance reached (the strips under
-// the objective).
+// interrupt window, the turn's Crisis Cards, the active mission (on the Bridge), FTL Control, which the fleet jumps
+// from, the distance reached (the strips under the objective) or the Crisis Cards kept in play (the board's free space).
 export type Spot =
   | { at: 'draw' | 'discard'; deck: string }
   | { at: 'pile'; player: number; pile: string }
   | { at: 'check' | 'window'; open: boolean }
-  | { at: 'crisis' | 'mission' | 'distance' };
+  | { at: 'crisis' | 'mission' | 'ftl-control' | 'distance' | 'in-play' };
 
 export interface FlyingCard {
   from: Spot;
@@ -38,6 +40,8 @@ export interface FlightOptions {
   asked: number[];
   // the President, whose Quorum Cards the facts don't name him for
   president: number | null;
+  // the card on "Active Mission" before the message, else after it, which the fact of its result doesn't name
+  mission: string | null;
 }
 
 // the kinds of cards that fly from and to their decks: a deck's other pieces (ships, damage tokens) move on the board,
@@ -174,7 +178,9 @@ function isOpen(spot: Spot, options: FlightOptions): boolean {
       return spot.open;
     case 'crisis':
     case 'mission':
+    case 'ftl-control':
     case 'distance':
+    case 'in-play':
       return true;
   }
 }
@@ -242,14 +248,30 @@ function moveOf(fact: FactProjection, options: FlightOptions): Move | Move[] | n
       return { way: 'to', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('card'), deck: 'CRISIS' };
     case 'GameFact.CrisisCardsCleared':
       return { way: 'from', spot: { at: 'crisis' }, kind: 'CrisisCard', cards: cards('cards'), deck: 'CRISIS' };
+    // the fleet jumps from FTL Control to the destination
     case 'GameFact.DestinationReached':
-      return bothMoves({ at: 'draw', deck: 'DESTINATION' }, { at: 'distance' }, 'DestinationCard', cards('card'), 'DESTINATION');
+      return bothMoves({ at: 'ftl-control' }, { at: 'distance' }, 'DestinationCard', cards('card'), 'DESTINATION');
+    // a card kept in play flies from the turn to the board's free space, one that counts as distance to the distance
+    // pile (distance.ts)
+    case 'GameFact.CrisisCardKeptInPlay':
+      return bothMoves(
+        { at: 'crisis' },
+        { at: cards('type').some((type) => typeof type === 'string' && countsAsDistance(type)) ? 'distance' : 'in-play' },
+        'CrisisCard',
+        cards('type'),
+        'CRISIS',
+      );
     // the Bridge draws a mission into the turn, where its check runs as a Crisis Card's does; the card then lies on
-    // the Bridge until the jump's step 3 takes it to the distance, the discard pile or back into the deck
+    // the Bridge until the jump's step 3 takes it to the discard pile or back into the deck. One that counts as
+    // distance flies to the distance pile at its result, so its move there at the jump flies nothing
     case 'MissionFact.Activated':
       return { way: 'to', spot: { at: 'crisis' }, kind: 'MissionCard', cards: cards('card'), deck: 'MISSION' };
+    case 'MissionFact.Resolved':
+      return field('outcome') === 'PASSED' && missionDistance(options.mission) > 0
+        ? bothMoves({ at: 'crisis' }, { at: 'distance' }, 'MissionCard', [options.mission], 'MISSION')
+        : null;
     case 'MissionFact.Reached':
-      return fromMission(cards('card'), { at: 'distance' });
+      return null;
     case 'MissionFact.Discarded':
       return fromMission(cards('card'), { at: 'discard', deck: 'MISSION' });
     case 'MissionFact.ShuffledBack':

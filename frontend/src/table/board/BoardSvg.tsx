@@ -16,7 +16,7 @@ import {
 import { ArtImg, InTarget, previewHandlers, SvgArt, TargetHint } from '../../art/Art';
 import { AWAY_PLATES, BOARD_LABELS, CRITICAL_DAMAGE_EXPLAINED, CRITICAL_DAMAGE_LABEL, JUMP_TRACK_END, LOSS_REDUCTION_CARD, lossReductionExplained, type BoardLabel } from '../../labels/board';
 import { constantLabel, shortName } from '../../labels/describe';
-import type { AllyProjection, Character, DeckProjection, GameProjection, Location, LocationTrauma, MissionOutcome, NewCapricaProjection, NewCapricaStep, ShipProjection, SkillCheckType } from '../../wire/types';
+import type { AllyProjection, Character, DeckProjection, GameProjection, Location, LocationTrauma, MissionOutcome, NewCapricaProjection, NewCapricaStep, ShipProjection } from '../../wire/types';
 import { PlayerMatOf } from '../players/PlayersPanel';
 import { anchorOf, hintOf, useAnswering, type Offer } from '../../input/boardAnswers';
 import { targetKey, type Target } from '../../input/answers';
@@ -26,6 +26,7 @@ import { knowingPlayer, shipMarks, useTable, type TableContext } from '../tableC
 import { assetUrl } from '../../art/assets';
 import { deckSections, stackSections } from './decks';
 import { useCrossroadsShown } from '../crossroads/crossroadsStore';
+import { activeMissionReached, countsAsDistance } from '../distance';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -168,9 +169,10 @@ export function BoardSvg() {
           // away from New Caprica, out of reach as a destroyed one is
           || (away && (place.area === 'galactica' || place.area === 'pegasus'));
         // the location's card, large enough to read, on hover of it or of an ally on it; the space areas have none.
-        // Beside it the Bridge shows a completed mission's card, and a location the cards of its allies.
+        // Beside it the Bridge shows a completed mission's card, but one that counts as distance, which lies in the
+        // distance pile, and a location the cards of its allies.
         const card = locationArt(name);
-        const mission = name === 'BRIDGE' && plate === 'PASSED' ? cardArt('MissionCard', game.missions?.active) : null;
+        const mission = name === 'BRIDGE' && plate === 'PASSED' && !activeMissionReached(game) ? cardArt('MissionCard', game.missions?.active) : null;
         const allies = space ? [] : alliesOn(game, name);
         const spot = space ? undefined : game.ionianNebula?.locationTrauma?.find((trauma) => trauma.location === name);
         const beside = mission || allies.length > 0 || spot ? <LocationBeside mission={mission} allies={allies} spot={spot} /> : undefined;
@@ -192,8 +194,6 @@ export function BoardSvg() {
               changes.damaged.includes(name) ? 'just-damaged' : '',
             ].join(' ')}
             data-location={name}
-            // the active mission lies on the Bridge until the jump, whose cards fly from there
-            data-flight={name === 'BRIDGE' ? 'mission' : undefined}
             onClick={isTarget ? (event) => onTarget({ type: 'location', location: name }, anchorOf(event)) : undefined}
             role={isTarget ? 'button' : undefined}
             aria-label={isTarget ? constantLabel('Location', name) : undefined}
@@ -215,10 +215,12 @@ export function BoardSvg() {
                   mission={name === 'BRIDGE' ? plate : null}
                 />
               )}
-              {/* under the standees, which show their own cards */}
+              {/* under the standees, which show their own cards; a card flies from the location as a whole, not from a
+                  standee on it */}
               {card && (
                 <rect
                   className="location-hotspot"
+                  data-flight={LOCATION_FLIGHTS[name]}
                   x={place.x}
                   y={place.y}
                   width={place.width}
@@ -258,6 +260,10 @@ export function BoardSvg() {
     </svg>
   );
 }
+
+// the locations cards fly from (flights.ts): the active mission lies on the Bridge until the jump, and the fleet jumps
+// from FTL Control to the destination it reaches
+const LOCATION_FLIGHTS: Partial<Record<Location, string>> = { BRIDGE: 'mission', FTL_CONTROL: 'ftl-control' };
 
 // Over a location's name stand its characters, and right of them its Ionian Nebula tokens, both rows centered together.
 // Where the location is too narrow for them they reach up to NAME_REACH past its sides, and closer still each item
@@ -1129,12 +1135,18 @@ function Objective({ game }: { game: GameProjection }) {
   const slot = SLOTS.objective;
   const objective = cardArt('ObjectiveCard', game.objective);
   // the Mission Cards reached lie among the destinations, each showing its distance on its strip as a destination does:
-  // after them, since the game keeps the two apart, and "Legendary Discovery" kept in play after those
+  // after them, since the game keeps the two apart, then a passed one still on "Active Mission" that already counts,
+  // and "Legendary Discovery" kept in play after those
+  const reachedMission = activeMissionReached(game);
   const destinations = [
     ...(game.destinations ?? []).map((card) => ({ card: card as string, art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })),
-    ...(game.missions?.reached ?? []).map((card) => ({ card: card as string, art: cardArt('MissionCard', card), label: constantLabel('MissionCard', card) })),
+    ...[...(game.missions?.reached ?? []), ...(reachedMission ? [reachedMission] : [])].map((card) => ({
+      card: card as string,
+      art: cardArt('MissionCard', card),
+      label: constantLabel('MissionCard', card),
+    })),
     ...(game.crisisCardsInPlay ?? [])
-      .filter(byObjective)
+      .filter(countsAsDistance)
       .map((type) => ({ card: type as string, art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })),
   ];
   // the strips close up when more cards are reached than the printed space holds
@@ -1185,20 +1197,15 @@ function CivilianPile({ deck, slot }: { deck: DeckProjection | undefined; slot: 
   );
 }
 
-// "Legendary Discovery": "Place this card next to the Kobol Objective card. It counts as 1 distance."
-function byObjective(type: SkillCheckType): boolean {
-  return type === 'LEGENDARY_DISCOVERY';
-}
-
 function FreeSpace({ game }: { game: GameProjection }) {
   const slot = SLOTS.inPlay;
-  const kept = (game.crisisCardsInPlay ?? []).filter((type) => !byObjective(type));
+  const kept = (game.crisisCardsInPlay ?? []).filter((type) => !countsAsDistance(type));
   // they overlap, so they show together on hover, each without a preview of its own
   const sections = [{ title: '', cards: kept.map((type) => ({ art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })) }];
   return (
     <g className="free-space">
       <RevealGroup id="kept-crisis-cards" title="Crisis Cards in play" sections={sections}>
-        <g className="in-play" data-slot="in-play">
+        <g className="in-play" data-slot="in-play" data-flight="in-play">
           {kept.map((type, index) => {
             const art = skillCheckArt(type);
             return art ? <SvgArt key={`${type}-${index}`} art={art} x={slot.x + index * 30} y={slot.y} width={slot.width} height={slot.height} className="card kept" preview={false} motion={`kept:${type}`} /> : null;
