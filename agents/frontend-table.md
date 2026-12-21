@@ -101,7 +101,8 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   him as his cards are. A seat the Trial eliminated stays, dimmed, with an "Eliminated" badge.
 - A player is named by his character everywhere (`playerName`), "Player n" before he has one; the user in the seat shows
   on his mat (`userName`, from the room's seats), with whether he is connected, away, a bot (a red light sweeping a dark slot, `.bot-visor`, never
-  away) or the seat vacant (`seatState`, `SeatPresence`), and after the input panel's heading while the game waits for
+  away) or the seat vacant (`seatState`, `SeatPresence`), a muted grey "host" chip on the host's seat (`hostSeat`;
+  none while he only watches, nor in a sandbox), and after the input panel's heading while the game waits for
   his seat (`.input-who .user`, small and muted, giving way before the heading wraps). The input panel says so under the
   pause when the game waits for a seat that is away ("dana (Laura Roslin) is disconnected …"), vacant or a bot's,
   and names the bot it waits for ("Steady Bot 1 decides for …") instead of the user after the heading.

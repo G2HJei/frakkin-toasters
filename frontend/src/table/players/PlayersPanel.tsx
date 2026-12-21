@@ -120,6 +120,7 @@ function PlayerMat({ player, notes = false }: { player: PlayerProjection; notes?
           <strong data-motion={`name:${player.character ?? ''}`}>{player.character ? constantLabel('Character', player.character) : `Player ${player.number}`}</strong>
           {user && <span className="user">{user}</span>}
           <SeatPresence state={table.seatState(player.number)} />
+          {table.hostSeat === player.number && <span className="presence-chip host">host</span>}
           {viewerIs(table.game, player.number) && <em className="you">you</em>}
         </header>
         <p className="where" data-motion={`where:${where}`}>

@@ -6527,6 +6527,12 @@ button.playable.picked .art {
     color: var(--amber, var(--accent));
 }
 
+/* the host's seat: who he is, not whether he's there, so it stays quiet beside the presence */
+.presence-chip.host {
+    --edge: var(--steel-500);
+    color: var(--muted);
+}
+
 /* a bot's seat on the mats and in the lobby: a dark visor slot whose red light sweeps right to left and back without a pause,
    one cycle in about 3.2s; it smears into a trail while it moves fast and shrinks to a dot where it turns */
 .bot-visor {

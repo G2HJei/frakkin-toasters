@@ -20,7 +20,9 @@ export interface TableContext extends LabelContext {
   // the name of the user in a seat, which only the players panel shows: everywhere else a player is his character
   userName(playerNumber: number): string | null;
   seatState(playerNumber: number): SeatState | null;
-  players(): { number: number; label: string }[];
+  // the seat of the game's host; null when he watches, or in a sandbox
+  hostSeat: number | null;
+  players():{ number: number; label: string }[];
   ship(id: number): ShipProjection | null;
   // where a ship is, which tells it from another of its type: its space area, the Reserves, a centurion's step
   shipPlace(id: number): string | null;
@@ -37,6 +39,7 @@ export function tableContext(
   askedPlayer: number | null,
   userNames: Partial<Record<number, string>> = {},
   seatStates: Partial<Record<number, SeatState>> = {},
+  hostSeat: number | null = null,
 ): TableContext {
   const players = game?.players ?? [];
   const playerName = (playerNumber: number) => playerLabel(playerNumber, players.find((candidate) => candidate.number === playerNumber)?.character);
@@ -90,6 +93,7 @@ export function tableContext(
     civilianNumber,
     userName: (playerNumber) => userNames[playerNumber] ?? null,
     seatState: (playerNumber) => seatStates[playerNumber] ?? null,
+    hostSeat,
     players: () => players.map((player) => ({ number: player.number, label: playerName(player.number) })),
     locationOf: (playerNumber) => players.find((candidate) => candidate.number === playerNumber)?.location ?? null,
     leftOnNewCaprica: () => {
@@ -118,6 +122,7 @@ export const Table = createContext<TableContext>({
   askedPlayer: null,
   userName: () => null,
   seatState: () => null,
+  hostSeat: null,
   players: () => [],
   ship: () => null,
   shipPlace: () => null,

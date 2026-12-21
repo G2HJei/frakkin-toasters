@@ -86,6 +86,18 @@ describe('the players', () => {
     expect(container.querySelector('[data-player="2"] .badge.eliminated')?.textContent).toBe('Eliminated');
   });
 
+  it("marks the host's seat as the host's, beside its presence", () => {
+    const { container } = render(
+      <Table.Provider value={tableContext(game, false, 1, { 1: 'boyan', 2: 'dana' }, { 1: 'online', 2: 'away' }, 2)}>
+        <PlayersPanel />
+      </Table.Provider>,
+    );
+
+    expect(container.querySelector('[data-player="1"] .presence-chip.host')).toBeNull();
+    const who = container.querySelector('[data-player="2"] .who')!;
+    expect([...who.querySelectorAll('.presence-chip')].map((chip) => chip.textContent)).toEqual(['away', 'host']);
+  });
+
   it("shows the Mutineer's badge with his insignia", () => {
     const mutiny = { ...game, players: [game.players![0], { ...game.players![1], mutineer: true }] } as unknown as GameProjection;
     const { container } = render(

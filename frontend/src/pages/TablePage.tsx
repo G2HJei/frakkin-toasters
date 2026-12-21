@@ -296,7 +296,11 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     switches,
     chatInLog,
   });
-  const context = useMemo(() => tableContext(shownGame, sandbox, shownAsked, userNames, seatStates), [shownGame, sandbox, shownAsked, userNames, seatStates]);
+  const hostSeat = room.mode === 'STANDARD' ? (room.players.find((seat) => seat.userId === room.hostUserId)?.playerNumber ?? null) : null;
+  const context = useMemo(
+    () => tableContext(shownGame, sandbox, shownAsked, userNames, seatStates, hostSeat),
+    [shownGame, sandbox, shownAsked, userNames, seatStates, hostSeat],
+  );
   const liveContext = useMemo(() => tableContext(game, sandbox, asked), [game, sandbox, asked]);
   useEffect(() => useShipView.getState().load(gameId), [gameId]);
   const all = useMemo(() => moves(shownGame?.input), [shownGame]);
