@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecision;
 import xyz.zlatanov.frakkintoasters.engine.ScriptEvent;
 import xyz.zlatanov.frakkintoasters.engine.SetUpEarthEvent;
 import xyz.zlatanov.frakkintoasters.engine.SetUpGalacticaEvent;
+import xyz.zlatanov.frakkintoasters.engine.StackCrisisCardEvent;
 import xyz.zlatanov.frakkintoasters.engine.StackDeckEvent;
 import xyz.zlatanov.frakkintoasters.engine.StackDestinyDeckEvent;
 import xyz.zlatanov.frakkintoasters.engine.TestEngines;
@@ -48,6 +49,7 @@ import xyz.zlatanov.frakkintoasters.event.location.demetrius.BridgeEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.AdmiralsQuartersEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.FTLControlEvent;
 import xyz.zlatanov.frakkintoasters.event.location.galactica.WeaponsControlEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealMotiveCardEvent;
 import xyz.zlatanov.frakkintoasters.event.loyalty.RevealPersonalGoalEvent;
 import xyz.zlatanov.frakkintoasters.event.officials.MakeAdmiralEvent;
@@ -67,6 +69,9 @@ import xyz.zlatanov.frakkintoasters.event.sandbox.PlaceShipEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.AddReachedDestinationEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.PutMissionCardOnTopEvent;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SetJumpPreparationEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.CrisisStepEvent;
+import xyz.zlatanov.frakkintoasters.event.turn.PrepareForJumpStepEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsBeforeSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.PlayCardsIntoSkillCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFailEvent;
@@ -616,6 +621,18 @@ class GameReporterTest {
         assertEquals(1, report().statistics().jumpPreparationLost());
     }
 
+    // "Riots" comes with the jump icon and without it.
+    @Test
+    void anEngineRoomActivationGivesAJumpIconOnlyToACardWithoutOne() {
+        activateEngineRoomFor(CrisisCard.RIOTS_NO_JUMP);
+        assertEquals(1, report().statistics().engineRoomActivations());
+        assertEquals(1, report().statistics().jumpIconsGiven());
+
+        activateEngineRoomFor(CrisisCard.RIOTS_JUMP);
+        assertEquals(1, report().statistics().engineRoomActivations());
+        assertEquals(0, report().statistics().jumpIconsGiven());
+    }
+
     @Test
     void discardsAndSickbayCount() {
         start(all(setUp(),
@@ -712,6 +729,20 @@ class GameReporterTest {
             val player = decision.playerNumber();
             engine.submit(player, new PlayCardsIntoSkillCheckEvent(player, player == 1 ? hand : List.of()));
         }
+        playOut();
+    }
+
+    // William Adama (Admiral) acts on the "Engine Room", and the Crisis step draws the card.
+    private void activateEngineRoomFor(CrisisCard card) {
+        val second = new SkillCard(2, CALCULATIONS);
+        start(all(setUp(),
+                all(new MakeAdmiralEvent(WILLIAM_ADAMA), new MoveCharacterEvent(WILLIAM_ADAMA, ENGINE_ROOM),
+                        new GiveSkillCardEvent(1, CALCULATIONS_1), new GiveSkillCardEvent(1, second)),
+                single(new StackCrisisCardEvent(card)),
+                single(new ActionStepEvent()), single(new CrisisStepEvent()), single(new PrepareForJumpStepEvent()),
+                CYLONS_WIN));
+        engine.choose(1, single(new PlayerDecisionEvent<>(1, ActionEvent.class)));
+        engine.submit(1, new EngineRoomEvent(1, CALCULATIONS_1, second));
         playOut();
     }
 

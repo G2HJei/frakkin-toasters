@@ -44,6 +44,8 @@ const report: GameReport = {
   statistics: {
     crisisCards: 8,
     crisisCardsWithoutJumpIcon: 3,
+    engineRoomActivations: 2,
+    jumpIconsGiven: 1,
     skillChecks: { PASS: 3, FAIL: 2 },
     jumps: 1,
     jumpPreparationLost: 2,
@@ -224,6 +226,7 @@ describe('ResultsDialog', () => {
     expect(cells('Turns begun in the “Brig”')).toEqual(['0', '0']);
     const game = screen.getByRole('region', { name: 'game statistics' });
     expect(game).toHaveTextContent('8 drawn38% without a jump icon');
+    expect(game).toHaveTextContent('“Engine Room”2 activated1 jump icon given');
     expect(game).toHaveTextContent('Ships lost4 civilian ships2 raptors2 vipers');
     expect(game).toHaveTextContent('1 made2 jump preparation lost');
     // no viper attacked

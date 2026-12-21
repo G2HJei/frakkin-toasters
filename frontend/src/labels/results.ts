@@ -312,6 +312,13 @@ export function gameFigures(statistics: GameStatistics): { label: string; figure
   return [
     { label: 'Crisis Cards', figures: [{ value: `${statistics.crisisCards}`, label: 'drawn' }, { value: percent(statistics.crisisCardsWithoutJumpIcon, statistics.crisisCards), label: 'without a jump icon' }] },
     {
+      label: '“Engine Room”',
+      figures: [
+        { value: `${statistics.engineRoomActivations}`, label: 'activated' },
+        { value: `${statistics.jumpIconsGiven}`, label: statistics.jumpIconsGiven === 1 ? 'jump icon given' : 'jump icons given' },
+      ],
+    },
+    {
       label: 'Skill checks',
       figures: [
         { value: `${checks.PASS ?? 0}`, label: 'passed' },

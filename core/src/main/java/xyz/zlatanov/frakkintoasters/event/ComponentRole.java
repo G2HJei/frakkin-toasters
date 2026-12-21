@@ -33,7 +33,7 @@ public enum ComponentRole {
             "skillCardsGained", "cardsIntoChecks", "strengthForChecks", "strengthAgainstChecks", "skillCardsPlayed", "abilitiesUsed",
             "needed", "skillCardsDiscarded", "raidersDestroyed", "heavyRaidersDestroyed", "basestarsDestroyed",
             "turnsStartedInBrig", "sentToSickbay", "turnsStartedInSickbay", "executiveOrders", "rollsChanged", "cylonSinceTurn",
-            "crisisCardsWithoutJumpIcon", "jumpPreparationLost", "rolls", "faces", "raiderAttacks", "raiderHits", "viperAttacks",
+            "crisisCardsWithoutJumpIcon", "engineRoomActivations", "jumpIconsGiven", "jumpPreparationLost", "rolls", "faces", "raiderAttacks", "raiderHits", "viperAttacks",
             "viperHits",
             // the occupation forces New Caprica's board has left to place
             "occupationForcesInSupply",

@@ -88,6 +88,8 @@ final class GameReporter {
     private final Map<ShipType, Integer>            shipsLost      = new EnumMap<>(ShipType.class);
     private int                                     crisisCards;
     private int                                     crisisCardsWithoutJumpIcon;
+    private int                                     engineRoomActivations;
+    private int                                     jumpIconsGiven;
     private int                                     jumps;
     private int                                     jumpPreparationLost;
     private int                                     vipersDamaged;
@@ -158,7 +160,8 @@ final class GameReporter {
                 .toList();
         return Optional.of(new GameReport(game.outcome().get(), game.winners(), game.turn().number(),
                 game.distanceTraveled(), players,
-                new GameStatistics(crisisCards, crisisCardsWithoutJumpIcon, Map.copyOf(skillChecks), jumps,
+                new GameStatistics(crisisCards, crisisCardsWithoutJumpIcon, engineRoomActivations, jumpIconsGiven,
+                        Map.copyOf(skillChecks), jumps,
                         jumpPreparationLost, Map.copyOf(shipsLost), vipersDamaged, locationsDamaged, nukesUsed,
                         dice.statistics()),
                 List.copyOf(resources), List.copyOf(titles), story.told()));
@@ -227,6 +230,8 @@ final class GameReporter {
                     count(currentPlayer, CRISES, 1);
                 }
             }
+            case BoardFact.EngineRoomActivated ignored -> engineRoomActivations++;
+            case GameFact.JumpIconGiven(var card) when !card.prepareForJump() -> jumpIconsGiven++;
             case GameFact.DestinationReached ignored -> jumps++;
             case GameFact.SkillCardPlayed(int player, var card) -> {
                 count(player, PLAYED, 1);

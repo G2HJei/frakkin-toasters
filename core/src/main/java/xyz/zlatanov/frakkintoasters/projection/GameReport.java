@@ -89,11 +89,15 @@ public record GameReport(Team winner,
 
     /**
      * @param crisisCardsWithoutJumpIcon as printed, whatever the "Engine Room" made of them
+     * @param jumpIconsGiven the Crisis Cards an "Engine Room" activation gave the jump icon they didn't print: one used up
+     *                       on a card that prints it gains nothing
      * @param jumpPreparationLost the steps the fleet token went back, the jumps' own resets aside
      * @param nukesUsed the ones launched, not the ones a card took away
      */
     public record GameStatistics(int crisisCards,
                                  int crisisCardsWithoutJumpIcon,
+                                 int engineRoomActivations,
+                                 int jumpIconsGiven,
                                  Map<SkillCheckResult, Integer> skillChecks,
                                  int jumps,
                                  int jumpPreparationLost,

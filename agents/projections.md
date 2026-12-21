@@ -77,7 +77,8 @@ the frontend owns the wording.
   and discarded from the hand, the strength his cards added to the checks' totals and took from them, Crisis Cards on his
   turns, abilities used, Executive Orders played on him, die rolls he changed, raiders, heavy raiders and basestars he
   destroyed, times sent to "Sickbay", turns begun there and in the "Brig"), the game's statistics (Crisis Cards and those
-  without a printed jump icon, skill checks by result, jumps, steps of jump preparation lost but to a jump, ships lost by
+  without a printed jump icon, "Engine Room" activations and the jump icons they gave cards that print none, skill
+  checks by result, jumps, steps of jump preparation lost but to a jump, ships lost by
   type, vipers and locations damaged, nukes launched, the dice), the resources at each turn's start and at the end, who
   took each title when (turn 0 is the setup), and the story. `GameReporter` applies the facts one by one to a game of
   its own, as a restore does, and tallies each with the game as it stood then. Everything is public once the game has

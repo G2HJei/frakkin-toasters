@@ -7733,6 +7733,20 @@
           "role" : "count"
         }
       }, {
+        "name" : "engineRoomActivations",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "jumpIconsGiven",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
         "name" : "skillChecks",
         "type" : {
           "nullable" : true,

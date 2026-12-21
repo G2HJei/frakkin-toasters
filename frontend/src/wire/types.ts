@@ -2177,6 +2177,8 @@ export interface GameReport {
 export interface GameStatistics {
   crisisCards: number;
   crisisCardsWithoutJumpIcon: number;
+  engineRoomActivations: number;
+  jumpIconsGiven: number;
   skillChecks: Partial<Record<SkillCheckResult, number>> | null;
   jumps: number;
   jumpPreparationLost: number;

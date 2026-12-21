@@ -81,6 +81,8 @@ class GameReportTest {
             // every Crisis Card drawn on someone's turn
             assertEquals(report.statistics().crisisCards(), sum(report, PlayerStatistics::crisisCards));
             assertTrue(report.statistics().crisisCardsWithoutJumpIcon() <= report.statistics().crisisCards());
+            assertTrue(report.statistics().jumpIconsGiven() <= report.statistics().engineRoomActivations());
+            assertTrue(report.statistics().jumpIconsGiven() <= report.statistics().crisisCardsWithoutJumpIcon());
             assertEquals(report.statistics().jumps(), story(report, MomentKind.JUMPED).size());
             // once, as the distance first reaches the objective's
             assertEquals(game.distanceTraveled() >= game.objective().sleeperAgentDistance() ? 1 : 0,
