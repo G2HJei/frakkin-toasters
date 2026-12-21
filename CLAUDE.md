@@ -49,7 +49,8 @@ more rounds), legal-move hints, the
 table's inputs (`playthrough.spec.ts` plays a Kobol, an Earth, an Ionian Nebula and a New Caprica game to an ending
 through the answers), and sessions
 that survive real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
-Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`. `choices.md` records the choices made where the cards
+Next: the lobby options of milestone G (character bans and extra starting resources), then milestones E (replays) and F
+(hosting; the CI and the deploy to the VPS are done) of `roadmap.md`. `choices.md` records the choices made where the cards
 and rules are silent.
 
 ## Build Commands

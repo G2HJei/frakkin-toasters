@@ -9892,7 +9892,7 @@ a.announcement-name:hover {
     mask-composite: intersect;
 }
 
-/* a diamond on the course, lit like the dradis, with its jump's number; Kobol's is amber, with the logo */
+/* a diamond on the course, lit like the dradis, with its jump's number; the next jump's is larger, with the logo */
 .waypoint-marker {
     --edge: var(--dradis-glow);
     --fill: #0b1423;
@@ -9952,17 +9952,17 @@ a.announcement-name:hover {
     background: linear-gradient(90deg, var(--edge), transparent);
 }
 
-.waypoint:is(.here, .reached) .waypoint-marker {
+/* a jump the fleet has made, Kobol the first: amber, checked off instead of numbered */
+.waypoint.reached .waypoint-marker {
     --edge: var(--amber);
     --fill: #2a2010;
     --glow: #f2b44199;
 }
 
-.waypoint.here .waypoint-marker {
+.waypoint.next .waypoint-marker {
     --marker: 60px;
 }
 
-/* a jump the fleet has made: amber like Kobol's, checked off instead of numbered */
 .waypoint.reached .waypoint-marker > span {
     color: var(--amber);
 }
@@ -9978,7 +9978,7 @@ a.announcement-name:hover {
 }
 
 /* the course flown is amber, from Kobol to the last jump made, and fades into the dradis line from there */
-.waypoint:is(.here, .reached):has(+ .reached)::before {
+.waypoint.reached:has(+ .reached)::before {
     background: var(--amber);
 }
 
@@ -9999,7 +9999,7 @@ a.announcement-name:hover {
     --edge: var(--dradis-glow);
 }
 
-.site .waypoint:is(.here, .reached) .waypoint-card {
+.site .waypoint.reached .waypoint-card {
     --edge: var(--amber);
     --bw: 2px;
     --fill: linear-gradient(90deg, #3b2d10, #1d2329 70%), var(--gunmetal);
@@ -10043,7 +10043,7 @@ a.announcement-name:hover {
     }
 }
 
-/* a detail: a tile with a bar of its tone down its left, the dradis blue unless it has a tone of its own */
+/* a detail: a tile with a bar of its tone down its left, the dradis blue */
 .site .waypoint-detail {
     --tone: var(--dradis);
     --c: 8px;
@@ -10118,63 +10118,6 @@ a.announcement-name:hover {
 
 .scene-card + .scene-card + .scene-card + .scene-card {
     transform: rotate(20deg) translateY(64px);
-}
-
-/* the objectives: a chart of courses from Kobol, in the colors of their rules */
-.scene-chart {
-    width: min(100%, 420px);
-    height: auto;
-    overflow: visible;
-}
-
-.scene-chart .course {
-    fill: none;
-    stroke-width: 2;
-    stroke-dasharray: 4 7;
-    stroke-linecap: round;
-    animation: course-flow 1.4s linear infinite;
-}
-
-@keyframes course-flow {
-    to {
-        stroke-dashoffset: -22;
-    }
-}
-
-.scene-chart .course.flown {
-    stroke-dasharray: none;
-    animation: none;
-}
-
-.here-ring {
-    fill: none;
-    stroke: var(--amber);
-    stroke-width: 1.5;
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: ring-pulse 2.4s ease-out infinite;
-}
-
-@keyframes ring-pulse {
-    from {
-        opacity: 1;
-        transform: scale(0.6);
-    }
-    to {
-        opacity: 0;
-        transform: scale(1.6);
-    }
-}
-
-.chart-label {
-    fill: var(--steel-300);
-    font: 600 11px var(--display);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-}
-
-.chart-label.here-label {
-    fill: var(--amber);
 }
 
 /* the app: a phone over the board, a notification of a move dropping in */
@@ -10319,6 +10262,37 @@ a.announcement-name:hover {
     text-transform: uppercase;
 }
 
+/* the turn, counted up in step with the timeline (replay-play): 4 to 48 of the scene's 50 turns, as 8% to 96%, and 28
+   where the timeline stands still at 56% */
+@property --replay-turn {
+    syntax: '<integer>';
+    inherits: false;
+    initial-value: 28;
+}
+
+.replay-turn {
+    --replay-turn: 28;
+    display: inline-block;
+    min-width: 2ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    counter-reset: replay-turn var(--replay-turn);
+    animation: replay-turns 9s linear infinite;
+}
+
+.replay-turn::after {
+    content: counter(replay-turn);
+}
+
+@keyframes replay-turns {
+    from {
+        --replay-turn: 4;
+    }
+    to {
+        --replay-turn: 48;
+    }
+}
+
 .replay-bar {
     position: relative;
     height: 14px;
@@ -10330,7 +10304,7 @@ a.announcement-name:hover {
     position: absolute;
     top: 50%;
     left: 0;
-    width: 55%;
+    width: 56%;
     height: 3px;
     translate: 0 -50%;
     background: linear-gradient(90deg, var(--dradis), var(--dradis-glow));
@@ -10791,6 +10765,202 @@ a.announcement-name:hover {
     }
 }
 
+/* fan-made content: an ally card beside a character sheet and a card drawn up in pencil, their edges dashed */
+.scene-fan-made {
+    width: min(100%, 400px);
+    height: auto;
+    overflow: visible;
+}
+
+.fan-card-art {
+    filter: drop-shadow(0 14px 22px #000c) brightness(0.7);
+}
+
+.fan-draft rect,
+.fan-sheet > rect {
+    fill: #d9d1bd;
+    stroke: #8a8270;
+    stroke-width: 1.5;
+    stroke-dasharray: 6 5;
+    filter: drop-shadow(0 14px 22px #000c);
+}
+
+.fan-draft rect {
+    fill: #b9b19d;
+}
+
+.fan-plus {
+    fill: none;
+    stroke: #8a8270;
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+.fan-portrait {
+    fill: #c4bba5;
+    stroke: #8a8270;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+}
+
+.fan-silhouette {
+    fill: none;
+    stroke: #6f685a;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.fan-ink {
+    fill: #8a8270;
+}
+
+.fan-ink.dim {
+    fill: #a69e8a;
+}
+
+.fan-pencil-line {
+    fill: none;
+    stroke: #3d434c;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: fan-write 5s ease-in-out infinite;
+}
+
+@keyframes fan-write {
+    0% {
+        stroke-dashoffset: 1;
+    }
+    55%,
+    100% {
+        stroke-dashoffset: 0;
+    }
+}
+
+.fan-pencil {
+    filter: drop-shadow(0 8px 12px #000b);
+    animation: fan-pencil 5s ease-in-out infinite;
+}
+
+/* the pencil follows its line across the sheet, then waits while the line stands */
+@keyframes fan-pencil {
+    0% {
+        translate: -92px 3px;
+    }
+    55%,
+    100% {
+        translate: 0 0;
+    }
+}
+
+.fan-pencil-body {
+    fill: var(--amber);
+    stroke: #7a5a1c;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+.fan-pencil-tip {
+    fill: #e8d3a6;
+    stroke: #7a5a1c;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+/* profile customization: a player's page with the portrait in amber, the unlocked portraits under it and a locked one,
+   a title, a bio, the time zone and the achievements on show */
+.scene-profile {
+    width: min(100%, 400px);
+    height: auto;
+}
+
+.profile-card {
+    fill: #1a2129;
+    stroke: #5d6773;
+    stroke-width: 1.5;
+    filter: drop-shadow(0 18px 30px #000c);
+}
+
+.profile-portrait-frame {
+    fill: #2a2010;
+    stroke: var(--amber);
+    stroke-width: 2;
+    filter: drop-shadow(0 0 10px #f2b44166);
+}
+
+.profile-thumb {
+    fill: #0e141a;
+    stroke: #5d6773;
+    stroke-width: 1;
+}
+
+.profile-lock {
+    fill: none;
+    stroke: var(--steel-500);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+}
+
+.profile-ink {
+    fill: var(--steel-100);
+}
+
+.profile-ink.dim {
+    fill: var(--steel-500);
+}
+
+.profile-title rect {
+    fill: #2a2010;
+    stroke: var(--amber);
+    stroke-width: 1.2;
+}
+
+.profile-title text {
+    fill: var(--amber);
+    font: 700 9px var(--display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.profile-clock circle {
+    fill: #0e141a;
+    stroke: var(--dradis-glow);
+    stroke-width: 1.5;
+}
+
+.profile-hand {
+    stroke: var(--dradis-glow);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.profile-hand.minute {
+    stroke-width: 1.4;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: profile-minute 12s linear infinite;
+}
+
+@keyframes profile-minute {
+    to {
+        rotate: 360deg;
+    }
+}
+
+.profile-clock text {
+    fill: var(--steel-300);
+    font: 600 9px var(--display);
+    letter-spacing: 0.12em;
+}
+
+.scene-profile .medal-face {
+    stroke-width: 1.5;
+}
+
+.scene-profile .medal-glyph {
+    stroke-width: 1.5;
+}
+
 /* each jump comes in from its side of the course as it scrolls into view */
 @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
@@ -10815,7 +10985,8 @@ a.announcement-name:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(.scene-chart .course, .here-ring, .phone-toast, .replay-played, .dradis-sweep, .dradis-blip, .mail-mark),
+    :is(.phone-toast, .replay-played, .replay-turn, .dradis-sweep, .dradis-blip, .mail-mark, .fan-pencil-line, .fan-pencil,
+    .profile-hand.minute),
     .scene-dradis::after {
         animation: none;
     }
@@ -10842,7 +11013,7 @@ a.announcement-name:hover {
 
     /* from the middle of Kobol's marker */
     .waypoint:first-child::before {
-        top: 34px;
+        top: 36px;
     }
 
     /* amber to the middle of the marker, now at the top of the jump */
@@ -10855,7 +11026,7 @@ a.announcement-name:hover {
         margin-top: 18px;
     }
 
-    .waypoint.here .waypoint-marker {
+    .waypoint.next .waypoint-marker {
         --marker: 44px;
         margin-top: 12px;
     }
@@ -10868,7 +11039,7 @@ a.announcement-name:hover {
         font-size: 15px;
     }
 
-    .waypoint.here .waypoint-marker img {
+    .waypoint.next .waypoint-marker img {
         width: 20px;
         height: 20px;
     }

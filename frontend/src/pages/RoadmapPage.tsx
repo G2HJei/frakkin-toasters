@@ -1,4 +1,4 @@
-import type {CSSProperties, ReactNode} from 'react';
+import type {ReactNode} from 'react';
 import {type ArtRef, cardArt, characterArt, deckBackArt, resourceIconArt, titleIcon, tokenArt} from '../art/images';
 import {assetUrl} from '../art/assets';
 import {ObjectiveCard_VALUES} from '../wire/types';
@@ -7,8 +7,6 @@ import {REPOSITORY_URL} from './Site';
 interface Detail {
     title: string;
     text: string;
-    // the color of the detail's edge, where it has one of its own
-    tone?: string;
 }
 
 interface Waypoint {
@@ -21,11 +19,6 @@ interface Waypoint {
     // a jump the fleet has made: playable now, with a check mark for a number
     reached?: boolean;
 }
-
-// the backgrounds the rulebook prints each objective's rules on
-const NEW_CAPRICA = '#5b9be6';
-const IONIAN_NEBULA = '#5fbf86';
-const EARTH = '#ea8f3e';
 
 const WAYPOINTS: Waypoint[] = [
     {
@@ -42,45 +35,45 @@ const WAYPOINTS: Waypoint[] = [
         reached: true,
     },
     {
-        id: 'objectives',
-        kicker: 'A new destination',
-        title: 'The last objective',
-        text: 'Kobol, Earth, the Ionian Nebula and now New Caprica: all four objectives are in. The fourth changes where the fleet is going and how the game ends, with a board, cards and rules of its own.',
-        details: [
-            {
-                title: 'New Caprica',
-                tone: NEW_CAPRICA,
-                text: 'The fleet settles, and the Cylons come: the New Caprica board with Detention, Resistance HQ and its other locations, the occupation forces and its own Crisis Cards, until Galactica returns and the Admiral orders the fleet to leave.',
-            },
-        ],
-        scene: ObjectivesScene,
-        reached: true,
-    },
-    {
         id: 'email',
         kicker: 'In your own time',
         title: 'Play by email',
-        text: 'A game that runs over days or weeks: nobody has to be online at the same time. An email tells you already when a game waits for you; the rest is ahead.',
+        text: 'A game that runs over days or weeks: nobody has to be online at the same time. An email tells you when a game waits for you, with a link to the table.',
         details: [
             {
                 title: 'Your move is due',
-                text: 'A time for each move, a reminder before it runs out, and one email a day for all your games if you prefer.',
+                text: 'When a game waits for you and you are not at the table, an email brings you back to it, once until you move.',
             },
-            {title: 'Catching up', text: 'What happened since your last visit, marked in the log, with the chat you missed.'},
+            {title: 'On your terms', text: 'On or off for all your games, on the Settings page that every email links to.'},
         ],
         scene: MailScene,
+        reached: true,
     },
     {
         id: 'mobile',
         kicker: 'In your pocket',
         title: 'A mobile app',
-        text: 'Install the site on your phone today, from its Settings page, and it pings you when a game needs you. A proper app comes next.',
+        text: 'Install the site on your phone or tablet from its Settings page, and it pings you when a game needs you.',
         details: [
-            {title: 'More push notifications', text: 'A vote at your table and a game you joined starting, beside your move.'},
-            {title: 'Made for a phone', text: 'The board, your hand and your answers laid out for a small screen.'},
-            {title: 'Your games at hand', text: 'The lobby, your seats and the chat, a tap away.'},
+            {title: 'On your home screen', text: 'The site installs like an app, with its own icon, a tap away.'},
+            {title: 'Push notifications', text: 'Your move is due, on the phone or tablet you installed it on, beside the email.'},
         ],
         scene: PhoneScene,
+        reached: true,
+    },
+    {
+        id: 'lobby',
+        kicker: 'Setting the table',
+        title: 'More lobby options',
+        text: 'The host shapes the game before anyone sits down.',
+        details: [
+            {title: 'Character bans', text: 'Characters the table leaves out of the game, before the first pick.'},
+            {
+                title: 'Extra starting resources',
+                text: 'More fuel, food, morale or population at the start, for a gentler game or a table of new players.',
+            },
+        ],
+        scene: LobbyScene,
     },
     {
         id: 'replays',
@@ -130,20 +123,6 @@ const WAYPOINTS: Waypoint[] = [
         scene: MedalsScene,
     },
     {
-        id: 'lobby',
-        kicker: 'Setting the table',
-        title: 'More lobby options',
-        text: 'The host shapes the game before anyone sits down.',
-        details: [
-            {title: 'Character bans', text: 'Characters the table leaves out of the game, before the first pick.'},
-            {
-                title: 'Extra starting resources',
-                text: 'More fuel, food, morale or population at the start, for a gentler game or a table of new players.',
-            },
-        ],
-        scene: LobbyScene,
-    },
-    {
         id: 'variants',
         kicker: 'Official variants',
         title: 'Game variants',
@@ -168,11 +147,38 @@ const WAYPOINTS: Waypoint[] = [
         ],
         scene: VariantsScene,
     },
+    {
+        id: 'fan-made',
+        kicker: 'New faces aboard',
+        title: 'Fan-made characters, allies and more',
+        text: "Cards and characters the game's fans made, built in like the variants and chosen at the lobby: a table that leaves them out plays the official game.",
+        details: [
+            {title: 'Characters', text: 'New characters to pick, each with a sheet and abilities of their own.'},
+            {title: 'Allies', text: 'More allies to meet on the way to the Ionian Nebula.'},
+            {title: 'And more', text: 'Other fan-made cards, added the same way and played by the same rules engine.'},
+            {title: "The host's choice", text: 'Which of them a game plays with, set before the start: nothing to upload, nothing to referee.'},
+        ],
+        scene: FanMadeScene,
+    },
+    {
+        id: 'profile',
+        kicker: 'Your quarters',
+        title: 'Player profile customization',
+        text: 'Make your page your own: what the other players see when they look you up.',
+        details: [
+            {title: 'Portraits', text: 'A portrait for your page, from the ones you unlock as you play.'},
+            {title: 'Titles', text: 'A title under your name, earned in your games.'},
+            {title: 'Achievement showcase', text: 'The achievements you are proudest of, up front on your page.'},
+            {title: 'Bio and time zone', text: 'A few words about yourself, and your time zone, so a table knows when you are around.'},
+        ],
+        scene: ProfileScene,
+    },
 ];
 
 export function RoadmapPage() {
     const objectives = ObjectiveCard_VALUES.map((objective) => cardArt('ObjectiveCard', objective)).filter((art) => art !== null);
     const plotted = WAYPOINTS.filter((waypoint) => !waypoint.reached);
+    const next = plotted[0];
     return (
         <main className="page wide roadmap">
             <header className="page-head">
@@ -180,15 +186,16 @@ export function RoadmapPage() {
                 <p className="flavor">Good hunting.</p>
             </header>
             <p className="roadmap-lead muted">
-                Kobol, Earth, the Ionian Nebula and New Caprica are in reach today, with bots to fill the seats. After them come
-                the jumps plotted ahead, with no dates: the fleet jumps when the jump is ready.
+                Kobol, Earth, the Ionian Nebula and New Caprica are in reach today, with bots to fill the seats, games by
+                email and the site on your phone. After them come the jumps plotted ahead, with no dates: the fleet jumps
+                when the jump is ready.
             </p>
 
             <ol className="route">
-                <li className="waypoint here" id="kobol">
+                <li className="waypoint reached" id="kobol">
                     <span className="waypoint-marker" aria-hidden="true">
                         <span>
-                            <img src="/logo.svg" alt=""/>
+                            <CheckIcon/>
                         </span>
                     </span>
                     <article className="waypoint-card cf">
@@ -212,25 +219,31 @@ export function RoadmapPage() {
                     </div>
                 </li>
                 {WAYPOINTS.map((waypoint) => (
-                    <li key={waypoint.id} className={waypoint.reached ? 'waypoint reached' : 'waypoint'}
+                    <li key={waypoint.id}
+                        className={waypoint.reached ? 'waypoint reached' : waypoint === next ? 'waypoint next' : 'waypoint'}
                         id={waypoint.id}>
                         <span className="waypoint-marker" aria-hidden="true">
-                            <span>{waypoint.reached ? <CheckIcon/> : plotted.indexOf(waypoint) + 1}</span>
+                            <span>
+                                {waypoint.reached ? (
+                                    <CheckIcon/>
+                                ) : waypoint === next ? (
+                                    <img src="/logo.svg" alt=""/>
+                                ) : (
+                                    plotted.indexOf(waypoint) + 1
+                                )}
+                            </span>
                         </span>
                         <article className="waypoint-card cf">
                             <p className="kicker">
                                 {waypoint.kicker}
                                 {waypoint.reached && <span className="badge">Playable now</span>}
+                                {waypoint === next && <span className="badge">Next jump</span>}
                             </p>
                             <h2>{waypoint.title}</h2>
                             <p className="waypoint-text">{waypoint.text}</p>
                             <ul className="waypoint-details">
                                 {waypoint.details.map((detail) => (
-                                    <li
-                                        key={detail.title}
-                                        className="waypoint-detail cf"
-                                        style={detail.tone ? ({'--tone': detail.tone} as CSSProperties) : undefined}
-                                    >
+                                    <li key={detail.title} className="waypoint-detail cf">
                                         <h3>{detail.title}</h3>
                                         <p>{detail.text}</p>
                                     </li>
@@ -252,52 +265,6 @@ export function RoadmapPage() {
                 .
             </p>
         </main>
-    );
-}
-
-// Kobol, where the game started, and the courses to Earth, the Ionian Nebula and New Caprica, all flown
-function ObjectivesScene() {
-    return (
-        <svg className="scene-chart" viewBox="0 0 420 280">
-            <defs>
-                <radialGradient id="roadmap-caprica" cx="35%" cy="35%">
-                    <stop offset="0" stopColor="#cfe4ff"/>
-                    <stop offset="0.45" stopColor={NEW_CAPRICA}/>
-                    <stop offset="1" stopColor="#13284a"/>
-                </radialGradient>
-                <radialGradient id="roadmap-earth" cx="35%" cy="35%">
-                    <stop offset="0" stopColor="#ffe2bd"/>
-                    <stop offset="0.45" stopColor={EARTH}/>
-                    <stop offset="1" stopColor="#4a2008"/>
-                </radialGradient>
-                <filter id="roadmap-haze" x="-50%" y="-50%" width="200%" height="200%">
-                    <feGaussianBlur stdDeviation="9"/>
-                </filter>
-            </defs>
-            <path className="course flown" d="M64 214 C 96 120, 130 86, 182 82" stroke={NEW_CAPRICA}/>
-            <path className="course flown" d="M64 214 C 150 236, 230 236, 292 196" stroke={IONIAN_NEBULA}/>
-            <path className="course flown" d="M64 214 C 200 200, 280 120, 346 80" stroke={EARTH}/>
-
-            <g className="nebula" filter="url(#roadmap-haze)">
-                <ellipse cx="300" cy="192" rx="46" ry="24" fill={IONIAN_NEBULA} opacity="0.55"/>
-                <ellipse cx="320" cy="180" rx="26" ry="20" fill="#9be0c2" opacity="0.45"/>
-                <ellipse cx="282" cy="204" rx="22" ry="12" fill="#2f7a63" opacity="0.6"/>
-            </g>
-            <circle cx="300" cy="192" r="3" fill="#e9fff4"/>
-            <circle className="here-ring" cx="300" cy="192" r="26"/>
-            <circle cx="188" cy="82" r="22" fill="url(#roadmap-caprica)"/>
-            <circle className="here-ring" cx="188" cy="82" r="30"/>
-            <circle cx="362" cy="66" r="18" fill="url(#roadmap-earth)"/>
-            <circle className="here-ring" cx="362" cy="66" r="26"/>
-
-            <circle className="here-ring" cx="64" cy="214" r="17"/>
-            <circle cx="64" cy="214" r="7" fill="var(--amber)"/>
-
-            <text x="64" y="252" textAnchor="middle" className="chart-label here-label">Kobol</text>
-            <text x="188" y="124" textAnchor="middle" className="chart-label here-label">New Caprica</text>
-            <text x="300" y="238" textAnchor="middle" className="chart-label here-label">Ionian Nebula</text>
-            <text x="362" y="106" textAnchor="middle" className="chart-label here-label">Earth</text>
-        </svg>
     );
 }
 
@@ -394,13 +361,19 @@ function PhoneScene() {
     );
 }
 
-// Galactica in a frame with a timeline under it, part way through the game
+// the replayed game's turns: the timeline plays from 8% to 96% of them, turn 4 to 48 (.replay-turn's keyframes)
+const REPLAY_TURNS = 50;
+
+// Galactica in a frame with a timeline under it, the turn counting up as it plays (the turn is the styles' counter,
+// in step with the timeline's animation)
 function ReplayScene() {
     return (
         <div className="scene-replay cf">
             <div className="replay-frame" style={{backgroundImage: `url(${assetUrl('Board/galactica')})`}}>
                 <span className="replay-chip">Replay</span>
-                <span className="replay-move">Move 214 / 388</span>
+                <span className="replay-move">
+                    Turn <span className="replay-turn"/> / {REPLAY_TURNS}
+                </span>
             </div>
             <div className="replay-bar">
                 <span className="replay-played">
@@ -577,6 +550,97 @@ function DradisScene() {
             <span className="dradis-blip" style={{left: '64%', top: '22%', animationDelay: '-2.6s'}}/>
             {centurion && <img src={centurion.url} alt=""/>}
         </div>
+    );
+}
+
+// an ally card from the game, and beside it a character sheet and a card still being drawn up in pencil
+function FanMadeScene() {
+    const ally = deckBackArt('ALLY');
+    return (
+        <svg className="scene-fan-made" viewBox="0 0 400 260">
+            {ally && (
+                <image className="fan-card-art" href={ally.url} x="10" y="92" width="160" height="110"
+                       transform="rotate(-10 90 147)"/>
+            )}
+            <g className="fan-draft" transform="rotate(10 338 128)">
+                <rect x="290" y="58" width="96" height="136" rx="6"/>
+                <path className="fan-plus" d="M346 106 V150 M324 128 H368"/>
+            </g>
+            <g className="fan-sheet" transform="rotate(-2 210 130)">
+                <rect x="140" y="26" width="140" height="208" rx="6"/>
+                <circle className="fan-portrait" cx="210" cy="78" r="30"/>
+                <g className="fan-silhouette">
+                    <circle cx="210" cy="70" r="10"/>
+                    <path d="M190 102 q20 -24 40 0"/>
+                </g>
+                <rect className="fan-ink" x="160" y="126" width="100" height="6" rx="2"/>
+                <rect className="fan-ink dim" x="160" y="142" width="84" height="5" rx="2"/>
+                <rect className="fan-ink dim" x="160" y="156" width="92" height="5" rx="2"/>
+                <path className="fan-pencil-line" pathLength="1" d="M160 180 q12 -6 24 0 t24 0 t24 0 t20 0"/>
+            </g>
+            <g className="fan-pencil">
+                <path className="fan-pencil-body" d="M262 159 L322 99 L334 111 L274 171 Z"/>
+                <path className="fan-pencil-tip" d="M262 159 L274 171 L254 179 Z"/>
+            </g>
+        </svg>
+    );
+}
+
+const PORTRAITS = ['LEE_APOLLO_ADAMA', 'KARL_HELO_AGATHON', 'HELENA_CAIN'];
+
+// a player's page: the portrait chosen from the unlocked ones, a title, a bio, the time zone and three achievements on
+// show, one of them lit
+function ProfileScene() {
+    const [portrait, ...unlocked] = PORTRAITS.map(characterArt);
+    const hexagon = 'M0 -18 L16 -9 L16 9 L0 18 L-16 9 L-16 -9 Z';
+    return (
+        <svg className="scene-profile" viewBox="0 0 400 260">
+            <defs>
+                <clipPath id="roadmap-portrait">
+                    <rect x="44" y="44" width="92" height="108" rx="4"/>
+                </clipPath>
+            </defs>
+            <rect className="profile-card" x="24" y="24" width="352" height="212" rx="6"/>
+
+            <rect className="profile-portrait-frame" x="41" y="41" width="98" height="114" rx="6"/>
+            {portrait && (
+                <image href={portrait.url} x="44" y="44" width="92" height="108" clipPath="url(#roadmap-portrait)"
+                       preserveAspectRatio="xMidYMid slice"/>
+            )}
+            {unlocked.map((art, index) => (
+                <g key={index} transform={`translate(${44 + index * 34} 166)`}>
+                    <rect className="profile-thumb" width="26" height="30" rx="3"/>
+                    {art && <image href={art.url} width="26" height="30" preserveAspectRatio="xMidYMid slice" opacity="0.7"/>}
+                </g>
+            ))}
+            <g transform="translate(112 166)">
+                <rect className="profile-thumb locked" width="26" height="30" rx="3"/>
+                <path className="profile-lock" d="M8 15 V11 a5 5 0 0 1 10 0 V15 M6 15 H20 V24 H6 Z"/>
+            </g>
+
+            <rect className="profile-ink" x="158" y="50" width="118" height="9" rx="3"/>
+            <g className="profile-title">
+                <rect x="158" y="68" width="120" height="20" rx="2"/>
+                <text x="218" y="82" textAnchor="middle">Fleet veteran</text>
+            </g>
+            <rect className="profile-ink dim" x="158" y="104" width="190" height="5" rx="2"/>
+            <rect className="profile-ink dim" x="158" y="116" width="172" height="5" rx="2"/>
+            <rect className="profile-ink dim" x="158" y="128" width="120" height="5" rx="2"/>
+
+            <g className="profile-clock" transform="translate(318 60)">
+                <circle r="13"/>
+                <path className="profile-hand" d="M0 0 V-8"/>
+                <path className="profile-hand minute" d="M0 0 V-10"/>
+                <text x="-4" y="32" textAnchor="middle">UTC+2</text>
+            </g>
+
+            {[194, 246, 298].map((x, index) => (
+                <g key={x} className={index === 1 ? 'medal earned' : 'medal'} transform={`translate(${x} 190)`}>
+                    <path className="medal-face" d={hexagon}/>
+                    <path className="medal-glyph" d="M0 -8 L2.6 -2.6 L8 -2.6 L3.6 1 L5.4 7 L0 3.4 L-5.4 7 L-3.6 1 L-8 -2.6 L-2.6 -2.6 Z"/>
+                </g>
+            ))}
+        </svg>
     );
 }
 

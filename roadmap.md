@@ -102,8 +102,10 @@ E and F are independent. F's staging gates inviting players, and the format free
 
 ## Part 2: long term
 
-High level only. Each is a separate project. The four objectives are done (New Caprica on 2026-12-21), and play by
-email (I) is planned next. What each one needs is in "Order and dependencies" at the end.
+High level only. Each is a separate project. The four objectives are done (New Caprica on 2026-12-21), play by email
+(I) and the mobile app (N) count as done as they are (2026-12-21), and G's lobby options (character bans and extra
+starting resources) are planned next, before E's replays. What each one needs is in "Order and dependencies" at the
+end.
 
 ### G. Lobby options and official variants
 
@@ -157,9 +159,12 @@ between them (Earth at 13 distance).
 
 ### I. Play by email
 
+Done as it is (2026-12-21), and reached on the site's roadmap: the "your move" mail below. The rest of this section is
+left for later if wanted, and the site's roadmap doesn't show it.
+
 A game that runs over days or weeks: nobody has to be at the table at the same time, each player answers when they
-can, and a mail tells them when the game waits for them. It needs a launched site (F). The site already sends mail
-for the email login (`SmtpLoginMail`).
+can, and a mail tells them when the game waits for them. The site already sends mail for the email login
+(`SmtpLoginMail`).
 
 - **The pace belongs to the session, not to the rules.** The host opens a lobby "by email" with a deadline per move
   (in days), and the lobby lists those games apart from the live ones. `core` doesn't know the difference: a game by
@@ -177,9 +182,6 @@ for the email login (`SmtpLoginMail`).
   rule, like the clock (L).
 - **Coming back to a game**: the lobby's "my games" lists the games that wait for the player first, with since when.
   The cap of 8 games per user (`GameLimit`) has to allow for players who keep several games by email going.
-
-*Exit:* a game played to its end over several days by players who were never at the table at the same time, with the
-mails as their only prompt.
 
 ### J. Bot players
 
@@ -262,12 +264,37 @@ They come after ranked play (L), so that they reward what a game shows rather th
 
 ### N. Mobile app and push notifications
 
+Done as it is (2026-12-21), and reached on the site's roadmap: the installable app and the push for the move. What is
+left below is for later if wanted, and the site's roadmap doesn't show it.
+
 - **Push notifications**: built for the move (2026-12-16, [frontend.md](agents/frontend.md#notifications)),
   beside the mail and by the same rules, to the app installed on a phone or tablet only: not to a computer or a
   browser's tab. Left: a vote on their table, and a game they joined starting.
 - **An installable app**: the site installs as one (a web app manifest and a service worker, a PWA), and its settings
   page leads a phone there. Left: a store app through a wrapper, if the stores are wanted.
 - **Finished replays offline**: the service worker caches a replay's journal.
+
+### Q. Fan-made characters, allies and more
+
+Content the game's fans made (characters, allies, other cards), picked by us and built into `core` like G's variants:
+nothing is uploaded (see "Not in this roadmap"). Each piece is a setup option on G's groundwork, so a game without
+them stays the official game, and each needs its rules, its tests and its fuzzer runs like the base game's.
+
+- **Characters**: new characters with their sheets and abilities, in the pools `SelectCharacterEvent` picks from.
+- **Allies**: more allies for the Ionian Nebula's ally deck.
+- **And more**: other fan-made cards, one by one, the same way.
+- **The art and the rights**: each piece's images go into the assets repository ([assets.md](agents/assets.md)), and
+  only with its maker's permission, credited on `/about`.
+
+### R. Player profile customization
+
+A player's page (`PlayerPage`) made his own. It comes after the achievements (M), which unlock some of it.
+
+- **Portraits**: a portrait for the page, from those the player has unlocked by playing.
+- **Titles**: a title under his name, earned in his games.
+- **A showcase of achievements**: the achievements he chooses, up front on his page.
+- **Bio and time zone**: a few words of his own, and his time zone, so a table knows when he is around. A bio is text
+  other users read, so it needs the moderation of F (report a user, an admin's tools).
 
 ### O. Learning and the table's comfort
 
@@ -292,12 +319,13 @@ They come after ranked play (L), so that they reward what a game shows rather th
 ### Order and dependencies
 
 ```text
-G options and variants ──► BSG Campaign
-F launch ──► I play by email (its mail and N's push are built)
+G lobby options (next) ──► G variants ──► BSG Campaign
+                      └──► Q fan-made content
 J bots that search ──► P balance numbers
-E replays + F launch ──► K statistics ──► L ranked, history, tournaments ──► M achievements
-                    └──► N mobile and push
+E replays + F launch ──► K statistics ──► L ranked, history, tournaments ──► M achievements ──► R profiles
 ```
+
+I (play by email) and N (the mobile app) are done as they are; what they list as left is for later.
 
 ---
 
@@ -314,7 +342,10 @@ E replays + F launch ──► K statistics ──► L ranked, history, tournam
 - **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
 - **Bots** (2026-12-03): in, as seats and as practice opponents. This reverses "out of scope" from 2026-11-22. Built
   2026-12-10, with heuristics; playing well is left (J).
-- **Play by email** (2026-12-03): in (I), right after the last objective (New Caprica, done 2026-12-21).
+- **Play by email** (2026-12-03): in (I), right after the last objective (New Caprica, done 2026-12-21). Done as it
+  is, with the mobile app (N), on 2026-12-21.
+- **Lobby options next** (2026-12-21): G's character bans and extra starting resources come before E's replays.
+- **Fan-made content** (2026-12-21): in (Q), built in and chosen at the lobby, never uploaded.
 
 ## Open questions
 
@@ -333,6 +364,6 @@ E replays + F launch ──► K statistics ──► L ranked, history, tournam
   contradicts one.
 - Private channels between hidden Cylons: the rules ban communication away from the table (see "Chat" above).
 - Content that users provide: a file format for scenarios, decks or house rules. The options and variants are built in
-  (G).
+  (G), and so is the fan-made content (Q).
 - Real-money features, ads, or a marketplace.
 - Rewriting the engine's architecture (events, processors, ops, journal): it is the reason the rest is cheap.
