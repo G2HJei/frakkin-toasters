@@ -47,7 +47,7 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
         if (!event.handDiscarded() && !player.skillCards().isEmpty()
                 && ForLoveEventProcessor.athenaFor(game, player.number(), HAND, 0).isPresent()) {
             return all(new ForcedDiscardEvent(player.number(), HAND, 0, false),
-                    new ExecuteEvent(player.number(), event.withoutMoraleLoss(), true, event.cylonToo()));
+                    new ExecuteEvent(player.number(), event.withoutMoraleLoss(), true, event.cylonToo(), event.leftBehind()));
         }
         discardCards();
         val cylonCards = player.loyaltyCards().cards().stream().filter(LoyaltyCard::isCylon).distinct().toList();
@@ -120,16 +120,19 @@ public class ExecuteEventProcessor extends EventProcessor<ExecuteEvent> {
         playerOps.discardLoyaltyCards(revealedGoals);
         // proven human, he discards his trauma tokens with them; a Cylon keeps his (rule 7.6)
         ops.trauma().discard(playerNumber, player.trauma());
-        if (Arrays.stream(Character.values()).noneMatch(c -> canBeSelected(game, c))) {
+        // left behind on New Caprica, he chooses no new character, so rule 7.2 doesn't apply (choices.md)
+        if (!event.leftBehind() && Arrays.stream(Character.values()).noneMatch(c -> canBeSelected(game, c))) {
             // "If a human is executed and there are no available characters left to be selected, then the humans
             // immediately lose the game." (rule 7.2)
             return single(new CylonsWinEvent());
         }
         val followups = new ArrayList<Event>();
         finalFive.forEach(card -> followups.addAll(finalFiveRevealed(game, playerNumber)));
-        followups.add(new PlayerDecisionEvent<>(playerNumber, SelectCharacterEvent.class));
-        followups.add(new FinishExecutionEvent(playerNumber, character, onNewCaprica));
-        return all(followups.toArray(Event[]::new));
+        if (!event.leftBehind()) {
+            followups.add(new PlayerDecisionEvent<>(playerNumber, SelectCharacterEvent.class));
+            followups.add(new FinishExecutionEvent(playerNumber, character, onNewCaprica));
+        }
+        return followups.isEmpty() ? NONE : all(followups.toArray(Event[]::new));
     }
 
     // Each Final Five card revealed by an execution makes every player discard 2 Skill Cards, but the revealed Cylons

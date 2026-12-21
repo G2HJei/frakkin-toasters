@@ -135,7 +135,7 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   (`SetRebelBasestarEvent`, Earth only; placing it again turns the marker), put a Mission Card on top of its deck
   (`PutMissionCardOnTopEvent`, Earth only), add a Destination Card to those reached without a jump or its effects
   (`AddReachedDestinationEvent`: the distance it makes begins the objective's phases as a jump would, the Sleeper Agent
-  and the Ionian Nebula's Crossroads). Their processors use the
+  and the Ionian Nebula's Crossroads), and New Caprica's ([new-caprica.md](new-caprica.md#the-sandbox)). Their processors use the
   rules' ops where one fits, and `SandboxOps` (`GameOps.sandbox()`) for the rest. `DeckFact.CardsPulled` takes a
   stacked or given card out of its draw pile, so no copy appears.
 

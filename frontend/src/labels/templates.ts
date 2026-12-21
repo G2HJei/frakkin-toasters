@@ -539,6 +539,7 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   PutCrossroadsCardOnTopEvent: 'Setup: {card} on top of the Crossroads deck',
   RelocateCivilianShipEvent: 'Setup: {shipId} to {to}[ at {location}]',
   SetOccupationForcesEvent: 'Setup: {count} occupation {count#force} on {location}',
+  BringGalacticaBackEvent: 'Setup: Galactica returns to New Caprica',
   PlaceAllyEvent: 'Setup: {card} joins the board',
 
   // the Ionian Nebula: trauma, allies, the Crossroads phase and the Trial
@@ -601,6 +602,10 @@ export const EVENT_TEMPLATES: Record<string, string> = {
   SendHumanOnNewCapricaEvent: '{playerNumber} sends {targetPlayerNumber} to {location}',
   OfferPrepareOrEvacuateEvent: '{playerNumber} prepares or evacuates a civilian ship',
   OfferOccupationForceDestructionEvent: '{playerNumber} <+destroys> an occupation force',
+  GalacticaReturnsEvent: 'Galactica returns to New Caprica',
+  OfferEvacuationEvent: '{playerNumber} evacuates a civilian ship',
+  OrderGalacticaToLeaveEvent: '{playerNumber} orders Galactica to leave New Caprica',
+  LeaveNewCapricaEvent: 'Galactica leaves New Caprica',
   SkipPrepareForJumpStepEvent: 'This turn has no Prepare for Jump step',
   SetUpIonianBattleEvent: 'The Cylons wait in the Ionian Nebula',
   DealCrossroadsCardsEvent: 'Everyone is dealt a Crossroads Card',
@@ -859,5 +864,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'NewCapricaFact.OccupationForceMoved': 'An occupation force moves from {from} to {to}',
   'NewCapricaFact.OccupationForceLeft': 'An occupation force leaves {from} and <-destroys> a civilian ship',
   'NewCapricaFact.OccupationForceDestroyed': 'An occupation force on {location} is <+destroyed>',
+  'NewCapricaFact.GalacticaReturned': 'Galactica jumps back into orbit over New Caprica',
+  'NewCapricaFact.GalacticaLeft': 'Galactica leaves New Caprica, and what stays behind is lost',
   'PlayerFact.Eliminated': '{playerNumber} is out of the game',
 };

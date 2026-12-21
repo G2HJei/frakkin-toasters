@@ -7,10 +7,11 @@ stays out.
 
 ## The objective
 
-- `ObjectiveCard.NEW_CAPRICA(4, 8, null, 7)`: the Sleeper Agent phase at 4 distance, and the New Caprica phase at 7
-  (`newCapricaDistance()`, null for the other three; rules A2.3.1, 12.4.3). Until the plan's phase 7 its final jump
-  distance is Kobol's 8, so a New Caprica game ends at the jump after 8 distance, as Kobol's does. Phase 7 makes
-  it null: the Admiral's order to leave ends that game.
+- `ObjectiveCard.NEW_CAPRICA(4, null, null, 7)`: the Sleeper Agent phase at 4 distance, and the New Caprica phase at 7
+  (`newCapricaDistance()`, null for the other three; rules A2.3.1, 12.4.3). Its `finalJumpDistance()` is null: no
+  jump ends its game, the Admiral's order to leave does (rule 14.6). Its readers ask: `JumpingTheFleetEventProcessor`
+  ends the game only at a final jump distance, the fuzzer's `Endings` takes the step `LEFT` for the objective
+  reached, and the bots aim for the phase's 7 until phase 8 (`PositionValue.goalDistance`).
 - `StartGameEventProcessor` calls `ops.setUpNewCaprica()` (rule A3.6.1), which shuffles the 30 New Caprica Crisis Cards
   and sets them aside ([crisis-cards.md](crisis-cards.md#new-caprica-crisis-cards)): up to that shuffle the same seed
   deals what a Kobol game deals, after `GameStarted` (`NewCapricaObjectiveTest`).
@@ -18,9 +19,10 @@ stays out.
   keeps its tile disabled (`NOT_OPEN`) and `Lobby.objective` refuses it.
 - The journal's format 68 (`V49__format_68.sql`) added the constant, 69 the phase and its board, 70 the President's roll
   and the components of `SendToBrigEvent`, `ExecuteEvent` and `FinishExecutionEvent`, 71 the board's actions, the
-  occupation forces and the stacks' events, 72 the New Caprica Crisis Cards, their deck and their events. Each migration
-  moves the stored games over, but `V53__format_72.sql` leaves a New Caprica game behind: one of 71 has no set-aside
-  deck (choices.md).
+  occupation forces and the stacks' events, 72 the New Caprica Crisis Cards, their deck and their events, 73 the return,
+  the order to leave and `ExecuteEvent.leftBehind`. Each migration moves the stored games over, but
+  `V53__format_72.sql` leaves a New Caprica game behind: one of 71 has no set-aside deck (choices.md). One of 72 plays on
+  under the new rules (`V54__format_73.sql`).
 - The fuzzer's `Endings` has `NEW_CAPRICA_HUMANS` and `NEW_CAPRICA_CYLONS`. Its `-Pobjective` and the arena's take
   New Caprica from phase 8.
 
@@ -78,8 +80,7 @@ stays out.
   Activate Cylon Ships step for the card's icon (choices.md). `Turn` holds both until the next turn.
 - "Shipyard": `ShipyardEvent(launchArea)` prepares a ship (`launchArea` null) or evacuates the top Prepared one to a
   viper launch area, then offers `MoveToGalacticaEvent` (a Galactica location that isn't hazardous, without a
-  discard) to who stands on New Caprica as a human. The evacuation needs Galactica in orbit, so it can't happen before
-  phase 7. `ShipyardCylonEvent` shows him the top Locked ship (`LockedShipSeen`) and asks
+  discard) to who stands on New Caprica as a human. The evacuation needs Galactica in orbit. `ShipyardCylonEvent` shows him the top Locked ship (`LockedShipSeen`) and asks
   `PlaceLockedShipEvent(top, bottom)`, the ship in one of the two.
 - The "Medical Center" has none.
 - On every location with a token (rules 8.4.2, 14.4.6), offered through `Actions.canTakeOtherAction`: a human's
@@ -123,6 +124,43 @@ stays out.
 - Galactica's, Pegasus' and the Cylon locations have no action meanwhile, from afar either (`LocationEvent.canAct`, FAQ).
 - The effects of allies, Mission Cards and the Rebel Basestar don't ask: no New Caprica game has them. Nor do the
   sandbox's tools, which are setups.
+
+## Galactica's return
+
+- The fleet marker's step past −1 is "Auto Jump": while Galactica is away `IncreaseJumpPreparationEventProcessor`
+  queues `GalacticaReturnsEvent` (`event/newcaprica/`) instead of the jump, and the marker goes back to the start as
+  after any "Auto Jump". No Destination Card is drawn and the distance stays. `GalacticaReturned` turns the step to
+  `GALACTICA_IN_ORBIT` (`GameView.galacticaInOrbit()`), then the battle of rule 14.5 comes from the Ionian
+  Nebula's code (`SetUpIonianBattleEventProcessor.placeBattle`, decision 28): a basestar and 4 raiders in each area
+  above Galactica, 2 vipers into each launch area, the pilots offered to alert, without the Ionian Nebula's track reset.
+- From then on what stood still while Galactica was away works again: [Combat](combat.md), the locations' actions, the
+  reveal powers. The moves follow the general rule (`CharacterMoves.mayEnter`): between New Caprica and Galactica or
+  Pegasus for a human, the Cylon locations for a Cylon, a Skill Card each way; Colonial One stays destroyed (rule 14.5.3).
+- The jump track isn't used any more (rule 8.7.2, decision 26): `IncreaseJumpPreparationEvent` and
+  `DecreaseJumpPreparationEvent` do nothing, "FTL Control" has no action, and the jump icon of a Crisis Card neither.
+  The Prepare for Jump step runs for an evacuation icon alone (rule 14.5.2, decision 27): each one queues
+  `OfferEvacuationEvent`, which offers the current player `EvacuateCivilianShipEvent` to each viper launch area that
+  can take the top Prepared ship, built when it runs, nothing with an empty stack. The Mutineer draws a Mutiny Card
+  only for the jump icons (rule 8.7.1), so none in orbit. While Galactica is away the evacuation icon is ignored.
+- The Pursuit track places no civilian ship in orbit (rule 14.5.4, `AdvancePursuitTrackEventProcessor`); its "Auto
+  Attack" space works as always.
+- `GalacticaReturnTest` covers the return and the track, `NewCapricaEndTest` the return and the moves through an
+  engine.
+
+## The order to leave and the end
+
+- The Admiral's Title Card has an action after the return (rule 14.6): `OrderGalacticaToLeaveEvent`
+  (`event/action/title/`, in `TitleActions.canAct`), from anywhere, "Detention" too (decision 29). It queues
+  `LeaveNewCapricaEvent`: `GalacticaLeft` turns the step to `LEFT`; every ship of the stacks is destroyed with its
+  resources, the Locked ones from the top, then the Prepared ones (rule 11.7.1.3); every human player on a New Caprica
+  location is executed, clockwise from the current player; then `EndGameEvent`, its Personal Goals, its resource check
+  and its Motive Cards (rule 16).
+- `ExecuteEvent.leftBehind` is such an execution: as any it costs a morale, discards and reveals a hidden Cylon, but
+  the player chooses no new character, and rule 7.2's check is left out (choices.md). An Infiltrating Leader's
+  Infiltration ends there too; a revealed Cylon stays where he is.
+- `EndGame.winners` counts a player without a character once the step is `LEFT`: he was left behind, and wins with his
+  side (choices.md). The Personal Goal of an executed human went with his Loyalty Cards.
+- `LeaveNewCapricaTest` covers the order and the losses, `NewCapricaEndTest` the order through an engine.
 
 ## Detention, the Medical Center and the executions
 
@@ -182,7 +220,8 @@ stays out.
 
 - `RelocateCivilianShipEvent` moves a civilian ship between the pile, space and the two stacks (onto the top), one
   `ShipMoved`; the stacks only once the board is in play. `SetOccupationForcesEvent(location, count)` sets the tokens on
-  a location of the track, within the supply. `SetupForm` offers them from the schema, as every tool.
+  a location of the track, within the supply. `BringGalacticaBackEvent` brings Galactica back at once, while it is away,
+  with the return's battle. `SetupForm` offers them from the schema, as every tool.
 
 ## Kobol, Earth and the Ionian Nebula stay the same
 

@@ -66,6 +66,18 @@ public class NewCapricaBoard implements Board, NewCapricaBoardView {
     }
 
     @Mutates
+    public void returnToOrbit() {
+        assert step == NewCapricaStep.OCCUPIED;
+        step = NewCapricaStep.GALACTICA_IN_ORBIT;
+    }
+
+    @Mutates
+    public void leave() {
+        assert step == NewCapricaStep.GALACTICA_IN_ORBIT;
+        step = NewCapricaStep.LEFT;
+    }
+
+    @Mutates
     public void lock(List<CivilianShip> ships) {
         lockedShips.clear();
         lockedShips.addAll(ships);

@@ -1,6 +1,5 @@
 package xyz.zlatanov.frakkintoasters.event.newcaprica;
 
-import lombok.val;
 import xyz.zlatanov.frakkintoasters.TestHarness;
 import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact;
@@ -9,7 +8,6 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.NewCapricaBoard;
-import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
@@ -33,16 +31,10 @@ abstract class NewCapricaHarness extends TestHarness {
         ops.newCaprica().start();
     }
 
-    // Galactica is back in orbit (rule 14.5): new-caprica-plan.md's phase 7 brings the fact that does this in a game.
+    // Galactica is back in orbit (rule 14.5), without the battle its return brings.
     protected void orbit() {
         occupy();
-        try {
-            val step = NewCapricaBoard.class.getDeclaredField("step");
-            step.setAccessible(true);
-            step.set(board(), NewCapricaStep.GALACTICA_IN_ORBIT);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        ops.newCaprica().returnGalactica();
     }
 
     protected NewCapricaBoard board() {

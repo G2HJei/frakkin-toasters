@@ -67,7 +67,9 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
   (`GameFact.JumpIconGiven`), which uses the activation up; `TurnStarted` clears both, and the two facts of "Breeder's
   Canyon". It queues an `IncreaseJumpPreparationEvent` per icon, and the Mutineer draws a Mutiny Card (rule 8.7.1).
   `IncreaseJumpPreparationEvent` queues `JumpingTheFleetEvent` when the token moves past `MINUS_1`: the track has no
-  "Auto Jump" space, the token goes back to `START`.
+  "Auto Jump" space, the token goes back to `START`. While Galactica is in orbit around New Caprica the jump icons do
+  nothing and the step happens for an evacuation icon instead, an `OfferEvacuationEvent` per icon and no Mutiny Card
+  ([new-caprica.md](new-caprica.md#galacticas-return)).
 - `EndTurnEvent` is the only resource check (rule 16.1). It queues `CylonsWinEvent` at 0, otherwise it passes the
   current player token to the left, past the players eliminated in the Ionian Nebula's Trial, and queues the next
   `StartTurnEvent`.

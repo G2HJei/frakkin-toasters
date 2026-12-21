@@ -21,10 +21,11 @@ Kobol game doesn't change by a byte for the other two's parts, nor an Earth game
 randomness, offer or fact.
 
 Being built: the New Caprica Objective Card, the rulebook's blue background (the New Caprica phase, its board with
-"Detention" and the "Medical Center", the occupation forces, the Locked and Prepared Civilian Ships, its Crisis Cards),
+"Detention" and the "Medical Center", the occupation forces, the Locked and Prepared Civilian Ships, its Crisis Cards,
+Galactica's return and the Admiral's order to leave),
 by the phases of `new-caprica-plan.md` ([new-caprica.md](agents/new-caprica.md)). Its parts are in scope: don't remove
 them. A sandbox starts a New Caprica game, the lobby doesn't offer it yet; its phase begins at 7 distance and brings
-the New Caprica Crisis deck, and until the plan's phase 7 the game ends as Kobol's does. Kobol, Earth and the Ionian Nebula
+the New Caprica Crisis deck, and the Admiral's order to leave after Galactica's return ends the game. Kobol, Earth and the Ionian Nebula
 don't change by a byte for it (the fuzzer's digests per seed).
 
 Out of scope: the BSG Campaign (Appendix A5), New Caprica's notes in it (A5.4) among them. Don't model it, and remove
@@ -49,7 +50,7 @@ games that are a valid stall: every human in the "Brig", where nobody draws a Cr
 table's inputs (`playthrough.spec.ts` plays a Kobol, an Earth and an Ionian Nebula game to an ending through the answers), and sessions
 that survive real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
 Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`, and H, New
-Caprica, by `new-caprica-plan.md` (phases 1 to 6 done). `choices.md` records the choices made where the cards
+Caprica, by `new-caprica-plan.md` (phases 1 to 7 done). `choices.md` records the choices made where the cards
 and rules are silent.
 
 ## Build Commands

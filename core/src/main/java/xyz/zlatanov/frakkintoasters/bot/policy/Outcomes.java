@@ -364,7 +364,7 @@ final class Outcomes {
      * is low.
      */
     double roundsLeft() {
-        val left = Math.max(0, position.objective().finalJumpDistance() - position.level(Measure.DISTANCE));
+        val left = Math.max(0, PositionValue.goalDistance(position.objective()) - position.level(Measure.DISTANCE));
         var low = false;
         for (val resource : new Measure[]{Measure.FUEL, Measure.FOOD, Measure.MORALE, Measure.POPULATION}) {
             low |= position.level(resource) <= LOW_RESOURCE;
@@ -524,7 +524,7 @@ final class Outcomes {
 
     // how far the fleet is toward its final jump, 0 to 1
     double progress() {
-        return Math.clamp(position.level(Measure.DISTANCE) / position.objective().finalJumpDistance(), 0, 1);
+        return Math.clamp(position.level(Measure.DISTANCE) / PositionValue.goalDistance(position.objective()), 0, 1);
     }
 
     /**

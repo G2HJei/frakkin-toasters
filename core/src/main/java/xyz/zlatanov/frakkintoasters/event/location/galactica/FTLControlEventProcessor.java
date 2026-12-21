@@ -17,8 +17,9 @@ public class FTLControlEventProcessor extends LocationActionProcessor<FTLControl
 
     private static final Set<JumpPreparation> OUT_OF_THE_RED_ZONE = Set.of(MINUS_3, MINUS_1);
 
+    // In orbit around New Caprica the track isn't used (rule 8.7.2): the Admiral's order to leave is the only jump.
     public static boolean canAct(GameView game) {
-        return OUT_OF_THE_RED_ZONE.contains(game.boards().galactica().jumpPreparation());
+        return OUT_OF_THE_RED_ZONE.contains(game.boards().galactica().jumpPreparation()) && !game.galacticaInOrbit();
     }
 
     @Override

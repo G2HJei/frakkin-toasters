@@ -349,7 +349,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `RelocateCivilianShipEvent`; `V51__format_70.sql`, from 69: the President's roll on New Caprica; `V52__format_71.sql`,
   from 70: the New Caprica board's actions, occupation forces and stacks; `V53__format_72.sql`, from 71: the New Caprica
   Crisis Cards, their deck and their events, for every game but a New Caprica one, which has no set-aside deck and is
-  abandoned), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  abandoned; `V54__format_73.sql`, from 72: Galactica's return and the Admiral's order to leave, and
+  `ExecuteEvent.leftBehind`, which old journals leave out as false), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`).
   `FormatMigrationTest` runs them on a schema of its own from the version before and restores a migrated game. A rolled back deploy can't open them, as any game the new version started. A journal can't
   check a fix that changes what an earlier event queued (a decision offered without an answer, a stale queued event):

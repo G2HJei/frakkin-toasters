@@ -397,8 +397,24 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
 - "Rescue Detainees" and "Second Thoughts" let the current player move any one prisoner of "Detention", himself or
   another, to a New Caprica location that isn't hazardous, as every way out of "Detention" does; or nobody.
 - "Marine Reinforcements"' destruction is the Admiral's, who picks the token's location before the discards.
+- "Auto Jump" while Galactica is away brings it back in the jump's place: no Destination Card, the distance stays, and
+  the token goes back to the start as after any "Auto Jump". The return places its ships as rule 14.5 lists them and
+  doesn't reset the track, which is no longer used.
+- Once Galactica is back the jump track isn't used at all (rule 8.7.2): nothing moves it, "FTL Control" has no action,
+  and a jump icon does nothing, so the Mutineer draws no Mutiny Card for it (rule 8.7.1 ties the draw to the icons
+  resolved). Each evacuation icon evacuates one ship in the Prepare for Jump step, which happens for it alone; the
+  current player picks the viper launch area, and with no Prepared ship nothing happens. While Galactica is away the
+  icon is ignored.
+- In orbit the Pursuit track places no civilian ship (rule 14.5.4); its other spaces work as always.
+- The Admiral may order Galactica to leave from anywhere, "Detention" too: rule 14.6 names no place, and he is left
+  behind with the others.
+- The order takes what it loses in this order: the Locked ships from the top, then the Prepared ones, then the humans on
+  New Caprica, executed clockwise from the current player, and then the end of the game with its Personal Goals, its
+  resource check and its Motive Cards. The executed players choose no new character, as the game ends, so rule 7.2's
+  lack of characters can't end it first; they win or lose with their side. An unrevealed Cylon among them reveals as
+  at any execution, and an Infiltrating Leader's Infiltration ends.
 - The journal's format 72 carries the games of the other objectives over; a New Caprica game saved before it has no
-  set-aside deck, so the deploy abandons it.
+  set-aside deck, so the deploy abandons it. Format 73 carries every game over, a New Caprica one too.
 
 ## Out of scope
 

@@ -58,4 +58,12 @@ public sealed interface NewCapricaFact extends Fact {
     // Back to the supply by an attack or a card (rule 8.4.2).
     record OccupationForceDestroyed(Location location) implements NewCapricaFact {
     }
+
+    // Galactica is back in orbit at "Auto Jump" (rule 14.5). The ships it brings are ShipFact's.
+    record GalacticaReturned() implements NewCapricaFact {
+    }
+
+    // The Admiral ordered Galactica to leave (rule 14.6). The ships lost and the executions are the facts there are.
+    record GalacticaLeft() implements NewCapricaFact {
+    }
 }

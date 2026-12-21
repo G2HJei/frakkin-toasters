@@ -3,6 +3,7 @@ package xyz.zlatanov.frakkintoasters.bot.policy;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
+import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.NoOpEvent;
@@ -187,7 +188,7 @@ public final class JumpPolicy implements Policy {
         }
 
         private int left() {
-            return situation.projection().objective().finalJumpDistance() - situation.projection().distanceTraveled();
+            return PositionValue.goalDistance(situation.projection().objective()) - situation.projection().distanceTraveled();
         }
 
         /**

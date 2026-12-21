@@ -266,6 +266,8 @@ class LiveUpdateProjectionTest {
             new Sample(new NewCapricaFact.OccupationForceMoved(BREEDERS_CANYON, SHIPYARD), Rule.PUBLIC),
             new Sample(new NewCapricaFact.OccupationForceLeft(SHIPYARD), Rule.PUBLIC),
             new Sample(new NewCapricaFact.OccupationForceDestroyed(SHIPYARD), Rule.PUBLIC),
+            new Sample(new NewCapricaFact.GalacticaReturned(), Rule.PUBLIC),
+            new Sample(new NewCapricaFact.GalacticaLeft(), Rule.PUBLIC),
             new Sample(new PlayerFact.Eliminated(2), Rule.PUBLIC));
 
     @Test

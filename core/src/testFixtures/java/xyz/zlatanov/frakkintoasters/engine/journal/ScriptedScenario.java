@@ -326,7 +326,7 @@ public final class ScriptedScenario {
         ops.galactica().reachDestination(DestinationCard.DEEP_SPACE);
         ops.galactica().resetJumpPreparation();
         // the New Caprica phase: the board in play, the stacks with a look at a ship, the Crisis deck replaced, a ship of
-        // the stacks into space, and the occupation forces over the whole track
+        // the stacks into space, the occupation forces over the whole track, then Galactica back in orbit and gone
         ops.newCaprica().start();
         ops.newCaprica().lockCivilianShips();
         ops.newCaprica().replaceCrisisDeck();
@@ -344,6 +344,8 @@ public final class ScriptedScenario {
         ops.newCaprica().placeOccupationForce(BREEDERS_CANYON);
         ops.newCaprica().placeOccupationForce(SHIPYARD);
         ops.newCaprica().destroyOccupationForce(SHIPYARD);
+        ops.newCaprica().returnGalactica();
+        ops.newCaprica().leave();
         ops.skipPrepareForJump();
         ops.addCardActivation();
         ops.endGame(Team.CYLONS, List.of());

@@ -15,7 +15,6 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
-import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.state.crisis.CrisisCard;
 
@@ -26,6 +25,7 @@ import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -41,9 +41,9 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.NEW_CAPRICA_CRISIS;
 
 /**
  * The New Caprica Objective Card is a start parameter, which GameStarted journals (rule A2.3.1: the Sleeper Agent phase
- * at 4 distance, the New Caprica phase at 7). Until new-caprica-plan.md builds its rules, a New Caprica game plays
- * Kobol's: its final jump comes after 8 distance. The Destination deck is stacked so that the first 4 jumps offer known
- * cards: 3, 2, 2 and 1 distance, as in {@link JumpAndKobolTest}. William Adama, player 2, is the Admiral.
+ * at 4 distance, the New Caprica phase at 7). No jump ends its game: the Admiral's order does (rule 14.6). The
+ * Destination deck is stacked so that the first 4 jumps offer known cards: 3, 2, 2 and 1 distance, as in
+ * {@link JumpAndKobolTest}. William Adama, player 2, is the Admiral.
  */
 class NewCapricaObjectiveTest {
 
@@ -85,17 +85,19 @@ class NewCapricaObjectiveTest {
                 .noneMatch(CrisisCard.NEW_CAPRICA::contains));
     }
 
+    // A jump after Kobol's 8 distance still draws Destination Cards: New Caprica has no final jump (choices.md).
     @Test
-    void theJumpAfterEightDistanceEndsTheGame() {
+    void noJumpEndsTheGame() {
         start();
 
         for (val pair : FOUR_JUMPS) {
             play(engine -> engine.choose(ADMIRAL, destination(pair.get(0), pair.get(1))));
         }
 
+        assertNull(NEW_CAPRICA.finalJumpDistance());
         assertEquals(8, engine.view().distanceTraveled());
-        assertEquals(new EngineStatus.Finished(Team.HUMANS), engine.status(1));
-        assertEquals(List.of(1, 2, 3, 4), engine.view().winners());
+        assertEquals(ADMIRAL, ((PendingInput.AwaitingChoice) engine.pendingInput().orElseThrow()).player());
+        assertTrue(engine.view().outcome().isEmpty());
     }
 
     private void start() {

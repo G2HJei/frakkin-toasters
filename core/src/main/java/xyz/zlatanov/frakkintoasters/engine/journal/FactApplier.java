@@ -81,6 +81,8 @@ public final class FactApplier {
             }
             case NewCapricaFact.OccupationForceLeft f -> newCaprica.removeOccupationForce(f.from());
             case NewCapricaFact.OccupationForceDestroyed f -> newCaprica.removeOccupationForce(f.location());
+            case NewCapricaFact.GalacticaReturned ignored -> newCaprica.returnToOrbit();
+            case NewCapricaFact.GalacticaLeft ignored -> newCaprica.leave();
         }
     }
 

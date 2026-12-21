@@ -4,6 +4,7 @@ import lombok.NoArgsConstructor;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.Team;
+import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
@@ -50,9 +51,11 @@ public final class EndGame {
      * revealed or not, with the Cylons, and a Cylon Leader along with either, by his Motive Cards (rule 16.3.2)
      */
     private static List<Integer> winners(GameView game, Team winner) {
-        // A player whose character was executed and who has none left to choose has lost.
+        // A player whose character was executed and who has none left to choose has lost. Those Galactica left on New
+        // Caprica chose none as the game ended, and play for their side (choices.md).
+        val leftNewCaprica = game.boards().newCaprica().step() == NewCapricaStep.LEFT;
         return game.players().stream()
-                .filter(player -> player.character() != null)
+                .filter(player -> player.character() != null || leftNewCaprica)
                 .filter(player -> isCylonLeader(player) ? leaderWins(player, winner) : sideOf(player) == winner)
                 .map(PlayerView::number)
                 .toList();

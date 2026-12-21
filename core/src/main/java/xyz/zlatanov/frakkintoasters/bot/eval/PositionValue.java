@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.bot.eval;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 /**
  * V, how well the humans stand (agents/bots.md, "Evaluation"): a hidden or revealed Cylon plays for −V. Its unit is a
@@ -9,6 +10,15 @@ import lombok.val;
  * outcomes in the current position.
  */
 public final class PositionValue {
+
+    /**
+     * @return the distance the fleet travels toward: the final jump's, or for New Caprica, which has none, its phase's
+     * (the bots' goal there until new-caprica-plan.md's phase 8)
+     */
+    public static int goalDistance(ObjectiveCard objective) {
+        val finalJumpDistance = objective.finalJumpDistance();
+        return finalJumpDistance != null ? finalJumpDistance : objective.newCapricaDistance();
+    }
 
     // A resource at this level is worth one unit more than one below it.
     private static final double UNIT_LEVEL     = 8;
@@ -55,7 +65,7 @@ public final class PositionValue {
         for (val resource : new Measure[]{Measure.FUEL, Measure.FOOD, Measure.MORALE, Measure.POPULATION}) {
             value += resource(position.level(resource), weights);
         }
-        val goal = position.objective().finalJumpDistance();
+        val goal = goalDistance(position.objective());
         val distance = distance(position.level(Measure.DISTANCE), goal);
         value += weights.distance() * distance * (1 + distance / goal);
         value += weights.jump() * position.level(Measure.JUMP);

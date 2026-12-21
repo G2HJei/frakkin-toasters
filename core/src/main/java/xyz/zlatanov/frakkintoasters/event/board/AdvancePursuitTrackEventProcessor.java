@@ -13,11 +13,13 @@ public class AdvancePursuitTrackEventProcessor extends EventProcessor<AdvancePur
             return Followup.NONE; // the Cylon Fleet board stands still (choices.md)
         }
         val pursuit = ops.cylonFleet().advancePursuit();
+        // In orbit around New Caprica the CAG places no civilian ship for the marker (rule 14.5.4).
+        val civilianShips = !game.galacticaInOrbit();
         switch (pursuit) {
             case ONE_CIVILIAN_SHIP:
-                return placeCivilianShips(game, 1);
+                return civilianShips ? placeCivilianShips(game, 1) : Followup.NONE;
             case TWO_CIVILIAN_SHIPS:
-                return placeCivilianShips(game, 2);
+                return civilianShips ? placeCivilianShips(game, 2) : Followup.NONE;
             case AUTO_ATTACK:
                 transferAllShipsToMainBoard();
             default:

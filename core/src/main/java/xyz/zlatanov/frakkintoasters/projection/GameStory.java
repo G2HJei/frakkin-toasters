@@ -133,7 +133,7 @@ final class GameStory {
 
     void open(GameView game, Event event) {
         switch (event) {
-            case ExecuteEvent(int player, var ignored, var ignoredHand, var ignoredCylon) -> executed = game.player(player).character();
+            case ExecuteEvent(int player, var ignored, var ignoredHand, var ignoredCylon, var ignoredLeftBehind) -> executed = game.player(player).character();
             case ResolveSuperCrisisCardEvent(int player, var card) ->
                     tell(by(game, MomentKind.SUPER_CRISIS, player).superCrisis(card));
             case FTLControlResultEvent ignored -> earlyJump = new EarlyJump(null, new EnumMap<>(Resource.class));
@@ -152,9 +152,9 @@ final class GameStory {
     // to call before the scope closes in the trail
     void close(GameView game, Followup followup) {
         // an execution that asks for "For Love" first comes again after the answer
-        if (scopes.event() instanceof ExecuteEvent(int player, boolean withoutMoraleLoss, var ignored, boolean cylonToo)
+        if (scopes.event() instanceof ExecuteEvent(int player, boolean withoutMoraleLoss, var ignored, boolean cylonToo, boolean leftBehind)
                 && executed != null
-                && !queues(followup, new ExecuteEvent(player, withoutMoraleLoss, true, cylonToo))) {
+                && !queues(followup, new ExecuteEvent(player, withoutMoraleLoss, true, cylonToo, leftBehind))) {
             tell(Moment.builder().kind(MomentKind.EXECUTED).playerNumber(player).character(executed).causes(cause(game)));
         }
         executed = null;

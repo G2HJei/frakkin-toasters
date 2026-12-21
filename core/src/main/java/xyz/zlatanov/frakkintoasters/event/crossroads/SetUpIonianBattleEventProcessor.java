@@ -7,11 +7,14 @@ import xyz.zlatanov.frakkintoasters.event.character.AlertViperPilotEventProcesso
 import xyz.zlatanov.frakkintoasters.event.character.OfferAlertViperPilotEvent;
 import xyz.zlatanov.frakkintoasters.event.jump.ResetJumpPreparationEvent;
 import xyz.zlatanov.frakkintoasters.event.player.LaunchViperEventProcessor;
+import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.ship.ShipType;
+import xyz.zlatanov.frakkintoasters.state.view.GameView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
@@ -33,6 +36,19 @@ public class SetUpIonianBattleEventProcessor extends EventProcessor<SetUpIonianB
 
     @Override
     public Followup process() {
+        val reset = new ResetJumpPreparationEvent(); // the fleet marker back to the start
+        return alertViperPilot(game, placeBattle(game, ops))
+                .<Followup>map(offer -> all(offer, reset))
+                .orElseGet(() -> single(reset));
+    }
+
+    /**
+     * Rule 15.2's first two steps, which are rule 14.5's two at Galactica's return to New Caprica: a basestar and 4
+     * raiders in each area above Galactica, then 2 vipers into each viper launch area.
+     *
+     * @return the vipers launched
+     */
+    public static List<Integer> placeBattle(GameView game, GameOps ops) {
         // a basestar and 4 raiders in each, taken as rule 11.4.2 takes them when the supply runs out
         for (val area : CYLON_AREAS) {
             ops.galactica().placeBasestar(area);
@@ -50,11 +66,16 @@ public class SetUpIonianBattleEventProcessor extends EventProcessor<SetUpIonianB
                     .findFirst()
                     .ifPresent(type -> viperIds.add(ops.galactica().launchHumanFighter(type, area, null)));
         }
-        val reset = new ResetJumpPreparationEvent(); // the fleet marker back to the start
-        // Lee "Apollo" Adama's "Alert Viper Pilot": the vipers come from the "Reserves", so he may pilot one and take his
-        // action at once, before the reset (choices.md)
+        return viperIds;
+    }
+
+    /**
+     * Lee "Apollo" Adama's "Alert Viper Pilot": the vipers come from the "Reserves", so he may pilot one and take his
+     * action at once (choices.md).
+     */
+    public static Optional<OfferAlertViperPilotEvent> alertViperPilot(GameView game, List<Integer> viperIds) {
         return AlertViperPilotEventProcessor.mayBeOffered(game) && !viperIds.isEmpty()
-                ? all(new OfferAlertViperPilotEvent(viperIds), reset)
-                : single(reset);
+                ? Optional.of(new OfferAlertViperPilotEvent(viperIds))
+                : Optional.empty();
     }
 }

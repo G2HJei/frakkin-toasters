@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
 import xyz.zlatanov.frakkintoasters.bot.eval.Dice;
 import xyz.zlatanov.frakkintoasters.bot.eval.Effect;
 import xyz.zlatanov.frakkintoasters.bot.eval.Measure;
+import xyz.zlatanov.frakkintoasters.bot.eval.PositionValue;
 import xyz.zlatanov.frakkintoasters.event.ActivateUnmannedViperEvent;
 import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
@@ -672,7 +673,7 @@ final class ActionValues {
         }
         val position = outcomes.position();
         val lost = track.lostPopulation();
-        if (position.level(Measure.DISTANCE) >= position.objective().finalJumpDistance()) {
+        if (position.level(Measure.DISTANCE) >= PositionValue.goalDistance(position.objective())) {
             val win = situation.tuning().value().cliff();
             return position.level(Measure.POPULATION) > lost ? win : (1 - 2 * ftlLossChance()) * win;
         }

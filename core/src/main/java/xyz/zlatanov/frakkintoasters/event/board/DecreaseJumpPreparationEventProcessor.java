@@ -7,7 +7,9 @@ public class DecreaseJumpPreparationEventProcessor extends EventProcessor<Decrea
 
     @Override
     public Followup process() {
-        ops.galactica().decreaseJumpPreparation();
+        if (!game.galacticaInOrbit()) { // the track isn't used once Galactica is back at New Caprica (rule 8.7.2)
+            ops.galactica().decreaseJumpPreparation();
+        }
         return Followup.NONE;
     }
 }

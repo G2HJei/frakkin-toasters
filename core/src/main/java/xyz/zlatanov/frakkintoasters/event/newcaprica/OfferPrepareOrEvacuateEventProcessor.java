@@ -10,9 +10,8 @@ import java.util.ArrayList;
 import static xyz.zlatanov.frakkintoasters.event.Followup.NONE;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
-import static xyz.zlatanov.frakkintoasters.event.newcaprica.EvacuateCivilianShipEventProcessor.canEvacuateTo;
+import static xyz.zlatanov.frakkintoasters.event.newcaprica.EvacuateCivilianShipEventProcessor.evacuations;
 import static xyz.zlatanov.frakkintoasters.event.newcaprica.PrepareCivilianShipEventProcessor.canPrepare;
-import static xyz.zlatanov.frakkintoasters.state.view.GalacticaBoardView.VIPER_LAUNCH_SPACES;
 
 public class OfferPrepareOrEvacuateEventProcessor extends EventProcessor<OfferPrepareOrEvacuateEvent> {
 
@@ -24,9 +23,7 @@ public class OfferPrepareOrEvacuateEventProcessor extends EventProcessor<OfferPr
         if (canPrepare(game)) {
             options.add(new PrepareCivilianShipEvent(player.number()));
         }
-        VIPER_LAUNCH_SPACES.stream()
-                .filter(area -> canEvacuateTo(game, area))
-                .forEach(area -> options.add(new EvacuateCivilianShipEvent(player.number(), area)));
+        options.addAll(evacuations(game, player.number()));
         return switch (options.size()) {
             case 0 -> NONE;
             case 1 -> single(options.getFirst());

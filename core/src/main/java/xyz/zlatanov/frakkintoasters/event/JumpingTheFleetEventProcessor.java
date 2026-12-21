@@ -25,7 +25,8 @@ public class JumpingTheFleetEventProcessor extends EventProcessor<JumpingTheFlee
 
     @Override
     public Followup process() {
-        if (game.distanceTraveled() >= game.objective().finalJumpDistance()) {
+        val finalJumpDistance = game.objective().finalJumpDistance();
+        if (finalJumpDistance != null && game.distanceTraveled() >= finalJumpDistance) {
             // "They do not draw a Destination Card; instead, the End Game determines the winnerPlayerNumbers."
             return single(new EndGameEvent());
         }

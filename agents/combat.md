@@ -75,7 +75,8 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   (failing `isValid()` would be a bug), an offer is withdrawn in the `canPlay`, `canUse`, `canAct` and `isValid` it goes
   through. `GalacticaAwayTest` lists both.
   - No Cylon ship launches or activates: `GameView.cylonShipsHeld()`, "Negotiation"'s check, holds then too. The Pursuit
-    track and the Cylon Fleet board stand still (`AdvancePursuitTrackEvent`, choices.md).
+    track and the Cylon Fleet board stand still (`AdvancePursuitTrackEvent`, choices.md). After Galactica's return the
+    track places no civilian ship (rule 14.5.4).
   - `DamageBattlestarEvent` does nothing, so every "damage Galactica" ends there, and `RepairEventProcessor.isDamaged` and
     `isAnyLocationDamaged`, which every repair of a location asks, are false.
   - No viper launches or activates (`canActivateUnmanned`, `isValidActivation`, `LaunchViperEvent`), and nobody pilots one.

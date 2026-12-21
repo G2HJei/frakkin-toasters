@@ -63,8 +63,9 @@ scans in `assets/CrisisCard`, cropped and enlarged where small.
   and the Crisis deck otherwise: `GasCloudEvent` (rule A2.3.14.1), `LookAtTopCardEvent` and `RaptorPilotEvent` look at
   it and put the cards back on it.
 - The icons: `occupationForces()` makes the Activate Cylon Ships step activate the occupation forces after the card's
-  ships ([Turn Loop](turn-loop.md)). `evacuation()` is printed with the jump icon on 23 cards, and does nothing until
-  Galactica's return (`new-caprica-plan.md`'s phase 7).
+  ships ([Turn Loop](turn-loop.md)). `evacuation()` is printed with the jump icon on 23 cards, and
+  evacuates a ship after Galactica's return, when the jump icon does nothing
+  ([new-caprica.md](new-caprica.md#galacticas-return)).
 - The effects are in `CrisisCardFollowups` and `SkillCheckResultFollowups` with the others', through these events
   (`event/newcaprica/` unless named):
   - `SendHumanOnNewCapricaEvent(player, target, location)`: "a human player on New Caprica" to "Detention" or the

@@ -5,6 +5,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
+import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.track.BoardingParty;
@@ -73,7 +74,7 @@ public final class Endings {
         if (winner.isEmpty()) {
             return Optional.empty();
         }
-        val reached = game.distanceTraveled() >= game.objective().finalJumpDistance();
+        val reached = objectiveReached(game);
         val depleted = depleted(game);
         if (winner.get() == Team.HUMANS) {
             return reached && depleted.isEmpty() ? Optional.of(humansWin(game.objective())) : Optional.empty();
@@ -101,6 +102,14 @@ public final class Endings {
             return Optional.of(Ending.NO_CHARACTER_LEFT);
         }
         return Optional.empty();
+    }
+
+    // the final jump's distance, or New Caprica left behind on the Admiral's order (rule 14.6)
+    private static boolean objectiveReached(GameView game) {
+        val finalJumpDistance = game.objective().finalJumpDistance();
+        return finalJumpDistance == null
+                ? game.boards().newCaprica().step() == NewCapricaStep.LEFT
+                : game.distanceTraveled() >= finalJumpDistance;
     }
 
     private static Optional<Ending> depleted(GameView game) {

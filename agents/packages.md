@@ -25,8 +25,9 @@
     (`EliminatePlayerEvent`); `CrossroadsSides` ([ionian-nebula.md](ionian-nebula.md#the-crossroads-phase)).
   - `newcaprica/`: New Caprica's phase, its setup (`NewCapricaPhaseEvent`), the President's roll for a Quorum Card,
     the occupation forces and the stacks' events, the attack on the occupation forces and the detention of a human,
-    the moves out of "Detention" and up to Galactica, and the events of the New Caprica Crisis Cards
-    ([new-caprica.md](new-caprica.md#occupation-forces-and-the-stacks)).
+    the moves out of "Detention" and up to Galactica, the events of the New Caprica Crisis Cards, Galactica's return
+    (`GalacticaReturnsEvent`) with the evacuation icon (`OfferEvacuationEvent`), and its leaving
+    (`LeaveNewCapricaEvent`) ([new-caprica.md](new-caprica.md#occupation-forces-and-the-stacks)).
   - `action/`: `Actions` (what a player can do now), the Skill, Quorum and Mutiny Card plays, the character actions and
     movements, the grants; an event per Skill Card "Action:"/"Movement:" (`action/skillcard/`), per Quorum Card
     (`action/quorum/`), per Mutiny Card (`action/mutiny/`), per sheet "Action:"/"Movement:" (`action/character/`), and

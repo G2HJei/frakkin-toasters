@@ -16,6 +16,7 @@ import xyz.zlatanov.frakkintoasters.event.ally.OfferAllyEncounterEvent;
 import xyz.zlatanov.frakkintoasters.event.ally.OfferMoveAnywhereEvent;
 import xyz.zlatanov.frakkintoasters.event.crisis.OfferUnmannedViperActivationEvent;
 import xyz.zlatanov.frakkintoasters.event.trauma.OfferTraumaDiscardEvent;
+import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferEvacuationEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferOccupationForceDestructionEvent;
 import xyz.zlatanov.frakkintoasters.event.newcaprica.OfferPrepareOrEvacuateEvent;
 import xyz.zlatanov.frakkintoasters.event.skillcheck.UseArbitratorEvent;
@@ -50,7 +51,8 @@ class EventSourcesTest {
             OfferMoveAnywhereEvent.class, // Dr. Sherman Cottle and Simon O'Neill
             OfferTraumaDiscardEvent.class, // "Strange Music", a Crossroads Card
             OfferPrepareOrEvacuateEvent.class, // New Caprica Crisis Cards
-            OfferOccupationForceDestructionEvent.class); // New Caprica Crisis Cards
+            OfferOccupationForceDestructionEvent.class, // New Caprica Crisis Cards
+            OfferEvacuationEvent.class); // the evacuation icon of the New Caprica Crisis Cards
 
     @Test
     void readsTheSourceOfAnEventAndOfAnEnumConstant() {

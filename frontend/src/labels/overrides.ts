@@ -395,6 +395,8 @@ export const TYPE_LABELS: Record<string, string> = {
   // New Caprica
   RelocateCivilianShipEvent: 'Move a civilian ship to the pile, space or a stack',
   SetOccupationForcesEvent: 'Set the occupation forces on a location',
+  BringGalacticaBackEvent: 'Bring Galactica back',
+  OrderGalacticaToLeaveEvent: 'Order Galactica to leave',
   ResistanceHqEvent: 'Resistance HQ',
   DetentionEvent: 'Leave Detention',
   MoveFromDetentionEvent: 'Leave Detention',

@@ -132,6 +132,14 @@ public interface GameView {
     }
 
     /**
+     * @return whether Galactica is in orbit around New Caprica, from its return until the Admiral orders it to leave
+     * (rules 14.5, 14.6): the jump track isn't used (rule 8.7.2), and the Prepared ships are evacuated (rule 14.5.2)
+     */
+    default boolean galacticaInOrbit() {
+        return boards().newCaprica().step() == NewCapricaStep.GALACTICA_IN_ORBIT;
+    }
+
+    /**
      * @return the deck that a look at the Crisis deck draws from: the set-aside New Caprica deck at the jump that begins
      * the New Caprica phase, between its Destination Card and its setup, which then makes it the Crisis deck ("Gas Cloud",
      * rule A2.3.14.1); otherwise the Crisis deck

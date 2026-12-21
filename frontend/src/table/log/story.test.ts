@@ -1488,6 +1488,13 @@ describe('logStory', () => {
       ]);
     });
 
+    it("tells Galactica's return and its leaving", () => {
+      expect(words(shown({ kind: 'NewCapricaFact.GalacticaReturned' }), shown({ kind: 'NewCapricaFact.GalacticaLeft' }))).toEqual([
+        'Galactica jumps back into orbit over New Caprica',
+        'Galactica leaves New Caprica, and what stays behind is lost',
+      ]);
+    });
+
     it("words the detention's three outcomes", () => {
       const outcome = (result: number, outcome: number) => partsText(rollOutcomeParts({ source: 'DETAIN_HUMAN', steps: [4, 8], kind: 'OTHER', value: result, result, outcome }) ?? []);
       expect([outcome(3, 0), outcome(4, 1), outcome(8, 2)]).toEqual(['sent to Detention', 'sent to the Medical Center', 'no effect']);

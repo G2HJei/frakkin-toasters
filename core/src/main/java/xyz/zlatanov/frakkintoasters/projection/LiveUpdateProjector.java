@@ -203,6 +203,8 @@ final class LiveUpdateProjector {
             case NewCapricaFact.OccupationForceMoved f -> shown(f);
             case NewCapricaFact.OccupationForceLeft f -> shown(f);
             case NewCapricaFact.OccupationForceDestroyed f -> shown(f);
+            case NewCapricaFact.GalacticaReturned f -> shown(f);
+            case NewCapricaFact.GalacticaLeft f -> shown(f);
         };
     }
 

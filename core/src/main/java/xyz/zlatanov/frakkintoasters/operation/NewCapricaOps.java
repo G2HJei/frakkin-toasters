@@ -3,6 +3,8 @@ package xyz.zlatanov.frakkintoasters.operation;
 import lombok.val;
 import xyz.zlatanov.frakkintoasters.engine.journal.FactRecorder;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.CrisisDeckReplaced;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.GalacticaLeft;
+import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.GalacticaReturned;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.LockedShipPutBack;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.LockedShipSeen;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.NewCapricaFact.OccupationForceDestroyed;
@@ -39,6 +41,14 @@ public class NewCapricaOps extends AbstractOps {
 
     public void start() {
         record(new PhaseStarted());
+    }
+
+    public void returnGalactica() {
+        record(new GalacticaReturned());
+    }
+
+    public void leave() {
+        record(new GalacticaLeft());
     }
 
     /**

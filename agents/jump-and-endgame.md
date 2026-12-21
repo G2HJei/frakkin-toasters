@@ -3,13 +3,16 @@
 ## Jump and Kobol
 
 The jump is a chain of events, one per step of rule 12.1.1. `JumpingTheFleetEvent` comes from the "FTL Control" action
-and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the token goes back to `START`).
+and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the token goes back to `START`). Under New
+Caprica, "Auto Jump" brings Galactica back instead while it is away, and the track isn't used once it is in orbit
+([new-caprica.md](new-caprica.md#galacticas-return)).
 
 - `JumpingTheFleetEventProcessor` queues a decision per assault raptor in space (`one(ReturnAssaultRaptorEvent,
   NoOpEvent)`: its pilot, or the current player when unmanned, may keep it there), `ReturnVipersToReservesEvent(true)`,
   `MoveCylonShipsToFleetBoardEvent`, `RemoveMissionCardEvent` while a Mission Card is on "Active Mission" (step 3, see
   [Demetrius and the missions](#demetrius-and-the-missions)) and `DrawDestinationCardsEvent`. At the objective's
-  `finalJumpDistance()` (8 for Kobol, 10 for Earth) it queues `EndGameEvent` instead.
+  `finalJumpDistance()` (8 for Kobol, 10 for Earth) it queues `EndGameEvent` instead. New Caprica has none (null): the
+  Admiral's order to leave ends its game ([new-caprica.md](new-caprica.md#the-order-to-leave-and-the-end)).
 - The Admiral, or the Mission Specialist with 3 cards instead of 2 (his card then leaves play), picks a
   `ChooseDestinationEvent`, which names the chosen card and the others, which go to the bottom. `ResolveDestinationCardEvent`
   records `DestinationReached` (`GameView.destinations()` and `distanceTraveled()`), queues the card's effects
@@ -44,7 +47,8 @@ and from `IncreaseJumpPreparationEvent` (the track has no "Auto Jump" space, the
   (`LoyaltyCard.personalGoalResource`), and the Cylons win if a resource is 0. Every ending goes through
   `EndGame.end(game, ops, team)`: the Cylon Leaders reveal the Motive Cards they can (`MotiveCards`, the requirements as
   printed, `MotiveCard.allegiance`), and `GameEnded` carries the winning players (`GameView.winners()`), the Leaders with
-  at least two revealed cards of the winning allegiance and at most one unrevealed included (rule 16.3.2). The Motive
+  at least two revealed cards of the winning allegiance and at most one unrevealed included (rule 16.3.2). A player
+  without a character is among them only after Galactica left New Caprica, which executed him without a new one. The Motive
   Cards and Personal Goals revealed during the game are under [Cylons and Loyalty Cards](cylons-and-loyalty.md#cylons-and-loyalty-cards).
 
 ## Demetrius and the missions
