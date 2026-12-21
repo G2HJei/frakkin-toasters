@@ -40,7 +40,25 @@ describe('the notes', () => {
     expect(useNotes.getState().open).toBe(true);
   });
 
-  it("show the saved ones, and save what the box holds over the game's socket", () => {
+  it('mark the button once there are some, or some not saved', () => {
+    render(
+      <Table.Provider value={tableContext(game, false, null)}>
+        <PlayersPanel />
+      </Table.Provider>,
+    );
+    receive('');
+    const button = screen.getByRole('button', { name: 'Notes' });
+    expect(button).not.toHaveClass('written');
+    expect(button).not.toHaveClass('unsaved');
+
+    act(() => useNotes.getState().edit('Baltar lies'));
+    expect(screen.getByRole('button', { name: 'Notes · unsaved' })).toHaveClass('unsaved');
+
+    receive('Baltar lies');
+    expect(screen.getByRole('button', { name: 'Notes' })).toHaveClass('written');
+  });
+
+  it("show the saved ones, save what the box holds over the game's socket, and close once it is saved", () => {
     const save = vi.fn(() => true);
     render(<NotesDrawer save={save} />);
     receive('Roslin is human');
@@ -57,8 +75,25 @@ describe('the notes', () => {
 
     expect(save).toHaveBeenCalledWith('Roslin is human\nStarbuck isn\'t');
     expect(saveButton()).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Saving…');
     receive('Roslin is human\nStarbuck isn\'t');
+    expect(screen.queryByLabelText('your notes')).toBeNull();
+
+    act(() => useNotes.getState().show());
+    expect(box()).toHaveValue('Roslin is human\nStarbuck isn\'t');
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
+  });
+
+  it("stay open as another tab saves while this one's save is out", () => {
+    render(<NotesDrawer save={() => true} />);
+    receive('');
+    act(() => useNotes.getState().show());
+    write('Baltar lies');
+    fireEvent.click(saveButton());
+
+    receive('From the other tab');
+
+    expect(box()).toHaveValue('Baltar lies');
   });
 
   it('keep what is written and not saved: over a close, and as another tab saves others', () => {

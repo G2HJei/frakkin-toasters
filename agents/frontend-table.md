@@ -331,11 +331,13 @@ A player's own notes in the game (`table/notes/NotesDrawer.tsx`), which only he 
 `notes/`). "Notes" at the end of his own mat (`NotesButton`, once the server sent them, so neither an observer nor a
 sandbox has it, nor a mat in a standee's preview) opens a drawer over the mats, placed in their grid column
 (`.table-main > .notes`) and so as wide as it in every layout; stacked, where there is none, it lies at the screen's
-side, and in the mobile layout it shows with the mats' panel only, above the panel switch. It lies at the top, half as
-high again as it is wide, or as high as the screen has room. No modal: the board and the decision stay in use.
-A box of 5000 characters at most and "Save", over the game's socket. The store (`useNotes`) keeps what the box holds
-while it isn't saved (`draft`), over a close of the drawer and a reconnect, but not a reload: the button then says
-"unsaved", in amber. Escape and its ✕ close it.
+side. It lies at the top, half as high again as it is wide, or as high as the screen has room. In the mobile layout it
+shows with the mats' panel only, over the whole screen, and the panel switch and the play-by-play's bar give way to it.
+No modal: the board and the decision stay in use. The button is amber once there are notes.
+A box of 5000 characters at most and "Save", over the game's socket; the server's `notes` for that save closes the
+drawer, and a refusal shows in it. The store (`useNotes`) keeps what the box holds while it isn't saved (`draft`), over
+a close of the drawer and a reconnect, but not a reload: the button then says "unsaved", in amber. Escape and its ✕
+close it.
 
 ## Report a problem
 
@@ -417,7 +419,7 @@ with the cards it moves flying. It never jumps ahead or speeds up by itself; "Ju
   speed (0.5×, 1×, 2×, the one it plays at amber) and "Jump to live", and under them how many lines are to come and
   whether it is the viewer's move then. The mobile layout shows them with the line that plays (`PlaybackBar`): over the
   top of the log and the chat, clear of their newest lines, and over the bottom of the other panels, beside the switch;
-  not while the notes, which lie over the mats down to the switch, are open.
+  not while the notes, which lie over the whole screen, are open.
 - A pause holds the player and freezes what plays (`playingNow` in `motion.ts`: the animations that play once, not
   the transitions or what goes on and on); the line then gets the time it had left. The speed is 0.5×, 1×, 2× or
   "Instant" (`table/playbackSpeed.tsx`, the settings' "Display", kept in this browser as `frakkin:playback`): 0.5×

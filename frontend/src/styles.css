@@ -2894,7 +2894,8 @@ details[open] > summary::before {
     color: var(--steel-300);
 }
 
-/* at the bottom right of the viewer's own mat: his notes, cut like the log's button; amber while some aren't saved */
+/* at the bottom right of the viewer's own mat: his notes, cut like the log's button; amber once he wrote some, and while
+   some aren't saved */
 .table-page .mat-body:has(> .notes-open) {
     display: flex;
     flex-direction: column;
@@ -2922,7 +2923,7 @@ details[open] > summary::before {
     color: var(--steel-100);
 }
 
-.table-page .mat .notes-open.unsaved {
+.table-page .mat .notes-open:is(.written, .unsaved) {
     --edge: var(--amber);
     color: var(--amber);
 }
@@ -5334,9 +5335,9 @@ button.playable.picked .art {
     font-size: 13px;
 }
 
-/* the notes lie over the mats' panel down to the switch, under the bar (the table's containment stacks them in it): the
-   bar gives way while they are open */
-.table-page:has(> .table-main.mobile > .notes:not([hidden])) > .playback-bar {
+/* the notes lie over the whole screen, under the bar and the switch (the table's containment stacks them in it): both
+   give way while they are open, and their ✕ or "Save" closes them */
+.table-page:has(> .table-main.mobile > .notes:not([hidden])) > :is(.playback-bar, .panel-switch-open) {
     display: none;
 }
 
@@ -7634,11 +7635,12 @@ button.playable.picked .art {
     gap: 10px;
 }
 
-/* never down to the panel switch */
+/* over the whole screen, which the table fills there */
 .table-main.mobile > .notes {
-    inset: 0 0 auto;
+    inset: 0;
     width: 100%;
-    max-height: calc(100% - var(--switch-room));
+    aspect-ratio: auto;
+    max-height: none;
 }
 
 /* no mats' column there: at the screen's side, as wide as it is at most beside the board */

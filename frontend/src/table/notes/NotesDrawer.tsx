@@ -33,8 +33,14 @@ export const useNotes = create<NotesState>((set) => ({
   receive: (message) => {
     if (message.type === 'notes') {
       const saved = message.text ?? '';
-      // another tab of his may have saved them, or he wrote on meanwhile: what he has in the box stays
-      set((state) => ({ saved, draft: state.draft === saved ? null : state.draft, saving: false }));
+      // another tab of his may have saved them, or he wrote on meanwhile: what he has in the box stays. His own save
+      // closes the drawer once the server has it, so that a refusal shows in it
+      set((state) => ({
+        saved,
+        draft: state.draft === saved ? null : state.draft,
+        saving: false,
+        open: state.open && !(state.saving && state.draft === saved),
+      }));
     } else if (message.type === 'notesRefused') {
       set({ saving: false, refused: message.message ?? 'The notes were refused' });
     }
@@ -50,13 +56,14 @@ export function NotesButton() {
   const open = useNotes((state) => state.open);
   const known = useNotes((state) => state.saved !== null);
   const unsaved = useNotes((state) => state.draft !== null);
+  const written = useNotes((state) => !!state.saved);
   if (!known) {
     return null;
   }
   return (
     <button
       type="button"
-      className={`notes-open cf ${unsaved ? 'unsaved' : ''}`.trim()}
+      className={['notes-open', 'cf', written && 'written', unsaved && 'unsaved'].filter(Boolean).join(' ')}
       aria-expanded={open}
       title="Your notes in this game, for your eyes only"
       onClick={(event) => {
@@ -77,8 +84,8 @@ export function NotesButton() {
 }
 
 /**
- * The player's own notes, over the mats' column and as wide as it (styles.css). Not a modal: the board and the
- * decision stay in use beside it.
+ * The player's own notes, over the mats' column and as wide as it, or over the whole screen in the mobile layout
+ * (styles.css). Not a modal: the board and the decision stay in use beside it.
  *
  * @param hidden the mobile layout shows another panel than the mats'
  * @param save over the game's socket, false while it is down
