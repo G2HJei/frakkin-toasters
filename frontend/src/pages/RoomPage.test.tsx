@@ -59,7 +59,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the room', () => {
-  it('lets the host pick the objective by its card, of those the engine plays', async () => {
+  it('lets the host pick any of the four objectives by its card', async () => {
     const sender = vi.fn(() => true);
     useRoomStore.getState().setSender(sender);
     renderRoom('host', room());
@@ -68,15 +68,17 @@ describe('the room', () => {
     const earth = await within(objective).findByRole('radio', { name: 'Earth' });
     expect(within(objective).getAllByRole('radio')).toHaveLength(4);
     expect(within(objective).getByRole('radio', { name: 'Kobol' })).toBeChecked();
-    expect(earth.closest('label')?.querySelector('img')).not.toBeNull();
-    expect(within(objective).getByRole('radio', { name: 'New Caprica' })).toBeDisabled();
-    const ionian = within(objective).getByRole('radio', { name: 'Ionian Nebula' });
-    expect(ionian).toBeEnabled();
+    for (const radio of within(objective).getAllByRole('radio')) {
+      expect(radio).toBeEnabled();
+      expect(radio.closest('label')?.querySelector('img')).not.toBeNull();
+    }
 
     fireEvent.click(earth);
     expect(sender).toHaveBeenCalledWith({ type: 'objective', objective: 'EARTH' });
-    fireEvent.click(ionian);
+    fireEvent.click(within(objective).getByRole('radio', { name: 'Ionian Nebula' }));
     expect(sender).toHaveBeenCalledWith({ type: 'objective', objective: 'IONIAN_NEBULA' });
+    fireEvent.click(within(objective).getByRole('radio', { name: 'New Caprica' }));
+    expect(sender).toHaveBeenCalledWith({ type: 'objective', objective: 'NEW_CAPRICA' });
   });
 
   it("shows everyone else the host's pick alone", async () => {

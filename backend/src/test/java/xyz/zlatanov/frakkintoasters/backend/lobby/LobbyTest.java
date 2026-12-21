@@ -142,8 +142,6 @@ class LobbyTest extends BackendTest {
 
         assertEquals(ObjectiveCard.EARTH, lobby.objective(game, host, ObjectiveCard.EARTH).objective());
         assertConflict(() -> lobby.objective(game, roslin, ObjectiveCard.KOBOL));
-        // new-caprica-plan.md opens it in its phase 10
-        assertConflict(() -> lobby.objective(game, host, ObjectiveCard.NEW_CAPRICA));
         assertEquals(ObjectiveCard.EARTH, lobby.room(game).objective());
         lobby.start(game, host);
 
@@ -518,9 +516,16 @@ class LobbyTest extends BackendTest {
         assertTrue(listed.waitingForMe());
     }
 
-    // The lobby doesn't offer New Caprica yet (new-caprica-plan.md opens it in its phase 10), a sandbox plays it already.
     @Test
-    void aSandboxStartsANewCapricaGame() {
+    void theLobbyAndASandboxStartANewCapricaGame() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "New Caprica").id();
+        lobby.join(game, createUser("Roslin"), Role.PLAYER);
+        lobby.join(game, createUser("Starbuck"), Role.PLAYER);
+        assertEquals(ObjectiveCard.NEW_CAPRICA, lobby.objective(game, host, ObjectiveCard.NEW_CAPRICA).objective());
+        lobby.start(game, host);
+        assertEquals(new GameStarted(3, ObjectiveCard.NEW_CAPRICA), sessions.journal(game).facts().getFirst());
+
         val me = createUser("Gaeta");
         val sandbox = sandboxes.start(me, 3, 1L, null, ObjectiveCard.NEW_CAPRICA);
 

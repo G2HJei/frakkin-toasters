@@ -128,7 +128,7 @@ The Ionian Nebula (`-Pobjective=IONIAN_NEBULA`), 10,000 seeds per player count:
   and `AbilityTriggers` offers no ability of his (`EliminationTest`; journals `fuzz-4p-9045-ionian_nebula.json`,
   `fuzz-3p-4178-ionian_nebula.json`, `fuzz-4p-2748-ionian_nebula.json`, `fuzz-3p-2115-ionian_nebula.json`).
 
-New Caprica (`-Pobjective=NEW_CAPRICA`, `new-caprica-plan.md` phase 8), 10,000 seeds per player count:
+New Caprica (`-Pobjective=NEW_CAPRICA`), 10,000 seeds per player count:
 
 - **F-cdb028** (CRASH): the Admiral's order to leave executed every human on New Caprica, and a hidden Cylon
   President revealed by the last execution had nobody to hand the title to. It stays vacant then, as the Admiral's and

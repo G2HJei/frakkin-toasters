@@ -12,6 +12,8 @@ const GAMES = [
   { objective: 'Kobol', seed: 7 },
   { objective: 'Earth', seed: 7 },
   { objective: 'Ionian Nebula', seed: 7 },
+  // random answers lose before the phase at 7 distance, which new-caprica.spec.ts plays
+  { objective: 'New Caprica', seed: 7 },
 ];
 const MAX_PAUSES = 4000;
 

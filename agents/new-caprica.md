@@ -1,9 +1,8 @@
 # New Caprica
 
-The New Caprica Objective Card and the rules that come with it, the rulebook's blue background, being built by the
-phases of `new-caprica-plan.md`. The plan holds the design, the rules it covers and the decisions; this file says what
-is in so far. Each decision goes to `choices.md` ("New Caprica") in the phase that makes it. The BSG Campaign (A5)
-stays out.
+The New Caprica Objective Card and the rules that come with it, the rulebook's blue background. The choices where the
+cards and rules are silent are in `choices.md` ("New Caprica"). The BSG Campaign (A5) stays out, its New Caprica notes
+(A5.4) too.
 
 ## The objective
 
@@ -16,8 +15,8 @@ stays out.
 - `StartGameEventProcessor` calls `ops.setUpNewCaprica()` (rule A3.6.1), which shuffles the 30 New Caprica Crisis Cards
   and sets them aside ([crisis-cards.md](crisis-cards.md#new-caprica-crisis-cards)): up to that shuffle the same seed
   deals what a Kobol game deals, after `GameStarted` (`NewCapricaObjectiveTest`).
-- A sandbox starts one (`NewSandboxPage` lists every constant). The lobby doesn't offer it until phase 10: `RoomPage`
-  keeps its tile disabled (`NOT_OPEN`) and `Lobby.objective` refuses it.
+- The lobby's host picks it as any objective (`RoomPage`, `Lobby.objective`), and a sandbox starts one
+  (`NewSandboxPage` lists every constant).
 - The journal's format 68 (`V49__format_68.sql`) added the constant, 69 the phase and its board, 70 the President's roll
   and the components of `SendToBrigEvent`, `ExecuteEvent` and `FinishExecutionEvent`, 71 the board's actions, the
   occupation forces and the stacks' events, 72 the New Caprica Crisis Cards, their deck and their events, 73 the return,
@@ -35,7 +34,7 @@ stays out.
   (`HAZARDOUS_LOCATIONS`, rule 8.3.1). `NewCapricaBoard` (`state/board/`, `NewCapricaBoardView`) holds its characters,
   the step and the two stacks; `GameView.inPlay` has its locations from the phase on.
 - `NewCapricaStep`: null until the phase, then `OCCUPIED` (Galactica away, rule 14.4), `GALACTICA_IN_ORBIT` (after
-  the return, 14.5, phase 7) and `LEFT` (after the order, 14.6). `GameView.galacticaAway()` is `OCCUPIED`.
+  the return, 14.5) and `LEFT` (after the order, 14.6). `GameView.galacticaAway()` is `OCCUPIED`.
 - The Locked and the Prepared Civilian Ships are `ShipZone`s (`LOCKED_CIVILIAN_SHIPS`, `PREPARED_CIVILIAN_SHIPS`): a
   ship goes onto the top of its stack through `ShipMoved` and `ShipZones`, as into the other zones.
 - `GameView.colonialOneDestroyed()` is "Bomb on Colonial 1" in play or the phase begun (rule 14.2 step 3), the one
@@ -104,7 +103,7 @@ stays out.
 - `ActivateOccupationForcesEvent` (rule 8.6.1.2): on a board without a token when it begins it places one on
   "Occupation Authority" and nothing moves; otherwise `advanceOccupationForces` moves each token a step, those on the
   "Shipyard" leaving first (`OccupationForceLeft`), and each that left queues `DestroyStackedShipEvent`. A Crisis Card's
-  occupation forces icon activates them in the Activate Cylon Ships step, after the ships (decision 14), and so does
+  occupation forces icon activates them in the Activate Cylon Ships step, after the ships, also after the return (choices.md), and so does
   "Occupation Authority"'s Cylon Action.
 - `PlaceOccupationForceEvent(location)` takes one from the supply, nothing when it is empty;
   `DestroyOccupationForceEvent(player, location)` destroys one (`OccupationForceDestroyed`). The Crisis Cards
@@ -134,14 +133,14 @@ stays out.
   queues `GalacticaReturnsEvent` (`event/newcaprica/`) instead of the jump, and the marker goes back to the start as
   after any "Auto Jump". No Destination Card is drawn and the distance stays. `GalacticaReturned` turns the step to
   `GALACTICA_IN_ORBIT` (`GameView.galacticaInOrbit()`), then the battle of rule 14.5 comes from the Ionian
-  Nebula's code (`SetUpIonianBattleEventProcessor.placeBattle`, decision 28): a basestar and 4 raiders in each area
+  Nebula's code (`SetUpIonianBattleEventProcessor.placeBattle`, as rule 14.5's placing is rule 15.2's first two steps): a basestar and 4 raiders in each area
   above Galactica, 2 vipers into each launch area, the pilots offered to alert, without the Ionian Nebula's track reset.
 - From then on what stood still while Galactica was away works again: [Combat](combat.md), the locations' actions, the
   reveal powers. The moves follow the general rule (`CharacterMoves.mayEnter`): between New Caprica and Galactica or
   Pegasus for a human, the Cylon locations for a Cylon, a Skill Card each way; Colonial One stays destroyed (rule 14.5.3).
-- The jump track isn't used any more (rule 8.7.2, decision 26): `IncreaseJumpPreparationEvent` and
+- The jump track isn't used any more (rule 8.7.2, choices.md): `IncreaseJumpPreparationEvent` and
   `DecreaseJumpPreparationEvent` do nothing, "FTL Control" has no action, and the jump icon of a Crisis Card neither.
-  The Prepare for Jump step runs for an evacuation icon alone (rule 14.5.2, decision 27): each one queues
+  The Prepare for Jump step runs for an evacuation icon alone (rule 14.5.2, choices.md): each one queues
   `OfferEvacuationEvent`, which offers the current player `EvacuateCivilianShipEvent` to each viper launch area that
   can take the top Prepared ship, built when it runs, nothing with an empty stack. The Mutineer draws a Mutiny Card
   only for the jump icons (rule 8.7.1), so none in orbit. While Galactica is away the evacuation icon is ignored.
@@ -153,7 +152,7 @@ stays out.
 ## The order to leave and the end
 
 - The Admiral's Title Card has an action after the return (rule 14.6): `OrderGalacticaToLeaveEvent`
-  (`event/action/title/`, in `TitleActions.canAct`), from anywhere, "Detention" too (decision 29). It queues
+  (`event/action/title/`, in `TitleActions.canAct`), from anywhere, "Detention" too (choices.md). It queues
   `LeaveNewCapricaEvent`: `GalacticaLeft` turns the step to `LEFT`; every ship of the stacks is destroyed with its
   resources, the Locked ones from the top, then the Prepared ones (rule 11.7.1.3); every human player on a New Caprica
   location is executed, clockwise from the current player; then `EndGameEvent`, its Personal Goals, its resource check
@@ -233,5 +232,6 @@ stays out.
 ## Kobol, Earth and the Ionian Nebula stay the same
 
 - No part of New Caprica changes their games: no deck, randomness, offer or fact. The fuzzer's digests per seed
-  (`-Pdigests`, [testing.md](testing.md#random-playouts)) of 1,000 seeds per player count and objective were taken on
-  `master` before phase 1 (`c1eb423b`), and are compared after every phase.
+  (`-Pdigests`, [testing.md](testing.md#random-playouts)) of 1,000 seeds per player count and objective, taken on
+  `master` at `c1eb423b` before New Caprica's first change, stayed the same through all of it. A change to New
+  Caprica compares them again.

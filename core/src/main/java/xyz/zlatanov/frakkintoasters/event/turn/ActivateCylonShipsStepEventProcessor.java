@@ -32,8 +32,8 @@ public class ActivateCylonShipsStepEventProcessor extends EventProcessor<Activat
         // The icon of the card that was drawn last (rule 8.6).
         // "Modifications" may pick another activation instead.
         val ships = ModificationsEventProcessor.offer(game, CrisisCardFollowups.activation(cards.getLast().activation()));
-        // A New Caprica card's occupation forces icon activates the tokens, after its ships (rule 8.6.1.1, decision 14
-        // of new-caprica-plan.md). While Galactica is away the ships' activation does nothing (rule 14.4.1).
+        // A New Caprica card's occupation forces icon activates the tokens, after its ships (rule 8.6.1.1,
+        // choices.md). While Galactica is away the ships' activation does nothing (rule 14.4.1).
         val activation = cards.getLast().occupationForces()
                 ? allOf(ships, single(new ActivateOccupationForcesEvent()))
                 : ships;

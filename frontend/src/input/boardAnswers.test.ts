@@ -54,7 +54,7 @@ const keys = (map: Map<string, unknown>) => [...map.keys()].sort();
 describe('the board', () => {
   it.each(['KOBOL', 'EARTH'])('places every location of the schema under %s', (objective) => {
     // Demetrius and the Rebel Basestar come only with Earth, in its ship box; the New Caprica board only with New
-    // Caprica, which new-caprica-plan.md's phase 9 brings to the table
+    // Caprica, in Colonial One's place
     const newCaprica = ['MEDICAL_CENTER', 'RESISTANCE_HQ', 'DETENTION', 'OCCUPATION_AUTHORITY', 'BREEDERS_CANYON', 'SHIPYARD'];
     const earth = ['HYBRID_TANK', 'DATASTREAM', 'RAIDER_BAY', 'BRIDGE', 'TACTICAL_PLOT', 'CAPTAINS_CABIN'];
     const offBoard = objective === 'EARTH' ? newCaprica : [...earth, ...newCaprica];

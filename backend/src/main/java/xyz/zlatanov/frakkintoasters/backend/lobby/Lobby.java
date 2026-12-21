@@ -546,10 +546,6 @@ public class Lobby {
         if (objective == null) {
             throw refused(HttpStatus.BAD_REQUEST, "Which objective?");
         }
-        // Its rules are being built (new-caprica-plan.md): a sandbox plays it, the lobby opens it in the plan's phase 10.
-        if (objective == ObjectiveCard.NEW_CAPRICA) {
-            throw refused(HttpStatus.BAD_REQUEST, "New Caprica can't be picked yet");
-        }
         transaction.executeWithoutResult(ignored -> {
             val bundle = lock(gameBundleId);
             requireHost(bundle, hostId, "Only the host picks the objective");

@@ -81,9 +81,8 @@ needs it), any other record is a civilian ship.
   `TablePage`; `roomStore` the room (`room` messages; none until the
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
-  (the host's pick in `RoomPage`, a tile per Objective Card with its card: Kobol, Earth or the Ionian Nebula; New
-  Caprica an empty card, disabled (`NOT_OPEN`) until `new-caprica-plan.md`'s phase 10, while `NewSandboxPage` lists
-  every constant; everyone else sees the pick alone), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
+  (the host's pick in `RoomPage`, a tile per Objective Card with its card, every constant of
+  `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else sees the pick alone), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets.
 - `src/labels/`: all wording, see [Labels](#labels).
 - `src/input/`: the input panel, see [Answers](#answers). Under it the `AnytimePanel`: the game's `anytime` answers as
@@ -470,8 +469,8 @@ input and the log are hidden behind the panel switch. They ask for less motion, 
   hover, Starbuck's "Secret Destiny" letting it resolve; the seed seats the first player), undoes, exports and imports.
 - `playback.spec.ts`: a move of several lines plays line by line and asks with the last one, and "Jump to live" and L go
   there at once; a pause holds the line and its animations, and "Replay from here" plays the last two lines again.
-- `lobby.spec.ts`: five users host, join, observe, leave and start an Earth game (the host's pick, which the others see
-  alone, and Demetrius on every table), and the fifth opens it running from the play page, which makes him its
+- `lobby.spec.ts`: five users host, join, observe, leave and start a New Caprica game (the host's pick after
+  Earth, which the others see alone, and its Objective Card and Colonial One on every table), and the fifth opens it running from the play page, which makes him its
   observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
   seats a bot, removes it, and starts an Ionian Nebula game with two (its Objective Card on the board).
 - `bots.spec.ts`: a practice game, opened as a lobby with two bots and started, where the user picks a character without
@@ -480,7 +479,7 @@ input and the log are hidden behind the panel switch. They ask for less motion, 
 - `sessions.spec.ts`: four users and a session: who is there in the room and on the mats, the chat from the lobby on
   with a player's and an observer's message, the envelope and the "new" mark of a message to a player on the play page, a player who goes away, a vote and the host's hand-over of the seat to the
   observer, who sees it as hers without the notes its player saved, and the host's abandon, which shows everyone the results.
-- `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol, Earth and the Ionian Nebula (`PLAYTHROUGH_SEED`, 7 by
+- `playthrough.spec.ts` plays a seeded four-player sandbox per objective, Kobol, Earth, the Ionian Nebula and New Caprica (`PLAYTHROUGH_SEED`, 7 by
   default; `--grep Earth` plays one) to an ending through the answers alone, picked at random from a seeded generator
   (a choice's sections, which start closed, options, cards to choose, answers by kind, counters, parts, pickers, placements), so an input without
   answers fails it. Each answer waits for the panel to stop being `aria-busy`, then for it to change or to mount its
@@ -491,7 +490,8 @@ input and the log are hidden behind the panel switch. They ask for less motion, 
   ([frontend-table.md](frontend-table.md#animations)). It takes minutes. Its answerer is `answering.ts`, which clicks an
   answer or a tile at its middle as a point, so Playwright scrolls that point into view: a card can be taller than what
   shows of the turn's panel under its tab at its least height. The Crossroads board takes the main board's
-  place, never the panel's, so it answers through it.
+  place, never the panel's, so it answers through it. Random answers lose early: New Caprica's game ends before the
+  phase at 7 distance (none of seeds 1 to 13 reaches it), which `new-caprica.spec.ts` plays through the setups.
 - `new-caprica.spec.ts`: a seeded New Caprica sandbox, brought to 7 distance by the setups: Colonial One and the
   set-aside deck before the phase, then the board in Colonial One's place with Galactica and Pegasus away and the
   Crisis deck New Caprica's, the occupation forces on their slot (`SetOccupationForcesEvent`), the Locked stack's

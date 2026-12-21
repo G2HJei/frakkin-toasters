@@ -55,7 +55,7 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCheckResult.PASS;
 
 /**
  * The 30 New Caprica Crisis Cards (rule A2.3.11), in the phase with Galactica away: their sections, the results of their
- * checks and the occupation forces icon (new-caprica-plan.md's table, decisions 14, 15, 30 to 32).
+ * checks and the occupation forces icon (choices.md, "New Caprica").
  * <p>
  * Kara "Starbuck" Thrace is player 1 and the current player, at the "Shipyard". William Adama, player 2 and the Admiral,
  * and Laura Roslin, player 3 and the President, are at "Resistance HQ"; Galen Tyrol, player 4, at "Breeder's Canyon".
@@ -112,7 +112,7 @@ class NewCapricaCrisisCardsTest extends NewCapricaHarness {
         assertTrue(cards.stream().noneMatch(card -> card.chooser() == null && card.skillCheck() == null));
     }
 
-    // "A Cylon Ally"'s first section can't be chosen while the current player isn't on New Caprica (decision 30).
+    // "A Cylon Ally"'s first section can't be chosen while the current player isn't on New Caprica (choices.md).
     @Test
     void aCylonAllyNeedsTheCurrentPlayerOnNewCaprica() {
         assertEquals(one(new ChooseCrisisSectionEvent(2, A_CYLON_ALLY, TOP), new ChooseCrisisSectionEvent(2, A_CYLON_ALLY, BOTTOM)),
@@ -135,7 +135,7 @@ class NewCapricaCrisisCardsTest extends NewCapricaHarness {
         assertAt(place, KARA_STARBUCK_THRACE);
     }
 
-    // With nothing to prepare or evacuate nobody is asked; with one way it happens; in orbit with both he picks (decision 15).
+    // With nothing to prepare or evacuate nobody is asked; with one way it happens; in orbit with both he picks (choices.md).
     @Test
     void prepareOrEvacuateOffersWhatCanHappen() {
         board().lock(List.of());
@@ -151,7 +151,7 @@ class NewCapricaCrisisCardsTest extends NewCapricaHarness {
     }
 
     // "The President chooses a human player on New Caprica": not one in "Detention" already, nor a revealed Cylon, and
-    // nobody is asked when there is none (decision 30).
+    // nobody is asked when there is none (choices.md).
     @Test
     void thePresidentSendsAHumanOnNewCapricaToDetention() {
         moveTo(DETENTION, CHIEF_GALEN_TYROL);

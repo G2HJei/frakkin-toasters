@@ -12,21 +12,17 @@ topic file wrong fixes that line in the same change.
 The rules and card images are in `assets/` (`Rules/Battlestar_Galactica_CR2-0.pdf` and its Appendix are the combined
 rulebook v2, `Rules/bsg_faq_2-1_hi-res.pdf` the FAQ whose rulings the code cites as "FAQ"), the mirror of the assets
 repository that GitHub Pages serves to the pages
-([assets.md](agents/assets.md)). The game covers the full game with the Kobol, the Earth and the Ionian Nebula objective, which
-the host picks (the start parameter `ObjectiveCard`). Earth's rules are the rulebook's orange background: Demetrius,
-the Rebel Basestar, the Mission Cards, the basestar allegiance marker and the Hub Destroyed overlay. The Ionian
-Nebula's are its green background: trauma tokens, allies, the Crossroads phase with its Crossroads Cards and "The
-Trial", eliminated players, and the alternate basestar damage tokens ([ionian-nebula.md](agents/ionian-nebula.md)). A
-Kobol game doesn't change by a byte for the other two's parts, nor an Earth game for the Ionian Nebula's: no new deck,
-randomness, offer or fact.
-
-Being built: the New Caprica Objective Card, the rulebook's blue background (the New Caprica phase, its board with
-"Detention" and the "Medical Center", the occupation forces, the Locked and Prepared Civilian Ships, its Crisis Cards,
-Galactica's return and the Admiral's order to leave),
-by the phases of `new-caprica-plan.md` ([new-caprica.md](agents/new-caprica.md)). Its parts are in scope: don't remove
-them. A sandbox starts a New Caprica game, the lobby doesn't offer it yet; its phase begins at 7 distance and brings
-the New Caprica Crisis deck, and the Admiral's order to leave after Galactica's return ends the game. Kobol, Earth and the Ionian Nebula
-don't change by a byte for it (the fuzzer's digests per seed).
+([assets.md](agents/assets.md)). The game covers the full game with the Kobol, the Earth, the Ionian Nebula and the New
+Caprica objective, which the host picks (the start parameter `ObjectiveCard`). Earth's rules are the rulebook's orange
+background: Demetrius, the Rebel Basestar, the Mission Cards, the basestar allegiance marker and the Hub Destroyed
+overlay. The Ionian Nebula's are its green background: trauma tokens, allies, the Crossroads phase with its Crossroads
+Cards and "The Trial", eliminated players, and the alternate basestar damage tokens
+([ionian-nebula.md](agents/ionian-nebula.md)). New Caprica's are its blue background: the New Caprica phase from 7
+distance, its board with "Detention" and the "Medical Center", the occupation forces, the Locked and Prepared Civilian
+Ships, its Crisis deck, Galactica's return and the Admiral's order to leave, which ends the game
+([new-caprica.md](agents/new-caprica.md)). A Kobol game doesn't change by a byte for the others' parts, nor an
+objective's game for a later one's (Earth, the Ionian Nebula, New Caprica): no new deck, randomness, offer or fact
+(the fuzzer's digests per seed).
 
 Out of scope: the BSG Campaign (Appendix A5), New Caprica's notes in it (A5.4) among them. Don't model it, and remove
 it if you find it in the code.
@@ -37,7 +33,9 @@ Built and covered by tests: every component of the Kobol game (every Crisis, Sup
 Mutiny, Loyalty and Motive Card, every location and Title Card action, Pegasus' destruction, the 99 character
 abilities) and of the Earth game (Demetrius, the Mission Cards, the Rebel Basestar, "Hub Destroyed", the Earth
 Objective Card) and the Ionian Nebula game (trauma, the 35 allies, the Crossroads phase with its cards and the Trial,
-elimination, the alternate basestar damage, and the Crossroads board on the table), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
+elimination, the alternate basestar damage, and the Crossroads board on the table) and the New Caprica game (the
+phase and its board, "Detention" and the "Medical Center", the occupation forces, the two stacks, the 30 New Caprica
+Crisis Cards, Galactica's return, the order to leave, and the board on the table), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
 and the session around a game (seats that change hands, votes, presence, chat, the notifications of a move
 by sound, email and push to the installed app, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, a player's own notes in a game, and each player's page of
@@ -48,10 +46,10 @@ Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left)
 (`./gradlew :core:fuzz`, also `-Pobjective=EARTH`, `IONIAN_NEBULA` and `NEW_CAPRICA`; 10,000 seeds per player count leave only `NO_END`
 games, a valid stall (every human in the "Brig", where nobody draws a Crisis Card) or a slow game that ends with
 more rounds), legal-move hints, the
-table's inputs (`playthrough.spec.ts` plays a Kobol, an Earth and an Ionian Nebula game to an ending through the answers), and sessions
+table's inputs (`playthrough.spec.ts` plays a Kobol, an Earth, an Ionian Nebula and a New Caprica game to an ending
+through the answers), and sessions
 that survive real people (`SessionExitTest`: a game across restores with a seat handed over, to its results).
-Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`, and H, New
-Caprica, by `new-caprica-plan.md` (phases 1 to 9 done). `choices.md` records the choices made where the cards
+Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`. `choices.md` records the choices made where the cards
 and rules are silent.
 
 ## Build Commands
@@ -171,5 +169,5 @@ applies the facts again. The projections cut the game per viewer, the backend se
 | [testing.md](agents/testing.md) | harnesses, fixtures, which engine test covers what, the fuzzer |
 | [bots.md](agents/bots.md) | the bots: what they read, their answers and fallbacks, their memory, the policies, the arena |
 | [ionian-nebula.md](agents/ionian-nebula.md) | the Ionian Nebula: trauma, allies, the Crossroads phase, the Trial, elimination |
-| [new-caprica.md](agents/new-caprica.md) | New Caprica, being built by `new-caprica-plan.md`: what is in so far |
+| [new-caprica.md](agents/new-caprica.md) | New Caprica: the phase and its board, "Detention" and the "Medical Center", the occupation forces, the stacks, Galactica's return, the order to leave |
 | [assets.md](agents/assets.md) | the images and rulebooks: the assets repository on GitHub Pages, its mirror `assets/`, changing an asset (a new version, both repositories) |

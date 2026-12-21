@@ -51,8 +51,8 @@ const SHOWCASE: { part: string; url: string; size: [number, number]; label: stri
         size: [613, 158],
         label: 'The jump preparation track on the board',
         kicker: 'The jump',
-        title: 'Find Kobol, or Earth',
-        text: 'Prepare the FTL, choose the Destination Cards and cover the distance to Kobol or, flying missions from Demetrius, to Earth, with the fleet, the morale and the population intact.',
+        title: 'Four destinations',
+        text: 'Prepare the FTL, choose the Destination Cards and cover the distance: to Kobol, to Earth flying missions from Demetrius, through the Ionian Nebula, or to New Caprica, where the fleet settles until Galactica comes back for it.',
     },
 ];
 
@@ -202,7 +202,8 @@ export function HomePage() {
                 <p className="section-lead muted">
                     Every Crisis, Super Crisis, Destination, Skill, Quorum, Mutiny, Loyalty, Motive, Mission, Ally and
                     Crossroads Card, the 99 character abilities, the Cylon Leaders, Pegasus, Demetrius, the Rebel
-                    Basestar and the trauma tokens, played to the Kobol, the Earth or the Ionian Nebula objective.
+                    Basestar, the trauma tokens and the New Caprica board, played to the Kobol, the Earth, the Ionian
+                    Nebula or the New Caprica objective.
                 </p>
                 <ul className="feature-grid">
                     {FEATURES.map((feature) => (

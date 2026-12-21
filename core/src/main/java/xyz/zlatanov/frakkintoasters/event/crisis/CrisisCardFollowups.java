@@ -283,7 +283,7 @@ public class CrisisCardFollowups {
             case EXECUTION_LIST, NCP_GRADUATION, CONTACT_INFORMANT -> single(lose(POPULATION, 1));
             case KEEPING_HERA_HIDDEN -> sendHumanOnNewCaprica(president(), DETENTION);
             case MARINE_REINFORCEMENTS -> sendHumanOnNewCaprica(admiral(), DETENTION);
-            // "each player" is each human (decision 31 of new-caprica-plan.md)
+            // "each player" is each human (choices.md, "New Caprica")
             case ARRESTS_AT_NIGHT, NCP_RECRUITMENT -> eachHuman(player -> all(discard(player, 2), treachery(player, 2)));
             case BRUTAL_TREATMENT, HIDING_UNDERGROUND -> sendHumanOnNewCaprica(currentPlayer(), DETENTION);
             case HELD_FOR_QUESTIONING -> onCurrentPlayer(discardRandom(currentPlayer(), 3));
@@ -445,19 +445,19 @@ public class CrisisCardFollowups {
         return canBeSentToBrig(game, currentPlayer()) ? single(new SendToBrigEvent(currentPlayer())) : NONE;
     }
 
-    // "if the current player is on New Caprica", read as the effect is built (decision 30 of new-caprica-plan.md)
+    // "if the current player is on New Caprica", read as the effect is built (choices.md, "New Caprica")
     private Followup currentPlayerOnNewCapricaToDetention() {
         return game.onNewCaprica(game.currentPlayer()) && canBeSentToBrig(game, currentPlayer())
                 ? single(new SendToBrigEvent(currentPlayer(), DETENTION))
                 : NONE;
     }
 
-    // "chooses a human player on New Caprica to send to ...": nobody is asked when there is none (decision 30)
+    // "chooses a human player on New Caprica to send to ...": nobody is asked when there is none (choices.md)
     private Followup sendHumanOnNewCaprica(int chooser, Location location) {
         return SendHumanOnNewCapricaEventProcessor.offer(game, chooser, location);
     }
 
-    // The current player prepares or evacuates (decision 15 of new-caprica-plan.md).
+    // The current player prepares or evacuates, only what can happen (choices.md, "New Caprica").
     private Followup prepareOrEvacuate() {
         return single(new OfferPrepareOrEvacuateEvent(currentPlayer()));
     }

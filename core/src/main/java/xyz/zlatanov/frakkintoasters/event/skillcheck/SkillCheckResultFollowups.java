@@ -504,7 +504,7 @@ public class SkillCheckResultFollowups {
                 : new SendToSickbayEvent(current.number()));
     }
 
-    // Decision 15 of new-caprica-plan.md: the current player, only what can happen.
+    // The current player prepares or evacuates, only what can happen (choices.md, "New Caprica").
     private Followup prepareOrEvacuate() {
         return single(new OfferPrepareOrEvacuateEvent(currentPlayer()));
     }

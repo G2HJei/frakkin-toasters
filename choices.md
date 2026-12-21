@@ -299,8 +299,6 @@ different answer changes only the code named. The Kobol and the Earth objective 
 
 ## New Caprica
 
-Being built by `new-caprica-plan.md`; each choice comes here in the phase that makes it.
-
 - The New Caprica phase begins once, the first time the distance reaches 7, wherever that happens: at a jump, through
   "Legendary Discovery", or in the sandbox. At a jump the setup's jump track reset (rule 14.2 step 7) takes the place
   of the jump's own, and "Lion's Head Nebula"'s +2 comes after it (A2.3.14.2). Away from a jump the setup resets the
@@ -318,7 +316,8 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
 - New Caprica's locations are open to humans and Cylons alike (rule 9.8), the hazardous two ("Medical Center" and
   "Detention") only through effects. While Galactica is away they are the only locations a character may move to; a
   move among them takes no discard, as they are one area.
-- Both stacks lie face down: everyone sees how many ships each holds, nobody which ones; the sandbox sees them.
+- Both stacks lie face down: everyone sees how many ships each holds, nobody which ones; the sandbox sees them. A ship
+  destroyed off a stack shows its costs to everyone, and an evacuated one lies face down in space like any civilian ship.
 - While Galactica is away (rule 14.4) an effect that does only what is ignored isn't offered, so nobody wastes an action
   on it: the nuke, "Panic", "Command". A larger effect goes on without the ignored part: "Necessary Risk" gains its food
   and asks for no space area, "Clipped Wings" still needs a viper in space, leaves it there, repairs the damaged ones and
@@ -335,6 +334,8 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
 - A prisoner of "Detention" draws a Crisis Card in his turn and keeps his titles: the rules take these from the "Brig"'s
   prisoners alone.
 - "Calculating" and "Impulsive" are disregarded in "Detention", as in the "Brig": its limit of two cards is the only one.
+- The "Airlock"'s −4 for a target in the "Brig" doesn't reach a target in "Detention": it is the location's own
+  rule, not an ability that names the "Brig".
 - While the President is on New Caprica, a Quorum Card that names the "Brig" names "Detention" (rule 9.8.2.1), whoever the
   target is; with the President elsewhere after Galactica's return it names the "Brig". So "Arrest Order" may then carry a
   character from one board to the other, as the rule is printed.
@@ -365,6 +366,8 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
 - The "Shipyard"'s Cylon Action shows the ship to him alone, and only he learns where he put it: the others see that he
   looked and put it back. Each player is shown the ships he looked at without their places, as another Cylon may have
   moved one since.
+- The "Shipyard"'s evacuation goes to a viper launch area its player picks, and the move to Galactica it offers takes
+  no discard and goes to a location that isn't hazardous.
 - "Resolute" takes a New Caprica location's "Human Action" or its "Cylon Action" (FAQ), from afar or where Athena
   stands; without it she takes her side's. After an evacuation it offers the move to Galactica only to a human on New
   Caprica: a Cylon player isn't let on board, and one elsewhere has nowhere to come from.
@@ -380,7 +383,8 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
   the top card) see the set-aside New Caprica deck, and the cards go back on it (A2.3.14.1): it is the deck the next
   Crisis Card comes from.
 - A Crisis Card's occupation forces icon activates the tokens after its Cylon ships, in the Activate Cylon Ships step,
-  also in a Cylon player's turn whose card "Breeder's Canyon" drew.
+  also in a Cylon player's turn whose card "Breeder's Canyon" drew, and still after Galactica's return: rule 14.5.1
+  lifts the ban on the ships' icons and says nothing of the tokens'.
 - "Prepare or evacuate" offers only what can happen: nobody is asked when nothing can, and a single way is taken
   without asking. While Galactica is away only preparing can happen.
 - "A human player on New Caprica" is an `isHuman()` player on a New Caprica location who isn't in "Detention" already
@@ -413,9 +417,11 @@ Being built by `new-caprica-plan.md`; each choice comes here in the phase that m
   resource check and its Motive Cards. The executed players choose no new character, as the game ends, so rule 7.2's
   lack of characters can't end it first; they win or lose with their side. An unrevealed Cylon among them reveals as
   at any execution, and an Infiltrating Leader's Infiltration ends.
+- The Admiral's Title Card keeps the later print, whose nuke the code follows (rule 11.6.1); the Pegasus print isn't
+  used. The order to leave is rule 14.6's action, which the turn panel and the reference name.
 - The journal's format 72 carries the games of the other objectives over; a New Caprica game saved before it has no
   set-aside deck, so the deploy abandons it. Format 73 carries every game over, a New Caprica one too.
 
 ## Out of scope
 
-The BSG Campaign (see `CLAUDE.md`). New Caprica is being built by `new-caprica-plan.md`.
+The BSG Campaign (see `CLAUDE.md`).

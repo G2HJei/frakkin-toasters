@@ -161,8 +161,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   {playerNumber}` (in a running game the seat turns vacant, `REMOVED`), both only in a standard game; `kick`
   (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban` keeps him out; never
   a bot, whom the host removes), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `objective` (`{objective}`: the Objective
-  Card, `game_bundle.objective` (`V10`), only in the lobby, New Caprica refused until `new-caprica-plan.md`'s phase 10
-  opens it; `start` passes it to `GameSessions.start`), `closeSeats`
+  Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `closeSeats`
   (`{count}`: how many of the lobby's seats the host closes, to cap the game, `game_bundle.closed_seats` (`V33`), read
   with the row each change locks, so it needs no cache: the closed ones are the highest free seats, so the count says
   which, and a join or a bot takes the lowest open one; 3 seats at least, never fewer than it seats; only in the lobby,
@@ -308,8 +307,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   connection, after `autoPass` (empty when he wrote none), and in every tab he has the game open in after each
   `saveNotes {text}`, all of his notes in place of the saved ones; a refusal (too long, not a seat's player) goes back as
   `notesRefused`. Saving goes on in a finished game, and is no move.
-- `sandbox/` - `POST /api/sandbox {playerCount, seed?, objective?}` starts a sandbox (any objective, New Caprica
-  too while the lobby refuses it; `game_bundle.mode = SANDBOX`, a seeded
+- `sandbox/` - `POST /api/sandbox {playerCount, seed?, objective?}` starts a sandbox (any objective;
+  `game_bundle.mode = SANDBOX`, a seeded
   engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked, a set's
   players in its order; anyone else watches it as a `SandboxObserver`, who sees every card as its user does but isn't
   a participant: no `join`, answer, `undo`, `inject` or export; `GameSessions` takes answers only from a seat's player

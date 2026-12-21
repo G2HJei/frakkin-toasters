@@ -439,8 +439,7 @@ a hand-built `AwaitingDecision` or `AwaitingChoice` whose answers the engine lis
 
 ### New Caprica
 
-The objective's goal: its 7 distance, then Galactica's return, then the ships and the humans off the planet
-(`new-caprica-plan.md`, phase 8).
+The objective's goal: its 7 distance, then Galactica's return, then the ships and the humans off the planet.
 
 - `Position.of` reads the phase until the order to leave (`Position.Occupation`: the step, the Locked and the Prepared
   stacks' sizes, the human players on its locations, the occupation forces on the three locations of the track).

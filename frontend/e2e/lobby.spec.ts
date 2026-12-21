@@ -47,22 +47,27 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
   observer.page = await openGame(observer.page, (lobby) => lobbyEntry(lobby, 'All games', game).getByRole('link', { name: game, exact: true }).click());
   await expect(host.page.locator('.observers')).toContainText(`Dualla ${suffix}`);
 
-  // the host picks the objective by its card; the objectives core doesn't play can't be picked. The pick shows once the
-  // room comes back with it, and the others see it alone
+  // the host picks the objective by its card, and picks again. The pick shows once the room comes back with it, and the
+  // others see it alone
   await host.page.getByRole('radio', { name: 'Earth' }).click();
   await expect(host.page.getByRole('radio', { name: 'Earth' })).toBeChecked();
+  await host.page.getByRole('radio', { name: 'New Caprica' }).click();
+  await expect(host.page.getByRole('radio', { name: 'New Caprica' })).toBeChecked();
   for (const seat of [second, observer]) {
     const objective = seat.page.getByRole('region', { name: 'objective' });
-    await expect(objective).toContainText('Earth');
+    await expect(objective).toContainText('New Caprica');
     await expect(objective.getByRole('radio')).toHaveCount(0);
   }
-  await expect(host.page.getByRole('radio', { name: 'New Caprica' })).toBeDisabled();
 
   await host.page.getByRole('button', { name: 'Start with 3 players' }).click();
   for (const seat of [host, second, third, observer]) {
     await expect(seat.page.getByRole('region', { name: 'turn' })).toBeVisible();
-    // an Earth game: Demetrius lies under the Cylon locations from the start
-    await expect(seat.page.locator('.ship-box[data-ship-board="DEMETRIUS"]')).toBeVisible();
+    // a New Caprica game: its Objective Card heads the distance's column, and Colonial One lies in its place until the
+    // phase, with no Demetrius
+    const board = seat.page.locator('svg.board-svg');
+    await expect(board.locator('[data-slot="distance"] [data-art="ObjectiveCard/NEW_CAPRICA"]')).toHaveCount(1);
+    await expect(board.locator('[data-piece="colonial-one"]')).toBeVisible();
+    await expect(seat.page.locator('.ship-box[data-ship-board="DEMETRIUS"]')).toHaveCount(0);
   }
   // a running game shows under the open lobbies for everyone, its players too, and opening it makes anyone else its
   // observer, without a word in the address

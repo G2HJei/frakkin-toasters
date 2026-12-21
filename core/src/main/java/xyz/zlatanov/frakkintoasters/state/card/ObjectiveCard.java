@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
 /**
- * The four objectives. New Caprica's rules are being built by {@code new-caprica-plan.md}.
+ * The four objectives.
  */
 @Getter
 @Accessors(fluent = true)

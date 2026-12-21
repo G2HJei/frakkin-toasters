@@ -8953,16 +8953,6 @@ a.announcement-name:hover {
     transition: opacity 120ms;
 }
 
-.room .objective-card.blank {
-    display: grid;
-    place-items: center;
-    border: 1px dashed #ffffff2e;
-    box-shadow: none;
-    color: var(--steel-500);
-    font-size: 10px;
-    letter-spacing: 0.14em;
-}
-
 /* over the whole tile, the card included, which its opacity would paint above it */
 .room .objectives input {
     position: absolute;
@@ -10048,12 +10038,12 @@ a.announcement-name:hover {
     text-align: center;
 }
 
-/* Kobol, Earth and the Ionian Nebula: their objective cards, fanned as they lie by the board */
+/* the four objective cards, fanned as they lie by the board */
 .scene-card {
     width: 170px;
     border-radius: 8px;
     box-shadow: 0 18px 40px #000d, 0 0 32px #f2b44133;
-    transform: rotate(-5deg);
+    transform: rotate(-10deg);
 }
 
 .waypoint-scene.scene-cards {
@@ -10063,12 +10053,16 @@ a.announcement-name:hover {
 }
 
 .scene-card + .scene-card {
-    margin-left: -96px;
-    transform: rotate(6deg) translateY(18px);
+    margin-left: -110px;
+    transform: rotate(0deg) translateY(10px);
 }
 
 .scene-card + .scene-card + .scene-card {
-    transform: rotate(17deg) translateY(48px);
+    transform: rotate(10deg) translateY(32px);
+}
+
+.scene-card + .scene-card + .scene-card + .scene-card {
+    transform: rotate(20deg) translateY(64px);
 }
 
 /* the objectives: a chart of courses from Kobol, in the colors of their rules */

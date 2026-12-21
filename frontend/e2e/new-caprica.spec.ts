@@ -94,7 +94,12 @@ test('a sandbox settles on New Caprica, Galactica returns, and the Admiral order
   // the end, after the executions of those left behind ask what they ask: the results tell the leaving
   const results = page.getByRole('dialog', { name: 'results' });
   const over = input(page).getByRole('heading', { name: 'The game is over' });
-  for (let pauses = 0; !(await over.isVisible()); pauses++) {
+  // a step ends as the panel turns busy: the game's end shows only once it is idle again
+  for (let pauses = 0; ; pauses++) {
+    await expect(input(page)).toHaveAttribute('aria-busy', 'false');
+    if (await over.isVisible()) {
+      break;
+    }
     expect(pauses).toBeLessThan(MAX_PAUSES);
     await step(page, () => answer(page, random));
   }

@@ -27,7 +27,7 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.CRISIS;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.NEW_CAPRICA_CRISIS;
 
 /**
- * The New Caprica Crisis deck (new-caprica-plan.md's decisions 10 and 11): set aside at the start (rule A3.6.1), the
+ * The New Caprica Crisis deck (choices.md, "New Caprica"): set aside at the start (rule A3.6.1), the
  * Crisis deck from the phase's setup on (rule 14.2 step 6), and the deck "Gas Cloud" looks at when its jump begins the
  * phase (rule A2.3.14.1).
  * <p>
