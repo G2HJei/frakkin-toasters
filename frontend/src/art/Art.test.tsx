@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ArtImg, ArtPreview, previewHandlers, usePreview } from './Art';
+import { ArtImg, ArtPreview, CardTile, previewHandlers, usePreview } from './Art';
 import type { ArtRef } from './images';
 
 function ref(key: string): ArtRef {
@@ -25,6 +25,12 @@ function tap(element: Element) {
 }
 
 const shown = () => usePreview.getState().art?.key ?? null;
+
+// jsdom neither loads nor lays out an image
+function drawn(image: Element, width: number, naturalWidth: number) {
+  Object.defineProperty(image, 'width', { value: width, configurable: true });
+  Object.defineProperty(image, 'naturalWidth', { value: naturalWidth, configurable: true });
+}
 
 afterEach(() => usePreview.getState().dismiss());
 
@@ -104,5 +110,42 @@ describe('the preview on a touch screen', () => {
     expect(shown()).toBe('A');
     fireEvent.pointerLeave(image);
     expect(shown()).toBeNull();
+  });
+});
+
+describe('the preview of a card at full size', () => {
+  const card = (art: ArtRef) => {
+    const view = render(
+      <>
+        <CardTile art={art} label="A" size="full" />
+        <ArtPreview />
+      </>,
+    );
+    return view.container.querySelector('img[data-art]')!;
+  };
+
+  it('shows only while its place draws the card smaller than its image', () => {
+    const image = card(ref('A'));
+    drawn(image, 275, 275);
+    fireEvent.pointerEnter(image);
+    expect(shown()).toBeNull();
+    tap(image);
+    expect(shown()).toBeNull();
+    fireEvent.pointerLeave(image);
+    // the skill check beside it takes some of its place
+    drawn(image, 180, 275);
+    fireEvent.pointerEnter(image);
+    expect(shown()).toBe('A');
+    fireEvent.pointerLeave(image);
+    expect(shown()).toBeNull();
+    tap(image);
+    expect(shown()).toBe('A');
+  });
+
+  it('shows at any size where it has more parts than the card', () => {
+    const image = card({ ...ref('A'), preview: ['/A.webp', '/B.webp'] });
+    drawn(image, 275, 275);
+    fireEvent.pointerEnter(image);
+    expect(shown()).toBe('A');
   });
 });

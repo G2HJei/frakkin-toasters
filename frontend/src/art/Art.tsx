@@ -95,35 +95,41 @@ const tapOpens = tapOpener();
 
 /**
  * The handlers that show the art's preview while a mouse hovers the element, or once a tap on it, which a click closes.
- * `shows` hears when the element shows it and when the mouse leaves it.
+ * `shows` hears when the element shows it and when the mouse leaves it; `wanted` tells, as the pointer comes, whether the
+ * element needs it.
  */
-export function previewHandlers(art: ArtRef, extra?: ReactNode, shows?: (showing: boolean) => void) {
+export function previewHandlers<E extends Element = Element>(
+  art: ArtRef,
+  extra?: ReactNode,
+  shows?: (showing: boolean) => void,
+  wanted: (element: E) => boolean = () => true,
+) {
   if (art.preview.length === 0) {
     return {};
   }
-  const show = (event: React.PointerEvent) => {
+  const show = (event: React.PointerEvent<E>) => {
     usePreview.getState().show(art, { x: event.clientX, y: event.clientY }, extra ?? null, event.currentTarget);
     shows?.(true);
   };
   return {
-    onPointerEnter: (event: React.PointerEvent) => {
-      if (!isTap(event)) {
+    onPointerEnter: (event: React.PointerEvent<E>) => {
+      if (!isTap(event) && wanted(event.currentTarget)) {
         show(event);
       }
     },
-    onPointerMove: (event: React.PointerEvent) => {
+    onPointerMove: (event: React.PointerEvent<E>) => {
       if (!isTap(event)) {
         usePreview.getState().move({ x: event.clientX, y: event.clientY });
       }
     },
-    onPointerLeave: (event: React.PointerEvent) => {
+    onPointerLeave: (event: React.PointerEvent<E>) => {
       if (!isTap(event)) {
         usePreview.getState().hide(art);
         shows?.(false);
       }
     },
-    onPointerUp: (event: React.PointerEvent) => {
-      if (tapOpens(event)) {
+    onPointerUp: (event: React.PointerEvent<E>) => {
+      if (wanted(event.currentTarget) && tapOpens(event)) {
         usePreview.getState().tap(event.target as Element);
         show(event);
       }
@@ -228,11 +234,22 @@ export function CharacterToken({ character, cylon }: { character: string | null;
   );
 }
 
+// whether its place draws the image smaller than it is; not known before it has loaded
+function isScaledDown(image: HTMLImageElement): boolean {
+  return image.width < image.naturalWidth;
+}
+
 /**
- * An image with the preview on hover, unless what it is part of shows it (`preview={false}`). An image that goes away
- * under the pointer, e.g. on the button just clicked, takes its preview with it: no mouse leaves it.
+ * An image with the preview on hover, unless what it is part of shows it (`preview={false}`), or only while it is drawn
+ * smaller than it is (`'scaled-down'`). An image that goes away under the pointer, e.g. on the button just clicked,
+ * takes its preview with it: no mouse leaves it.
  */
-export function ArtImg({ art, className = '', preview = true, motion }: { art: ArtRef; className?: string; preview?: boolean; motion?: string }) {
+export function ArtImg({ art, className = '', preview = true, motion }: {
+  art: ArtRef;
+  className?: string;
+  preview?: boolean | 'scaled-down';
+  motion?: string;
+}) {
   // by its key: a render makes new refs of the same image
   const { key } = art;
   // only the preview this image showed: a preview can show the same image again (a standee's, with his mat), which
@@ -255,7 +272,9 @@ export function ArtImg({ art, className = '', preview = true, motion }: { art: A
       className={`art art-${art.shape} ${className}`.trim()}
       data-art={art.key}
       data-motion={motion}
-      {...(preview ? previewHandlers(art, undefined, (shown) => (showing.current = shown)) : {})}
+      {...(preview
+        ? previewHandlers<HTMLImageElement>(art, undefined, (shown) => (showing.current = shown), preview === 'scaled-down' ? isScaledDown : undefined)
+        : {})}
     />
   );
 }
@@ -265,8 +284,8 @@ export type CardSize = 'xs' | 'sm' | 'md' | 'lg' | 'full';
 
 /**
  * A card face up: its image, or its name where it has none. A face-up card is a `tile`, a face-down one a `tile back`.
- * A card at full size has no preview, which would show the same image again, unless the preview shows more parts, nor
- * a card whose pile shows it (`preview={false}`).
+ * A card at full size has a preview only while its place is too narrow for it, as it would show the same image again,
+ * unless the preview shows more parts; a card whose pile shows it has none (`preview={false}`).
  */
 export function CardTile({ art, label, size = 'sm', className = '', caption, preview = true }: {
   art: ArtRef | null;
@@ -286,7 +305,7 @@ export function CardTile({ art, label, size = 'sm', className = '', caption, pre
   }
   return (
     <span className={`tile card-tile size-${size} ${className}`.trim()} data-motion={`card:${label}`}>
-      <ArtImg art={art} preview={preview && (size !== 'full' || art.preview.length > 1)} />
+      <ArtImg art={art} preview={preview && size === 'full' && art.preview.length === 1 ? 'scaled-down' : preview} />
       {caption && <span className="card-caption">{caption}</span>}
     </span>
   );

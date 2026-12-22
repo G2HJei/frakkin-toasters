@@ -736,7 +736,8 @@ keep up. The mockups are `mockups/ionian-*.png`, drawn when it was a modal over 
 ## Hover
 
 `src/table/reveal.tsx`: a pile shows what it holds in one fixed popover (`RevealLayer`), its cards without a preview of
-their own; a single image shows its preview (`ArtPreview`); a group of face-up cards shows whole too, only its cards
+their own; a single image shows its preview (`ArtPreview`), one of the turn's cards, which lie at full size, only while
+the column is too narrow for it (`ArtImg`'s `scaled-down`: drawn smaller than its image); a group of face-up cards shows whole too, only its cards
 opening it, each without a preview of its own (`Revealing`, `RevealingTiles`, `CardTile`'s `preview={false}`): a
 face-up hand, the face-up cards of a mat's pile ("Revealed" apart from the viewer's own; its back keeps its own
 popover), the Quorum Cards in play, a skill check's frames (played before, face up, face down, matching, not matching,

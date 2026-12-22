@@ -2291,9 +2291,11 @@ details[open] > summary::before {
     top: 62%;
 }
 
-/* the result's icons lie at the same places on every Ally Card; a shadow lifts the token off the card */
+/* the result's icons lie at the same places on every Ally Card; a shadow lifts the token off the card. The pointer goes
+   through it, so the card under it keeps its preview */
 .turn .turn-cards .encounter-token {
     position: absolute;
+    pointer-events: none;
     width: 13%;
     translate: -50% -50%;
     filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.8));
