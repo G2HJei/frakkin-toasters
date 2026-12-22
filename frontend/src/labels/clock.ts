@@ -30,14 +30,18 @@ export function playerTime(minutes: number): string {
 
 // how long someone takes to respond, in its two largest units ("1 day 4 hours", "12 minutes")
 export function responseTime(milliseconds: number): string {
-  const { days, hours, minutes } = parts(milliseconds);
-  const units: [number, string][] = days > 0 ? [[days, 'day'], [hours, 'hour']] : [[hours, 'hour'], [minutes, 'minute']];
   return (
-    units
-      .filter(([count]) => count > 0)
+    largestUnits(milliseconds)
       .map(([count, unit]) => `${count} ${unit}${count === 1 ? '' : 's'}`)
       .join(' ') || 'less than a minute'
   );
+}
+
+// the two largest units of a time, without an empty one: none under a minute
+export function largestUnits(milliseconds: number): [number, string][] {
+  const { days, hours, minutes } = parts(milliseconds);
+  const units: [number, string][] = days > 0 ? [[days, 'day'], [hours, 'hour']] : [[hours, 'hour'], [minutes, 'minute']];
+  return units.filter(([count]) => count > 0);
 }
 
 // how long ago something happened, in its largest whole unit ("3 hours ago"), for the games' lists

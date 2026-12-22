@@ -4,6 +4,7 @@
 import { Resource_VALUES, ShipType_VALUES } from '../wire/types';
 import type { Cause, DiceStatistics, GameReport, GameStatistics, Moment, PlayerReport, PlayerStatistics, Team, TitleChange } from '../wire/types';
 import type { TypeRef } from '../wire/schema';
+import { largestUnits } from './clock';
 import { commonNoun, constantLabel, joinParts, joinWords, partsText, playerPart, type LabelContext, type Part } from './describe';
 
 export function endingHeading(winner: Team | null | undefined, abandoned: boolean): string {
@@ -303,8 +304,12 @@ export interface GameFigure {
   label: string;
 }
 
-/** The game's statistics, a line for each thing they tell of: "Crisis Cards: 8 drawn, 38% without a jump icon". */
-export function gameFigures(statistics: GameStatistics): { label: string; figures: GameFigure[] }[] {
+/**
+ * The game's statistics, a line for each thing they tell of: "Crisis Cards: 8 drawn, 38% without a jump icon".
+ *
+ * @param length how long the game lasted in milliseconds, null while that isn't known
+ */
+export function gameFigures(statistics: GameStatistics, length: number | null): { label: string; figures: GameFigure[] }[] {
   const checks = statistics.skillChecks ?? {};
   // the server's map has no order: the most first
   const ships = Object.entries(statistics.shipsLost ?? {})
@@ -312,6 +317,7 @@ export function gameFigures(statistics: GameStatistics): { label: string; figure
     .sort((a, b) => b.count - a.count || a.noun.localeCompare(b.noun))
     .map(({ noun, count }) => counted(count, noun));
   return [
+    ...(length === null ? [] : [{ label: 'Length', figures: lengthFigures(length) }]),
     { label: 'Crisis Cards', figures: [{ value: `${statistics.crisisCards}`, label: 'drawn' }, { value: percent(statistics.crisisCardsWithoutJumpIcon, statistics.crisisCards), label: 'without a jump icon' }] },
     {
       label: '“Engine Room”',
@@ -334,6 +340,11 @@ export function gameFigures(statistics: GameStatistics): { label: string; figure
     { label: 'Nukes', figures: [{ value: `${statistics.nukesUsed}`, label: 'used' }] },
     { label: 'Dice', figures: diceFigures(statistics.dice) },
   ];
+}
+
+function lengthFigures(length: number): GameFigure[] {
+  const units = largestUnits(length);
+  return units.length > 0 ? units.map(([count, unit]) => counted(count, unit)) : [counted(0, 'minute')];
 }
 
 // The average of a fair die is 4.5. An attack nobody made has no luck to tell.

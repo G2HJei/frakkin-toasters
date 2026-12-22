@@ -238,6 +238,22 @@ describe('ResultsDialog', () => {
     expect(game).not.toHaveTextContent('of viper attacks hit');
   });
 
+  it('tells how long the game lasted, in days or, within one, in hours, once the room says when it ended', () => {
+    useGameStore.setState({ report });
+    const startedAt = '2026-11-26T12:00:00Z';
+    const game = () => screen.getByRole('region', { name: 'game statistics' });
+    const played = renderResults('adama', { ...room, startedAt, endedAt: '2026-12-08T16:04:05Z' });
+    expect(game()).toHaveTextContent('Length12 days4 hours');
+    played.unmount();
+
+    const live = renderResults('adama', { ...room, startedAt, endedAt: '2026-11-26T14:30:00Z' });
+    expect(game()).toHaveTextContent('Length2 hours30 minutes');
+    live.unmount();
+
+    renderResults('adama', { ...room, startedAt, endedAt: null });
+    expect(game()).not.toHaveTextContent('Length');
+  });
+
   it('shows the jumps and who took the titles in the chart, and both in the tooltip of their turn', () => {
     useGameStore.setState({ report });
     renderResults('adama');

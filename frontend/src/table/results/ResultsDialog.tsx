@@ -156,7 +156,7 @@ function Statistics({ report, room }: { report: GameReport; room: Room | null })
       <div className="results-figures">
         <PlayerStatisticsTable report={report} />
         <div className="results-fleet">
-          {report.statistics && <GameFigures statistics={report.statistics} />}
+          {report.statistics && <GameFigures statistics={report.statistics} length={lengthOf(room)} />}
           <ResourcesChart
             resources={report.resources ?? []}
             titles={report.titles ?? []}
@@ -260,12 +260,17 @@ function PlayerStatisticsTable({ report }: { report: GameReport }) {
   );
 }
 
-function GameFigures({ statistics }: { statistics: GameStatistics }) {
+// The report comes just before the room that says when the game ended.
+function lengthOf(room: Room | null): number | null {
+  return room?.startedAt && room.endedAt ? Date.parse(room.endedAt) - Date.parse(room.startedAt) : null;
+}
+
+function GameFigures({ statistics, length }: { statistics: GameStatistics; length: number | null }) {
   return (
     <section aria-label="game statistics">
       <h3>The game</h3>
       <dl className="results-game">
-        {gameFigures(statistics).map((line) => (
+        {gameFigures(statistics, length).map((line) => (
           <div key={line.label}>
             <dt>{line.label}</dt>
             <dd>
