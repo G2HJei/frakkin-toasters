@@ -113,12 +113,15 @@ folding it as it went gave.
   players still to play (after the one asked, the current player last: `helpRate` times his hand, one at most in the
   "Brig", none from a revealed Cylon, their count spread as well) and the two Destiny cards (two of each of five
   colours: their spread, at 6 against a check of fewer than three colours, a margin for the matching cards, nothing
-  for three and 2 for more). The cards put in face up ("Investigative Committee") count as they are, the seat's own
+  for three and 6 for more). The cards put in face up ("Investigative Committee") count as they are, the seat's own
   cards and those still to come besides. `odds(added)` is the same with cards the bot would add, `chance(threshold,
   added)` the chance of a total ("A Second Chance"'s miracle token), and `committed()` the strength in already: the
   cards the seat has seen, the others' at their expected strength and the Destiny cards as counted, none of the
-  players still to play. Once the cards are divided their strength decides.
-  A Cylon's card against the check is any colour it doesn't count, Treachery included. The cards before a check change
+  players still to play. Once the cards are divided their strength decides, and `strengthIn(check, card)` what a card
+  adds there: by the pile it lies on (twice an Engineering card's after "Establish Network", 1 for a 0 after "All Hands
+  on Deck"), otherwise by the colours that count, nothing for the colour of "Blind Devotion".
+  A Cylon's card against the check is any colour it doesn't count, Treachery included. A Cylon puts nothing into a check
+  that fails without him: below 5% to reach its partial pass or difficulty (`HOPELESS`), neither sabotage nor cover. The cards before a check change
   the estimate: `inSight()` has a Cylon still to play put in nothing rather than sabotage in sight ("Investigative
   Committee"), `counting(color)` counts a colour for the check ("Scientific Research", "At Any Cost"), and
   `withoutDestiny()` drops the Destiny cards ("Guts and Initiative"). Once those cards are played, the active check
@@ -203,6 +206,14 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   the exposure.
   Under "At Any Cost" a human puts every Treachery card that adds strength into a check he wants passed (`ALL_IN`): it
   has no other use in his hand.
+  A human puts a card of strength 0 in for its skill check ability (`CheckAbilities`, none after "Restore Order"), each
+  ability once and by what it does with the set in: "Iron Will" by the fail it prevents from 4 under the difficulty
+  against the morale lost at 0 or less, "All Hands on Deck" by the set's cards of 0 as 1 each, "Trust Instincts" by
+  two Destiny cards at their deck mean for the counted colours, "Establish Network" by the set's Engineering strength
+  again, "Install Upgrades" by its 1 or 2 Engineering draws, "Protect the Fleet" by an unmanned viper's activation
+  with 3 Piloting strength in, "Quick Thinking" a little; the last three for a trusted current player. Such a card
+  doesn't count toward the lead or toward what the check needs, so "Install Upgrades" still goes into a check that holds
+  enough. "Red Tape", "Dogfight" and "Force Their Hand" stay out: they cost the humans as often as they help.
   The best set the decision covers is filled; a filling a rule refuses gives way to the next.
 - The cards before a check (`PlayCardsBeforeSkillCheckEvent`): a human plays every card whose effect beats its cost
   and the card's strength put into the check instead, one of each and one Reckless or "Restore Order" card at most
@@ -340,9 +351,11 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   check by their strength there, "Secret Destiny" and "Choose a Different Path" swap a crisis worse than the
   average one, "Moral Compass" takes the better section, "Mysterious Intuition" a pass or a fail by the check's
   value, "Modifications" the activation by `RevealedCylonPolicy.fleet`, "Fast Learner" by the colour's need, "Blind
-  Devotion" zeroes a colour the check doesn't count, "Friends in Low Places" by trust in the checked player, "Necessary
-  Steps" and "Exploit a Weakness" the Mutiny Card to where it harms least, "Dogfight", "Quick Thinking" and "Force
-  Their Hand" by the card's strength for or against the check, a new President by trust; any other optional ability
+  Devotion" zeroes a colour the check doesn't count (its own and those the cards before it add), "Friends in Low
+  Places" by trust in the checked player, "Necessary Steps" and "Exploit a Weakness" the Mutiny Card to where it harms
+  least, "Dogfight", "Quick Thinking", "Force Their Hand" and Cally's "Quick Fix" by what the card does to the check's
+  odds (exact once the cards are divided, by `CheckOdds.strengthIn`, so an Engineering card after "Scientific
+  Research" helps) plus a little for the margin, a new President by trust; any other optional ability
   helps its owner a little. A once-per-game use (`CharacterAbility.isMiracle`) costs 1.2 before the Sleeper Agent
   phase, since the bot may still become a Cylon, and 0.2 after it, when he uses it as soon as it fits.
 - `IonianPolicy`, the Ionian Nebula's decisions, first policies on the tokens the seat knows: the Trial counts a human's
@@ -372,6 +385,9 @@ go at 1.5 rounds a unit, half with a resource at 2 or less). The side plays for 
   "Tactical Plot", "Hybrid Tank", "Datastream", the President's title), the Quorum and Mutiny Cards, "Launch Scout",
   "Consolidate Power" and "Popular Influence", and the move to a location with one of those actions, or staying at one;
   his cover without the help a plausible action gives.
+  The "Engine Room" is worth the jump track's space, half in a calm game (no Cylon ship around Galactica, nobody the
+  seat suspects or knows to be a Cylon, before the Sleeper Agent phase: the cards are worth keeping for the checks), and
+  nothing once activated in this turn (`PegasusProjection.engineRoomActivated`: the next Crisis Card takes one).
   A card paid for something (a move, the Engine Room, a Personal Goal) is a chosen discard (`Outcomes.discardCost`, at
   the strength a discard counts it at: a human's Treachery of some strength free, and a pick filled with the cards
   cheapest by it), a Mutiny Card besides for a "Bait"; an answer of its own that sends the seat to the "Brig" (a Mutiny Card past those it
@@ -662,6 +678,20 @@ pilots' launches below):
   and a resource at 0 after the Personal Goals ends 2,393 Kobol games instead of 2,358; the population at 0 ends 3,101
   instead of 3,459. No fallback; the Ionian Nebula runs stop in 3 and 5 three-player games on
   `LineOfSuccessionSelector.noNextInLine`, a finding before the change as well.
+- The Engine Room, the cards of strength 0 for their abilities, the Destiny cards at 6 for a check of four colours,
+  the Cylons kept out of hopeless checks and the abilities judged by the pile a card lies on (2026-12-22, together, at
+  5,000 games per player count on the seeds from 5001, 25,000 games per objective): the humans won 7,670 of 100,000
+  games instead of 7,001 (7.7% from 7.0%, about 5.7 standard errors). Kobol 14.1% from 12.7% (about 4.6, every
+  player count 1.2 to 1.5 points up), Earth 5.6% from 5.4% (1.2, within the noise), Ionian Nebula 6.7% from 6.2%
+  (2.3) and New Caprica 4.3% from 3.8% (3.0). The "Engine Room" goes 3.1 times a game at Kobol instead of 4.2 (Earth
+  1.3 and 1.7, Ionian Nebula 3.0 and 4.1, New Caprica 2.9 and 4.0). The checks of stakes 1 to 3 pass 54% at Kobol
+  instead of 51% (Earth 58% and 57%, Ionian Nebula 55% and 53%, New Caprica 52% and 49%) with 0.4 cards more, most of
+  them cards of 0 for their abilities, and the hidden Cylons flip 13% to 14% of the checks below stakes of 1 instead
+  of 16% to 17%. Cally's "Quick Fix" had no value of its own: it discarded a card at random every time, a helping one
+  as often as not. No fallback at Kobol, Earth or the Ionian Nebula, which stop one three-player game each at the
+  round cap; New Caprica stops 6 games of 25,000 before and 8 after on a queued `ExecuteEvent` found invalid (after a
+  discard, "Necessary Steps" or the Admiral's order to leave) and one on a `NullPointerException` with 2 fallbacks
+  on `MoveFromDetentionEvent`, engine findings the change only moves to other seeds.
 - What the search found and fixed besides: a fighter shields the civilian ships beside it (`Board`), "Main Batteries"
   hits only raiders, a jump puts the Cylon ships off rather than destroying them, the final jump weighs a roll that may
   take the last population, the humans still to play follow a human's lead into a check, and a chosen "Bait" or "Dradis

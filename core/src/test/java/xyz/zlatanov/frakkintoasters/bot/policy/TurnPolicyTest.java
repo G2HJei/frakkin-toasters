@@ -6,6 +6,7 @@ import xyz.zlatanov.frakkintoasters.bot.Bot;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
+import xyz.zlatanov.frakkintoasters.event.location.pegasus.EngineRoomEvent;
 import xyz.zlatanov.frakkintoasters.event.ActivateViperEvent;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.location.colonialone.PresidentsOfficeEvent;
@@ -91,6 +92,38 @@ class TurnPolicyTest extends PolicyHarness {
 
         galacticaBoard.decreasePopulation(1);
         assertNotEquals(new BotMove.Submit(new FTLControlEvent(GAETA)), move(decide(GAETA, ActionEvent.class)));
+    }
+
+    // The "Engine Room" already waits for this turn's next Crisis Card: a second activation adds nothing.
+    @Test
+    void theEngineRoomIsNotActivatedTwiceInATurn() {
+        moveTo(ENGINE_ROOM, FELIX_GAETA);
+        raiderAt(GALACTICA_SPACE_1);
+        val first = new SkillCard(1, SkillCardType.LAUNCH_SCOUT);
+        val second = new SkillCard(1, SkillCardType.REPAIR);
+        hand(GAETA, first, second, new SkillCard(3, SkillCardType.CONSOLIDATE_POWER));
+        val room = new EngineRoomEvent(GAETA, first, second);
+        assertFalse(Double.isNaN(value(GAETA, room)));
+
+        game.turn().activateEngineRoom();
+
+        assertTrue(Double.isNaN(value(GAETA, room)));
+    }
+
+    // No Cylon ship around Galactica, nobody suspected and the Sleeper Agent phase to come: the two cards are worth
+    // more kept for the checks than the jump track's space is now.
+    @Test
+    void theEngineRoomIsWorthLessInACalmGame() {
+        moveTo(ENGINE_ROOM, FELIX_GAETA);
+        val first = new SkillCard(1, SkillCardType.LAUNCH_SCOUT);
+        val second = new SkillCard(1, SkillCardType.REPAIR);
+        hand(GAETA, first, second, new SkillCard(3, SkillCardType.CONSOLIDATE_POWER));
+        val room = new EngineRoomEvent(GAETA, first, second);
+        val calm = value(GAETA, room);
+
+        raiderAt(GALACTICA_SPACE_1);
+
+        assertTrue(calm < value(GAETA, room), calm + " against " + value(GAETA, room));
     }
 
     // A raider next to a civilian ship destroys it when it activates; the other one only attacks Galactica.

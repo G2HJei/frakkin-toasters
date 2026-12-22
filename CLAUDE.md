@@ -41,7 +41,7 @@ by sound, email and push to the installed app, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, a player's own notes in a game, and each player's page of
 finished games), and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
-humans win about 12%, and playing well (search) is what is left of J.
+humans win about 14% at Kobol, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): random games play to an ending
 (`./gradlew :core:fuzz`, also `-Pobjective=EARTH`, `IONIAN_NEBULA` and `NEW_CAPRICA`; 10,000 seeds per player count leave only `NO_END`
 games, a valid stall (every human in the "Brig", where nobody draws a Crisis Card) or a slow game that ends with

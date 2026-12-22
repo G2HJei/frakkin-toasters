@@ -86,6 +86,8 @@ public final class SkillCheckPolicy implements Policy {
     // "At Any Cost": a human puts every Treachery card that adds strength into a check he wants passed; it has no
     // other use in his hand. This much off a set for each one it leaves out.
     private static final double ALL_IN       = 10;
+    // A Cylon puts nothing into a check whose fail is this sure without him: his cards would only show.
+    private static final double HOPELESS     = 0.05;
 
     @Override
     public String name() {
@@ -141,7 +143,8 @@ public final class SkillCheckPolicy implements Policy {
                 : Double.POSITIVE_INFINITY;
         val revealing = hidden <= 0;
         final Predicate<SkillCard> usable = switch (situation.playing()) {
-            case HUMAN -> card -> odds.strength(card) > 0;
+            // his cards of the colors that count, and a card of strength 0 for its ability (CheckAbilities)
+            case HUMAN -> card -> odds.strength(card) > 0 || CheckAbilities.usable(active, card);
             // a Treachery card says who played it, unless the check decides the game
             case HIDDEN_CYLON -> card -> odds.strength(card) != 0
                     && (card.type().color() != SkillCardColor.TREACHERY || Math.abs(stakes) >= DECISIVE || revealing);
@@ -178,15 +181,22 @@ public final class SkillCheckPolicy implements Policy {
                     // The humans still to play follow his lead: they put in about as much of their hands as he did.
                     // Each weighs his own cards' cost as he puts them in, so the lead doesn't count it again: counted
                     // here too, the first players held back and the table passed fewer checks.
-                    val lead = Math.clamp(candidate.cards().size() / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
+                    // the cards of strength 0 go in for their abilities: the others follow his strength
+                    val strong = candidate.cards().stream().filter(card -> card.value() > 0).count();
+                    val lead = Math.clamp(strong / Math.max(1, share), LEAST_LEAD, MOST_LEAD);
                     val following = odds.following(lead);
                     val followed = following.odds(candidate.cards());
                     val left = treachery - candidate.cards().stream().filter(SkillCheckPolicy::isTreachery).count();
+                    val abilities = strong < candidate.cards().size()
+                            ? CheckAbilities.worth(situation, outcomes, following, results, active, candidate.cards())
+                            : 0;
                     score = Outcomes.expected(followed, results)
-                            + miracle(following, miracleFrom, miracle, candidate.cards()) - cost - ALL_IN * left;
+                            + miracle(following, miracleFrom, miracle, candidate.cards()) + abilities - cost
+                            - ALL_IN * left;
                     surplus = surplus(odds, committed, target, candidate.cards());
-                    reason = String.format(Locale.ROOT, "%d in, pass %.0f%%%s", candidate.cards().size(),
-                            100 * followed.pass(), committed >= target ? ", enough in" : "");
+                    reason = String.format(Locale.ROOT, "%d in, pass %.0f%%%s%s", candidate.cards().size(),
+                            100 * followed.pass(), committed >= target ? ", enough in" : "",
+                            abilities != 0 ? String.format(Locale.ROOT, ", abilities %.1f", abilities) : "");
                 }
                 case HIDDEN_CYLON -> {
                     val against = candidate.cards().stream()
@@ -213,8 +223,18 @@ public final class SkillCheckPolicy implements Policy {
             }
             scored.add(candidate.scored(score + outcomes.noise(), reason, surplus));
         }
-        val needed = scored.stream().filter(candidate -> !candidate.surplus()).collect(Collectors.toList());
+        // A Cylon keeps out of a check that fails without him: what he put in would only show.
+        val hopeless = situation.playing().cylon() && odds.chance(lowest(active), List.of()) < HOPELESS;
+        val needed = scored.stream()
+                .filter(candidate -> !candidate.surplus() && (!hopeless || candidate.cards().isEmpty()))
+                .collect(Collectors.toList());
         return best(answers, needed).or(() -> best(answers, scored));
+    }
+
+    // the least strength that doesn't fail the check: its partial pass or its difficulty
+    private static int lowest(GameProjection.SkillCheckProjection active) {
+        return active.partialPass() != null && active.partialPass() < active.difficulty() ? active.partialPass()
+                : active.difficulty();
     }
 
     // what the miracle token is worth to the humans by its chance with these cards in
@@ -222,12 +242,13 @@ public final class SkillCheckPolicy implements Policy {
         return miracleFrom == null ? 0 : odds.chance(miracleFrom, cards) * worth;
     }
 
-    // A set reaches the target without its weakest card: that card is more than the check needs.
+    // A set reaches the target without its weakest card: that card is more than the check needs. The cards of strength
+    // 0 go in for their abilities and don't count.
     private static boolean surplus(CheckOdds odds, double committed, int target, List<SkillCard> cards) {
-        if (cards.isEmpty()) {
+        val strengths = cards.stream().filter(card -> card.value() > 0).mapToDouble(odds::strength).toArray();
+        if (strengths.length == 0) {
             return false;
         }
-        val strengths = cards.stream().mapToDouble(odds::strength).toArray();
         val total = Arrays.stream(strengths).sum();
         val weakest = Arrays.stream(strengths).min().orElse(0);
         return committed + total - weakest >= target;

@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.Side;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.bot.eval.CardWorth;
+import xyz.zlatanov.frakkintoasters.bot.eval.CheckOdds;
 import xyz.zlatanov.frakkintoasters.engine.answer.LegalAnswers;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -17,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.event.character.FastLearnerEvent;
 import xyz.zlatanov.frakkintoasters.event.character.FastLearnerIntoCheckEvent;
 import xyz.zlatanov.frakkintoasters.event.character.HumanDelusionEvent;
 import xyz.zlatanov.frakkintoasters.event.character.PoliticallyAdroitEvent;
+import xyz.zlatanov.frakkintoasters.event.character.QuickFixEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ForcedDiscardEvent;
 import xyz.zlatanov.frakkintoasters.event.character.FriendsInLowPlacesEvent;
 import xyz.zlatanov.frakkintoasters.event.character.ModificationsEvent;
@@ -85,6 +87,8 @@ public final class AbilityPolicy implements Policy {
     private static final double AVERAGE_CRISIS = -0.8;
     // what a strength point in a check is worth, of the check's stakes
     private static final double PER_STRENGTH  = 0.15;
+    // what a strength point is worth beyond the result it brings: the margin against what may still change it
+    private static final double MARGIN        = 0.02;
     // a Mutiny Card in a human's hand, and in a Cylon's
     private static final double MUTINY_HUMAN  = 0.4;
     private static final double MUTINY_CYLON  = 0.2;
@@ -235,13 +239,15 @@ public final class AbilityPolicy implements Policy {
             case FastLearnerEvent learner -> FAST_LEARNER * (CardsPolicy.drawWorth(situation, learner.color(), 0)
                     + CardsPolicy.drawWorth(situation, learner.color(), 1) + CardsPolicy.drawWorth(situation, learner.color(), 2));
             // the color counts 0 in the check: good for the humans on a color that counts against it
-            case BlindDevotionEvent devotion -> checkColors(situation).contains(devotion.color()) ? -BLIND : BLIND;
+            case BlindDevotionEvent devotion -> counted(situation).contains(devotion.color()) ? -BLIND : BLIND;
             case FriendsInLowPlacesEvent friends -> -friends.adjustment() * PER_STRENGTH * trust(outcomes, checked(situation));
             case NecessaryStepsEvent steps -> -CardValues.mutinyHarm(steps.given()) * (0.5 + outcomes.cylon(steps.drawerPlayerNumber()));
             case DogfightEvent dogfight -> dogfight.removedCard() == null ? 0
                     : -strength(situation, outcomes, dogfight.removedCard()) - situation.tuning().value().viper();
             case QuickThinkingEvent thinking -> thinking.cardToRemove() == null ? 0
                     : -strength(situation, outcomes, thinking.cardToRemove());
+            // "Quick Fix" discards a card of the check: worth what the card did against it
+            case QuickFixEvent fix -> -strength(situation, outcomes, fix.card());
             case ForceTheirHandEvent force -> force.skillCard() == null ? -mutiny(outcomes, force.playerNumber())
                     : strength(situation, outcomes, force.skillCard());
             case ExploitAWeaknessEvent exploit -> -mutiny(outcomes, exploit.targetHumanPlayer());
@@ -296,21 +302,36 @@ public final class AbilityPolicy implements Policy {
         return situation.projection().turn().currentPlayer();
     }
 
-    private static List<?> checkColors(Situation situation) {
+    // the colors that count in the check being made: its own and those the cards before it or an ability add
+    private static List<?> counted(Situation situation) {
         val check = situation.projection().skillCheck();
-        return check == null || check.colors() == null ? List.of() : check.colors();
+        return check == null || check.colors() == null ? List.of() : CheckOdds.counted(check);
     }
 
-    // what the card does in the check being made for the humans: its strength for or against, by the check's stakes
+    // What the card does for the humans in the check being made: in it, what the result loses without it, and out of it,
+    // what the result gains with it, each by the check's odds (exact once the cards are divided), its strength as it
+    // counts there (the pile it lies on, "Scientific Research"'s Engineering, "Establish Network"), and a little for
+    // the margin. Before the check, its strength by the check's stakes.
     private static double strength(Situation situation, Outcomes outcomes, SkillCard card) {
         val type = coming(situation);
         if (type == null) {
             return 0;
         }
         val hit = checked(situation);
-        val stakes = outcomes.check(type, SkillCheckResult.PASS, hit) - outcomes.check(type, SkillCheckResult.FAIL, hit);
-        val sign = checkColors(situation).contains(card.type().color()) ? 1 : -1;
-        return sign * card.value() * PER_STRENGTH * stakes;
+        val active = situation.projection().skillCheck();
+        if (active == null) {
+            val stakes = outcomes.check(type, SkillCheckResult.PASS, hit) - outcomes.check(type, SkillCheckResult.FAIL, hit);
+            val sign = type.skillCheckColors().contains(card.type().color()) ? 1 : -1;
+            return sign * card.value() * PER_STRENGTH * stakes;
+        }
+        val odds = CheckOdds.of(situation.projection(), situation.memory(), situation.seat(), situation.tuning(),
+                outcomes::cylon).orElseThrow();
+        val results = outcomes.results(type, hit);
+        val contribution = CheckOdds.strengthIn(active, card);
+        val inCheck = active.matchingPile().contains(card) || active.nonMatchingPile().contains(card);
+        val with = Outcomes.expected(odds.odds(List.of(), inCheck ? 0 : contribution), results);
+        val without = Outcomes.expected(odds.odds(List.of(), inCheck ? -contribution : 0), results);
+        return with - without + MARGIN * contribution;
     }
 
     // a Mutiny Card to the player: a human's trouble, a Cylon's tool

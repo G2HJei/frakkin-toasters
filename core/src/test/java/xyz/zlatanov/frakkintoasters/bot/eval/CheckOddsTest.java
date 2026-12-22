@@ -52,6 +52,15 @@ class CheckOddsTest extends TestHarness {
         assertTrue(odds.odds(List.of(new SkillCard(3, REPAIR))).pass() < odds.odds().pass(), "a card of another color");
     }
 
+    // "Inspirational Leader": a card of strength 1 counts for the check whatever its color, a stronger one doesn't.
+    @Test
+    void underInspirationalLeaderACardOfOneCounts() {
+        val odds = CheckOdds.of(new Check(10, null, COLORS, null, List.of(), List.of(), null, true));
+
+        assertEquals(1, odds.strength(new SkillCard(1, REPAIR)));
+        assertEquals(-3, odds.strength(new SkillCard(3, REPAIR)));
+    }
+
     @Test
     void cardsFromACylonGoAgainstTheCheck() {
         val human = CheckOdds.of(new Check(8, null, COLORS, null, List.of(), List.of(new Cards(3, 0)), null));
@@ -113,13 +122,13 @@ class CheckOddsTest extends TestHarness {
         assertTrue(CheckOdds.of(projection, new BotMemory(1), 1, BotPreset.STEADY.tuning(), player -> 0).isEmpty());
     }
 
-    // The Destiny cards count nothing to a check of three colors, 6 against one of fewer and 2 for one of more.
+    // The Destiny cards count nothing to a check of three colors, 6 against one of fewer and 6 for one of more.
     @Test
     void theDestinyCardsCountByTheCheckColors() {
         assertEquals(-6, CheckOdds.destiny(List.of(POLITICS)));
         assertEquals(-6, CheckOdds.destiny(COLORS));
         assertEquals(0, CheckOdds.destiny(THREE_COLORS));
-        assertEquals(2, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, TACTICS, SkillCardColor.ENGINEERING)));
+        assertEquals(6, CheckOdds.destiny(List.of(POLITICS, LEADERSHIP, TACTICS, SkillCardColor.ENGINEERING)));
     }
 
     // What is in already: the seat's own cards, the others' at their expected strength and the Destiny cards' 6

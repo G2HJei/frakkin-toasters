@@ -37,11 +37,11 @@ public final class CheckOdds {
     // the Destiny deck: two cards of each of these
     private static final List<SkillCardColor> DESTINY_COLORS = List.of(SkillCardColor.POLITICS,
             SkillCardColor.LEADERSHIP, SkillCardColor.TACTICS, SkillCardColor.PILOTING, SkillCardColor.ENGINEERING);
-    // The Destiny cards' total as the bots count it: even in a check of three colors, 6 against one of fewer, which
-    // leaves the matching cards a margin, and 2 for one of more
+    // The Destiny cards' total as the bots count it: even in a check of three colors, 6 against one of fewer and 6 for
+    // one of more, which leaves the matching cards a margin either way
     private static final int    EVEN_COLORS     = 3;
     private static final double DESTINY_AGAINST = -6;
-    private static final double DESTINY_FOR     = 2;
+    private static final double DESTINY_FOR     = 6;
 
     public record Odds(double pass, double partialPass, double fail) {
 
@@ -74,9 +74,19 @@ public final class CheckOdds {
      * @param seen      the cards in the check the bot has seen: its own, and the others' put in face up
      * @param others    the other cards, but the Destiny cards
      * @param known     the strength, once the cards are divided
+     * @param onesCount whether a card of strength 1 counts for the check whatever its color ("Inspirational Leader")
      */
     public record Check(int difficulty, Integer partialPass, List<SkillCardColor> colors, SkillCardColor zeroColor,
-                        List<SkillCard> seen, List<Cards> others, Integer known) {
+                        List<SkillCard> seen, List<Cards> others, Integer known, boolean onesCount) {
+
+        public Check(int difficulty, Integer partialPass, List<SkillCardColor> colors, SkillCardColor zeroColor,
+                     List<SkillCard> seen, List<Cards> others, Integer known) {
+            this(difficulty, partialPass, colors, zeroColor, seen, others, known, false);
+        }
+
+        Check with(List<SkillCardColor> colors, List<Cards> others) {
+            return new Check(difficulty, partialPass, colors, zeroColor, seen, others, known, onesCount);
+        }
     }
 
     private final Check  check;
@@ -128,12 +138,22 @@ public final class CheckOdds {
     }
 
     /**
-     * What the two Destiny cards add to a check of these colors: nothing to one of three, 6 less to one of fewer and 2
+     * What the two Destiny cards add to a check of these colors: nothing to one of three, 6 less to one of fewer and 6
      * more to one of more. Their spread stays the decks'.
      */
     static double destiny(List<SkillCardColor> colors) {
         val counted = (int) DESTINY_COLORS.stream().filter(colors::contains).count();
         return counted < EVEN_COLORS ? DESTINY_AGAINST : counted == EVEN_COLORS ? 0 : DESTINY_FOR;
+    }
+
+    /**
+     * What a Destiny card adds to a check of these colors on average, as the deck holds them ("Trust Instincts").
+     */
+    public static double destinyCardMean(List<SkillCardColor> colors) {
+        return DESTINY_COLORS.stream()
+                .mapToDouble(color -> (colors.contains(color) ? 1 : -1) * DeckStats.mean(color))
+                .average()
+                .orElse(0);
     }
 
     /**
@@ -159,6 +179,33 @@ public final class CheckOdds {
             }
         }
         return colors;
+    }
+
+    /**
+     * What the card adds to the active check: once the cards are divided by the pile it lies on (twice an Engineering
+     * card's strength after "Establish Network", 1 for a card of 0 after "All Hands on Deck"), otherwise by the colors
+     * that count; nothing for the color "Blind Devotion" named.
+     */
+    public static double strengthIn(GameProjection.SkillCheckProjection active, SkillCard card) {
+        val color = card.type().color();
+        if (color == active.zeroStrengthColor()) {
+            return 0;
+        }
+        val effects = active.effects() == null ? List.<SkillCheckEffect>of() : active.effects();
+        int value = card.value();
+        if (value == 0 && effects.contains(SkillCheckEffect.ZERO_STRENGTH_ADDS_ONE)) {
+            value = 1;
+        } else if (color == SkillCardColor.ENGINEERING && effects.contains(SkillCheckEffect.ENGINEERING_DOUBLED)) {
+            value *= 2;
+        }
+        if (active.matchingPile().contains(card)) {
+            return value;
+        }
+        if (active.nonMatchingPile().contains(card)) {
+            return -value;
+        }
+        val onesCount = effects.contains(SkillCheckEffect.ONE_STRENGTH_COUNTS_POSITIVE) && card.value() == 1;
+        return counted(active).contains(color) || onesCount ? value : -value;
     }
 
     /**
@@ -211,8 +258,9 @@ public final class CheckOdds {
         val divided = active.totalStrength() != null || !active.matchingPile().isEmpty()
                 || !active.nonMatchingPile().isEmpty();
         val known = divided ? active.strength() : null;
+        val onesCount = active.effects() != null && active.effects().contains(SkillCheckEffect.ONE_STRENGTH_COUNTS_POSITIVE);
         return Optional.of(new CheckOdds(new Check(active.difficulty(), active.partialPass(), counted(active),
-                active.zeroStrengthColor(), seen, others, known)));
+                active.zeroStrengthColor(), seen, others, known, onesCount)));
     }
 
     /**
@@ -246,8 +294,7 @@ public final class CheckOdds {
                         ? new Cards(cards.cards() * (1 + (lead - 1) * (1 - cards.suspicion())), cards.suspicion(), true)
                         : cards)
                 .toList();
-        return new CheckOdds(new Check(check.difficulty(), check.partialPass(), check.colors(), check.zeroColor(),
-                check.seen(), others, check.known()), destiny);
+        return new CheckOdds(check.with(check.colors(), others), destiny);
     }
 
     /**
@@ -258,8 +305,7 @@ public final class CheckOdds {
         val others = check.others().stream()
                 .map(cards -> cards.expected() ? new Cards(cards.cards() * (1 - cards.suspicion()), 0, true) : cards)
                 .toList();
-        return new CheckOdds(new Check(check.difficulty(), check.partialPass(), check.colors(), check.zeroColor(),
-                check.seen(), others, check.known()), destiny);
+        return new CheckOdds(check.with(check.colors(), others), destiny);
     }
 
     /**
@@ -270,8 +316,7 @@ public final class CheckOdds {
         if (!colors.contains(color)) {
             colors.add(color);
         }
-        return new CheckOdds(new Check(check.difficulty(), check.partialPass(), colors, check.zeroColor(), check.seen(),
-                check.others(), check.known()), destiny);
+        return new CheckOdds(check.with(colors, check.others()), destiny);
     }
 
     /**
@@ -283,6 +328,13 @@ public final class CheckOdds {
 
     public double mean() {
         return mean;
+    }
+
+    /**
+     * The colors that count in this estimate.
+     */
+    public List<SkillCardColor> colors() {
+        return check.colors();
     }
 
     public double sd() {
@@ -349,7 +401,7 @@ public final class CheckOdds {
         if (color == check.zeroColor()) {
             return 0;
         }
-        return check.colors().contains(color) ? card.value() : -card.value();
+        return check.colors().contains(color) || check.onesCount() && card.value() == 1 ? card.value() : -card.value();
     }
 
     private Odds exactly(int strength) {

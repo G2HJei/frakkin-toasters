@@ -127,6 +127,40 @@ class SkillCheckPolicyTest extends PolicyHarness {
         assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
     }
 
+    // Food at 1, so a fail ends the game. What is in leaves the check a few short of 13, and his Engineering card
+    // doesn't count: "Iron Will" keeps the fail effect off from 9.
+    @Test
+    void aHumanPutsIronWillIntoACheckLikelyToFallShort() {
+        waterSabotaged(1, 5);
+        hand(1, new SkillCard(0, IRON_WILL), new SkillCard(5, REPAIR));
+
+        assertEquals(List.of(new SkillCard(0, IRON_WILL)), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
+    }
+
+    // What is in holds enough, so no more strength goes in, but "Install Upgrades" does: the current player draws 2
+    // Engineering cards on a pass.
+    @Test
+    void aHumanPutsInstallUpgradesIntoACheckThatHoldsEnough() {
+        waterSabotaged(8, 16);
+        hand(1, new SkillCard(0, INSTALL_UPGRADES), new SkillCard(5, CONSOLIDATE_POWER));
+
+        assertEquals(List.of(new SkillCard(0, INSTALL_UPGRADES)),
+                cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
+    }
+
+    // Only the Destiny cards are in and nobody is still to play: the check fails without him, so a hidden Cylon puts
+    // nothing in, not even a card for cover.
+    @Test
+    void aHiddenCylonKeepsOutOfACheckThatFailsWithoutHim() {
+        tuning = COVERING;
+        hiddenCylon(1);
+        waterSabotaged(8, 2);
+        hand(1, new SkillCard(1, CONSOLIDATE_POWER), new SkillCard(3, EXECUTIVE_ORDER), new SkillCard(5, REPAIR),
+                new SkillCard(5, MAXIMUM_FIREPOWER));
+
+        assertEquals(List.of(), cardsIn(decide(1, PlayCardsIntoSkillCheckEvent.class)));
+    }
+
     @Test
     void aHiddenCylonPutsStrengthAgainstACheckWhoseFailEmptiesAResource() {
         hiddenCylon(1);

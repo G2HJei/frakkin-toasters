@@ -203,6 +203,8 @@ final class ActionValues {
     private static final double CABIN_MOST_PRESS = 0.5;
     // A Treachery card in a human's hand: it fills the hand and counts against nearly every check
     private static final double TREACHERY_HELD   = DRAW * 0.5;
+    // the share of its jump space the "Engine Room" is worth in a calm game (engineRoomJump)
+    private static final double CALM_ENGINE_ROOM = 0.5;
     // An attack on the occupation forces destroys one on a 5 or more (rule 8.4.2)
     private static final double FORCE_HIT        = 4 / 8.0;
 
@@ -464,7 +466,7 @@ final class ActionValues {
             case PRESIDENTS_OFFICE -> presidentsOffice();
             case QUORUM_CHAMBER -> president ? DRAW + LOOK : 0;
             case ADMINISTRATION -> administration();
-            case ENGINE_ROOM -> outcomes.gain(Measure.JUMP, 1) - 2 * cheapestCard();
+            case ENGINE_ROOM -> engineRoomActivated() ? 0 : engineRoomJump() - 2 * cheapestCard();
             case MAIN_BATTERIES -> board.areas().stream().mapToDouble(this::mainBatteries).max().orElse(0);
             case PEGASUS_CIC -> cylonShips().filter(ship -> ship.type() == ShipType.BASESTAR)
                     .mapToDouble(ship -> GALACTICA_BASESTAR_HIT * BASESTAR_DAMAGE * board.kill(ship)).max().orElse(0);
@@ -784,10 +786,32 @@ final class ActionValues {
         return outcomes.drawsIntoBrig() ? INTO_BRIG : UNKNOWN - outcomes.mutinyCardDrawn();
     }
 
-    // "Engine Room": the jump track a space on, for two cards.
+    // "Engine Room": the jump track a space on, for two cards. Activated already this turn, it adds nothing: the next
+    // Crisis Card takes one activation.
     private double engineRoom(List<SkillCard> cards) {
-        return outcomes.discardsIntoBrig(cards) ? INTO_BRIG
-                : outcomes.gain(Measure.JUMP, 1) - outcomes.discardCost(cards);
+        if (engineRoomActivated()) {
+            return Double.NaN;
+        }
+        return outcomes.discardsIntoBrig(cards) ? INTO_BRIG : engineRoomJump() - outcomes.discardCost(cards);
+    }
+
+    private boolean engineRoomActivated() {
+        val pegasus = situation.projection().pegasus();
+        return pegasus != null && pegasus.engineRoomActivated();
+    }
+
+    // The space the "Engine Room" moves the jump track, less in a calm game, where the two cards are worth keeping for
+    // the checks: no Cylon ship around Galactica, no Cylon the seat knows of or suspects, before the Sleeper Agent phase.
+    private double engineRoomJump() {
+        val jump = outcomes.gain(Measure.JUMP, 1);
+        return calm() ? CALM_ENGINE_ROOM * jump : jump;
+    }
+
+    private boolean calm() {
+        return board.cylonShipCount() == 0 && !situation.memory().sleeperAgentPhase()
+                && situation.projection().players().stream()
+                .filter(player -> player.number() != situation.seat())
+                .noneMatch(player -> player.revealedCylon() || outcomes.suspicion().suspects(player.number()));
     }
 
     private boolean intoBrig(SkillCard card) {
