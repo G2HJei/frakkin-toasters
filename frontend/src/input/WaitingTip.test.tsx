@@ -33,9 +33,9 @@ describe('the tips while the game waits', () => {
     vi.useFakeTimers();
     renderPanel(game(waitingFor2));
 
-    const first = tip()!.textContent!.replace(/^Tip/, '');
+    const first = tip()!.textContent.replace(/^Tip/, '');
     expect(TIPS).toContain(first);
-    act(() => vi.advanceTimersByTime(TIP_SHOWN_FOR));
+    act(() => void vi.advanceTimersByTime(TIP_SHOWN_FOR));
     expect(tip()!.textContent).not.toBe(`Tip${first}`);
   });
 

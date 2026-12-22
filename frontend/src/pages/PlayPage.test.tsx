@@ -77,7 +77,7 @@ afterEach(() => {
 function posted(path: string): string[] {
   return vi
     .mocked(fetch)
-    .mock.calls.filter(([to, init]) => to === path && (init as RequestInit | undefined)?.method === 'POST')
+    .mock.calls.filter(([to, init]) => to === path && init?.method === 'POST')
     .map(([, init]) => JSON.parse(String((init as RequestInit).body)).name);
 }
 
@@ -133,7 +133,7 @@ describe('the play page', () => {
     const close = within(dialog).getAllByRole('button')[0];
     expect(close).toHaveAccessibleName('Close');
     expect(close).toHaveClass('modal-close');
-    const field = within(dialog).getByLabelText('Game name') as HTMLInputElement;
+    const field = within(dialog).getByLabelText<HTMLInputElement>('Game name');
     expect(field).toHaveFocus();
     expect(field).toHaveValue('');
     fireEvent.change(field, { target: { value: '  Short   ' } });
@@ -196,7 +196,7 @@ describe('the play page', () => {
     fireEvent.click(myGames.getByRole('button', { name: 'Practice vs bots' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Practice vs bots' });
-    const field = within(dialog).getByLabelText('Game name') as HTMLInputElement;
+    const field = within(dialog).getByLabelText<HTMLInputElement>('Game name');
     expect(field).toHaveValue('');
     expect(field).toHaveFocus();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Practice' }));

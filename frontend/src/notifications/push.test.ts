@@ -10,7 +10,7 @@ const endpoint = (key: string) => `https://fcm.googleapis.com/fcm/send/${key}`;
 // the calls that change something, by method and body
 let calls: [string, unknown][] = [];
 
-function stubServer({ push = true, pushKey = KEY as string | null, refuses = false } = {}) {
+function stubServer({ push = true, pushKey = KEY, refuses = false }: { push?: boolean; pushKey?: string | null; refuses?: boolean } = {}) {
   calls = [];
   vi.stubGlobal(
     'fetch',

@@ -87,9 +87,9 @@ describe('TablePlayback', () => {
     expect(shows('7 food, behind, asks nothing')).toBe(true);
     expect(screen.getByRole('status').textContent).toBe('2 lines to come, then it is your move');
 
-    act(() => vi.advanceTimersByTime(line()));
+    act(() => void vi.advanceTimersByTime(line()));
     expect(shows('6 food, behind, asks nothing')).toBe(true);
-    act(() => vi.advanceTimersByTime(line()));
+    act(() => void vi.advanceTimersByTime(line()));
     expect(shows('5 food, live, asks Decide')).toBe(true);
     expect(usePlayback.getState().hidden.size).toBe(0);
   });
@@ -98,7 +98,7 @@ describe('TablePlayback', () => {
     render(<Page />);
     drops(8, 7);
     const version = usePlayback.getState().shown?.version;
-    act(() => vi.advanceTimersByTime(line() / 2));
+    act(() => void vi.advanceTimersByTime(line() / 2));
     receive({ type: 'game', token: 't', game: game(7, { input: ASKED }) });
 
     expect(shows('7 food, live, asks Decide')).toBe(true);
@@ -123,7 +123,7 @@ describe('TablePlayback', () => {
     drops(8, 6);
     expect(screen.getByRole('button', { name: '1×' })).toHaveAttribute('aria-pressed', 'true');
 
-    act(() => vi.advanceTimersByTime(line()));
+    act(() => void vi.advanceTimersByTime(line()));
     expect(shows('6 food, live, asks nothing')).toBe(true);
     expect(screen.queryByRole('group', { name: 'Speed' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
@@ -137,9 +137,9 @@ describe('TablePlayback', () => {
     expect(screen.getByRole('button', { name: '0.5×' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: '1×' })).toHaveAttribute('aria-pressed', 'false');
 
-    act(() => vi.advanceTimersByTime(line() * 1.5));
+    act(() => void vi.advanceTimersByTime(line() * 1.5));
     expect(shows('7 food, behind, asks nothing')).toBe(true);
-    act(() => vi.advanceTimersByTime(line() / 2));
+    act(() => void vi.advanceTimersByTime(line() / 2));
     expect(shows('6 food, behind, asks nothing')).toBe(true);
   });
 
@@ -151,7 +151,7 @@ describe('TablePlayback', () => {
     for (let at = 0; at < 50; at++) {
       drops(6, 5);
     }
-    act(() => vi.advanceTimersByTime(line() - 1));
+    act(() => void vi.advanceTimersByTime(line() - 1));
     expect(told.mock.calls.length).toBe(before + 1);
     expect(lines()).toBe(1 + 2 + 50);
     expect(shows('7 food, behind, asks nothing')).toBe(true);
@@ -163,7 +163,7 @@ describe('TablePlayback', () => {
     drops(8, 4);
     receive({ type: 'game', token: 't', game: game(8) });
     receive({ type: 'log', log: { entries: had.map((entry) => ({ ...entry, at: 'anew' })) } });
-    act(() => vi.advanceTimersByTime(line() / 2));
+    act(() => void vi.advanceTimersByTime(line() / 2));
 
     expect(shows('8 food, live, asks nothing')).toBe(true);
     expect(lines()).toBe(1);
@@ -176,12 +176,12 @@ describe('TablePlayback', () => {
     receive({ type: 'game', token: 't', game: game(3) });
     receive({ type: 'log', log: { entries: JSON.parse(JSON.stringify(whole)) } });
 
-    act(() => vi.advanceTimersByTime(line()));
+    act(() => void vi.advanceTimersByTime(line()));
     expect(shows('6 food, behind, asks nothing')).toBe(true);
     expect(screen.getByRole('status').textContent).toBe('3 lines to come');
-    act(() => vi.advanceTimersByTime(line()));
+    act(() => void vi.advanceTimersByTime(line()));
     expect(shows('5 food, behind, asks nothing')).toBe(true);
-    act(() => vi.advanceTimersByTime(line()));
+    act(() => void vi.advanceTimersByTime(line()));
     expect(shows('3 food, live, asks nothing')).toBe(true);
     expect(usePlayback.getState().hidden.size).toBe(0);
   });
@@ -199,12 +199,12 @@ describe('TablePlayback', () => {
     render(<Page />);
     drops(8, 5, { input: ASKED });
     act(() => screen.getByRole('button', { name: 'Pause' }).click());
-    act(() => vi.advanceTimersByTime(10 * line()));
+    act(() => void vi.advanceTimersByTime(10 * line()));
     expect(shows('7 food, behind, asks nothing')).toBe(true);
     expect(screen.getByRole('status').textContent).toBe('Paused, 2 lines to come, then it is your move');
 
     fireEvent.keyDown(window, { key: 'p' });
-    act(() => vi.advanceTimersByTime(10 * line()));
+    act(() => void vi.advanceTimersByTime(10 * line()));
     expect(shows('5 food, live, asks Decide')).toBe(true);
     // nothing plays: nothing to pause
     fireEvent.keyDown(window, { key: 'p' });
@@ -214,7 +214,7 @@ describe('TablePlayback', () => {
   it('replays from a line until the game is live again, and then asks again', () => {
     render(<Page />);
     drops(8, 5, { input: ASKED });
-    act(() => vi.advanceTimersByTime(10 * line()));
+    act(() => void vi.advanceTimersByTime(10 * line()));
     const [, , second] = storyLines(usePlayback.getState().story);
     expect([...usePlayback.getState().played]).toContain(second.key);
 
@@ -223,9 +223,9 @@ describe('TablePlayback', () => {
     expect(usePlayback.getState().hidden.size).toBe(2);
     expect(usePlayback.getState().shown?.previous).toBeNull();
     drops(5, 4, { input: ASKED });
-    act(() => vi.advanceTimersByTime(700));
+    act(() => void vi.advanceTimersByTime(700));
     expect(shows('6 food, behind, asks nothing')).toBe(true);
-    act(() => vi.advanceTimersByTime(10 * line()));
+    act(() => void vi.advanceTimersByTime(10 * line()));
     expect(shows('4 food, live, asks Decide')).toBe(true);
   });
 
@@ -241,7 +241,7 @@ describe('TablePlayback', () => {
     act(() => usePlaybackSpeed.getState().set('2'));
     drops(2, 0);
     expect(shows('1 food, behind, asks nothing')).toBe(true);
-    act(() => vi.advanceTimersByTime(line() / 2));
+    act(() => void vi.advanceTimersByTime(line() / 2));
     expect(shows('0 food, live, asks nothing')).toBe(true);
   });
 

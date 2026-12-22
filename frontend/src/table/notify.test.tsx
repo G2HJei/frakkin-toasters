@@ -16,7 +16,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const second = () => act(() => vi.advanceTimersByTime(1000));
+const second = () => act(() => void vi.advanceTimersByTime(1000));
 
 describe('useYourMoveNotice', () => {
   it('flashes the title while the tab is hidden and the move waits, until the tab shows', () => {

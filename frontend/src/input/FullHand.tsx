@@ -86,7 +86,7 @@ function FullHandDialog({ title, heading, detail, sections, sends, actions, onCl
   const outside = (event: MouseEvent) => event.target === event.currentTarget && close();
   // the cards are as large as the window lets the most of a section lie in a row, and every section fit its height
   const size = { '--cards': Math.max(1, ...sections.map((section) => section.cards.length)), '--sections': sections.length } as CSSProperties;
-  const sided = sections.some((section) => section.cards.some((card) => card.above || card.below));
+  const sided = sections.some((section) => section.cards.some((card) => Boolean(card.above || card.below)));
   return (
     <dialog ref={ref} className={sided ? 'full-hand sided' : 'full-hand'} style={size} aria-label={title} onClose={onClosed} onClick={outside}>
       <div className="full-hand-body panel cf">

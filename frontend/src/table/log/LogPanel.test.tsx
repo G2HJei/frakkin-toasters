@@ -9,7 +9,7 @@ import { LogPanel, type LogPanelProps } from './LogPanel';
 import type { CheckStory, LogLine, TurnStory } from './story';
 
 function entry(at: string): LogEntry {
-  return { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at } as LogEntry;
+  return { kind: 'ScopeLog', scopeId: 1, parentId: 0, actor: 1, event: 'NoOpEvent', details: null, facts: [], automatic: false, at };
 }
 
 const DRAWS = entry('2026-12-07T13:45:00Z');
@@ -374,7 +374,7 @@ describe('LogPanel with a skill check', () => {
     expect(shows('The skill check cards are discarded')).toBe(true);
     expect(title().getAttribute('aria-expanded')).toBe('true');
 
-    act(() => vi.advanceTimersByTime(2000));
+    act(() => void vi.advanceTimersByTime(2000));
     expect(title().getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByText('Matching')).toBeTruthy();
   });

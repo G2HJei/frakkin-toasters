@@ -485,7 +485,7 @@ describe('the board', () => {
     });
 
     it('lays "Legendary Discovery" kept in play under the objective after the destinations, the other kept cards in the free space', () => {
-        const board = renderBoard(NO_OFFER, {...game, crisisCardsInPlay: ['DETECTOR_SABOTAGE', 'LEGENDARY_DISCOVERY']} as GameProjection);
+        const board = renderBoard(NO_OFFER, {...game, crisisCardsInPlay: ['DETECTOR_SABOTAGE', 'LEGENDARY_DISCOVERY']});
         const arts = (selector: string) => [...board.querySelector(selector)!.querySelectorAll('image[data-art]')].map((image) => image.getAttribute('data-art'));
         expect(arts('[data-flight="distance"]')).toEqual(['CrisisCard/LEGENDARY_DISCOVERY', 'DestinationCard/ALGAE_PLANET', 'ObjectiveCard/KOBOL']);
         expect(arts('[data-slot="in-play"]')).toEqual(['CrisisCard/DETECTOR_SABOTAGE']);

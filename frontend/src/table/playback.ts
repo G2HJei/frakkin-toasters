@@ -216,7 +216,7 @@ function placesOf(entries: LogEntry[], tellings: Telling[]): Place[] {
 }
 
 function patched(game: GameProjection, step: InterimProjection): GameProjection {
-  const changed = (step.changed ?? []).map((name) => [name, step.game?.[name as keyof GameProjection]]);
+  const changed = (step.changed ?? []).map((name) => [name, step.game?.[name as keyof GameProjection]] as const);
   return { ...game, ...Object.fromEntries(changed) };
 }
 

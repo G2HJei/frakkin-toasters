@@ -319,7 +319,7 @@ function Actions({ room, myId }: { room: Room | null; myId: string | undefined }
   const rematchId = room?.rematchId;
   useEffect(() => {
     if (rematching && rematchId) {
-      navigate(`/games/${rematchId}`);
+      void navigate(`/games/${rematchId}`);
     }
   }, [rematching, rematchId, navigate]);
   const isHost = room?.hostUserId === myId;

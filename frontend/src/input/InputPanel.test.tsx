@@ -586,7 +586,7 @@ describe('Auto-play cards into the skill check', () => {
   });
 
   it('is there only while the server offers it', () => {
-    renderWaiting({ ...waiting(), cardsAhead: null } as GameProjection);
+    renderWaiting({ ...waiting(), cardsAhead: null });
 
     expect(open()).toBeNull();
   });

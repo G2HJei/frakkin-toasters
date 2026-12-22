@@ -119,7 +119,7 @@ export class GameSocket {
     private readonly onState: (state: ConnectionState) => void,
     options: GameSocketOptions = {},
   ) {
-    this.createSocket = options.createSocket ?? ((url) => new WebSocket(url) as unknown as SocketLike);
+    this.createSocket = options.createSocket ?? ((url) => new WebSocket(url));
     this.setTimer = options.setTimer ?? ((callback, delay) => setTimeout(callback, delay));
     this.clearTimer = options.clearTimer ?? ((timer) => clearTimeout(timer as ReturnType<typeof setTimeout>));
     this.pingEvery = options.pingEvery ?? 20_000;

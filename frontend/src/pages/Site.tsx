@@ -148,7 +148,7 @@ function UserMenu({me}: { me: Me }) {
                                 void client.invalidateQueries();
                             } else {
                                 // home first, which needs no login, or the page would send the logged out user to the login
-                                navigate('/');
+                                void navigate('/');
                                 logout.mutate();
                             }
                         }}

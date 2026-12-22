@@ -25,7 +25,7 @@ beforeEach(() => {
     const finished = new Promise<void>((resolve) => (finish = resolve));
     played.push({ element: this, from: frames[0], to: frames[frames.length - 1], delay, finish });
     return { finished } as unknown as Animation;
-  } as unknown as Element['animate'];
+  };
   Element.prototype.getBoundingClientRect = function (this: Element) {
     return boxOf(this);
   };

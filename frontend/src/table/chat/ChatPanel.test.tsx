@@ -93,7 +93,7 @@ describe('a message that continues the one before', () => {
     // the lobby's observer took a seat
     expect(continues(said(1, 'u1', '2026-11-25T12:00:00Z', null), said(2, 'u1', '2026-11-25T12:01:00Z'))).toBe(false);
     expect(continues(undefined, first)).toBe(false);
-    expect(continues(first, { ...said(2, 'u1', '2026-11-25T12:01:00Z'), at: null } as unknown as ChatLine)).toBe(false);
+    expect(continues(first, { ...said(2, 'u1', '2026-11-25T12:01:00Z'), at: null })).toBe(false);
   });
 
   it("is the site's own as the one before, whoever its seat lines name", () => {

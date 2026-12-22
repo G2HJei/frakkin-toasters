@@ -175,7 +175,7 @@ function newCapricaOf(objective: string | null | undefined): NewCapricaBoard | n
     image,
     stacks: byStack(newCapricaBoard.stacks),
     stackPictures: byStack(newCapricaBoard.stackPictures),
-    forces: byName(newCapricaBoard.forces, at) as Partial<Record<Location, Box>>,
+    forces: byName(newCapricaBoard.forces, at),
   };
 }
 
@@ -209,7 +209,7 @@ export function layoutFor(objective: string | null | undefined): BoardLayout {
       cylonReserves: { x: reserves.x + reserves.width / 2, y: reserves.y - 3 },
       cylonLocations: { x: labelX, y: labelY },
       ...(newCaprica ? { newCaprica: { x: newCaprica.image.x + newCapricaBoard.label[0], y: newCaprica.image.y + newCapricaBoard.label[1] } } : {}),
-    } as Partial<Record<BoardLabel, Point>>,
+    },
     shipBox,
     newCaprica,
   };

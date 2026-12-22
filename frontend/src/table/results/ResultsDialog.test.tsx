@@ -140,7 +140,7 @@ describe('ResultsDialog', () => {
 
   it('marks a player the Trial eliminated, among the losers', () => {
     const [adama, baltar] = report.players ?? [];
-    useGameStore.setState({ report: { ...report, players: [{ ...adama, eliminated: true }, { ...baltar, eliminated: false }] } as GameReport });
+    useGameStore.setState({ report: { ...report, players: [{ ...adama, eliminated: true }, { ...baltar, eliminated: false }] } });
     renderResults('adama');
 
     const rows = playerRows();
@@ -150,7 +150,7 @@ describe('ResultsDialog', () => {
 
   it('names a player without a character at the end by the last one he had', () => {
     const [adama, baltar] = report.players ?? [];
-    useGameStore.setState({ report: { ...report, players: [{ ...adama, character: null, formerCharacters: ['SAUL_TIGH', 'WILLIAM_ADAMA'], eliminated: true }, baltar] } as GameReport });
+    useGameStore.setState({ report: { ...report, players: [{ ...adama, character: null, formerCharacters: ['SAUL_TIGH', 'WILLIAM_ADAMA'], eliminated: true }, baltar] } });
     renderResults('adama');
 
     expect(playerRows()[0]).toHaveTextContent('William Adama before: Saul Tigh');
@@ -254,7 +254,7 @@ describe('ResultsDialog', () => {
   });
 
   it('names only the seats of an abandoned game, and the rematch once the host opened it', () => {
-    renderResults('dee', { ...room, endReason: 'ABANDONED', rematchId: 'g2' } as Room);
+    renderResults('dee', { ...room, endReason: 'ABANDONED', rematchId: 'g2' });
 
     const dialog = screen.getByRole('dialog', { name: 'results' });
     expect(within(dialog).getByRole('heading', { name: 'The game was abandoned' })).toBeVisible();
@@ -263,7 +263,7 @@ describe('ResultsDialog', () => {
   });
 
   it('stays closed while the game goes on', () => {
-    renderResults('adama', { ...room, status: 'RUNNING', endReason: null } as Room);
+    renderResults('adama', { ...room, status: 'RUNNING', endReason: null });
 
     expect(screen.queryByRole('dialog')).toBeNull();
   });

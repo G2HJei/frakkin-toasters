@@ -420,7 +420,7 @@ function BracketScene() {
                 <g key={y} transform={`translate(10 ${y - 20})`}>
                     <rect className="bracket-slot" width="140" height="40" rx="3"/>
                     {tokens[index] && (
-                        <image href={tokens[index]!.url} width="34" height="40" clipPath="url(#roadmap-token)"
+                        <image href={tokens[index].url} width="34" height="40" clipPath="url(#roadmap-token)"
                                preserveAspectRatio="xMidYMid slice"/>
                     )}
                     <rect className="bracket-name" x="46" y="14" width={index % 2 ? 58 : 74} height="5" rx="2"/>

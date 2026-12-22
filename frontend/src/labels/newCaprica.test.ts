@@ -118,7 +118,7 @@ describe("New Caprica's rules and decks", () => {
     expect(seen.map((section) => section.title)).toEqual(['Locked: looked at', 'Locked: top first']);
     expect(seen[0].cards.map((card) => card.label)).toEqual(['Civilian ship: 1 fuel']);
 
-    const unseen = stackSections('Locked', { size: 3, known: [], ships: null } as never);
+    const unseen = stackSections('Locked', { size: 3, known: [], ships: null });
     expect(unseen[0].cards[0].label).toBe('3 face down; you have looked at none of them.');
 
     const all = stackSections('Locked', { size: 2, known: [], ships: [ship(1), ship(2)] } as never);

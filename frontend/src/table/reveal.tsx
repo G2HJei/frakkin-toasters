@@ -237,7 +237,7 @@ export function RevealingTiles({ id, title, cards, className = 'pile-cards', siz
 const ONE_CARD = 330;
 
 function pileClass(section: RevealSection): string {
-  if (section.cards.some((card) => card.icon)) {
+  if (section.cards.some((card) => Boolean(card.icon))) {
     return 'pile icons';
   }
   if (section.cards.some((card) => card.art)) {

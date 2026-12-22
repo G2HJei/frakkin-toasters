@@ -129,7 +129,7 @@ describe('the turn panel during a skill check', () => {
   });
 
   it('once divided, names in the piles who put a card in face up, after the Destiny cards, and drops the face-up frame', () => {
-    renderTurn({ ...CHECK, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 } as unknown as SkillCheckProjection);
+    renderTurn({ ...CHECK, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 });
 
     expect(screen.queryByText('Face up', { selector: 'legend' })).toBeNull();
     expect(groups('Matching')).toEqual([
@@ -139,7 +139,7 @@ describe('the turn panel during a skill check', () => {
   });
 
   it("shows a pile's whole group on hover, each player's cards under his portrait, after the ones put in face down", () => {
-    renderTurn({ ...CHECK, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 } as unknown as SkillCheckProjection);
+    renderTurn({ ...CHECK, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 });
 
     expect(hover('Matching')).toEqual([
       ['Put in face down · 1', null, ['Executive Order 1']],
@@ -154,7 +154,7 @@ describe('the turn panel during a skill check', () => {
   });
 
   it('shows a pile nobody is known to have put a card in face up whole on hover, without headings', () => {
-    renderTurn({ ...CHECK, shownCards: null, investigated: false, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 } as unknown as SkillCheckProjection);
+    renderTurn({ ...CHECK, shownCards: null, investigated: false, cards: { count: 0, cards: [] }, matchingPile: [SCOUT, ORDER], nonMatchingPile: [], strength: 3 });
 
     expect(hover('Matching')).toEqual([['', null, ['Launch Scout 2', 'Executive Order 1']]]);
   });
@@ -175,7 +175,7 @@ describe('the turn panel during a skill check', () => {
 
     it('shows who put how many in, as the log tells it, after the ones nobody played', () => {
       usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [line('destiny'), line('roslin'), line('adama')] }] }] });
-      renderTurn({ ...FACE_DOWN, cards: { count: 5, cards: null } } as unknown as SkillCheckProjection);
+      renderTurn({ ...FACE_DOWN, cards: { count: 5, cards: null } });
 
       expect(rows()).toEqual([
         [null, '2 Skill Cards'],
@@ -186,7 +186,7 @@ describe('the turn panel during a skill check', () => {
 
     it("shows the backs by player on hover, each player's under his portrait", () => {
       usePlayback.setState({ story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [line('destiny'), line('roslin'), line('adama')] }] }] });
-      renderTurn({ ...FACE_DOWN, cards: { count: 5, cards: null } } as unknown as SkillCheckProjection);
+      renderTurn({ ...FACE_DOWN, cards: { count: 5, cards: null } });
 
       expect(hover('Face down')).toEqual([
         ['Destiny · 2', null, ['Skill Card', 'Skill Card']],
@@ -200,7 +200,7 @@ describe('the turn panel during a skill check', () => {
         story: [{ turn: 1, player: 1, character: null, steps: [{ step: null, at: null, lines: [line('destiny'), line('roslin'), line('adama')] }] }],
         hidden: new Set(['adama']),
       });
-      renderTurn({ ...FACE_DOWN, cards: { count: 4, cards: null } } as unknown as SkillCheckProjection);
+      renderTurn({ ...FACE_DOWN, cards: { count: 4, cards: null } });
 
       expect(rows()).toEqual([
         [null, '2 Skill Cards'],

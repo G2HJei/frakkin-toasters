@@ -16,7 +16,7 @@ function shown(fact: Record<string, unknown>): FactProjection {
 }
 
 function scope(scopeId: number, event: string, at: string | null, ...facts: FactProjection[]): LogEntry {
-  return { kind: 'ScopeLog', scopeId, parentId: 0, actor: 1, event, details: null, facts, automatic: false, at } as LogEntry;
+  return { kind: 'ScopeLog', scopeId, parentId: 0, actor: 1, event, details: null, facts, automatic: false, at };
 }
 
 describe('logStory', () => {

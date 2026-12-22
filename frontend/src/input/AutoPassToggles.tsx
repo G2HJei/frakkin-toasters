@@ -51,7 +51,7 @@ export interface Group {
 
 // the cards of a section as a hand lies (table/skillCards.ts): by color, then by name
 export const cardToggles = (types: string[]): Toggle[] => sortSkillCards(types.map((type) => ({type, value: 0})))
-    .map((card) => card.type as string)
+    .map((card) => card.type)
     .map((type) => {
         const label = constantLabel('SkillCardType', type);
         const name = {text: label, skillColor: skillCardColor(type), art: enumArt('SkillCardType', type)};

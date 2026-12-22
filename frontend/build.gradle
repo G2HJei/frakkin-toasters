@@ -12,8 +12,8 @@ node {
     npmInstallCommand = 'ci'
 }
 
-def sources = [file('src'), file('index.html'), file('package.json'), file('package-lock.json'), file('vite.config.ts'),
-               file('tsconfig.json')]
+def sources = [file('src'), file('e2e'), file('index.html'), file('package.json'), file('package-lock.json'),
+               file('vite.config.ts'), file('playwright.config.ts'), file('tsconfig.json')]
 // the images and rulebooks the app loads from GitHub Pages, whose names the build lists (src/art/assets.ts)
 def assets = fileTree(rootProject.file('assets'))
 

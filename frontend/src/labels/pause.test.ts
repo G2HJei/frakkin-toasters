@@ -67,7 +67,7 @@ describe('pauseOf', () => {
       ({ event: 'OpenInterruptWindowEvent', details: { kind: 'OpenInterruptWindowEvent', window: { kind, rollFor } } }) as unknown as Topic;
     const asked = (about: Topic, context: Parameters<typeof pauseOf>[1] = CONTEXT): string | null =>
       pauseLineText(pauseOf({ kind: 'Decide', player: 2, action: 'PlayInterruptCardEvent', constraints: [], answers: null, topic: about, passToggles: [], pass: null }, context));
-    const waiting = (about: Topic, context: Parameters<typeof pauseOf>[1] = CONTEXT): string | null => pauseLineText(pauseOf({ kind: 'Waiting', topic: about } as InputProjection, context));
+    const waiting = (about: Topic, context: Parameters<typeof pauseOf>[1] = CONTEXT): string | null => pauseLineText(pauseOf({ kind: 'Waiting', topic: about }, context));
     const foodRationing = window('BeforeDieRoll', { kind: 'OTHER', steps: [6], source: 'FOOD_RATIONING' });
 
     expect(asked(foodRationing)).toBe('Play an interrupt card · Interrupt cards may be played before the die roll for Food Rationing');
@@ -121,7 +121,7 @@ describe('pauseOf', () => {
 
     expect(located(choose(topic('ActionStepEvent')))).toBeNull();
     expect(located(waitingFor('MoveEvent', null))).toBeNull();
-    expect(located({ kind: 'Waiting', topic: topic('MovementStepEvent') } as InputProjection)).toBeNull();
+    expect(located({ kind: 'Waiting', topic: topic('MovementStepEvent') })).toBeNull();
     // a context without the players' locations shows none
     expect(pauseOf(choose(topic('MovementStepEvent')), CONTEXT).location).toBeNull();
   });

@@ -55,7 +55,7 @@ export function emptyRecord(name: string, playerNumber?: number | null): Record<
 }
 
 export function emptyEvent(kind: string, playerNumber?: number | null): EventValue {
-  return { ...emptyRecord(kind, playerNumber), kind } as EventValue;
+  return { ...emptyRecord(kind, playerNumber), kind };
 }
 
 export function askedComponents(kind: string): Component[] {

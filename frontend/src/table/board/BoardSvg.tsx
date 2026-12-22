@@ -190,7 +190,7 @@ export function BoardSvg() {
         const spot = space ? undefined : game.ionianNebula?.locationTrauma?.find((trauma) => trauma.location === name);
         const beside = mission || allies.length > 0 || spot ? <LocationBeside mission={mission} allies={allies} spot={spot} players={game.players ?? []} /> : undefined;
         const hover = card ? previewHandlers(card, beside) : {};
-        const characters = (location.characters ?? []) as Character[];
+        const characters = location.characters ?? [];
         const band = nameBand(place, layout.titles[name]);
         const [standeeXs, tokenXs] = overName(place, [characters.map(() => band.standee), ionianWidths(spot, allies)]);
         return (
@@ -1232,15 +1232,15 @@ function Objective({ game }: { game: GameProjection }) {
   // and "Legendary Discovery" kept in play after those
   const reachedMission = activeMissionReached(game);
   const destinations = [
-    ...(game.destinations ?? []).map((card) => ({ card: card as string, art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })),
+    ...(game.destinations ?? []).map((card) => ({ card, art: cardArt('DestinationCard', card), label: constantLabel('DestinationCard', card) })),
     ...[...(game.missions?.reached ?? []), ...(reachedMission ? [reachedMission] : [])].map((card) => ({
-      card: card as string,
+      card,
       art: cardArt('MissionCard', card),
       label: constantLabel('MissionCard', card),
     })),
     ...(game.crisisCardsInPlay ?? [])
       .filter(countsAsDistance)
-      .map((type) => ({ card: type as string, art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })),
+      .map((type) => ({ card: type, art: skillCheckArt(type), label: constantLabel('SkillCheckType', type) })),
   ];
   // the strips close up when more cards are reached than the printed space holds
   const strip = destinations.length > DISTANCE.count ? (DISTANCE.strip * DISTANCE.count) / destinations.length : DISTANCE.strip;

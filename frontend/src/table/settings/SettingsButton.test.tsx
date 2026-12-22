@@ -50,7 +50,7 @@ const room: Room = {
 };
 
 // watching: someone else's sandbox, which the viewer observes, seeing every card as its user does
-function renderButton({ sandbox = false, watching = false, hosting = false, onUndo = () => {}, times = {} as Partial<Room> } = {}) {
+function renderButton({ sandbox = false, watching = false, hosting = false, onUndo = () => {}, times = {} } = {}) {
   const viewed = sandbox || watching ? ({ ...game, viewer: { kind: watching ? 'SandboxObserver' : 'Sandbox' } } as GameProjection) : game;
   const shown = sandbox || watching ? { ...room, mode: 'SANDBOX' as const, vacantSeats: [], votes: [], ...times } : { ...room, ...times };
   return render(
@@ -239,12 +239,12 @@ describe('SettingsButton', () => {
     vi.setSystemTime(new Date('2026-11-26T13:10:00Z'));
     fireEvent.click(gear());
     expect(clock()).toHaveTextContent('1:10:00');
-    act(() => vi.advanceTimersByTime(2000));
+    act(() => void vi.advanceTimersByTime(2000));
     expect(clock()).toHaveTextContent('1:10:02');
     expect(clock().querySelector('time')).toHaveAttribute('datetime', 'PT1H10M2S');
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    act(() => vi.advanceTimersByTime(5000));
+    act(() => void vi.advanceTimersByTime(5000));
     expect(clock()).toHaveTextContent('1:10:02');
   });
 

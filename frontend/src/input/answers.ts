@@ -57,7 +57,7 @@ function answerMoves(answers: LegalAnswers | null | undefined, option: number | 
     .map((event) => ({ option, followup, event, submits: true, pick: null }));
   const shapes = (answers?.shapes ?? [])
     .filter((shape) => shape?.example && shape.pick)
-    .map((shape) => ({ option, followup, event: shape!.example as unknown as Answer, submits: true, pick: shape!.pick }));
+    .map((shape) => ({ option, followup, event: shape.example as unknown as Answer, submits: true, pick: shape.pick }));
   return [...events, ...shapes];
 }
 

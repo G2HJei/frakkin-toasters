@@ -18,9 +18,9 @@ The browser holds no game rules: a picker only narrows to plausible answers, the
 ## Commands
 
 `npm run dev` (Vite on 5173, proxying `/api`, `/ws`, `/oauth2` to 8080; the `dev` profile allows its origin), `npm test`
-(Vitest), `npm run lint` (ESLint, `eslint.config.js`; a warning fails it too; `npm run lint -- --fix` fixes what it
-can), `npm run gen`, `npm run e2e` (Playwright, against the running app with the `dev` profile, `E2E_BASE_URL` to point
-elsewhere).
+(Vitest), `npm run lint` (ESLint, `eslint.config.js`, some rules by the types; a warning fails it too;
+`npm run lint -- --fix` fixes what it can), `npm run gen`, `npm run e2e` (Playwright, against the running app with the
+`dev` profile, `E2E_BASE_URL` to point elsewhere). `tsc` and ESLint check the e2e specs too.
 
 ## Wire schema
 

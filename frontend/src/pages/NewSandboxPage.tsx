@@ -70,10 +70,10 @@ export function NewSandboxPage() {
             type="file"
             accept="application/json,.json"
             aria-label="journal file"
-            onChange={async (event) => {
+            onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) {
-                importJournal.mutate({ file: await file.text(), name: name() }, { onSuccess: ({ id }) => navigate(`/games/${id}`) });
+                importJournal.mutate({ file, name: name() }, { onSuccess: ({ id }) => navigate(`/games/${id}`) });
               }
             }}
           />

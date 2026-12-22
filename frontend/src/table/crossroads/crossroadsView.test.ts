@@ -68,7 +68,7 @@ describe('crossroadsView', () => {
   it("puts an observer's current player at the bottom, and a sandbox shows the hidden faces only on hover, but its asked player's", () => {
     const projection = game({
       step: 'PICKS',
-      viewer: { kind: 'SandboxObserver' } as GameProjection['viewer'],
+      viewer: { kind: 'SandboxObserver' },
       players: [player(1, ['ANTAGONISTIC']), player(2, ['BENEVOLENT']), player(3, []), player(4, ['BENEVOLENT'])],
       seats: [seat(1, { card: 'PERJURY', playedToken: true, token: 'ANTAGONISTIC' }), seat(2, { card: 'TESTIMONY' }), seat(3, { card: 'SCANNED' }), seat(4, { card: 'STRANGE_MUSIC' })],
     });
@@ -175,7 +175,7 @@ describe('crossroadsView', () => {
 
 describe('revealLines', () => {
   const told = (kind: string, playerNumber?: number) => [{ kind: 'Shown', fact: { kind, playerNumber }, revealed: null }] as unknown as LogLine['told'];
-  const line = (key: string, facts: LogLine['told'] = []): LogLine => ({ key, entry: {} as LogLine['entry'], actor: null, character: null, words: [{ text: key }], source: null, told: facts, art: [], automatic: false }) as LogLine;
+  const line = (key: string, facts: LogLine['told'] = []): LogLine => ({ key, entry: {} as LogLine['entry'], actor: null, character: null, words: [{ text: key }], source: null, told: facts, art: [], automatic: false });
   const story: TurnStory[] = [
     {
       turn: 4,

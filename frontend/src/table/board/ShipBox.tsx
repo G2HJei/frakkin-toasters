@@ -70,7 +70,7 @@ const PORTRAITS_PER_ROW = 2;
 export function ShipButton({ shipBox, board, game, lit }: { shipBox: ShipBox; board: ShipBoard; game: GameProjection; lit: boolean }) {
   const { x, y, width } = shipBox.button;
   const name = NAMES[board];
-  const aboard = boardLocations(game, board).flatMap((location) => (location.characters ?? []) as Character[]);
+  const aboard = boardLocations(game, board).flatMap((location) => location.characters ?? []);
   const plate = board === 'DEMETRIUS' ? missionPlate(game) : null;
   const swap = () => useShipView.getState().swap();
   const middle = x + width / 2;
