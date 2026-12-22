@@ -1,4 +1,6 @@
 import type { Room, Vote, VoteKind } from '../../api/queries';
+import { ArtImg } from '../../art/Art';
+import { characterArt } from '../../art/images';
 import { useRoomStore } from '../../live/roomStore';
 import { SeatPresence } from '../players/PlayersPanel';
 import { BotMenu, isBot, LAST_PERSON_WARNING, lastPerson } from './BotMenu';
@@ -26,21 +28,21 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
   const votes = room.votes.length;
   const running = room.status === 'RUNNING';
 
-  const voteButton = (kind: VoteKind, seat: number, label: string, hostLabel: string, confirmText: string) => {
+  const voteButton = (kind: VoteKind, seat: number, label: string, hostLabel: string, confirmText: string, danger = false) => {
     const vote = voteOf(room.votes, kind, seat);
     const mine = !!vote?.voters.includes(myId ?? '');
     if (isHost) {
       return (
         <>
-          {vote && <span className="muted">{tally(vote)}</span>}
-          <button type="button" onClick={() => window.confirm(confirmText) && act({ type: 'vote', kind, playerNumber: seat })}>
+          {vote && <span className="muted">{tally(vote)} votes</span>}
+          <button type="button" className={danger ? 'danger' : undefined} onClick={() => window.confirm(confirmText) && act({ type: 'vote', kind, playerNumber: seat })}>
             {hostLabel}
           </button>
         </>
       );
     }
     if (mySeat === null) {
-      return vote ? <span className="muted">{tally(vote)}</span> : null;
+      return vote ? <span className="muted">{tally(vote)} votes</span> : null;
     }
     return (
       <button
@@ -79,11 +81,15 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
           const last = !vacant && lastPerson(room, holder.userId) ? ` ${LAST_PERSON_WARNING}` : '';
           return (
             <li key={seat} className={vacant ? 'vacant' : holder.userId === myId ? 'mine' : undefined} data-seat={seat}>
+              <SeatPortrait seat={seat} />
               <span className="seat-name">
-                {holder && <SeatPresence state={table.seatState(seat)} />}
                 <strong>{table.playerName(seat)}</strong>
-                <span className="muted">{vacant ? 'vacant' : holder.name}</span>
-                {holder?.userId === room.hostUserId && <span className="badge">host</span>}
+                <span className="seat-holder">
+                  {holder && <SeatPresence state={table.seatState(seat)} />}
+                  <span className="muted">{vacant ? 'vacant' : holder.name}</span>
+                  {holder?.userId === room.hostUserId && <span className="presence-chip host">host</span>}
+                  {holder?.userId === myId && <em className="you">you</em>}
+                </span>
               </span>
               <span className="seat-actions toolbar">
                 {running && vacant && mySeat === null && (
@@ -175,10 +181,10 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
         </p>
       )}
       {running && (
-        <div className="toolbar session-actions">
+        <div className="toolbar settings-foot">
           {(mySeat !== null || isHost) &&
-            voteButton('ABANDON', 0, 'Vote to abandon', 'Abandon the game', 'Abandon the game? It ends without a winner.')}
-          {mySeat === null && !isHost && abandon && <span className="muted">Abandon: {tally(abandon)}</span>}
+            voteButton('ABANDON', 0, 'Vote to abandon', 'Abandon the game', 'Abandon the game? It ends without a winner.', true)}
+          {mySeat === null && !isHost && abandon && <span className="muted">Abandon: {tally(abandon)} votes</span>}
           {/* the server closes his connections, and the page says he left */}
           {observing && !isHost && (
             <button type="button" onClick={() => act({ type: 'leave', toBot: false, preset: null })}>
@@ -189,6 +195,18 @@ export function SessionPanel({ room, myId }: SessionPanelProps) {
       )}
       {refused && <p className="error">{refused}</p>}
     </section>
+  );
+}
+
+// his character's token, his initial before he has one
+function SeatPortrait({ seat }: { seat: number }) {
+  const table = useTable();
+  const character = table.game?.players?.find((player) => player.number === seat)?.character;
+  const portrait = character ? characterArt(character) : null;
+  return (
+    <span className="seat-portrait" aria-hidden="true">
+      {portrait ? <ArtImg art={portrait} preview={false} /> : table.playerName(seat).slice(0, 1)}
+    </span>
   );
 }
 

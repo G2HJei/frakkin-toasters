@@ -8,7 +8,7 @@ export interface TableDialogProps {
   // its accessible name, and the name in its head
   label: string;
   title: string;
-  // a line beside the name, e.g. what is happening in it
+  // beside the name, e.g. the game's clock
   note?: ReactNode;
   className: string;
   // a function that stays the same from render to render
@@ -76,7 +76,7 @@ export function TableDialog({ open, label, title, note, className, onClose, onKe
             ✕
           </button>
           <h2>{title}</h2>
-          {note && <p className="table-dialog-note">{note}</p>}
+          {note && <div className="table-dialog-note">{note}</div>}
         </header>
         <div className="table-dialog-body">{children}</div>
       </section>

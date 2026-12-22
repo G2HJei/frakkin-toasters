@@ -99,7 +99,10 @@ describe('SettingsButton', () => {
     expect(settings().queryByRole('region', { name: 'notifications', hidden: true })).toBeNull();
     const display = settings().getByRole('region', { name: 'display', hidden: true });
     expect(within(display).getByRole('radiogroup', { name: 'Layout', hidden: true })).toBeInTheDocument();
-    fireEvent.click(within(within(display).getByRole('radiogroup', { name: 'Chat', hidden: true })).getByRole('radio', { name: 'In the log', hidden: true }));
+    const chat = within(display).getByRole('radiogroup', { name: 'Chat', hidden: true });
+    expect(chat).toHaveAccessibleDescription('The chat in a panel of its own');
+    fireEvent.click(within(chat).getByRole('radio', { name: 'In the log', hidden: true }));
+    expect(chat).toHaveAccessibleDescription('Each message in the log, after the lines that came before it');
     expect(useChatPlace.getState().place).toBe('IN_LOG');
     expect(window.localStorage.getItem('frakkin:chat')).toBe('IN_LOG');
     expect(display).toHaveTextContent('to zoom in/out');

@@ -69,23 +69,28 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   `table/TableDialog`, as the auto-pass toggles' `AutoPassDialog` is, at the end of `TablePage`'s `main`, as `.table-main`'s size containment would hold a fixed backdrop in it; in the page
   while closed, so the sandbox's open Setup and its pick stay; Escape, a click outside, its ✕, or the results or a drawer opening
   close it; a card's or character's preview and a pile's popover lie over it) with what
-  is about the game rather than its play: the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the
+  is about the game rather than its play, in two columns, one over the other where the window is narrow: what changes
+  the game for everyone (the sandbox's tools, the host's, the seats), which a sandbox's watcher doesn't have, and
+  "Display", what only this browser shows. Its buttons are 42px high (`.settings-dialog .toolbar`), those that can't be
+  taken back red (`.danger`), a column's last ones set apart (`.settings-foot`). In its head the game clock (`GameClock`, the room's `startedAt` to its `endedAt` or the
   browser's now, ticking only while the settings are open; worded by `labels/clock.ts`, days in front of a game played
-  over days), the sandbox's tools for its user (`sandboxUser`, not for its observers; among them "Let the bot answer"
+  over days). Its sections: the sandbox's tools for its user (`sandboxUser`, not for its observers; among them "Let the bot answer"
   while a seat is asked: the `botAnswer` command, and the bot's policy and reason under the tools, `sandbox/botAnswer`),
   the host's in a standard game
   (`table/session/HostToolbar`: "Undo", which `TablePage` sends as the sandbox's does, and "Reveal who the game waits
   for", enabled only while the live game's input is a `Waiting`, a secret pause of others; not once
   the game is over, by the room's status or the game's `outcome`, whichever comes first), the seats of a standard game
-  (`table/session/SessionPanel`: each seat's character and user, "Take this seat" for whoever holds none, votes to
+  (`table/session/SessionPanel`: each seat's character with his token, and user, "Take this seat" for whoever holds none, votes to
   hand a seat over or to abandon with their tally, the host's "Hand over", "Ban" and "Abandon the game", which pass at
   once, "Leave my seat" and "Leave to a bot…" (a preset, `BotMenu`), "Leave the table", the host's "Give to a bot…" on a
   vacant seat and "Remove bot" on a bot's, which no vote, ban or "Take this seat" reaches, all only while the game runs;
   the confirmation of the last person's leave, and of the host's hand-over or ban of him, says the game is abandoned
   for everyone, the bots not playing on alone (`lastPerson`); sent over the game's socket as room
   commands, `roomStore`'s `act`, whose refusal shows under the seats), "Display" with the table's "Layout" (`LayoutSwitch`:
-  Auto, Wide, Sides, Mobile, Stacked, Zoom board), the "Chat" (`ChatPlaceSwitch`,
-  not in a sandbox, by the room's `mode`, for its watchers neither: Apart or In the log, see [The chat](#the-chat)) and under it how to
+  Auto, Wide, Sides, Mobile, Stacked, Zoom board, a tile each with a picture of where it puts the board and the panels,
+  `LayoutPicture`; Auto's is the layout it picks now), the "Playback" (`PlaybackSpeedSwitch`), the "Chat" (`ChatPlaceSwitch`,
+  not in a sandbox, by the room's `mode`, for its watchers neither: Apart or In the log, see [The chat](#the-chat)), each a `Setting` with a line under it on what is chosen, as a phone shows
+  no titles, and under them how to
   make the text larger with the browser's own zoom (`ZoomHint`, the device by `zoomDevice` from the user agent and the
   touch points, `src/device.ts`, worded by `labels/zoom.ts`: the keys on a computer, since the table sizes its text in pixels, which a
   browser's font size leaves alone, or the steps through each phone or tablet browser's menus), then "Report a problem".

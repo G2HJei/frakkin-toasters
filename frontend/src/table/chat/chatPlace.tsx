@@ -1,5 +1,5 @@
-import { useId } from 'react';
 import { create } from 'zustand';
+import { SegmentedSetting } from '../settings/Setting';
 
 /**
  * The settings' "Chat": "Apart" in a panel of its own (in the log's place behind the "Chat" switch, or beside it on a
@@ -42,21 +42,7 @@ export const useChatPlace = create<ChatPlaceState>((set) => ({
   },
 }));
 
-/** Apart, In the log as one control, like the layout's. */
 export function ChatPlaceSwitch() {
   const place = useChatPlace((state) => state.place);
-  const name = useId();
-  return (
-    <div className="settings-row">
-      <span>Chat</span>
-      <div className="pass-modes" role="radiogroup" aria-label="Chat">
-        {PLACES.map((option) => (
-          <label key={option} className={option === place ? 'on' : undefined} title={PLACE_TITLES[option]}>
-            <input type="radio" name={name} value={option} checked={option === place} onChange={() => useChatPlace.getState().set(option)} />
-            {PLACE_LABELS[option]}
-          </label>
-        ))}
-      </div>
-    </div>
-  );
+  return <SegmentedSetting name="Chat" options={PLACES} labels={PLACE_LABELS} titles={PLACE_TITLES} value={place} onChange={useChatPlace.getState().set} />;
 }

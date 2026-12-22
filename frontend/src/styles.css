@@ -2838,8 +2838,8 @@ details[open] > summary::before {
     font-size: 13px;
 }
 
-/* filled in the edge's color, notched like the badges; the Crossroads seats' too */
-.table-page :is(.mat, .cr-seat) .you {
+/* filled in the edge's color, notched like the badges; the Crossroads seats' and the settings' too */
+.table-page :is(.mat, .cr-seat, .seat-name) .you {
     --c: 4px;
     --edge: var(--dradis);
     --fill: var(--dradis);
@@ -4256,11 +4256,11 @@ details[open] > summary::before {
     margin-right: auto;
 }
 
-/* the input's buttons (the Crossroads board's answers too), the reference's and the sandbox's tools, cut like the log's
+/* the input's buttons (the Crossroads board's answers too), the reference's and the settings' tools, cut like the log's
    arrow: steel at rest, lit like the dradis under the pointer or the keyboard. The edge is the background and the fill
    a layer inset by --bw, as in .cf. Not the cards to pick, which are tiles, nor the fields of the sandbox's setup */
 .table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar, .playback-row) :where(.option, .chip, .primary, .selection-bar .link, .actions .link),
-.table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button) {
+.table-page :is(.reference-tabs, .settings-dialog .toolbar, .settings-dialog .actions, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button) {
     --c: 6px;
     --edge: var(--steel-500);
     --fill: #1a2129;
@@ -4275,7 +4275,7 @@ details[open] > summary::before {
 }
 
 .table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar, .playback-row) :where(.option, .chip, .primary, .selection-bar .link, .actions .link)::before,
-.table-page :is(.reference-tabs, .sandbox .toolbar, .sandbox .actions, .host-toolbar .toolbar, .session .toolbar, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button)::before {
+.table-page :is(.reference-tabs, .settings-dialog .toolbar, .settings-dialog .actions, .results .toolbar, .problem .toolbar, .notes .toolbar) :where(button, .button)::before {
     content: '';
     position: absolute;
     inset: var(--bw);
@@ -4285,7 +4285,7 @@ details[open] > summary::before {
 }
 
 .table-page :is(.input-panel, .anytime-panel, .answer-pop, .crossroads-board, .playback-bar, .playback-row) :where(.option, .chip, .hand-card, .choice-card, .selection-bar .link, .actions .link):is(:hover, :focus-visible):not(:disabled),
-.table-page :is(.reference-tabs, .sandbox .toolbar, .host-toolbar .toolbar, .session .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
+.table-page :is(.reference-tabs, .settings-dialog .toolbar, .results .toolbar) :where(button:not(.on), .button):is(:hover, :focus-visible):not(:disabled) {
     --edge: var(--dradis-glow);
     --fill: #16263a;
     color: var(--dradis-glow);
@@ -4293,7 +4293,7 @@ details[open] > summary::before {
 }
 
 /* the button that sends (the sandbox's Inject too): amber, like the arrow over new entries, in printed letters */
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .sandbox, .session, .results, .problem, .notes) .primary {
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .settings-dialog, .results, .problem, .notes) .primary {
     --edge: var(--amber);
     --fill: #3b2d10;
     color: var(--amber);
@@ -4355,7 +4355,7 @@ details[open] > summary::before {
 }
 
 /* the amber ones brighten instead */
-.table-page :is(.input-panel, .anytime-panel, .answer-pop, .sandbox, .notes) .primary:is(:hover, :focus-visible):not(:disabled),
+.table-page :is(.input-panel, .anytime-panel, .answer-pop, .settings-dialog, .notes) .primary:is(:hover, :focus-visible):not(:disabled),
 .table-page .answer-section.open > .section-head:is(:hover, :focus-visible),
 .table-page .reference-tabs button.on:is(:hover, :focus-visible) {
     filter: brightness(1.3);
@@ -5047,9 +5047,9 @@ button.playable.picked .art {
     white-space: nowrap;
 }
 
-/* Ask, Pass once, Pass (and the settings' layout, and the notifications): one segmented control, the chosen one amber; the radios themselves out of sight.
-   Its lines are the steel between the options, 1px apart, so that it wraps where it has no room (the layouts on a
-   phone), each row's options sharing its width */
+/* Ask, Pass once, Pass (and the settings' playback and chat, and the notifications): one segmented control, the chosen
+   one amber; the radios themselves out of sight. Its lines are the steel between the options, 1px apart, so that it
+   wraps where it has no room, each row's options sharing its width */
 :is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes {
     display: flex;
     flex: none;
@@ -5094,26 +5094,6 @@ button.playable.picked .art {
 :is(.auto-pass-dialog, .settings-dialog, .auto-pass-defaults, .notification-settings) .pass-modes label.on {
     color: var(--amber);
     background: #3b2d10;
-}
-
-/* a layout the screen has no room for: dimmed and not lit by the pointer, its title saying why. Its words, not the
-   label, which would let the steel between the options show through */
-.settings-dialog .pass-modes label:has(input:disabled) {
-    color: color-mix(in srgb, var(--steel-300) 45%, #1a2129);
-}
-
-.settings-dialog .pass-modes label.on:has(input:disabled) {
-    color: color-mix(in srgb, var(--amber) 45%, #3b2d10);
-}
-
-.settings-dialog .pass-modes label:has(input:disabled),
-.settings-dialog .pass-modes input:disabled {
-    cursor: not-allowed;
-}
-
-.settings-dialog .pass-modes label:not(.on):has(input:disabled):hover {
-    color: color-mix(in srgb, var(--steel-300) 45%, #1a2129);
-    background: #1a2129;
 }
 
 /* the reference's book and the settings' gear on the turn panel's tab, each a cut-corner icon as high as the logo:
@@ -5541,127 +5521,401 @@ button.playable.picked .art {
     text-transform: uppercase;
 }
 
-/* room for the layouts on one row beside their name, where the screen has it; on a phone they wrap */
+/* the settings (SettingsDialog): what changes the game in one column, how this browser shows it in the other, one over
+   the other where the window has no room for both, and for whom only the display is, only that */
 .table-dialog.settings-dialog {
-    width: min(440px, 100%);
+    --rule: rgba(143, 208, 255, 0.2);
+    width: min(480px, 100%);
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.4;
 }
 
-/* a faint line between the settings' head and sections */
-.settings-dialog .table-dialog-body > * {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(143, 208, 255, 0.2);
+.table-dialog.settings-dialog.two-columns {
+    width: min(1120px, 100%);
+}
+
+.settings-dialog .table-dialog-title {
+    gap: 6px;
+    margin: 0;
+    padding: 12px 24px 12px 12px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.settings-dialog .table-dialog-title h2 {
+    font-size: 18px;
+}
+
+/* its glyph level with the capitals beside it, which sit above the middle of their line */
+.settings-dialog .modal-close {
+    padding: 2px 8px 6px;
+}
+
+/* how long the game has run, at the head's other end; its digits keep their places as they tick */
+.settings-dialog .table-dialog-note {
+    margin-left: auto;
+}
+
+.settings-dialog .game-clock {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    color: var(--steel-300);
+}
+
+.settings-dialog .game-clock time {
+    font: 600 18px/1 var(--display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--steel-100);
+}
+
+.settings-dialog .settings-column {
+    min-width: 0;
+    padding: 20px 24px 24px;
+}
+
+.settings-dialog.two-columns .table-dialog-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.settings-dialog.two-columns .settings-column + .settings-column {
+    border-left: 1px solid var(--rule);
+}
+
+.settings-dialog .settings-column > section + section {
+    margin-top: 28px;
 }
 
 .settings-dialog .settings-head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 8px;
-    font: 600 11px var(--display);
+    gap: 10px;
+    min-height: 24px;
+    margin: 0 0 12px;
+    font: 600 14px/1 var(--display);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--dradis-glow);
 }
 
+/* words only, without the icon a mat's badge starts with */
 .settings-dialog .settings-head .badge {
-    letter-spacing: normal;
+    margin: 0;
+    padding-left: 10px;
+    letter-spacing: 0.04em;
     text-transform: none;
 }
 
-.settings-dialog .sandbox details {
-    margin-top: 8px;
+.settings-dialog .settings-head .badge.alert {
+    --edge: var(--amber);
+    color: var(--amber);
 }
 
-.settings-dialog .settings-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 12px;
+.settings-dialog .settings-head .seed {
+    margin-left: auto;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: none;
     color: var(--steel-300);
 }
 
-.settings-dialog .settings-row + .settings-row {
-    margin-top: 6px;
+/* the settings' buttons, large enough for a finger, all of one height; what can't be taken back is red */
+.settings-dialog .toolbar {
+    gap: 10px;
 }
 
-/* rows on one grid, the names in a column and the controls in the other: the layouts, and how to zoom under them at
-   their left edge, wrapping at their width */
-.settings-dialog .settings-grid {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 6px 12px;
+.table-page .settings-dialog :is(.toolbar, .actions) :is(button, .button),
+.table-page .settings-dialog .bot-menu-frame {
+    min-height: 42px;
 }
 
-.settings-dialog .settings-grid > .settings-head {
-    grid-column: 1 / -1;
-    margin-bottom: 2px;
-}
-
-.settings-dialog .settings-grid > .settings-row {
-    display: contents;
-}
-
-/* a control narrower than the layouts' as wide as its options, at the column's left edge, not stretched to the
-   column with its border */
-.settings-dialog .settings-grid > .settings-row > .pass-modes {
-    justify-self: start;
-}
-
-/* how to zoom the table, which leaves the column as wide as the layouts: the browser's keys as keycaps, a way through
-   its menus as one name */
-.settings-dialog .settings-note {
-    margin: 0;
-    contain: inline-size;
-}
-
-.settings-dialog .settings-note .keys {
+.table-page .settings-dialog :is(.toolbar, .actions) :is(button, .button) {
+    --c: 8px;
     display: inline-flex;
-    gap: 2px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 18px;
+    font: 600 15px/1.2 var(--display);
+    letter-spacing: 0.02em;
+    text-transform: none;
 }
 
-.settings-dialog .settings-note kbd {
-    min-width: 1.7em;
-    padding: 1px 4px;
-    font: 600 11px/1.3 var(--display);
+.table-page .settings-dialog .toolbar button.danger {
+    --edge: var(--alert);
+    color: #f0a090;
+}
+
+.table-page .settings-dialog .toolbar button.danger:is(:hover, :focus-visible):not(:disabled) {
+    --edge: var(--danger);
+    --fill: var(--alert-dim);
+    color: #fff;
+}
+
+/* the last tools of a column, set apart from the rest: the game's end, the sandbox's file, the report of a problem */
+.settings-dialog .settings-foot {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+}
+
+/* the sandbox's end, away from the export beside it */
+.settings-dialog .sandbox .settings-foot .danger {
+    margin-left: auto;
+}
+
+/* one of the display's settings: its name, its control as wide as the column, and what is chosen */
+.settings-dialog .setting + .setting {
+    margin-top: 22px;
+}
+
+.settings-dialog .setting-name {
+    margin: 0 0 8px;
+    font: 600 15px/1.2 var(--display);
+    letter-spacing: 0.02em;
+    color: var(--steel-100);
+}
+
+.settings-dialog .setting-note {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--steel-300);
+}
+
+.settings-dialog .setting-name + .setting-note {
+    margin-top: 0;
+}
+
+/* cut as the buttons beside it: the steel is its edge, so its first and last options are cut along with it */
+.settings-dialog .pass-modes {
+    --c: 8px;
+    gap: 1.5px;
+    padding: 1.5px;
+    border: 0;
+    clip-path: var(--chamfer);
+}
+
+.settings-dialog .pass-modes label {
+    flex: 1 1 0;
+    display: grid;
+    place-items: center;
+    min-height: 39px;
+    padding: 4px 10px;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--steel-100);
+}
+
+.settings-dialog .pass-modes label:first-child {
+    clip-path: polygon(var(--c) 0, 100% 0, 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+}
+
+.settings-dialog .pass-modes label:last-child {
+    clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
+}
+
+/* the layouts: a tile each, a picture of the screen with the board in the tile's color (LayoutPicture) */
+.settings-dialog .layout-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.settings-dialog .layout-tile {
+    --c: 8px;
+    --edge: var(--steel-500);
+    --fill: #1a2129;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 8px 10px;
+    font: 600 14px/1.2 var(--display);
+    letter-spacing: 0.02em;
+    text-align: center;
+    color: var(--steel-100);
+    cursor: pointer;
+}
+
+.settings-dialog .layout-tile input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.settings-dialog .layout-tile:is(:hover, :has(input:focus-visible)) {
+    --edge: var(--dradis-glow);
+    --fill: #16263a;
+    color: var(--dradis-glow);
+}
+
+.settings-dialog .layout-tile.on {
+    --edge: var(--amber);
+    --fill: #3b2d10;
+    color: var(--amber);
+}
+
+.settings-dialog .layout-tile.on:has(input:focus-visible) {
+    --bw: 3px;
+}
+
+/* a layout the screen has no room for: dimmed and not lit by the pointer, its title saying why */
+.settings-dialog .layout-tile:has(input:disabled) {
+    --edge: #39424d;
+    --fill: #10161e;
+    color: var(--steel-500);
+    cursor: not-allowed;
+}
+
+.settings-dialog .layout-tile.on:has(input:disabled) {
+    --edge: color-mix(in srgb, var(--amber) 45%, #10161e);
+    color: color-mix(in srgb, var(--amber) 60%, #10161e);
+}
+
+.layout-picture {
+    display: block;
+    width: min(80px, 100%);
+}
+
+.layout-picture .layout-screen {
+    fill: none;
+    stroke: currentColor;
+    opacity: 0.55;
+}
+
+.layout-picture .layout-screen.auto {
+    stroke-dasharray: 3 2;
+    opacity: 1;
+}
+
+.layout-picture .layout-panel {
+    fill: currentColor;
+    opacity: 0.3;
+}
+
+.layout-picture .layout-board {
+    fill: currentColor;
+    opacity: 0.9;
+}
+
+.layout-picture .layout-more {
+    fill: none;
+    stroke: var(--fill);
+    stroke-width: 2;
+}
+
+.layout-picture .layout-switch {
+    fill: var(--fill);
+}
+
+/* how to zoom the table: the browser's keys as keycaps, a way through its menus as one name */
+.settings-dialog .setting-note .keys {
+    display: inline-flex;
+    gap: 4px;
+    margin-right: 4px;
+}
+
+.settings-dialog .setting-note kbd {
+    min-width: 2em;
+    padding: 3px 7px;
+    font: 600 13px/1.3 var(--display);
     text-align: center;
     color: var(--steel-100);
     border: 1px solid var(--steel-500);
     border-bottom-width: 2px;
 }
 
-.settings-dialog .settings-note .path {
+.settings-dialog .setting-note .path {
     font-weight: 600;
     color: var(--steel-100);
 }
 
-/* the digits keep their places as they tick */
-.settings-dialog .game-clock time {
-    font: 600 13px var(--display);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.06em;
+/* the sandbox's setup and inspector, each a bar that opens */
+.settings-dialog .sandbox details {
+    margin-top: 10px;
+    border: 1px solid var(--rule);
+}
+
+.settings-dialog .sandbox .toolbar + details {
+    margin-top: 16px;
+}
+
+.settings-dialog .sandbox summary {
+    padding: 11px 14px;
+    font: 600 15px/1.2 var(--display);
+    letter-spacing: 0.02em;
     color: var(--steel-100);
 }
 
-.settings-dialog .settings-links {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-}
-
-.settings-dialog .settings-links .link {
-    padding: 0;
-    font-size: 12px;
-    color: var(--steel-300);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.settings-dialog .settings-links .link:is(:hover, :focus-visible) {
+.settings-dialog .sandbox summary:is(:hover, :focus-visible) {
     color: var(--dradis-glow);
+    background: #16263a;
+    outline: none;
+}
+
+.settings-dialog .sandbox details > :not(summary) {
+    margin: 4px 14px 14px;
+}
+
+.settings-dialog .sandbox :is(select, input) {
+    min-height: 38px;
+    padding: 6px 10px;
+}
+
+.settings-dialog .sandbox .setup-picked {
+    width: calc(100% - 28px);
+}
+
+.settings-dialog .sandbox .bot-said {
+    margin: 10px 0 0;
+}
+
+.settings-dialog .error {
+    margin: 12px 0 0;
+}
+
+/* a phone, or a window as narrow: the game's column over the display's, and a seat's buttons across it */
+@media (max-width: 900px) {
+    .settings-dialog.two-columns .table-dialog-body {
+        display: block;
+    }
+
+    .table-dialog.settings-dialog.two-columns {
+        width: min(600px, 100%);
+    }
+
+    .settings-dialog.two-columns .settings-column + .settings-column {
+        border-top: 1px solid var(--rule);
+        border-left: 0;
+    }
+}
+
+@media (max-width: 520px) {
+    .settings-dialog .table-dialog-title {
+        padding-right: 16px;
+    }
+
+    .settings-dialog .settings-column {
+        padding: 18px 16px 20px;
+    }
+
+    .table-page .settings-dialog .toolbar > :not(.muted) {
+        flex: 1 1 auto;
+    }
+
+    .table-page .session-seats .seat-actions {
+        flex: 1 0 100%;
+    }
+
+    .table-page .session .bot-menu-frame select.bot-menu {
+        flex: 1;
+    }
 }
 
 /* in the answers' place while the pass the toggles send is on its way */
@@ -6468,38 +6722,86 @@ button.playable.picked .art {
 
 .table-page .session-seats {
     list-style: none;
-    margin: 8px 0 0;
+    margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
 }
 
+/* his character's token, the character over who plays it, and what may be done with the seat at the right */
 .table-page .session-seats li {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 4px 0;
-    border-bottom: 1px solid #ffffff14;
+    gap: 10px 12px;
+    min-height: 66px;
+    padding: 12px 0;
+    border-top: 1px solid #ffffff14;
+}
+
+.table-page .session-seats li:first-child {
+    border-top: 0;
+}
+
+.seat-portrait {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    overflow: hidden;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--steel-500);
+    background: var(--panel-raised);
+    font: 600 18px/1 var(--display);
+    color: var(--steel-100);
+}
+
+.seat-portrait img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.session-seats li.mine .seat-portrait {
+    box-shadow: 0 0 0 2px var(--dradis);
+}
+
+.session-seats li.vacant .seat-portrait {
+    box-shadow: 0 0 0 2px var(--amber);
+}
+
+.session-seats li.vacant .seat-portrait img {
+    filter: grayscale(1) brightness(0.6);
+}
+
+.table-page .session-seats .seat-name {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.table-page .session-seats .seat-name strong {
+    display: block;
+    font: 600 16px/1.25 var(--display);
 }
 
 .table-page .session-seats li.vacant .seat-name strong {
     color: var(--amber);
 }
 
-.table-page .session-seats .seat-name {
+.table-page .session-seats .seat-holder {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px;
-    min-width: 0;
+    align-items: center;
+    gap: 4px 7px;
+    margin-top: 2px;
 }
 
-.table-page .session :is(.toolbar button, .toolbar .button) {
-    padding: 4px 10px;
-    font-size: 12px;
+.table-page .session-seats .seat-actions:empty {
+    display: none;
+}
+
+.table-page .settings-dialog .seat-actions button {
+    padding-inline: 14px;
 }
 
 .table-page .session .toolbar button.on {
@@ -6507,9 +6809,8 @@ button.playable.picked .art {
     color: var(--amber);
 }
 
-.table-page .session-observers,
-.table-page .session-actions {
-    margin: 8px 0 0;
+.table-page .session-observers {
+    margin: 12px 0 0;
 }
 
 /* presence: a dot by a user's name, green while he is there; a chip when he isn't, or nobody holds the seat */
@@ -6617,7 +6918,7 @@ button.playable.picked .art {
 /* among a seat's buttons in the settings, just as they are: steel at rest and lit under the pointer. The frame is the
    edge and its ::before the fill, as in .cf, and the select a clear face over them */
 .table-page .session .bot-menu-frame {
-    --c: 6px;
+    --c: 8px;
     --edge: var(--steel-500);
     --fill: #1a2129;
     --bw: 1.5px;
@@ -6643,8 +6944,9 @@ button.playable.picked .art {
 }
 
 .table-page .session .bot-menu-frame select.bot-menu {
-    padding: 0 6px 0 10px;
-    font-size: 12px;
+    padding: 0 10px;
+    font: 600 15px/1.2 var(--display);
+    letter-spacing: 0.02em;
     color: var(--steel-100);
     background: transparent;
     border: 0;
@@ -11278,12 +11580,6 @@ a.announcement-name:hover {
         width: 26vw;
         margin: 0 -5vw;
     }
-}
-
-.table-dialog .table-dialog-note {
-    margin: 0 0 0 14px;
-    color: var(--steel-300);
-    font-size: 14px;
 }
 
 /* The Crossroads phase's board (table/crossroads/), in the main board's place: its name and what is happening beside

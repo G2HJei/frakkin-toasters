@@ -1,5 +1,7 @@
 import { useId, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
+import { LayoutPicture } from './settings/LayoutPicture';
+import { Setting } from './settings/Setting';
 
 /**
  * Where the panels go around the board, which never gives way to them. Beside them the board is as high as the screen
@@ -19,8 +21,16 @@ export type LayoutChoice = 'AUTO' | 'WIDE' | 'SIDES' | 'MOBILE' | 'STACKED' | 'Z
 
 const CHOICES: LayoutChoice[] = ['AUTO', 'WIDE', 'SIDES', 'MOBILE', 'STACKED', 'ZOOM_BOARD'];
 const CHOICE_LABELS: Record<LayoutChoice, string> = { AUTO: 'Auto', WIDE: 'Wide', SIDES: 'Sides', MOBILE: 'Mobile', STACKED: 'Stacked', ZOOM_BOARD: 'Zoom board' };
+const CHOICE_TITLES: Record<LayoutChoice, string> = {
+  AUTO: 'Picks the layout that fits your screen',
+  WIDE: 'The log in a column of its own',
+  SIDES: 'A column on each side of the board',
+  MOBILE: 'One panel at a time, picked with a button',
+  STACKED: 'The board across the screen, the panels under it',
+  ZOOM_BOARD: 'A larger board, scrolling between its columns',
+};
 const LAYOUTS: Record<Exclude<LayoutChoice, 'AUTO'>, Layout> = { WIDE: 'wide', SIDES: 'sides', MOBILE: 'mobile', STACKED: 'stacked', ZOOM_BOARD: 'zoom-board' };
-const NO_ROOM = 'No room for it beside a board as high as this screen: the table lays out as Auto would until there is';
+const NO_ROOM = 'No room for it on this screen: the table lays out as Auto would until there is';
 const KEY = 'frakkin:layout';
 
 /**
@@ -102,34 +112,34 @@ export function useLayout(): Layout {
 }
 
 /**
- * Auto, Wide, Sides, Mobile, Stacked, Zoom board as one control, like the chat's. A layout the screen has no room for can't be
- * picked; one picked before keeps its place and comes back with the room.
+ * The layouts as tiles, each a picture of where it puts the board and the panels. A layout the screen has no room for
+ * can't be picked; one picked before keeps its place and comes back with the room.
  */
 export function LayoutSwitch() {
   const choice = useLayoutChoice((state) => state.choice);
   const space = useSyncExternalStore(onResize, screenSpace);
   const name = useId();
+  const titleOf = (option: LayoutChoice) => (fits(option, space) ? CHOICE_TITLES[option] : NO_ROOM);
   return (
-    <div className="settings-row">
-      <span>Layout</span>
-      <div className="pass-modes" role="radiogroup" aria-label="Layout">
-        {CHOICES.map((option) => {
-          const room = fits(option, space);
-          return (
-            <label key={option} className={option === choice ? 'on' : undefined} title={room ? undefined : NO_ROOM}>
+    <Setting name="Layout" note={titleOf(choice)}>
+      {(noteId) => (
+        <div className="layout-tiles" role="radiogroup" aria-label="Layout" aria-describedby={noteId}>
+          {CHOICES.map((option) => (
+            <label key={option} className={option === choice ? 'layout-tile cf on' : 'layout-tile cf'} title={titleOf(option)}>
               <input
                 type="radio"
                 name={name}
                 value={option}
                 checked={option === choice}
-                disabled={!room}
+                disabled={!fits(option, space)}
                 onChange={() => useLayoutChoice.getState().set(option)}
               />
+              <LayoutPicture layout={option === 'AUTO' ? layoutOf('AUTO', space) : LAYOUTS[option]} auto={option === 'AUTO'} />
               {CHOICE_LABELS[option]}
             </label>
-          );
-        })}
-      </div>
-    </div>
+          ))}
+        </div>
+      )}
+    </Setting>
   );
 }

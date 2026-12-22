@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fits, LayoutSwitch, layoutOf, spaceOf, useLayoutChoice, type LayoutChoice } from './layout';
 
@@ -67,5 +67,17 @@ describe('LayoutSwitch', () => {
     expect(layout.getByRole('radio', { name: 'Stacked' })).toBeChecked();
     expect(useLayoutChoice.getState().choice).toBe('STACKED');
     expect(window.localStorage.getItem('frakkin:layout')).toBe('STACKED');
+  });
+
+  it('says what the chosen layout does, or that the screen has no room for it', () => {
+    render(<LayoutSwitch />);
+    const layout = screen.getByRole('radiogroup', { name: 'Layout' });
+
+    expect(layout).toHaveAccessibleDescription('Picks the layout that fits your screen');
+    fireEvent.click(within(layout).getByRole('radio', { name: 'Stacked' }));
+    expect(layout).toHaveAccessibleDescription('The board across the screen, the panels under it');
+    // picked on a wider screen
+    act(() => useLayoutChoice.setState({ choice: 'WIDE' }));
+    expect(layout).toHaveAccessibleDescription(/^No room for it on this screen/);
   });
 });

@@ -34,22 +34,45 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject, onBotAnswer }: 
 
   return (
     <section className="sandbox" aria-label="sandbox">
-      <h3 className="settings-head">Sandbox</h3>
-      <div className="toolbar">
-        {!over && (
+      <h3 className="settings-head">
+        Sandbox
+        <span className="seed">seed {seed ?? '—'}</span>
+      </h3>
+      {!over && (
+        <div className="toolbar">
           <button type="button" onClick={onUndo}>
             Undo
           </button>
-        )}
-        {!over && asked && (
-          <button type="button" onClick={onBotAnswer}>
-            Let the bot answer
-          </button>
-        )}
-        <a className="button" href={`/api/games/${gameId}/journal`} download={`sandbox-${gameId}.json`}>
-          Export
-        </a>
-        <span className="muted">seed {seed ?? '—'}</span>
+          {asked && (
+            <button type="button" onClick={onBotAnswer}>
+              Let the bot answer
+            </button>
+          )}
+        </div>
+      )}
+      {said && (
+        <p className="muted bot-said" role="status">
+          The bot ({said.policy}): {said.reason}
+        </p>
+      )}
+      {!over && (
+        <details>
+          <summary>Setup</summary>
+          <select className="setup-picked" value={setup} onChange={(event) => setSetup(event.target.value)} aria-label="setup">
+            {schema.lists.sandboxEvents.map((name) => (
+              <option key={name} value={name}>
+                {typeLabel(name)}
+              </option>
+            ))}
+          </select>
+          {setup && <SetupForm key={`${setup}-${version}`} kind={setup} onSubmit={onInject} />}
+        </details>
+      )}
+      <details>
+        <summary>Inspector</summary>
+        <pre className="inspector">{JSON.stringify({ input: game?.input, game }, null, 2)}</pre>
+      </details>
+      <div className="toolbar settings-foot">
         <button
           type="button"
           disabled={seed === null || restart.isPending}
@@ -67,6 +90,9 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject, onBotAnswer }: 
         >
           Restart with this seed
         </button>
+        <a className="button" href={`/api/games/${gameId}/journal`} download={`sandbox-${gameId}.json`}>
+          Export
+        </a>
         {/* the server closes every tab out of it, this one too, and the page says so */}
         <button
           type="button"
@@ -84,31 +110,6 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject, onBotAnswer }: 
           {discard.error.message}
         </p>
       )}
-      {said && (
-        <p className="muted bot-said" role="status">
-          The bot ({said.policy}): {said.reason}
-        </p>
-      )}
-      {!over && (
-        <details>
-          <summary>Setup</summary>
-          <label className="field">
-            <span className="field-name">Setup</span>
-            <select value={setup} onChange={(event) => setSetup(event.target.value)} aria-label="setup">
-              {schema.lists.sandboxEvents.map((name) => (
-                <option key={name} value={name}>
-                  {typeLabel(name)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {setup && <SetupForm key={`${setup}-${version}`} kind={setup} onSubmit={onInject} />}
-        </details>
-      )}
-      <details>
-        <summary>Inspector</summary>
-        <pre className="inspector">{JSON.stringify({ input: game?.input, game }, null, 2)}</pre>
-      </details>
     </section>
   );
 }

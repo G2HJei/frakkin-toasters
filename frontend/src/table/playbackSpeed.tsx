@@ -1,6 +1,6 @@
-import { useId } from 'react';
 import { create } from 'zustand';
 import { reducedMotion } from './motion';
+import { SegmentedSetting } from './settings/Setting';
 
 /** How fast the table plays the lines of a move (playback.ts): 0.5×, 1× or 2×, or at once, as for who asked for less motion. */
 export type PlaybackSpeed = '0.5' | '1' | '2' | 'INSTANT';
@@ -53,21 +53,7 @@ export function showsAtOnce(): boolean {
   return reducedMotion() || usePlaybackSpeed.getState().speed === 'INSTANT';
 }
 
-/** 0.5×, 1×, 2×, Instant as one control, like the layout's. */
 export function PlaybackSpeedSwitch() {
   const speed = usePlaybackSpeed((state) => state.speed);
-  const name = useId();
-  return (
-    <div className="settings-row">
-      <span>Playback</span>
-      <div className="pass-modes" role="radiogroup" aria-label="Playback">
-        {SPEEDS.map((option) => (
-          <label key={option} className={option === speed ? 'on' : undefined} title={SPEED_TITLES[option]}>
-            <input type="radio" name={name} value={option} checked={option === speed} onChange={() => usePlaybackSpeed.getState().set(option)} />
-            {SPEED_LABELS[option]}
-          </label>
-        ))}
-      </div>
-    </div>
-  );
+  return <SegmentedSetting name="Playback" options={SPEEDS} labels={SPEED_LABELS} titles={SPEED_TITLES} value={speed} onChange={usePlaybackSpeed.getState().set} />;
 }

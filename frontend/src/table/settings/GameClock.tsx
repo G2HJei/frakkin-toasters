@@ -33,7 +33,7 @@ export function GameClock({ startedAt, endedAt, ticking }: GameClockProps) {
   const elapsed = (endedAt === null ? now : Date.parse(endedAt)) - Date.parse(startedAt);
   const heading = clockHeading(endedAt !== null);
   return (
-    <div className="settings-row game-clock" role="timer" aria-label={heading}>
+    <div className="game-clock" role="timer" aria-label={heading}>
       <span>{heading}</span>
       <time dateTime={isoDuration(elapsed)}>{gameTime(elapsed)}</time>
     </div>

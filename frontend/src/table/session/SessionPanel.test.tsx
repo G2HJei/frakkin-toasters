@@ -81,8 +81,18 @@ describe('SessionPanel', () => {
 
     expect(sent).toHaveBeenLastCalledWith({ type: 'takeSeat', playerNumber: 3 });
     // an observer has no vote, only the tally
-    expect(seat(2).getByText('1 of 1')).toBeVisible();
+    expect(seat(2).getByText('1 of 1 votes')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Leave the table' })).toBeVisible();
+  });
+
+  it('marks the host and the viewer, and shows each seat by its character, or its initial before it has one', () => {
+    renderPanel('roslin');
+
+    expect(seat(1).getByText('host')).toBeVisible();
+    expect(seat(1).queryByText('you')).toBeNull();
+    expect(seat(2).getByText('you')).toBeVisible();
+    expect(document.querySelector('[data-seat="2"] .seat-portrait img')).toHaveAttribute('data-art', 'Character/player-token/LAURA_ROSLIN');
+    expect(document.querySelector('[data-seat="3"] .seat-portrait')).toHaveTextContent(/^P$/);
   });
 
   it('lets a player vote on another seat and leave their own', () => {
