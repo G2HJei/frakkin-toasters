@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.backend.bot.BotDriver;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.Pace;
 import xyz.zlatanov.frakkintoasters.backend.game.GameNotAvailableException;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
@@ -217,6 +218,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
                     command(connection, () -> lobby.withdraw(game, user, voteKind(message), message.path("playerNumber").asInt(0)));
             case "rematch" -> command(connection, () -> lobby.rematch(game, user));
             case "objective" -> command(connection, () -> lobby.objective(game, user, objective(message)));
+            case "pace" -> command(connection, () -> lobby.pace(game, user, pace(message), message.path("minutesPerPlayer").asInt(0)));
             case "closeSeats" -> command(connection, () -> lobby.closeSeats(game, user, closedCount(message)));
             // the game's
             case "status" -> atTable(connection, viewer -> connection.send(messages.game(sessions.status(game, viewer))));
@@ -352,6 +354,10 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private static ObjectiveCard objective(JsonNode message) {
         return constant(ObjectiveCard.class, message.path("objective").asString(""), "Which objective?");
+    }
+
+    private static Pace pace(JsonNode message) {
+        return constant(Pace.class, message.path("pace").asString(""), "Which game type?");
     }
 
     private static int closedCount(JsonNode message) {

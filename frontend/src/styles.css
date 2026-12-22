@@ -9051,9 +9051,23 @@ select:not([multiple]),
     --edge: var(--known);
 }
 
-/* beside a practice game's name, wherever it is */
-.status-chip.practice {
+/* beside a standard game's name, wherever it is: its type, or that it is a practice game */
+.status-chip:is(.practice, .pbem) {
     --edge: var(--steel-300);
+}
+
+.status-chip.live {
+    --edge: var(--ok);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* the chip's cut edge would clip a wider glow */
+.status-chip.live .presence {
+    width: 6px;
+    height: 6px;
+    box-shadow: 0 0 4px #57ab5a99;
 }
 
 /* "Show practice games" beside the title "All games": small gray text, so that hosting stays the one button there */

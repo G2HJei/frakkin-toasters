@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './http';
 import type { PassModes } from '../input/autoPass';
 import { dropPush } from '../notifications/push';
-import type { BotPreset, Character, ObjectiveCard, Team } from '../wire/types';
+import type { BotPreset, Character, ObjectiveCard, Pace, Team } from '../wire/types';
 
 export interface Me {
   id: string;
@@ -50,10 +50,10 @@ export interface GameSummary {
   // of a lobby or a running standard game, never a closed one
   vacantSeats: number;
   createdAt: string;
-  // when it left its lobby, none before: the running games go by it
-  startedAt: string | null;
   // hosted with "Practice vs bots", or a rematch of one
   practice: boolean;
+  // the game type, always PBEM for a practice game and a sandbox
+  pace: Pace;
   // its chat has something new since the user, who holds a seat, last had it open; never while he has
   newChat: boolean;
   objective: ObjectiveCard;
@@ -171,6 +171,10 @@ export interface Room {
   objective: ObjectiveCard;
   // the lobby's seats the host closed, its highest free ones; none once the game started
   closedSeats: number;
+  // the host's pick too, always PBEM for a practice game, with what each player of a live game has for the whole of it
+  pace: Pace;
+  minutesPerPlayer: number;
+  practice: boolean;
   players: Participant[];
   observers: Participant[];
   winnerTeam: string | null;

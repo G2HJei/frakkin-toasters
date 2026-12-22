@@ -22,8 +22,8 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
   openable: true,
   vacantSeats: 0,
   createdAt: '2026-11-26T11:00:00Z',
-  startedAt: '2026-11-26T12:00:00Z',
   practice: false,
+  pace: 'PBEM',
   newChat: false,
   objective: 'KOBOL',
   character: null,
@@ -32,7 +32,7 @@ const game = (id: string, name: string, mode: 'STANDARD' | 'SANDBOX', participan
 });
 
 const lobby = (id: string, name: string, createdAt: string, changes: Partial<GameSummary> = {}) =>
-  game(id, name, 'STANDARD', false, { status: 'LOBBY', turn: 0, players: 2, seats: 7, vacantSeats: 5, createdAt, startedAt: null, ...changes });
+  game(id, name, 'STANDARD', false, { status: 'LOBBY', turn: 0, players: 2, seats: 7, vacantSeats: 5, createdAt, ...changes });
 
 const lastGame: LastGame = {
   id: 'g0',
@@ -279,6 +279,36 @@ describe('the play page', () => {
     expect(all.getByRole('button', { name: 'Hide practice games' })).toBeVisible();
     const mine = within(screen.getByRole('region', { name: 'My games' }));
     expect(within(mine.getByRole('link', { name: 'Toaster drill' }).closest('li')!).getByText('practice')).toBeVisible();
+  });
+
+  it('tells the type of every standard game by a chip, a live one with the dot of a user who is there', async () => {
+    const live = game('g2', 'Pegasus', 'STANDARD', true, { pace: 'LIVE' });
+    const byEmail = game('g3', 'Galactica', 'STANDARD', false);
+    const drill = game('p1', 'Toaster drill', 'STANDARD', true, { practice: true });
+    const sandbox = game('s1', 'Scenario', 'SANDBOX', true);
+    stubServer({
+      mine: [live, drill, sandbox],
+      open: [lobby('l1', 'Caprica', '2026-11-26T14:00:00Z', { pace: 'LIVE' })],
+      running: [live, byEmail],
+      sandboxes: [sandbox],
+      lastGame: null,
+    });
+    renderPage();
+    const mine = within(screen.getByRole('region', { name: 'My games' }));
+    const all = within(screen.getByRole('region', { name: 'All games' }));
+    await mine.findByRole('link', { name: 'Pegasus' });
+    const chips = (list: typeof all, name: string) =>
+      [...list.getByRole('link', { name }).closest('.game-name')!.querySelectorAll('.status-chip')].map((chip) => chip.textContent);
+
+    expect(chips(mine, 'Pegasus')).toEqual(['live']);
+    expect(chips(mine, 'Toaster drill')).toEqual(['practice']);
+    expect(chips(mine, 'Scenario')).toEqual(['sandbox']);
+    expect(chips(all, 'Caprica')).toEqual(['live']);
+    expect(chips(all, 'Pegasus')).toEqual(['live']);
+    expect(chips(all, 'Galactica')).toEqual(['pbem']);
+    expect(chips(all, 'Scenario')).toEqual([]);
+    expect(all.getAllByText('live')[0].querySelector('.presence.online')).not.toBeNull();
+    expect(all.getByText('pbem').querySelector('.presence')).toBeNull();
   });
 
   it('hides the practice games among all games while another game is open or running, never among mine, until asked', async () => {

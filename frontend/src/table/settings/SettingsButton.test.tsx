@@ -29,6 +29,9 @@ const room: Room = {
   hostUserId: 'adama',
   objective: 'KOBOL',
   closedSeats: 0,
+  pace: 'PBEM',
+  minutesPerPlayer: 60,
+  practice: false,
   players: [
     { userId: 'adama', name: 'Bill', playerNumber: 1 },
     { userId: 'roslin', name: 'Laura', playerNumber: 2 },

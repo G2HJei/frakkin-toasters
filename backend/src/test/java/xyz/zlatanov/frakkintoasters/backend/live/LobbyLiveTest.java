@@ -100,6 +100,31 @@ class LobbyLiveTest {
     }
 
     @Test
+    void aLiveGameWaitsForEveryoneSeatedToBeHere() {
+        val adama = client("Adama");
+        val roslin = client("Roslin");
+        client("Gaeta");
+        val game = TestClient.lobby("Live", clients, List.of("PLAYER", "OBSERVER"));
+        adama.addBot("STEADY");
+        adama.pace("LIVE", 30);
+        clients.getLast().awaitRoom(room -> room.get("pace").stringValue().equals("LIVE")
+                && room.get("minutesPerPlayer").intValue() == 30);
+        clients.getLast().close(); // an observer may be away
+        roslin.close();
+        val away = adama.awaitRoom(room -> strings(room.get("online")).equals(List.of(users.getFirst().toString())));
+
+        adama.start();
+
+        val name = away.get("players").get(1).get("name").stringValue();
+        assertEquals("A live game starts with everyone here. Away: " + name, adama.next("refused").get("message").stringValue());
+        roslin.connect(game);
+        adama.awaitRoom(room -> room.get("online").size() == 2);
+        TestClient.start(List.of(adama, roslin));
+        roslin.connect(game);
+        assertEquals("RUNNING", roslin.awaitRoom(room -> true).get("status").stringValue());
+    }
+
+    @Test
     void aCancelClosesEveryonesConnectionForGood() {
         val adama = client("Adama");
         val roslin = client("Roslin");

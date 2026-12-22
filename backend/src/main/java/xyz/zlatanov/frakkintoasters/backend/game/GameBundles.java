@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.Pace;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -128,6 +129,14 @@ public class GameBundles {
                 .update();
     }
 
+    public void pace(UUID id, Pace pace, int minutesPerPlayer) {
+        jdbc.sql("UPDATE game_bundle SET pace = :pace, minutes_per_player = :minutes WHERE id = :id")
+                .param("id", id)
+                .param("pace", pace.name())
+                .param("minutes", minutesPerPlayer)
+                .update();
+    }
+
     public void closedSeats(UUID id, int closedSeats) {
         jdbc.sql("UPDATE game_bundle SET closed_seats = :closed WHERE id = :id")
                 .param("id", id)
@@ -200,7 +209,9 @@ public class GameBundles {
                 instant(row.getTimestamp("ended_at")),
                 ObjectiveCard.valueOf(row.getString("objective")),
                 row.getBoolean("practice"),
-                row.getInt("closed_seats"));
+                row.getInt("closed_seats"),
+                Pace.valueOf(row.getString("pace")),
+                row.getInt("minutes_per_player"));
     }
 
     private static Instant instant(Timestamp timestamp) {

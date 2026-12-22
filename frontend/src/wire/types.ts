@@ -842,7 +842,7 @@ export interface CivilianShipStack {
   ships: Array<ShipProjection> | null;
 }
 
-export type ClientMessage = AddBotMessage | AutoPassMessage | BotAnswerMessage | CancelMessage | CardsAheadMessage | ChooseMessage | CloseSeatsMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | RevealWaitedForMessage | SaveNotesMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
+export type ClientMessage = AddBotMessage | AutoPassMessage | BotAnswerMessage | CancelMessage | CardsAheadMessage | ChooseMessage | CloseSeatsMessage | HistoryMessage | InjectMessage | JoinMessage | KickMessage | LeaveMessage | ObjectiveMessage | PaceMessage | PingMessage | RematchMessage | RemoveBotMessage | ReportProblemMessage | RevealWaitedForMessage | SaveNotesMessage | SayMessage | StartMessage | StatusMessage | SubmitMessage | TakeSeatMessage | UndoMessage | VoteMessage | WithdrawVoteMessage;
 
 export interface ClippedWingsEvent {
   kind: 'ClippedWingsEvent';
@@ -3184,6 +3184,15 @@ export interface Outcome {
   winners: Array<number> | null;
 }
 
+export type Pace = 'PBEM' | 'LIVE';
+export const Pace_VALUES: readonly Pace[] = ['PBEM', 'LIVE'];
+
+export interface PaceMessage {
+  type: 'pace';
+  pace: Pace | null;
+  minutesPerPlayer: number;
+}
+
 export interface PaidDiscardEvent {
   kind: 'PaidDiscardEvent';
   discarderPlayerNumber: number;
@@ -4260,6 +4269,9 @@ export interface Room {
   hostUserId: string | null;
   objective: ObjectiveCard | null;
   closedSeats: number;
+  pace: Pace | null;
+  minutesPerPlayer: number;
+  practice: boolean;
   players: Array<Participant> | null;
   observers: Array<Participant> | null;
   winnerTeam: Team | null;

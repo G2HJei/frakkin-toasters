@@ -3269,7 +3269,7 @@
     "ClientMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "RevealWaitedForMessage", "SaveNotesMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
+      "members" : [ "AddBotMessage", "AutoPassMessage", "BotAnswerMessage", "CancelMessage", "CardsAheadMessage", "ChooseMessage", "CloseSeatsMessage", "HistoryMessage", "InjectMessage", "JoinMessage", "KickMessage", "LeaveMessage", "ObjectiveMessage", "PaceMessage", "PingMessage", "RematchMessage", "RemoveBotMessage", "ReportProblemMessage", "RevealWaitedForMessage", "SaveNotesMessage", "SayMessage", "StartMessage", "StatusMessage", "SubmitMessage", "TakeSeatMessage", "UndoMessage", "VoteMessage", "WithdrawVoteMessage" ]
     },
     "ClippedWingsEvent" : {
       "kind" : "record",
@@ -11169,6 +11169,30 @@
         }
       } ]
     },
+    "Pace" : {
+      "kind" : "enum",
+      "values" : [ "PBEM", "LIVE" ]
+    },
+    "PaceMessage" : {
+      "kind" : "record",
+      "type" : "pace",
+      "interfaces" : [ "ClientMessage" ],
+      "components" : [ {
+        "name" : "pace",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Pace"
+        }
+      }, {
+        "name" : "minutesPerPlayer",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
+    },
     "PaidDiscardEvent" : {
       "kind" : "record",
       "tagged" : true,
@@ -15069,6 +15093,26 @@
           "role" : "count"
         }
       }, {
+        "name" : "pace",
+        "type" : {
+          "nullable" : true,
+          "t" : "enum",
+          "name" : "Pace"
+        }
+      }, {
+        "name" : "minutesPerPlayer",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "practice",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
         "name" : "players",
         "type" : {
           "nullable" : true,
@@ -18881,6 +18925,7 @@
     "notes" : "NotesMessage",
     "notesRefused" : "NotesRefusedMessage",
     "objective" : "ObjectiveMessage",
+    "pace" : "PaceMessage",
     "ping" : "PingMessage",
     "pong" : "PongMessage",
     "problemRefused" : "ProblemRefusedMessage",

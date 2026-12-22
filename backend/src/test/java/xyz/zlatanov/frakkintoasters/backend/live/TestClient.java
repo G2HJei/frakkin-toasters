@@ -228,6 +228,10 @@ final class TestClient implements AutoCloseable {
         send(command("cancel"));
     }
 
+    void pace(String pace, int minutesPerPlayer) {
+        send(command("pace").put("pace", pace).put("minutesPerPlayer", minutesPerPlayer));
+    }
+
     void rematch() {
         send(command("rematch"));
     }

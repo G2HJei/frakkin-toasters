@@ -20,6 +20,8 @@ import java.util.UUID;
  * @param objective              the host's choice in the lobby, which the game starts with
  * @param practice               hosted with "Practice vs bots", or a rematch of such a game
  * @param closedSeats            the lobby's seats the host closed, its highest free ones; none count once it started
+ * @param pace                   the host's choice in the lobby; a practice game and a sandbox are always {@code PBEM}
+ * @param minutesPerPlayer       what each player of a live game has for the whole of it
  */
 public record GameBundle(UUID id,
                          String name,
@@ -40,11 +42,19 @@ public record GameBundle(UUID id,
                          Instant endedAt,
                          ObjectiveCard objective,
                          boolean practice,
-                         int closedSeats) {
+                         int closedSeats,
+                         Pace pace,
+                         int minutesPerPlayer) {
 
     public enum GameMode {
         STANDARD,
         SANDBOX
+    }
+
+    // what the players know as the game type: "play by email", at any pace, or live, against a clock
+    public enum Pace {
+        PBEM,
+        LIVE
     }
 
     public enum GameStatus {

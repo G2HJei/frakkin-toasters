@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.backend.wire;
 
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.Pace;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
@@ -182,6 +183,10 @@ public final class WireMessages {
     public record ObjectiveMessage(ObjectiveCard objective) implements ClientMessage {
     }
 
+    // the host's pick of the game type in the lobby, with what each player of a live game has for the whole of it
+    public record PaceMessage(Pace pace, int minutesPerPlayer) implements ClientMessage {
+    }
+
     // how many of the lobby's seats the host closes, its highest free ones: 0 opens them all
     public record CloseSeatsMessage(int count) implements ClientMessage {
     }
@@ -235,6 +240,7 @@ public final class WireMessages {
             java.util.Map.entry(WithdrawVoteMessage.class, "withdrawVote"),
             java.util.Map.entry(RematchMessage.class, "rematch"),
             java.util.Map.entry(ObjectiveMessage.class, "objective"),
+            java.util.Map.entry(PaceMessage.class, "pace"),
             java.util.Map.entry(CloseSeatsMessage.class, "closeSeats"),
             java.util.Map.entry(ReportProblemMessage.class, "reportProblem"),
             java.util.Map.entry(SaveNotesMessage.class, "saveNotes"));

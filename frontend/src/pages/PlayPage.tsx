@@ -226,8 +226,8 @@ function GamePanel({ title, filter, tools, children }: GamePanelProps) {
 
 // A game's name opens it, which makes a visitor its observer over its socket (TablePage's useJoinOnOpen). Someone
 // else's sandbox he watches without joining it. Among his own games the token of the character he plays leads the row, a
-// chip marks the sandboxes, which lie among them, and an envelope those whose chat has something new; a chip marks a
-// practice game wherever it is.
+// chip marks the sandboxes, which lie among them, and an envelope those whose chat has something new; a chip tells the
+// type of every standard game wherever it is, a practice game's that it is one, as it is always played by email.
 function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; now: number; empty: string; mine?: boolean }) {
   if (games.length === 0) {
     return <p className="muted empty">{empty}</p>;
@@ -242,7 +242,7 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
               {game.name}
             </Link>
             {mine && game.mode === 'SANDBOX' && <span className="status-chip sandbox">sandbox</span>}
-            {game.practice && <span className="status-chip practice">practice</span>}
+            {game.mode === 'STANDARD' && <TypeChip game={game} />}
           </div>
           <div className="game-facts muted">
             <GameFacts game={game} now={now} />
@@ -260,6 +260,25 @@ function GameRows({ games, now, empty, mine = false }: { games: GameSummary[]; n
         </li>
       ))}
     </ul>
+  );
+}
+
+function TypeChip({ game }: { game: GameSummary }) {
+  if (game.practice) {
+    return <span className="status-chip practice">practice</span>;
+  }
+  if (game.pace === 'PBEM') {
+    return (
+      <span className="status-chip pbem" title="Play by email: at any pace">
+        pbem
+      </span>
+    );
+  }
+  return (
+    <span className="status-chip live" title="Everyone plays at once, against a clock">
+      <span className="presence online" aria-hidden />
+      live
+    </span>
   );
 }
 

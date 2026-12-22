@@ -141,9 +141,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   this tab" in the user menu, or "This tab only" on the login page); incognito windows and other browsers work with the
   plain dev login too (Chrome's incognito windows share one cookie jar between them).
 - `lobby/` - `/api/games`: list (the games still to play: every open lobby, the newest first, every running one, the
-  last started first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
-  his sandboxes, not one he only observes, which the list's cut at 200 games never takes; each with its objective, when it was created and started and its
-  last change (`updatedAt`), the character the user's seat plays and whom a running standard game waits for (`waitingFor`:
+  live games first and each by its last move, the latest first, and everyone's sandboxes, the user's own in each too; and `mine`, the games he holds a seat of and
+  his sandboxes, not one he only observes; the list's cut at 200 games takes neither one of his nor a running live
+  one; each with its objective, its type (`pace`), when it was created and its last change (`updatedAt`), the character the user's seat plays and whom a running standard game waits for (`waitingFor`:
   the seat, its holder, none while it is vacant, and its character; both characters from `seat_result`), its players of its seats (a lobby's 7 less the closed
   ones, a running game's its player count), its vacant ones, a lobby's too, and `newChat`: someone else, or the site,
   said something in its chat since the user, who holds a seat, last had it open, never while he has (`Presence`); no finished game,
@@ -161,12 +161,16 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   {playerNumber}` (in a running game the seat turns vacant, `REMOVED`), both only in a standard game; `kick`
   (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban` keeps him out; never
   a bot, whom the host removes), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `objective` (`{objective}`: the Objective
-  Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `closeSeats`
+  Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `pace`
+  (`{pace, minutesPerPlayer}`: the game type, `GameBundle.Pace`, `PBEM` by default or `LIVE`, with the 30, 60, 120 or
+  180 minutes each player of a live game has for the whole of it, `V57`; only in the lobby, and a practice game and a
+  sandbox are always `PBEM`; the `start` of a live game is refused, naming who is missing, while a person seated has no
+  connection to the game), `closeSeats`
   (`{count}`: how many of the lobby's seats the host closes, to cap the game, `game_bundle.closed_seats` (`V33`), read
   with the row each change locks, so it needs no cache: the closed ones are the highest free seats, so the count says
   which, and a join or a bot takes the lowest open one; 3 seats at least, never fewer than it seats; only in the lobby,
   whose start makes the players the game's seats), `rematch` a finished game (a new lobby named "Rematch: …" with the
-  final holders in the same seats, the same objective and as many closed seats,
+  final holders in the same seats, the same objective, game type and as many closed seats,
   `rematch_id` on the old one), and `undo` at the table
   (see `sandbox/` below). A refusal is a `ResponseStatusException`, whose reason the socket sends back. A finished
   game keeps who was in it (`requireNotOver`): `join`, `leave`, `kick`, `takeSeat`, `vote` and `withdrawVote` are
@@ -232,7 +236,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.socket-silence`, 60 s, so its user shows as away, and with `4009` (`IDLE`) one whose user didn't touch the
   game for `frakkin.socket-idle`, 30 minutes: any message but a ping is his, and a ping with `active` (he used the page
   since the last one)); the room's commands (`join {as}`, `leave`, `start`,
-  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`, `closeSeats`: a change reaches everyone as the room, a refusal
+  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`, `pace`, `closeSeats`: a change reaches everyone as the room, a refusal
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,

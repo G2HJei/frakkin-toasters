@@ -380,11 +380,11 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   "Practice vs bots" (`PracticeButton`: `POST /api/practice` opens a lobby of the user and two bots) and "New sandbox"
   beside it, each explained by a tip under it while hovered or focused (`useInfoTip` in `pages/InfoTip.tsx`), and all
   games, mine too: the open lobbies, the newest first, with "Host a game" (`HostButton`), under a rule the running
-  games, the last started first, and under another the active sandboxes, everyone's. "Hide practice games" beside the
+  games, the live ones first and each by its last move, and under another the active sandboxes, everyone's. "Hide practice games" beside the
   title "All games" (small gray text, amber under the pointer, that turns into "Show practice games") hides the
   practice games among the lobbies and the running games: until the user sets it, they show only while no other game
-  is open or running. A practice game has a "practice" chip
-  beside its name, in my games too, where it always shows. "Host a game" and "Practice vs
+  is open or running. Every standard game has a chip of its type beside its name, in my games too (`TypeChip`): "pbem",
+  "live" with the green dot of a user who is there, or "practice" for a practice game, which is always played by email. "Host a game" and "Practice vs
   bots" ask for the game's name first, in a modal (`GameNameDialog`, the name tip's frame, `.site-modal`), which suggests
   none: a name of 8 characters at least, the spaces around it not counted (only the dialog asks, the server takes any);
   the server's refusal shows in it, and Escape, its ✕ or a click outside (one that started there) close it. A game is a row: its

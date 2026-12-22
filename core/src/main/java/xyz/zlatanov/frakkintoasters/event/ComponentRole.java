@@ -37,8 +37,8 @@ public enum ComponentRole {
             "viperHits",
             // the occupation forces New Caprica's board has left to place
             "occupationForcesInSupply",
-            // the seats the host closed in a lobby (the backend's Room)
-            "closedSeats",
+            // the seats the host closed in a lobby, and what a player of a live game has (the backend's Room)
+            "closedSeats", "minutesPerPlayer",
             // where in an update an interim game stands (InterimProjection)
             "entry", "facts");
 

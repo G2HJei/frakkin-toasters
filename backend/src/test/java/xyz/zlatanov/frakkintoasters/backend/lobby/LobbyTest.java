@@ -8,6 +8,7 @@ import org.springframework.web.server.ResponseStatusException;
 import xyz.zlatanov.frakkintoasters.backend.BackendTest;
 import xyz.zlatanov.frakkintoasters.backend.chat.Chat;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.Pace;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.history.SiteHistory;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
@@ -151,6 +152,62 @@ class LobbyTest extends BackendTest {
         val rematch = lobby.rematch(game, host);
         assertEquals(ObjectiveCard.EARTH, rematch.objective());
         assertEquals(ObjectiveCard.EARTH, bundles.find(rematch.id()).orElseThrow().objective());
+    }
+
+    @Test
+    void theHostPicksTheGameTypeInTheLobbyAndTheRematchKeepsIt() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Evening").id();
+        val roslin = createUser("Roslin");
+        lobby.join(game, roslin, Role.PLAYER);
+        lobby.join(game, createUser("Starbuck"), Role.PLAYER);
+        assertEquals(Pace.PBEM, lobby.room(game).pace());
+
+        val live = lobby.pace(game, host, Pace.LIVE, 120);
+        assertEquals(Pace.LIVE, live.pace());
+        assertEquals(120, live.minutesPerPlayer());
+        assertEquals(Pace.LIVE, summary(lobby.games(roslin).open(), game).pace());
+        assertConflict(() -> lobby.pace(game, roslin, Pace.PBEM, 120)); // not the host
+        assertConflict(() -> lobby.pace(game, host, Pace.LIVE, 45));
+        assertConflict(() -> lobby.pace(game, host, null, 60));
+        assertEquals(120, lobby.room(game).minutesPerPlayer());
+        // nobody has a connection here: LobbyLiveTest starts a live game
+        lobby.pace(game, host, Pace.PBEM, 180);
+        lobby.start(game, host);
+
+        assertConflict(() -> lobby.pace(game, host, Pace.LIVE, 60));
+        setPace(game, Pace.LIVE);
+        lobby.vote(game, host, VoteKind.ABANDON, 0);
+        val rematch = lobby.rematch(game, host);
+        assertEquals(Pace.LIVE, rematch.pace());
+        assertEquals(180, rematch.minutesPerPlayer());
+    }
+
+    @Test
+    void aPracticeGameAndASandboxAreNeverLive() {
+        val host = createUser("Kara");
+        val practice = lobby.practice(host, "Toaster drill", null);
+        assertTrue(practice.practice());
+
+        assertConflict(() -> lobby.pace(practice.id(), host, Pace.LIVE, 60));
+        assertEquals(Pace.PBEM, lobby.room(practice.id()).pace());
+        val sandbox = sandboxes.start(host, 3, 1L, null);
+        assertConflict(() -> lobby.pace(sandbox, host, Pace.LIVE, 60));
+    }
+
+    @Test
+    void aLiveGameStartsOnlyWithEveryoneHere() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Evening").id();
+        lobby.addBot(game, host, null, null);
+        lobby.addBot(game, host, null, null);
+        lobby.pace(game, host, Pace.LIVE, 60);
+
+        val refused = assertThrows(ResponseStatusException.class, () -> lobby.start(game, host));
+
+        assertEquals("A live game starts with everyone here. Away: " + lobby.room(game).players().getFirst().name(),
+                refused.getReason(), "the bots never are away");
+        assertEquals(GameStatus.LOBBY, lobby.room(game).status());
     }
 
     // The closed seats are the lobby's highest free ones: a join or a bot takes the lowest open one, and none is left once
@@ -306,6 +363,9 @@ class LobbyTest extends BackendTest {
         participants.add(mySandbox, me, null);
         hoursAgo(mine, "updated_at", 40);
         hoursAgo(mySandbox, "updated_at", 20);
+        val live = started(createUser("Cain"), "Live");
+        setPace(live, Pace.LIVE);
+        hoursAgo(live, "updated_at", 3);
         jdbc.sql("""
                         INSERT INTO game_bundle (id, name, status, host_user_id, created_at, updated_at, mode)
                         SELECT gen_random_uuid(), 'Newer ' || n, 'LOBBY', :host, now(), now(),
@@ -319,32 +379,36 @@ class LobbyTest extends BackendTest {
         assertEquals(List.of(mySandbox, mine), ids(games.mine()), "by their last change");
         assertTrue(ids(games.open()).contains(mine));
         assertEquals(mySandbox, ids(games.sandboxes()).getLast(), "everyone's by their last change, mine not first");
+        assertTrue(ids(games.running()).contains(live), "nor does the cut take a live game");
     }
 
     @Test
-    void theListShowsTheNewestLobbiesFirstAndTheRunningGamesByTheirStartTheLastFirst() {
+    void theListShowsTheNewestLobbiesFirstAndTheRunningGamesByTheirLastMoveTheLiveOnesFirst() {
         val older = lobby.host(createUser("Zarek"), "Older").id();
         val newer = lobby.host(createUser("Cain"), "Newer").id();
-        val startedLast = started(createUser("Tigh"), "Started last");
-        val startedFirst = started(createUser("Helo"), "Started first");
-        // the older lobby changed last, and the game that started last was hosted first: neither counts
+        val movedLast = started(createUser("Tigh"), "Moved last");
+        val movedFirst = started(createUser("Helo"), "Moved first");
+        val live = started(createUser("Gaeta"), "Live");
+        val liveMovedFirst = started(createUser("Dualla"), "Live, moved first");
+        setPace(live, Pace.LIVE);
+        setPace(liveMovedFirst, Pace.LIVE);
+        // the older lobby changed last, and the game that moved last started first: neither counts
         hoursAgo(older, "created_at", 2);
         hoursAgo(older, "updated_at", 0);
         hoursAgo(newer, "created_at", 1);
         hoursAgo(newer, "updated_at", 1);
-        hoursAgo(startedLast, "created_at", 5);
-        hoursAgo(startedLast, "started_at", 1);
-        hoursAgo(startedFirst, "created_at", 4);
-        hoursAgo(startedFirst, "started_at", 2);
+        hoursAgo(movedLast, "started_at", 5);
+        hoursAgo(movedLast, "updated_at", 1);
+        hoursAgo(movedFirst, "started_at", 4);
+        hoursAgo(movedFirst, "updated_at", 2);
+        hoursAgo(live, "updated_at", 3);
+        hoursAgo(liveMovedFirst, "updated_at", 4);
 
-        val games = lobby.games(createUser("Gaeta"));
+        val games = lobby.games(createUser("Hoshi"));
 
         assertEquals(List.of(newer, older), ids(games.open()).stream().filter(List.of(older, newer)::contains).toList());
-        assertEquals(List.of(startedLast, startedFirst),
-                ids(games.running()).stream().filter(List.of(startedLast, startedFirst)::contains).toList());
-        val lobbyListed = games.open().stream().filter(game -> game.id().equals(newer)).findFirst().orElseThrow();
-        assertNotNull(lobbyListed.createdAt());
-        assertNull(lobbyListed.startedAt(), "a lobby hasn't started");
+        val running = List.of(live, liveMovedFirst, movedLast, movedFirst);
+        assertEquals(running, ids(games.running()).stream().filter(running::contains).toList());
     }
 
     @Test
@@ -553,6 +617,13 @@ class LobbyTest extends BackendTest {
                 .param("character", character.name())
                 .param("game", game)
                 .param("seat", seat)
+                .update();
+    }
+
+    private void setPace(UUID game, Pace pace) {
+        jdbc.sql("UPDATE game_bundle SET pace = :pace WHERE id = :game")
+                .param("pace", pace.name())
+                .param("game", game)
                 .update();
     }
 

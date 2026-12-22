@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.GameBundle;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameMode;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.Pace;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundles;
 import xyz.zlatanov.frakkintoasters.backend.game.GameSessions;
 import xyz.zlatanov.frakkintoasters.backend.game.RoomChanged;
@@ -43,7 +44,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -57,6 +60,9 @@ public class Lobby {
     public static final int MIN_PLAYERS = 3;
     public static final int MAX_PLAYERS = 7;
     static final int        MAX_NAME    = 60;
+
+    // what a player of a live game may have for the whole of it
+    static final Set<Integer> MINUTES_PER_PLAYER = Set.of(30, 60, 120, 180);
 
     private final GameBundles               bundles;
     private final BotUsers                  botUsers;
@@ -81,9 +87,11 @@ public class Lobby {
      * @param startedAt   the table's game clock runs from it, to {@code endedAt} once the game ended
      * @param objective   the host's choice in the lobby, which the game starts with
      * @param closedSeats the lobby's seats the host closed, its highest free ones; none once the game started
+     * @param pace        the host's choice in the lobby too, with the minutes each player of a live game has
      */
     public record Room(UUID id, String name, GameStatus status, GameMode mode, UUID hostUserId, ObjectiveCard objective,
-                       int closedSeats, List<Participant> players, List<Participant> observers, Team winnerTeam,
+                       int closedSeats, Pace pace, int minutesPerPlayer, boolean practice,
+                       List<Participant> players, List<Participant> observers, Team winnerTeam,
                        boolean openable, String unavailableReason, Long seed, EndReason endReason,
                        Instant startedAt, Instant endedAt,
                        Integer playerCount, List<Integer> vacantSeats, List<Vote> votes, List<SeatHolder> seatHistory,
@@ -99,7 +107,6 @@ public class Lobby {
     /**
      * @param seats       a lobby's open seats, the closed ones left out; a running game's, vacant ones too
      * @param vacantSeats the seats nobody holds, of a lobby or a running standard game, never a closed one
-     * @param startedAt   when it left its lobby, none before
      * @param newChat     its chat has a line of someone else's, or of the site's, since the user, who holds a seat, last
      *                    had the game open; never while he has
      * @param character   the one the user's seat plays, none before it picked one, nor without a seat
@@ -109,7 +116,7 @@ public class Lobby {
     public record GameSummary(UUID id, String name, GameStatus status, GameMode mode, int turn, UUID hostUserId,
                               String hostName, int players, int seats, boolean participant, Integer myPlayerNumber,
                               boolean waitingForMe, Instant updatedAt, boolean openable, int vacantSeats,
-                              Instant createdAt, Instant startedAt, boolean practice, boolean newChat,
+                              Instant createdAt, boolean practice, Pace pace, boolean newChat,
                               ObjectiveCard objective, Character character, WaitingFor waitingFor) {
     }
 
@@ -121,11 +128,11 @@ public class Lobby {
     }
 
     /**
-     * Only the games still to play: the open lobbies, the newest first, the running games by their start, the last first,
-     * and everyone's sandboxes by their last change, each the user's own too; and the user's own, the games he holds a
-     * seat of and his sandboxes, by their last change. A game he only observes isn't his own: having it open makes him
-     * its observer. Of the finished ones, only the site's last game played to its end, announced to everyone: a user's
-     * own are in his history.
+     * Only the games still to play: the open lobbies, the newest first, the running games, the live ones before the
+     * others and each by their last move, and everyone's sandboxes by their last change, each the user's own too; and
+     * the user's own, the games he holds a seat of and his sandboxes, by their last change. A game he only observes
+     * isn't his own: having it open makes him its observer. Of the finished ones, only the site's last game played to
+     * its end, announced to everyone: a user's own are in his history.
      *
      * @param online who is on the site, the same for everyone ({@link OnlineUsers})
      */
@@ -213,7 +220,7 @@ public class Lobby {
         val here = presence.online(gameBundleId);
         return new Room(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.hostUserId(),
                 bundle.objective(), bundle.status() == GameStatus.LOBBY ? bundle.closedSeats() : 0,
-                players, everyone.stream().filter(participant -> !participant.isPlayer()).toList(),
+                bundle.pace(), bundle.minutesPerPlayer(), bundle.practice(), players, everyone.stream().filter(participant -> !participant.isPlayer()).toList(),
                 bundle.winnerTeam(), unavailable == null, unavailable, bundle.seed(), bundle.endReason(),
                 bundle.startedAt(), bundle.endedAt(), bundle.playerCount(), vacantSeats(bundle, players),
                 bundle.status() == GameStatus.RUNNING ? votes(gameBundleId, players) : List.of(),
@@ -518,6 +525,7 @@ public class Lobby {
             val created = bundles.create(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, hostId,
                     bundle.practice());
             bundles.objective(created, bundle.objective());
+            bundles.pace(created, bundle.pace(), bundle.minutesPerPlayer());
             // as many seats as the game's lobby had, which are enough for every holder at the end
             bundles.closedSeats(created, bundle.closedSeats());
             // A holder who plays as many games as there may be is left out, and can join once he has room; a bot plays
@@ -553,6 +561,34 @@ public class Lobby {
                 throw refused(HttpStatus.CONFLICT, "The game has started already");
             }
             bundles.objective(gameBundleId, objective);
+        });
+        return changed(gameBundleId);
+    }
+
+    /**
+     * The host picks while the game is in its lobby whether it is played by email or live, and what each player of a
+     * live game has for the whole of it.
+     */
+    public Room pace(UUID gameBundleId, UUID hostId, Pace pace, int minutesPerPlayer) {
+        if (pace == null) {
+            throw refused(HttpStatus.BAD_REQUEST, "Which game type?");
+        }
+        if (!MINUTES_PER_PLAYER.contains(minutesPerPlayer)) {
+            throw refused(HttpStatus.BAD_REQUEST, "A player has 30 minutes, 1, 2 or 3 hours");
+        }
+        transaction.executeWithoutResult(ignored -> {
+            val bundle = lock(gameBundleId);
+            requireHost(bundle, hostId, "Only the host picks the game type");
+            if (bundle.mode() != GameMode.STANDARD) {
+                throw refused(HttpStatus.FORBIDDEN, "A sandbox has no clock");
+            }
+            if (bundle.status() != GameStatus.LOBBY) {
+                throw refused(HttpStatus.CONFLICT, "The game has started already");
+            }
+            if (bundle.practice() && pace == Pace.LIVE) {
+                throw refused(HttpStatus.CONFLICT, "A practice game is always played by email");
+            }
+            bundles.pace(gameBundleId, pace, minutesPerPlayer);
         });
         return changed(gameBundleId);
     }
@@ -596,6 +632,9 @@ public class Lobby {
             if (players.stream().noneMatch(Participant::isPerson)) {
                 throw refused(HttpStatus.CONFLICT, "A game needs a person among its players");
             }
+            if (bundle.pace() == Pace.LIVE) {
+                requireEveryoneHere(gameBundleId, players);
+            }
             // ascending, so a seat moves down to one that is free already
             for (int i = 0; i < players.size(); i++) {
                 participants.seat(gameBundleId, players.get(i).userId(), i + 1);
@@ -620,7 +659,7 @@ public class Lobby {
     }
 
     public Games games(UUID userId) {
-        // the user's own first, so the cut never takes one of them, however long it rests
+        // the user's own first, so the cut never takes one of them, however long it rests, then the running live games
         val summaries = jdbc.sql("""
                         SELECT g.*, h.name AS host_name,
                                (SELECT count(*) FROM participant p WHERE p.game_bundle_id = g.id
@@ -644,7 +683,7 @@ public class Lobby {
                                                      AND theirs.player_number = asked.player_number
                         WHERE g.status IN ('LOBBY', 'RUNNING')
                         ORDER BY (me.player_number IS NOT NULL OR me.user_id IS NOT NULL AND g.mode = 'SANDBOX') DESC,
-                                 g.updated_at DESC
+                                 (g.status = 'RUNNING' AND g.pace = 'LIVE') DESC, g.updated_at DESC
                         LIMIT 200""")
                 .param("user", userId)
                 .query((row, number) -> {
@@ -662,7 +701,7 @@ public class Lobby {
                     return new GameSummary(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.turn(),
                             bundle.hostUserId(), row.getString("host_name"), players, seats, participant, seat, waitingForMe,
                             bundle.updatedAt(), bundle.openable(), vacant,
-                            bundle.createdAt(), bundle.startedAt(), bundle.practice(),
+                            bundle.createdAt(), bundle.practice(), bundle.pace(),
                             row.getBoolean("new_chat") && !presence.online(bundle.id()).contains(userId),
                             bundle.objective(), character(row, "my_character"), waitingFor(row));
                 })
@@ -672,9 +711,11 @@ public class Lobby {
                 standard.stream().filter(game -> game.status() == GameStatus.LOBBY)
                         .sorted(Comparator.comparing(GameSummary::createdAt).reversed()).toList(),
                 summaries.stream().filter(game -> game.participant()
-                        && (game.mode() == GameMode.SANDBOX || game.myPlayerNumber() != null)).toList(),
+                        && (game.mode() == GameMode.SANDBOX || game.myPlayerNumber() != null))
+                        .sorted(Comparator.comparing(GameSummary::updatedAt).reversed()).toList(),
                 standard.stream().filter(game -> game.status() == GameStatus.RUNNING)
-                        .sorted(Comparator.comparing(GameSummary::startedAt).reversed()).toList(),
+                        .sorted(Comparator.comparing((GameSummary game) -> game.pace() != Pace.LIVE)
+                                .thenComparing(GameSummary::updatedAt, Comparator.reverseOrder())).toList(),
                 summaries.stream().filter(game -> game.mode() == GameMode.SANDBOX)
                         .sorted(Comparator.comparing(GameSummary::updatedAt).reversed()).toList(),
                 history.lastGame().orElse(null),
@@ -771,6 +812,18 @@ public class Lobby {
             val voters = first.kind() == VoteKind.ABANDON ? seated.size() : seated.size() - 1;
             return new Vote(first.kind(), first.playerNumber(), ballots.stream().map(Ballot::userId).toList(), voters / 2 + 1);
         }).toList();
+    }
+
+    // A live game's clocks run from the start, so nobody may be away then. A bot always is there.
+    private void requireEveryoneHere(UUID gameBundleId, List<Participant> players) {
+        val here = presence.online(gameBundleId);
+        val away = players.stream()
+                .filter(player -> player.isPerson() && !here.contains(player.userId()))
+                .map(Participant::name)
+                .collect(Collectors.joining(", "));
+        if (!away.isEmpty()) {
+            throw refused(HttpStatus.CONFLICT, "A live game starts with everyone here. Away: " + away);
+        }
     }
 
     private static int lobbySeats(GameBundle bundle) {
