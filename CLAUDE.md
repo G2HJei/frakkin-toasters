@@ -36,7 +36,7 @@ Objective Card) and the Ionian Nebula game (trauma, the 35 allies, the Crossroad
 elimination, the alternate basestar damage, and the Crossroads board on the table) and the New Caprica game (the
 phase and its board, "Detention" and the "Medical Center", the occupation forces, the two stacks, the 30 New Caprica
 Crisis Cards, Galactica's return, the order to leave, and the board on the table), the engine with its journal, restore and rollback, the backend, the sandbox, the table with its inputs,
-and the session around a game (seats that change hands, votes, presence, chat, the notifications of a move
+and the session around a game (played by email or live, against a clock per player, seats that change hands, votes, presence, chat, the notifications of a move
 by sound, email and push to the installed app, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, a player's own notes in a game, and each player's page of
 finished games), and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the

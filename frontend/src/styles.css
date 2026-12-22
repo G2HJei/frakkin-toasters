@@ -9381,10 +9381,10 @@ a.announcement-name:hover {
     color: var(--amber);
 }
 
-/* the lobby's objective: the host's radios are tiles of the Objective Cards, the checked one amber as in the settings'
-   segmented controls, the radios themselves out of sight. One the engine doesn't play has an empty card and is grayed
-   out. Everyone else sees the pick alone, amber as it is checked */
-.room .objectives {
+/* the lobby's objective, game type and time per player: the host's radios are tiles, e.g. of the Objective Cards, the
+   checked one amber as in the settings' segmented controls, the radios themselves out of sight. One the engine doesn't
+   play has an empty card and is grayed out. Everyone else sees the pick alone, amber as it is checked */
+.room .picks {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -9395,7 +9395,7 @@ a.announcement-name:hover {
     border: 0;
 }
 
-.room .objective {
+.room .pick {
     position: relative;
     display: inline-flex;
     flex-direction: column;
@@ -9411,8 +9411,32 @@ a.announcement-name:hover {
     white-space: nowrap;
 }
 
-.room label.objective {
+.room label.pick {
     cursor: pointer;
+}
+
+.room .game-type {
+    align-items: flex-start;
+    width: min(100%, 320px);
+    padding: 12px 14px;
+    white-space: normal;
+}
+
+.room .game-type-name {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.room .game-type-text {
+    font: 400 14px/1.45 'Segoe UI', system-ui, -apple-system, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--steel-300);
+}
+
+.room .player-time {
+    margin-top: 14px;
 }
 
 /* as printed, 200 by 310 */
@@ -9428,7 +9452,7 @@ a.announcement-name:hover {
 }
 
 /* over the whole tile, the card included, which its opacity would paint above it */
-.room .objectives input {
+.room .picks input {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -9438,32 +9462,32 @@ a.announcement-name:hover {
     cursor: inherit;
 }
 
-.room .objective:has(input:enabled:not(:checked)):hover {
+.room .pick:has(input:enabled:not(:checked)):hover {
     color: var(--dradis-glow);
     background: #16263a;
 }
 
-.room .objective:is(:has(input:enabled:hover), :has(input:checked), .picked) .objective-card {
+.room .pick:is(:has(input:enabled:hover), :has(input:checked), .picked) .objective-card {
     opacity: 1;
 }
 
-.room .objective:has(input:focus-visible) {
+.room .pick:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;
 }
 
-.room .objective:is(:has(input:checked), .picked) {
+.room .pick:is(:has(input:checked), .picked) {
     border-color: var(--amber);
     color: var(--amber);
     background: #3b2d10;
 }
 
-.room .objective:has(input:disabled) {
+.room .pick:has(input:disabled) {
     border-color: #ffffff1f;
     cursor: not-allowed;
 }
 
-.room .objective:has(input:disabled) .objective-name {
+.room .pick:has(input:disabled) .objective-name {
     opacity: 0.45;
 }
 

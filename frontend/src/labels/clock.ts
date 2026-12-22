@@ -22,6 +22,12 @@ export function isoDuration(milliseconds: number): string {
   return `P${days > 0 ? `${days}D` : ''}T${hours}H${minutes}M${seconds}S`;
 }
 
+// what each player of a live game has for the whole of it ("30 minutes", "2 hours")
+export function playerTime(minutes: number): string {
+  const [count, unit] = minutes < MINUTE ? [minutes, 'minute'] : [minutes / MINUTE, 'hour'];
+  return `${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+
 // how long ago something happened, in its largest whole unit ("3 hours ago"), for the games' lists
 export function timeAgo(milliseconds: number): string {
   const { days, hours, minutes } = parts(milliseconds);

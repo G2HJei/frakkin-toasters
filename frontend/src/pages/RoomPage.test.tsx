@@ -95,6 +95,66 @@ describe('the room', () => {
     expect(within(objective).queryByText('Kobol')).toBeNull();
   });
 
+  describe('the game type', () => {
+    const panel = () => within(screen.getByRole('region', { name: 'game type' }));
+
+    it('is the host\'s to pick, with the time per player of a live game', async () => {
+      const sender = vi.fn(() => true);
+      useRoomStore.getState().setSender(sender);
+      renderRoom('host', room());
+
+      const live = await panel().findByRole('radio', { name: 'Live' });
+      expect(panel().getByRole('radio', { name: 'Play by email' })).toBeChecked();
+      expect(panel().queryByRole('radiogroup', { name: 'Time per player' })).toBeNull();
+      fireEvent.click(live);
+      expect(sender).toHaveBeenLastCalledWith({ type: 'pace', pace: 'LIVE', minutesPerPlayer: 60 });
+
+      cleanup();
+      renderRoom('host', room({ pace: 'LIVE' }));
+      await panel().findByRole('radiogroup', { name: 'Time per player' });
+      const times = within(panel().getByRole('radiogroup', { name: 'Time per player' }));
+      expect(times.getAllByRole('radio').map((radio) => radio.closest('label')!.textContent)).toEqual(['30 minutes', '1 hour', '2 hours', '3 hours']);
+      expect(times.getByRole('radio', { name: '1 hour' })).toBeChecked();
+      fireEvent.click(times.getByRole('radio', { name: '3 hours' }));
+      expect(sender).toHaveBeenLastCalledWith({ type: 'pace', pace: 'LIVE', minutesPerPlayer: 180 });
+    });
+
+    it("is the host's pick alone to everyone else", async () => {
+      renderRoom('dee', room({ pace: 'LIVE', minutesPerPlayer: 120, observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));
+
+      expect(await panel().findByText('2 hours per player')).toBeVisible();
+      expect(panel().getByText('Live')).toBeVisible();
+      expect(panel().queryByText('Play by email')).toBeNull();
+      expect(panel().queryByRole('radio')).toBeNull();
+    });
+
+    it('is always by email in a practice game', async () => {
+      renderRoom('host', room({ practice: true }));
+
+      await screen.findByRole('button', { name: /^Start/ });
+      expect(panel().getByText('A practice game is always played by email.')).toBeVisible();
+      expect(panel().queryByRole('radio')).toBeNull();
+    });
+
+    it('starts a live game only once every person seated is here, and says who is away', async () => {
+      const players: Participant[] = [host, { userId: 'laura', name: 'Roslin', playerNumber: 2 }, { userId: 'b1', name: 'Steady Bot 1', playerNumber: 3, bot: 'STEADY' }];
+      const observers: Participant[] = [{ userId: 'dee', name: 'Dualla', playerNumber: null }];
+      renderRoom('host', room({ pace: 'LIVE', players, observers }));
+
+      expect(await screen.findByRole('button', { name: /^Start/ })).toBeDisabled();
+      expect(screen.getByText('A live game starts with everyone here. Away: Roslin')).toBeVisible();
+
+      cleanup();
+      renderRoom('host', room({ pace: 'LIVE', players, observers, online: ['host', 'laura'] }));
+      expect(await screen.findByRole('button', { name: /^Start/ })).toBeEnabled();
+      expect(screen.queryByText(/Away:/)).toBeNull();
+
+      cleanup();
+      renderRoom('host', room({ players, observers }));
+      expect(await screen.findByRole('button', { name: /^Start/ })).toBeEnabled();
+    });
+  });
+
   it("has the game's chat beside the seats, which the players and observers write in and which the table counts as read", async () => {
     useChatStore.setState({ messages: [{ id: 7, userId: 'host', playerNumber: 1, text: 'Welcome aboard', at: '2026-12-05T12:00:00Z', admin: false, seatChange: null }] });
     const onSay = renderRoom('dee', room({ observers: [{ userId: 'dee', name: 'Dualla', playerNumber: null }] }));

@@ -170,7 +170,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   its own where the undo went back to: "Host used undo to rollback the game", "Host" in the name's place (`namedAs`);
   the lines of what it undid are gone. A reveal's (`WaitRevealedLog`) is told alike: "Host revealed that the game waits
   for Laura Roslin" (`waitRevealedParts`), and so is a live game's added time (`TimeAddedLog`, `timeAddedWords`): "Host
-  added 30 minutes to everyone's time." or "The players voted to add 30 minutes to everyone's time." Either comes as an
+  added 30 minutes to everyone's time" or "The players voted to add 30 minutes to everyone's time". Either comes as an
   update whose game is the one the table has, so `gameStore` keeps that game and its `version` (`onlyTraces`), and with
   them what the asked player picked so far.
 - A title shows its insignia in front of its name, never its holder's portrait ("The [insignia] President draws a

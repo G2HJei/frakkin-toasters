@@ -85,7 +85,8 @@ needs it), any other record is a civilian ship.
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
   (the host's pick in `RoomPage`, a tile per Objective Card with its card, every constant of
-  `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else sees the pick alone), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
+  `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else sees the pick alone), `pace` (the game type, picked
+  there alike), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets; `clockStore` a live game's clock: what the last
   `clock` message said each seat has left, which the page runs down until the next. `paying` says whose time runs, by the
   live game's input as the viewer sees it: the asked player's in public, in a secret wait all the others' and the
@@ -417,9 +418,11 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   (`#notifications`, which a notification mail links to and the page scrolls to), beside the auto-pass defaults, above
   them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
-  lobby, on the game's socket: the objective, seats ("Take a seat" at the right of their heading) and observers with a
+  lobby, on the game's socket: the objective, the game type ("Play by email" or "Live", and under it a live game's time
+  per player; a practice game shows that it is always by email), seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, a bot with a "bot" chip instead, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
-  opening it made the visitor an observer; "Start with n players (k bots)", never with bots alone); the host removes or
+  opening it made the visitor an observer; "Start with n players (k bots)", never with bots alone, nor a live game while
+  a seated player is away, whom a line names); the host removes or
   bans a user, seats a bot of a preset in the first open seat ("Add a bot…", `table/session/BotMenu`) and removes one,
   closes seats to cap the game ("Close" on the last open seat, "Open" on the first closed one: the closed seats are the
   highest free ones, hatched, 3 seats at least; "Take a seat" is disabled while none is open), and cancels the game; beside the seats, half and half, the game's chat, the
@@ -481,6 +484,9 @@ input and the log are hidden behind the panel switch. They ask for less motion, 
   Earth, which the others see alone, and its Objective Card and Colonial One on every table), and the fifth opens it running from the play page, which makes him its
   observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
   seats a bot, removes it, and starts an Ionian Nebula game with two (its Objective Card on the board).
+- `live.spec.ts`: three users start a live game once the one who was away is back; the asked player's time runs on every
+  table while the others' stand, the host's 30 minutes show on every mat and in every log, and the play page lists the
+  game first.
 - `bots.spec.ts`: a practice game, opened as a lobby with two bots and started, where the user picks a character without
   a setup decision of its own (not Apollo or Helena Cain) and the bots theirs by themselves, and her leave, as its last
   person, abandons it; a player leaves his seat to a bot, the host removes the bot, and the player takes the seat back.

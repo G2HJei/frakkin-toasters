@@ -166,8 +166,9 @@ A game that runs over days or weeks: nobody has to be at the table at the same t
 can, and a mail tells them when the game waits for them. The site already sends mail for the email login
 (`SmtpLoginMail`).
 
-- **The pace belongs to the session, not to the rules.** The host opens a lobby "by email" with a deadline per move
-  (in days), and the lobby lists those games apart from the live ones. `core` doesn't know the difference: a game by
+- **The pace belongs to the session, not to the rules.** The host picks the game type in the lobby (built 2026-12-22):
+  by email, as every game before it, or live, with a clock per player; the play page marks each and lists the live ones
+  first. Left: a deadline per move (in days) for a game by email. `core` doesn't know the difference: a game by
   email has the same journal. An idle game isn't free: `GameSessions` keeps a running game in memory until a restart
   (about 0.4 MB, 0.7 MB for a 40-round game), for the cards chosen ahead for a skill check, and drops only the ended
   games and sandboxes nobody has open. Games that last weeks may want an idle running game dropped again and restored

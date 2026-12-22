@@ -2,19 +2,23 @@ import {useId} from 'react';
 import {Link} from 'react-router';
 import {type Participant, type Room, useMe} from '../api/queries';
 import {cardArt} from '../art/images';
+import {playerTime} from '../labels/clock';
 import {constantLabel} from '../labels/describe';
 import {useChatOnScreen} from '../live/chatStore';
 import {type ConnectionState, isDown} from '../live/GameSocket';
 import {useRoomStore} from '../live/roomStore';
 import {ChatPanel} from '../table/chat/ChatPanel';
 import {BotMenu, BotVisor} from '../table/session/BotMenu';
-import {type ObjectiveCard, ObjectiveCard_VALUES} from '../wire/types';
+import {type ObjectiveCard, ObjectiveCard_VALUES, type Pace} from '../wire/types';
 import {ConnectionLost} from './ConnectionLost';
 
 const SEATS = [1, 2, 3, 4, 5, 6, 7];
 
 // the server's Lobby.MIN_PLAYERS: the host closes no seat past it
 const MIN_SEATS = 3;
+
+// the server's Lobby.MINUTES_PER_PLAYER
+const MINUTES_PER_PLAYER = [30, 60, 120, 180];
 
 export interface RoomPageProps {
     room: Room;
@@ -43,6 +47,10 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
     const closed = free.slice(open.length);
     const freeSeat = open.at(0);
     const closable = SEATS.length - room.closedSeats > MIN_SEATS ? open.at(-1) : undefined;
+    // a live game starts with everyone who plays it here
+    const away = room.pace === 'LIVE'
+        ? room.players.filter((player) => !player.bot && !room.online.includes(player.userId))
+        : [];
     // whoever has the game open is there; a bot always is, its visor sweeping as on the mats
     const presence = (participant: Participant) => {
         if (participant.bot) {
@@ -101,6 +109,11 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                 isHost={isHost}
                 objective={room.objective}
                 onPick={(objective) => act({type: 'objective', objective})}
+            />
+            <GameTypePicker
+                isHost={isHost}
+                room={room}
+                onPick={(pace, minutesPerPlayer) => act({type: 'pace', pace, minutesPerPlayer})}
             />
             <div className="room-panels">
                 <section className="panel cf" aria-label="seats">
@@ -172,7 +185,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                 })}>Leave</button>}
                 {isHost && (
                     <button type="button" className="primary"
-                            disabled={room.players.length < 3 || bots === room.players.length}
+                            disabled={room.players.length < 3 || bots === room.players.length || away.length > 0}
                             onClick={() => act({type: 'start'})}>
                         Start
                         with {room.players.length} players{bots > 0 ? ` (${bots === 1 ? '1 bot' : `${bots} bots`})` : ''}
@@ -185,6 +198,11 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                     </button>
                 )}
             </div>
+            {away.length > 0 && (
+                <p className="muted" role="status">
+                    A live game starts with everyone here. Away: {away.map((player) => player.name).join(', ')}
+                </p>
+            )}
             {refused && <p className="error">{refused}</p>}
             {connection === 'reconnecting' && (
                 <p className="muted" role="status">
@@ -223,9 +241,9 @@ function ObjectivePicker({
         <section className="panel cf" aria-label="objective">
             <h2>Objective</h2>
             {isHost ? (
-                <fieldset className="objectives" role="radiogroup" aria-label="Objective">
+                <fieldset className="picks" role="radiogroup" aria-label="Objective">
                     {ObjectiveCard_VALUES.map((objective) => (
-                        <label key={objective} className="objective">
+                        <label key={objective} className="pick">
                             <input
                                 type="radio"
                                 name={name}
@@ -238,14 +256,97 @@ function ObjectivePicker({
                     ))}
                 </fieldset>
             ) : (
-                <div className="objectives">
-                    <div className="objective picked">
+                <div className="picks">
+                    <div className="pick picked">
                         <ObjectiveFace objective={picked}/>
                     </div>
                     <p className="muted">The host picks the objective.</p>
                 </div>
             )}
         </section>
+    );
+}
+
+// The host's to choose as well: by email or live, and a live game's time per player. A practice game is always by email.
+function GameTypePicker({isHost, room, onPick}: {
+    isHost: boolean;
+    room: Room;
+    onPick: (pace: Pace, minutesPerPlayer: number) => void;
+}) {
+    const type = useId();
+    const time = useId();
+    const live = room.pace === 'LIVE';
+    if (!isHost || room.practice) {
+        return (
+            <section className="panel cf" aria-label="game type">
+                <h2>Game type</h2>
+                <div className="picks">
+                    <div className="pick game-type picked">
+                        <GameTypeFace pace={room.pace}/>
+                    </div>
+                    {live && <p>{playerTime(room.minutesPerPlayer)} per player</p>}
+                    <p className="muted">
+                        {room.practice ? 'A practice game is always played by email.' : 'The host picks the game type.'}
+                    </p>
+                </div>
+            </section>
+        );
+    }
+    return (
+        <section className="panel cf" aria-label="game type">
+            <h2>Game type</h2>
+            <fieldset className="picks" role="radiogroup" aria-label="Game type">
+                {PACES.map((pace) => (
+                    <label key={pace} className="pick game-type">
+                        <input
+                            type="radio"
+                            name={type}
+                            value={pace}
+                            checked={pace === room.pace}
+                            aria-label={PACE_NAME[pace]}
+                            onChange={() => onPick(pace, room.minutesPerPlayer)}
+                        />
+                        <GameTypeFace pace={pace}/>
+                    </label>
+                ))}
+            </fieldset>
+            {live && (
+                <fieldset className="picks player-time" role="radiogroup" aria-label="Time per player">
+                    <span className="field-name">Time per player</span>
+                    {MINUTES_PER_PLAYER.map((minutes) => (
+                        <label key={minutes} className="pick">
+                            <input
+                                type="radio"
+                                name={time}
+                                value={minutes}
+                                checked={minutes === room.minutesPerPlayer}
+                                onChange={() => onPick('LIVE', minutes)}
+                            />
+                            {playerTime(minutes)}
+                        </label>
+                    ))}
+                </fieldset>
+            )}
+        </section>
+    );
+}
+
+const PACES: Pace[] = ['PBEM', 'LIVE'];
+const PACE_NAME: Record<Pace, string> = {PBEM: 'Play by email', LIVE: 'Live'};
+const PACE_TEXT: Record<Pace, string> = {
+    PBEM: 'Everyone answers when they can, over days if need be. A mail tells whoever the game waits for.',
+    LIVE: 'Everyone is here at once. Each player has a time for the whole game, and loses the seat once it runs out.',
+};
+
+function GameTypeFace({pace}: { pace: Pace }) {
+    return (
+        <>
+            <span className="game-type-name">
+                {pace === 'LIVE' && <span className="presence online" aria-hidden/>}
+                {PACE_NAME[pace]}
+            </span>
+            <span className="game-type-text">{PACE_TEXT[pace]}</span>
+        </>
     );
 }
 
