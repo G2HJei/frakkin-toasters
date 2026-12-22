@@ -69,7 +69,7 @@ the log every 5 minutes (`ActivityLog`). Left:
 - **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports, the email
   login codes and the number of games a user plays at once are limited today).
 - **Data and backups**: Postgres backups with a restore test. A **journal-format migration story**: `JournalCodec`'s
-  `FORMAT_VERSION` (76 now) refuses to open games saved by another version (`UNAVAILABLE`), and each start of a new
+  `FORMAT_VERSION` (77 now) refuses to open games saved by another version (`UNAVAILABLE`), and each start of a new
   version abandons the running games of an older one (`Cleanup`; a lobby has no format until it starts). That is acceptable in
   development but not for real games. Freeze the format at launch, as late as possible. After that, only additions
   (new facts and events), and no game is ever refused.
@@ -102,21 +102,23 @@ E and F are independent. F's staging gates inviting players, and the format free
 
 ## Part 2: long term
 
-High level only. Each is a separate project. The four objectives are done (New Caprica on 2026-12-21), play by email
-(I) and the mobile app (N) count as done as they are (2026-12-21), and G's lobby options are done (2026-12-22). E's
-replays are next. What each one needs is in "Order and dependencies" at the end.
+High level only. Each is a separate project, and a ✓ marks the done ones: the lobby options (G, 2026-12-22), and play by
+email (I) and the mobile app (N), which count as done as they are (2026-12-21). The four objectives are done too (New
+Caprica on 2026-12-21). E's replays are next. What each one needs is in "Order and dependencies" at the end.
 
-### G. Lobby options and official variants
+### G. Lobby options ✓
 
-The host chooses them before the start. Nothing is uploaded: every option and variant is built into `core` and covered
-like the base game. The lobby options are done (2026-12-22, [turn-loop.md](agents/turn-loop.md#game-options)): bans by
-the host and by the players, starting resources, the truly blind jump, the solo Cylon handicap, balanced Motives, and the
-Personal Goals and the Final Five in or out. A variant is one more component of their record (`GameOptions`, beside the
+Done (2026-12-22, [turn-loop.md](agents/turn-loop.md#game-options)). The host chooses them before the start: bans by the
+host and by the players, starting resources, the truly blind jump, the solo Cylon handicap, balanced Motives, and the
+Personal Goals and the Final Five in or out. The variants (H) and the fan-made content (Q) build on them.
+
+### H. Official variants
+
+The host chooses them before the start, like the lobby options (G). Nothing is uploaded: every variant is built into
+`core` and covered like the base game. A variant is one more component of the options' record (`GameOptions`, beside the
 objective in `GameStarted`), which the setup, the deck builders and the processors it changes read, and one more draw of
 the fuzzer's `MixedOptions`. The format freeze (F) makes a later one an addition: an unknown option can't appear in an
 old journal.
-
-What is left:
 
 - **Free character selection** (variant A4.2): choose without rule A3.7.2's most plentiful type.
 - **Expansions' components**: base only, Pegasus, Exodus and Daybreak, added one by one. Today every component of the
@@ -145,10 +147,10 @@ What is left:
   - Candidates, if wanted: the unofficial Research Lab (A4.3) and Pegasus (A4.4) variants, and any optional rule the
     combined rulebook marks that isn't in yet. Allies for All Seasons (A4.5), on the Ionian Nebula's allies (done).
 
-After G: the **BSG Campaign** (Appendix A5), which plays the four objectives one after the other with the changes
+After H: the **BSG Campaign** (Appendix A5), which plays the four objectives one after the other with the changes
 between them (Earth at 13 distance).
 
-### I. Play by email
+### I. Play by email ✓
 
 Done as it is (2026-12-21), and reached on the site's roadmap: the "your move" mail below. The rest of this section is
 left for later if wanted, and the site's roadmap doesn't show it.
@@ -256,7 +258,7 @@ They come after ranked play (L), so that they reward what a game shows rather th
   undoes moves.
 - **Not a rating**: an achievement says what a player did, the rating (L) how well he plays. Neither changes the other.
 
-### N. Mobile app and push notifications
+### N. Mobile app and push notifications ✓
 
 Done as it is (2026-12-21), and reached on the site's roadmap: the installable app and the push for the move. What is
 left below is for later if wanted, and the site's roadmap doesn't show it.
@@ -270,7 +272,7 @@ left below is for later if wanted, and the site's roadmap doesn't show it.
 
 ### Q. Fan-made characters, allies and more
 
-Content the game's fans made (characters, allies, other cards), picked by us and built into `core` like G's variants:
+Content the game's fans made (characters, allies, other cards), picked by us and built into `core` like H's variants:
 nothing is uploaded (see "Not in this roadmap"). Each piece is a setup option on G's groundwork, so a game without
 them stays the official game, and each needs its rules, its tests and its fuzzer runs like the base game's.
 
@@ -314,8 +316,8 @@ A player's page (`PlayerPage`) made his own. It comes after the achievements (M)
 ### Order and dependencies
 
 ```text
-G variants ──► BSG Campaign
-Q fan-made content
+G lobby options ✓ ──┬──► H variants ──► BSG Campaign
+                    └──► Q fan-made characters, allies and more
 J bots that search ──► P balance numbers
 E replays + F launch ──► K statistics ──► L ranked, history, tournaments ──► M achievements ──► R profiles
 ```
@@ -360,7 +362,7 @@ I (play by email) and N (the mobile app) are done as they are; what they list as
 - Any rule change to Kobol play beyond what the fuzzer finds; the choices in `choices.md` stand until a playtest
   contradicts one.
 - Private channels between hidden Cylons: the rules ban communication away from the table (see "Chat" above).
-- Content that users provide: a file format for scenarios, decks or house rules. The options and variants are built in
-  (G), and so is the fan-made content (Q).
+- Content that users provide: a file format for scenarios, decks or house rules. The options (G), the
+  variants (H) and the fan-made content (Q) are built in.
 - Real-money features, ads, or a marketplace.
 - Rewriting the engine's architecture (events, processors, ops, journal): it is the reason the rest is cheap.
