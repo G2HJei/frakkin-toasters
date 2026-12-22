@@ -6,6 +6,8 @@ import type { Followup, InputProjection, PublicOffer, Topic } from '../wire/type
 // what a topic is about, where the event's own words would read oddly as a reason to wait
 const TOPICS: Record<string, string> = {
   StartGameEvent: 'Setting up the game',
+  // the ban before: each queues the next
+  BanCharacterEvent: 'Setting up the game',
   ReceiveStartingSkillsEvent: 'Starting Skill Cards',
   ReceiveSkillsStepEvent: 'Receive Skills step',
   MovementStepEvent: 'Movement step',

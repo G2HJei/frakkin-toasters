@@ -1,12 +1,21 @@
 package xyz.zlatanov.frakkintoasters.event.player;
 
+import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCheckType;
+import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.one;
@@ -14,6 +23,7 @@ import static xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint.MUST
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.board.LocationsArea.GALACTICA;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
+import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.*;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.ASSAULT_RAPTOR;
 import static xyz.zlatanov.frakkintoasters.state.ship.ShipType.VIPER;
 
@@ -199,6 +209,75 @@ class SelectCharacterEventProcessorTest extends EventTestHarness<SelectCharacter
     void shouldNotSelectASecondCharacter() {
         player(1).character(WILLIAM_ADAMA);
         assertInvalid(select(SAUL_TIGH));
+    }
+
+    @Test
+    void aBannedCharacterIsNeverSelected() {
+        setUpGame(withBans(4, WILLIAM_ADAMA));
+        assertFalse(SelectCharacterEventProcessor.canBeSelected(game, WILLIAM_ADAMA));
+
+        game.turn().number(5);
+        assertInvalid(select(WILLIAM_ADAMA));
+    }
+
+    // The ban covers the one version: the other is a character of its own to ban.
+    @Test
+    void theOtherVersionOfABannedCharacterMayBeSelected() {
+        setUpGame(withBans(4, GAIUS_BALTAR));
+
+        execute(select(GAIUS_BALTAR_ALT));
+    }
+
+    // Roslin taken, the military leaders are the most plentiful, also when Adama is the last one of them unbanned.
+    @Test
+    void theBannedCharactersCountForTheMostPlentifulType() {
+        setUpGame(withBans(4, allMilitaryLeadersBut(WILLIAM_ADAMA)));
+        player(2).character(LAURA_ROSLIN);
+        player(3).character(KARA_STARBUCK_THRACE);
+        assertEquals(Set.of(MILITARY_LEADER), mostPlentifulTypes());
+
+        execute(select(WILLIAM_ADAMA));
+    }
+
+    @Test
+    void aTypeWithNobodyLeftToChooseIsPassedOver() {
+        setUpGame(withBans(4, allMilitaryLeadersBut(WILLIAM_ADAMA)));
+        player(2).character(WILLIAM_ADAMA);
+        player(3).character(LAURA_ROSLIN);
+        player(4).character(KARA_STARBUCK_THRACE);
+        assertFalse(mostPlentifulTypes().contains(MILITARY_LEADER));
+
+        execute(select(ROMO_LAMPKIN));
+    }
+
+    private static Character[] allMilitaryLeadersBut(Character left) {
+        return Arrays.stream(Character.values()).filter(c -> c.type() == MILITARY_LEADER && c != left)
+                .toArray(Character[]::new);
+    }
+
+    // "Executions allow players to pick any character not banned by the host" (choices.md)
+    @Test
+    void aCharacterThePlayersBannedMayBeSelectedAfterAnExecution() {
+        setUpGame(Game.builder(4).options(GameOptions.builder().playersBanCharacters(true).build()).build());
+        ops.banCharacter(2, SAUL_TIGH);
+        assertFalse(SelectCharacterEventProcessor.canBeSelected(game, SAUL_TIGH));
+
+        game.turn().number(5);
+        execute(select(SAUL_TIGH));
+
+        assertEquals(SAUL_TIGH, player(1).character());
+    }
+
+    private Set<CharacterType> mostPlentifulTypes() {
+        return Arrays.stream(Character.values())
+                .filter(c -> SelectCharacterEventProcessor.canBeSelected(game, c))
+                .map(Character::type)
+                .filter(t -> t != SUPPORT && t != CYLON_LEADER)
+                .collect(Collectors.toSet());
+    }
+
+    private static Game withBans(int players, Character... banned) {
+        return Game.builder(players).options(GameOptions.builder().bannedCharacters(List.of(banned)).build()).build();
     }
 
     // "He may choose any character without regard to character type" (rule 7.1). With 3 political leaders taken, the

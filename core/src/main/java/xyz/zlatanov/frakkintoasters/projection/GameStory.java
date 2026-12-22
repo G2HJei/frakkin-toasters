@@ -189,7 +189,7 @@ final class GameStory {
 
     void readBefore(GameView game, Fact fact) {
         if (fact instanceof BoardFact.ResourceDecreased(var resource, int amount)) {
-            val left = left(game, resource);
+            val left = game.boards().galactica().level(resource);
             if (left > 0 && left <= amount) {
                 emptiedBy.put(resource, cause(game));
             }
@@ -332,7 +332,7 @@ final class GameStory {
             case RESOURCES_DEPLETED -> depleted(game).stream()
                     .flatMap(resource -> emptiedBy.getOrDefault(resource, List.of()).stream()).distinct().toList();
             case GALACTICA_DESTROYED, GALACTICA_BOARDED, NO_CHARACTER_LEFT -> cause(game);
-            case OBJECTIVE_REACHED, NO_HUMAN_LEFT -> List.of();
+            case OBJECTIVE_REACHED, NO_HUMAN_LEFT, CYLON_HANDICAP -> List.of();
             case null -> List.of();
         };
     }
@@ -352,21 +352,15 @@ final class GameStory {
         if (queuedBy instanceof ExecuteEvent) {
             return Ending.NO_CHARACTER_LEFT;
         }
-        return depleted(game).isEmpty() ? null : Ending.RESOURCES_DEPLETED;
+        if (!depleted(game).isEmpty()) {
+            return Ending.RESOURCES_DEPLETED;
+        }
+        return scopes.event() instanceof EndGameEvent && WinChecks.humansFallShort(game) ? Ending.CYLON_HANDICAP : null;
     }
 
     private static List<Resource> depleted(GameView game) {
-        return Arrays.stream(Resource.values()).filter(resource -> left(game, resource) <= 0).toList();
-    }
-
-    private static int left(GameView game, Resource resource) {
-        val galactica = game.boards().galactica();
-        return switch (resource) {
-            case FUEL -> galactica.fuel();
-            case FOOD -> galactica.food();
-            case MORALE -> galactica.morale();
-            case POPULATION -> galactica.population();
-        };
+        return Arrays.stream(Resource.values())
+                .filter(resource -> game.boards().galactica().level(resource) <= 0).toList();
     }
 
     private List<Cause> cause(GameView game) {

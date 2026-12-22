@@ -42,6 +42,7 @@ import xyz.zlatanov.frakkintoasters.event.turn.StartGameEvent;
 import xyz.zlatanov.frakkintoasters.operation.GameOps;
 import xyz.zlatanov.frakkintoasters.state.Die;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
@@ -94,20 +95,33 @@ public class GameEngine {
     }
 
     GameEngine(int playerCount, Randomness randomness, ObjectiveCard objective, Event first) {
-        this(playerCount, null, randomness, objective, first);
+        this(playerCount, randomness, objective, GameOptions.DEFAULT, first);
     }
 
     GameEngine(int playerCount, long seed, ObjectiveCard objective, Event first) {
-        this(playerCount, seed, Randomness.seeded(seed), objective, first);
+        this(playerCount, seed, objective, GameOptions.DEFAULT, first);
     }
 
-    private GameEngine(int playerCount, Long seed, Randomness randomness, ObjectiveCard objective, Event first) {
+    GameEngine(int playerCount, Randomness randomness, ObjectiveCard objective, GameOptions options, Event first) {
+        this(playerCount, null, randomness, objective, options, first);
+    }
+
+    GameEngine(int playerCount, long seed, ObjectiveCard objective, GameOptions options, Event first) {
+        this(playerCount, seed, Randomness.seeded(seed), objective, options, first);
+    }
+
+    private GameEngine(int playerCount, Long seed, Randomness randomness, ObjectiveCard objective, GameOptions options,
+                       Event first) {
+        options.problem(playerCount).ifPresent(problem -> {
+            throw new InvalidActionException(problem);
+        });
         this.seed = seed;
         this.randomness = randomness;
         journal = new Journal();
         reseed();
         game = Game.builder(playerCount)
                 .objective(objective)
+                .options(options)
                 .randomness(randomness)
                 .die(new Die(randomness))
                 .build();
@@ -128,19 +142,33 @@ public class GameEngine {
     }
 
     public static GameEngine start(int playerCount, Randomness randomness, ObjectiveCard objective) {
-        return new GameEngine(playerCount, randomness, objective, new StartGameEvent());
+        return start(playerCount, randomness, objective, GameOptions.DEFAULT);
+    }
+
+    /**
+     * @throws InvalidActionException when the options leave some player without a character to choose
+     */
+    public static GameEngine start(int playerCount, Randomness randomness, ObjectiveCard objective, GameOptions options) {
+        return new GameEngine(playerCount, randomness, objective, options, new StartGameEvent());
     }
 
     public static GameEngine start(int playerCount, long seed) {
         return start(playerCount, seed, ObjectiveCard.KOBOL);
     }
 
+    public static GameEngine start(int playerCount, long seed, ObjectiveCard objective) {
+        return start(playerCount, seed, objective, GameOptions.DEFAULT);
+    }
+
     /**
      * Starts a game whose randomness comes from the seed alone: the same seed and the same inputs give the same game,
-     * also across {@link #restore(Journal, long)} and {@link #undo()}. {@code GameStarted} journals the objective.
+     * also across {@link #restore(Journal, long)} and {@link #undo()}. {@code GameStarted} journals the objective and the
+     * options.
+     *
+     * @throws InvalidActionException when the options leave some player without a character to choose
      */
-    public static GameEngine start(int playerCount, long seed, ObjectiveCard objective) {
-        return new GameEngine(playerCount, seed, objective, new StartGameEvent());
+    public static GameEngine start(int playerCount, long seed, ObjectiveCard objective, GameOptions options) {
+        return new GameEngine(playerCount, seed, objective, options, new StartGameEvent());
     }
 
     /**

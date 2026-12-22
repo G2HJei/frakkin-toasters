@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Participant, Room } from '../api/queries';
+import { DEFAULT_OPTIONS, type GameOptions } from '../labels/gameOptions';
 import { useChatStore } from '../live/chatStore';
+import type { ConnectionState } from '../live/GameSocket';
 import { useRoomStore } from '../live/roomStore';
 import { RoomPage } from './RoomPage';
 
@@ -16,6 +18,8 @@ const room = (changes: Partial<Room> = {}): Room => ({
   mode: 'STANDARD',
   hostUserId: 'host',
   objective: 'KOBOL',
+  options: DEFAULT_OPTIONS,
+  optionsProblem: null,
   closedSeats: 0,
   pace: 'PBEM',
   minutesPerPlayer: 60,
@@ -61,6 +65,110 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("the game's options", () => {
+  const sent = () => {
+    const sender = vi.fn((_message: unknown) => true);
+    useRoomStore.getState().setSender(sender);
+    return () => sender.mock.calls.map(([message]) => (message as { options: GameOptions }).options);
+  };
+  const region = () => screen.findByRole('region', { name: 'options' });
+
+  it('go out whole, each click on top of the one before', async () => {
+    const options = sent();
+    renderRoom('host', room());
+
+    fireEvent.click(await within(await region()).findByRole('checkbox', { name: 'Personal Goals' }));
+    fireEvent.click(within(await region()).getByRole('button', { name: 'More fuel' }));
+    fireEvent.click(within(await region()).getByRole('button', { name: 'More fuel' }));
+    fireEvent.click(within(await region()).getByRole('button', { name: 'Less morale' }));
+
+    expect(options().at(-1)).toEqual({ ...DEFAULT_OPTIONS, personalGoals: true, resources: { fuel: 2, food: 0, morale: -1, population: 0 } });
+    // what he clicked shows before the room comes back
+    expect(within(await region()).getByRole('group', { name: 'Fuel' })).toHaveTextContent('10+2');
+    expect(within(await region()).getByRole('group', { name: 'Morale' })).toHaveTextContent('9−1');
+  });
+
+  it('move a resource by at most 4, and population no further than its dial goes', async () => {
+    sent();
+    renderRoom('host', room({ options: { ...DEFAULT_OPTIONS, resources: { fuel: 4, food: -4, morale: 0, population: 3 } } }));
+
+    expect(await within(await region()).findByRole('button', { name: 'More fuel' })).toBeDisabled();
+    expect(within(await region()).getByRole('button', { name: 'Less food' })).toBeDisabled();
+    expect(within(await region()).getByRole('button', { name: 'More population' })).toBeDisabled();
+    expect(within(await region()).getByRole('group', { name: 'Population' })).toHaveTextContent('15+3');
+  });
+
+  it('ban characters one by one, and all Cylon Leaders with one click', async () => {
+    const options = sent();
+    renderRoom('host', room({ options: { ...DEFAULT_OPTIONS, bannedCharacters: ['SAUL_TIGH'] } }));
+
+    fireEvent.click(await within(await region()).findByRole('button', { name: 'Ban all Cylon Leaders' }));
+    expect(options().at(-1)?.bannedCharacters).toEqual([
+      'AARON_DORAL', 'CAPRICA_SIX', 'CAVIL', 'DANNA_BIERS', 'LEOBEN_CONOY', 'SAUL_TIGH', 'SHARON_ATHENA_AGATHON', 'SIMON_ONEIL',
+    ]);
+    fireEvent.click(within(await region()).getByRole('checkbox', { name: /^Ban .*Tigh/, checked: true }));
+    expect(options().at(-1)?.bannedCharacters).not.toContain('SAUL_TIGH');
+    fireEvent.click(within(await region()).getByRole('button', { name: 'Unban all Cylon Leaders' }));
+    expect(options().at(-1)?.bannedCharacters).toEqual([]);
+  });
+
+  it('go back to the room when the server refuses them, and say why', async () => {
+    sent();
+    renderRoom('host', room());
+    fireEvent.click(await within(await region()).findByRole('checkbox', { name: 'The Final Five' }));
+    expect(within(await region()).getByRole('checkbox', { name: 'The Final Five' })).toBeChecked();
+
+    act(() => useRoomStore.getState().receive({ type: 'refused', message: 'A pilot has to stay unbanned' }));
+
+    expect(within(await region()).getByRole('checkbox', { name: 'The Final Five' })).not.toBeChecked();
+    expect(screen.getAllByText('A pilot has to stay unbanned')).toEqual([within(await region()).getByRole('alert')]);
+  });
+
+  it('show what the server holds again once the connection drops, as the click may be lost', async () => {
+    sent();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: 'host', name: 'host', settings: {} }), { status: 200 })));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const page = (connection: ConnectionState) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <RoomPage room={room()} connection={connection} onReconnect={() => {}} onSay={() => true} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(page('open'));
+    fireEvent.click(await within(await region()).findByRole('checkbox', { name: 'Personal Goals' }));
+    expect(within(await region()).getByRole('checkbox', { name: 'Personal Goals' })).toBeChecked();
+
+    rerender(page('reconnecting'));
+    rerender(page('open'));
+
+    expect(within(await region()).getByRole('checkbox', { name: 'Personal Goals' })).not.toBeChecked();
+  });
+
+  it('are a list for the others', async () => {
+    renderRoom('guest', room({ options: { ...DEFAULT_OPTIONS, finalFive: true, bannedCharacters: ['CAVIL', 'GAIUS_BALTAR'], resources: { fuel: -2, food: 0, morale: 0, population: 0 } } }));
+
+    const list = await region();
+    expect(within(list).queryByRole('checkbox')).toBeNull();
+    expect(list).toHaveTextContent('The Final Five');
+    expect(list).toHaveTextContent('Fuel 6−2');
+    // which Baltar, as both go by the name
+    expect(within(within(list).getByRole('list', { name: 'Banned characters' })).getAllByRole('listitem').map((one) => one.textContent)).toEqual([
+      'Cavil',
+      'Gaius BaltarPolitical Leader',
+    ]);
+    expect(list).not.toHaveTextContent('Personal Goals');
+  });
+
+  it('hold up the start while they leave a player without a character', async () => {
+    const three = [host, { ...host, userId: 'two', playerNumber: 2 }, { ...host, userId: 'three', playerNumber: 3 }];
+    renderRoom('host', room({ players: three, optionsProblem: 'The bans leave characters for 2 players, and there are 3' }));
+
+    expect(await screen.findByRole('button', { name: 'Start with 3 players' })).toBeDisabled();
+    expect(screen.getByText(/The bans leave characters for 2 players/)).toBeInTheDocument();
+  });
+});
 
 describe('the room', () => {
   it('lets the host pick any of the four objectives by its card', async () => {

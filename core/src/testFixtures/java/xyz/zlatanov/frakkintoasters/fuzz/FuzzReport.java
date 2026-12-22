@@ -275,6 +275,7 @@ public final class FuzzReport {
     static String command(PlayoutResult game, int roundCap) {
         return "./gradlew :core:fuzz -Pplayers=" + game.players() + " -Pseed=" + game.seed()
                 + (game.objective() == ObjectiveCard.KOBOL ? "" : " -Pobjective=" + game.objective())
+                + (game.gameOptions().equals(MixedOptions.of(game.players(), game.seed())) ? "" : " -Poptions=default")
                 + (game.autoPass() ? " -PautoPass" : "")
                 + switch (game.fillings()) {
                     case 0 -> " -Pdigests";

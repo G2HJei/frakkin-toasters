@@ -6,7 +6,9 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.DeckFact.CardsAddedOnTop
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
@@ -16,29 +18,29 @@ import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.LOYALTY_NOT_CYLON;
 //todo maybe create SetupUpOps and move the code there
 public class LoyaltyDeckOps extends AbstractOps {
 
+    private static final int               PLAIN_NOT_CYLON_CARDS = 18;
+    private static final List<LoyaltyCard> PERSONAL_GOALS        = Arrays.stream(values())
+            .filter(card -> card.personalGoalResource() != null).toList();
+    private static final List<LoyaltyCard> FINAL_FIVE            = Arrays.stream(values())
+            .filter(LoyaltyCard::isFinalFive).toList();
+
     LoyaltyDeckOps(Game game, FactRecorder recorder) {
         super(game, recorder);
     }
 
-
+    /**
+     * 18 plain cards, and with their options the 8 Personal Goals and the 5 Final Five (Appendix, the Loyalty Cards'
+     * component list).
+     */
     public LoyaltyDeckOps createNotACylon() {
-        record(new CardsAddedOnTop(LOYALTY_NOT_CYLON,
-                // 18 plain cards, 8 Personal Goals and 5 Final Five (Appendix, the Loyalty Cards' component list)
-                List.of(NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON,
-                        NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON, NOT_CYLON,
-                        NOT_CYLON_USE_CAUTION,
-                        NOT_CYLON_STAND_AND_FIGHT,
-                        NOT_CYLON_SELFISH,
-                        NOT_CYLON_SELF_DESTRUCTION,
-                        NOT_CYLON_SACRIFICE,
-                        NOT_CYLON_POLITICAL_INTRIGUE,
-                        NOT_CYLON_DEVASTATION,
-                        NOT_CYLON_ACQUIRE_POWER,
-                        FINAL_FIVE_YOU_ARE_SENT_TO_BRIG,
-                        FINAL_FIVE_YOU_ARE_EXECUTED,
-                        FINAL_FIVE_THEY_ARE_EXECUTED,
-                        FINAL_FIVE_DAMAGE_GALACTICA_TWICE,
-                        FINAL_FIVE_CYLON_SHIPS_ACTIVATE)));
+        val cards = new ArrayList<>(Collections.nCopies(PLAIN_NOT_CYLON_CARDS, NOT_CYLON));
+        if (game.options().personalGoals()) {
+            cards.addAll(PERSONAL_GOALS);
+        }
+        if (game.options().finalFive()) {
+            cards.addAll(FINAL_FIVE);
+        }
+        record(new CardsAddedOnTop(LOYALTY_NOT_CYLON, cards));
         shuffle(LOYALTY_NOT_CYLON);
         return this;
     }

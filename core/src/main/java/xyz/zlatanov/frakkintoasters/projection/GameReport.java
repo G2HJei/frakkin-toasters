@@ -243,6 +243,8 @@ public record GameReport(Team winner,
         // after the Trial
         NO_HUMAN_LEFT,
         // for an executed human to go on with
-        NO_CHARACTER_LEFT
+        NO_CHARACTER_LEFT,
+        // the humans' win, which the option gives to a Cylon side short of a Cylon
+        CYLON_HANDICAP
     }
 }

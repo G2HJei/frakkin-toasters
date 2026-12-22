@@ -763,6 +763,16 @@ describe('the characters to choose', () => {
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: characters[3] }), characters[3]);
   });
 
+  it('lie by pool as well to ban one before', () => {
+    const bans = ['LAURA_ROSLIN', 'CAVIL'].map((character) => ({ kind: 'BanCharacterEvent', playerNumber: 1, character }));
+    const { onMove } = renderPanel(game({ kind: 'Decide', player: 1, action: 'BanCharacterEvent', constraints: [], answers: { events: bans, shapes: [] } }));
+
+    expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(expect.arrayContaining(['Political Leader', 'Cylon Leader']));
+    fireEvent.click(screen.getByRole('button', { name: 'Cavil' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ban' }));
+    expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ event: bans[1] }), bans[1]);
+  });
+
   it('are led by an answer that picks one of them at random', () => {
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {

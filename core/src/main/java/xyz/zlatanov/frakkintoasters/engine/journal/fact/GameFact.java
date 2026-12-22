@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.engine.journal.fact;
 
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
@@ -20,7 +21,15 @@ import java.util.List;
 
 public sealed interface GameFact extends Fact {
 
-    record GameStarted(int playerCount, ObjectiveCard objective) implements GameFact {
+    record GameStarted(int playerCount, ObjectiveCard objective, GameOptions options) implements GameFact {
+
+        public GameStarted(int playerCount, ObjectiveCard objective) {
+            this(playerCount, objective, GameOptions.DEFAULT);
+        }
+    }
+
+    // A player's ban before the characters are chosen (GameOptions.playersBanCharacters).
+    record CharacterBanned(int playerNumber, Character character) implements GameFact {
     }
 
     // rollFor is null in a journal from before the rolls were labeled

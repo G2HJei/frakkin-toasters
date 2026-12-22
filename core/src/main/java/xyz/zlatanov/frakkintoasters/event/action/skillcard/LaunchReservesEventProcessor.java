@@ -43,7 +43,7 @@ public class LaunchReservesEventProcessor extends SkillCardEventProcessor<Launch
         val types = event.shipTypes();
         return hasPilotedViper(event.area())
                 && types != null && !types.isEmpty() && types.size() <= 2
-                && types.stream().allMatch(type -> FIGHTERS.contains(type) && inReserves(type) >= Collections.frequency(types, type));
+                && types.stream().allMatch(type -> type != null && FIGHTERS.contains(type) && inReserves(type) >= Collections.frequency(types, type));
     }
 
     // Each launched viper is activated once.

@@ -76,7 +76,8 @@ another seed.
 
 `-Pgames` is the number of seeds per player count (100 by default, players `3-7`). Both runs also take
 `-Pobjective=EARTH` (or `IONIAN_NEBULA`, or `all`: the three by turns, by seed), `-PfirstSeed`, `-Pthreads` and `-Prounds`.
-The fuzzer takes `-Pfillings` (how many ways to pick cards or ships it tries at a pause, 32 by default, `all` for each),
+The fuzzer plays each game with options drawn from its seed (`-Poptions=default`: the lobby's defaults), and takes
+`-Pfillings` (how many ways to pick cards or ships it tries at a pause, 32 by default, `all` for each),
 `-Pdigests` (random answers, and each game's digest in `core/build/fuzz/digests.txt`, to show a change leaves the games
 alone) and `-PautoPass` (random auto-pass toggles). The arena's sides take a preset (`steady`, `bold`, `wary`,
 `rookie`), `default` or `random` (the fuzzer's answers), `-PhumanTuning`/`-PcylonTuning` move a side's weights for a

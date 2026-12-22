@@ -1,9 +1,10 @@
-import {useId} from 'react';
+import {useId, useState} from 'react';
 import {Link} from 'react-router';
 import {type Participant, type Room, useMe} from '../api/queries';
 import {cardArt} from '../art/images';
 import {playerTime} from '../labels/clock';
 import {constantLabel} from '../labels/describe';
+import {type GameOptions, sameOptions} from '../labels/gameOptions';
 import {useChatOnScreen} from '../live/chatStore';
 import {type ConnectionState, isDown} from '../live/GameSocket';
 import {useRoomStore} from '../live/roomStore';
@@ -11,6 +12,7 @@ import {ChatPanel} from '../table/chat/ChatPanel';
 import {BotMenu, BotVisor} from '../table/session/BotMenu';
 import {type ObjectiveCard, ObjectiveCard_VALUES, type Pace} from '../wire/types';
 import {ConnectionLost} from './ConnectionLost';
+import {GameOptionsList, GameOptionsPicker} from './GameOptionsPicker';
 
 const SEATS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -35,6 +37,7 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
     const me = useMe();
     const act = useRoomStore((state) => state.act);
     const refused = useRoomStore((state) => state.refused);
+    const options = useOptionsDraft(room.options, refused, connection === 'open', (options) => act({type: 'options', options}));
     const myId = me.data?.id;
     const seated = room.players.some((player) => player.userId === myId);
     const observing = room.observers.some((observer) => observer.userId === myId);
@@ -115,6 +118,15 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                 room={room}
                 onPick={(pace, minutesPerPlayer) => act({type: 'pace', pace, minutesPerPlayer})}
             />
+            <section className="panel cf" aria-label="options">
+                <h2>Options</h2>
+                {isHost ? (
+                    <GameOptionsPicker options={options.shown} onChange={options.change}/>
+                ) : (
+                    <GameOptionsList options={options.shown}/>
+                )}
+                {options.refusal && <p className="error" role="alert">{options.refusal}</p>}
+            </section>
             <div className="room-panels">
                 <section className="panel cf" aria-label="seats">
                     <div className="seats-head">
@@ -185,7 +197,8 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                 })}>Leave</button>}
                 {isHost && (
                     <button type="button" className="primary"
-                            disabled={room.players.length < 3 || bots === room.players.length || away.length > 0}
+                            disabled={room.players.length < 3 || bots === room.players.length || away.length > 0
+                                || room.optionsProblem !== null}
                             onClick={() => act({type: 'start'})}>
                         Start
                         with {room.players.length} players{bots > 0 ? ` (${bots === 1 ? '1 bot' : `${bots} bots`})` : ''}
@@ -203,7 +216,8 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
                     A live game starts with everyone here. Away: {away.map((player) => player.name).join(', ')}
                 </p>
             )}
-            {refused && <p className="error">{refused}</p>}
+            {room.optionsProblem && <p className="error" role="status">{room.optionsProblem}</p>}
+            {refused && refused !== options.refusal && <p className="error">{refused}</p>}
             {connection === 'reconnecting' && (
                 <p className="muted" role="status">
                     Reconnecting…
@@ -212,6 +226,27 @@ export function RoomPage({room, connection, onReconnect, onSay}: RoomPageProps) 
             {isDown(connection) && <ConnectionLost connection={connection} onReconnect={onReconnect}/>}
         </main>
     );
+}
+
+// The host's options go out whole with every click, so what he clicked last shows until the room comes back with it: the
+// next click builds on it, not on a room that is still on its way. A click the connection lost never comes back: what the
+// server holds shows again.
+function useOptionsDraft(saved: GameOptions, refused: string | null, connected: boolean, send: (options: GameOptions) => void) {
+    const [draft, setDraft] = useState<GameOptions | null>(null);
+    const [refusal, setRefusal] = useState<string | null>(null);
+    if (draft && (refused !== null || !connected || sameOptions(draft, saved))) {
+        setDraft(null);
+        setRefusal(refused);
+    }
+    return {
+        shown: draft ?? saved,
+        refusal: refused === refusal ? refusal : null,
+        change: (next: GameOptions) => {
+            setRefusal(null);
+            setDraft(next);
+            send(next);
+        },
+    };
 }
 
 // The game's chat, which goes on at the table once it starts: what the viewer read here is read there. Anyone with the

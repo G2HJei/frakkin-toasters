@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
+import { DEFAULT_OPTIONS } from '../../labels/gameOptions';
 import { useGameStore } from '../../live/gameStore';
 import type { GameProjection } from '../../wire/types';
 import { useChatPlace } from '../chat/chatPlace';
@@ -28,6 +29,8 @@ const room: Room = {
   mode: 'STANDARD',
   hostUserId: 'adama',
   objective: 'KOBOL',
+  options: DEFAULT_OPTIONS,
+  optionsProblem: null,
   closedSeats: 0,
   pace: 'PBEM',
   minutesPerPlayer: 60,
@@ -54,8 +57,9 @@ const room: Room = {
 };
 
 // watching: someone else's sandbox, which the viewer observes, seeing every card as its user does
-function renderButton({ sandbox = false, watching = false, hosting = false, onUndo = () => {}, onRevealWaitedFor = () => {}, times = {} } = {}) {
-  const viewed = sandbox || watching ? ({ ...game, viewer: { kind: watching ? 'SandboxObserver' : 'Sandbox' } } as GameProjection) : game;
+function renderButton({ options = undefined as GameProjection['options'] | undefined, sandbox = false, watching = false, hosting = false, onUndo = () => {}, onRevealWaitedFor = () => {}, times = {} } = {}) {
+  const played = { ...game, ...(options && { options, playerBans: ['CAVIL' as const] }) };
+  const viewed = sandbox || watching ? ({ ...played, viewer: { kind: watching ? 'SandboxObserver' : 'Sandbox' } } as GameProjection) : played;
   const shown = sandbox || watching ? { ...room, mode: 'SANDBOX' as const, vacantSeats: [], votes: [], ...times } : { ...room, ...times };
   return render(
     <QueryClientProvider client={new QueryClient()}>
@@ -185,6 +189,17 @@ describe('SettingsButton', () => {
     fireEvent.keyDown(window, { key: 'ы', code: 'KeyS' });
     expect(backdrop).toBeVisible();
     expect(useReference.getState().open).toBe(false);
+  });
+
+  it('tells everyone the options the game started with and whom the players banned, a watcher of a sandbox too', () => {
+    const options = { ...DEFAULT_OPTIONS, cylonHandicap: true };
+    for (const watching of [false, true]) {
+      const { unmount } = renderButton({ options, watching });
+      const list = settings().getByRole('region', { name: 'game options', hidden: true });
+      expect(list).toHaveTextContent('Solo Cylon handicap');
+      expect(within(list).getByRole('list', { name: 'Banned by the players', hidden: true })).toHaveTextContent('Cavil');
+      unmount();
+    }
   });
 
   it('holds the sandbox\'s tools in a sandbox, without the seats', () => {

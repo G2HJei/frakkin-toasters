@@ -9,6 +9,8 @@ import { PlaybackSpeedSwitch } from '../playbackSpeed';
 import { useProblem } from '../problem/ProblemDrawer';
 import { useReference } from '../reference/ReferenceDrawer';
 import { HostToolbar } from '../session/HostToolbar';
+import { wholeOptions } from '../../labels/gameOptions';
+import { GameOptionsList } from '../../pages/GameOptionsPicker';
 import { SessionPanel } from '../session/SessionPanel';
 import { TableDialog } from '../TableDialog';
 import { sandboxUser, useTable } from '../tableContext';
@@ -60,7 +62,7 @@ export interface SettingsDialogProps {
 
 /**
  * Everything about the game rather than its play. What changes the game for everyone is in one column: the sandbox's
- * tools, the host's and the seats of a standard game. What only this browser shows is in the other: the table's layout,
+ * tools, the host's, the seats of a standard game and the options it started with. What only this browser shows is in the other: the table's layout,
  * how fast it plays, where the chat shows and how to zoom it, and the report of a problem under them. A modal over the
  * table (`TableDialog`), in the page while closed, so that the sandbox's Setup and the setup picked open as they were
  * left.
@@ -74,6 +76,12 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onRe
   const sandboxGame = table.sandbox || room?.mode === 'SANDBOX';
   const sandboxTools = sandboxUser(table);
   const gameColumn = sandboxTools || hosting || seats !== null;
+  const options = table.game?.options && (
+    <section aria-label="game options">
+      <h3 className="settings-head">Game options</h3>
+      <GameOptionsList options={wholeOptions(table.game.options)} playerBans={table.game.playerBans ?? []} />
+    </section>
+  );
 
   return (
     <TableDialog
@@ -89,6 +97,7 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onRe
           {sandboxTools && <SandboxToolbar gameId={gameId} seed={seed} onUndo={onUndo} onInject={onInject} onBotAnswer={onBotAnswer} />}
           {hosting && <HostToolbar onUndo={onUndo} onRevealWaitedFor={onRevealWaitedFor} />}
           {seats && <SessionPanel room={seats} myId={myId} />}
+          {options}
         </div>
       )}
       <div className="settings-column">
@@ -99,6 +108,7 @@ export function SettingsDialog({ gameId, room, myId, seed, hosting, onUndo, onRe
           {!sandboxGame && <ChatPlaceSwitch />}
           <ZoomHint />
         </section>
+        {!gameColumn && options}
         <div className="toolbar settings-foot">
           <button type="button" onClick={() => useProblem.getState().show()}>
             Report a problem

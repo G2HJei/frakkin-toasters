@@ -80,6 +80,8 @@ export interface Schema {
   lists: { events: string[]; sandboxEvents: string[]; anytimeEvents: string[]; facts: string[] };
   // each title's line of succession as the game follows it, highest first
   linesOfSuccession?: Record<string, string[]>;
+  // what each resource starts with, and how far a game's options may move it
+  startingResources?: Record<string, { level: number; lowest: number; highest: number }>;
   // the auto-pass toggles the engine knows (PassToggles in core): the cards and abilities they skip, the narrower
   // toggles of a card or an ability by its toggle, the most specific first, and the recommended modes (PassModes)
   autoPass?: {
@@ -163,6 +165,10 @@ export function abilityKind(ability: string | null | undefined): string | null {
 export function characterType(character: string | null | undefined): string | null {
   const characters = schema.types.Character;
   return character && characters?.kind === 'enum' ? (characters.types?.[character] ?? null) : null;
+}
+
+export function startingResources(resource: string): { level: number; lowest: number; highest: number } {
+  return schema.startingResources?.[resource] ?? { level: 0, lowest: 0, highest: 0 };
 }
 
 export function characterSkillSet(character: string | null | undefined): SkillSetOption[] {

@@ -793,17 +793,18 @@ const RANDOM_DIE = 8;
 
 // the pools of character types, as the setup deals them out
 const POOLS = ['MILITARY_LEADER', 'POLITICAL_LEADER', 'PILOT', 'SUPPORT', 'CYLON_LEADER'];
+const CHARACTER_PICKS = new Set(['SelectCharacterEvent', 'BanCharacterEvent']);
 // the title whose line of succession orders each pool: support leads none, and Cylon Leaders are in none
 const POOL_TITLES: Record<string, string> = {MILITARY_LEADER: 'ADMIRAL', POLITICAL_LEADER: 'PRESIDENT', PILOT: 'CAG'};
 
 /**
- * The characters to choose from at the start and after an execution, by the type their sheets print: the pool's name
+ * The characters to choose from at the start and after an execution, or to ban before, by the type their sheets print: the pool's name
  * and the positions of its moves, highest in the pool's line of succession first. A choice among the players'
  * characters, e.g. the new President, is rows.
  */
 function characterPools(group: MoveGroup, varying: string[]): { pool: string; at: number[] }[] | null {
     const component = recordNamed(group.kind ?? '')?.components.find((candidate) => candidate.name === varying[0]);
-    if (group.kind !== 'SelectCharacterEvent' || varying.length !== 1 || component?.type.t !== 'enum' || component.type.name !== 'Character') {
+    if (!CHARACTER_PICKS.has(group.kind ?? '') || varying.length !== 1 || component?.type.t !== 'enum' || component.type.name !== 'Character') {
         return null;
     }
     const characters = group.moves.map((move) => (move.event?.[varying[0]] as string | null) ?? '');

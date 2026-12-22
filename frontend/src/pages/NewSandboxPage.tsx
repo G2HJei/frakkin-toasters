@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useCreateSandbox, useImportSandbox, useMe } from '../api/queries';
 import { constantLabel } from '../labels/describe';
+import { DEFAULT_OPTIONS } from '../labels/gameOptions';
 import { sandboxName } from '../labels/sandboxName';
 import { ObjectiveCard_VALUES, type ObjectiveCard } from '../wire/types';
+import { GameOptionsPicker } from './GameOptionsPicker';
 
 export function NewSandboxPage() {
   const navigate = useNavigate();
@@ -14,6 +16,7 @@ export function NewSandboxPage() {
   const [players, setPlayers] = useState(4);
   const [seed, setSeed] = useState('');
   const [objective, setObjective] = useState<ObjectiveCard>('KOBOL');
+  const [options, setOptions] = useState(DEFAULT_OPTIONS);
 
   return (
     <main className="page narrow">
@@ -29,7 +32,7 @@ export function NewSandboxPage() {
         onSubmit={(event) => {
           event.preventDefault();
           create.mutate(
-            { playerCount: players, seed: seed.trim() === '' ? null : Number(seed), objective, name: name() },
+            { playerCount: players, seed: seed.trim() === '' ? null : Number(seed), objective, options, name: name() },
             { onSuccess: ({ id }) => navigate(`/games/${id}`) },
           );
         }}
@@ -58,6 +61,10 @@ export function NewSandboxPage() {
           <span className="field-name">Seed</span>
           <input value={seed} onChange={(event) => setSeed(event.target.value.replace(/[^0-9]/g, ''))} placeholder="random" aria-label="seed" />
         </label>
+        <details className="sandbox-options">
+          <summary>Options</summary>
+          <GameOptionsPicker options={options} onChange={setOptions} />
+        </details>
         <button type="submit" className="primary" disabled={create.isPending}>
           Start the sandbox
         </button>

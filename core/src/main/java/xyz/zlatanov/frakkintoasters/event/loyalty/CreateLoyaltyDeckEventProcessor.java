@@ -54,7 +54,11 @@ public class CreateLoyaltyDeckEventProcessor extends EventProcessor<CreateLoyalt
                 .map(PlayerView::number)
                 .findFirst()
                 .orElseThrow(FrakCallTheAdmiralException::new);
-        ops.player(cylonPlayerNumber).drawMotiveCards();
+        if (game.options().balancedMotives()) {
+            ops.player(cylonPlayerNumber).drawBalancedMotiveCards();
+        } else {
+            ops.player(cylonPlayerNumber).drawMotiveCards();
+        }
     }
 
     // "When a human player receives the Mutineer card facedown at the start of the game, he must immediately reveal it."

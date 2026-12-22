@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Room } from '../../api/queries';
+import { DEFAULT_OPTIONS } from '../../labels/gameOptions';
 import { useRoomStore } from '../../live/roomStore';
 import { Table, tableContext } from '../tableContext';
 import type { GameProjection } from '../../wire/types';
@@ -24,6 +25,8 @@ const room: Room = {
   mode: 'STANDARD',
   hostUserId: 'adama',
   objective: 'KOBOL',
+  options: DEFAULT_OPTIONS,
+  optionsProblem: null,
   closedSeats: 0,
   pace: 'PBEM',
   minutesPerPlayer: 60,

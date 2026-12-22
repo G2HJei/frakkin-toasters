@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useCreateSandbox, useDeleteSandbox, useMe } from '../api/queries';
 import { typeLabel } from '../labels/describe';
+import { wholeOptions } from '../labels/gameOptions';
 import { sandboxName } from '../labels/sandboxName';
 import { useGameStore } from '../live/gameStore';
 import type { EventValue } from '../input/eventModel';
@@ -82,6 +83,7 @@ export function SandboxToolbar({ gameId, seed, onUndo, onInject, onBotAnswer }: 
                 playerCount: game?.players?.length ?? 3,
                 seed,
                 objective: game?.objective ?? undefined,
+                options: wholeOptions(game?.options),
                 name: me ? sandboxName(me.name) : undefined,
               },
               { onSuccess: ({ id }) => navigate(`/games/${id}`) },

@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.InterimProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.util.List;
@@ -193,6 +194,10 @@ public final class WireMessages {
     public record ObjectiveMessage(ObjectiveCard objective) implements ClientMessage {
     }
 
+    // the host's pick of the options in the lobby, all of them at once
+    public record OptionsMessage(GameOptions options) implements ClientMessage {
+    }
+
     // the host's pick of the game type in the lobby, with what each player of a live game has for the whole of it
     public record PaceMessage(Pace pace, int minutesPerPlayer) implements ClientMessage {
     }
@@ -251,6 +256,7 @@ public final class WireMessages {
             java.util.Map.entry(WithdrawVoteMessage.class, "withdrawVote"),
             java.util.Map.entry(RematchMessage.class, "rematch"),
             java.util.Map.entry(ObjectiveMessage.class, "objective"),
+            java.util.Map.entry(OptionsMessage.class, "options"),
             java.util.Map.entry(PaceMessage.class, "pace"),
             java.util.Map.entry(CloseSeatsMessage.class, "closeSeats"),
             java.util.Map.entry(ReportProblemMessage.class, "reportProblem"),

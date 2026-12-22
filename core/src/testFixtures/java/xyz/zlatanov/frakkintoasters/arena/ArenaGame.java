@@ -365,6 +365,7 @@ final class ArenaGame {
         val randomness = new Randomness();
         val game = Game.builder(started.playerCount())
                 .objective(started.objective())
+                .options(started.options())
                 .randomness(randomness)
                 .die(new Die(randomness))
                 .build();

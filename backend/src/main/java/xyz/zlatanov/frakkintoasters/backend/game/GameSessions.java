@@ -45,6 +45,7 @@ import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.InterimProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
 import xyz.zlatanov.frakkintoasters.projection.Viewer;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
@@ -171,8 +172,8 @@ public class GameSessions {
         }
     }
 
-    public void start(UUID gameBundleId, int playerCount, ObjectiveCard objective) {
-        start(gameBundleId, GameEngine.start(playerCount, randomness.next(), objective));
+    public void start(UUID gameBundleId, int playerCount, ObjectiveCard objective, GameOptions options) {
+        start(gameBundleId, GameEngine.start(playerCount, randomness.next(), objective, options));
     }
 
     public void start(UUID gameBundleId, GameEngine engine) {

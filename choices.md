@@ -119,6 +119,18 @@ different answer changes only the code named. The Kobol and the Earth objective 
 - Damaged vipers are picked one at a time by the player taking an action, the current player otherwise; an assault
   raptor counts as a viper and is destroyed.
 - The Loyalty deck has the 18 plain "You Are Not a Cylon" cards of the Appendix's component list.
+- The game options (`GameOptions`), which the rulebook doesn't have:
+  - Counting the characters left by the bans, both versions of a character (Baltar, Helo, Tom Zarek, Lee Adama) are one
+    as the Cylon Leaders are, since only one of them can be in a game. A 3 player game has no Leader (rule A3.7.2.2), so
+    there they count for none, and a 7 player game needs one, so one stays unbanned.
+  - The banned characters count for the most plentiful type, and a type with nobody left to choose is passed over for
+    the next, or a player could find no character.
+  - The first player bans first. A character of any type may be banned, while everyone still finds one after it.
+  - Population starts at most 3 above the rulebook's 12, as its dial ends at 15.
+  - The handicap is asked once the Personal Goals took their resources, and only where the humans win otherwise. The
+    "You Are a Cylon" card has to be in the Loyalty deck's draw pile.
+  - The balanced Motive Cards are the two of the setup. The one the Sleeper Agent phase deals is any.
+  - "Truly blind jump" buries the 2 cards as they lie, unseen.
 - Raiders activate one space area at a time in the current player's order; basestars and heavy raiders clockwise,
   where the order can't change the outcome. The raiders' order is asked only where it can change what a raider does: an
   area's raiders may destroy the last civilian ship of their area, and another area's would then move toward a
@@ -167,7 +179,8 @@ different answer changes only the code named. The Kobol and the Earth objective 
   back to the hand).
 - "Resolute" takes any undamaged location with an action, Cylon locations included; "Organized" 3 different ones, no
   Cylon location, never the "Brig". "Treatment" gives its 2 cards as fixed pairs, of colors in the target's skill set.
-- "Blind Jump": the Admiral draws 1 Destination Card and the Mission Specialist keeps his card.
+- "Blind Jump": the Admiral draws 1 Destination Card and the Mission Specialist keeps his card, also as a game option's
+  "truly blind jump".
 - "Alert Viper Pilot" during a skill check (a viper "Protect the Fleet" launched): Lee "Apollo" Adama boards it but
   takes no action, which could start another skill check before this one is resolved.
 - "Moral Dilemma"'s 2 cards come after what the Mutiny Card brings, the "Brig" and the Mutiny Card discards

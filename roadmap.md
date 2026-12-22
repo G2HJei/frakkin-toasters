@@ -103,31 +103,22 @@ E and F are independent. F's staging gates inviting players, and the format free
 ## Part 2: long term
 
 High level only. Each is a separate project. The four objectives are done (New Caprica on 2026-12-21), play by email
-(I) and the mobile app (N) count as done as they are (2026-12-21), and G's lobby options (character bans and extra
-starting resources) are planned next, before E's replays. What each one needs is in "Order and dependencies" at the
-end.
+(I) and the mobile app (N) count as done as they are (2026-12-21), and G's lobby options are done (2026-12-22). E's
+replays are next. What each one needs is in "Order and dependencies" at the end.
 
 ### G. Lobby options and official variants
 
 The host chooses them before the start. Nothing is uploaded: every option and variant is built into `core` and covered
-like the base game. All of them need the same groundwork first:
+like the base game. The lobby options are done (2026-12-22, [turn-loop.md](agents/turn-loop.md#game-options)): bans by
+the host and by the players, starting resources, the truly blind jump, the solo Cylon handicap, balanced Motives, and the
+Personal Goals and the Final Five in or out. A variant is one more component of their record (`GameOptions`, beside the
+objective in `GameStarted`), which the setup, the deck builders and the processors it changes read, and one more draw of
+the fuzzer's `MixedOptions`. The format freeze (F) makes a later one an addition: an unknown option can't appear in an
+old journal.
 
-- **Game options as a setup parameter**: a record carried by `StartGameEvent` (in its fact, so a restore and a replay
-  know it), read by the setup (`StartGameEventProcessor`), the deck builders and the processors a variant changes. The
-  lobby stores it, the room and the table show it, and the labels word it. The objective is the first such parameter
-  already, on its own (`GameStarted` holds it, the room's pick sets it): the record takes it over.
-- **The fuzzer and the regression journals per option and variant**, because each one is a different game that has to
-  end. The format freeze (F) makes a later option an addition: an unknown option can't appear in an old journal.
+What is left:
 
-On that groundwork:
-
-- **Character bans**: characters the table leaves out of the pool before the first pick. `SelectCharacterEvent`'s
-  pools (military leader, political leader, pilot, support, Cylon Leader) shrink. Rule A3.7.2 (Choose and Place
-  Characters) makes a player pick from the type that is most plentiful among the characters left (support characters
-  and Cylon Leaders aside), so the start refuses a ban list that could leave a seat with no legal pick. Variant A4.2 (Character Selection: choose freely, without A3.7.2) can be a separate option.
-- **Extra starting resources**: a starting value per resource (fuel, food, morale, population) above the rulebook's,
-  within the dials' 15. Choose it for new players or as a handicap. The start's facts already set the resources, so only
-  the values change.
+- **Free character selection** (variant A4.2): choose without rule A3.7.2's most plentiful type.
 - **Expansions' components**: base only, Pegasus, Exodus and Daybreak, added one by one. Today every component of the
   in-scope set is in. Each brings its rules: the Crisis deck's composition (141 cards today), which characters are
   picked from, Pegasus in play or not.
@@ -323,8 +314,8 @@ A player's page (`PlayerPage`) made his own. It comes after the achievements (M)
 ### Order and dependencies
 
 ```text
-G lobby options (next) ──► G variants ──► BSG Campaign
-                      └──► Q fan-made content
+G variants ──► BSG Campaign
+Q fan-made content
 J bots that search ──► P balance numbers
 E replays + F launch ──► K statistics ──► L ranked, history, tournaments ──► M achievements ──► R profiles
 ```
@@ -349,7 +340,8 @@ I (play by email) and N (the mobile app) are done as they are; what they list as
   2026-12-10, with heuristics; playing well is left (J).
 - **Play by email** (2026-12-03): in (I), right after the last objective (New Caprica, done 2026-12-21). Done as it
   is, with the mobile app (N), on 2026-12-21.
-- **Lobby options next** (2026-12-21): G's character bans and extra starting resources come before E's replays.
+- **Lobby options** (2026-12-21): in (G), before E's replays. Built 2026-12-22. The Personal Goals and the Final Five are
+  options that are off by default.
 - **Fan-made content** (2026-12-21): in (Q), built in and chosen at the lobby, never uploaded.
 
 ## Open questions

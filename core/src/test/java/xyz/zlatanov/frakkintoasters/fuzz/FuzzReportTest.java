@@ -175,13 +175,13 @@ class FuzzReportTest {
     }
 
     private static PlayoutResult stopped(ObjectiveCard objective, boolean autoPass, int fillings) {
-        return new PlayoutResult(4, 135, objective, autoPass, Optional.empty(), Optional.empty(), 10, 500, fillings, 0, 0,
+        return new PlayoutResult(4, 135, objective, MixedOptions.of(4, 135), autoPass, Optional.empty(), Optional.empty(), 10, 500, fillings, 0, 0,
                 CRASH, List.of(CRASH), List.of(), Set.of(), "");
     }
 
     private static PlayoutResult game(int players, long seed, Team winner, Ending ending, Finding stoppedBy,
                                       Finding... findings) {
-        return new PlayoutResult(players, seed, ObjectiveCard.KOBOL, false, Optional.ofNullable(winner),
+        return new PlayoutResult(players, seed, ObjectiveCard.KOBOL, MixedOptions.of(players, seed), false, Optional.ofNullable(winner),
                 Optional.ofNullable(ending), 10, 500, Playout.Options.FILLINGS, 2000, 10,
                 stoppedBy, List.of(findings), List.of("t1 MOVEMENT p1"), Set.of("StartGameEvent"), "");
     }

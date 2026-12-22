@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 
+import java.util.Optional;
 import java.util.Set;
 
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
@@ -57,6 +58,24 @@ public enum Character {
         this.type = type;
         skillSet = SkillSetOption.skillSet(skills);
         this.setup = setup;
+    }
+
+    /**
+     * The alternate versions of rule A3.7.2.1. Boomer and Athena aren't versions of one character: both may be in the
+     * same game (rule 6.2.4).
+     */
+    public Optional<Character> otherVersion() {
+        return Optional.ofNullable(switch (this) {
+            case GAIUS_BALTAR -> GAIUS_BALTAR_ALT;
+            case GAIUS_BALTAR_ALT -> GAIUS_BALTAR;
+            case KARL_HELO_AGATHON -> KARL_HELO_AGATHON_ALT;
+            case KARL_HELO_AGATHON_ALT -> KARL_HELO_AGATHON;
+            case TOM_ZAREK -> TOM_ZAREK_ALT;
+            case TOM_ZAREK_ALT -> TOM_ZAREK;
+            case LEE_APOLLO_ADAMA -> LEE_ADAMA;
+            case LEE_ADAMA -> LEE_APOLLO_ADAMA;
+            default -> null;
+        });
     }
 
     // Every character with piloting in his skill set can pilot a viper (rule 11.2).

@@ -32,7 +32,8 @@ test {
 // build/fuzz. -Pfillings=32 caps the ways of a pick tried at a pause (all: each). -Pdigests plays random answers instead
 // and writes each game's journal digest to build/fuzz/digests.txt. -Pobjective=EARTH plays Earth games (IONIAN_NEBULA
 // the Ionian Nebula's, NEW_CAPRICA New Caprica's), -Pobjective=all the four by turns: Kobol, Earth, the Ionian Nebula,
-// New Caprica from seed 1. -PautoPass gives every seat random auto-pass toggles, so the engine passes.
+// New Caprica from seed 1. -Poptions=mixed (the default) draws each game's options from its seed, default plays the
+// lobby's. -PautoPass gives every seat random auto-pass toggles, so the engine passes.
 tasks.register('fuzz', JavaExec) {
     group = 'verification'
     description = 'Tries every answer of bot games and writes fuzzer-report.md'
@@ -46,8 +47,8 @@ tasks.register('fuzz', JavaExec) {
     args '--report', rootProject.file('fuzzer-report.md').absolutePath,
             '--traces', layout.buildDirectory.dir('fuzz').get().asFile.absolutePath
     [games: '--games', players: '--players', firstSeed: '--first-seed', seed: '--seed', threads: '--threads',
-     rounds: '--rounds', digests: '--digests', objective: '--objective', autoPass: '--auto-pass',
-     fillings: '--fillings'].each { property, option ->
+     rounds: '--rounds', digests: '--digests', objective: '--objective', options: '--options',
+     autoPass: '--auto-pass', fillings: '--fillings'].each { property, option ->
         def value = providers.gradleProperty(property)
         if (value.present) {
             args option, value.get()

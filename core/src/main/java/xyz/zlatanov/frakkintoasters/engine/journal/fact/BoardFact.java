@@ -6,6 +6,10 @@ import xyz.zlatanov.frakkintoasters.state.board.Resource;
 
 public sealed interface BoardFact extends Fact {
 
+    // The levels a game option starts the resources with, in place of the rulebook's.
+    record StartingResourcesSet(int fuel, int food, int morale, int population) implements BoardFact {
+    }
+
     record ResourceDecreased(Resource resource, int amount) implements BoardFact {
     }
 

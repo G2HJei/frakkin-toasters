@@ -67,13 +67,18 @@ const WAYPOINTS: Waypoint[] = [
         title: 'More lobby options',
         text: 'The host shapes the game before anyone sits down.',
         details: [
-            {title: 'Character bans', text: 'Characters the table leaves out of the game, before the first pick.'},
+            {title: 'Character bans', text: 'The host leaves characters out of the game, or the players ban them in turn before they choose.'},
             {
-                title: 'Extra starting resources',
-                text: 'More fuel, food, morale or population at the start, for a gentler game or a table of new players.',
+                title: 'Starting resources',
+                text: 'More or less fuel, food, morale or population at the start, for a table of new players or of old hands.',
+            },
+            {
+                title: 'House rules',
+                text: 'The Personal Goals and the Final Five in or out, a truly blind jump, balanced Motives, and a handicap for a Cylon who plays alone.',
             },
         ],
         scene: LobbyScene,
+        reached: true,
     },
     {
         id: 'replays',
@@ -187,7 +192,7 @@ export function RoadmapPage() {
             </header>
             <p className="roadmap-lead muted">
                 Kobol, Earth, the Ionian Nebula and New Caprica are in reach today, with bots to fill the seats, games by
-                email and the site on your phone. After them come the jumps plotted ahead, with no dates: the fleet jumps
+                email, the site on your phone and house rules at the lobby. After them come the jumps plotted ahead, with no dates: the fleet jumps
                 when the jump is ready.
             </p>
 

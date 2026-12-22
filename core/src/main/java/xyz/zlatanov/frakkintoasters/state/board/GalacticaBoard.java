@@ -21,12 +21,10 @@ import static xyz.zlatanov.frakkintoasters.state.track.BoardingParty.HUMANS_LOSE
 import static xyz.zlatanov.frakkintoasters.state.track.BoardingParty.START;
 
 public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, GalacticaBoardView {
-    private static final int RESOURCE_MAXIMUM = 15; // rule 13.2.1
-
-    private       int                               fuel                 = 8;
-    private       int                               food                 = 8;
-    private       int                               morale               = 10;
-    private       int                               population           = 12;
+    private       int                               fuel                 = Resource.FUEL.startingLevel();
+    private       int                               food                 = Resource.FOOD.startingLevel();
+    private       int                               morale               = Resource.MORALE.startingLevel();
+    private       int                               population           = Resource.POPULATION.startingLevel();
     private       JumpPreparation                   jumpPreparation      = JumpPreparation.START;
     private       boolean                           hubDestroyed         = false;
     // Declared with their concrete types, so the getters' copies keep the order: new TreeSet<>(TreeSet) keeps the
@@ -308,7 +306,7 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
 
     @Mutates
     public GalacticaBoard increaseFood(int amount) {
-        food = Math.min(RESOURCE_MAXIMUM, food + amount);
+        food = Math.min(Resource.MAXIMUM, food + amount);
         return this;
     }
 
@@ -320,7 +318,7 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
 
     @Mutates
     public GalacticaBoard increaseFuel(int amount) {
-        fuel = Math.min(RESOURCE_MAXIMUM, fuel + amount);
+        fuel = Math.min(Resource.MAXIMUM, fuel + amount);
         return this;
     }
 
@@ -332,7 +330,7 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
 
     @Mutates
     public GalacticaBoard increaseMorale(int amount) {
-        morale = Math.min(RESOURCE_MAXIMUM, morale + amount);
+        morale = Math.min(Resource.MAXIMUM, morale + amount);
         return this;
     }
 
@@ -344,7 +342,16 @@ public class GalacticaBoard implements BattlestarBoard, SpaceLocationsBoard, Gal
 
     @Mutates
     public GalacticaBoard increasePopulation(int amount) {
-        population = Math.min(RESOURCE_MAXIMUM, population + amount);
+        population = Math.min(Resource.MAXIMUM, population + amount);
+        return this;
+    }
+
+    @Mutates
+    public GalacticaBoard setResources(int fuel, int food, int morale, int population) {
+        this.fuel = fuel;
+        this.food = food;
+        this.morale = morale;
+        this.population = population;
         return this;
     }
 

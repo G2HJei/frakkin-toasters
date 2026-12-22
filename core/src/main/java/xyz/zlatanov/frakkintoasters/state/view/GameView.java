@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.state.view;
 
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.RemovedComponents;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
@@ -22,6 +23,14 @@ import java.util.Optional;
 public interface GameView {
 
     ObjectiveCard objective();
+
+    GameOptions options();
+
+    /**
+     * The characters the players banned before they chose theirs, in that order. It holds for the setup alone: an
+     * executed player may choose one of them, but none of the {@link GameOptions#bannedCharacters()}.
+     */
+    List<Character> playerBans();
 
     /**
      * The players in the game, by their numbers: every one but an eliminated player, whom no rule counts or picks.

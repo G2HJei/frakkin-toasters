@@ -11,11 +11,13 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
 `TurnView.hasUsed(n, limit)`) and the character abilities each used (`TurnView.hasUsed(n, ability)`).
 
 - The objective is a start parameter (`GameEngine.start(playerCount, seed, objective)`, Kobol without one), which
-  `GameStarted` journals. `StartGameEvent` follows rule A3.1: `ops.startGame()`, `ops.galactica().setUp()`, for Earth
+  `GameStarted` journals, and so are the game options (`GameOptions`, see [Game options](#game-options)).
+  `StartGameEvent` follows rule A3.1: `ops.startGame()`, `ops.galactica().setUp()`, for Earth
   `ops.setUpEarth()` (the Mission deck shuffled, A3.6.3; Kobol draws nothing for it), for the Ionian Nebula
   `ops.setUpIonianNebula()` (A3.6.2, [ionian-nebula.md](ionian-nebula.md)), for New Caprica `ops.setUpNewCaprica()`
   (its Crisis deck shuffled and set aside, A3.6.1, [crisis-cards.md](crisis-cards.md#new-caprica-crisis-cards)), a random
-  first player (`GameOps.chooseFirstPlayer`), then queues `CreateDestinyDeckEvent`, the `SelectCharacterEvent`
+  first player (`GameOps.chooseFirstPlayer`), then queues `CreateDestinyDeckEvent`, the players' bans if the
+  options ask for them (`BanCharacterEvent`), the `SelectCharacterEvent`
   decisions clockwise from the first player, the three `DetermineNext...` events, `CreateLoyaltyDeckEvent`,
   `ReceiveStartingSkillsEvent` (everyone but the first player), for the Ionian Nebula `SetUpTraumaAndAlliesEvent`
   (A3.10: each player draws his 3 trauma tokens, from the first player, then the first three allies are dealt), and
@@ -79,3 +81,28 @@ for the next Crisis Card (`engineRoomActivated()`) and the card it gave its icon
 - A Stranded Karl "Helo" Agathon is off the board until `StartTurnEvent` puts him on the Hangar Deck ("Resistance HQ" while Galactica is away) at his player's
   2nd turn (`PlayerView.turns()`, which an execution starts again for the new character). Until then the Movement and
   Action steps skip him, and `SendToBrigEvent` and `SendToSickbayEvent` leave him alone.
+
+## Game options
+
+`GameOptions` (`state/`) is what the host changes of the rules, beside the objective: `GameEngine.start(playerCount, seed,
+objective, options)`, `GameOptions.DEFAULT` without them (nothing changed, and neither the Personal Goals nor the Final
+Five in the Loyalty deck). `GameStarted` journals them, `GameView.options()` reads them, and every viewer sees them
+(`GameProjection.options`). `GameOptions.problem(playerCount)` says why a game can't start with them, and the engine
+refuses to; the lobby asks the same.
+
+- Bans: `CharacterPool` holds the characters left and how many players find one: the Cylon Leaders count as one, and so
+  do both versions of a character. At least one military leader, political leader and pilot has to stay, and a Leader
+  in a 7 player game. `SelectCharacterEventProcessor.canBeSelected` leaves the host's bans (`bannedCharacters`) out for
+  the whole game and the players' (`GameView.playerBans()`) only at the setup. The banned characters still count for the
+  most plentiful type (rule A3.7.2); a type with nobody left to choose is passed over.
+- `playersBanCharacters`: `BanCharacterEvent` clockwise from the first player, each queueing the next, until the pool
+  is down to one character per player (`BanCharacterEventProcessor.offer`).
+- `resources` (`ResourceModifiers`): from -4 to +4 each, population to +3, as its dial ends at 15.
+  `BoardFact.StartingResourcesSet` holds the levels, only in a game that changes them.
+- `trulyBlindJump`: `DrawDestinationCardsEventProcessor` puts the top 2 Destination Cards at the bottom before a "Blind
+  Jump" draws.
+- `cylonHandicap`: `WinChecks.humansFallShort` ([the end of the game](jump-and-endgame.md#end-of-game-and-titles)).
+- `balancedMotives`: a Cylon Leader's first two Motive Cards are one of each allegiance
+  (`PlayerOps.drawBalancedMotiveCards`); the one of the Sleeper Agent phase is any.
+- `personalGoals`, `finalFive`: whether these cards are shuffled among the "You Are Not a Cylon" cards the Loyalty deck
+  is built from (`CreateLoyaltyDeckEventProcessor`).

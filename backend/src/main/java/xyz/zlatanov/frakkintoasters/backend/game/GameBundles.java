@@ -6,6 +6,8 @@ import org.springframework.stereotype.Repository;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.Pace;
+import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -22,7 +24,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GameBundles {
 
-    private final JdbcClient jdbc;
+    private final JdbcClient   jdbc;
+    private final JournalCodec codec;
 
     public UUID create(String name, UUID hostUserId) {
         return create(name, hostUserId, false);
@@ -60,7 +63,7 @@ public class GameBundles {
     public Optional<GameBundle> find(UUID id) {
         return jdbc.sql("SELECT * FROM game_bundle WHERE id = :id")
                 .param("id", id)
-                .query(GameBundles::map)
+                .query(this::map)
                 .optional();
     }
 
@@ -70,7 +73,7 @@ public class GameBundles {
     public Optional<GameBundle> findForUpdate(UUID id) {
         return jdbc.sql("SELECT * FROM game_bundle WHERE id = :id FOR UPDATE")
                 .param("id", id)
-                .query(GameBundles::map)
+                .query(this::map)
                 .optional();
     }
 
@@ -126,6 +129,13 @@ public class GameBundles {
         jdbc.sql("UPDATE game_bundle SET objective = :objective WHERE id = :id")
                 .param("id", id)
                 .param("objective", objective.name())
+                .update();
+    }
+
+    public void options(UUID id, GameOptions options) {
+        jdbc.sql("UPDATE game_bundle SET options = CAST(:options AS jsonb) WHERE id = :id")
+                .param("id", id)
+                .param("options", JournalCodec.stringify(codec.values().write(options, GameOptions.class)))
                 .update();
     }
 
@@ -210,7 +220,7 @@ public class GameBundles {
         jdbc.sql("DELETE FROM game_bundle WHERE id = :id").param("id", id).update();
     }
 
-    public static GameBundle map(ResultSet row, int ignored) throws SQLException {
+    public GameBundle map(ResultSet row, int ignored) throws SQLException {
         var winner = row.getString("winner_team");
         var endReason = row.getString("end_reason");
         return new GameBundle(
@@ -232,6 +242,7 @@ public class GameBundles {
                 instant(row.getTimestamp("started_at")),
                 instant(row.getTimestamp("ended_at")),
                 ObjectiveCard.valueOf(row.getString("objective")),
+                (GameOptions) codec.values().read(JournalCodec.parse(row.getString("options")), GameOptions.class),
                 row.getBoolean("practice"),
                 row.getInt("closed_seats"),
                 Pace.valueOf(row.getString("pace")),

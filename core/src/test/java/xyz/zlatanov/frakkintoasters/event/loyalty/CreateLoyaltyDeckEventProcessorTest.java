@@ -1,17 +1,25 @@
 package xyz.zlatanov.frakkintoasters.event.loyalty;
 
 import lombok.val;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
+import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
+import xyz.zlatanov.frakkintoasters.state.deck.DeckId;
 import xyz.zlatanov.frakkintoasters.state.view.DeckView;
 import xyz.zlatanov.frakkintoasters.state.view.PlayerView;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -65,6 +73,21 @@ class CreateLoyaltyDeckEventProcessorTest extends EventTestHarness<CreateLoyalty
         execute(event);
 
         assertEquals(2, player(4).motiveCards().size());
+    }
+
+    // In shuffled deck order, so both cards are still random ones.
+    @RepeatedTest(20)
+    void balancedMotivesDealACardOfEachAllegiance() {
+        setUpGame(Game.builder(4).options(GameOptions.builder().balancedMotives(true).build()).build());
+        pickCharacters(true);
+        val motiveCards = game.decks().<MotiveCard>deck(DeckId.MOTIVE).size();
+
+        execute(event);
+
+        assertEquals(Set.of(Team.HUMANS, Team.CYLONS),
+                player(4).motiveCards().cards().stream().map(MotiveCard::allegiance).collect(Collectors.toSet()));
+        assertEquals(2, player(4).motiveCards().size());
+        assertEquals(motiveCards - 2, game.decks().<MotiveCard>deck(DeckId.MOTIVE).size());
     }
 
     @Test

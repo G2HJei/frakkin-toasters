@@ -240,6 +240,8 @@ function endingReason(moment: Moment, context: LabelContext): Part[] {
       return sentence('the Trial left no human');
     case 'NO_CHARACTER_LEFT':
       return sentence('no character was left to replace the executed one');
+    case 'CYLON_HANDICAP':
+      return sentence('the humans only just made it, and a "You Are a Cylon" card was never dealt');
     default:
       return [];
   }

@@ -34,6 +34,11 @@ public class Game implements GameView {
     @Builder.Default
     private ObjectiveCard        objective         = KOBOL;
     @Builder.Default
+    private GameOptions          options           = GameOptions.DEFAULT;
+    @Builder.Default
+    @Getter(AccessLevel.NONE)
+    private List<Character>      playerBans        = new ArrayList<>();
+    @Builder.Default
     private Map<Integer, Player> players           = Map.of(1, new Player(1), 2, new Player(2), 3, new Player(3));
     @Builder.Default
     private Turn                 turn              = new Turn();
@@ -198,6 +203,16 @@ public class Game implements GameView {
     @Override
     public List<Integer> winners() {
         return List.copyOf(winners);
+    }
+
+    @Override
+    public List<Character> playerBans() {
+        return List.copyOf(playerBans);
+    }
+
+    @Mutates
+    public void banFromSetup(Character character) {
+        playerBans.add(character);
     }
 
     @Mutates

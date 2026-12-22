@@ -25,12 +25,14 @@ import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.engine.TestEngines.ALL_LOYALTY_CARDS;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.Team.CYLONS;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_SELFISH;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.NOT_CYLON_SELF_DESTRUCTION;
+import static xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard.KOBOL;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.*;
 
@@ -98,7 +100,7 @@ class PersonalGoalTest {
     }
 
     private void start(Followup script) {
-        engine = new GameEngine(3, Randomness.seeded(43), new ScriptEvent(script));
+        engine = new GameEngine(3, Randomness.seeded(43), KOBOL, ALL_LOYALTY_CARDS, new ScriptEvent(script));
         assertRestoresTheSameGame();
     }
 

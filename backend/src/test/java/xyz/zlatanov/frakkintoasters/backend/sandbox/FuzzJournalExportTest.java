@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import xyz.zlatanov.frakkintoasters.fuzz.Finding;
 import xyz.zlatanov.frakkintoasters.fuzz.FuzzRun;
+import xyz.zlatanov.frakkintoasters.fuzz.MixedOptions;
 import xyz.zlatanov.frakkintoasters.fuzz.Playout;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -32,7 +33,8 @@ class FuzzJournalExportTest {
         val objective = rest.stream().filter(part -> !part.startsWith("F-")).findFirst()
                 .map(part -> ObjectiveCard.valueOf(part.toUpperCase())).orElse(ObjectiveCard.KOBOL);
         val id = rest.stream().filter(part -> part.startsWith("F-")).findFirst();
-        val result = FuzzRun.play(players, seed, Playout.Options.smart().withObjective(objective).withRepro(true));
+        val result = FuzzRun.play(players, seed, Playout.Options.smart().withObjective(objective)
+                .withGameOptions(MixedOptions.of(players, seed)).withRepro(true));
         val finding = id.isPresent()
                 ? result.findings().stream().filter(f -> f.id().equals(id.get())).findFirst().orElse(null)
                 : result.stoppedBy() != null ? result.stoppedBy() : result.findings().stream().findFirst().orElse(null);

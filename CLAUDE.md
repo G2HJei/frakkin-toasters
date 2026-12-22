@@ -39,7 +39,9 @@ Crisis Cards, Galactica's return, the order to leave, and the board on the table
 and the session around a game (played by email or live, against a clock per player, seats that change hands, votes, presence, chat, the notifications of a move
 by sound, email and push to the installed app, results and rematch, the
 auto-pass toggles the engine passes for, the cards a player chooses ahead for a skill check, a player's own notes in a game, and each player's page of
-finished games), and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
+finished games), the game options a host picks (bans by the host or by the players in turn, starting resources, the truly
+blind jump, the solo Cylon handicap, balanced Motives, the Personal Goals and the Final Five, which are off by default),
+and the bots of roadmap J (seats a bot holds in a lobby or a running game, practice games, and the
 arena that plays bots against bots, `./gradlew :core:arena`). The bots look one move ahead: between "Steady" bots the
 humans win about 14% at Kobol, and playing well (search) is what is left of J.
 Milestones A to D of the roadmap are done (`roadmap.md` lists only what is left): games play to an ending
@@ -49,8 +51,7 @@ every pause is tried on a copy; random answers at 10,000 seeds per player count 
 hints, the table's inputs (`playthrough.spec.ts` plays a Kobol, an Earth, an Ionian Nebula and a New Caprica game to an
 ending through the answers), and sessions that survive real people (`SessionExitTest`: a game across restores with a
 seat handed over, to its results).
-Next: the lobby options of milestone G (character bans and extra starting resources), then milestones E (replays) and F
-(hosting; the CI and the deploy to the VPS are done) of `roadmap.md`. `choices.md` records the choices made where the cards
+Next: milestones E (replays) and F (hosting; the CI and the deploy to the VPS are done) of `roadmap.md`. `choices.md` records the choices made where the cards
 and rules are silent.
 
 ## Build Commands
@@ -64,6 +65,7 @@ and rules are silent.
 ./gradlew :core:fuzz -Pgames=40 -Pplayers=3-7   # Bot games, every answer of every pause tried, writes fuzzer-report.md
 ./gradlew :core:fuzz -Pplayers=4 -Pseed=117     # One game, with a full trace in core/build/fuzz
 ./gradlew :core:fuzz -Pobjective=EARTH          # Earth games (also IONIAN_NEBULA, NEW_CAPRICA; all: the four by turns)
+./gradlew :core:fuzz -Poptions=default          # The lobby's default options (mixed without it: drawn per seed)
 ./gradlew :core:arena -Pgames=200 -Phumans=steady -Pcylons=default  # bots against bots, writes bot-report.md
 ./gradlew :core:arena -Pplayers=4 -Pseed=3      # One bot game, its answers and turns traced in core/build/arena
 ./gradlew :core:arena -PhumanTuning=helpRate=0.5,value.jump=0.5 -Preport=tmp.md  # A side's weights moved for a run
@@ -154,7 +156,7 @@ applies the facts again. The projections cut the game per viewer, the backend se
 | [engine.md](agents/engine.md) | `GameEngine` (run loop, who chooses, input checks, rollback, restore, seeds, sandbox, undo, anytime input, only answers) and `LegalAnswers` |
 | [journal.md](agents/journal.md) | facts, ops, `FactApplier`, replay, the rules for facts and ops |
 | [projections.md](agents/projections.md) | what each viewer may see: `GameProjection`, `LiveUpdateProjection`, `Disclosure` |
-| [turn-loop.md](agents/turn-loop.md) | setup, the steps of a turn, `Turn`, ending a turn early |
+| [turn-loop.md](agents/turn-loop.md) | setup, the steps of a turn, `Turn`, ending a turn early, the game options |
 | [skill-checks.md](agents/skill-checks.md) | the skill check sequence and its results |
 | [crisis-cards.md](agents/crisis-cards.md) | Crisis and Super Crisis Cards |
 | [actions.md](agents/actions.md) | the Action step, Skill Card "Action:"/"Movement:" plays, grants, repeated viper activations |

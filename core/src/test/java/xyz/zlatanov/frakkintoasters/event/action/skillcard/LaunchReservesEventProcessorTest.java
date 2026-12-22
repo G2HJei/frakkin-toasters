@@ -10,6 +10,7 @@ import xyz.zlatanov.frakkintoasters.state.ship.Ship;
 import xyz.zlatanov.frakkintoasters.state.ship.Viper;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -73,6 +74,11 @@ class LaunchReservesEventProcessorTest extends EventTestHarness<LaunchReservesEv
     @Test
     void notARaptor() {
         assertInvalid(new LaunchReservesEvent(1, LAUNCH_RESERVES_5, GALACTICA_SPACE_5_6, List.of(RAPTOR)));
+    }
+
+    @Test
+    void notAnUnnamedShip() {
+        assertInvalid(new LaunchReservesEvent(1, LAUNCH_RESERVES_5, GALACTICA_SPACE_5_6, Collections.singletonList(null)));
     }
 
     // Lee "Apollo" Adama's "Alert Viper Pilot" is offered when the vipers are placed, before the card activates them.

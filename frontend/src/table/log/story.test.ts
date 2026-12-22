@@ -60,6 +60,23 @@ describe('logStory', () => {
     expect(lines[0].told).not.toContain(passes);
   });
 
+  it('shows no portrait of the characters the host banned as the game is set up', () => {
+    const started = shown({ kind: 'GameFact.GameStarted', playerCount: 4, objective: 'EARTH', options: { bannedCharacters: ['CAVIL', 'SAUL_TIGH'] } });
+    const setup = { ...scope(1, 'StartGameEvent', null, started), details: { kind: 'StartGameEvent' } } as unknown as LogEntry;
+    const [line] = logStory([setup], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(line.art).toEqual([]);
+  });
+
+  it('tells a ban by the user who makes it, with the character banned', () => {
+    const banned = shown({ kind: 'GameFact.CharacterBanned', playerNumber: 2, character: 'CAVIL' });
+    const ban = { ...scope(1, 'BanCharacterEvent', null, banned), details: { kind: 'BanCharacterEvent', playerNumber: 2, character: 'CAVIL' } } as unknown as LogEntry;
+    const lines = logStory([ban], CONTEXT).flatMap((turn) => turn.steps.flatMap((step) => step.lines));
+
+    expect(lines.map(lineText)).toEqual(['bans Cavil']);
+    expect(lines[0]).toMatchObject({ actor: 2, namesUser: true });
+  });
+
   it("names a title by its insignia, never its holder's portrait", () => {
     const lines = logStory(
       [

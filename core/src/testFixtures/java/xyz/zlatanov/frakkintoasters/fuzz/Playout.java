@@ -24,6 +24,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.fuzz.Finding.Kind;
 import xyz.zlatanov.frakkintoasters.fuzz.Finding.Pause;
 import xyz.zlatanov.frakkintoasters.fuzz.Repro.Expectation;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
@@ -78,6 +79,7 @@ public final class Playout {
      * @param repro         keep the journal and the failing input of each finding, for a regression journal
      * @param firstEvent    the game's first event, {@code null} for a real start
      * @param objective     the objective the game is started with
+     * @param gameOptions   the options the game is started with
      * @param autoPass      every seat gets random auto-pass toggles, which change now and then, so the engine passes
      * @param passModes     every seat's auto-pass toggles for the whole game, {@code null} for none: the arena's bots
      *                      play with the recommended ones, as a bot's seat does at the table
@@ -87,13 +89,15 @@ public final class Playout {
     @With
     public record Options(int roundCap, int turnInputCap, int twins, int anytimeChance, int probeChance,
                           int mutationChance, boolean fullTrace, boolean repro, Event firstEvent,
-                          ObjectiveCard objective, boolean autoPass, PassModes passModes, int fillings) {
+                          ObjectiveCard objective, GameOptions gameOptions, boolean autoPass, PassModes passModes,
+                          int fillings) {
 
         public static final int ROUND_CAP = 50;
         public static final int FILLINGS  = 32;
 
         public static Options defaults() {
-            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL, false, null, 0);
+            return new Options(ROUND_CAP, 5_000, 3, 20, 20, 10, false, false, null, ObjectiveCard.KOBOL,
+                    GameOptions.DEFAULT, false, null, 0);
         }
 
         /**
@@ -175,7 +179,7 @@ public final class Playout {
     private PlayoutResult run() {
         try {
             engine = options.firstEvent() == null
-                    ? GameEngine.start(players, seed, options.objective())
+                    ? GameEngine.start(players, seed, options.objective(), options.gameOptions())
                     : TestEngines.start(players, seed, options.firstEvent());
         } catch (Throwable thrown) {
             stop(Finding.of(Kind.CRASH, thrown, "StartGameEvent"), () -> null);
@@ -724,7 +728,7 @@ public final class Playout {
             eventTypes.addAll(explorer.eventTypes());
         }
         val stop = stoppedBy == null ? null : findings.getOrDefault(stoppedBy.id(), stoppedBy);
-        return new PlayoutResult(players, seed, options.objective(), options.autoPass(),
+        return new PlayoutResult(players, seed, options.objective(), options.gameOptions(), options.autoPass(),
                 view == null ? Optional.empty() : view.outcome(),
                 view == null ? Optional.empty() : Endings.classify(view),
                 view == null ? 0 : view.turn().number() / players,

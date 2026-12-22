@@ -463,8 +463,12 @@ function placeHitOrInjured(one: Sentence): string | null {
 // Basestar", then "Basestar is destroyed").
 const SAY_ONLY_THE_HIT = new Set(['NukeBasestarEvent']);
 
-// A pilot by the token on his ship, not his portrait: "launches herself in a Viper", then her piloting token.
+// A pilot by the token on his ship, not his portrait: "launches herself in a Viper", then her piloting token. The
+// characters the host banned would stand on "The game is set up" as if they were in it.
 const LOG_VALUE_ART: ValueArt = (value, component) => {
+  if (component.name === 'bannedCharacters') {
+    return [];
+  }
   const pilot = component.name === 'pilot' && component.type.t === 'enum' && component.type.name === 'Character' ? pilotArt(value as string) : null;
   return pilot ? [pilot] : undefined;
 };
@@ -1462,8 +1466,8 @@ function scopeLines(entry: ScopeLog, index: number, chosenBy: number | null, con
       ...base,
       key,
       actor,
-      // "User123 chooses William Adama": his character is the one he chooses
-      namesUser: kind === 'SelectCharacterEvent',
+      // "User123 chooses William Adama": his character is the one he chooses, and before that he bans one without any
+      namesUser: kind === 'SelectCharacterEvent' || kind === 'BanCharacterEvent',
       words: line,
       source,
       told: kept,

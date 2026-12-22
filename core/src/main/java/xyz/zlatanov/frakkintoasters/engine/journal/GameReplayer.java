@@ -22,6 +22,7 @@ public final class GameReplayer {
         }
         val game = Game.builder(started.playerCount())
                 .objective(started.objective())
+                .options(started.options())
                 .randomness(randomness)
                 .die(new Die(randomness))
                 .build();

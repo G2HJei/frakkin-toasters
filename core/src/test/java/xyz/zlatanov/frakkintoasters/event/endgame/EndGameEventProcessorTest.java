@@ -4,6 +4,9 @@ import lombok.val;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
+import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static xyz.zlatanov.frakkintoasters.state.Team.CYLONS;
 import static xyz.zlatanov.frakkintoasters.state.Team.HUMANS;
+import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
 import static xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard.*;
 import static xyz.zlatanov.frakkintoasters.state.card.MotiveCard.*;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
@@ -84,6 +88,106 @@ class EndGameEventProcessorTest extends EventTestHarness<EndGameEvent> {
         execute(new EndGameEvent());
 
         assertEquals(fuel, galacticaBoard.fuel());
+    }
+
+    // The Cylon handicap: a Cylon card nobody was dealt, and the humans only just win.
+    @Test
+    void theHandicapGivesTheCylonsAWinWithAResourceAtOne() {
+        handicap(CYLON_SEND_TO_BRIG, NOT_CYLON);
+        galacticaBoard.decreaseFood(galacticaBoard.food() - 1);
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(CYLONS), game.outcome());
+        assertEquals(1, galacticaBoard.food()); // the resources stay as they are
+    }
+
+    // The Personal Goals take their resources before the handicap looks at them.
+    @Test
+    void theHandicapCountsWhatThePersonalGoalsTook() {
+        handicap(CYLON_SEND_TO_BRIG);
+        player(1).loyaltyCards().addOnTop(NOT_CYLON_SELFISH); // fuel
+        galacticaBoard.decreaseFuel(galacticaBoard.fuel() - 2);
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(CYLONS), game.outcome());
+    }
+
+    @Test
+    void theHandicapGivesTheCylonsAWinWithFiveDamagedLocations() {
+        handicap(CYLON_SEND_TO_BRIG);
+        List.of(FTL_CONTROL, WEAPONS_CONTROL, COMMAND, ADMIRALS_QUARTERS, HANGAR_DECK).forEach(galacticaBoard::damage);
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(CYLONS), game.outcome());
+    }
+
+    @Test
+    void theHandicapGivesTheCylonsAWinWithACenturionOneSpaceFromTheEnd() {
+        handicap(CYLON_SEND_TO_BRIG);
+        galacticaBoard.boardGalactica(centurion()).advanceBoardingParty().advanceBoardingParty().advanceBoardingParty();
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(CYLONS), game.outcome());
+    }
+
+    @Test
+    void theHandicapLeavesAClearWinToTheHumans() {
+        handicap(CYLON_SEND_TO_BRIG);
+        galacticaBoard.decreaseFood(galacticaBoard.food() - 2);
+        List.of(FTL_CONTROL, WEAPONS_CONTROL, COMMAND, ADMIRALS_QUARTERS).forEach(galacticaBoard::damage);
+        galacticaBoard.boardGalactica(centurion()).advanceBoardingParty().advanceBoardingParty();
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(HUMANS), game.outcome());
+    }
+
+    // With every Cylon card dealt the Cylons are as many as they should be.
+    @Test
+    void theHandicapNeedsACylonCardLeftInTheLoyaltyDeck() {
+        handicap(NOT_CYLON);
+        galacticaBoard.decreaseFood(galacticaBoard.food() - 1);
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(HUMANS), game.outcome());
+    }
+
+    @Test
+    void withoutTheHandicapTheHumansOnlyJustWin() {
+        loyaltyDeck.addOnTop(CYLON_SEND_TO_BRIG);
+        galacticaBoard.decreaseFood(galacticaBoard.food() - 1);
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(HUMANS), game.outcome());
+    }
+
+    // The Cylons win, so a Cylon Leader's Cylon Motive Cards are what counts.
+    @Test
+    void theHandicapHasACylonLeaderWinWithTheCylons() {
+        setUpGame(Game.builder(4).options(GameOptions.builder().cylonHandicap(true).build()).build());
+        players();
+        loyaltyDeck.addOnTop(CYLON_SEND_TO_BRIG);
+        player(4).character(SHARON_ATHENA_AGATHON);
+        player(4).motiveCards().addOnTop(HARVEST_THEIR_RESOURCES, SUBJECTS_TO_STUDY, A_FALSE_SENSE_OF_SECURITY,
+                IMPROVE_EFFICIENCY);
+        galacticaBoard.decreaseFuel(galacticaBoard.fuel() - 1);
+
+        execute(new EndGameEvent());
+
+        assertEquals(Optional.of(CYLONS), game.outcome());
+        assertEquals(1, galacticaBoard.fuel());
+    }
+
+    private void handicap(LoyaltyCard... left) {
+        setUpGame(Game.builder().options(GameOptions.builder().cylonHandicap(true).build()).build());
+        players();
+        loyaltyDeck.addOnTop(left);
     }
 
     // An unrevealed Cylon is a human until he reveals, and wins with the Cylons.

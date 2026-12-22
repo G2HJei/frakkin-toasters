@@ -14,6 +14,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact.PilotChanged;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Player;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
+import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
@@ -151,6 +152,18 @@ public class PlayerOps extends GameOps {
 
     public void drawMotiveCards() {
         List<MotiveCard> motiveCards = draw(DeckId.MOTIVE, 2);
+        gain(PlayerPile.MOTIVE, motiveCards);
+    }
+
+    /**
+     * A Motive Card of each allegiance, the top one of each in the shuffled deck: a game option for the setup.
+     */
+    public void drawBalancedMotiveCards() {
+        val deck = game.decks().<MotiveCard>deck(DeckId.MOTIVE).cards();
+        val motiveCards = Arrays.stream(Team.values())
+                .map(team -> deck.stream().filter(card -> card.allegiance() == team).findFirst().orElseThrow())
+                .toList();
+        record(new CardsPulled(DeckId.MOTIVE, motiveCards));
         gain(PlayerPile.MOTIVE, motiveCards);
     }
 

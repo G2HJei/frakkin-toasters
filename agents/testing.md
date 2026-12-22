@@ -79,6 +79,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `PersonalGoalTest` | "Self Destruction" with the new Loyalty Card, "Selfish" with its discards |
 | `CharacterSetupTest` | a seeded start with Tom Zarek (alt.) and Samuel T. Anders: the Mutiny Card "Disreputable" starts with, the Receive Skills step "Starts on the Bench" skips |
 | `JumpAndKobolTest` | four jumps and the Kobol end game: the Sleeper Agent phase, a human win, a Personal Goal that turns it into a Cylon win |
+| `GameOptionsTest` | seeded starts with options, restored at every pause: the resources above and below the rulebook's, the players' bans before they choose, and the starts refused; a game without options journals nothing of them. What an option changes later is in its processor's test |
 | `EarthSetupTest` | the objective as a start parameter: an Earth game journals `EARTH` and starts with the Mission deck shuffled, a Kobol game has none |
 | `IonianSetupTest` | an Ionian Nebula game journals `IONIAN_NEBULA`, fills the trauma pool, puts a token on "Sickbay" and the "Brig", shuffles the six basestar damage tokens, and each player starts with 3 tokens and no disaster; a Kobol game has no trauma and the four tokens |
 | `DamageBasestarEventProcessorTest` | beside the core tokens, the Ionian Nebula's two (it holds the plan's `IonianBasestarDamageTest`, as a processor test is named after its processor): "Collateral Damage"'s pick of 0 to 3 raiders, "Damage to Personnel"'s draws by the Cylon players, both before a third damage destroys the basestar |
@@ -139,6 +140,8 @@ One-event-per-card checks: `SkillCardEventsTest`, `QuorumCardEventsTest`, `Mutin
   asks for only in a run with Ionian games, and New Caprica's order to leave for each side (`NEW_CAPRICA_HUMANS`, and
   `NEW_CAPRICA_CYLONS` when what stays behind or a Personal Goal empties a resource). A New Caprica game that never
   reaches the order ends as any other, by a resource or Galactica (`EndingsTest`, `FuzzRunTest`).
+- A game's options are drawn from its seed and player count (`MixedOptions`), so a run plays them in every combination;
+  `-Poptions=default` plays the lobby's defaults, and a repro command says so. The arena plays the defaults.
 - `-PautoPass` gives every seat random auto-pass toggles at the start and changes a random seat's at 1 in 40 pauses
   (`changePassModes`), from a `Random` of their own, so a run without them plays as before. The twins get the seats'
   toggles, as the backend gives them to a restored game. A game with them ends later: more of them reach the round cap

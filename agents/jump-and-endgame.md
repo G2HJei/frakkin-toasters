@@ -44,7 +44,10 @@ Caprica, "Auto Jump" brings Galactica back instead while it is away, and the tra
   (the projections show it faceup). The player loses the titles, draws a Mutiny Card and, when dealt it facedown, another
   Loyalty Card.
 - `EndGameEvent` follows rules 16.1 and 16.2: each unrevealed Personal Goal of a human reduces its resource by 1
-  (`LoyaltyCard.personalGoalResource`), and the Cylons win if a resource is 0. Every ending goes through
+  (`LoyaltyCard.personalGoalResource`), and the Cylons win if a resource is 0, or by the handicap of a game with
+  `GameOptions.cylonHandicap` (`WinChecks.humansFallShort`): a "You Are a Cylon" card is still in the Loyalty deck, and
+  a resource is at 1, 5 Galactica locations are damaged or a centurion is one space from the end. It changes no level,
+  so the Motive Cards read them as they are, and only the winning team. Every ending goes through
   `EndGame.end(game, ops, team)`: the Cylon Leaders reveal the Motive Cards they can (`MotiveCards`, the requirements as
   printed, `MotiveCard.allegiance`), and `GameEnded` carries the winning players (`GameView.winners()`), the Leaders with
   at least two revealed cards of the winning allegiance and at most one unrevealed included (rule 16.3.2). A player

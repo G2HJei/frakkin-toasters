@@ -100,6 +100,7 @@ class LiveUpdateProjectionTest {
     private static final List<Sample> SAMPLES = List.of(
             new Sample(new BoardFact.ResourceDecreased(Resource.FUEL, 1), Rule.PUBLIC),
             new Sample(new BoardFact.ResourceIncreased(Resource.FOOD, 1), Rule.PUBLIC),
+            new Sample(new BoardFact.StartingResourcesSet(9, 8, 6, 12), Rule.PUBLIC),
             new Sample(new BoardFact.JumpPreparationIncreased(), Rule.PUBLIC),
             new Sample(new BoardFact.JumpPreparationDecreased(), Rule.PUBLIC),
             new Sample(new BoardFact.JumpPreparationReset(), Rule.PUBLIC),
@@ -123,6 +124,7 @@ class LiveUpdateProjectionTest {
             new Sample(new DeckFact.CardsRemovedFromGame(DeckId.QUORUM, List.of(QuorumCard.FOOD_RATIONING)), Rule.PUBLIC),
             new Sample(new DeckFact.CardsPulled(DeckId.CRISIS, List.of(CrisisCard.DETENTE)), Rule.NOBODY),
             new Sample(new GameFact.GameStarted(3, ObjectiveCard.KOBOL), Rule.PUBLIC),
+            new Sample(new GameFact.CharacterBanned(2, WILLIAM_ADAMA), Rule.PUBLIC),
             new Sample(new GameFact.DieRollStarted(RollFor.OTHER), Rule.PUBLIC),
             new Sample(new GameFact.DieRolled(4), Rule.PUBLIC),
             new Sample(new GameFact.DieRollCardPlayed(STRATEGIC_PLANNING, 2), Rule.PUBLIC),

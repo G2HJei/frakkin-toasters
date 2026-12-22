@@ -85,7 +85,9 @@ needs it), any other record is a civilian ship.
   first, which is the first message in a lobby, after the game at the table) and the last `refused` command of the
   room, until the next: its `act` sends the room's commands (`join`, `leave`, `start`, `kick`, `cancel`, `objective`
   (the host's pick in `RoomPage`, a tile per Objective Card with its card, every constant of
-  `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else sees the pick alone), `pace` (the game type, picked
+  `ObjectiveCard`, as `NewSandboxPage` lists them; everyone else sees the pick alone), `options` (the game options, sent whole with each
+  click: `GameOptionsPicker`, a sandbox's form too, and `GameOptionsList` for everyone else and the settings at the
+  table, worded in `labels/gameOptions.ts`; the page shows a click before the room comes back with it), `pace` (the game type, picked
   there alike), `closeSeats`, `takeSeat`, `vote`, `withdrawVote`,
   `rematch`) over the socket, whose answer is the room everyone gets; `clockStore` a live game's clock: what the last
   `clock` message said each seat has left, which the page runs down until the next. `paying` says whose time runs, by the
@@ -98,7 +100,7 @@ needs it), any other record is a civilian ship.
 - `src/table/`: the board and the panels around it ([frontend-table.md](frontend-table.md)).
 - `src/notifications/`: the settings page's notification switches, the install of the app and its pushes
   ([Notifications](#notifications)).
-- `src/sandbox/`: undo, export, restart with the seed and the objective, "Abandon and delete" (after the browser's
+- `src/sandbox/`: undo, export, restart with the seed, the objective and the options, "Abandon and delete" (after the browser's
   `confirm`, `DELETE /api/sandbox/{id}`: the server closes the tab with `4007`, so the page says "You deleted this
   sandbox."; a refusal shows under the tools), setup by injecting a `SandboxEvent` that `SetupForm` builds from
   the schema (exactly the codec's JSON), the inspector; once the game has an `outcome`, no undo and no setup, as a
@@ -200,7 +202,7 @@ option of a choice, and an option that asks a decision first into one per answer
   chevron for the step still to come) that picks its kind, so the panel shows only its answers, and the board
   lights its targets; "Back to the answers" over them, the one way back, clears every pick, the board's too; a group alone shows its answers at once. The popover keeps its anchor when it
   opens one, and the anytime panel, which the picks don't narrow, opens it in place (`openInPlace`). The characters to
-  choose (`SelectCharacterEvent`) lie by pool: military leader, political leader, pilot, support, Cylon Leader; a click
+  choose (`SelectCharacterEvent`), or to ban before (`BanCharacterEvent`), lie by pool: military leader, political leader, pilot, support, Cylon Leader; a click
   picks one, "Random character" any of them, and "Confirm", which stays in sight under them, sends it (`CharacterPools`).
   The Pass is last (a
   `NoOpEvent`, or an answer that names none of what its group's others do, e.g. no interrupt card, a product's too;
@@ -416,10 +418,11 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   in the users, the play page's chat and who is online, hosts and players waited for, and a game's lobby,
   `SettingsPage` (`/settings`: the name, and the email read only, with the [notifications](#notifications) under them
   (`#notifications`, which a notification mail links to and the page scrolls to), beside the auto-pass defaults, above
-  them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed; a sandbox started, restarted or imported is named "Boyan's Greasy
+  them on a narrow screen; a hover layer of its own, `ArtPreview`, which the site has nowhere else), `NewSandboxPage` (players, objective, seed, options; a sandbox started, restarted or imported is named "Boyan's Greasy
   Toaster", `labels/sandboxName.ts`), and in a game's page `RoomPage` (the
   lobby, on the game's socket: the objective, the game type ("Play by email" or "Live", and under it a live game's time
-  per player; a practice game shows that it is always by email), seats ("Take a seat" at the right of their heading) and observers with a
+  per player; a practice game shows that it is always by email), the options (the rules as tiles, a stepper per resource, the
+  characters to ban folded away until one is; what holds up the start is said beside it), seats ("Take a seat" at the right of their heading) and observers with a
   dot for who has the game open, a bot with a "bot" chip instead, leave (a player's seat, to observe; an observer's the game), start (no "Observe":
   opening it made the visitor an observer; "Start with n players (k bots)", never with bots alone, nor a live game while
   a seated player is away, whom a line names); the host removes or
@@ -481,7 +484,7 @@ input and the log are hidden behind the panel switch. They ask for less motion, 
 - `playback.spec.ts`: a move of several lines plays line by line and asks with the last one, and "Jump to live" and L go
   there at once; a pause holds the line and its animations, and "Replay from here" plays the last two lines again.
 - `lobby.spec.ts`: five users host, join, observe, leave and start a New Caprica game (the host's pick after
-  Earth, which the others see alone, and its Objective Card and Colonial One on every table), and the fifth opens it running from the play page, which makes him its
+  Earth and his options, which the others see alone, and its Objective Card and Colonial One on every table), and the fifth opens it running from the play page, which makes him its
   observer; nobody sees another player's cards, an observer gets no input, two users race for the last seat; the host
   seats a bot, removes it, and starts an Ionian Nebula game with two (its Objective Card on the board).
 - `live.spec.ts`: three users start a live game once the one who was away is back; the asked player's time runs on every

@@ -134,8 +134,12 @@ public class GameOps extends AbstractOps {
      * Destiny and loyalty decks are created later.
      */
     public void startGame() {
-        record(new GameStarted(game.allPlayers().size(), game.objective()));
+        record(new GameStarted(game.allPlayers().size(), game.objective(), game.options()));
         STARTING_DECKS.forEach(this::shuffle);
+    }
+
+    public void banCharacter(int playerNumber, Character character) {
+        record(new CharacterBanned(playerNumber, character));
     }
 
     /**

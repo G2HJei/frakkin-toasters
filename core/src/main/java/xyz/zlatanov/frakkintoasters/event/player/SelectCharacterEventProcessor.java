@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterPool;
 import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.view.GameView;
 import xyz.zlatanov.frakkintoasters.state.view.HumanFighterView;
@@ -32,14 +33,6 @@ import static xyz.zlatanov.frakkintoasters.state.character.CharacterType.SUPPORT
 
 public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacterEvent> {
 
-    // The alternate versions of rule A3.7.2.1. Boomer and Athena aren't versions of one character: both may be in the
-    // same game (rule 6.2.4).
-    private static final List<Character[]> VERSIONS = List.of(
-            new Character[]{GAIUS_BALTAR, GAIUS_BALTAR_ALT},
-            new Character[]{KARL_HELO_AGATHON, KARL_HELO_AGATHON_ALT},
-            new Character[]{TOM_ZAREK, TOM_ZAREK_ALT},
-            new Character[]{LEE_APOLLO_ADAMA, LEE_ADAMA});
-
     private Character selectedCharacter;
 
     @Override
@@ -57,22 +50,19 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
      * when he "may choose any character without regard to character type" (rule 7.1)
      */
     public static boolean canBeSelected(GameView game, Character character) {
-        if (character == null) {
+        // the host's bans hold for the whole game, the players' own for its setup
+        if (character == null || game.options().bannedCharacters().contains(character)) {
             return false;
         }
-        // An executed character "may no longer be used during the game", and neither may his other version.
-        val unavailable = Stream.concat(
-                        selectedCharacters(game).stream(),
-                        game.removedComponents().items().stream().filter(Character.class::isInstance).map(Character.class::cast))
-                .toList();
-        if (unavailable.contains(character) || otherVersionUnavailable(unavailable, character)) {
+        if (isTaken(game, character)) {
             return false;
         }
         if (game.turn().number() > 0) {
             // The game is under way, so this replaces an executed character. Cylon Leaders are chosen at setup only.
             return character.type() != CYLON_LEADER;
         }
-        return typeIsMostPlentiful(game, character) && respectsCylonLeaderRule(game, character);
+        return !game.playerBans().contains(character) && typeIsMostPlentiful(game, character)
+                && respectsCylonLeaderRule(game, character);
     }
 
     @Override
@@ -96,13 +86,17 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
         }
     }
 
-    private static boolean otherVersionUnavailable(List<Character> unavailable, Character character) {
-        return VERSIONS.stream()
-                .anyMatch(pair ->
-                        (unavailable.contains(pair[0]) && character == pair[1]) ||
-                                (unavailable.contains(pair[1]) && character == pair[0]));
+    // An executed character "may no longer be used during the game", and neither may his other version.
+    private static boolean isTaken(GameView game, Character character) {
+        val taken = Stream.concat(
+                        selectedCharacters(game).stream(),
+                        game.removedComponents().items().stream().filter(Character.class::isInstance).map(Character.class::cast))
+                .toList();
+        return taken.contains(character) || character.otherVersion().filter(taken::contains).isPresent();
     }
 
+    // The banned characters count too, so the types come up in the order they would without the bans. A type that has
+    // nobody left to choose is passed over for the next one, or a player could find no character (choices.md).
     private static boolean typeIsMostPlentiful(GameView game, Character character) {
         val excludedTypes = List.of(SUPPORT, CYLON_LEADER);
         val selectedType = character.type();
@@ -110,10 +104,15 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
             return true;
         }
         val currentlySelectedCharacters = selectedCharacters(game);
+        val banned = Stream.concat(game.options().bannedCharacters().stream(), game.playerBans().stream()).toList();
+        val open = Arrays.stream(Character.values())
+                .filter(c -> !banned.contains(c) && !isTaken(game, c))
+                .map(Character::type)
+                .collect(Collectors.toSet());
         val mostPlentiful = Arrays.stream(Character.values())
                 .filter(c -> !currentlySelectedCharacters.contains(c))
                 .map(Character::type)
-                .filter(t -> !excludedTypes.contains(t))
+                .filter(t -> !excludedTypes.contains(t) && open.contains(t))
                 .collect(Collectors.groupingBy(t -> t, Collectors.counting()))
                 .entrySet().stream()
                 .collect(Collectors.groupingBy(
@@ -137,9 +136,9 @@ public class SelectCharacterEventProcessor extends EventProcessor<SelectCharacte
         if (character.type() != CYLON_LEADER) {
             // The last player to choose in a 7 player game must be the Leader if nobody else is.
             val lastToChoose = selectedCharacters(game).size() == playerCount - 1;
-            return playerCount < 7 || cylonLeaderSelected || !lastToChoose;
+            return !CharacterPool.needsCylonLeader(playerCount) || cylonLeaderSelected || !lastToChoose;
         }
-        return playerCount > 3 && !cylonLeaderSelected;
+        return CharacterPool.mayHaveCylonLeader(playerCount) && !cylonLeaderSelected;
     }
 
     private static List<Character> selectedCharacters(GameView game) {

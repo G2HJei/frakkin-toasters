@@ -71,6 +71,8 @@
     are on the table.
   - `state/ship/`: `Ship` with `Viper`, `ViperMarkVII`, `Raptor`, `AssaultRaptor`, `Basestar`, `Raider`,
     `HeavyRaider`, `Centurion`, `CivilianShip`. `CylonShips` manages the Cylon ship supply. Ships have unique int ids.
+  - `state/GameOptions` and `ResourceModifiers`: what the host changes of the rules, and `state/character/CharacterPool`,
+    the characters the bans leave ([turn-loop.md](turn-loop.md#game-options)).
   - `state/deck/`: generic `Deck<T>` (draw/discard/shuffle); `DecksHolder` holds all decks and routes discards.
   - `state/skill/`: `SkillCard`, `SkillCardType`, `SkillCardColor` (6 colors), `SkillCheck` (the active check and its
     piles), `SkillCheckType`, `PlayedCard`.

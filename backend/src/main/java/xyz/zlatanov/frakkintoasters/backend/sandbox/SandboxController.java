@@ -19,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 import xyz.zlatanov.frakkintoasters.backend.journal.CodecException;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.user.AppUserAuthentication.AppUserPrincipal;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.util.Map;
@@ -35,14 +36,15 @@ public class SandboxController {
 
     /**
      * @param objective Kobol when it names none
+     * @param options   the lobby's defaults when it names none
      */
-    public record NewSandbox(int playerCount, Long seed, String name, ObjectiveCard objective) {
+    public record NewSandbox(int playerCount, Long seed, String name, ObjectiveCard objective, GameOptions options) {
     }
 
     @PostMapping("/api/sandbox")
     public Map<String, UUID> start(@AuthenticationPrincipal AppUserPrincipal user, @RequestBody NewSandbox sandbox) {
         return Map.of("id", sandboxes.start(user.id(), sandbox.playerCount(), sandbox.seed(), sandbox.name(),
-                sandbox.objective()));
+                sandbox.objective(), sandbox.options()));
     }
 
     @PostMapping("/api/sandbox/import")

@@ -8,39 +8,40 @@ hand. The runs up to 2026-12-21 answered at random.
 
 ## Last run
 
-2026-12-22 13:22, `ad76bea4` (27 changed files), seeds 1-40, 3-7 players, the four objectives by turns, 2m 52s.
+2026-12-22 15:44, `b542e6e7` (131 changed files), seeds 1-40, 3-7 players, the four objectives by turns, 2m 48s.
 
 | Players | Games | Finished | Failed | Humans won | Cylons won | Rounds (median / max) |
 |---|---|---|---|---|---|---|
-| 3 | 40 | 40 | 0 | 4 | 36 | 13 / 28 |
-| 4 | 40 | 40 | 0 | 6 | 34 | 8 / 14 |
-| 5 | 40 | 40 | 0 | 0 | 40 | 6 / 10 |
-| 6 | 40 | 40 | 0 | 4 | 36 | 5 / 7 |
-| 7 | 40 | 40 | 0 | 1 | 39 | 4 / 7 |
-| All | 200 | 200 | 0 | 15 | 185 | 6 / 28 |
+| 3 | 40 | 40 | 0 | 3 | 37 | 11 / 22 |
+| 4 | 40 | 40 | 0 | 10 | 30 | 8 / 16 |
+| 5 | 40 | 40 | 0 | 6 | 34 | 6 / 11 |
+| 6 | 40 | 40 | 0 | 1 | 39 | 5 / 9 |
+| 7 | 40 | 40 | 0 | 2 | 38 | 4 / 9 |
+| All | 200 | 200 | 0 | 22 | 178 | 6 / 22 |
 
-1231944 answers tried on copies at 107113 pauses (a finding there stops no game); at 7176 of them a pick had more than 32 ways, and a sample of those was tried.
+1198389 answers tried on copies at 106278 pauses (a finding there stops no game); at 6827 of them a pick had more than 32 ways, and a sample of those was tried.
 
 ### Endings
 
 | Ending | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
-| Fuel at 0 | 3 | 3 | 3 | 3 | 2 |
-| Food at 0 | 2 | 0 | 1 | 0 | 0 |
-| Morale at 0 | 9 | 4 | 11 | 7 | 9 |
-| Population at 0 | 9 | 14 | 16 | 16 | 11 |
-| 6 damaged Galactica locations | 4 | 4 | 2 | 2 | 5 |
-| Centurions at the end of the Boarding Party track | 1 | 2 | 3 | 2 | 2 |
-| No character left to choose | 0 | 0 | 0 | 0 | 0 |
-| Kobol, the humans win | 0 | 2 | 0 | 3 | 1 |
-| Kobol, a resource at 0 after the Personal Goals | 4 | 3 | 1 | 2 | 7 |
-| Earth, the humans win | 1 | 2 | 0 | 0 | 0 |
-| Earth, a resource at 0 after the Personal Goals | 1 | 1 | 2 | 2 | 2 |
-| Ionian Nebula, the humans win | 1 | 1 | 0 | 1 | 0 |
-| Ionian Nebula, a resource at 0 after the Personal Goals | 3 | 3 | 1 | 2 | 0 |
-| New Caprica, the humans win | 2 | 1 | 0 | 0 | 0 |
+| Fuel at 0 | 7 | 4 | 6 | 5 | 4 |
+| Food at 0 | 0 | 0 | 1 | 1 | 0 |
+| Morale at 0 | 9 | 6 | 4 | 8 | 4 |
+| Population at 0 | 3 | 11 | 11 | 10 | 15 |
+| 6 damaged Galactica locations | 6 | 2 | 2 | 4 | 6 |
+| Centurions at the end of the Boarding Party track | 5 | 1 | 1 | 2 | 0 |
+| No character left to choose | 0 | 0 | 1 | 2 | 2 |
+| Kobol, the humans win | 2 | 3 | 3 | 0 | 1 |
+| Kobol, a resource at 0 after the Personal Goals | 2 | 0 | 2 | 4 | 3 |
+| Earth, the humans win | 0 | 1 | 0 | 1 | 1 |
+| Earth, a resource at 0 after the Personal Goals | 1 | 2 | 2 | 1 | 0 |
+| Ionian Nebula, the humans win | 0 | 2 | 2 | 0 | 0 |
+| Ionian Nebula, a resource at 0 after the Personal Goals | 4 | 4 | 3 | 2 | 2 |
+| New Caprica, the humans win | 1 | 4 | 1 | 0 | 0 |
 | New Caprica, a resource at 0 after the Personal Goals | 0 | 0 | 0 | 0 | 1 |
 | No human left after the Trial | 0 | 0 | 0 | 0 | 0 |
+| The humans' win given to the Cylons for their handicap | 0 | 0 | 1 | 0 | 1 |
 
 ### Findings
 
@@ -48,13 +49,11 @@ None.
 
 ### Watch
 
-- 5 players: the humans never won in 40 games.
-- No "No character left to choose" ending in 200 games.
 - No "No human left after the Trial" ending in 200 games.
 
-<details><summary>Event types that never ran (34)</summary>
+<details><summary>Event types that never ran (28)</summary>
 
-`BasestarBridgeAbilityEvent`, `BasestarBridgeAbilityResultEvent`, `BasestarBridgeEvent`, `BasestarBridgeShipsEvent`, `BroadcastEvent`, `CagAbilityEvent`, `ChooseGalacticaDamageEvent`, `DatastreamEvent`, `DatastreamPickEvent`, `DefendPresidencyEvent`, `EndOfActionStepEvent`, `FirstRerollEvent`, `FootageTransmittedFailEvent`, `HumanPrisonerFailEvent`, `HumanPrisonerTakeHandEvent`, `HybridTankEvent`, `KleptomaniaBrigEvent`, `MaintenanceEngineerEvent`, `MeticulousEvent`, `MoveAnywhereEvent`, `MoveToGalacticaEvent`, `NoOneGetsLeftBehindEvent`, `PlaceLockedShipEvent`, `RaiderBayEvent`, `RaptorPilotEvent`, `ReorderTopCrisisCardsEvent`, `RepairLocationsEvent`, `ResolveFinalFiveCardsEvent`, `SacrificeEvent`, `TakeQuorumCardEvent`, `UnmannedViperRoundEvent`, `UnmannedVipersStrikeEvent`, `UseArbitratorEvent`, `UseProbationEvent`
+`BasestarBridgeAbilityEvent`, `BasestarBridgeAbilityResultEvent`, `BasestarBridgeEvent`, `BasestarBridgeShipsEvent`, `ChooseGalacticaDamageEvent`, `DatastreamEvent`, `DatastreamPickEvent`, `DefendPresidencyEvent`, `DestroyBasestarEvent`, `FirstRerollEvent`, `FootageTransmittedFailEvent`, `GlimpseTheFaceOfGodPlaceEvent`, `HereticDiscardEvent`, `HumanPrisonerFailEvent`, `HumanPrisonerTakeHandEvent`, `HybridTankEvent`, `KleptomaniaBrigEvent`, `MaintenanceEngineerEvent`, `MeticulousEvent`, `MoveAnywhereEvent`, `OfferTraumaDiscardEvent`, `PlaceLockedShipEvent`, `RaiderBayEvent`, `ReorderTopCrisisCardsEvent`, `RepairLocationsEvent`, `ResolveFinalFiveCardsEvent`, `TakeQuorumCardEvent`, `UnmannedVipersStrikeEvent`
 
 </details>
 
@@ -62,6 +61,9 @@ None.
 
 | Run | Commit | Games | Failed | Open findings |
 |---|---|---|---|---|
+| 2026-12-22 15:44 | `b542e6e7` | 200 | 0 | 0 |
+| 2026-12-22 15:43 | `b542e6e7` | 60 | 0 | 0 |
+| 2026-12-22 15:24 | `b542e6e7` | 80 | 0 | 1 |
 | 2026-12-22 13:22 | `ad76bea4` | 200 | 0 | 0 |
 | 2026-12-22 13:17 | `ad76bea4` | 200 | 0 | 1 |
 | 2026-12-21 07:27 | `19d97abe` | 50000 | 355 | 0 |
@@ -142,6 +144,9 @@ Every answer tried on a copy, bots playing (all four objectives, seeds 1-40 per 
 - **F-e29216** (HINT_MISSING): no bug of the game. `RevealPersonalGoalEvent` takes a missing list of discards, or one
   with a null in it, as an empty one, and `covers` didn't. It reads a list the same way now
   (`LegalAnswersTest.aMissingListIsAnEmptyOne`).
+- **F-68c8a8** (INPUT_CRASH): a `LaunchReservesEvent` without a kind of ship threw a `NullPointerException`, a bug
+  older than the game options, whose first run found it. It is rejected now
+  (`LaunchReservesEventProcessorTest.notAnUnnamedShip`).
 
 ## Questions
 

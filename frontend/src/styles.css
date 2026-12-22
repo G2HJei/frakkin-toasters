@@ -9388,7 +9388,7 @@ a.announcement-name:hover {
 /* the lobby's objective, game type and time per player: the host's radios are tiles, e.g. of the Objective Cards, the
    checked one amber as in the settings' segmented controls, the radios themselves out of sight. One the engine doesn't
    play has an empty card and is grayed out. Everyone else sees the pick alone, amber as it is checked */
-.room .picks {
+:is(.room, .game-options) .picks {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -9399,7 +9399,7 @@ a.announcement-name:hover {
     border: 0;
 }
 
-.room .pick {
+:is(.room, .game-options) .pick {
     position: relative;
     display: inline-flex;
     flex-direction: column;
@@ -9415,24 +9415,25 @@ a.announcement-name:hover {
     white-space: nowrap;
 }
 
-.room label.pick {
+:is(.room, .game-options) label.pick {
     cursor: pointer;
 }
 
-.room .game-type {
+.room .game-type,
+.game-options .game-option {
     align-items: flex-start;
     width: min(100%, 320px);
     padding: 12px 14px;
     white-space: normal;
 }
 
-.room .game-type-name {
+:is(.room, .game-options) .game-type-name {
     display: flex;
     align-items: center;
     gap: 7px;
 }
 
-.room .game-type-text {
+:is(.room, .game-options) .game-type-text {
     font: 400 14px/1.45 'Segoe UI', system-ui, -apple-system, sans-serif;
     letter-spacing: 0;
     text-transform: none;
@@ -9456,7 +9457,7 @@ a.announcement-name:hover {
 }
 
 /* over the whole tile, the card included, which its opacity would paint above it */
-.room .picks input {
+:is(.room, .game-options) .picks input {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -9466,33 +9467,283 @@ a.announcement-name:hover {
     cursor: inherit;
 }
 
-.room .pick:has(input:enabled:not(:checked)):hover {
+:is(.room, .game-options) .pick:has(input:enabled:not(:checked)):hover {
     color: var(--dradis-glow);
     background: #16263a;
 }
 
-.room .pick:is(:has(input:enabled:hover), :has(input:checked), .picked) .objective-card {
+:is(.room, .game-options) .pick:is(:has(input:enabled:hover), :has(input:checked), .picked) .objective-card {
     opacity: 1;
 }
 
-.room .pick:has(input:focus-visible) {
+:is(.room, .game-options) .pick:has(input:focus-visible) {
     outline: 1px solid var(--dradis-glow);
     outline-offset: -1px;
 }
 
-.room .pick:is(:has(input:checked), .picked) {
+:is(.room, .game-options) .pick:is(:has(input:checked), .picked) {
     border-color: var(--amber);
     color: var(--amber);
     background: #3b2d10;
 }
 
-.room .pick:has(input:disabled) {
+:is(.room, .game-options) .pick:has(input:disabled) {
     border-color: #ffffff1f;
     cursor: not-allowed;
 }
 
-.room .pick:has(input:disabled) .objective-name {
+:is(.room, .game-options) .pick:has(input:disabled) .objective-name {
     opacity: 0.45;
+}
+
+/* the options: the rules as tiles like the game type, a stepper for each resource, and the characters' portraits to ban */
+.game-options {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+
+.game-options .picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    align-items: stretch;
+}
+
+.game-options .game-option {
+    width: auto;
+}
+
+.site .game-options h3,
+.site .character-bans h4 {
+    margin: 0;
+    color: var(--steel-300);
+    font: 600 12px/1 var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* four in a row, or two by two */
+.resource-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(122px, max-content));
+    gap: 14px 32px;
+}
+
+.resource-step {
+    display: grid;
+    grid-template-columns: 32px minmax(46px, auto) 32px;
+    align-items: center;
+    gap: 8px 6px;
+}
+
+.resource-title {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.resource-step img {
+    width: 24px;
+    height: 24px;
+}
+
+.resource-name {
+    color: var(--steel-100);
+    font: 600 13px/1 var(--display);
+    letter-spacing: 0.06em;
+}
+
+.site .resource-step button {
+    width: 32px;
+    padding-inline: 0;
+    text-align: center;
+}
+
+.resource-level {
+    display: inline-flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.resource-level b {
+    color: var(--steel-100);
+    font: 700 18px/1 var(--display);
+}
+
+.resource-level span {
+    font: 700 12px/1 var(--display);
+}
+
+.resource-level .more {
+    color: #8fd49a;
+}
+
+.resource-level .less {
+    color: var(--danger);
+}
+
+.character-bans > summary {
+    cursor: pointer;
+    color: var(--steel-100);
+    font: 600 14px/1.4 var(--display);
+    letter-spacing: 0.06em;
+}
+
+.ban-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.ban-pool {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ban-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ban-face {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 5px;
+    width: 76px;
+}
+
+label.ban-face {
+    cursor: pointer;
+}
+
+.ban-face input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.ban-portrait {
+    position: relative;
+    display: block;
+    width: 60px;
+}
+
+.ban-name small {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+}
+
+@media (max-width: 480px) {
+    .ban-faces {
+        gap: 10px 8px;
+    }
+
+    .ban-face {
+        width: 60px;
+    }
+
+    .ban-portrait {
+        width: 54px;
+    }
+
+    .resource-steps {
+        gap: 14px 24px;
+    }
+}
+
+.ban-portrait img {
+    display: block;
+    width: 100%;
+    border-radius: 5px;
+    box-shadow: 0 4px 12px #0009;
+}
+
+.ban-name {
+    color: var(--steel-300);
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: center;
+}
+
+label.ban-face:hover .ban-name,
+label.ban-face:has(input:focus-visible) .ban-name {
+    color: var(--dradis-glow);
+}
+
+label.ban-face:has(input:focus-visible) .ban-portrait {
+    outline: 1px solid var(--dradis-glow);
+    outline-offset: 2px;
+}
+
+.ban-face.banned img {
+    filter: grayscale(1) brightness(0.5);
+}
+
+/* the ban: a red circle with a stroke through it, as on the roadmap */
+.ban-face.banned .ban-portrait::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 66%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 3px solid var(--alert);
+    border-radius: 50%;
+    background: linear-gradient(45deg, transparent calc(50% - 1.5px), var(--alert) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+
+/* the options as everyone else reads them, in the lobby and at the table */
+.option-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.option-list > li > span {
+    color: var(--steel-300);
+}
+
+.option-list .ban-faces {
+    margin-top: 8px;
+}
+
+.changed-resources {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+}
+
+.changed-resource {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.sandbox-options {
+    align-self: stretch;
+}
+
+.sandbox-options > summary {
+    margin-bottom: 10px;
+    cursor: pointer;
 }
 
 /* the seats and the game's chat side by side, half and half: the seats decide the height, and the chat's lines scroll

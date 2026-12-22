@@ -161,7 +161,7 @@ class GameReportTest {
         var basestars = 0;
         var turnsInBrig = 0;
         var raiderHits = 0;
-        for (long seed = 1; seed <= 12; seed++) {
+        for (long seed = 1; seed <= 24; seed++) {
             val engine = play(4, seed);
             val ended = GameReport.of(engine.journal().entries());
             if (ended.isEmpty()) {

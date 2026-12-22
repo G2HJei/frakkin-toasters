@@ -44,7 +44,8 @@ character pauses where it did.
   token or a Super Crisis Card (`RebelBasestarCost.canPayAfterSpending`). An Infiltrating Athena who takes "Hub
   Destroyed"'s action this way ends her Infiltration at the "Cylon Fleet" (A2.1.1.1, `HubDestroyedDrawEventProcessor`).
 - "Blind Jump" queues `JumpingTheFleetEvent(true)`: the Admiral draws 1 Destination Card and the fleet goes there
-  (`DrawDestinationCardsEvent(blindJump)`). "Expert Pilot" records its use when Starbuck starts her turn piloting;
+  (`DrawDestinationCardsEvent(blindJump)`; a "truly blind" one buries the top 2 before,
+  [Game options](turn-loop.md#game-options)). "Expert Pilot" records its use when Starbuck starts her turn piloting;
   the Action step then adds `GrantEvent(ACTION, EXPERT_PILOT)`. "Meticulous" turns Aaron Doral's return action into a
   choice of `MeticulousEvent`s (the "Resurrection Ship" or "Hub Destroyed", or another Cylon location in play and
   `GrantEvent(ACTION, METICULOUS)`); while Galactica is away, of the "Medical Center" or another New Caprica location that

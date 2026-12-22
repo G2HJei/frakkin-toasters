@@ -59,6 +59,20 @@ test('players host, join, observe, leave and start a game, and nobody sees anoth
     await expect(objective.getByRole('radio')).toHaveCount(0);
   }
 
+  // the options as well: the others read them, and the game starts with them
+  const options = host.page.getByRole('region', { name: 'options' });
+  await options.getByRole('checkbox', { name: 'The Final Five' }).check();
+  await options.getByRole('button', { name: 'More fuel' }).click();
+  await options.getByText('Character bans').click();
+  await options.getByRole('button', { name: 'Ban all Cylon Leaders' }).click();
+  for (const seat of [second, observer]) {
+    const read = seat.page.getByRole('region', { name: 'options' });
+    await expect(read).toContainText('The Final Five');
+    await expect(read).toContainText('Fuel 9+1');
+    await expect(read.getByRole('list', { name: 'Banned characters' }).getByRole('listitem')).toHaveCount(7);
+    await expect(read.getByRole('checkbox')).toHaveCount(0);
+  }
+
   await host.page.getByRole('button', { name: 'Start with 3 players' }).click();
   for (const seat of [host, second, third, observer]) {
     await expect(seat.page.getByRole('region', { name: 'turn' })).toBeVisible();

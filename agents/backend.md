@@ -188,7 +188,10 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   {playerNumber}` (in a running game the seat turns vacant, `REMOVED`), both only in a standard game; `kick`
   (`{userId, ban}`: out of the lobby, or out of a running game and its seat; a ban in `game_ban` keeps him out; never
   a bot, whom the host removes), `cancel` a lobby (`FINISHED`, `end_reason = 'CANCELLED'`), `objective` (`{objective}`: the Objective
-  Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `pace`
+  Card, `game_bundle.objective` (`V10`), only in the lobby; `start` passes it to `GameSessions.start`), `options`
+  (`{options}`: the `GameOptions` whole, `game_bundle.options` (`V61`), passed on alike; refused when no game could start
+  with them, while bans too many for the players who sit there only hold up the `start`, and `Room.optionsProblem` says
+  why), `pace`
   (`{pace, minutesPerPlayer}`: the game type, `GameBundle.Pace`, `PBEM` by default or `LIVE`, with the 30, 60, 120 or
   180 minutes each player of a live game has for the whole of it, `V57`; only in the lobby, and a practice game and a
   sandbox are always `PBEM`; the `start` of a live game is refused, naming who is missing, while a person seated has no
@@ -197,7 +200,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   with the row each change locks, so it needs no cache: the closed ones are the highest free seats, so the count says
   which, and a join or a bot takes the lowest open one; 3 seats at least, never fewer than it seats; only in the lobby,
   whose start makes the players the game's seats), `rematch` a finished game (a new lobby named "Rematch: …" with the
-  final holders in the same seats, the same objective, game type and as many closed seats,
+  final holders in the same seats, the same objective, options, game type and as many closed seats,
   `rematch_id` on the old one), and `undo` at the table
   (see `sandbox/` below). A refusal is a `ResponseStatusException`, whose reason the socket sends back. A finished
   game keeps who was in it (`requireNotOver`): `join`, `leave`, `kick`, `takeSeat`, `vote` and `withdrawVote` are
@@ -265,7 +268,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   `frakkin.socket-silence`, 60 s, so its user shows as away, and with `4009` (`IDLE`) one whose user didn't touch the
   game for `frakkin.socket-idle`, 30 minutes: any message but a ping is his, and a ping with `active` (he used the page
   since the last one)); the room's commands (`join {as}`, `leave`, `start`,
-  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`, `pace`, `closeSeats`: a change reaches everyone as the room, a refusal
+  `kick`, `cancel`, `takeSeat`, `vote`, `withdrawVote`, `rematch`, `objective`, `options`, `pace`, `closeSeats`: a change reaches everyone as the room, a refusal
   only the connection, as `refused` with why); and at the table only (`rejected` `INVALID` without a viewer):
   `status`, `history`, `submit` (token, event: an answer to the pending decision, or an `AnytimeEvent`, which
   `GameSessions` runs ahead of it, with the player of the connection, the one it names in a sandbox), `choose` (token,
@@ -341,7 +344,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   connection, after `autoPass` (empty when he wrote none), and in every tab he has the game open in after each
   `saveNotes {text}`, all of his notes in place of the saved ones; a refusal (too long, not a seat's player) goes back as
   `notesRefused`. Saving goes on in a finished game, and is no move.
-- `sandbox/` - `POST /api/sandbox {playerCount, seed?, objective?}` starts a sandbox (any objective;
+- `sandbox/` - `POST /api/sandbox {playerCount, seed?, objective?, options?}` starts a sandbox (any objective;
   `game_bundle.mode = SANDBOX`, a seeded
   engine, the caller its only participant, with the `Sandbox` viewer, who answers for whoever is asked, a set's
   players in its order; anyone else watches it as a `SandboxObserver`, who sees every card as its user does but isn't
@@ -365,7 +368,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   that each restores. A bug found in the sandbox becomes a test: export the journal, drop it there, load it with
   `RegressionJournals.engine(name)` and assert. A fuzzer finding becomes one with `./gradlew :backend:test --tests
   '*FuzzJournalExportTest' -DfuzzJournal=4:117` (`fuzz-4p-117.json`; an Earth or Ionian game adds its objective, `:EARTH`
-  written to `fuzz-4p-117-earth.json`, `:IONIAN_NEBULA` to `fuzz-4p-117-ionian_nebula.json`): the journal at the pause before the finding, the `input` that failed there (`player`, an
+  written to `fuzz-4p-117-earth.json`, `:IONIAN_NEBULA` to `fuzz-4p-117-ionian_nebula.json`; with the options the fuzzer drew for it): the journal at the pause before the finding, the `input` that failed there (`player`, an
   `option` and/or an `event`) and what it has to do once fixed (`expect`: `runs`, `answers` or `restores`, see `Repro`
   in `fuzz/`), which `RegressionJournalsTest` checks per file. A fuzz journal that a `FORMAT_VERSION` change makes
   unloadable is deleted; the core test of its fix stays. A change that only adds types leaves the journals' entries as
@@ -386,7 +389,8 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   Crisis Cards, their deck and their events, for every game but a New Caprica one, which has no set-aside deck and is
   abandoned; `V54__format_73.sql`, from 72: Galactica's return and the Admiral's order to leave, and
   `ExecuteEvent.leftBehind`, which old journals leave out as false; `V56__format_75.sql`, from 74: the trace
-  `WaitRevealed`; `V58__format_76.sql`, from 75: the trace `TimeAdded`), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  `WaitRevealed`; `V58__format_76.sql`, from 75: the trace `TimeAdded`; `V61__format_77.sql`, from 76: the game options in `GameStarted`, written into the old
+  ones with the Personal Goals and the Final Five they were played with, which `OptionsMigrationTest` runs), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the

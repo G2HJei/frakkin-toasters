@@ -28,17 +28,8 @@ public class EndGameEventProcessor extends EventProcessor<EndGameEvent> {
             }
         }
         // The humans win unless a resource is at 0 afterwards.
-        val depleted = Arrays.stream(Resource.values()).anyMatch(resource -> level(resource) <= 0);
-        EndGame.end(game, ops, depleted ? CYLONS : HUMANS);
+        val depleted = Arrays.stream(Resource.values()).anyMatch(resource -> galacticaBoard.level(resource) <= 0);
+        EndGame.end(game, ops, depleted || WinChecks.humansFallShort(game) ? CYLONS : HUMANS);
         return NONE;
-    }
-
-    private int level(Resource resource) {
-        return switch (resource) {
-            case FUEL -> galacticaBoard.fuel();
-            case FOOD -> galacticaBoard.food();
-            case MORALE -> galacticaBoard.morale();
-            case POPULATION -> galacticaBoard.population();
-        };
     }
 }

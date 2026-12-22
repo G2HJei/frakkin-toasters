@@ -30,6 +30,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.SeatHolder;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.user.Users;
 import xyz.zlatanov.frakkintoasters.bot.BotPreset;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -86,13 +87,15 @@ public class Lobby {
     /**
      * @param startedAt   the table's game clock runs from it, to {@code endedAt} once the game ended
      * @param objective   the host's choice in the lobby, which the game starts with
+     * @param options     the host's choices in the lobby too, whose problem says why a game of the players who sit there
+     *                    (at least {@link #MIN_PLAYERS}) can't start with them, none when it can or did
      * @param closedSeats the lobby's seats the host closed, its highest free ones; none once the game started
      * @param pace        the host's choice in the lobby too, with the minutes each player of a live game has
      * @param outOfTime   the vacant seats of a live game with no time left, which only a bot takes: never one somebody
      *                    holds, which would tell whom a secret pause asks
      */
     public record Room(UUID id, String name, GameStatus status, GameMode mode, UUID hostUserId, ObjectiveCard objective,
-                       int closedSeats, Pace pace, int minutesPerPlayer, boolean practice,
+                       GameOptions options, String optionsProblem, int closedSeats, Pace pace, int minutesPerPlayer, boolean practice,
                        List<Participant> players, List<Participant> observers, Team winnerTeam,
                        boolean openable, String unavailableReason, Long seed, EndReason endReason,
                        Instant startedAt, Instant endedAt,
@@ -104,7 +107,7 @@ public class Lobby {
     public record Vote(VoteKind kind, int playerNumber, List<UUID> voters, int needed) {
     }
 
-    private record Start(int playerCount, ObjectiveCard objective) {
+    private record Start(int playerCount, ObjectiveCard objective, GameOptions options) {
     }
 
     /**
@@ -237,7 +240,10 @@ public class Lobby {
         val here = presence.online(gameBundleId);
         val vacant = vacantSeats(bundle, players);
         return new Room(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.hostUserId(),
-                bundle.objective(), bundle.status() == GameStatus.LOBBY ? bundle.closedSeats() : 0,
+                bundle.objective(), bundle.options(), bundle.status() == GameStatus.LOBBY
+                ? bundle.options().problem(Math.max(players.size(), MIN_PLAYERS)).orElse(null)
+                : null,
+                bundle.status() == GameStatus.LOBBY ? bundle.closedSeats() : 0,
                 bundle.pace(), bundle.minutesPerPlayer(), bundle.practice(), players, everyone.stream().filter(participant -> !participant.isPlayer()).toList(),
                 bundle.winnerTeam(), unavailable == null, unavailable, bundle.seed(), bundle.endReason(),
                 bundle.startedAt(), bundle.endedAt(), bundle.playerCount(), vacant,
@@ -579,6 +585,7 @@ public class Lobby {
             val created = bundles.create(name.length() > MAX_NAME ? name.substring(0, MAX_NAME) : name, hostId,
                     bundle.practice());
             bundles.objective(created, bundle.objective());
+            bundles.options(created, bundle.options());
             bundles.pace(created, bundle.pace(), bundle.minutesPerPlayer());
             // as many seats as the game's lobby had, which are enough for every holder at the end
             bundles.closedSeats(created, bundle.closedSeats());
@@ -615,6 +622,29 @@ public class Lobby {
                 throw refused(HttpStatus.CONFLICT, "The game has started already");
             }
             bundles.objective(gameBundleId, objective);
+        });
+        return changed(gameBundleId);
+    }
+
+    /**
+     * The host picks how the game's rules change while the game is in its lobby, all of the options at once. Bans that no
+     * game could start with are refused here, those that leave too few characters for who sits there only at the start:
+     * players still come and go.
+     */
+    public Room options(UUID gameBundleId, UUID hostId, GameOptions options) {
+        if (options == null) {
+            throw refused(HttpStatus.BAD_REQUEST, "Which options?");
+        }
+        options.problem(MIN_PLAYERS).ifPresent(problem -> {
+            throw refused(HttpStatus.CONFLICT, problem);
+        });
+        transaction.executeWithoutResult(ignored -> {
+            val bundle = lock(gameBundleId);
+            requireHost(bundle, hostId, "Only the host picks the options");
+            if (bundle.status() != GameStatus.LOBBY) {
+                throw refused(HttpStatus.CONFLICT, "The game has started already");
+            }
+            bundles.options(gameBundleId, options);
         });
         return changed(gameBundleId);
     }
@@ -686,6 +716,9 @@ public class Lobby {
             if (players.stream().noneMatch(Participant::isPerson)) {
                 throw refused(HttpStatus.CONFLICT, "A game needs a person among its players");
             }
+            bundle.options().problem(players.size()).ifPresent(problem -> {
+                throw refused(HttpStatus.CONFLICT, problem);
+            });
             if (bundle.pace() == Pace.LIVE) {
                 requireEveryoneHere(gameBundleId, players);
             }
@@ -704,9 +737,9 @@ public class Lobby {
                     .param("game", gameBundleId)
                     .update();
             bundles.playerCount(gameBundleId, players.size());
-            return new Start(players.size(), bundle.objective());
+            return new Start(players.size(), bundle.objective(), bundle.options());
         });
-        sessions.start(gameBundleId, started.playerCount(), started.objective());
+        sessions.start(gameBundleId, started.playerCount(), started.objective(), started.options());
         // The lobby's connections have no game: each connects again, and the handshake gives it the viewer of its seat.
         sessions.disconnectEveryone(gameBundleId, Disconnect.SEAT_CHANGED);
         return changed(gameBundleId);
@@ -741,7 +774,7 @@ public class Lobby {
                         LIMIT 200""")
                 .param("user", userId)
                 .query((row, number) -> {
-                    val bundle = GameBundles.map(row, number);
+                    val bundle = bundles.map(row, number);
                     val participant = row.getObject("my_user_id") != null;
                     val seat = (Integer) row.getObject("my_player_number");
                     val players = row.getInt("players");

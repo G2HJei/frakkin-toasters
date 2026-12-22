@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
 import xyz.zlatanov.frakkintoasters.state.Die;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.Team;
@@ -50,6 +51,8 @@ public final class ScriptedScenario {
         val ops = new GameOps(game, new FactRecorder(game, journal));
 
         ops.startGame();
+        ops.galactica().setStartingResources(new ResourceModifiers(2, -1, 0, 3));
+        ops.banCharacter(1, SAUL_TIGH);
         ops.player(1).selectCharacter(LOUANNE_KAT_KATRAINE);
         ops.player(2).selectCharacter(FELIX_GAETA);
         ops.player(3).selectCharacter(AARON_DORAL);

@@ -4,6 +4,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.bot.BotMove;
 import xyz.zlatanov.frakkintoasters.bot.Situation;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.event.player.BanCharacterEvent;
 import xyz.zlatanov.frakkintoasters.event.player.PlaceInSetupLocationEvent;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEvent;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
@@ -18,7 +19,7 @@ import java.util.Optional;
  * Character selection, at setup and after an execution, and the setup location of a character with a choice (bots
  * plan, "Cards and windows"). The table wants a pilot, a military and a political leader, and one Engineering drawer
  * for repairs; a second political leader adds little, and a Cylon Leader is the last pick. The bot's noise is its
- * taste, which breaks the ties.
+ * taste, which breaks the ties. The bans before the choices (a game option) go to whom the bot would choose last.
  */
 public final class SetupPolicy implements Policy {
 
@@ -48,6 +49,9 @@ public final class SetupPolicy implements Policy {
         if (decide.action() == SelectCharacterEvent.class) {
             return select(situation, decide.answers().events());
         }
+        if (decide.action() == BanCharacterEvent.class) {
+            return ban(situation, decide.answers().events());
+        }
         if (decide.action() == PlaceInSetupLocationEvent.class) {
             return place(situation, decide.answers().events());
         }
@@ -74,6 +78,23 @@ public final class SetupPolicy implements Policy {
         }
         return best == null ? Optional.empty()
                 : Optional.of(new Proposal(new BotMove.Submit(best), "selects " + best.selectedCharacter()));
+    }
+
+    private static Optional<Proposal> ban(Situation situation, List<Event> events) {
+        val outcomes = new Outcomes(situation);
+        BanCharacterEvent worst = null;
+        double least = Double.POSITIVE_INFINITY;
+        for (val event : events) {
+            if (event instanceof BanCharacterEvent ban) {
+                val score = worth(ban.character(), List.of()) + TASTE * outcomes.noise();
+                if (score < least) {
+                    least = score;
+                    worst = ban;
+                }
+            }
+        }
+        return worst == null ? Optional.empty()
+                : Optional.of(new Proposal(new BotMove.Submit(worst), "bans " + worst.character()));
     }
 
     /**

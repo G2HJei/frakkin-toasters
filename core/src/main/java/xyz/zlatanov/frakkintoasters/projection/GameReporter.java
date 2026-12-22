@@ -110,12 +110,13 @@ final class GameReporter {
                 .filter(FactRecorded.class::isInstance)
                 .map(entry -> ((FactRecorded) entry).fact())
                 .findFirst();
-        if (started.isEmpty() || !(started.get() instanceof GameStarted(int playerCount, var objective))) {
+        if (started.isEmpty() || !(started.get() instanceof GameStarted(int playerCount, var objective, var options))) {
             return Optional.empty();
         }
         val randomness = new Randomness();
         val game = Game.builder(playerCount)
                 .objective(objective)
+                .options(options)
                 .randomness(randomness)
                 .die(new Die(randomness))
                 .build();

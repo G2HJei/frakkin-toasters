@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './http';
 import type { PassModes } from '../input/autoPass';
+import type { GameOptions } from '../labels/gameOptions';
 import { dropPush } from '../notifications/push';
 import type { BotPreset, Character, ObjectiveCard, Pace, Team } from '../wire/types';
 
@@ -171,6 +172,9 @@ export interface Room {
   hostUserId: string;
   // the host's pick in the lobby, which the game starts with
   objective: ObjectiveCard;
+  // the host's pick too, with why a game of whoever sits there can't start with them: none when it can or did
+  options: GameOptions;
+  optionsProblem: string | null;
   // the lobby's seats the host closed, its highest free ones; none once the game started
   closedSeats: number;
   // the host's pick too, always PBEM for a practice game, with what each player of a live game has for the whole of it
@@ -393,7 +397,7 @@ export function useUpdateNotificationSettings() {
 
 export function useCreateSandbox() {
   return useMutation({
-    mutationFn: (sandbox: { playerCount: number; seed: number | null; name?: string; objective?: ObjectiveCard }) =>
+    mutationFn: (sandbox: { playerCount: number; seed: number | null; name?: string; objective?: ObjectiveCard; options?: GameOptions }) =>
       api<{ id: string }>('POST', '/api/sandbox', sandbox),
   });
 }

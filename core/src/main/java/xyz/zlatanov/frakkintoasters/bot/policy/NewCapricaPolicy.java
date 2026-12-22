@@ -20,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.result.ResistanceBombingsPa
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.CivilianShipStack;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.PlayerProjection;
 import xyz.zlatanov.frakkintoasters.projection.GameProjection.ShipProjection;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
 import xyz.zlatanov.frakkintoasters.state.board.NewCapricaStep;
@@ -55,8 +56,12 @@ public final class NewCapricaPolicy implements Policy {
             cargo(0, 0, 1), cargo(0, 0, 1), cargo(0, 0, 1), cargo(0, 0, 1), cargo(0, 0, 1), cargo(0, 0, 1),
             cargo(0, 1, 1), cargo(1, 0, 1)};
     private static final double  AVERAGE_CARGO    = 14 / 12.0;
-    // of the 31 "You Are Not a Cylon" cards, 2 Personal Goals on each resource (LoyaltyDeckOps.createNotACylon)
-    private static final double  GOAL_ON_RESOURCE = 2 / 31.0;
+    // the "You Are Not a Cylon" cards (LoyaltyDeckOps.createNotACylon): with their option, 2 Personal Goals on each
+    // resource
+    private static final double  PLAIN_CARDS      = 18;
+    private static final double  PERSONAL_GOALS   = 8;
+    private static final double  FINAL_FIVE       = 5;
+    private static final double  GOALS_A_RESOURCE = 2;
     // a human Admiral orders once the chance of losing at the order is at most SAFE, as waiting risks more, or at most
     // GAMBLE once a resource is this low
     private static final double  SAFE             = 0.1;
@@ -170,8 +175,8 @@ public final class NewCapricaPolicy implements Policy {
     /**
      * The chance that the order empties a resource: the ships of both stacks destroyed with their cargo, those the seat
      * hasn't seen any of the deck's it hasn't, 1 morale for each human executed on the planet, and then the unrevealed
-     * Personal Goals (rule 16.2), the seat's own as it holds them and each card of the others a Personal Goal on a
-     * resource two times in 31.
+     * Personal Goals (rule 16.2), the seat's own as it holds them and each card of the others by their share of the
+     * "You Are Not a Cylon" cards.
      */
     static double losingChance(Situation situation) {
         val newCaprica = situation.projection().newCaprica();
@@ -211,7 +216,8 @@ public final class NewCapricaPolicy implements Policy {
             }
         }
         val survives = new double[2];
-        drawn(pool, 0, Math.min(unseen, pool.size()), left, unknownCards, survives);
+        drawn(pool, 0, Math.min(unseen, pool.size()), left, unknownCards,
+                goalOnResource(situation.projection().options()), survives);
         return survives[1] == 0 ? 1 : 1 - survives[0] / survives[1];
     }
 
@@ -231,11 +237,12 @@ public final class NewCapricaPolicy implements Policy {
 
     // Every way to draw the unseen ships from the pool: survives[0] adds up the chance that the Personal Goals leave
     // every resource above 0 after each, survives[1] counts them.
-    private static void drawn(List<int[]> pool, int from, int toDraw, int[] left, int unknownCards, double[] survives) {
+    private static void drawn(List<int[]> pool, int from, int toDraw, int[] left, int unknownCards, double goal,
+                              double[] survives) {
         if (toDraw == 0) {
             var chance = 1.0;
             for (val level : left) {
-                chance *= atMost(unknownCards, level - 1);
+                chance *= atMost(unknownCards, level - 1, goal);
             }
             survives[0] += chance;
             survives[1]++;
@@ -243,21 +250,28 @@ public final class NewCapricaPolicy implements Policy {
         }
         for (int i = from; i <= pool.size() - toDraw; i++) {
             spend(left, pool.get(i), 1);
-            drawn(pool, i + 1, toDraw - 1, left, unknownCards, survives);
+            drawn(pool, i + 1, toDraw - 1, left, unknownCards, goal, survives);
             spend(left, pool.get(i), -1);
         }
     }
 
+    // The chance that a "You Are Not a Cylon" card is a Personal Goal on a given resource.
+    private static double goalOnResource(GameOptions options) {
+        return options.personalGoals()
+                ? GOALS_A_RESOURCE / (PLAIN_CARDS + PERSONAL_GOALS + (options.finalFive() ? FINAL_FIVE : 0))
+                : 0;
+    }
+
     // The chance that at most so many of the cards are Personal Goals on one resource.
-    private static double atMost(int cards, int most) {
+    private static double atMost(int cards, int most, double goal) {
         if (most < 0) {
             return 0;
         }
         double chance = 0;
-        double term = Math.pow(1 - GOAL_ON_RESOURCE, cards);
+        double term = Math.pow(1 - goal, cards);
         for (int k = 0; k <= Math.min(most, cards); k++) {
             chance += term;
-            term *= (cards - k) / (k + 1.0) * GOAL_ON_RESOURCE / (1 - GOAL_ON_RESOURCE);
+            term *= (cards - k) / (k + 1.0) * goal / (1 - goal);
         }
         return Math.min(1, chance);
     }

@@ -7,6 +7,7 @@ import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
 import xyz.zlatanov.frakkintoasters.event.Event;
 import xyz.zlatanov.frakkintoasters.event.Followup;
 import xyz.zlatanov.frakkintoasters.event.constraint.EventConstraint;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.GameStep;
 import xyz.zlatanov.frakkintoasters.state.RollKind;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
@@ -63,6 +64,8 @@ import java.util.function.IntFunction;
 public record GameProjection(
         Viewer viewer,
         ObjectiveCard objective,
+        GameOptions options,
+        List<Character> playerBans,
         TurnProjection turn,
         List<PlayerProjection> players,
         Titles titles,

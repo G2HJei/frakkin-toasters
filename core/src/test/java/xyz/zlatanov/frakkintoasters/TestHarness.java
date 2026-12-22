@@ -113,6 +113,7 @@ public abstract class TestHarness {
                 .randomness(template.randomness())
                 .turn(template.turn())
                 .objective(template.objective())
+                .options(template.options())
                 .boards(template.boards())
                 .cylonShips(template.cylonShips())
                 .nukes(template.nukes())

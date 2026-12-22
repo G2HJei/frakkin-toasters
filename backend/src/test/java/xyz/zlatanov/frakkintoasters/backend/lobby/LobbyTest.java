@@ -18,9 +18,12 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Participants.Participant;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
 import xyz.zlatanov.frakkintoasters.backend.sandbox.Sandboxes;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameStarted;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
+import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
+import xyz.zlatanov.frakkintoasters.state.character.CharacterType;
 
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -152,6 +155,76 @@ class LobbyTest extends BackendTest {
         val rematch = lobby.rematch(game, host);
         assertEquals(ObjectiveCard.EARTH, rematch.objective());
         assertEquals(ObjectiveCard.EARTH, bundles.find(rematch.id()).orElseThrow().objective());
+    }
+
+    // As the objective: the game starts with the host's options, and the rematch keeps them.
+    @Test
+    void theHostPicksTheOptionsWhichTheGameAndItsRematchStartWith() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Options").id();
+        val roslin = createUser("Roslin");
+        lobby.join(game, roslin, Role.PLAYER);
+        lobby.join(game, createUser("Starbuck"), Role.PLAYER);
+        assertEquals(GameOptions.DEFAULT, lobby.room(game).options());
+        val options = new GameOptions(List.of(Character.SAUL_TIGH, Character.CAVIL), true, new ResourceModifiers(-4, 4, 0, 3),
+                true, true, true, true, true);
+
+        assertEquals(options, lobby.options(game, host, options).options());
+        assertConflict(() -> lobby.options(game, roslin, GameOptions.DEFAULT));
+        assertConflict(() -> lobby.options(game, host, null));
+        assertConflict(() -> lobby.options(game, host, GameOptions.builder().resources(new ResourceModifiers(5, 0, 0, 0)).build()));
+        assertEquals(options, lobby.room(game).options());
+        lobby.start(game, host);
+
+        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, options), sessions.journal(game).facts().getFirst());
+        assertConflict(() -> lobby.options(game, host, GameOptions.DEFAULT));
+        lobby.vote(game, host, VoteKind.ABANDON, 0);
+        assertEquals(options, lobby.rematch(game, host).options());
+    }
+
+    // Bans enough for 3 players are too many for 4: the room says why, and the host can't start.
+    @Test
+    void bansThatLeaveAPlayerWithoutACharacterHoldUpTheStart() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Bans").id();
+        lobby.join(game, createUser("Roslin"), Role.PLAYER);
+        lobby.join(game, createUser("Starbuck"), Role.PLAYER);
+        val left = List.of(Character.WILLIAM_ADAMA, Character.LAURA_ROSLIN, Character.KARA_STARBUCK_THRACE);
+        val options = GameOptions.builder().bannedCharacters(
+                Stream.of(Character.values()).filter(character -> !left.contains(character)).toList()).build();
+        assertNull(lobby.options(game, host, options).optionsProblem());
+        val fourth = createUser("Gaeta");
+
+        assertNotNull(lobby.join(game, fourth, Role.PLAYER).optionsProblem());
+        assertConflict(() -> lobby.start(game, host));
+
+        assertNull(lobby.leave(game, fourth).optionsProblem());
+        lobby.start(game, host);
+        assertEquals(GameStatus.RUNNING, lobby.room(game).status());
+        assertNull(lobby.room(game).optionsProblem());
+    }
+
+    @Test
+    void bansThatNoGameCouldStartWithAreRefused() {
+        val host = createUser("Adama");
+        val game = lobby.host(host, "Too many bans").id();
+
+        assertConflict(() -> lobby.options(game, host, GameOptions.builder().bannedCharacters(Stream.of(Character.values())
+                .filter(character -> character.type() == CharacterType.PILOT).toList()).build()));
+        assertEquals(GameOptions.DEFAULT, lobby.room(game).options());
+    }
+
+    @Test
+    void aSandboxStartsWithItsOptions() {
+        val me = createUser("Gaeta");
+        val options = GameOptions.builder().personalGoals(true).build();
+
+        val sandbox = sandboxes.start(me, 3, 1L, null, ObjectiveCard.KOBOL, options);
+
+        assertEquals(new GameStarted(3, ObjectiveCard.KOBOL, options), sessions.journal(sandbox).facts().getFirst());
+        assertEquals(options, lobby.room(sandbox).options());
+        assertConflict(() -> sandboxes.start(me, 3, 1L, null, ObjectiveCard.KOBOL,
+                GameOptions.builder().bannedCharacters(List.of(Character.values())).build()));
     }
 
     @Test
@@ -591,7 +664,7 @@ class LobbyTest extends BackendTest {
         assertEquals(new GameStarted(3, ObjectiveCard.NEW_CAPRICA), sessions.journal(game).facts().getFirst());
 
         val me = createUser("Gaeta");
-        val sandbox = sandboxes.start(me, 3, 1L, null, ObjectiveCard.NEW_CAPRICA);
+        val sandbox = sandboxes.start(me, 3, 1L, null, ObjectiveCard.NEW_CAPRICA, null);
 
         assertEquals(new GameStarted(3, ObjectiveCard.NEW_CAPRICA), sessions.journal(sandbox).facts().getFirst());
         assertEquals(ObjectiveCard.NEW_CAPRICA, lobby.room(sandbox).objective());

@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.state.view;
 
 import xyz.zlatanov.frakkintoasters.state.board.Location;
+import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.ship.Centurion;
 import xyz.zlatanov.frakkintoasters.state.ship.Ship;
@@ -32,6 +33,15 @@ public interface GalacticaBoardView extends BattlestarBoardView, SpaceLocationsB
     int morale();
 
     int population();
+
+    default int level(Resource resource) {
+        return switch (resource) {
+            case FUEL -> fuel();
+            case FOOD -> food();
+            case MORALE -> morale();
+            case POPULATION -> population();
+        };
+    }
 
     JumpPreparation jumpPreparation();
 

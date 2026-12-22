@@ -237,6 +237,8 @@ public final class FactApplier {
                     case POPULATION -> galactica.increasePopulation(f.amount());
                 }
             }
+            case BoardFact.StartingResourcesSet f ->
+                    galactica.setResources(f.fuel(), f.food(), f.morale(), f.population());
             case BoardFact.JumpPreparationIncreased ignored -> galactica.advanceJumpPreparation();
             case BoardFact.JumpPreparationDecreased ignored -> galactica.decreaseJumpPreparation();
             case BoardFact.JumpPreparationReset ignored -> galactica.resetJumpPreparation();
@@ -284,6 +286,7 @@ public final class FactApplier {
             case GameFact.GameStarted ignored -> {
                 // the replayer already built the game from it
             }
+            case GameFact.CharacterBanned f -> game.banFromSetup(f.character());
             case GameFact.DieRollStarted started -> game.turn().startDieRoll(started.rollFor());
             case GameFact.DieRolled f -> dieRoll(game).roll(f.value());
             case GameFact.DieRollCardPlayed f -> dieRoll(game).play(f.card(), f.modifier());

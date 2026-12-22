@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.fact.PlayerFact.CharacterMove
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.ShipFact.ShipMoved;
 import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.board.GalacticaBoard;
 import xyz.zlatanov.frakkintoasters.state.board.Location;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
@@ -24,6 +25,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
+import static xyz.zlatanov.frakkintoasters.state.board.Resource.FOOD;
+import static xyz.zlatanov.frakkintoasters.state.board.Resource.FUEL;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.MORALE;
 import static xyz.zlatanov.frakkintoasters.state.board.Resource.POPULATION;
 import static xyz.zlatanov.frakkintoasters.state.deck.DeckId.GALACTICA_DAMAGE;
@@ -82,6 +85,16 @@ public class GalacticaOps extends BattlestarOps {
         }
     }
 
+    /**
+     * The levels a game option starts the resources with. It is no gain and no loss, so nothing answers it.
+     */
+    public void setStartingResources(ResourceModifiers modifiers) {
+        if (!modifiers.equals(ResourceModifiers.NONE)) {
+            record(new StartingResourcesSet(modifiers.startingLevel(FUEL), modifiers.startingLevel(FOOD),
+                    modifiers.startingLevel(MORALE), modifiers.startingLevel(POPULATION)));
+        }
+    }
+
     public void decreasePopulation(int populationLost) {
         loseResource(POPULATION, populationLost);
     }
@@ -108,6 +121,15 @@ public class GalacticaOps extends BattlestarOps {
 
     public void resetJumpPreparation() {
         record(new JumpPreparationReset());
+    }
+
+    /**
+     * Puts the top cards of the Destination deck at its bottom, without a look at them.
+     */
+    public void buryDestinationCards(int count) {
+        val deck = game.decks().deck(DESTINATION);
+        val buried = draw(DESTINATION, Math.min(count, deck.size()));
+        record(new CardsAddedToBottom(DESTINATION, buried));
     }
 
     /**

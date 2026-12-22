@@ -19,12 +19,16 @@ public class DrawDestinationCardsEventProcessor extends EventProcessor<DrawDesti
     private static final int ADMIRAL_CARDS            = 2;
     private static final int MISSION_SPECIALIST_CARDS = 3;
     private static final int BLIND_JUMP_CARDS         = 1;
+    private static final int BLIND_JUMP_BURIED        = 2;
 
     // The Admiral draws 2 cards, or the Mission Specialist 3 instead, whose card is then used up. After a "Blind Jump"
     // the Admiral draws only 1, and the Mission Specialist's card stays for the next jump.
     @Override
     public Followup process() {
         if (event.blindJump()) {
+            if (game.options().trulyBlindJump()) {
+                ops.galactica().buryDestinationCards(BLIND_JUMP_BURIED); // whoever looked at them doesn't know this jump
+            }
             // One card leaves nothing to choose: the fleet goes there.
             val card = ops.galactica().drawDestinationCards(BLIND_JUMP_CARDS).getFirst();
             return single(new ResolveDestinationCardEvent(card));

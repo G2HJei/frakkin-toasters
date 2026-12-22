@@ -249,6 +249,7 @@ export const SETTLED_COMPONENTS = new Set([
 
 // What the button of a picker says, where "Confirm" ("Activate" for a location) says less than it does
 export const SEND_LABELS: Record<string, string> = {
+  BanCharacterEvent: 'Ban',
   CommunicationsEvent: 'Look',
   ReligiousVisionsEvent: 'Resolve',
   ResolveCapricaCrisisCardEvent: 'Resolve',
@@ -286,6 +287,7 @@ export const TYPE_LABELS: Record<string, string> = {
   MovementAbilityEvent: 'Use a Movement ability',
   QuorumCardEvent: 'Play a Quorum Card',
   MoveEvent: 'Move',
+  BanCharacterEvent: 'Ban a character',
   SelectCharacterEvent: 'Choose a character',
   DrawSkillCardsEvent: 'Draw Skill Cards',
   DiscardSkillCardsEvent: 'Discard Skill Cards',

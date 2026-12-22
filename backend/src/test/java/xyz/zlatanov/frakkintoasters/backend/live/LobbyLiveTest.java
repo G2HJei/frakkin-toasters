@@ -11,6 +11,7 @@ import org.springframework.web.socket.CloseStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import xyz.zlatanov.frakkintoasters.backend.TestcontainersConfiguration;
+import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -97,6 +98,26 @@ class LobbyLiveTest {
         dualla.connect(game);
         assertEquals(3, dualla.next("game").get("game").get("viewer").get("playerNumber").intValue());
         dualla.awaitRoom(room -> room.get("status").stringValue().equals("RUNNING"));
+    }
+
+    // The host sends all of the options at once, those at their default left out, and everyone gets the room with them.
+    @Test
+    void theHostsOptionsReachEveryone() {
+        val adama = client("Adama");
+        val roslin = client("Roslin");
+        TestClient.lobby("Options", clients, List.of("PLAYER"));
+
+        adama.send(JournalCodec.parse("""
+                {"type": "options", "options": {"bannedCharacters": ["SAUL_TIGH"], "resources": {"fuel": -2}, "finalFive": true}}"""));
+
+        val options = roslin.awaitRoom(room -> !room.get("options").get("bannedCharacters").isEmpty()).get("options");
+        assertEquals(List.of("SAUL_TIGH"), strings(options.get("bannedCharacters")));
+        assertEquals(-2, options.get("resources").get("fuel").intValue());
+        assertTrue(options.get("finalFive").booleanValue());
+        assertFalse(options.get("personalGoals").booleanValue());
+
+        roslin.send(JournalCodec.parse("{\"type\": \"options\", \"options\": {}}"));
+        assertEquals("Only the host picks the options", roslin.next("refused").get("message").stringValue());
     }
 
     @Test

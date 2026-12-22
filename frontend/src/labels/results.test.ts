@@ -120,6 +120,7 @@ describe('momentLabel', () => {
     expect(won({ ending: 'GALACTICA_BOARDED' })).toBe('The Cylons win: centurions took Galactica');
     expect(won({ ending: 'NO_HUMAN_LEFT' })).toBe('The Cylons win: the Trial left no human');
     expect(won({ ending: 'OBJECTIVE_REACHED', winner: 'HUMANS', objective: 'IONIAN_NEBULA' })).toBe('The humans win: the fleet reached the Ionian Nebula');
+    expect(won({ ending: 'CYLON_HANDICAP', winner: 'CYLONS' })).toBe('The Cylons win: the humans only just made it, and a "You Are a Cylon" card was never dealt');
     expect(won({ ending: null })).toBe('The Cylons win');
   });
 });

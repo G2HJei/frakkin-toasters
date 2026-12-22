@@ -27,6 +27,8 @@ public record GameSnapshot(Map<String, Object> values) {
     public static GameSnapshot of(Game game) {
         val s = new TreeMap<String, Object>();
         s.put("objective", game.objective());
+        s.put("options", game.options());
+        s.put("playerBans", game.playerBans());
         s.put("outcome", game.outcome());
         s.put("winnerPlayerNumbers", new ArrayList<>(game.winners()));
         s.put("destinations", new ArrayList<>(game.destinations()));

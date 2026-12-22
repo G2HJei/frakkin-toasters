@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.fuzz;
 
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.fuzz.Endings.Ending;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Team;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.Set;
 public record PlayoutResult(int players,
                             long seed,
                             ObjectiveCard objective,
+                            GameOptions gameOptions,
                             boolean autoPass,
                             Optional<Team> winner,
                             Optional<Ending> ending,
@@ -35,8 +37,8 @@ public record PlayoutResult(int players,
 
     // A game that never came to its end: the start or the fuzzer itself threw.
     public static PlayoutResult broken(int players, long seed, Playout.Options options, Finding finding) {
-        return new PlayoutResult(players, seed, options.objective(), options.autoPass(), Optional.empty(),
-                Optional.empty(), 0, 0, options.fillings(), 0, 0, finding, List.of(finding), List.of(), Set.of(), "");
+        return new PlayoutResult(players, seed, options.objective(), options.gameOptions(), options.autoPass(),
+                Optional.empty(), Optional.empty(), 0, 0, options.fillings(), 0, 0, finding, List.of(finding), List.of(), Set.of(), "");
     }
 
     public boolean finished() {
@@ -49,8 +51,8 @@ public record PlayoutResult(int players,
 
     // What a run of thousands of games keeps of each: no inputs, no event types, no pauses.
     PlayoutResult slim() {
-        return new PlayoutResult(players, seed, objective, autoPass, winner, ending, rounds, inputCount, fillings,
-                tried, sampledPauses, stoppedBy == null ? null : stoppedBy.withoutPause(),
+        return new PlayoutResult(players, seed, objective, gameOptions, autoPass, winner, ending, rounds, inputCount,
+                fillings, tried, sampledPauses, stoppedBy == null ? null : stoppedBy.withoutPause(),
                 findings.stream().map(Finding::withoutPause).toList(), List.of(), Set.of(), digest);
     }
 }

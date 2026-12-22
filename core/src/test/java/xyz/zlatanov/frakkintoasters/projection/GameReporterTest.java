@@ -90,6 +90,7 @@ import xyz.zlatanov.frakkintoasters.state.Title;
 import xyz.zlatanov.frakkintoasters.state.board.Allegiance;
 import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.DestinationCard;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.card.LoyaltyCard;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.card.MotiveCard;
@@ -121,6 +122,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static xyz.zlatanov.frakkintoasters.engine.TestEngines.ALL_LOYALTY_CARDS;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.*;
@@ -356,6 +358,16 @@ class GameReporterTest {
         assertEquals(ObjectiveCard.KOBOL, end().objective());
         assertTrue(story(MomentKind.PERSONAL_GOAL_REVEALED).isEmpty());
         assertTrue(story(MomentKind.WORST_TURN).isEmpty());
+    }
+
+    @Test
+    void theEndTellsOfTheCylonsHandicap() {
+        engine = TestEngines.start(3, Randomness.seeded(42), GameOptions.builder().cylonHandicap(true).build(),
+                new ScriptEvent(all(setUp(), single(new StackDeckEvent(DeckId.LOYALTY, List.of(LoyaltyCard.CYLON_SEND_TO_BRIG))),
+                        single(new LoseResourceEvent(Resource.FUEL, 7)), single(new EndGameEvent()))));
+
+        assertEquals(Team.CYLONS, end().winner());
+        assertEquals(Ending.CYLON_HANDICAP, end().ending());
     }
 
     @Test
@@ -771,7 +783,7 @@ class GameReporterTest {
     }
 
     private void start(Followup script, long seed) {
-        engine = TestEngines.start(3, Randomness.seeded(seed), new ScriptEvent(script));
+        engine = TestEngines.start(3, Randomness.seeded(seed), ALL_LOYALTY_CARDS, new ScriptEvent(script));
     }
 
     // Whatever is still asked is answered at random, to the script's end.

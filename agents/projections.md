@@ -4,7 +4,8 @@
 sandbox, `SandboxObserver`, who sees what its user sees: `Viewer.seesEverything`) may know. Projections are data, not text:
 the frontend owns the wording.
 
-- `GameProjection.of(view, pendingInput, viewer)` is the game. What lies open on the table is public: the boards list
+- `GameProjection.of(view, pendingInput, viewer)` is the game. The `options` and the `playerBans` are everyone's. What
+  lies open on the table is public: the boards list
   only the locations in play (`GameView.inPlay`), and `rebelBasestar` is `null` until the Rebel Basestar is in play,
   then its marker's side and its locations. Under Earth `demetrius` lists Demetrius' locations and `missions`
   (`MissionsProjection`) the card on "Active Mission" with its side and outcome, the cards reached and the Mission

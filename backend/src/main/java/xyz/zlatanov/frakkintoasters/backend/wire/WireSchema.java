@@ -26,8 +26,10 @@ import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextAdmiralEventPro
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextCagEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.officials.DetermineNextPresidentEventProcessor;
 import xyz.zlatanov.frakkintoasters.event.sandbox.SandboxEvent;
+import xyz.zlatanov.frakkintoasters.state.ResourceModifiers;
 import xyz.zlatanov.frakkintoasters.state.RollSource;
 import xyz.zlatanov.frakkintoasters.state.Title;
+import xyz.zlatanov.frakkintoasters.state.board.Resource;
 import xyz.zlatanov.frakkintoasters.state.card.MissionCard;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.character.CharacterAbility;
@@ -122,6 +124,12 @@ public final class WireSchema {
                     val line = linesOfSuccession.putArray(entry.getKey().name());
                     entry.getValue().forEach(character -> line.add(character.name()));
                 });
+        // what each resource starts with, and how far the lobby's option may move it
+        val startingResources = schema.putObject("startingResources");
+        Arrays.stream(Resource.values()).forEach(resource -> startingResources.putObject(resource.name())
+                .put("level", resource.startingLevel())
+                .put("lowest", ResourceModifiers.lowest(resource))
+                .put("highest", ResourceModifiers.highest(resource)));
         // the auto-pass toggles as the engine judges them, for the table's and the settings': no list is copied by hand
         val autoPass = schema.putObject("autoPass");
         PassToggles.INTERRUPT_CARDS.forEach(card -> autoPass.withArray("interruptCards").add(card.name()));

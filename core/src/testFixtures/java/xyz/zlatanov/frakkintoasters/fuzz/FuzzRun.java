@@ -5,6 +5,7 @@ import lombok.val;
 import xyz.zlatanov.frakkintoasters.arena.ArenaSeat;
 import xyz.zlatanov.frakkintoasters.engine.ProcessorRegistry;
 import xyz.zlatanov.frakkintoasters.event.Event;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
 import java.io.BufferedReader;
@@ -33,7 +34,8 @@ import java.util.stream.Stream;
  * candidates of a probe come from every event class and constant, so a new one would move the run's random draws
  * although no game changed. {@code --objective} takes {@code KOBOL} (the default),
  * {@code EARTH}, {@code IONIAN_NEBULA}, {@code NEW_CAPRICA} or {@code all}, which plays the four by turns (Kobol, Earth,
- * the Ionian Nebula, New Caprica from seed 1). With {@code --auto-pass}
+ * the Ionian Nebula, New Caprica from seed 1). {@code --options} takes {@code mixed} (the default), which draws each
+ * game's options from its seed ({@link MixedOptions}), or {@code default}, the lobby's. With {@code --auto-pass}
  * every seat gets random auto-pass toggles, which change now and then, so the engine passes for the players.
  */
 public final class FuzzRun {
@@ -58,8 +60,8 @@ public final class FuzzRun {
     }
 
     record Arguments(int games, List<Integer> players, String playersText, long firstSeed, Long seed, int threads,
-                     int rounds, Path report, Path traces, boolean digests, String objective, boolean autoPass,
-                     int fillings) {
+                     int rounds, Path report, Path traces, boolean digests, String objective, boolean mixedOptions,
+                     boolean autoPass, int fillings) {
 
         static Arguments parse(String... args) {
             var games = 100;
@@ -72,6 +74,7 @@ public final class FuzzRun {
             var traces = Path.of("core/build/fuzz");
             var digests = false;
             var objective = "KOBOL";
+            var mixedOptions = true;
             var autoPass = false;
             var fillings = Playout.Options.FILLINGS;
             for (int i = 0; i < args.length; i += 2) {
@@ -90,6 +93,11 @@ public final class FuzzRun {
                     case "--traces" -> traces = Path.of(value);
                     case "--digests" -> digests = !value.equals("false");
                     case "--objective" -> objective = value;
+                    case "--options" -> mixedOptions = switch (value.toLowerCase()) {
+                        case "mixed" -> true;
+                        case "default" -> false;
+                        default -> throw new IllegalArgumentException("--options takes mixed or default: " + value);
+                    };
                     case "--auto-pass" -> autoPass = !value.equals("false");
                     case "--fillings" -> fillings = value.equalsIgnoreCase("all") ? Integer.MAX_VALUE
                             : Integer.parseInt(value);
@@ -104,7 +112,7 @@ public final class FuzzRun {
                         + objective);
             }
             return new Arguments(games, playerCounts(players), players, firstSeed, seed, threads, rounds, report,
-                    traces, digests, objective, autoPass, fillings);
+                    traces, digests, objective, mixedOptions, autoPass, fillings);
         }
 
         ObjectiveCard objective(long seed) {
@@ -125,10 +133,11 @@ public final class FuzzRun {
             return counts.stream().distinct().sorted().toList();
         }
 
-        Playout.Options options(long seed) {
+        Playout.Options options(int players, long seed) {
             val options = digests ? Playout.Options.defaults().withProbeChance(0).withMutationChance(0)
                     : Playout.Options.smart().withFillings(fillings);
-            return options.withRoundCap(rounds).withObjective(objective(seed)).withAutoPass(autoPass);
+            return options.withRoundCap(rounds).withObjective(objective(seed)).withAutoPass(autoPass)
+                    .withGameOptions(mixedOptions ? MixedOptions.of(players, seed) : GameOptions.DEFAULT);
         }
     }
 
@@ -151,7 +160,7 @@ public final class FuzzRun {
     private static void single(Arguments arguments) {
         Files.createDirectories(arguments.traces());
         for (val players : arguments.players()) {
-            val game = play(players, arguments.seed(), arguments.options(arguments.seed()).withFullTrace(true));
+            val game = play(players, arguments.seed(), arguments.options(players, arguments.seed()).withFullTrace(true));
             val gameTrace = arguments.traces()
                     .resolve(players + "p-" + arguments.seed() + FuzzReport.suffix(game.objective()) + ".txt");
             write(gameTrace, Traces.ofGame(game, arguments.rounds()));
@@ -179,7 +188,7 @@ public final class FuzzRun {
         for (val players : arguments.players()) {
             for (long seed = arguments.firstSeed(); seed < arguments.firstSeed() + arguments.games(); seed++) {
                 val gameSeed = seed;
-                completion.submit(() -> play(players, gameSeed, arguments.options(gameSeed)));
+                completion.submit(() -> play(players, gameSeed, arguments.options(players, gameSeed)));
                 tasks++;
             }
         }

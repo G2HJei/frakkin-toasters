@@ -1,5 +1,7 @@
 package xyz.zlatanov.frakkintoasters.event.jump;
 
+import xyz.zlatanov.frakkintoasters.state.Game;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.card.QuorumCard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,32 @@ class DrawDestinationCardsEventProcessorTest extends EventTestHarness<DrawDestin
     // "The Admiral draws two cards from the Destination deck, chooses one, and places the other on the bottom of the deck."
     @Test
     void theAdmiralChoosesOneOfTwoCards() {
+        destinationDeck.nextCard(ICY_MOON, DEEP_SPACE);
+
+        execute(new DrawDestinationCardsEvent());
+
+        assertFollowup(one(new ChooseDestinationEvent(2, ICY_MOON, List.of(DEEP_SPACE)),
+                new ChooseDestinationEvent(2, DEEP_SPACE, List.of(ICY_MOON))));
+    }
+
+    // The "Truly blind jump" option: the 2 cards somebody may have looked at go to the bottom first.
+    @Test
+    void aTrulyBlindJumpBuriesTheTopTwoCards() {
+        setUpGame(Game.builder().options(GameOptions.builder().trulyBlindJump(true).build()).build());
+        anAdmiral();
+        destinationDeck.nextCard(ICY_MOON, DEEP_SPACE, CYLON_AMBUSH);
+
+        execute(new DrawDestinationCardsEvent(true));
+
+        assertFollowup(new ResolveDestinationCardEvent(CYLON_AMBUSH));
+        assertEquals(List.of(ICY_MOON, DEEP_SPACE), destinationDeck.cards().subList(
+                destinationDeck.size() - 2, destinationDeck.size()));
+    }
+
+    @Test
+    void aTrulyBlindJumpLeavesAnyOtherJumpAsItIs() {
+        setUpGame(Game.builder().options(GameOptions.builder().trulyBlindJump(true).build()).build());
+        anAdmiral();
         destinationDeck.nextCard(ICY_MOON, DEEP_SPACE);
 
         execute(new DrawDestinationCardsEvent());

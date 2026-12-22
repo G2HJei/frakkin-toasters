@@ -33,6 +33,7 @@ import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Role;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Presence;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Seats.VoteKind;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 import xyz.zlatanov.frakkintoasters.backend.notes.PlayerNotes;
 import xyz.zlatanov.frakkintoasters.backend.problem.ProblemReports;
@@ -77,6 +78,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
     private final ProblemReports                       problems;
     private final PlayerNotes                          notes;
     private final Messages                             messages;
+    private final JournalCodec                         codec;
     private final FrontendBuild                        frontend;
     private final BotDriver                            bots;
     private final Presence                             presence;
@@ -219,6 +221,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
                     command(connection, () -> lobby.withdraw(game, user, voteKind(message), message.path("playerNumber").asInt(0)));
             case "rematch" -> command(connection, () -> lobby.rematch(game, user));
             case "objective" -> command(connection, () -> lobby.objective(game, user, objective(message)));
+            case "options" -> command(connection, () -> lobby.options(game, user, options(message)));
             case "pace" -> command(connection, () -> lobby.pace(game, user, pace(message), message.path("minutesPerPlayer").asInt(0)));
             case "closeSeats" -> command(connection, () -> lobby.closeSeats(game, user, closedCount(message)));
             // the game's
@@ -355,6 +358,10 @@ public class GameSocketHandler extends TextWebSocketHandler {
 
     private static ObjectiveCard objective(JsonNode message) {
         return constant(ObjectiveCard.class, message.path("objective").asString(""), "Which objective?");
+    }
+
+    private GameOptions options(JsonNode message) {
+        return (GameOptions) codec.values().read(message.get("options"), GameOptions.class);
     }
 
     private static Pace pace(JsonNode message) {

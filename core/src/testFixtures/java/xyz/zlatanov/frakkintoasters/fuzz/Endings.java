@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.fuzz;
 
 import lombok.val;
 
+import xyz.zlatanov.frakkintoasters.event.endgame.WinChecks;
 import xyz.zlatanov.frakkintoasters.event.player.SelectCharacterEventProcessor;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.board.LocationsArea;
@@ -37,7 +38,8 @@ public final class Endings {
         IONIAN_CYLONS("Ionian Nebula, a resource at 0 after the Personal Goals"),
         NEW_CAPRICA_HUMANS("New Caprica, the humans win"),
         NEW_CAPRICA_CYLONS("New Caprica, a resource at 0 after the Personal Goals"),
-        NO_HUMAN_LEFT("No human left after the Trial");
+        NO_HUMAN_LEFT("No human left after the Trial"),
+        CYLON_HANDICAP("The humans' win given to the Cylons for their handicap");
 
         public final String label;
 
@@ -85,6 +87,9 @@ public final class Endings {
         }
         if (reached && depleted.isPresent()) {
             return Optional.of(cylonsWin(game.objective()));
+        }
+        if (reached && WinChecks.humansFallShort(game)) {
+            return Optional.of(Ending.CYLON_HANDICAP);
         }
         if (depleted.isPresent()) {
             return depleted;

@@ -1,6 +1,7 @@
 package xyz.zlatanov.frakkintoasters.backend.game;
 
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
+import xyz.zlatanov.frakkintoasters.state.GameOptions;
 import xyz.zlatanov.frakkintoasters.state.Team;
 import xyz.zlatanov.frakkintoasters.state.card.ObjectiveCard;
 
@@ -18,6 +19,7 @@ import java.util.UUID;
  * @param startedAt              when it left its lobby, none before
  * @param endedAt                none while it runs
  * @param objective              the host's choice in the lobby, which the game starts with
+ * @param options                the host's choices in the lobby too, which the game starts with
  * @param practice               hosted with "Practice vs bots", or a rematch of such a game
  * @param closedSeats            the lobby's seats the host closed, its highest free ones; none count once it started
  * @param pace                   the host's choice in the lobby; a practice game and a sandbox are always {@code PBEM}
@@ -44,6 +46,7 @@ public record GameBundle(UUID id,
                          Instant startedAt,
                          Instant endedAt,
                          ObjectiveCard objective,
+                         GameOptions options,
                          boolean practice,
                          int closedSeats,
                          Pace pace,
