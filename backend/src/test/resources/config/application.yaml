@@ -11,3 +11,6 @@ frakkin:
   # no sweep: it would wake the games of the other contexts too
   bots:
     sweeping: false
+  # nor that of the live games' clocks, which also loads every running one at the start
+  clock:
+    sweeping: false

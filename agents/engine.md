@@ -72,12 +72,17 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   rebuilds from each prefix in turn until one stops there, and leaves `JournalEntry.Undone(playerNumber)` after it (the
   seat of whoever undid, `null` without one): a trace for the log, neither a fact nor an input, which the replayers skip
   and a later undo that goes further back takes with it. Without such a pause the undo is rejected and changes nothing.
+  It returns how many entries it kept, which what it left comes after: the traces of added time it went back past, then
+  its own.
   A seeded engine reseeds from `Journal.playedSize()`, the size without the traces, so an undo and the same inputs give
   the same game.
 - Reveal (the host's): `revealWaitedFor(playerNumber)` leaves `JournalEntry.WaitRevealed(playerNumber, waitedFor)` at a
   secret pause, the players it waits for (of a set, those left to answer) for everyone's log. A trace as `Undone` is:
   the pause, its projection and the seeded draws stay as they were, and an undo takes it back with the pause. Rejected
   at a pause everyone sees asked; at a secret one it may come again, each with its own line.
+- Added time (a live game's): `addTime(playerNumber, voted, minutes)` leaves `JournalEntry.TimeAdded` at any pause, for
+  everyone's log. The engine has no clock: the time is the backend's (`SeatClock`, [backend.md](backend.md)), so an
+  undo keeps the trace, as the time stays. Rejected once the game is over.
 - Anytime input: an `AnytimeEvent` (a `PlayerEvent`, e.g. `RevealMotiveCardEvent`) is something a player may do at any
   pause without being asked. `submit` takes one from its own player at any pause, a choice or a secret decision too,
   and runs it ahead of the pending input as `inject` does (`runAhead`, recorded as `EventInjected`), so restore and undo

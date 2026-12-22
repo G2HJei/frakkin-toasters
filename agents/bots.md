@@ -49,7 +49,7 @@ before it are revealed (`beforeKnown`), or its difficulty would give the card aw
 
 `BotMemory` is derived, never stored: `fold(log, sequence)` reads the seat's `LiveUpdateProjection` from where it left
 off, so it is rebuilt from the journal after a restart or an undo (`fold` returns `false` for an incremental log with
-an undo: fold anew from 0; a host's reveal of whom a secret pause waits for tells them nothing). It holds:
+an undo: fold anew from 0; a host's reveal of whom a secret pause waits for and added time tell them nothing). It holds:
 
 - each skill check (`CheckMemory`): who put how many cards in (a `CardsLost` from a hand, shown or hidden, then the
   cards placed; a card from a hand straight into a divided pile, "Force Their Hand", counts too), the Destiny cards,

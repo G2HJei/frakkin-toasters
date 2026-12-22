@@ -5,6 +5,7 @@ import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.Agenda.Frame;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.TimeAdded;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameEnded;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.TurnStarted;
 import xyz.zlatanov.frakkintoasters.event.Followup;
@@ -195,6 +196,35 @@ class AgendaReplayerTest {
         val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
         journal.closeScope(one(event(2), event(3)));
         journal.recordAutoPass(first);
+        assertDoesntFit();
+    }
+
+    @Test
+    void addedTimeIsNoInputAndMovesNothing() {
+        val decision = single(new PlayerDecisionEvent<>(1, NoOpEvent.class));
+        val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
+        journal.closeScope(all(decision, decision));
+        journal.recordTimeAdded(new TimeAdded(1, false, 30));
+        journal.openScope(new NoOpEvent(1), 1, first);
+        journal.closeScope(NONE);
+        journal.recordTimeAdded(new TimeAdded(null, true, 30));
+
+        val replay = AgendaReplayer.replayWithInputs(journal);
+
+        assertEquals(Optional.of(new Frame(decision, first)), replay.agenda().top());
+        assertEquals(List.of(3), replay.inputStarts());
+    }
+
+    @Test
+    void timeIsAddedOnlyAtAPause() {
+        val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
+        journal.closeScope(one(event(2), event(3)));
+        journal.recordAutoPass(first);
+        journal.recordTimeAdded(new TimeAdded(1, false, 30));
+        journal.recordChoice(first, 1, event(2));
+        journal.openScope(new NoOpEvent(2), 1, first);
+        journal.record(new GameEnded(CYLONS, List.of()));
+        journal.closeScope(NONE);
         assertDoesntFit();
     }
 

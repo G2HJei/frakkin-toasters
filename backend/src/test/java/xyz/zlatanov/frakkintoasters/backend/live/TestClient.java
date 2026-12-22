@@ -41,6 +41,8 @@ final class TestClient implements AutoCloseable {
     private final LinkedBlockingQueue<JsonNode> passes  = new LinkedBlockingQueue<>();
     // and the player's notes, which come there and after each save
     private final LinkedBlockingQueue<JsonNode> notes   = new LinkedBlockingQueue<>();
+    // and a live game's clock, which comes there, with each new turn and with added time
+    private final LinkedBlockingQueue<JsonNode> clocks  = new LinkedBlockingQueue<>();
     private final List<JsonNode>               received = new ArrayList<>();
     private       int                          port;
     private       WebSocket                    socket;
@@ -158,6 +160,7 @@ final class TestClient implements AutoCloseable {
         rooms.clear();
         passes.clear();
         notes.clear();
+        clocks.clear();
         closeCode = new CompletableFuture<>();
         port = serverPort;
         val cookieHeader = cookies.getCookieStore().getCookies().stream()
@@ -307,6 +310,26 @@ final class TestClient implements AutoCloseable {
             throw new AssertionError("No autoPass message came");
         }
         return message.get("modes");
+    }
+
+    /**
+     * @return what each seat has left, in milliseconds
+     */
+    @SneakyThrows
+    List<Long> nextClock() {
+        val message = clocks.poll(10, TimeUnit.SECONDS);
+        if (message == null) {
+            throw new AssertionError("No clock message came");
+        }
+        return message.get("seats").valueStream().map(seat -> seat.get("left").longValue()).toList();
+    }
+
+    @SneakyThrows
+    void assertNoClock() {
+        val message = clocks.poll(500, TimeUnit.MILLISECONDS);
+        if (message != null) {
+            throw new AssertionError("No clock should have come, but got " + message);
+        }
     }
 
     @SneakyThrows
@@ -547,6 +570,8 @@ final class TestClient implements AutoCloseable {
                     passes.add(message);
                 } else if (message.get("type").stringValue().startsWith("notes")) {
                     notes.add(message);
+                } else if (message.get("type").stringValue().equals("clock")) {
+                    clocks.add(message);
                 } else {
                     inbox.add(message);
                 }

@@ -26,6 +26,7 @@ import {
   skillCheckTitleParts,
   sourcePart,
   STARTING_PLAYER_WORDS,
+  timeAddedWords,
   startingTraumaParts,
   traumaDrawParts,
   treacheryShuffledParts,
@@ -34,13 +35,14 @@ import {
   UNDO_WORDS,
   waitRevealedParts,
   withoutSubject,
+  type LabelContext,
   type Part,
   type RollLabel,
   type SeenToken,
 } from '../../labels/describe';
 import { cardsIntoSkillCheck, cardsPutBack, factKind, factSentences, namedCards, repeats, sameCard, sameShipMove, sentenceParts, type FactContext, type Sentence } from '../../labels/facts';
 import { isMiracle, negativeAbility, recordNamed, skillCardColor, type SourceRef } from '../../wire/schema';
-import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard } from '../../wire/types';
+import type { FactProjection, Followup, LogEntry, ScopeLog, ShownCards, SkillCard, TimeAddedLog, UndoLog, WaitRevealedLog } from '../../wire/types';
 import { pilesByPlayer, type PlayedCards } from '../skillCards';
 import { resourceCause } from './resourceCause';
 
@@ -57,7 +59,7 @@ export interface LogLine {
   portrait?: number;
   // named above it by the user in his seat instead of his character: the starting player and the choice of a character
   namesUser?: boolean;
-  // named above it so instead: the host who undid or revealed from his seat, led by the undo arrow or the eye
+  // named above it so instead: the host who used one of his tools from his seat, led by its glyph
   namedAs?: string;
   words: Part[];
   // the card or ability it comes from, when its words don't name it
@@ -861,6 +863,19 @@ const ALLY_DRAWS = new Set(['DrawAllyEvent', 'DealStartingAlliesEvent']);
 // reveals and who placed it, which the ally holds and the event doesn't name.
 const TOLD_BY_FACT: Record<string, string> = { EncounterAllyEvent: 'AllyFact.AllyEncountered' };
 
+// its line's key and its words, which the host's name leads
+function hostTrace(entry: UndoLog | WaitRevealedLog | TimeAddedLog, context: LabelContext): [string, Part[]] {
+  switch (entry.kind) {
+    case 'UndoLog':
+      // the lines of what was undone are gone: the log keeps only that it happened
+      return ['undo', [{ text: UNDO_WORDS }]];
+    case 'WaitRevealedLog':
+      return ['reveal', waitRevealedParts(entry.waitedFor ?? [], context)];
+    case 'TimeAddedLog':
+      return ['time', [{ text: timeAddedWords(entry.voted, entry.minutes) }]];
+  }
+}
+
 export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   const learned = withLearnedShips(table, learnedShips(entries));
   // the character each player played when each line happened, by the facts that gave and took it: the log holds the
@@ -895,17 +910,16 @@ export function logStory(entries: LogEntry[], table: FactContext): TurnStory[] {
   // each scope, for what its children continue
   const scopes = new Map<number, ScopeLog>();
   entries.forEach((entry, index) => {
-    if (entry.kind === 'UndoLog' || entry.kind === 'WaitRevealedLog') {
-      // the lines of what was undone are gone: the log keeps only that it happened
-      const undone = entry.kind === 'UndoLog';
-      const words = undone ? [{ text: UNDO_WORDS }] : waitRevealedParts(entry.waitedFor ?? [], context);
+    if (entry.kind === 'UndoLog' || entry.kind === 'WaitRevealedLog' || entry.kind === 'TimeAddedLog') {
+      const [key, words] = hostTrace(entry, context);
       const seat = entry.playerNumber ?? null;
+      const byTheHost = entry.kind !== 'TimeAddedLog' || !entry.voted;
       add({
-        key: `${undone ? 'undo' : 'reveal'}-${index}`,
+        key: `${key}-${index}`,
         entry,
         actor: seat,
         namedAs: seat !== null ? HOST_NAME : undefined,
-        words: seat !== null ? words : [{ text: `${HOST_NAME} ` }, ...words],
+        words: seat !== null || !byTheHost ? words : [{ text: `${HOST_NAME} ` }, ...words],
         source: null,
         told: [],
         art: [],

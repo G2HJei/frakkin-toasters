@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.TimeAdded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.WaitRevealed;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.*;
@@ -125,6 +126,8 @@ final class LiveUpdateProjector {
             case Undone(Integer playerNumber) -> entries.add(new UndoLog(playerNumber, at));
             case WaitRevealed(Integer playerNumber, var waitedFor) ->
                     entries.add(new WaitRevealedLog(playerNumber, waitedFor, at));
+            case TimeAdded(Integer playerNumber, boolean voted, int minutes) ->
+                    entries.add(new TimeAddedLog(playerNumber, voted, minutes, at));
             case ChoiceMade(int scopeId, int chooser, var option) ->
                     entries.add(new ChoiceLog(scopeId, chooser,
                             seesEverything || viewer.is(chooser) || Disclosure.isPublic(option) ? option : null, at));

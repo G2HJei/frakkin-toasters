@@ -9,6 +9,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.AutoPassed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.TimeAdded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.WaitRevealed;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.Fact;
@@ -37,7 +38,9 @@ public class Journal {
 
     public Journal(List<JournalEntry> entries) {
         this.entries.addAll(entries);
-        traces = (int) entries.stream().filter(entry -> entry instanceof Undone || entry instanceof WaitRevealed).count();
+        traces = (int) entries.stream()
+                .filter(entry -> entry instanceof Undone || entry instanceof WaitRevealed || entry instanceof TimeAdded)
+                .count();
         lastScopeId = entries.stream()
                 .filter(ScopeOpened.class::isInstance)
                 .mapToInt(JournalEntry::scopeId)
@@ -112,6 +115,10 @@ public class Journal {
         recordTrace(new WaitRevealed(playerNumber, List.copyOf(waitedFor)));
     }
 
+    public void recordTimeAdded(TimeAdded added) {
+        recordTrace(added);
+    }
+
     private void recordTrace(JournalEntry trace) {
         if (openScope != ROOT_SCOPE) {
             throw new FrakCallTheAdmiralException();
@@ -158,7 +165,8 @@ public class Journal {
     }
 
     /**
-     * Without the traces of undos and reveals, so a seeded game draws alike after one and the same input as without it.
+     * Without the traces of undos, reveals and added time, so a seeded game draws alike after one and the same input as
+     * without it.
      */
     public int playedSize() {
         return entries.size() - traces;

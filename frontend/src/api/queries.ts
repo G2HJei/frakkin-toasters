@@ -27,8 +27,8 @@ export interface Logins {
 export type GameStatus = 'LOBBY' | 'RUNNING' | 'FINISHED';
 export type GameMode = 'STANDARD' | 'SANDBOX';
 export type EndReason = 'WON' | 'ABANDONED' | 'CANCELLED';
-export type VoteKind = 'VACATE' | 'ABANDON';
-export type LeaveReason = 'LEFT' | 'VOTED_OUT' | 'KICKED' | 'BANNED';
+export type VoteKind = 'VACATE' | 'ABANDON' | 'EXTRA_TIME';
+export type LeaveReason = 'LEFT' | 'VOTED_OUT' | 'KICKED' | 'BANNED' | 'REMOVED' | 'TIMED_OUT';
 
 // a game still to play: the play page lists no finished game
 export interface GameSummary {
@@ -187,13 +187,16 @@ export interface Room {
   endedAt: string | null;
   playerCount: number | null;
   vacantSeats: number[];
+  // the vacant seats of a live game with no time left, which only a bot takes
+  outOfTime: number[];
   votes: Vote[];
   seatHistory: SeatHolder[];
   rematchId: string | null;
   online: string[];
 }
 
-// a vote to vacate a seat (its player number), or to abandon the game (0), with the seated players who voted
+// a vote to vacate a seat (its player number), or to abandon the game or for more time (0), with the seated players who
+// voted
 export interface Vote {
   kind: VoteKind;
   playerNumber: number;

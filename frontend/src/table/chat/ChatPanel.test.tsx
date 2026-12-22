@@ -228,6 +228,7 @@ describe('ChatPanel', () => {
         seatLine(3, 'bot', 'REMOVED'),
         seatLine(4, 'u2', 'VOTED_OUT', 1),
         seatLine(5, 'u3', 'BANNED', 1),
+        seatLine(6, 'u1', 'TIMED_OUT', 1),
       ],
       names: { u1: 'Dee', bot: 'Steady Bot 1', u2: 'Gaeta', u3: 'Zarek' },
     });
@@ -238,8 +239,9 @@ describe('ChatPanel', () => {
     expect(screen.getByText("The host removed Steady Bot 1 from Laura Roslin's seat.")).toBeVisible();
     expect(screen.getByText("The players voted Gaeta out of William Adama's seat.")).toBeVisible();
     expect(screen.getByText('The host banned Zarek from the game.')).toBeVisible();
+    expect(screen.getByText("Dee ran out of time and lost William Adama's seat.")).toBeVisible();
     // under the site's name once, with no character or observer of the user it names
-    expect(heads()).toEqual([true, false, false, false, false]);
+    expect(heads()).toEqual([true, false, false, false, false, false]);
     expect(document.querySelector('.chat-head')!.textContent).toMatch(/^Frakkin Toastersadmin/);
     expect(document.querySelector('.actor')).toBeNull();
   });

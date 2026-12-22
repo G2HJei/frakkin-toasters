@@ -27,6 +27,8 @@ const GLYPHS = {
   UNDO: '<path d="M8.5 4.5 4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4"/>',
   // an open eye: the log's line of whom a secret pause waits for
   REVEAL: '<path d="M2 12c2.6-4.4 6-6.6 10-6.6S19.4 7.6 22 12c-2.6 4.4-6 6.6-10 6.6S4.6 16.4 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  // a stopwatch: the log's line of time added to a live game's clock
+  TIMER: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/><path d="M9.5 2.5h5M12 2.5V6M18 6.5l1.5 1.5"/>',
 };
 
 export type GlyphName = keyof typeof GLYPHS;

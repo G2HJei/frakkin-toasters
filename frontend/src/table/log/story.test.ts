@@ -97,6 +97,20 @@ describe('logStory', () => {
     expect(lines[0].words.filter((part) => part.icon).map((part) => part.keepsPortrait)).toEqual([true, true]);
   });
 
+  it('tells of time added to the clock, by the host in a seat or without one, and by a vote', () => {
+    const added = (playerNumber: number | null, voted: boolean) => ({ kind: 'TimeAddedLog', playerNumber, voted, minutes: 30, at: null }) as LogEntry;
+    const lines = logStory([added(1, false), added(null, false), added(null, true)], { ...CONTEXT, iconOf: partIcon }).flatMap((turn) =>
+      turn.steps.flatMap((step) => step.lines),
+    );
+
+    expect(lines.map((line) => [line.actor, line.namedAs, lineText(line)])).toEqual([
+      [1, 'Host', "added 30 minutes to everyone's time"],
+      [null, undefined, "Host added 30 minutes to everyone's time"],
+      [null, undefined, "The players voted to add 30 minutes to everyone's time"],
+    ]);
+    expect(new Set(lines.map((line) => line.key)).size).toBe(3);
+  });
+
   describe('cards put back on a deck', () => {
     const hidden = (fact: string, count: number) =>
       ({ kind: 'Hidden', fact, playerNumber: null, otherPlayerNumber: null, deck: 'CRISIS', pile: null, skillCheckPile: null, count }) as unknown as FactProjection;

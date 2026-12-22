@@ -17,6 +17,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.TimeAdded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.WaitRevealed;
 import xyz.zlatanov.frakkintoasters.event.ActionEvent;
@@ -861,6 +862,79 @@ class GameEngineTest {
 
         assertEquals(snapshot(silent), snapshot(revealed));
         assertEquals(silent.journal().playedSize(), revealed.journal().playedSize());
+    }
+
+    @Test
+    void addedTimeLeavesATraceAtAnyPauseAndAnswersNothing() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+
+        engine.addTime(1, false, 30);
+
+        assertEquals(new TimeAdded(1, false, 30), engine.journal().entries().getLast());
+        assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
+        assertRestoresTheSameGame();
+
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        engine.submit(3, new SecretTestEvent(3, false));
+        val asked = statuses(engine);
+
+        engine.addTime(null, true, 30);
+
+        assertEquals(new TimeAdded(null, true, 30), engine.journal().entries().getLast());
+        assertEquals(asked, statuses(engine));
+        assertRestoresTheSameGame();
+    }
+
+    @Test
+    void aGameThatIsOverGetsNoMoreTime() {
+        playScript();
+
+        assertRejected(() -> engine.addTime(1, false, 30));
+    }
+
+    @Test
+    void aSeededGameGoesOnAfterAddedTimeAsWithoutIt() {
+        val script = new ScriptEvent(all(single(PLAYER_1_SELECTS), single(new DrawSkillCardsEvent(1, Map.of(TACTICS, 2))),
+                single(PLAYER_2_SELECTS), CYLONS_WIN));
+        val without = new GameEngine(3, 42L, script);
+        val with = new GameEngine(3, 42L, script);
+        with.addTime(1, false, 30);
+
+        for (val game : List.of(without, with)) {
+            game.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        }
+
+        assertEquals(snapshot(without), snapshot(with));
+        assertEquals(without.journal().playedSize(), with.journal().playedSize());
+    }
+
+    // The clock isn't the game's: an undo goes back past the time, which stays, and its line with it.
+    @Test
+    void anUndoKeepsTheTimeAddedSince() {
+        engine = start(atOnce(PLAYER_2_MAY_PLAY, PLAYER_3_MAY_PLAY));
+        engine.addTime(null, true, 30);
+        val beforeTheSelection = engine.journal().entries();
+        engine.submit(1, new SelectCharacterEvent(1, SAUL_TIGH));
+        engine.addTime(1, false, 30);
+        engine.revealWaitedFor(1);
+        engine.submit(2, new SecretTestEvent(2, false));
+        engine.addTime(null, true, 30);
+
+        val kept = engine.undo(1, Set.of());
+
+        assertEquals(beforeTheSelection.size(), kept);
+        val left = List.of(new TimeAdded(1, false, 30), new TimeAdded(null, true, 30), new Undone(1));
+        assertEquals(Stream.concat(beforeTheSelection.stream(), left.stream()).toList(), engine.journal().entries());
+        assertWaitingFor(new AwaitingDecision(PLAYER_1_SELECTS));
+        assertRestoresTheSameGame();
+
+        // the next one takes the trace of the undo back with the input after it, but not the time before it
+        engine.submit(1, new SelectCharacterEvent(1, HELENA_CAIN));
+        engine.undo(1, Set.of());
+
+        assertEquals(Stream.concat(beforeTheSelection.stream(), Stream.concat(left.stream(), Stream.of(new Undone(1)))).toList(),
+                engine.journal().entries());
+        assertRestoresTheSameGame();
     }
 
     // Player 2 spent his miracle token, so passing is all he can do: the engine passes for him, and only player 3 is

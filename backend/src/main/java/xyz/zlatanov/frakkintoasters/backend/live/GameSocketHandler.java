@@ -128,6 +128,7 @@ public class GameSocketHandler extends TextWebSocketHandler {
             });
             sessions.passModes(connection.gameBundleId(), connection.viewer(), connection.userId(),
                     modes -> connection.send(messages.autoPass(modes)));
+            sessions.clock(connection.gameBundleId(), clock -> connection.send(messages.clock(clock, connection.viewer())));
             if (keepsNotes(connection)) {
                 connection.send(messages.notes(notes.of(connection.gameBundleId(), connection.userId())));
             }

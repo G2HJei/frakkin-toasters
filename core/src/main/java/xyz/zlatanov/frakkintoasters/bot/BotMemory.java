@@ -23,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.FactProjecti
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Hidden;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.ScopeLog;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.Shown;
+import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.TimeAddedLog;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.UndoLog;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection.WaitRevealedLog;
 import xyz.zlatanov.frakkintoasters.state.PlayerPile;
@@ -353,6 +354,8 @@ public final class BotMemory {
                 case LiveUpdateProjection.ChoiceLog choice -> choice(choice);
                 // that he may play a card doesn't say that he holds one
                 case WaitRevealedLog ignored -> {
+                }
+                case TimeAddedLog ignored -> {
                 }
             }
         }

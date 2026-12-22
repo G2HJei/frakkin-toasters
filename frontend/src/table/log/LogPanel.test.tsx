@@ -382,22 +382,26 @@ describe('LogPanel with a skill check', () => {
 });
 
 describe('LogPanel leading each line', () => {
-  it("leads a player's line with his portrait, the game's with an empty token as wide and the host's undo and reveal with their glyphs, in a seat or not", () => {
+  it("leads a player's line with his portrait, the game's with an empty token as wide and the host's undo, reveal and added time with their glyphs, in a seat or not", () => {
     const undo = { kind: 'UndoLog', playerNumber: null, at: '2026-12-07T13:55:00Z' } as unknown as LogEntry;
     const seatedUndo = { kind: 'UndoLog', playerNumber: 1, at: '2026-12-07T13:56:00Z' } as unknown as LogEntry;
     const reveal = { kind: 'WaitRevealedLog', playerNumber: 1, waitedFor: [2], at: '2026-12-07T13:57:00Z' } as unknown as LogEntry;
+    const added = (playerNumber: number | null, voted: boolean) =>
+      ({ kind: 'TimeAddedLog', playerNumber, voted, minutes: 30, at: '2026-12-07T13:58:00Z' }) as unknown as LogEntry;
     const lines = [
       { ...line('moves', MOVES, 'moves to the Armory'), actor: 1, character: 'WILLIAM_ADAMA' },
       line('morale', DRAWS, 'The fleet loses 1 morale'),
       line('undo', undo, 'Host used undo to rollback the game'),
       { ...line('seated-undo', seatedUndo, 'used undo to rollback the game'), actor: 1, character: 'WILLIAM_ADAMA', namedAs: 'Host' },
       { ...line('reveal', reveal, 'revealed that the game waits for Laura Roslin'), actor: 1, character: 'WILLIAM_ADAMA', namedAs: 'Host' },
+      { ...line('time', added(1, false), "added 30 minutes to everyone's time"), actor: 1, character: 'WILLIAM_ADAMA', namedAs: 'Host' },
+      line('voted-time', added(null, true), "The players voted to add 30 minutes to everyone's time"),
     ];
     usePlayback.setState({ story: [{ turn: 1, player: 1, character: 'WILLIAM_ADAMA', steps: [{ step: null, at: null, lines }] }] });
     render(<LogPanel />);
 
     const tokens = [...document.querySelectorAll('.lines > li.scope')].map((item) => item.querySelector('.line-token')!);
-    const [undone, revealed] = (['UNDO', 'REVEAL'] as const).map((name) => {
+    const [undone, revealed, timer] = (['UNDO', 'REVEAL', 'TIMER'] as const).map((name) => {
       const { container, unmount } = render(<Glyph name={name} />);
       const markup = container.querySelector('svg')!.innerHTML;
       unmount();
@@ -406,6 +410,7 @@ describe('LogPanel leading each line', () => {
     const glyphs = new Map([
       [undone, 'undo'],
       [revealed, 'eye'],
+      [timer, 'timer'],
     ]);
     expect(tokens.map((token) => (token.querySelector('img') ? 'portrait' : (glyphs.get(token.querySelector('svg.glyph')?.innerHTML ?? '') ?? 'empty')))).toEqual([
       'portrait',
@@ -413,7 +418,9 @@ describe('LogPanel leading each line', () => {
       'undo',
       'undo',
       'eye',
+      'timer',
+      'timer',
     ]);
-    expect(screen.getAllByText('Host').length).toBe(2);
+    expect(screen.getAllByText('Host').length).toBe(3);
   });
 });

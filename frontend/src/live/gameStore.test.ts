@@ -149,6 +149,24 @@ describe('the game store, fed by a socket', () => {
     expect(useSelection.getState().picked).toEqual([]);
   });
 
+  it('keeps the game and the picks as time is added, whose line it hands the table, but not with a move', () => {
+    const added = { kind: 'TimeAddedLog', playerNumber: null, voted: true, minutes: 30, at: null } as LogEntry;
+    sockets[0].receive({ type: 'game', token: 't1', game: game('SETUP') });
+    const { game: had, version } = useGameStore.getState();
+    useSelection.getState().pick({ type: 'kind', kind: 'SacrificeEvent' });
+
+    sockets[0].receive({ type: 'update', update: { entries: [added] }, interim: [] });
+    sockets[0].receive({ type: 'game', token: 't2', game: game('SETUP') });
+
+    expect(useGameStore.getState()).toMatchObject({ token: 't2', version, fresh: [added], log: [added] });
+    expect(useGameStore.getState().game).toBe(had);
+    expect(useSelection.getState().picked).toHaveLength(1);
+
+    sockets[0].receive({ type: 'update', update: { entries: [added, scope(1)] }, interim: [] });
+    sockets[0].receive({ type: 'game', token: 't3', game: game('MOVEMENT') });
+    expect(useGameStore.getState().version).toBe(version + 1);
+  });
+
   it('replaces the log when a whole log comes, e.g. after an undo', () => {
     sockets[0].receive({ type: 'log', log: { entries: [scope(1), scope(2), scope(3)] } });
     sockets[0].receive({ type: 'log', log: { entries: [scope(1)] } });

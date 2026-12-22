@@ -124,7 +124,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   line, led by its player's portrait and name; an event about no player (no `playerNumber`) has no name and an empty
   portrait's place, so its words line up with a player's. The traces of the host's tools are led by a red glyph
   (`art/Glyph.tsx`, `HOST_GLYPHS`) instead of a portrait, whether the host holds a seat or not: an undo by an arrow turning
-  back (`UNDO`), a reveal by an eye (`REVEAL`).
+  back (`UNDO`), a reveal by an eye (`REVEAL`), added time by a timer (`TIMER`), also when the players voted for it.
 - The end of a skill check is one line, "The skill check cards are discarded" (`SKILL_CHECK_DISCARDED`), which names
   and pictures none of them: they fly to their discard piles. Its shuffle has no words: its line is the overview's rows
   of the piles it sorts the cards into, "Matching" and "Not matching", each card under the portrait of who put it in
@@ -167,8 +167,10 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   from `StartGameEvent`'s `CurrentPlayerChanged`, which is told nowhere else). An undo's trace (`UndoLog`) is a line of
   its own where the undo went back to: "Host used undo to rollback the game", "Host" in the name's place (`namedAs`);
   the lines of what it undid are gone. A reveal's (`WaitRevealedLog`) is told alike: "Host revealed that the game waits
-  for Laura Roslin" (`waitRevealedParts`). It comes as an update whose game is the one the table has, so `gameStore`
-  keeps that game and its `version`, and with them what the named player picked so far.
+  for Laura Roslin" (`waitRevealedParts`), and so is a live game's added time (`TimeAddedLog`, `timeAddedWords`): "Host
+  added 30 minutes to everyone's time." or "The players voted to add 30 minutes to everyone's time." Either comes as an
+  update whose game is the one the table has, so `gameStore` keeps that game and its `version` (`onlyTraces`), and with
+  them what the asked player picked so far.
 - A title shows its insignia in front of its name, never its holder's portrait ("The [insignia] President draws a
   Quorum Card", `titlePart`). The Mutineer card shows the Mutineer's insignia in front of its name and of the words "the
   Mutineer card" (`{!LoyaltyCard:MUTINEER}`, `mutineerIconArt`). A space area of Galactica's or of the Cylon Fleet

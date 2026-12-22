@@ -3,8 +3,12 @@ package xyz.zlatanov.frakkintoasters.backend.game;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
@@ -14,6 +18,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Reason;
 import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.EndReason;
 import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.GameStatus;
+import xyz.zlatanov.frakkintoasters.backend.game.GameBundle.Pace;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.Frames;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.GameMessage;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.Publication;
@@ -45,6 +50,7 @@ import xyz.zlatanov.frakkintoasters.state.exception.FrakCallTheAdmiralException;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -52,6 +58,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -66,8 +73,11 @@ import static xyz.zlatanov.frakkintoasters.backend.game.CommandResult.rejected;
 @Service
 public class GameSessions {
 
-    static final String ABANDONED = "The game was abandoned";
-    static final String GAME_OVER = "The game is over";
+    static final String ABANDONED   = "The game was abandoned";
+    static final String GAME_OVER   = "The game is over";
+    static final String OUT_OF_TIME = "Your time has run out";
+
+    public static final int EXTRA_MINUTES = 30;
 
     private final GameBundles                         bundles;
     private final SeatResults                         results;
@@ -81,16 +91,28 @@ public class GameSessions {
     private final ObjectProvider<ProjectionSink>      sinks;
     private final ApplicationEventPublisher           events;
     private final boolean                             takeOnlyAnswers;
+    private final boolean                             loadLiveGames;
+    private final Clock                               time;
     // A running game stays until a restart: its engine holds what the journal doesn't, the cards chosen ahead for a
     // skill check. An ended game and a sandbox leave once nobody has them open (release).
     private final ConcurrentHashMap<UUID, GameSession>   cache = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
 
+    @Autowired
     public GameSessions(GameBundles bundles, SeatResults results, JournalStore store, PassSettings settings,
                         MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
                         TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
                         ApplicationEventPublisher events,
-                        @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers) {
+                        @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers,
+                        @Value("${frakkin.clock.sweeping:true}") boolean loadLiveGames) {
+        this(bundles, results, store, settings, notices, codec, tokens, randomness, transaction, sinks, events,
+                takeOnlyAnswers, loadLiveGames, Clock.systemUTC());
+    }
+
+    GameSessions(GameBundles bundles, SeatResults results, JournalStore store, PassSettings settings,
+                 MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
+                 TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
+                 ApplicationEventPublisher events, boolean takeOnlyAnswers, boolean loadLiveGames, Clock time) {
         this.bundles = bundles;
         this.results = results;
         this.store = store;
@@ -103,6 +125,48 @@ public class GameSessions {
         this.sinks = sinks;
         this.events = events;
         this.takeOnlyAnswers = takeOnlyAnswers;
+        this.loadLiveGames = loadLiveGames;
+        this.time = time;
+    }
+
+    // Or a live game nobody opens would stand still after a deploy.
+    @EventListener(ApplicationReadyEvent.class)
+    void ready() {
+        if (loadLiveGames) {
+            loadLiveGames();
+        }
+    }
+
+    void loadLiveGames() {
+        for (val id : bundles.runningLive()) {
+            try {
+                withLock(id, () -> session(id));
+            } catch (GameNotAvailableException e) {
+                log.info("The live game {} stays closed: {}", id, e.getMessage());
+            } catch (RuntimeException e) {
+                log.error("The live game {} couldn't be loaded", id, e);
+            }
+        }
+    }
+
+    // While the database is still there: the wait under way is paid up to now, and none until the app is back.
+    @EventListener(ContextClosedEvent.class)
+    void stopping() {
+        for (val session : List.copyOf(cache.values())) {
+            if (session.clock().isEmpty()) {
+                continue;
+            }
+            try {
+                withLock(session.gameBundleId(), () -> {
+                    if (over(session).isEmpty()) {
+                        keep(session, session.clock().orElseThrow().at(time.instant()));
+                    }
+                    return null;
+                });
+            } catch (RuntimeException e) {
+                log.warn("The clock of game {} couldn't be stored", session.gameBundleId(), e);
+            }
+        }
     }
 
     public void start(UUID gameBundleId, int playerCount, ObjectiveCard objective) {
@@ -114,6 +178,9 @@ public class GameSessions {
             val session = new GameSession(gameBundleId, withOptions(engine), List.of());
             loadPassModes(session);
             val at = now();
+            bundles.find(gameBundleId).filter(bundle -> bundle.pace() == Pace.LIVE).ifPresent(bundle ->
+                    session.clock(waiting(session, SeatClock.start(session.view().players().size(),
+                            bundle.minutesPerPlayer(), bundles.peoplesSeats(gameBundleId), time.instant()))));
             transaction.executeWithoutResult(ignored -> {
                 store.append(gameBundleId, 1, session.journal().entries(), at);
                 bundles.seed(gameBundleId, engine.seed().orElse(null));
@@ -244,14 +311,16 @@ public class GameSessions {
         }
         val undoer = viewer instanceof Viewer.PlayerViewer(int player) ? player : null;
         return toolCommand(gameBundleId, viewer, token, session -> {
+            val arrived = time.instant();
+            final int kept;
             try {
-                session.engine().undo(undoer, bundles.botSeats(gameBundleId));
+                kept = session.engine().undo(undoer, bundles.botSeats(gameBundleId));
             } catch (InvalidActionException e) {
                 return rejected(Reason.INVALID, e.getMessage());
             }
             val id = session.gameBundleId();
-            // the engine kept the entries up to the pause it went back to, and left its trace after them
-            val kept = session.sequence() - 1;
+            // the time stays as it is: the clock isn't the game's
+            session.clock().ifPresent(clock -> session.clock(waiting(session, clock.at(arrived))));
             val at = now();
             try {
                 transaction.executeWithoutResult(ignored -> {
@@ -281,6 +350,67 @@ public class GameSessions {
         val revealer = viewer instanceof Viewer.PlayerViewer(int player) ? player : null;
         return toolCommand(gameBundleId, viewer, token,
                 session -> run(session, () -> session.engine().revealWaitedFor(revealer), passModes(session), null));
+    }
+
+    /**
+     * Every seat of a live game gets {@link #EXTRA_MINUTES} more, one at 0 too, and the log tells everyone.
+     *
+     * @param playerNumber the host's seat, {@code null} without one or for a vote
+     * @param voted        whether the players voted for it, and not the host alone
+     */
+    public CommandResult addTime(UUID gameBundleId, Integer playerNumber, boolean voted) {
+        return withLock(gameBundleId, () -> {
+            final GameSession session;
+            try {
+                session = session(gameBundleId);
+            } catch (GameNotAvailableException e) {
+                return rejected(Reason.INVALID, e.getMessage());
+            }
+            val over = over(session);
+            if (over.isPresent()) {
+                return over.get();
+            }
+            if (session.clock().isEmpty()) {
+                return rejected(Reason.INVALID, "Only a live game has a clock");
+            }
+            return run(session, () -> session.engine().addTime(playerNumber, voted, EXTRA_MINUTES), passModes(session), null);
+        });
+    }
+
+    /**
+     * @return the seats of each live game whose player has no time left, which is stored
+     */
+    public Map<UUID, List<Integer>> outOfTime() {
+        val found = new HashMap<UUID, List<Integer>>();
+        for (val session : List.copyOf(cache.values())) {
+            if (session.clock().isEmpty()) {
+                continue;
+            }
+            withLock(session.gameBundleId(), () -> {
+                // one that ended or left the memory since has no clock running
+                if (cache.get(session.gameBundleId()) != session || over(session).isPresent()) {
+                    return null;
+                }
+                val clock = session.clock().orElseThrow().at(time.instant());
+                if (!clock.outOfTime().isEmpty()) {
+                    keep(session, clock);
+                    found.put(session.gameBundleId(), clock.outOfTime());
+                }
+                return null;
+            });
+        }
+        return found;
+    }
+
+    /**
+     * A live game's clock as it stands, to a connection that comes to the table: under the game's lock, so a new turn
+     * that comes meanwhile reaches it after it. The consumer must only queue.
+     */
+    public void clock(UUID gameBundleId, Consumer<SeatClock> send) {
+        withLock(gameBundleId, () -> {
+            session(gameBundleId).clock().map(clock -> clock.at(time.instant())).ifPresent(send);
+            return null;
+        });
     }
 
     public CommandResult inject(UUID gameBundleId, Viewer viewer, String token, JsonNode event) {
@@ -316,6 +446,9 @@ public class GameSessions {
             val over = over(session);
             if (over.isPresent()) {
                 return over.get();
+            }
+            if (outOfTime(session, viewer)) {
+                return rejected(Reason.INVALID, OUT_OF_TIME); // they could answer for him
             }
             val expected = passModes(session);
             if (viewer instanceof Viewer.PlayerViewer(int seat)) {
@@ -370,7 +503,8 @@ public class GameSessions {
 
     /**
      * A seat of a running game changed hands: it takes its new holder's toggles, none while it waits for one, and loses
-     * the cards its last holder chose ahead. A pass they make is the engine's, as after a change.
+     * the cards its last holder chose ahead. A pass they make is the engine's, as after a change. A live game's clock
+     * runs only for a person.
      */
     public void seatsChanged(UUID gameBundleId) {
         withLock(gameBundleId, () -> {
@@ -392,6 +526,8 @@ public class GameSessions {
             if (session.sandbox()) {
                 return null;
             }
+            session.clock().ifPresent(clock ->
+                    keep(session, clock.at(time.instant()).heldBy(bundles.peoplesSeats(gameBundleId))));
             val held = settings.load(gameBundleId, session.view().players().size()).bySeat();
             val expected = passModes(session);
             expected.replaceAll((seat, ignored) -> held.getOrDefault(seat, PassModes.NONE));
@@ -468,6 +604,7 @@ public class GameSessions {
                 results.characters(gameBundleId, session.view());
             });
             session.close();
+            session.clock().ifPresent(clock -> keep(session, waiting(session, clock.at(time.instant()))));
             publish(session, session.sequence(), false);
             return null;
         });
@@ -559,6 +696,9 @@ public class GameSessions {
             if (over.isPresent()) {
                 return over.get();
             }
+            if (outOfTime(session, viewer)) {
+                return rejected(Reason.INVALID, OUT_OF_TIME);
+            }
             if (!tokens.matches(token, gameBundleId, session.sequence()) && !seesTheSame(session, viewer, token)) {
                 return new Rejected(Reason.STALE, "The game has moved on", handOut(session, viewer));
             }
@@ -594,6 +734,7 @@ public class GameSessions {
      */
     private CommandResult run(GameSession session, Runnable input, Map<Integer, PassModes> expected, Integer mover) {
         val id = session.gameBundleId();
+        val arrived = time.instant();
         val before = session.sequence();
         val ended = ended(session);
         val modesBefore = passModes(session);
@@ -607,6 +748,8 @@ public class GameSessions {
             return rejected(Reason.FAILURE, e instanceof FrakCallTheAdmiralException ? e.getMessage() : "The game failed");
         }
         val entries = session.journal().entries().subList(before, session.sequence());
+        // The wait it ends is paid up to its arrival, the next one begins once it ran.
+        session.clock().ifPresent(clock -> session.clock(waiting(session, changedBy(entries, clock.at(arrived)))));
         val at = now();
         val passes = new ArrayList<SavedPass>();
         try {
@@ -629,6 +772,8 @@ public class GameSessions {
         session.stored(before, at);
         publish(session, before, false);
         passes.forEach(pass -> sink().passModes(id, pass.userId(), pass.modes()));
+        session.clock().filter(ignored -> entries.stream().anyMatch(GameSessions::changesTheClock))
+                .ifPresent(clock -> sink().clock(id, clock));
         if (!ended && ended(session)) {
             // the room shows the game's status and winner
             events.publishEvent(new RoomChanged(id));
@@ -637,8 +782,43 @@ public class GameSessions {
     }
 
     // the log's times are to the second
-    private static Instant now() {
-        return Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    private Instant now() {
+        return time.instant().truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    private void keep(GameSession session, SeatClock clock) {
+        bundles.time(session.gameBundleId(), clock);
+        session.clock(clock);
+    }
+
+    // The clock goes on for whom the game asks now: nobody once it is over.
+    private SeatClock waiting(GameSession session, SeatClock clock) {
+        val input = session.closed() ? Optional.<PendingInput>empty() : session.engine().pendingInput();
+        return clock.asking(input.map(PendingInput::players).orElse(List.of()),
+                input.map(PendingInput::secret).orElse(false), time.instant());
+    }
+
+    private static SeatClock changedBy(List<JournalEntry> entries, SeatClock before) {
+        var clock = before;
+        for (val entry : entries) {
+            clock = switch (entry) {
+                case JournalEntry.TimeAdded added -> clock.plus(added.minutes());
+                case JournalEntry.FactRecorded(int ignored, GameFact.TurnStarted started) -> clock.newTurn();
+                default -> clock;
+            };
+        }
+        return clock;
+    }
+
+    private static boolean changesTheClock(JournalEntry entry) {
+        return entry instanceof JournalEntry.TimeAdded
+                || entry instanceof JournalEntry.FactRecorded(int ignored, GameFact.TurnStarted started);
+    }
+
+    // Whether the sweep that takes his seat came by or not.
+    private boolean outOfTime(GameSession session, Viewer viewer) {
+        return viewer instanceof Viewer.PlayerViewer(int seat)
+                && session.clock().filter(clock -> clock.at(time.instant()).outOfTime(seat)).isPresent();
     }
 
     private static boolean ended(GameSession session) {
@@ -674,6 +854,10 @@ public class GameSessions {
         loadPassModes(session);
         if (bundle.abandoned()) {
             session.close();
+        }
+        if (bundle.timeLeft() != null) {
+            session.clock(waiting(session, new SeatClock(bundle.timeLeft(), bundle.timeShown(),
+                    bundles.peoplesSeats(gameBundleId), Set.of(), false, time.instant())));
         }
         cache.put(gameBundleId, session);
         return session;
@@ -776,6 +960,7 @@ public class GameSessions {
                 outcome.orElse(null),
                 input.map(PendingInput::players).orElse(List.of()),
                 input.map(PendingInput::secret).orElse(false));
+        session.clock().ifPresent(clock -> bundles.time(session.gameBundleId(), clock));
         if (outcome.isPresent()) {
             session.report().ifPresent(report -> results.won(session.gameBundleId(), report));
         } else {

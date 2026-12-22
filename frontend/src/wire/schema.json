@@ -1,5 +1,5 @@
 {
-  "formatVersion" : 75,
+  "formatVersion" : 76,
   "types" : {
     "ABetterMachineEvent" : {
       "kind" : "record",
@@ -3282,6 +3282,23 @@
           "t" : "int",
           "nullable" : false,
           "role" : "player"
+        }
+      } ]
+    },
+    "ClockMessage" : {
+      "kind" : "record",
+      "type" : "clock",
+      "interfaces" : [ "ServerMessage" ],
+      "components" : [ {
+        "name" : "seats",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "nullable" : false,
+            "t" : "ref",
+            "name" : "SeatTime"
+          }
         }
       } ]
     },
@@ -8858,7 +8875,7 @@
     "JournalEntry" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "AutoPassed", "ChoiceMade", "EventInjected", "FactRecorded", "OnlyAnswerTaken", "ScopeClosed", "ScopeOpened", "Undone", "WaitRevealed" ]
+      "members" : [ "AutoPassed", "ChoiceMade", "EventInjected", "FactRecorded", "OnlyAnswerTaken", "ScopeClosed", "ScopeOpened", "TimeAdded", "Undone", "WaitRevealed" ]
     },
     "JumpPreparation" : {
       "kind" : "enum",
@@ -9174,7 +9191,7 @@
     },
     "LeaveReason" : {
       "kind" : "enum",
-      "values" : [ "LEFT", "VOTED_OUT", "KICKED", "BANNED", "REMOVED" ]
+      "values" : [ "LEFT", "VOTED_OUT", "KICKED", "BANNED", "REMOVED", "TIMED_OUT" ]
     },
     "LegalAnswers" : {
       "kind" : "record",
@@ -9283,7 +9300,7 @@
     "LogEntry" : {
       "kind" : "union",
       "discriminator" : "kind",
-      "members" : [ "ChoiceLog", "ScopeLog", "UndoLog", "WaitRevealedLog" ]
+      "members" : [ "ChoiceLog", "ScopeLog", "TimeAddedLog", "UndoLog", "WaitRevealedLog" ]
     },
     "LogMessage" : {
       "kind" : "record",
@@ -15198,6 +15215,17 @@
           }
         }
       }, {
+        "name" : "outOfTime",
+        "type" : {
+          "nullable" : true,
+          "t" : "list",
+          "of" : {
+            "t" : "int",
+            "nullable" : false,
+            "role" : "player"
+          }
+        }
+      }, {
         "name" : "votes",
         "type" : {
           "nullable" : true,
@@ -15547,7 +15575,7 @@
     },
     "SeatChange" : {
       "kind" : "enum",
-      "values" : [ "TOOK", "LEFT", "VOTED_OUT", "KICKED", "BANNED", "REMOVED" ]
+      "values" : [ "TOOK", "LEFT", "VOTED_OUT", "KICKED", "BANNED", "REMOVED", "TIMED_OUT" ]
     },
     "SeatHolder" : {
       "kind" : "record",
@@ -15590,6 +15618,26 @@
           "nullable" : true,
           "t" : "enum",
           "name" : "LeaveReason"
+        }
+      } ]
+    },
+    "SeatTime" : {
+      "kind" : "record",
+      "tagged" : false,
+      "interfaces" : [ ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "player"
+        }
+      }, {
+        "name" : "left",
+        "type" : {
+          "t" : "long",
+          "nullable" : false,
+          "role" : "count"
         }
       } ]
     },
@@ -15777,7 +15825,7 @@
     "ServerMessage" : {
       "kind" : "union",
       "discriminator" : "type",
-      "members" : [ "AutoPassMessage", "BotAnsweredMessage", "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "GameMessage", "LogMessage", "NotesMessage", "NotesRefusedMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
+      "members" : [ "AutoPassMessage", "BotAnsweredMessage", "ChatLogMessage", "ChatMessage", "ChatRejectedMessage", "ClockMessage", "GameMessage", "LogMessage", "NotesMessage", "NotesRefusedMessage", "PongMessage", "ProblemRefusedMessage", "ProblemReportedMessage", "RefusedMessage", "RejectedMessage", "ReportMessage", "RoomMessage", "UpdateMessage" ]
     },
     "SetATrapPassEvent" : {
       "kind" : "record",
@@ -17371,6 +17419,64 @@
         }
       } ]
     },
+    "TimeAdded" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "JournalEntry" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      }, {
+        "name" : "voted",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "minutes",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      } ]
+    },
+    "TimeAddedLog" : {
+      "kind" : "record",
+      "tagged" : true,
+      "interfaces" : [ "LogEntry" ],
+      "components" : [ {
+        "name" : "playerNumber",
+        "type" : {
+          "t" : "int",
+          "nullable" : true,
+          "role" : "player"
+        }
+      }, {
+        "name" : "voted",
+        "type" : {
+          "t" : "boolean",
+          "nullable" : false
+        }
+      }, {
+        "name" : "minutes",
+        "type" : {
+          "t" : "int",
+          "nullable" : false,
+          "role" : "count"
+        }
+      }, {
+        "name" : "at",
+        "type" : {
+          "t" : "string",
+          "nullable" : true
+        }
+      } ]
+    },
     "Title" : {
       "kind" : "enum",
       "values" : [ "PRESIDENT", "ADMIRAL", "CAG" ]
@@ -18559,7 +18665,7 @@
     },
     "VoteKind" : {
       "kind" : "enum",
-      "values" : [ "VACATE", "ABANDON" ]
+      "values" : [ "VACATE", "ABANDON", "EXTRA_TIME" ]
     },
     "VoteMessage" : {
       "kind" : "record",
@@ -18914,6 +19020,7 @@
     "chatLog" : "ChatLogMessage",
     "chatRejected" : "ChatRejectedMessage",
     "choose" : "ChooseMessage",
+    "clock" : "ClockMessage",
     "closeSeats" : "CloseSeatsMessage",
     "game" : "GameMessage",
     "history" : "HistoryMessage",

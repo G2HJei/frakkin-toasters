@@ -95,6 +95,7 @@ const room = {
   endReason: 'WON',
   playerCount: 2,
   vacantSeats: [],
+  outOfTime: [],
   votes: [],
   seatHistory: [
     { playerNumber: 1, userId: 'adama', name: 'Bill', since: '', until: null, reason: null },

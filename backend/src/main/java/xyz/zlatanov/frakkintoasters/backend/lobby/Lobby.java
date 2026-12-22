@@ -88,13 +88,16 @@ public class Lobby {
      * @param objective   the host's choice in the lobby, which the game starts with
      * @param closedSeats the lobby's seats the host closed, its highest free ones; none once the game started
      * @param pace        the host's choice in the lobby too, with the minutes each player of a live game has
+     * @param outOfTime   the vacant seats of a live game with no time left, which only a bot takes: never one somebody
+     *                    holds, which would tell whom a secret pause asks
      */
     public record Room(UUID id, String name, GameStatus status, GameMode mode, UUID hostUserId, ObjectiveCard objective,
                        int closedSeats, Pace pace, int minutesPerPlayer, boolean practice,
                        List<Participant> players, List<Participant> observers, Team winnerTeam,
                        boolean openable, String unavailableReason, Long seed, EndReason endReason,
                        Instant startedAt, Instant endedAt,
-                       Integer playerCount, List<Integer> vacantSeats, List<Vote> votes, List<SeatHolder> seatHistory,
+                       Integer playerCount, List<Integer> vacantSeats, List<Integer> outOfTime, List<Vote> votes,
+                       List<SeatHolder> seatHistory,
                        UUID rematchId, List<UUID> online) {
     }
 
@@ -142,41 +145,55 @@ public class Lobby {
 
     // What a change of the seats leaves to do once its transaction is committed: the connections of the user it moved
     // close (everyone's, after a cancel), an abandon ends the game under its lock, which mustn't wait for the row this
-    // transaction locks, a seat of the running game that changed hands takes its new holder's toggles, and the seat
-    // lines it wrote in the chat reach the tables.
+    // transaction locks, a seat of the running game that changed hands takes its new holder's toggles and clock, a live
+    // game gets the time it was given, and the seat lines it wrote in the chat reach the tables.
     private record Change(Map<UUID, Disconnect> disconnect, Disconnect everyone, boolean abandon, boolean seats,
-                          List<ChatLine> told) {
+                          ExtraTime extraTime, List<ChatLine> told) {
 
         static Change none() {
-            return new Change(Map.of(), null, false, false, List.of());
+            return new Change(Map.of(), null, false, false, null, List.of());
         }
 
         static Change disconnect(UUID userId, Disconnect why) {
-            return new Change(Map.of(userId, why), null, false, why == Disconnect.SEAT_CHANGED, List.of());
+            return new Change(Map.of(userId, why), null, false, why == Disconnect.SEAT_CHANGED, null, List.of());
         }
 
         static Change abandon(boolean abandon) {
-            return new Change(Map.of(), null, abandon, false, List.of());
+            return new Change(Map.of(), null, abandon, false, null, List.of());
         }
 
         static Change everyone(Disconnect why) {
-            return new Change(Map.of(), why, false, false, List.of());
+            return new Change(Map.of(), why, false, false, null, List.of());
         }
 
         static Change seatChanged() {
-            return new Change(Map.of(), null, false, true, List.of());
+            return none().seatChangedIf(true);
+        }
+
+        Change seatChangedIf(boolean changed) {
+            return new Change(disconnect, everyone, abandon, seats || changed, extraTime, told);
         }
 
         // the bots don't play on alone: a change that leaves no person in a seat abandons the game
         Change abandonedIf(boolean nobodyLeft) {
-            return new Change(disconnect, everyone, abandon || nobodyLeft, seats, told);
+            return new Change(disconnect, everyone, abandon || nobodyLeft, seats, extraTime, told);
+        }
+
+        Change adding(ExtraTime time) {
+            return new Change(disconnect, everyone, abandon, seats, time, told);
         }
 
         Change telling(ChatLine line) {
             val all = new ArrayList<>(told);
             all.add(line);
-            return new Change(disconnect, everyone, abandon, seats, List.copyOf(all));
+            return new Change(disconnect, everyone, abandon, seats, extraTime, List.copyOf(all));
         }
+    }
+
+    /**
+     * @param playerNumber the host's seat, none without one or for a vote
+     */
+    private record ExtraTime(Integer playerNumber, boolean voted) {
     }
 
     public Room host(UUID userId, String name) {
@@ -218,11 +235,13 @@ public class Lobby {
                 ? null
                 : "Saved by another version of the game (format " + bundle.formatVersion() + ")";
         val here = presence.online(gameBundleId);
+        val vacant = vacantSeats(bundle, players);
         return new Room(bundle.id(), bundle.name(), bundle.status(), bundle.mode(), bundle.hostUserId(),
                 bundle.objective(), bundle.status() == GameStatus.LOBBY ? bundle.closedSeats() : 0,
                 bundle.pace(), bundle.minutesPerPlayer(), bundle.practice(), players, everyone.stream().filter(participant -> !participant.isPlayer()).toList(),
                 bundle.winnerTeam(), unavailable == null, unavailable, bundle.seed(), bundle.endReason(),
-                bundle.startedAt(), bundle.endedAt(), bundle.playerCount(), vacantSeats(bundle, players),
+                bundle.startedAt(), bundle.endedAt(), bundle.playerCount(), vacant,
+                vacant.stream().filter(bundle::outOfTime).toList(),
                 bundle.status() == GameStatus.RUNNING ? votes(gameBundleId, players) : List.of(),
                 seats.history(gameBundleId), bundle.rematchId(),
                 everyone.stream().map(Participant::userId).filter(here::contains).toList());
@@ -311,8 +330,9 @@ public class Lobby {
                 val seat = me.playerNumber();
                 vacate(gameBundleId, me, LeaveReason.LEFT);
                 val left = Change.disconnect(userId, Disconnect.SEAT_CHANGED).telling(tell(bundle, userId, seat, SeatChange.LEFT));
-                return (toBot ? left.telling(tell(bundle, seatBot(gameBundleId, seat, preset, true), seat, SeatChange.TOOK)) : left)
-                        .abandonedIf(nobodySeated(gameBundleId));
+                return personLeft(gameBundleId, toBot
+                        ? left.telling(tell(bundle, seatBot(gameBundleId, seat, preset, true), seat, SeatChange.TOOK))
+                        : left);
             }
             if (host) {
                 throw refused(HttpStatus.CONFLICT, "The host can't leave his game");
@@ -346,8 +366,8 @@ public class Lobby {
             if (ban) {
                 seats.ban(gameBundleId, userId);
             }
-            val removed = Change.disconnect(userId, ban ? Disconnect.BANNED : Disconnect.REMOVED)
-                    .abandonedIf(seated && nobodySeated(gameBundleId));
+            val gone = Change.disconnect(userId, ban ? Disconnect.BANNED : Disconnect.REMOVED).seatChangedIf(seated);
+            val removed = seated ? personLeft(gameBundleId, gone) : gone;
             return target.isPlayer()
                     ? removed.telling(tell(bundle, userId, target.playerNumber(), ban ? SeatChange.BANNED : SeatChange.KICKED))
                     : removed;
@@ -441,6 +461,9 @@ public class Lobby {
             if (everyone.stream().anyMatch(participant -> Integer.valueOf(playerNumber).equals(participant.playerNumber()))) {
                 throw refused(HttpStatus.CONFLICT, "The seat is taken");
             }
+            if (bundle.outOfTime(playerNumber)) {
+                throw refused(HttpStatus.CONFLICT, "That seat has no time left. The host can give it to a bot.");
+            }
             val me = find(everyone, userId);
             if (me.isPresent() && me.get().isPlayer()) {
                 throw refused(HttpStatus.CONFLICT, "You hold a seat already");
@@ -479,6 +502,17 @@ public class Lobby {
                 }
                 return Change.abandon(host || passes(gameBundleId, kind, 0, players));
             }
+            if (kind == VoteKind.EXTRA_TIME) {
+                if (bundle.pace() != Pace.LIVE) {
+                    throw refused(HttpStatus.CONFLICT, "Only a live game has a clock");
+                }
+                if (host) {
+                    seats.clearVotes(gameBundleId, kind, 0);
+                    return Change.none().adding(new ExtraTime(find(players, userId).map(Participant::playerNumber).orElse(null), false));
+                }
+                seats.vote(gameBundleId, kind, 0, userId);
+                return votedTime(gameBundleId, Change.none());
+            }
             val holder = players.stream()
                     .filter(player -> player.playerNumber() == playerNumber)
                     .findFirst()
@@ -494,18 +528,38 @@ public class Lobby {
             }
             if (host || passes(gameBundleId, kind, playerNumber, players)) {
                 vacate(gameBundleId, holder, LeaveReason.VOTED_OUT);
-                return Change.disconnect(holder.userId(), Disconnect.SEAT_CHANGED)
-                        .telling(tell(bundle, holder.userId(), playerNumber, SeatChange.VOTED_OUT))
-                        .abandonedIf(nobodySeated(gameBundleId));
+                return personLeft(gameBundleId, Change.disconnect(holder.userId(), Disconnect.SEAT_CHANGED)
+                        .telling(tell(bundle, holder.userId(), playerNumber, SeatChange.VOTED_OUT)));
             }
             return Change.none();
+        });
+    }
+
+    /**
+     * The player of a live game's seat with no time left loses it, as by a vote. Not if he got more time since, or
+     * somebody else holds the seat.
+     */
+    public void timeOut(UUID gameBundleId, int playerNumber) {
+        change(gameBundleId, () -> {
+            val bundle = lock(gameBundleId);
+            val holder = participants.of(gameBundleId).stream()
+                    .filter(participant -> Integer.valueOf(playerNumber).equals(participant.playerNumber()))
+                    .filter(Participant::isPerson)
+                    .findFirst();
+            if (bundle.status() != GameStatus.RUNNING || !bundle.outOfTime(playerNumber) || holder.isEmpty()) {
+                return Change.none();
+            }
+            val user = holder.get().userId();
+            vacate(gameBundleId, holder.get(), LeaveReason.TIMED_OUT);
+            return personLeft(gameBundleId, Change.disconnect(user, Disconnect.SEAT_CHANGED)
+                    .telling(tell(bundle, user, playerNumber, SeatChange.TIMED_OUT)));
         });
     }
 
     public Room withdraw(UUID gameBundleId, UUID userId, VoteKind kind, int playerNumber) {
         transaction.executeWithoutResult(ignored -> {
             requireRunningGame(lock(gameBundleId));
-            seats.withdraw(gameBundleId, kind, kind == VoteKind.ABANDON ? 0 : playerNumber, userId);
+            seats.withdraw(gameBundleId, kind, kind == VoteKind.VACATE ? playerNumber : 0, userId);
         });
         return changed(gameBundleId);
     }
@@ -750,6 +804,10 @@ public class Lobby {
         if (done.seats()) {
             sessions.seatsChanged(gameBundleId);
         }
+        // before the room, which tells that a seat without time opened again
+        if (done.extraTime() != null) {
+            sessions.addTime(gameBundleId, done.extraTime().playerNumber(), done.extraTime().voted());
+        }
         val room = changed(gameBundleId);
         // after the room, which names whoever took a seat
         done.told().forEach(line -> events.publishEvent(new Chat.Posted(gameBundleId, line)));
@@ -790,6 +848,21 @@ public class Lobby {
         seats.withdrawAll(gameBundleId, holder.userId());
     }
 
+    // A person left a seat of the running game: the open vote for more time may need fewer votes now.
+    private Change personLeft(UUID gameBundleId, Change change) {
+        return nobodySeated(gameBundleId) ? change.abandonedIf(true) : votedTime(gameBundleId, change);
+    }
+
+    private Change votedTime(UUID gameBundleId, Change change) {
+        val players = participants.of(gameBundleId).stream().filter(Participant::isPlayer).toList();
+        if (!passes(gameBundleId, VoteKind.EXTRA_TIME, 0, players)) {
+            return change;
+        }
+        // so it can be held again
+        seats.clearVotes(gameBundleId, VoteKind.EXTRA_TIME, 0);
+        return change.adding(new ExtraTime(null, true));
+    }
+
     private boolean passes(UUID gameBundleId, VoteKind kind, int playerNumber, List<Participant> players) {
         val vote = votes(gameBundleId, players).stream()
                 .filter(open -> open.kind() == kind && open.playerNumber() == playerNumber)
@@ -809,7 +882,7 @@ public class Lobby {
         }
         return byVote.values().stream().map(ballots -> {
             val first = ballots.getFirst();
-            val voters = first.kind() == VoteKind.ABANDON ? seated.size() : seated.size() - 1;
+            val voters = first.kind() == VoteKind.VACATE ? seated.size() - 1 : seated.size();
             return new Vote(first.kind(), first.playerNumber(), ballots.stream().map(Ballot::userId).toList(), voters / 2 + 1);
         }).toList();
     }

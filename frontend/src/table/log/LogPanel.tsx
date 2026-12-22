@@ -553,8 +553,8 @@ const ENTER: Keyframe[] = [
   { backgroundColor: 'rgba(143, 208, 255, 0)' },
 ];
 
-// what leads the traces of the host's tools instead of a portrait
-const HOST_GLYPHS: Partial<Record<LogEntry['kind'], GlyphName>> = { UndoLog: 'UNDO', WaitRevealedLog: 'REVEAL' };
+// what leads the traces of the host's tools instead of a portrait, and that of the players' vote for more time
+const HOST_GLYPHS: Partial<Record<LogEntry['kind'], GlyphName>> = { UndoLog: 'UNDO', WaitRevealedLog: 'REVEAL', TimeAddedLog: 'TIMER' };
 
 function Line({ line, entering, onReplay }: { line: LogLine; entering: boolean; onReplay?(line: string): void }) {
   const table = useTable();

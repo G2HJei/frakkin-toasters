@@ -137,6 +137,21 @@ public class GameBundles {
                 .update();
     }
 
+    /**
+     * Leaves {@code updated_at} alone: it is the last move, and time that runs out is none.
+     */
+    void time(UUID id, SeatClock clock) {
+        jdbc.sql("UPDATE game_bundle SET time_left = :left, time_shown = :shown WHERE id = :id")
+                .param("id", id)
+                .param("left", clock.left().toArray(Long[]::new))
+                .param("shown", clock.shown().toArray(Long[]::new))
+                .update();
+    }
+
+    List<UUID> runningLive() {
+        return jdbc.sql("SELECT id FROM game_bundle WHERE status = 'RUNNING' AND pace = 'LIVE'").query(UUID.class).list();
+    }
+
     public void closedSeats(UUID id, int closedSeats) {
         jdbc.sql("UPDATE game_bundle SET closed_seats = :closed WHERE id = :id")
                 .param("id", id)
@@ -166,10 +181,19 @@ public class GameBundles {
     }
 
     public Set<Integer> botSeats(UUID id) {
+        return seats(id, true);
+    }
+
+    Set<Integer> peoplesSeats(UUID id) {
+        return seats(id, false);
+    }
+
+    private Set<Integer> seats(UUID id, boolean bots) {
         return Set.copyOf(jdbc.sql("""
                         SELECT p.player_number FROM participant p JOIN app_user u ON u.id = p.user_id
-                        WHERE p.game_bundle_id = :id AND p.player_number IS NOT NULL AND u.bot IS NOT NULL""")
+                        WHERE p.game_bundle_id = :id AND p.player_number IS NOT NULL AND (u.bot IS NOT NULL) = :bots""")
                 .param("id", id)
+                .param("bots", bots)
                 .query(Integer.class)
                 .list());
     }
@@ -211,7 +235,14 @@ public class GameBundles {
                 row.getBoolean("practice"),
                 row.getInt("closed_seats"),
                 Pace.valueOf(row.getString("pace")),
-                row.getInt("minutes_per_player"));
+                row.getInt("minutes_per_player"),
+                times(row, "time_left"),
+                times(row, "time_shown"));
+    }
+
+    private static List<Long> times(ResultSet row, String column) throws SQLException {
+        var times = row.getArray(column);
+        return times == null ? null : List.of((Long[]) times.getArray());
     }
 
     private static Instant instant(Timestamp timestamp) {

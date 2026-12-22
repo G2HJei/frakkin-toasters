@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.backend.game.CommandResult.Rejected;
 import xyz.zlatanov.frakkintoasters.backend.game.PassSettings;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.Frames;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink.GameMessage;
+import xyz.zlatanov.frakkintoasters.backend.game.SeatClock;
 import xyz.zlatanov.frakkintoasters.backend.journal.JournalCodec;
 import xyz.zlatanov.frakkintoasters.backend.journal.WireCodec;
 import xyz.zlatanov.frakkintoasters.backend.lobby.Lobby.Room;
@@ -19,6 +20,7 @@ import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 import xyz.zlatanov.frakkintoasters.projection.GameReport;
 import xyz.zlatanov.frakkintoasters.projection.InterimProjection;
 import xyz.zlatanov.frakkintoasters.projection.LiveUpdateProjection;
+import xyz.zlatanov.frakkintoasters.projection.Viewer;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -163,6 +165,17 @@ public class Messages {
         val message = NODES.objectNode();
         message.put("type", "autoPass");
         message.set("modes", PassSettings.json(modes));
+        return JournalCodec.stringify(message);
+    }
+
+    public String clock(SeatClock clock, Viewer viewer) {
+        val times = clock.seenBy(viewer);
+        val message = NODES.objectNode();
+        message.put("type", "clock");
+        val seats = message.putArray("seats");
+        for (int seat = 1; seat <= times.size(); seat++) {
+            seats.addObject().put("playerNumber", seat).put("left", times.get(seat - 1));
+        }
         return JournalCodec.stringify(message);
     }
 

@@ -24,7 +24,7 @@ export interface GameState {
   arriving: LogEntry[];
   arrivingInterim: InterimProjection[];
   rejected: RejectedMessage | null;
-  // how many game messages came, so a view can tell a new game from the same one: none for a reveal's
+  // how many game messages came, so a view can tell a new game from the same one: none for a reveal's or added time's
   version: number;
   // an answer to send once the option just chosen asks its decision (answers.ts)
   intent: Intent | null;
@@ -63,9 +63,9 @@ export const useGameStore = create<GameState>((set) => ({
     set((state) => {
       switch (message.type) {
         case 'game': {
-          // a reveal only adds a line to the log: the game stays the one the table has, and whoever it names keeps what
-          // he picked so far
-          const same = state.game !== null && onlyReveals(state.arriving);
+          // a reveal and added time only add a line to the log: the game stays the one the table has, and whoever it
+          // asks keeps what he picked so far
+          const same = state.game !== null && onlyTraces(state.arriving);
           return {
             token: message.token,
             game: same ? state.game : message.game,
@@ -107,8 +107,8 @@ export const useGameStore = create<GameState>((set) => ({
   reset: () => set({ ...initial }),
 }));
 
-function onlyReveals(entries: LogEntry[]): boolean {
-  return entries.length > 0 && entries.every((entry) => entry.kind === 'WaitRevealedLog');
+function onlyTraces(entries: LogEntry[]): boolean {
+  return entries.length > 0 && entries.every((entry) => entry.kind === 'WaitRevealedLog' || entry.kind === 'TimeAddedLog');
 }
 
 // The whole log that came, with the entries the page had where it only goes on from them, as after a reconnect: by them

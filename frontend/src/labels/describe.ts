@@ -154,6 +154,11 @@ export function waitRevealedParts(waitedFor: number[], context: LabelContext): P
   return [{ text: 'revealed that the game waits for ' }, ...joinParts(waitedFor.map((player) => [{ ...playerPart(player, context), keepsPortrait: true }]))];
 }
 
+// The trace of time added to a live game's clock: under the host's name, or told of the players who voted for it.
+export function timeAddedWords(voted: boolean, minutes: number): string {
+  return `${voted ? 'The players voted to add' : 'added'} ${minutes} minutes to everyone's time`;
+}
+
 // The setup's line of the random player who gets the current player token (rule A3.7.1), under his name.
 export const STARTING_PLAYER_WORDS = 'is the starting player';
 

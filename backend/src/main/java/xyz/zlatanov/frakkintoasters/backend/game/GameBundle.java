@@ -22,6 +22,9 @@ import java.util.UUID;
  * @param closedSeats            the lobby's seats the host closed, its highest free ones; none count once it started
  * @param pace                   the host's choice in the lobby; a practice game and a sandbox are always {@code PBEM}
  * @param minutesPerPlayer       what each player of a live game has for the whole of it
+ * @param timeLeft               what each seat of a live game had left as its clock was stored last, in milliseconds by
+ *                               seat ({@link SeatClock}): none before the start, nor in a {@code PBEM} game
+ * @param timeShown              what the others were shown of it then
  */
 public record GameBundle(UUID id,
                          String name,
@@ -44,7 +47,9 @@ public record GameBundle(UUID id,
                          boolean practice,
                          int closedSeats,
                          Pace pace,
-                         int minutesPerPlayer) {
+                         int minutesPerPlayer,
+                         List<Long> timeLeft,
+                         List<Long> timeShown) {
 
     public enum GameMode {
         STANDARD,
@@ -67,6 +72,10 @@ public record GameBundle(UUID id,
         WON,
         ABANDONED,
         CANCELLED
+    }
+
+    public boolean outOfTime(int seat) {
+        return timeLeft != null && seat <= timeLeft.size() && timeLeft.get(seat - 1) == 0;
     }
 
     public boolean abandoned() {

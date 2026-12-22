@@ -18,5 +18,7 @@ export function seatChangeText(change: SeatChange, name: string, seat: string | 
       return `The host removed ${name} from ${place}.`;
     case 'BANNED':
       return `The host banned ${name} from the game.`;
+    case 'TIMED_OUT':
+      return `${name} ran out of time and lost ${place}.`;
   }
 }

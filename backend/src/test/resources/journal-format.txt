@@ -1,4 +1,4 @@
-format version 75
+format version 76
 enum Allegiance = HUMAN, CYLON
 enum AllyCard = AARON_DORAL, AARON_KELLY, ALEX_CRASHDOWN_QUARTARARO, ANASTASIA_DEE_DUALLA, BILLY_KEIKEYA, BRENDAN_HOT_DOG_COSTANZA, BROTHER_CAVIL, CALLANDRA_CALLY_TYROL, CAPRICA_SIX, CHIEF_GALEN_TYROL, DANNA_BIERS, DIANA_HARDBALL_SEELIX, SHERMAN_COTTLE, ELLEN_TIGH, FELIX_GAETA, GAIUS_BALTAR, HELENA_CAIN, KARA_STARBUCK_THRACE, KARL_HELO_AGATHON, KENDRA_SHAW, LAURA_ROSLIN, LEE_APOLLO_ADAMA, LEOBEN_CONOY, LOUANNE_KAT_KATRAINE, LOUIS_HOSHI, MARGARET_RACETRACK_EDMONDSON, PRIESTESS_ELOSHA, ROMO_LAMPKIN, SAMUEL_T_ANDERS, SAUL_TIGH, SHARON_BOOMER_VALERII, SIMON_ONEILL, TOM_ZAREK, TORY_FOSTER, WILLIAM_ADAMA
 enum AllyRemoval = ENCOUNTERED, LOCATION_DAMAGED, CHARACTER_CHOSEN
@@ -795,6 +795,7 @@ record TheRedStripesPassEvent()
 record TheStrongSurviveEvent(playerNumber: int)
 record TiebreakCardsBeforeSkillCheckEvent(keptCards: List<PlayedCard>)
 record TiebreakInterruptCardsEvent(keptCards: List<PlayedInterruptCard>)
+record TimeAdded(playerNumber: int?, voted: boolean, minutes: int)
 record TitleFact.AdmiralAssigned(character: Character)
 record TitleFact.CagAssigned(character: Character)
 record TitleFact.PresidentAssigned(character: Character)

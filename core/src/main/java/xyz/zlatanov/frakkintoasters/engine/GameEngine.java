@@ -13,6 +13,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ChoiceMade;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.EventInjected;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.TimeAdded;
 import xyz.zlatanov.frakkintoasters.engine.pass.AutoPass;
 import xyz.zlatanov.frakkintoasters.engine.pass.CardsAhead;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassMode;
@@ -328,24 +329,31 @@ public class GameEngine {
      * auto-pass toggles don't pass, and leaves a trace there for the log. A secret pause is always undone: standing at
      * it would show the table that someone may play a card. A pass of the toggles is no input, so it is undone with the
      * input before it, and a "Pass once" it used stays used. The cards chosen ahead are dropped: the check they were
-     * chosen for may not be under way there.
+     * chosen for may not be under way there. The traces of added time it goes back past are left again before its own,
+     * as the time stays.
      *
      * @param playerNumber the seat of whoever undoes, {@code null} without one
      * @param botSeats     the seats a bot holds now: their inputs are undone on the way to a person's, as a bot would
      *                     only answer again
+     * @return how many of the journal's entries it kept, which the traces it left come after
      */
-    public void undo(Integer playerNumber, Set<Integer> botSeats) {
+    public int undo(Integer playerNumber, Set<Integer> botSeats) {
         val entries = journal.entries();
         val starts = new ArrayList<>(inputStarts);
         for (int at = starts.size() - 1; at >= 0; at--) {
             if (inputBy(entries.get(starts.get(at))).filter(botSeats::contains).isPresent()) {
                 continue;
             }
-            rebuild(new Journal(entries.subList(0, starts.get(at))));
+            val kept = starts.get(at);
+            rebuild(new Journal(entries.subList(0, kept)));
             if (asksForAnAnswer()) {
+                entries.subList(kept, entries.size()).stream()
+                        .filter(TimeAdded.class::isInstance)
+                        .map(TimeAdded.class::cast)
+                        .forEach(journal::recordTimeAdded);
                 journal.recordUndo(playerNumber);
                 cardsAhead.clear();
-                return;
+                return kept;
             }
         }
         rebuild(new Journal(entries));
@@ -364,6 +372,19 @@ public class GameEngine {
             throw new InvalidActionException("Everyone sees whom the game waits for");
         }
         journal.recordWaitRevealed(playerNumber, input.players());
+    }
+
+    /**
+     * Leaves a trace for the log that every seat was given more time, which only a live game's clock keeps: the engine
+     * has none. It answers nothing and is no input.
+     *
+     * @param playerNumber the host's seat, {@code null} without one or for a vote
+     */
+    public void addTime(Integer playerNumber, boolean voted, int minutes) {
+        if (agenda.isEmpty()) {
+            throw new InvalidActionException("The game is over");
+        }
+        journal.recordTimeAdded(new TimeAdded(playerNumber, voted, minutes));
     }
 
     // The seat whose input begins at this entry: an answer's actor, a chooser, an anytime event's player. A sandbox's

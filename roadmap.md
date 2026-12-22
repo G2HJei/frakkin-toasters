@@ -69,7 +69,7 @@ the log every 5 minutes (`ActivityLog`). Left:
 - **Limits**: per-user rate limits on the lobby and sandbox endpoints (only the chats, the problem reports, the email
   login codes and the number of games a user plays at once are limited today).
 - **Data and backups**: Postgres backups with a restore test. A **journal-format migration story**: `JournalCodec`'s
-  `FORMAT_VERSION` (52 now) refuses to open games saved by another version (`UNAVAILABLE`), and each start of a new
+  `FORMAT_VERSION` (76 now) refuses to open games saved by another version (`UNAVAILABLE`), and each start of a new
   version abandons the running games of an older one (`Cleanup`; a lobby has no format until it starts). That is acceptable in
   development but not for real games. Freeze the format at launch, as late as possible. After that, only additions
   (new facts and events), and no game is ever refused.
@@ -179,7 +179,7 @@ can, and a mail tells them when the game waits for them. The site already sends 
 - **Deadlines and silent seats**: a reminder before a move's deadline. Once it passes, the room puts the vote to vacate
   the seat (`VACATE`, D's seats) to the other players, or a bot takes the seat (as the host's `addBot` seats one in a
   vacant seat today) instead of the game waiting for a new player. A deadline never answers for the player: an answer in their place would be a new
-  rule, like the clock (L).
+  rule. A live game's clock doesn't either: it takes the seat of whoever runs out of time.
 - **Coming back to a game**: the lobby's "my games" lists the games that wait for the player first, with since when.
   The cap of 8 games per user (`GameLimit`) has to allow for players who keep several games by email going.
 
@@ -246,8 +246,8 @@ These need E's replays, a launched site (F) and the statistics (K).
 - **Spectators with a delay**: an observer is sent every update at once, so in a ranked game or a tournament an
   observer could pass hidden moves to a player. Delay the observers' stream (in `ConnectionPool`).
 - **Tournaments and private groups**: invites, groups, scheduled rounds of many tables at once, and the standings.
-  Tournaments need a **clock**, which D left out on purpose. A seat whose time runs out needs a rule: a vote as today,
-  or a bot.
+  Their **clock** can be the live games' (30 minutes to 3 hours per player for the whole game): whoever runs out of
+  time loses his seat, which the host gives to a bot. Without a host at the table, that needs a rule.
 
 ### M. Player achievements
 
@@ -339,7 +339,8 @@ I (play by email) and N (the mobile app) are done as they are; what they list as
 - **Format migration** (2026-11-22): freeze `FORMAT_VERSION` at launch, as late as possible. After that, only
   additions (new facts and events), and a game is never refused.
 - **Defaults** (2026-11-22): the engine answers for a player only when the answer is the only option, and visible to
-  all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A clock (L) would need a new rule.
+  all players, e.g. drawing Skill Cards from a fixed skill set (`takeOnlyAnswers`). A live game's clock (2026-12-22)
+  answers for nobody: a player out of time loses the seat, and the game waits there for a bot.
 - **Chat** (2026-11-22): only public chat. One chat for players and observers (2026-11-25).
 - **Hosting** (2026-11-22): self-hosted on a single small VPS, free to sign up.
 - **Bots** (2026-12-03): in, as seats and as practice opponents. This reverses "out of scope" from 2026-11-22. Built
@@ -353,8 +354,8 @@ I (play by email) and N (the mobile app) are done as they are; what they list as
 
 1. **Ratings and seats that change hands** (L): who a game counts for when a seat was handed over, and whether an
    abandoned game counts at all.
-2. **The clock** (L): only in tournaments, or in ranked games too, and what happens when a seat's time runs out (a
-   vote, a pass, or a bot).
+2. **The clock** (L): whether ranked games are live ones only, and who seats a bot in a tournament when a seat's time
+   runs out.
 3. **Bots in ranked games and tournaments** (L): never, or only to finish a seat whose player left.
 4. **A store app** (N): a PWA only, or a wrapper in the app stores as well.
 5. **Deadlines by email** (I): the deadline a lobby offers by default, and whether a passed deadline only opens the

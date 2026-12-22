@@ -86,6 +86,16 @@ public final class WireMessages {
     public record NotesRefusedMessage(String message) implements ServerMessage {
     }
 
+    // what each seat of a live game has left: the connection's own exactly, the others' as everyone may know it
+    public record ClockMessage(List<SeatTime> seats) implements ServerMessage {
+    }
+
+    /**
+     * @param left in milliseconds
+     */
+    public record SeatTime(int playerNumber, long left) {
+    }
+
     // what the bot answered for a sandbox's asked seat, and why
     public record BotAnsweredMessage(String policy, String reason) implements ServerMessage {
     }
@@ -169,7 +179,7 @@ public final class WireMessages {
     public record RemoveBotMessage(int playerNumber) implements ClientMessage {
     }
 
-    // playerNumber 0 for an abandon
+    // playerNumber 0 for an abandon and for extra time
     public record VoteMessage(Seats.VoteKind kind, int playerNumber) implements ClientMessage {
     }
 
@@ -215,6 +225,7 @@ public final class WireMessages {
             java.util.Map.entry(ProblemRefusedMessage.class, "problemRefused"),
             java.util.Map.entry(NotesMessage.class, "notes"),
             java.util.Map.entry(NotesRefusedMessage.class, "notesRefused"),
+            java.util.Map.entry(ClockMessage.class, "clock"),
             java.util.Map.entry(BotAnsweredMessage.class, "botAnswered"),
             java.util.Map.entry(AutoPassMessage.class, "autoPass"),
             java.util.Map.entry(CardsAheadMessage.class, "cardsAhead"),

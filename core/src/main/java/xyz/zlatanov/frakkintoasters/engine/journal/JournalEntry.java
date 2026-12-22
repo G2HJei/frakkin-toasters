@@ -69,4 +69,19 @@ public sealed interface JournalEntry {
             return Journal.ROOT_SCOPE;
         }
     }
+
+    /**
+     * Every seat of a live game was given more time. A trace for the log, as {@link Undone}, but an undo keeps it: the
+     * clock isn't the game's, so the time stays.
+     *
+     * @param playerNumber the host's seat, {@code null} without one or for a vote
+     * @param voted        whether the players voted for it, and not the host alone
+     */
+    record TimeAdded(Integer playerNumber, boolean voted, int minutes) implements JournalEntry {
+
+        @Override
+        public int scopeId() {
+            return Journal.ROOT_SCOPE;
+        }
+    }
 }

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import xyz.zlatanov.frakkintoasters.backend.game.Disconnect;
 import xyz.zlatanov.frakkintoasters.backend.game.ProjectionSink;
+import xyz.zlatanov.frakkintoasters.backend.game.SeatClock;
 import xyz.zlatanov.frakkintoasters.engine.pass.PassModes;
 
 import java.time.Duration;
@@ -186,6 +187,15 @@ public class ConnectionPool implements ProjectionSink {
     public void passModes(UUID gameBundleId, UUID userId, PassModes modes) {
         broadcast(gameBundleId, connection -> connection.viewer() != null && connection.userId().equals(userId),
                 messages.autoPass(modes));
+    }
+
+    @Override
+    public void clock(UUID gameBundleId, SeatClock clock) {
+        for (val connection : games.getOrDefault(gameBundleId, Set.of())) {
+            if (connection.viewer() != null) {
+                connection.send(messages.clock(clock, connection.viewer()));
+            }
+        }
     }
 
     @Override

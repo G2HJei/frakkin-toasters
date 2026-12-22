@@ -33,6 +33,14 @@ public interface ProjectionSink {
     default void passModes(UUID gameBundleId, UUID userId, PassModes modes) {
     }
 
+    /**
+     * A live game's clock, to everyone at its table, each as his viewer may know it ({@link SeatClock#seenBy}): with a
+     * new turn and with added time, never at another moment, which would tell of a secret wait. Under the game's lock
+     * too.
+     */
+    default void clock(UUID gameBundleId, SeatClock clock) {
+    }
+
     default Set<UUID> connected(UUID gameBundleId) {
         return Set.of();
     }

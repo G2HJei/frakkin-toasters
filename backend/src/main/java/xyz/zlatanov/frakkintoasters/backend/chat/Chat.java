@@ -60,7 +60,9 @@ public class Chat {
         KICKED,
         BANNED,
         // the host took a bot out of its seat
-        REMOVED
+        REMOVED,
+        // a live game's player ran out of time
+        TIMED_OUT
     }
 
     /**

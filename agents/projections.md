@@ -54,8 +54,9 @@ the frontend owns the wording.
   its fields when public, the facts, `automatic` for the only answer the engine took, which only its actor sees: that
   it was his only one can tell what he holds, and `at`, the time of the entry it begins with, from the `times` the
   backend stored beside the journal: the engine has no clock, so without them it's `null`), the choices (`ChoiceLog`)
-  and the traces of undos (`UndoLog`) and of the host's reveals (`WaitRevealedLog`: whom a secret pause waited for, to
-  everyone; the pause's `Waiting` still names nobody, or its change would tell when he answered), each with the `at` of its entry, so the table can place the chat between them. `LiveUpdateProjector` has an exhaustive switch over every
+  and the traces of undos (`UndoLog`), of the host's reveals (`WaitRevealedLog`: whom a secret pause waited for, to
+  everyone; the pause's `Waiting` still names nobody, or its change would tell when he answered) and of added time
+  (`TimeAddedLog`), each with the `at` of its entry, so the table can place the chat between them. `LiveUpdateProjector` has an exhaustive switch over every
   fact, so a new fact doesn't compile until it has a rule. A fact the viewer may not see becomes `Hidden` (a count;
   the log names the color of a draw by the Skill Card deck it came from). A shuffle never shows its order, a draw only a count. The scope of a `SecretEvent` shows only to its actor until it plays a card face up
   (`Disclosure.isSecret`): a pass, a card played face down or an ability stays hidden, a "Declare Emergency" shows.

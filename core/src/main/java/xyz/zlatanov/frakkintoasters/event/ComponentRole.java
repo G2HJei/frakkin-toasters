@@ -15,7 +15,7 @@ public enum ComponentRole {
             "recipientPlayerNumber", "excludedPlayerNumber", "targetHumanPlayer", "ownerPlayerNumber", "otherPlayerNumber",
             "chooser", "actor", "player", "currentPlayer", "actingPlayer", "winnerPlayerNumbers", "winners",
             "waitingForPlayerNumber", "waitedFor", "targetPlayers", "holderPlayerNumber", "administrationPlayerNumber",
-            "drawerPlayerNumber", "lookerPlayerNumber", "discarderPlayerNumber", "vacantSeats", "drawnBy", "placedBy",
+            "drawerPlayerNumber", "lookerPlayerNumber", "discarderPlayerNumber", "vacantSeats", "outOfTime", "drawnBy", "placedBy",
             "drawerNumber", "eliminatedPlayerNumber", "humanLeaders", "cylonLeaders", "revealerPlayerNumber");
     private static final Set<String> SCOPE_NAMES = Set.of("scopeId", "parentId");
     private static final Set<String> COUNT_NAMES = Set.of("count", "amount", "value", "modifier", "distanceBefore",
@@ -39,6 +39,8 @@ public enum ComponentRole {
             "occupationForcesInSupply",
             // the seats the host closed in a lobby, and what a player of a live game has (the backend's Room)
             "closedSeats", "minutesPerPlayer",
+            // the time added to a live game's clock (LiveUpdateProjection.TimeAddedLog)
+            "minutes",
             // where in an update an interim game stands (InterimProjection)
             "entry", "facts");
 

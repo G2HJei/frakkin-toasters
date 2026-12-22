@@ -51,6 +51,9 @@ public final class GameSession {
     // who chose each seat's cards ahead for a skill check (GameEngine.chooseCardsAhead): not the seat's next holder
     private final Map<Integer, UUID> cardsAheadBy = new HashMap<>();
 
+    // a live game's: none for the others
+    private SeatClock clock;
+
     private static final AtomicLong EPOCHS = new AtomicLong();
 
     // A new one at the restore and whenever an undo replaces stored entries: a bot's memory of another epoch may hold
@@ -126,6 +129,14 @@ public final class GameSession {
         } else {
             cardsAheadBy.put(seat, userId);
         }
+    }
+
+    Optional<SeatClock> clock() {
+        return Optional.ofNullable(clock);
+    }
+
+    void clock(SeatClock clock) {
+        this.clock = clock;
     }
 
     public Optional<GameReport> report() {

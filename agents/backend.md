@@ -30,6 +30,23 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   is over" once won, "The game was abandoned"): no answer, anytime event, `undo` or `inject`, so an ending is never
   undone. An abandon that comes after the game ended (the vote passes before the game's lock) leaves it as it ended,
   and `end` never rewrites a finished game.
+  A live game (`game_bundle.pace`, `V57`) has a clock per seat, `SeatClock`, in its `GameSession`, stored with every
+  command in `time_left` and `time_shown` (milliseconds by seat). A seat pays while the game waits for it and a person
+  holds it, from the end of one command to the arrival of the next, whether he is online or not; a vacant seat, a bot's
+  and an ended game cost nobody. The time is the seat's: whoever takes it goes on with what is left.
+  - Secrecy: `left` is the truth, which only the seat's own player is told, and `shown` what everyone else sees
+    (`seenBy`). A secret wait takes from everyone's `shown`, and each `TurnStarted` sets it to `left` rounded up to the
+    minute, or the only time that fell in a turn with one secret wait would be the asked player's.
+  - `ProjectionSink.clock` sends it with a new turn and with added time, never at another moment, which would tell of a
+    secret wait; the page ticks it down in between. A new connection gets `shown` as it stands.
+  - Out of time: `submit`, `choose` and the like are refused from the moment his time is up (`OUT_OF_TIME`), before the
+    sweep comes. `TimeOuts` (`lobby/`; `frakkin.clock.sweep`, 1 min; `frakkin.clock.sweeping`, off in the tests) asks
+    `GameSessions.outOfTime()` for those seats, and `Lobby.timeOut` vacates them.
+  - Added time (`addTime`, 30 minutes for every seat, one at 0 too) is the engine's `TimeAdded` trace, and the clock
+    takes it from the entries a command added. An undo gives no time back and takes none away.
+  - A restart costs nobody: the wait under way is paid and stored as the context closes, without a change of
+    `updated_at`, and every running live game is loaded as the application is ready, so its clock runs before anyone
+    opens it. After a crash the wait since the last command is lost, in the player's favor.
   Every engine it starts or restores takes only answers while `frakkin.take-only-answers` is on (the default, see
   [Engine](engine.md#engine)), and gets the seats' auto-pass toggles (`PassSettings`, `V18`): each participant row's
   `auto_pass`, which `Participants.add` copies from the user's `app_user.auto_pass` defaults when the row is inserted
@@ -183,15 +200,17 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   - Seats of a running game (`Seats`, `V4__seats.sql`): a seat is the `participant` row with its `player_number`, and
     `game_bundle.player_count` the seats; a seat nobody holds is vacant and the game waits there. `seat_holder` keeps
     who held each seat, since and until when, and why he left (`LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`: the
-    host took a bot out, `V23`). A player who `leave`s keeps watching as an observer, and with `{toBot, preset}` a bot
+    host took a bot out, `V23`; `TIMED_OUT`: his time in a live game ran out, `V57`). A player who `leave`s keeps watching as an observer, and with `{toBot, preset}` a bot
     takes his seat at once. Anyone not banned takes a vacant seat (`takeSeat {playerNumber}`), but a user who held a
-    seat of the game may only take that one back. Once no person holds a seat (he left, handed it to a bot, was voted
-    out, kicked or banned), the game is abandoned; one who is only disconnected still holds his.
+    seat of the game may only take that one back, and a seat with no time left takes a bot alone until time is added
+    (`Room.outOfTime`, vacant seats only: a 0 of one somebody holds would tell whom a secret pause asks). Once no person holds a seat (he left, handed it to a bot, was voted
+    out, kicked, banned or timed out), the game is abandoned; one who is only disconnected still holds his.
   - Votes (`vote {kind, playerNumber}`, `withdrawVote`): `VACATE` a seat needs more than half of the
-    other seated players, `ABANDON` more than half of all of them; only seated people vote and count (never a bot, and
+    other seated players, `ABANDON` more than half of all of them, as `EXTRA_TIME` does (a live game's added time); only seated people vote and count (never a bot, and
     no vote vacates a bot's seat), and the host's vote passes at once (his "host action"). The room lists the open
-    votes with the seated voters and what they need.
-  - A change commits first, then `GameSessions` acts: an abandon (under the game's lock, which mustn't wait for the
+    votes with the seated voters and what they need. A vote for extra time that passes is cleared, so it can be held
+    again, and an open one is counted again as a person leaves a seat, which may need fewer votes then.
+  - A change commits first, then `GameSessions` acts: an abandon or added time (under the game's lock, which mustn't wait for the
     row the transaction locked), then `disconnect` closes the moved user's connections with why (`game/Disconnect`,
     mapped by `ConnectionPool`; `disconnectEveryone` all of the game's), then the room goes out, which his closing
     connections never send: `4001` (`SEAT_CHANGED`: he took, left or was voted out of a seat, joined a running game as
@@ -249,11 +268,11 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   [projections.md](projections.md); if building them fails, the move goes out without them), `log` (the whole log, at a
   connection and after an undo, without them), `report` (the `GameReport` of an ended game: on a new connection after the log, and to
   everyone with the command whose entries hold `GameEnded`; `GameSession.report()` reads it once per sequence, so an
-  undo takes it back), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by
+  undo takes it back), `clock {seats: [{playerNumber, left}]}` (a live game's, see `game/`), `rejected`, `pong`, `chat`, `chatLog`, `chatRejected`, `room` (the `Lobby.Room`, written by
   Spring's `JsonMapper`), `refused`, `problemReported`, `problemRefused`, `notes`, `notesRefused`, `autoPass {modes}` (a player's or a sandbox
   user's toggles in the game, to his connection, under the game's lock so they arrive in the order they changed). A new
   connection at the table gets `game`, then `log` (then `report`), then `autoPass` (a player or a sandbox's user), then
-  `notes` (a player), then `chatLog`, then `room`; in a lobby, the `room`, then `chatLog`. The socket is the only way
+  `clock` (a live game's), then `notes` (a player), then `chatLog`, then `room`; in a lobby, the `room`, then `chatLog`. The socket is the only way
   the page hears of the room (a rename isn't pushed). `RoomBroadcast` sends `room` to every connection of the game on a `RoomChanged` event: `Lobby` publishes one
   after each change it commits, `GameSessions` when a command ends the game, and the handler when a user's first
   connection opens or his last closes (`ConnectionPool.add`/`remove` say so: who is online). It builds and queues a
@@ -291,7 +310,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   running game is deleted soon, see `housekeeping/`), which the page names "Frakkin Toasters" as the play page's are:
   `Chat.announce` posts it, and the `Chat.Posted` event has `GameSocketHandler`
   broadcast it as a `chat`. A seat line (`seatChange`, `V25__chat_seat_change.sql`) is the site's too: who took a seat
-  or left it, and how (`TOOK`, `LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`), a bot too, never an observer's
+  or left it, and how (`TOOK`, `LEFT`, `VOTED_OUT`, `KICKED`, `BANNED`, `REMOVED`, `TIMED_OUT`), a bot too, never an observer's
   coming and going. It has the running game's seat. A lobby's has none, before the start or after it: the start closes
   the seats up, so a lobby's seat is no seat of the game. `Lobby` writes it with each seat
   change (`Chat.seatChanged`, in the change's transaction) and publishes its `Chat.Posted` once committed, after the
@@ -356,7 +375,7 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   Crisis Cards, their deck and their events, for every game but a New Caprica one, which has no set-aside deck and is
   abandoned; `V54__format_73.sql`, from 72: Galactica's return and the Admiral's order to leave, and
   `ExecuteEvent.leftBehind`, which old journals leave out as false; `V56__format_75.sql`, from 74: the trace
-  `WaitRevealed`), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
+  `WaitRevealed`; `V58__format_76.sql`, from 75: the trace `TimeAdded`), so the deploy abandons none of the other objectives' games. A change of a component whose stored JSON a migration can rewrite carries them over
   too, with the journals here rewritten alike (`V20__format_55.sql`: an interrupt card answer's `card` into `cards`;
   `V55__format_74.sql`, from 73: `AllyFact.AllyEncountered.placedBy`, taken from the encounter's ally's latest
   earlier `TokenPlacedOnAlly` in the same game, which `AllyPlacerMigrationTest` runs on a schema of its own from the
@@ -416,7 +435,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   rematch), `NewBuildLiveTest` the close of a page of another build. `TestClient.lobby` and `start` set a game up
   through the sockets. `LiveGameTest`, `SandboxLiveTest` and `GameSessionsTest` play `ScriptedTurns`
   beside an engine in memory, which asks for every answer, so they turn `frakkin.take-only-answers` off;
-  `OnlyAnswersTest` plays with it on.
+  `OnlyAnswersTest` plays with it on. A live game's clock: `SeatClockTest` its arithmetic, `LiveClockTest` through its own
+  `GameSessions` and `Lobby` with a clock it moves (who pays, a restart, an undo, a timeout, the votes for more time),
+  and `ClockLiveTest` who is sent it over the socket and when.
 - CI and deploy (`.github/workflows/ci.yml`, its header lists the secrets): `build` runs `./gradlew build` and keeps
   the jar, `e2e` plays `npm run e2e` against that jar with the `dev` profile and a Postgres service on 5433, and on
   master `deploy` uploads the same jar with the `Dockerfile` (which packs a built jar, it doesn't build one) to the

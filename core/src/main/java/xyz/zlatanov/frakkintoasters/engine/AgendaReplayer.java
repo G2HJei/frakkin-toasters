@@ -11,6 +11,7 @@ import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.FactRecorded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.OnlyAnswerTaken;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeClosed;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.ScopeOpened;
+import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.TimeAdded;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.Undone;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.WaitRevealed;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameEnded;
@@ -66,6 +67,7 @@ public final class AgendaReplayer {
                 case AutoPassed passed -> replayer.autoPass(passed);
                 case Undone undone -> replayer.trace(undone);
                 case WaitRevealed revealed -> replayer.trace(revealed);
+                case TimeAdded added -> replayer.trace(added);
             }
         }
         replayer.requirePaused();
@@ -177,7 +179,7 @@ public final class AgendaReplayer {
         taken = passed;
     }
 
-    // An undo stops at a pause and a reveal comes at one, so each leaves its trace between events.
+    // An undo stops at a pause, a reveal and added time come at one, so each leaves its trace between events.
     private void trace(JournalEntry trace) {
         require(openScope == ROOT_SCOPE && taken == null, trace + " is left inside scope " + openScope);
         require(lastScope != ROOT_SCOPE, trace + " is left before the game started");

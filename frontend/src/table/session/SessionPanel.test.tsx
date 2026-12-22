@@ -42,6 +42,7 @@ const room: Room = {
   endedAt: null,
   playerCount: 3,
   vacantSeats: [3],
+  outOfTime: [],
   votes: [{ kind: 'VACATE', playerNumber: 2, voters: ['adama'], needed: 1 }],
   seatHistory: [],
   rematchId: null,

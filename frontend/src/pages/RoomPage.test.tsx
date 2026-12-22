@@ -31,6 +31,7 @@ const room = (changes: Partial<Room> = {}): Room => ({
   endedAt: null,
   playerCount: null,
   vacantSeats: [],
+  outOfTime: [],
   votes: [],
   seatHistory: [],
   rematchId: null,

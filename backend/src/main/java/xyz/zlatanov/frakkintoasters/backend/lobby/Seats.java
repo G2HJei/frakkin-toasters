@@ -21,12 +21,17 @@ public class Seats {
         KICKED,
         BANNED,
         // the host took a bot out of its seat
-        REMOVED
+        REMOVED,
+        // a live game's player ran out of time
+        TIMED_OUT
     }
 
+    // a vote names a seat, 0 for one that is about the whole game
     public enum VoteKind {
         VACATE,
-        ABANDON
+        ABANDON,
+        // more time for every seat of a live game
+        EXTRA_TIME
     }
 
     public record SeatHolder(int playerNumber, UUID userId, String name, Instant since, Instant until, LeaveReason reason) {

@@ -78,6 +78,14 @@ public record LiveUpdateProjection(List<LogEntry> entries) {
     public record WaitRevealedLog(Integer playerNumber, List<Integer> waitedFor, Instant at) implements LogEntry {
     }
 
+    /**
+     * @param playerNumber the host's seat, {@code null} without one or for a vote
+     * @param voted        whether the players voted for it, and not the host alone
+     * @param at           when it was recorded, {@code null} without a time
+     */
+    public record TimeAddedLog(Integer playerNumber, boolean voted, int minutes, Instant at) implements LogEntry {
+    }
+
     public sealed interface FactProjection {
     }
 

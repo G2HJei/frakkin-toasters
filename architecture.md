@@ -102,7 +102,8 @@ toggles ask for.
 ```
 
 The input markers are the journal's `EventInjected` (a sandbox setup or an anytime event run ahead), `OnlyAnswerTaken`,
-`AutoPassed` and the host's traces, the undo's `Undone` and the reveal's `WaitRevealed`.
+`AutoPassed` and the traces for the log, the undo's `Undone`, the reveal's `WaitRevealed` and the added time's
+`TimeAdded`.
 
 ## Turn cycle
 
@@ -235,7 +236,7 @@ gets only what he may see: the `projection/` package of `core` builds the game a
     |    | seats, votes, bots, rematch     |      |                            |
     |    +----------+----------------------+      |                            |
     |               | start, seats changed,       |                            |
-    |               | abandon                     |                            |
+    |               | extra time, abandon         |                            |
     v               v                             v                            |
 +---+---------------+-----------------------------+----------------------------+----------+
 | GameSessions                                                                            |

@@ -442,6 +442,17 @@ class LiveUpdateProjectionTest {
         }
     }
 
+    @Test
+    void addedTimeShowsToEveryone() {
+        val at = Instant.parse("2026-12-22T13:45:00Z");
+        val journal = List.<JournalEntry>of(new JournalEntry.TimeAdded(2, false, 30), new JournalEntry.TimeAdded(null, true, 30));
+
+        for (val viewer : List.of(HOLDER, OTHER, OBSERVER, Viewer.sandbox())) {
+            assertEquals(List.of(new TimeAddedLog(2, false, 30, at), new TimeAddedLog(null, true, 30, at)),
+                    LiveUpdateProjection.of(journal, List.of(at, at), viewer).entries(), viewer.toString());
+        }
+    }
+
     // A scope takes the time of the entry it begins with: its opening, or the first fact of a scope opened before the
     // entries projected. An entry without a time leaves its scope without one.
     @Test
