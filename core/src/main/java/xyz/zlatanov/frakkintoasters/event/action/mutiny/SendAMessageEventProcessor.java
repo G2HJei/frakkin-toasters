@@ -35,7 +35,7 @@ public class SendAMessageEventProcessor extends MutinyCardEventProcessor<SendAMe
 
     @Override
     protected Followup resolve() {
-        val attack = event.centurionId() == null ? NONE : rollDie(SendAMessageResultEventProcessor.ROLL_FOR,
+        val attack = event.centurionId() == null ? NONE : rollDie(player.number(), SendAMessageResultEventProcessor.ROLL_FOR,
                 new SendAMessageResultEvent(event.centurionId()));
         return allOf(damageGalactica(), attack, single(thenDiscard()));
     }

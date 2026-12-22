@@ -177,7 +177,7 @@ class GameReportTest {
             assertEquals(faces.getSum(), dice.faces());
             assertTrue(dice.raiderHits() <= dice.raiderAttacks() && dice.viperHits() <= dice.viperAttacks());
             raiderHits += dice.raiderHits();
-            val raiderRolls = facts.stream().filter(fact -> fact instanceof GameFact.DieRollStarted(var rollFor)
+            val raiderRolls = facts.stream().filter(fact -> fact instanceof GameFact.DieRollStarted(var rollFor, var ignored)
                     && rollFor.kind() == RollKind.RAIDER_ATTACK).count();
             assertEquals(raiderRolls, dice.raiderAttacks(), "seed " + seed);
 

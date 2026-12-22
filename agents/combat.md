@@ -25,7 +25,7 @@ function it resolves the roll by (see [Interrupts](interrupts.md)).
   a Rookie": the CAG), otherwise the player taking an action, the current player when nobody is (rule 11.3.2.2), from
   `DamageChosenViperEvent` options, one per kind of fighter in each place. An assault raptor counts as a viper and is
   destroyed (rule 11.3.2.3), but isn't an option where the card moves the vipers to the "Damaged Vipers" box (choices.md).
-- `AttackCylonShipEvent(humanFighterId, cylonShipId)`: a fighter, or Galactica with "Weapons Control" (`byGalactica`),
+- `AttackCylonShipEvent(humanFighterId, cylonShipId, roller)`: a fighter, or Galactica with "Weapons Control" (`byGalactica`),
   attacks a raider, a heavy raider or a basestar. A piloted fighter's roll gets the "Best of the Best" window. A hit on
   a basestar is a `DamageBasestarEvent`, which destroys it at 3 damage (a critical hit counts 2) and opens the "Major
   Victory" window. "Structural Damage" adds 2. The Ionian Nebula's two alternate tokens resolve first (see

@@ -29,6 +29,6 @@ class ControversialSpeechEventProcessorTest extends EventTestHarness<Controversi
     void rolls() {
         execute(new ControversialSpeechEvent(1));
 
-        assertFollowup(rollDie(ControversialSpeechResultEventProcessor.ROLL_FOR, new ControversialSpeechResultEvent()));
+        assertFollowup(rollDie(1, ControversialSpeechResultEventProcessor.ROLL_FOR, new ControversialSpeechResultEvent()));
     }
 }

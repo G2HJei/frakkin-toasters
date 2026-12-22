@@ -481,7 +481,7 @@ class LegalAnswersTest extends TestHarness {
         val stronger = new SkillCard(4, STRATEGIC_PLANNING);
         val best = new SkillCard(5, BEST_OF_THE_BEST);
         player(1).skillCards().addOnTop(planning, stronger, best, new SkillCard(1, EVASIVE_MANOEUVRES));
-        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER));
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER, 1));
 
         val answers = LegalAnswers.of(game, new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class));
 

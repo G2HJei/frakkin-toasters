@@ -27,7 +27,7 @@ public class OpenInterruptWindowEventProcessor extends EventProcessor<OpenInterr
     public Followup process() {
         val window = event.window();
         if (window.startsDieRoll()) {
-            ops.startDieRoll(window.rollFor());
+            ops.startDieRoll(window.rollFor(), window.roller());
         } else if (window.followsDieRoll() && game.turn().dieRoll().fixed()) {
             return NONE; // "Longshot", "Hotshot": nothing modifies or rerolls the face (rule A2.1.1.13)
         }

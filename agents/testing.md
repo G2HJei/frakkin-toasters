@@ -65,7 +65,7 @@ Engine tests play through `submit` and `choose` and restore at every pause: `res
 | `CrisisCardResolutionTest`, `SuperCrisisCardResolutionTest` | every section (and result) of every card through the real processors with a minimal engine, so none ends in an event without a processor |
 | `EffectTableTest` (`EffectTableGenerator`) | every outcome of every card and of every die roll by what rolls it through the real processors on a mid-game game, diffed into `bot/effects.txt`, which it holds in step with the cards ([bots.md](bots.md#evaluation)) |
 | `InterruptWindowTest` | the secret status, a pass, two holders asked at once and a tiebreak, the same game for either order of their answers, an "Evasive Maneuvers" reroll, one answer with "Evasive Maneuvers" and "Calculations" |
-| `RollAbilitiesTest` | a reroll, a card and an ability from one player in a secret window, the two while another holder is asked, "Longshot", "FTL Operator" on a scripted "FTL Control" roll, "Hotshot" in a real Action step |
+| `RollAbilitiesTest` | a reroll, a card and an ability from one player in a secret window, the two while another holder is asked, "Longshot", "FTL Operator" on a scripted "FTL Control" roll, "Hotshot" in a real Action step, and with the "Best of the Best" Kat plays on another player's attack |
 | `SkillCardActionsTest` | Skill Cards for their "Action:" and "Movement:", a script starting at the step that offers them |
 | `QuorumCardActionsTest`, `MutinyCardActionsTest` | Quorum and Mutiny Card plays |
 | `CharacterActionsTest` | "Action:" abilities ("Organized"'s three locations, with "Dutiful" inside it, "Skilled Politician", "Abuse Power") |

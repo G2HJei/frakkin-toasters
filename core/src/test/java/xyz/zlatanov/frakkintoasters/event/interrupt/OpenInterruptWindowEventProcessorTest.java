@@ -17,6 +17,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static xyz.zlatanov.frakkintoasters.event.Followup.all;
 import static xyz.zlatanov.frakkintoasters.event.Followup.single;
+import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_2;
 import static xyz.zlatanov.frakkintoasters.state.board.Location.GALACTICA_SPACE_4;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
@@ -50,7 +51,7 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
     @Test
     void shouldNotOpenAfterAFixedResult() {
         player(2).skillCards().addOnTop(calculations);
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.replaceDieRoll(5, true);
 
         execute(new OpenInterruptWindowEvent(new AfterDieRoll()));
@@ -155,10 +156,48 @@ class OpenInterruptWindowEventProcessorTest extends EventTestHarness<OpenInterru
         assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCardTypes());
     }
 
+    // "Best of the Best" makes its player roll, so Kat is asked for a "Hotshot" after her cards on another's attack.
+    @Test
+    void shouldAskForHotshotWithBestOfTheBestOnAnotherPlayersAttack() {
+        katsActionStep();
+        player(1).skillCards().addOnTop(new SkillCard(5, BEST_OF_THE_BEST), calculations);
+
+        execute(new OpenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 2)));
+
+        assertFollowup(all(all(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class), new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class)),
+                single(new CloseInterruptWindowEvent())));
+    }
+
+    @Test
+    void shouldNotAskForHotshotWithoutACardBesidesBestOfTheBest() {
+        katsActionStep();
+        player(1).skillCards().addOnTop(new SkillCard(5, BEST_OF_THE_BEST));
+
+        execute(new OpenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 2)));
+
+        assertFollowup(all(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class), new CloseInterruptWindowEvent()));
+    }
+
+    @Test
+    void shouldNotAskForHotshotOnAnotherPlayersRoll() {
+        katsActionStep();
+        player(1).skillCards().addOnTop(new SkillCard(5, BEST_OF_THE_BEST), calculations);
+
+        execute(new OpenInterruptWindowEvent(new BeforeDieRoll(RollFor.OTHER, 2)));
+
+        assertEquals(Optional.empty(), game.turn().interruptWindow());
+    }
+
     @Test
     void shouldNotOpenAWindowWhileOneIsOpen() {
         ops.interrupts().openWindow(new BeforeDieRoll());
 
         assertInvalid(new OpenInterruptWindowEvent(new AfterDieRoll()));
+    }
+
+    private void katsActionStep() {
+        ops.player(1).removeCharacter();
+        player(1).character(LOUANNE_KAT_KATRAINE);
+        ops.changeStep(ACTION);
     }
 }

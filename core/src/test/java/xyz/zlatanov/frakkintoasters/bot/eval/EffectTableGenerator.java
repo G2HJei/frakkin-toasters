@@ -214,7 +214,7 @@ public final class EffectTableGenerator extends TestHarness {
                     throw new AssertionError("rolls for " + rolled.rollFor().source());
                 }
                 nextRoll(face);
-                run(FollowupUtils.rollDie(rolled.rollFor(), rolled.result()));
+                run(FollowupUtils.rollDie(game.decidingPlayerNumber(), rolled.rollFor(), rolled.result()));
                 val outcome = Dice.outcome(rolled.rollFor().steps(), face);
                 sums.merge(outcome, snapshot().plus(before.times(-1)), Effect::plus);
                 faces.merge(outcome, 1, Integer::sum);

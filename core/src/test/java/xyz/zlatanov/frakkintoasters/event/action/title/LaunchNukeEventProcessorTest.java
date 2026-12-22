@@ -28,7 +28,7 @@ class LaunchNukeEventProcessorTest extends EventTestHarness<LaunchNukeEvent> {
         execute(new LaunchNukeEvent(1, GALACTICA_SPACE_2));
 
         assertEquals(1, game.nukes());
-        assertFollowup(rollDie(NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_2, RollSource.NUKE),
+        assertFollowup(rollDie(1, NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_2, RollSource.NUKE),
                 new NukeResultEvent(1, GALACTICA_SPACE_2)));
     }
 
@@ -62,7 +62,7 @@ class LaunchNukeEventProcessorTest extends EventTestHarness<LaunchNukeEvent> {
 
         execute(new LaunchNukeEvent(1, GALACTICA_SPACE_2));
 
-        assertFollowup(rollDie(NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_2, RollSource.NUKE),
+        assertFollowup(rollDie(1, NukeResultEventProcessor.rollFor(game, GALACTICA_SPACE_2, RollSource.NUKE),
                 new NukeResultEvent(1, GALACTICA_SPACE_2)));
     }
 }

@@ -1,5 +1,6 @@
 package xyz.zlatanov.frakkintoasters.event.interrupt;
 
+import lombok.val;
 import xyz.zlatanov.frakkintoasters.state.RollFor;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.EventTestHarness;
@@ -9,6 +10,8 @@ import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterDieRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforePilotedViperAttack;
+import xyz.zlatanov.frakkintoasters.state.interrupt.PlayedInterruptCard;
 import xyz.zlatanov.frakkintoasters.state.interrupt.UsedRollAbility;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
@@ -19,6 +22,7 @@ import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.MOVEMENT;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
 
 class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEvent> {
@@ -90,7 +94,7 @@ class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEv
     @Test
     void shouldNotRerollAFaceAnAbilitySet() {
         characters(KARL_HELO_AGATHON, LAURA_ROSLIN, WILLIAM_ADAMA);
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.replaceDieRoll(4, false);
         ops.interrupts().openWindow(new AfterDieRoll());
 
@@ -200,9 +204,40 @@ class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEv
     }
 
     @Test
-    void shouldNotUseHotshotWhileAnotherPlayerActsInHerActionStep() {
+    void shouldNotUseHotshotOnAnotherPlayersRollInHerActionStep() {
+        katHoldsACardIn(ACTION);
+        ops.startDieRoll(RollFor.OTHER, 2);
+
+        assertInvalid(new UseRollAbilityEvent(1, HOTSHOT, consolidatePower, null));
+    }
+
+    // The current player rolls for the Cylon ships an "Executive Order" brings.
+    @Test
+    void shouldUseHotshotOnHerRollWhileAnotherPlayerActs() {
         katHoldsACardIn(ACTION);
         ops.actingPlayer(2);
+
+        execute(new UseRollAbilityEvent(1, HOTSHOT, consolidatePower, null));
+
+        assertEquals(List.of(new UsedRollAbility(1, HOTSHOT, consolidatePower, null)), game.turn().windowAbilities());
+    }
+
+    // Whoever plays "Best of the Best" rolls it, not the player who attacks.
+    @Test
+    void shouldUseHotshotWithTheBestOfTheBestShePlayedOnAnotherPlayersAttack() {
+        katHoldsACardOnAnotherPlayersAttack();
+        val bestOfTheBest = new SkillCard(5, BEST_OF_THE_BEST);
+        player(1).skillCards().addOnTop(bestOfTheBest);
+        ops.interrupts().play(new PlayedInterruptCard(1, bestOfTheBest, null));
+
+        execute(new UseRollAbilityEvent(1, HOTSHOT, consolidatePower, null));
+
+        assertEquals(List.of(new UsedRollAbility(1, HOTSHOT, consolidatePower, null)), game.turn().windowAbilities());
+    }
+
+    @Test
+    void shouldNotUseHotshotOnAnotherPlayersAttackWithoutBestOfTheBest() {
+        katHoldsACardOnAnotherPlayersAttack();
 
         assertInvalid(new UseRollAbilityEvent(1, HOTSHOT, consolidatePower, null));
     }
@@ -227,8 +262,16 @@ class UseRollAbilityEventProcessorTest extends EventTestHarness<UseRollAbilityEv
     }
 
     private void startedThenOpen(InterruptWindow window) {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.interrupts().openWindow(window);
+    }
+
+    private void katHoldsACardOnAnotherPlayersAttack() {
+        characters(LOUANNE_KAT_KATRAINE, LAURA_ROSLIN, WILLIAM_ADAMA);
+        player(1).skillCards().addOnTop(consolidatePower);
+        ops.changeStep(ACTION);
+        ops.startDieRoll(RollFor.OTHER, 2);
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER, 2));
     }
 
     private void katHoldsACardIn(GameStep step) {

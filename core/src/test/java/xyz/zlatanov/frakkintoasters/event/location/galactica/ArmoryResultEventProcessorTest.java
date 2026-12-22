@@ -54,7 +54,7 @@ class ArmoryResultEventProcessorTest extends EventTestHarness<ArmoryResultEvent>
 
     @Test
     void shouldReadTheModifiedResult() {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.playOnDieRoll(STRATEGIC_PLANNING, 2);
         nextRoll(5);
         ops.rollDie();

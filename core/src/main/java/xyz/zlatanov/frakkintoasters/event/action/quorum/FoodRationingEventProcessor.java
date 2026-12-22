@@ -15,6 +15,6 @@ public class FoodRationingEventProcessor extends QuorumCardEventProcessor<FoodRa
 
     @Override
     protected Followup resolve() {
-        return rollDie(FoodRationingResultEventProcessor.ROLL_FOR, new FoodRationingResultEvent());
+        return rollDie(player.number(), FoodRationingResultEventProcessor.ROLL_FOR, new FoodRationingResultEvent());
     }
 }

@@ -13,7 +13,16 @@ class PlaceShipOnCylonFleetBoardEventProcessorTest extends EventTestHarness<Plac
     void shouldRollForThePlacement() {
         execute(new PlaceShipOnCylonFleetBoardEvent(RAIDER));
 
-        assertFollowup(rollDie(PlaceShipOnCylonFleetBoardResultEventProcessor.ROLL_FOR, new PlaceShipOnCylonFleetBoardResultEvent(RAIDER)));
+        assertFollowup(rollDie(1, PlaceShipOnCylonFleetBoardResultEventProcessor.ROLL_FOR, new PlaceShipOnCylonFleetBoardResultEvent(RAIDER)));
+    }
+
+    @Test
+    void theCurrentPlayerRollsWhoeverActs() {
+        ops.actingPlayer(2);
+
+        execute(new PlaceShipOnCylonFleetBoardEvent(RAIDER));
+
+        assertFollowup(rollDie(1, PlaceShipOnCylonFleetBoardResultEventProcessor.ROLL_FOR, new PlaceShipOnCylonFleetBoardResultEvent(RAIDER)));
     }
 
     @Test

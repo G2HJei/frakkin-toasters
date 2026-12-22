@@ -45,7 +45,7 @@ class BasestarBridgeAbilityEventProcessorTest extends EventTestHarness<BasestarB
     @Test
     void shouldRollForTheJumpOrThePursuit() {
         execute(new BasestarBridgeAbilityEvent(1, JUMP_OR_PURSUIT));
-        assertFollowup(rollDie(new RollFor(RollKind.OTHER, List.of(4), RollSource.BASESTAR_BRIDGE_JUMP_OR_PURSUIT),
+        assertFollowup(rollDie(1, new RollFor(RollKind.OTHER, List.of(4), RollSource.BASESTAR_BRIDGE_JUMP_OR_PURSUIT),
                 new BasestarBridgeAbilityResultEvent(1, JUMP_OR_PURSUIT)));
     }
 
@@ -58,7 +58,7 @@ class BasestarBridgeAbilityEventProcessorTest extends EventTestHarness<BasestarB
     @Test
     void shouldRollForGalacticaDamage() {
         execute(new BasestarBridgeAbilityEvent(1, GALACTICA_DAMAGE));
-        assertFollowup(rollDie(BasestarBridgeAbilityResultEventProcessor.rollFor(game, GALACTICA_DAMAGE),
+        assertFollowup(rollDie(1, BasestarBridgeAbilityResultEventProcessor.rollFor(game, GALACTICA_DAMAGE),
                 new BasestarBridgeAbilityResultEvent(1, GALACTICA_DAMAGE)));
     }
 }

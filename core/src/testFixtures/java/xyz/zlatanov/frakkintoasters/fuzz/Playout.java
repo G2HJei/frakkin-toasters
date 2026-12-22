@@ -235,7 +235,7 @@ public final class Playout {
         val entries = journal.entries();
         val result = new ArrayList<Finding>();
         for (val entry : entries.subList(from, entries.size())) {
-            if (entry instanceof JournalEntry.FactRecorded(int scopeId, GameFact.DieRollStarted(RollFor rollFor))
+            if (entry instanceof JournalEntry.FactRecorded(int scopeId, GameFact.DieRollStarted(RollFor rollFor, Integer ignored))
                     && rollFor.kind() == RollKind.OTHER && rollFor.source() == null) {
                 val by = journal.scope(scopeId)
                         .flatMap(window -> journal.scope(window.parentId()))

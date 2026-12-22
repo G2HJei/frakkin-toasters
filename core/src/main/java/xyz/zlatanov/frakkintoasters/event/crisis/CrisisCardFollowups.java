@@ -325,7 +325,7 @@ public class CrisisCardFollowups {
     }
 
     private Followup roll(CrisisCard card, Section section) {
-        return rollDie(rollFor(card, section), new ResolveCrisisRollEvent(card, section));
+        return rollDie(game.decidingPlayerNumber(), rollFor(card, section), new ResolveCrisisRollEvent(card, section));
     }
 
     // The steps are where rollResult changes, so they say what the result processor will do.

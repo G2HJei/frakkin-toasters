@@ -17,6 +17,7 @@ import static xyz.zlatanov.frakkintoasters.event.character.CharacterAbilities.ca
 import static xyz.zlatanov.frakkintoasters.event.character.CharacterAbilities.canUseOncePerTurn;
 import static xyz.zlatanov.frakkintoasters.state.GameStep.ACTION;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 
 /**
  * The character abilities used in an interrupt window on its die roll. "Longshot" and "Hotshot" take the place of the
@@ -30,7 +31,8 @@ public final class RollAbilities {
     private static final int HOTSHOT_BONUS = 2;
 
     public static boolean hasAbilityFor(GameView game, PlayerView player, InterruptWindow window) {
-        return ABILITIES.stream().anyMatch(ability -> canUse(game, player, ability, window));
+        return ABILITIES.stream().anyMatch(ability -> canUse(game, player, ability, window))
+                || mayRollBestOfTheBest(game, player, window);
     }
 
     public static boolean canUse(GameView game, PlayerView player, CharacterAbility ability, InterruptWindow window) {
@@ -49,13 +51,29 @@ public final class RollAbilities {
             // Anders, once a game, on his turn: choose a roll's result instead of rolling.
             case LONGSHOT -> window.startsDieRoll() && onHisTurn && canUseMiracle(game, player, LONGSHOT);
             // Kat, when she would roll in her own Action step: a discarded card's strength +2 instead.
-            case HOTSHOT -> window.startsDieRoll() && onHisTurn
-                    && player.number() == game.turn().actingPlayerNumber()
-                    && game.turn().step() == ACTION
-                    && player.hasAbility(HOTSHOT)
+            case HOTSHOT -> window.startsDieRoll() && canHotshot(game, player)
+                    && (player.number() == roll.roller() || playedBestOfTheBest(game, player))
                     && !player.skillCards().cards().isEmpty();
             default -> false;
         };
+    }
+
+    private static boolean canHotshot(GameView game, PlayerView player) {
+        return game.isTurnOf(player.number()) && game.turn().step() == ACTION && player.hasAbility(HOTSHOT);
+    }
+
+    // Whoever plays "Best of the Best" on another player's attack rolls it, so Kat is asked for a "Hotshot" after her
+    // cards while she holds one, and a card besides it to discard.
+    private static boolean mayRollBestOfTheBest(GameView game, PlayerView player, InterruptWindow window) {
+        val cards = player.skillCards().cards();
+        return canHotshot(game, player) && cards.size() > 1
+                && cards.stream().anyMatch(card -> card.type() == BEST_OF_THE_BEST)
+                && PlayInterruptCardEventProcessor.canPlay(game, player, BEST_OF_THE_BEST, window);
+    }
+
+    private static boolean playedBestOfTheBest(GameView game, PlayerView player) {
+        return game.turn().windowCards().stream()
+                .anyMatch(played -> played.playerNumber() == player.number() && played.card().type() == BEST_OF_THE_BEST);
     }
 
     // A face an ability set ("Hotshot", "Longshot") has no die to reroll.

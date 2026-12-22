@@ -38,6 +38,6 @@ public class UnauthorizedUsageEventProcessor extends MutinyCardEventProcessor<Un
             ops.discardNuke();
         }
         val rollFor = NukeResultEventProcessor.rollFor(game, event.area(), RollSource.UNAUTHORIZED_USAGE);
-        return all(rollDie(rollFor, new NukeResultEvent(event.playerNumber(), event.area())), single(thenRemove()));
+        return all(rollDie(player.number(), rollFor, new NukeResultEvent(event.playerNumber(), event.area())), single(thenRemove()));
     }
 }

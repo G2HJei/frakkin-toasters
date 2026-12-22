@@ -61,7 +61,7 @@ class ProtectTheFleetEventProcessorTest extends EventTestHarness<ProtectTheFleet
 
         execute(ProtectTheFleetEvent.attack(1, viper.id(), bs.id()));
 
-        assertFollowup(AttackCylonShipEvent.byFighter(viper.id(), bs.id()));
+        assertFollowup(AttackCylonShipEvent.byFighter(1, viper.id(), bs.id()));
     }
 
     @Test
@@ -71,7 +71,7 @@ class ProtectTheFleetEventProcessorTest extends EventTestHarness<ProtectTheFleet
 
         execute(ProtectTheFleetEvent.attack(1, viper.id(), raider.id()));
 
-        assertFollowup(AttackCylonShipEvent.byFighter(viper.id(), raider.id()));
+        assertFollowup(AttackCylonShipEvent.byFighter(1, viper.id(), raider.id()));
     }
 
     @Test

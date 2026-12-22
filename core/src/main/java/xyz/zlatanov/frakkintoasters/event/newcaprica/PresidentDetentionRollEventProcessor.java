@@ -13,7 +13,7 @@ public class PresidentDetentionRollEventProcessor extends EventProcessor<Preside
     @Override
     public Followup process() {
         return player.character() == event.president() && canBeSentToBrig(game, player.number())
-                ? rollDie(PresidentDetentionResultEventProcessor.ROLL_FOR, new PresidentDetentionResultEvent(player.number()))
+                ? rollDie(player.number(), PresidentDetentionResultEventProcessor.ROLL_FOR, new PresidentDetentionResultEvent(player.number()))
                 : NONE;
     }
 }

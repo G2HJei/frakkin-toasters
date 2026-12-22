@@ -300,7 +300,7 @@ class FactApplierTest {
 
     @Test
     void dieRollFactsStartRollAndModifyTheRoll() {
-        apply(new DieRollStarted(RollFor.OTHER));
+        apply(new DieRollStarted(RollFor.OTHER, 1));
         assertNull(game.turn().dieRoll().value());
 
         apply(new DieRollCardPlayed(STRATEGIC_PLANNING, 2));
@@ -313,18 +313,36 @@ class FactApplierTest {
         apply(new DieRolled(1)); // a reroll keeps the cards played on the roll
         assertEquals(4, game.turn().dieRoll().result());
 
-        apply(new DieRollStarted(RollFor.OTHER));
+        apply(new DieRollStarted(RollFor.OTHER, 1));
         assertEquals(List.of(), game.turn().dieRoll().cards());
     }
 
     @Test
+    void dieRollFactsSayWhoRolls() {
+        apply(new DieRollStarted(RollFor.OTHER, 2));
+        assertEquals(2, game.turn().dieRoll().roller());
+
+        apply(new DieRollerChanged(3));
+        assertEquals(3, game.turn().dieRoll().roller());
+    }
+
+    // a journal from before the rolls named their player
+    @Test
+    void theActingPlayerRollsWhereTheFactNamesNobody() {
+        apply(new ActingPlayerChanged(3));
+        apply(new DieRollStarted(RollFor.OTHER, null));
+
+        assertEquals(3, game.turn().dieRoll().roller());
+    }
+
+    @Test
     void dieRollResultIsBetween1And8() {
-        apply(new DieRollStarted(RollFor.OTHER));
+        apply(new DieRollStarted(RollFor.OTHER, 1));
         apply(new DieRolled(7));
         apply(new DieRollCardPlayed(STRATEGIC_PLANNING, 2));
         assertEquals(8, game.turn().dieRoll().result());
 
-        apply(new DieRollStarted(RollFor.OTHER));
+        apply(new DieRollStarted(RollFor.OTHER, 1));
         apply(new DieRolled(2));
         apply(new DieRollCardPlayed(EVASIVE_MANOEUVRES, -2));
         apply(new DieRollCardPlayed(CALCULATIONS, -1));
@@ -338,7 +356,7 @@ class FactApplierTest {
 
     @Test
     void turnStartedForgetsTheDieRollAndTheInterruptCardsOfTheTurn() {
-        apply(new DieRollStarted(RollFor.OTHER));
+        apply(new DieRollStarted(RollFor.OTHER, 1));
         apply(new RaidersWillMiss(GALACTICA_SPACE_2, 4));
         val played = new PlayedInterruptCard(2, majorVictory, null);
         apply(new InterruptWindowOpened(new AfterBasestarOrCenturionDestroyed()));
@@ -652,7 +670,7 @@ class FactApplierTest {
 
     @Test
     void anAbilityCanSetTheFaceOfARoll() {
-        apply(new DieRollStarted(RollFor.OTHER));
+        apply(new DieRollStarted(RollFor.OTHER, 1));
         apply(new DieRolled(2));
         apply(new DieRollAbilityUsed(CharacterAbility.ECO_OFFICER));
         apply(new DieRollCardPlayed(STRATEGIC_PLANNING, 2));

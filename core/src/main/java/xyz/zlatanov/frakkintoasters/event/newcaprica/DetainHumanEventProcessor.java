@@ -29,6 +29,6 @@ public class DetainHumanEventProcessor extends EventProcessor<DetainHumanEvent> 
 
     @Override
     public Followup process() {
-        return rollDie(ROLL_FOR, new DetainHumanResultEvent(player.number(), event.targetPlayerNumber()));
+        return rollDie(player.number(), ROLL_FOR, new DetainHumanResultEvent(player.number(), event.targetPlayerNumber()));
     }
 }

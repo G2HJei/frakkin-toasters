@@ -16,6 +16,6 @@ public class ControversialSpeechEventProcessor extends MutinyCardEventProcessor<
     // The roll decides where the card goes, so ControversialSpeechResultEvent puts it there.
     @Override
     protected Followup resolve() {
-        return rollDie(ControversialSpeechResultEventProcessor.ROLL_FOR, new ControversialSpeechResultEvent());
+        return rollDie(player.number(), ControversialSpeechResultEventProcessor.ROLL_FOR, new ControversialSpeechResultEvent());
     }
 }

@@ -34,7 +34,7 @@ class ActivateViperEventProcessorTest extends EventTestHarness<ActivateViperEven
 
         execute(new ActivateViperEvent(1, ViperActivation.attack(viper, raider.id())));
 
-        assertFollowup(AttackCylonShipEvent.byFighter(viper, raider.id()));
+        assertFollowup(AttackCylonShipEvent.byFighter(1, viper, raider.id()));
     }
 
     @Test

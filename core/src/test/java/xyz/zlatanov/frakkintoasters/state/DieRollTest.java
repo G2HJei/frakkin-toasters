@@ -17,7 +17,7 @@ import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.STRATEGIC_P
 class DieRollTest {
 
     // a raider's attack on a viper: 5-7 damage it, 8 destroys it
-    private final DieRoll roll = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(5, 8), null));
+    private final DieRoll roll = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(5, 8), null), 1);
 
     @Test
     void shouldCountTheStepsTheResultReached() {
@@ -56,7 +56,7 @@ class DieRollTest {
 
     @Test
     void shouldBeAnOtherRollWithoutALabel() {
-        val unlabeled = new DieRoll(null);
+        val unlabeled = new DieRoll(null, 1);
         unlabeled.roll(5);
 
         assertEquals(OTHER, unlabeled.kind());

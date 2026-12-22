@@ -31,11 +31,19 @@ public sealed interface InterruptWindow {
         return null;
     }
 
+    /**
+     * @return who rolls the die of the roll a window starts, null in a window that starts none, or in a journal from
+     * before the rolls named him
+     */
+    default Integer roller() {
+        return null;
+    }
+
     // "Strategic Planning": "Play before any die roll to add 2 to the result."
-    record BeforeDieRoll(RollFor rollFor) implements InterruptWindow {
+    record BeforeDieRoll(RollFor rollFor, Integer roller) implements InterruptWindow {
 
         public BeforeDieRoll() {
-            this(RollFor.OTHER);
+            this(RollFor.OTHER, null);
         }
 
         @Override
@@ -52,7 +60,7 @@ public sealed interface InterruptWindow {
     // The roll of a piloted viper's attack. "Best of the Best": "Play before a piloted viper makes an attack. Instead of
     // rolling the attack, roll a die and destroy that many raiders in the viper's space area." It is a die roll too,
     // so "Strategic Planning" can be played on it.
-    record BeforePilotedViperAttack(RollFor rollFor) implements InterruptWindow {
+    record BeforePilotedViperAttack(RollFor rollFor, Integer roller) implements InterruptWindow {
 
         @Override
         public Set<SkillCardType> cards() {

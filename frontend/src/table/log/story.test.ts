@@ -1327,6 +1327,57 @@ describe('logStory', () => {
     ]);
   });
 
+  it("leads a roll's line with who rolls it, not with who acts", () => {
+    const chosen = (scopeId: number, playerNumber: number, character: string) =>
+      scope(scopeId, 'SelectCharacterEvent', null, shown({ kind: 'PlayerFact.CharacterSelected', playerNumber, character }));
+    const started = (scopeId: number, roller: number | null) =>
+      scope(scopeId, 'OpenInterruptWindowEvent', null, shown({ kind: 'GameFact.DieRollStarted', rollFor: { kind: 'ATTACK_ON_RAIDER', steps: [3], source: null }, roller }));
+    // player 2 acts in every one of these scopes
+    const rolled = (scopeId: number) => ({ ...scope(scopeId, 'RollDieEvent', null, shown({ kind: 'GameFact.DieRolled', value: 5 })), actor: 2 }) as LogEntry;
+    const closed = (scopeId: number, ...facts: FactProjection[]) => ({ ...scope(scopeId, 'CloseInterruptWindowEvent', null, ...facts), actor: 2 }) as LogEntry;
+    const bestOfTheBest = { type: 'BEST_OF_THE_BEST', value: 5 } as unknown as SkillCard;
+    const hotshot = { playerNumber: 1, ability: 'HOTSHOT', card: { type: 'REPAIR', value: 2 }, result: null };
+    const lines = logStory(
+      [
+        chosen(1, 1, 'LOUANNE_KAT_KATRAINE'),
+        chosen(2, 2, 'KARA_STARBUCK_THRACE'),
+        chosen(3, 3, 'WILLIAM_ADAMA'),
+        // the current player rolls for the Cylon ships
+        started(4, 1),
+        rolled(5),
+        // her "Hotshot" sets the face as the window closes
+        started(6, 1),
+        closed(7, shown({ kind: 'InterruptFact.RollAbilityResolved', ability: hotshot }), shown({ kind: 'PlayerFact.AbilityUsed', playerNumber: 1, ability: 'HOTSHOT' }), shown({ kind: 'GameFact.DieRollReplaced', value: 4, fixed: true })),
+        // whoever plays "Best of the Best" takes the roll, and her "Hotshot" with it
+        started(8, 1),
+        closed(
+          9,
+          shown({ kind: 'GameFact.DieRollerChanged', playerNumber: 3 }),
+          shown({ kind: 'InterruptFact.InterruptCardResolved', card: { playerNumber: 3, card: bestOfTheBest, calculationsModifier: null } }),
+          shown({ kind: 'GameFact.DieRollCardPlayed', card: 'BEST_OF_THE_BEST', modifier: 0 }),
+          shown({ kind: 'InterruptFact.RollAbilityWithdrawn', ability: hotshot }),
+        ),
+        rolled(10),
+        // a journal from before the rolls named their player
+        started(11, null),
+        rolled(12),
+      ],
+      CONTEXT,
+    )
+      .flatMap((turn) => turn.steps.flatMap((step) => step.lines))
+      .filter((line) => line.entry.kind === 'ScopeLog' && line.entry.event !== 'SelectCharacterEvent');
+
+    expect(lines.map((line) => [lineText(line), line.actor, line.character])).toEqual([
+      ['The die shows 5: hit', null, 'LOUANNE_KAT_KATRAINE'],
+      ['uses Hotshot', 1, 'LOUANNE_KAT_KATRAINE'],
+      ['The roll counts as 4: hit', null, 'LOUANNE_KAT_KATRAINE'],
+      ['plays Best of the Best 5', 3, 'WILLIAM_ADAMA'],
+      ['uses Hotshot with Repair 2, which goes back to the hand', 1, 'LOUANNE_KAT_KATRAINE'],
+      ['The die shows 5', null, 'WILLIAM_ADAMA'],
+      ['The die shows 5: hit', null, 'KARA_STARBUCK_THRACE'],
+    ]);
+  });
+
   it("names what a roll's result does, for the fleet's good or bad", () => {
     const outcome = (roll: RollLabel) => {
       const parts = rollOutcomeParts(roll);

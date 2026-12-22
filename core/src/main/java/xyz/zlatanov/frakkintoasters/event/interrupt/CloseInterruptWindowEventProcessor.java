@@ -37,6 +37,7 @@ import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.hotshot
 import static xyz.zlatanov.frakkintoasters.event.interrupt.RollAbilities.rerolls;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.HOTSHOT;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.LONGSHOT;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CHANGE_OF_PLANS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.DECLARE_EMERGENCY;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.EVASIVE_MANOEUVRES;
@@ -75,8 +76,13 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
                     single(new CloseInterruptWindowEvent()));
         }
         val window = game.turn().interruptWindow().orElseThrow();
+        // Whoever plays "Best of the Best" rolls instead of the one who attacks (choices.md), known before the cards
+        // resolve, as a "Hotshot" counts only for the one who rolls.
+        game.turn().windowCards().stream()
+                .filter(card -> card.card().type() == BEST_OF_THE_BEST && card.playerNumber() != game.turn().dieRoll().roller())
+                .forEach(card -> ops.changeDieRoller(card.playerNumber()));
         val fixedFace = game.turn().windowAbilities().stream()
-                .anyMatch(used -> used.ability() == LONGSHOT || used.ability() == HOTSHOT);
+                .anyMatch(used -> used.ability() == LONGSHOT || used.ability() == HOTSHOT && rolls(used));
         val effects = new ArrayList<Followup>();
         var rerolled = false;
         for (val card : game.turn().windowCards()) { // in the order they were played, clockwise from the current player
@@ -95,12 +101,21 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
                 ops.interrupts().withdraw(ability);
                 continue;
             }
+            if (ability.ability() == HOTSHOT && !rolls(ability)) {
+                // Another player's "Best of the Best" took the roll from her, so she keeps her card.
+                ops.interrupts().withdraw(ability);
+                continue;
+            }
             ops.interrupts().resolve(ability);
             effects.add(resolve(window, ability));
             rerolled |= rerolls(ability.ability());
         }
         ops.interrupts().closeWindow();
         return allOf(effects.toArray(Followup[]::new));
+    }
+
+    private boolean rolls(UsedRollAbility used) {
+        return used.playerNumber() == game.turn().dieRoll().roller();
     }
 
     private static List<List<PlayedInterruptCard>> tiebreaks(List<List<PlayedInterruptCard>> conflicts) {
@@ -145,7 +160,7 @@ public class CloseInterruptWindowEventProcessor extends EventProcessor<CloseInte
             case EVASIVE_MANOEUVRES -> evasiveManoeuvres((AfterViperAttacked) window);
             case MAXIMUM_FIREPOWER -> rerollOccupationForcesAttack(window);
             case RUN_INTERFERENCE -> runInterference(card);
-            case MAJOR_VICTORY -> rollDie(MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent());
+            case MAJOR_VICTORY -> rollDie(card.playerNumber(), MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent());
             // "it automatically passes or fails (your choice)"
             case POLITICAL_PROWESS -> one(new PoliticalProwessEvent(card.playerNumber(), true),
                     new PoliticalProwessEvent(card.playerNumber(), false));

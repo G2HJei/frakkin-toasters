@@ -21,6 +21,7 @@ public class DieRoll implements DieRollView {
     static final int HIGHEST = 8;
 
     private final RollFor                rollFor;
+    private       int                    roller;
     private       Integer                value;
     private final List<SkillCardType>    cards     = new ArrayList<>();
     private       int                    modifier;
@@ -29,8 +30,14 @@ public class DieRoll implements DieRollView {
     private       boolean                fixed;
 
     // a journal from before the rolls were labeled starts them without one
-    public DieRoll(RollFor rollFor) {
+    public DieRoll(RollFor rollFor, int roller) {
         this.rollFor = rollFor == null ? RollFor.OTHER : rollFor;
+        this.roller = roller;
+    }
+
+    @Override
+    public int roller() {
+        return roller;
     }
 
     @Override
@@ -114,6 +121,11 @@ public class DieRoll implements DieRollView {
 
     private static int outcomeOf(List<Integer> steps, int result) {
         return (int) steps.stream().filter(step -> step <= result).count();
+    }
+
+    @Mutates
+    public void roller(int roller) {
+        this.roller = roller;
     }
 
     @Mutates

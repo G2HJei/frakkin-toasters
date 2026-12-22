@@ -512,15 +512,20 @@ function followRoll(roll: RollState | null, entry: ScopeLog): RollState | null {
     switch (shown?.kind) {
       case 'GameFact.DieRollStarted': {
         const rollFor = shown.rollFor as RollLabel | null;
-        next = { kind: rollFor?.kind, source: rollFor?.source, steps: rollFor?.steps ?? null, value: null, modifier: 0, fixed: false, roller: null };
+        next = { kind: rollFor?.kind, source: rollFor?.source, steps: rollFor?.steps ?? null, value: null, modifier: 0, fixed: false, roller: (shown.roller as number | null | undefined) ?? null };
         break;
       }
+      // whoever plays "Best of the Best" rolls it, not the player who attacks
+      case 'GameFact.DieRollerChanged':
+        next = next && { ...next, roller: shown.playerNumber as number };
+        break;
       case 'GameFact.DieRollCardPlayed':
         // "Best of the Best": the result is how many raiders it destroys, not an outcome of the attack's
         next = next && { ...next, modifier: next.modifier + (shown.modifier as number), steps: shown.card === 'BEST_OF_THE_BEST' ? null : next.steps };
         break;
       case 'GameFact.DieRolled':
-        next = next && { ...next, value: shown.value as number, roller: entry.actor };
+        // a journal from before the rolls named their player: the acting one, whose scope the roll is
+        next = next && { ...next, value: shown.value as number, roller: next.roller ?? entry.actor };
         break;
       case 'GameFact.DieRollReplaced':
         next = next && { ...next, value: shown.value as number, fixed: shown.fixed as boolean, roller: next.roller ?? entry.actor };

@@ -37,9 +37,13 @@ windows, in `event/interrupt/`.
   in the window that opens again on the new roll. When "ECO Officer" and "FTL Operator" both reroll, the current player
   first picks who rerolls first (`FirstRerollEvent`, FAQ), which withdraws the other. Windows never nest: a window
   closes before what its cards queue runs.
-- Die rolls: `FollowupUtils.rollDie(rollFor, result)` returns `all(window before, RollDieEvent, window after,
+- Die rolls: `FollowupUtils.rollDie(roller, rollFor, result)` returns `all(window before, RollDieEvent, window after,
   result)`, and the result event reads `TurnView.dieRoll()`. The window before a roll starts a new `DieRoll`
-  (`DieRollStarted(rollFor)`): the `RollFor` the window carries says what the roll is for and what it decides, a
+  (`DieRollStarted(rollFor, roller)`). The `roller` is the player who rolls (`DieRollView.roller()`, the list is in
+  `choices.md`), which isn't always the acting player: "Hotshot" and the portrait of the log's line go by it. The
+  current player's rolls pass `GameView.decidingPlayerNumber()`, an attack on a Cylon ship the `roller` of its
+  `AttackCylonShipEvent`, and "Best of the Best" makes its player the roller as its window closes (`DieRollerChanged`).
+  A roll from a journal before the rollers (format 77) is the acting player's. The `RollFor` the window carries says what the roll is for and what it decides, a
   `RollKind` (a raider's or a basestar's attack, an attack on a raider, a heavy raider or a basestar, the Cylon Fleet
   placement, or `OTHER`), its `steps`, the lowest result of each outcome after the first, and for an `OTHER` its
   `RollSource`: what rolls the die, a location, the Admiral's nuke, a Quorum, Mutiny or Skill Card, a destination's
@@ -58,7 +62,10 @@ windows, in `event/interrupt/`.
   keeps the cards (rule A2.1.1.10). The result is clamped to 1-8 after all of them (rule 13.1). An `ArchitectureTest`
   rule lets only `RollDieEventProcessor` call `GameOps.rollDie()`. An ability that sets the face instead of the die
   (`DieRollReplaced`: "Hotshot", "Longshot") makes `RollDieEvent` roll nothing, and its face is fixed: the result as it
-  is, and no window opens after it (rule A2.1.1.13). `DieRollAbilityUsed` records each ability on the roll
+  is, and no window opens after it (rule A2.1.1.13). "Hotshot" is for the roller in her own Action step
+  (`RollAbilities.canUse`): Kat is asked for it too where she may still play "Best of the Best" on another player's
+  attack, has only a pass there unless she did, and keeps her card (`RollAbilityWithdrawn`) when another player's takes
+  the roll from her. `DieRollAbilityUsed` records each ability on the roll
   (`DieRollView.abilities()`).
 - A processor that rolls queues the roll, and a `XxxResultEvent` in its package does what the roll decides, e.g.
   `ArmoryEvent` and `ArmoryResultEvent`.

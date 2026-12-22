@@ -1,4 +1,4 @@
-format version 77
+format version 78
 enum Allegiance = HUMAN, CYLON
 enum AllyCard = AARON_DORAL, AARON_KELLY, ALEX_CRASHDOWN_QUARTARARO, ANASTASIA_DEE_DUALLA, BILLY_KEIKEYA, BRENDAN_HOT_DOG_COSTANZA, BROTHER_CAVIL, CALLANDRA_CALLY_TYROL, CAPRICA_SIX, CHIEF_GALEN_TYROL, DANNA_BIERS, DIANA_HARDBALL_SEELIX, SHERMAN_COTTLE, ELLEN_TIGH, FELIX_GAETA, GAIUS_BALTAR, HELENA_CAIN, KARA_STARBUCK_THRACE, KARL_HELO_AGATHON, KENDRA_SHAW, LAURA_ROSLIN, LEE_APOLLO_ADAMA, LEOBEN_CONOY, LOUANNE_KAT_KATRAINE, LOUIS_HOSHI, MARGARET_RACETRACK_EDMONDSON, PRIESTESS_ELOSHA, ROMO_LAMPKIN, SAMUEL_T_ANDERS, SAUL_TIGH, SHARON_BOOMER_VALERII, SIMON_ONEILL, TOM_ZAREK, TORY_FOSTER, WILLIAM_ADAMA
 enum AllyRemoval = ENCOUNTERED, LOCATION_DAMAGED, CHARACTER_CHOSEN
@@ -130,7 +130,7 @@ record AssignMissionSpecialistEvent(playerNumber: int, holderPlayerNumber: int)
 record AssignTitleEvent(title: Title, character: Character)
 record AssignVicePresidentEvent(playerNumber: int, holderPlayerNumber: int)
 record AssumeCommandEvent(playerNumber: int, discards: List<SkillCard>)
-record AttackCylonShipEvent(humanFighterId: int?, cylonShipId: int)
+record AttackCylonShipEvent(humanFighterId: int?, cylonShipId: int, roller: int?)
 record AttackCylonShipResultEvent(humanFighterId: int?, cylonShipId: int)
 record AttackGalacticaEvent(cylonShipId: int)
 record AttackGalacticaResultEvent(cylonShipId: int)
@@ -150,8 +150,8 @@ record BasestarBridgeAbilityEvent(playerNumber: int, ability: BasestarBridgeAbil
 record BasestarBridgeAbilityResultEvent(playerNumber: int, ability: BasestarBridgeAbility)
 record BasestarBridgeEvent(playerNumber: int, firstAbility: BasestarBridgeAbility)
 record BasestarBridgeShipsEvent(playerNumber: int, shipType: ShipType, location: Location)
-record BeforeDieRoll(rollFor: RollFor)
-record BeforePilotedViperAttack(rollFor: RollFor)
+record BeforeDieRoll(rollFor: RollFor, roller: int?)
+record BeforePilotedViperAttack(rollFor: RollFor, roller: int?)
 record BeforeRaidersActivate()
 record BeforeSkillCheckMade()
 record BetrayalOfTrustEvent(playerNumber: int)
@@ -394,8 +394,9 @@ record GameFact.DestinationReached(card: DestinationCard)
 record GameFact.DieRollAbilityUsed(ability: CharacterAbility)
 record GameFact.DieRollCardPlayed(card: SkillCardType, modifier: int)
 record GameFact.DieRollReplaced(value: int, fixed: boolean)
-record GameFact.DieRollStarted(rollFor: RollFor)
+record GameFact.DieRollStarted(rollFor: RollFor, roller: int?)
 record GameFact.DieRolled(value: int)
+record GameFact.DieRollerChanged(playerNumber: int)
 record GameFact.GameEnded(winner: Team, winnerPlayerNumbers: List<int?>)
 record GameFact.GameStarted(playerCount: int, objective: ObjectiveCard, options: GameOptions)
 record GameFact.JumpIconGiven(card: CrisisCard)

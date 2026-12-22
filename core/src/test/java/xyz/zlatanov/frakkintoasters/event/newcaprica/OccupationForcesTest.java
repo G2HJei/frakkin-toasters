@@ -125,7 +125,7 @@ class OccupationForcesTest extends NewCapricaHarness {
         assertRefused(new AttackOccupationForcesEvent(1)); // none there
         occupationForces(SHIPYARD, 1);
 
-        assertEquals(rollDie(new BeforeDieRoll(ROLL), new AfterOccupationForcesAttacked(),
+        assertEquals(rollDie(new BeforeDieRoll(ROLL, 1), new AfterOccupationForcesAttacked(),
                 new AttackOccupationForcesResultEvent(1, SHIPYARD)), run(new AttackOccupationForcesEvent(1)));
         assertTrue(Actions.canTakeOtherAction(game, player(1)));
         assertRefused(new AttackOccupationForcesEvent(3)); // elsewhere
@@ -160,7 +160,7 @@ class OccupationForcesTest extends NewCapricaHarness {
     // "if a "Strategic Planning" Tactics Card has been played on this roll, the reroll also receives +2 to its result"
     @Test
     void theRerollKeepsTheCardsPlayedOnTheRoll() {
-        ops.startDieRoll(ROLL);
+        ops.startDieRoll(ROLL, 1);
         ops.playOnDieRoll(STRATEGIC_PLANNING, 2);
         nextRoll(1);
         ops.rollDie();
@@ -186,7 +186,7 @@ class OccupationForcesTest extends NewCapricaHarness {
         assertRefused(new DetainHumanEvent(4, 1)); // no token
         occupationForces(SHIPYARD, 1);
 
-        assertEquals(rollDie(DetainHumanResultEventProcessor.ROLL_FOR, new DetainHumanResultEvent(4, 1)),
+        assertEquals(rollDie(4, DetainHumanResultEventProcessor.ROLL_FOR, new DetainHumanResultEvent(4, 1)),
                 run(new DetainHumanEvent(4, 1)));
         assertTrue(Actions.canTakeOtherAction(game, player(4)));
         assertRefused(new DetainHumanEvent(4, 3)); // elsewhere

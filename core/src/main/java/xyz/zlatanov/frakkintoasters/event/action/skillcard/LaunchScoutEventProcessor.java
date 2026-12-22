@@ -29,6 +29,6 @@ public class LaunchScoutEventProcessor extends SkillCardEventProcessor<LaunchSco
 
     @Override
     protected Followup resolve() {
-        return rollDie(LaunchScoutResultEventProcessor.ROLL_FOR, new LaunchScoutResultEvent(player.number()));
+        return rollDie(player.number(), LaunchScoutResultEventProcessor.ROLL_FOR, new LaunchScoutResultEvent(player.number()));
     }
 }

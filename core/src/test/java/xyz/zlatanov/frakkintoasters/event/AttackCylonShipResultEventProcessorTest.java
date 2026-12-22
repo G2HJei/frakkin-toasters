@@ -126,7 +126,7 @@ class AttackCylonShipResultEventProcessorTest extends EventTestHarness<AttackCyl
                 .map(Ship::id)
                 .sorted()
                 .toList();
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.playOnDieRoll(BEST_OF_THE_BEST, 0);
         nextRoll(2);
         ops.rollDie();

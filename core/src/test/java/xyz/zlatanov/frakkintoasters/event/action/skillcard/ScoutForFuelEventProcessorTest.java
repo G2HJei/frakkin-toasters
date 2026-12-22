@@ -24,7 +24,7 @@ class ScoutForFuelEventProcessorTest extends EventTestHarness<ScoutForFuelEvent>
     void aRaptorIsRiskedOnARoll() {
         execute(new ScoutForFuelEvent(1, SCOUT_FOR_FUEL_6));
 
-        assertFollowup(rollDie(ScoutForFuelResultEventProcessor.ROLL_FOR, new ScoutForFuelResultEvent()));
+        assertFollowup(rollDie(1, ScoutForFuelResultEventProcessor.ROLL_FOR, new ScoutForFuelResultEvent()));
     }
 
     @Test

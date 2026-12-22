@@ -15,6 +15,6 @@ public class InspirationalSpeechEventProcessor extends QuorumCardEventProcessor<
 
     @Override
     protected Followup resolve() {
-        return rollDie(InspirationalSpeechResultEventProcessor.ROLL_FOR, new InspirationalSpeechResultEvent());
+        return rollDie(player.number(), InspirationalSpeechResultEventProcessor.ROLL_FOR, new InspirationalSpeechResultEvent());
     }
 }

@@ -28,7 +28,7 @@ class MajorVictoryResultEventProcessorTest extends EventTestHarness<MajorVictory
 
     @Test
     void shouldReadTheModifiedResult() {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.playOnDieRoll(STRATEGIC_PLANNING, 2);
         nextRoll(3);
         ops.rollDie();

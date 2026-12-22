@@ -10,6 +10,11 @@ import java.util.List;
 
 public interface DieRollView {
 
+    /**
+     * @return the player who rolls the die, whoever plays it when "Best of the Best" is rolled instead of an attack
+     */
+    int roller();
+
     RollKind kind();
 
     /**

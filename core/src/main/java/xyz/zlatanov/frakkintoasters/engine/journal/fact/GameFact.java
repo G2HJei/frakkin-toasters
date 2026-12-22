@@ -32,8 +32,12 @@ public sealed interface GameFact extends Fact {
     record CharacterBanned(int playerNumber, Character character) implements GameFact {
     }
 
-    // rollFor is null in a journal from before the rolls were labeled
-    record DieRollStarted(RollFor rollFor) implements GameFact {
+    // rollFor is null in a journal from before the rolls were labeled, roller in one from before they named who rolls
+    record DieRollStarted(RollFor rollFor, Integer roller) implements GameFact {
+    }
+
+    // Another player rolls the die instead: the one who played "Best of the Best" on the attack.
+    record DieRollerChanged(int playerNumber) implements GameFact {
     }
 
     // A reroll is another DieRolled: it replaces the face and keeps the cards played on the roll.

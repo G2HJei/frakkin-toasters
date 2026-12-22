@@ -9,6 +9,6 @@ public class KeepTabsOnVisitorFailEventProcessor extends EventProcessor<KeepTabs
 
     @Override
     public Followup process() {
-        return rollDie(KeepTabsOnVisitorFailResultEventProcessor.ROLL_FOR, new KeepTabsOnVisitorFailResultEvent());
+        return rollDie(game.decidingPlayerNumber(), KeepTabsOnVisitorFailResultEventProcessor.ROLL_FOR, new KeepTabsOnVisitorFailResultEvent());
     }
 }

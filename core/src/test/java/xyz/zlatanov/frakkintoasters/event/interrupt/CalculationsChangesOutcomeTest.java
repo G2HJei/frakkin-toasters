@@ -20,7 +20,7 @@ class CalculationsChangesOutcomeTest {
     @ParameterizedTest
     @CsvSource({"1, false", "3, false", "6, false", "7, true", "8, true"})
     void shouldTellWhetherOneMoreOrLessChangesTheOutcome(int value, boolean changes) {
-        val roll = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null));
+        val roll = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null), 1);
         roll.roll(value);
 
         assertEquals(changes, calculationsChangesOutcome(roll));
@@ -28,10 +28,10 @@ class CalculationsChangesOutcomeTest {
 
     @Test
     void shouldNotTellBeforeTheRollOrWithoutSteps() {
-        val labeled = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null));
+        val labeled = new DieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null), 1);
         assertNull(calculationsChangesOutcome(labeled));
 
-        val other = new DieRoll(RollFor.OTHER);
+        val other = new DieRoll(RollFor.OTHER, 1);
         other.roll(4);
         assertNull(calculationsChangesOutcome(other));
     }

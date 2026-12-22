@@ -25,10 +25,12 @@ import xyz.zlatanov.frakkintoasters.event.skillcheck.result.KeepTabsOnVisitorFai
 import xyz.zlatanov.frakkintoasters.event.turn.ActionStepEvent;
 import xyz.zlatanov.frakkintoasters.state.Game;
 import xyz.zlatanov.frakkintoasters.state.Randomness;
+import xyz.zlatanov.frakkintoasters.state.RollFor;
 import xyz.zlatanov.frakkintoasters.state.character.Character;
 import xyz.zlatanov.frakkintoasters.state.exception.InvalidActionException;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.AfterFtlControlRoll;
 import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforeDieRoll;
+import xyz.zlatanov.frakkintoasters.state.interrupt.InterruptWindow.BeforePilotedViperAttack;
 import xyz.zlatanov.frakkintoasters.state.skill.SkillCard;
 
 import java.util.List;
@@ -43,6 +45,7 @@ import static xyz.zlatanov.frakkintoasters.event.Followup.single;
 import static xyz.zlatanov.frakkintoasters.state.Team.CYLONS;
 import static xyz.zlatanov.frakkintoasters.state.character.Character.*;
 import static xyz.zlatanov.frakkintoasters.state.character.CharacterAbility.*;
+import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.BEST_OF_THE_BEST;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CALCULATIONS;
 import static xyz.zlatanov.frakkintoasters.state.skill.SkillCardType.CONSOLIDATE_POWER;
 
@@ -53,6 +56,7 @@ class RollAbilitiesTest {
 
     // Only the end of the game empties the agenda, so the script ends it.
     private static final Followup CYLONS_WIN = single(new CylonsWinEvent());
+    private static final SkillCard BEST_OF_THE_BEST_5 = new SkillCard(5, BEST_OF_THE_BEST);
 
     private static final SkillCard CALCULATIONS_1 = new SkillCard(1, CALCULATIONS);
     // its first roll is a 5, where "Calculations" changes what "Keep Tabs on Visitor" does, so it is offered
@@ -229,6 +233,47 @@ class RollAbilitiesTest {
         assertTrue(engine.journal().facts().stream().noneMatch(DieRolled.class::isInstance));
         assertEquals(List.of(), engine.view().player(1).skillCards().cards());
         assertEquals(10, engine.view().boards().galactica().population());
+    }
+
+    // Player 2 attacks in Kat's Action step, and she plays "Best of the Best" on it: she rolls, so she may use "Hotshot".
+    @Test
+    void hotshotTakesTheBestOfTheBestShePlaysOnAnotherPlayersAttack() {
+        val discarded = new SkillCard(2, CONSOLIDATE_POWER);
+        attackInKatsActionStep(discarded);
+
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, PlayInterruptCardEvent.class)));
+        play(engine -> engine.submit(1, new PlayInterruptCardEvent(1, List.of(BEST_OF_THE_BEST_5), null)));
+        assertWaitingFor(new AwaitingDecision(new PlayerDecisionEvent<>(1, UseRollAbilityEvent.class)));
+        play(engine -> engine.submit(1, new UseRollAbilityEvent(1, HOTSHOT, discarded, null)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(1, engine.view().turn().dieRoll().roller());
+        assertEquals(4, engine.view().turn().dieRoll().result());
+        assertTrue(engine.journal().facts().stream().noneMatch(DieRolled.class::isInstance));
+    }
+
+    // Without her "Best of the Best" player 2 rolls, so there is only a pass left, which the engine takes.
+    @Test
+    void hotshotDoesNotTakeAnotherPlayersAttack() {
+        val kept = new SkillCard(2, CONSOLIDATE_POWER);
+        attackInKatsActionStep(kept);
+        engine.takeOnlyAnswers();
+
+        play(engine -> engine.submit(1, PlayInterruptCardEvent.pass(1)));
+
+        assertEquals(new Finished(CYLONS), engine.status(1));
+        assertEquals(2, engine.view().turn().dieRoll().roller());
+        assertEquals(1, engine.journal().facts().stream().filter(DieRolled.class::isInstance).count());
+        assertTrue(engine.view().player(1).skillCards().cards().contains(kept));
+    }
+
+    private void attackInKatsActionStep(SkillCard card) {
+        start(all(setUp(LOUANNE_KAT_KATRAINE, LAURA_ROSLIN, WILLIAM_ADAMA),
+                all(new GiveSkillCardEvent(1, card), new GiveSkillCardEvent(1, BEST_OF_THE_BEST_5)),
+                single(new ActionStepEvent()),
+                all(new OpenInterruptWindowEvent(new BeforePilotedViperAttack(RollFor.OTHER, 2)), new RollDieEvent()),
+                CYLONS_WIN));
+        play(engine -> engine.choose(1, single(new NoOpEvent(1))));
     }
 
     private static Followup setUp(Character first, Character second, Character third) {

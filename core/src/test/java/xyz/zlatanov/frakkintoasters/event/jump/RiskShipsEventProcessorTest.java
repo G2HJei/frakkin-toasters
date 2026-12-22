@@ -29,7 +29,7 @@ class RiskShipsEventProcessorTest extends EventTestHarness<RiskShipsEvent> {
     void theAdmiralRollsADieForTheReward() {
         execute(new RiskShipsEvent(2, Risk.ICY_MOON));
 
-        assertFollowup(rollDie(new RollFor(RollKind.OTHER, List.of(3), RollSource.ICY_MOON), new RiskResultEvent(Risk.ICY_MOON)));
+        assertFollowup(rollDie(2, new RollFor(RollKind.OTHER, List.of(3), RollSource.ICY_MOON), new RiskResultEvent(Risk.ICY_MOON)));
     }
 
     // "In order to risk a ship, there must be at least one of the required type of ship in the Reserves." (rule 13.5)
@@ -55,7 +55,7 @@ class RiskShipsEventProcessorTest extends EventTestHarness<RiskShipsEvent> {
 
         execute(new RiskShipsEvent(2, Risk.CYLON_REFINERY));
 
-        assertFollowup(rollDie(new RollFor(RollKind.OTHER, List.of(6), RollSource.CYLON_REFINERY), new RiskResultEvent(Risk.CYLON_REFINERY)));
+        assertFollowup(rollDie(2, new RollFor(RollKind.OTHER, List.of(6), RollSource.CYLON_REFINERY), new RiskResultEvent(Risk.CYLON_REFINERY)));
     }
 
     private void keepInReserves(int vipers, int assaultRaptors) {

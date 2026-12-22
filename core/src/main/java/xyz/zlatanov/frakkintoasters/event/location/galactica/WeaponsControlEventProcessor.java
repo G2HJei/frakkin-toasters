@@ -24,7 +24,7 @@ public class WeaponsControlEventProcessor extends LocationActionProcessor<Weapon
 
     @Override
     protected Followup act() {
-        return allOf(single(AttackCylonShipEvent.byGalactica(event.cylonShipId())),
+        return allOf(single(AttackCylonShipEvent.byGalactica(player.number(), event.cylonShipId())),
                 DutifulEventProcessor.after(game, player, WEAPONS_CONTROL)); // Louis Hoshi's "Dutiful"
     }
 }

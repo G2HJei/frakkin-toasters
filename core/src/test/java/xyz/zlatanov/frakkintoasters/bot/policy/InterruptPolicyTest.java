@@ -59,8 +59,8 @@ class InterruptPolicyTest extends PolicyHarness {
 
     private void beforeRoll(RollKind kind, Integer... steps) {
         val rollFor = new RollFor(kind, List.of(steps), null);
-        ops.startDieRoll(rollFor);
-        ops.interrupts().openWindow(new BeforeDieRoll(rollFor));
+        ops.startDieRoll(rollFor, 1);
+        ops.interrupts().openWindow(new BeforeDieRoll(rollFor, 1));
     }
 
     // The player in the "Brig" makes its check (7, Politics and Tactics), before anyone plays a card in.
@@ -97,7 +97,7 @@ class InterruptPolicyTest extends PolicyHarness {
     private void ftlControl() {
         moveTo(FTL_CONTROL, FELIX_GAETA);
         galacticaBoard.advanceJumpPreparation().advanceJumpPreparation().advanceJumpPreparation();
-        ops.startDieRoll(FTLControlResultEventProcessor.ROLL_FOR);
+        ops.startDieRoll(FTLControlResultEventProcessor.ROLL_FOR, 1);
     }
 
     @Test
@@ -140,7 +140,7 @@ class InterruptPolicyTest extends PolicyHarness {
     @Test
     void strategicPlanningGoesOnTheJumpsRoll() {
         ftlControl();
-        ops.interrupts().openWindow(new BeforeDieRoll(FTLControlResultEventProcessor.ROLL_FOR));
+        ops.interrupts().openWindow(new BeforeDieRoll(FTLControlResultEventProcessor.ROLL_FOR, 1));
         hand(1, PLANNING);
 
         assertEquals(new BotMove.Submit(PlayInterruptCardEvent.play(1, PLANNING)),
@@ -193,8 +193,8 @@ class InterruptPolicyTest extends PolicyHarness {
     // "Cylon Genocide": on 4 or less Gaeta, the current player, goes to the "Brig".
     private void beforeCylonGenocide() {
         val rollFor = new CrisisCardFollowups(game).rollFor(CrisisCard.CYLON_GENOCIDE, Section.TOP);
-        ops.startDieRoll(rollFor);
-        ops.interrupts().openWindow(new BeforeDieRoll(rollFor));
+        ops.startDieRoll(rollFor, 1);
+        ops.interrupts().openWindow(new BeforeDieRoll(rollFor, 1));
     }
 
     @Test

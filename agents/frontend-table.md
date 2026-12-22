@@ -212,7 +212,7 @@ The game page (`TablePage`) and what it draws. The rest of the frontend is in [f
   "uses FTL Operator", also when it waits for the next roll), a card a tiebreak sends back on its own line. A die
   roll's line says what it comes to, not what it is for nor which cards changed it, which the lines above say: "The
   die shows 5, and is modified to 7: success" (`{$result}`, `{$outcome}`; "The roll counts as 8: hit" where "Hotshot"
-  or "Longshot" sets it), led by the portrait of the player who rolls it, the actor of its scope, without his name
+  or "Longshot" sets it), led by the portrait of the player who rolls it (`DieRollStarted.roller`, `DieRollerChanged`; the actor of its scope in an older journal), without his name
   (`portrait`). The story follows the roll through its facts as the turn panel's die frame shows it (`followRoll`),
   and a card played on it once the die shows ("Calculations") gets a line of what it comes to then, after its play:
   "The roll is modified to 6: success" (`withRoll`). Cards put

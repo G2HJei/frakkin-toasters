@@ -289,7 +289,8 @@ public final class ScriptedScenario {
         ops.player(2).gainMiracleToken();
         ops.player(2).sendTo(SICKBAY);
         ops.actingPlayer(3);
-        ops.startDieRoll(new RollFor(RollKind.RAIDER_ATTACK, List.of(8), null));
+        ops.startDieRoll(new RollFor(RollKind.RAIDER_ATTACK, List.of(8), null), 1);
+        ops.changeDieRoller(2);
         ops.rollDie();
         ops.resetActingPlayer();
         ops.playOnDieRoll(STRATEGIC_PLANNING, 2);

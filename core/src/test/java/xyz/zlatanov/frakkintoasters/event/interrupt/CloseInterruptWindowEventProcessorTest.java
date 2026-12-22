@@ -59,7 +59,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
     @Test
     void shouldAdd2WithStrategicPlanningAndDiscardIt() {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         val card = open(new BeforeDieRoll(), 2, STRATEGIC_PLANNING, null);
 
         execute(new CloseInterruptWindowEvent());
@@ -98,7 +98,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
     }
     @Test
     void shouldLetTheCurrentPlayerSettleConflictingCards() {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.interrupts().openWindow(new BeforeDieRoll());
         play(2, STRATEGIC_PLANNING, null);
         play(3, STRATEGIC_PLANNING, null);
@@ -187,13 +187,61 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
     @Test
     void shouldMarkTheAttackRollForBestOfTheBest() {
-        ops.startDieRoll(RollFor.OTHER);
-        open(new BeforePilotedViperAttack(RollFor.OTHER), 2, BEST_OF_THE_BEST, null);
+        ops.startDieRoll(RollFor.OTHER, 1);
+        open(new BeforePilotedViperAttack(RollFor.OTHER, 1), 2, BEST_OF_THE_BEST, null);
 
         execute(new CloseInterruptWindowEvent());
 
         assertEquals(List.of(BEST_OF_THE_BEST), game.turn().dieRoll().cards());
         assertEquals(0, game.turn().dieRoll().modifier());
+    }
+
+    // Whoever plays "Best of the Best" rolls, not the player who attacks.
+    @Test
+    void shouldLetThePlayerOfBestOfTheBestRoll() {
+        ops.startDieRoll(RollFor.OTHER, 1);
+        open(new BeforePilotedViperAttack(RollFor.OTHER, 1), 3, BEST_OF_THE_BEST, null);
+
+        execute(new CloseInterruptWindowEvent());
+
+        assertEquals(3, game.turn().dieRoll().roller());
+    }
+
+    // The other player rolls now, so Kat keeps her card, and the "Strategic Planning" stays on the roll.
+    @Test
+    void shouldWithdrawHotshotWhenAnotherPlayersBestOfTheBestTakesTheRoll() {
+        ops.startDieRoll(RollFor.OTHER, 2);
+        val kept = new SkillCard(4, CONSOLIDATE_POWER);
+        player(2).skillCards().addOnTop(kept);
+        open(new BeforePilotedViperAttack(RollFor.OTHER, 2), 3, BEST_OF_THE_BEST, null);
+        val strategicPlanning = new SkillCard(3, STRATEGIC_PLANNING);
+        player(1).skillCards().addOnTop(strategicPlanning);
+        ops.interrupts().play(new PlayedInterruptCard(1, strategicPlanning, null));
+        ops.interrupts().useAbility(new UsedRollAbility(2, HOTSHOT, kept, null));
+
+        execute(new CloseInterruptWindowEvent());
+
+        assertFalse(game.turn().dieRoll().replaced());
+        assertEquals(List.of(), game.turn().dieRoll().abilities());
+        assertEquals(List.of(kept), player(2).skillCards().cards());
+        assertEquals(2, game.turn().dieRoll().modifier());
+        assertEquals(List.of(), game.turn().windowAbilities());
+    }
+
+    @Test
+    void shouldUseHotshotForTheBestOfTheBestOfItsPlayer() {
+        ops.startDieRoll(RollFor.OTHER, 3);
+        val discarded = new SkillCard(4, CONSOLIDATE_POWER);
+        player(2).skillCards().addOnTop(discarded);
+        open(new BeforePilotedViperAttack(RollFor.OTHER, 3), 2, BEST_OF_THE_BEST, null);
+        ops.interrupts().useAbility(new UsedRollAbility(2, HOTSHOT, discarded, null));
+
+        execute(new CloseInterruptWindowEvent());
+
+        assertEquals(2, game.turn().dieRoll().roller());
+        assertEquals(6, game.turn().dieRoll().result());
+        assertEquals(List.of(BEST_OF_THE_BEST), game.turn().dieRoll().cards());
+        assertEquals(List.of(), player(2).skillCards().cards());
     }
 
     @Test
@@ -202,7 +250,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
 
         execute(new CloseInterruptWindowEvent());
 
-        assertFollowup(rollDie(MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent()));
+        assertFollowup(rollDie(1, MajorVictoryResultEventProcessor.ROLL_FOR, new MajorVictoryResultEvent()));
         assertEquals(List.of(MAJOR_VICTORY), game.turn().resolvedInterruptCardTypes());
     }
 
@@ -240,7 +288,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
     // "Longshot": nothing modifies the result Anders chose, so a "Strategic Planning" played with it goes back unused.
     @Test
     void shouldFixTheResultWithLongshotAndGiveStrategicPlanningBack() {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         val card = open(new BeforeDieRoll(), 2, STRATEGIC_PLANNING, null);
         ops.interrupts().useAbility(new UsedRollAbility(3, LONGSHOT, null, 7));
 
@@ -258,7 +306,7 @@ class CloseInterruptWindowEventProcessorTest extends EventTestHarness<CloseInter
     // "Strategic Planning" played with it goes back unused.
     @Test
     void shouldUseTheStrengthOfTheCardDiscardedForHotshot() {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 2);
         val discarded = new SkillCard(4, CONSOLIDATE_POWER);
         player(2).skillCards().addOnTop(discarded);
         val card = open(new BeforeDieRoll(), 3, STRATEGIC_PLANNING, null);

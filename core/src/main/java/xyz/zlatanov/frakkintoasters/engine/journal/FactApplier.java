@@ -287,7 +287,8 @@ public final class FactApplier {
                 // the replayer already built the game from it
             }
             case GameFact.CharacterBanned f -> game.banFromSetup(f.character());
-            case GameFact.DieRollStarted started -> game.turn().startDieRoll(started.rollFor());
+            case GameFact.DieRollStarted started -> game.turn().startDieRoll(started.rollFor(), started.roller());
+            case GameFact.DieRollerChanged f -> dieRoll(game).roller(f.playerNumber());
             case GameFact.DieRolled f -> dieRoll(game).roll(f.value());
             case GameFact.DieRollCardPlayed f -> dieRoll(game).play(f.card(), f.modifier());
             case GameFact.DieRollAbilityUsed f -> dieRoll(game).useAbility(f.ability());

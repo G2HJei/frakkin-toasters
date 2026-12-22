@@ -29,7 +29,7 @@ public class LaunchNukeEventProcessor extends EventProcessor<LaunchNukeEvent> {
     @Override
     public Followup process() {
         ops.discardNuke();
-        return rollDie(NukeResultEventProcessor.rollFor(game, event.area(), RollSource.NUKE),
+        return rollDie(player.number(), NukeResultEventProcessor.rollFor(game, event.area(), RollSource.NUKE),
                 new NukeResultEvent(event.playerNumber(), event.area()));
     }
 

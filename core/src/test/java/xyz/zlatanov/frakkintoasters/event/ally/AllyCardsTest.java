@@ -195,7 +195,7 @@ class AllyCardsTest extends TestHarness {
     void theRollsCostOnFourOrLess() {
         for (val card : List.of(ALEX_CRASHDOWN_QUARTARARO, BRENDAN_HOT_DOG_COSTANZA, CALLANDRA_CALLY_TYROL,
                 AllyCard.KARL_HELO_AGATHON)) {
-            assertEquals(rollDie(AllyCardFollowups.rollFor(card), new ResolveAllyRollEvent(card)),
+            assertEquals(rollDie(1, AllyCardFollowups.rollFor(card), new ResolveAllyRollEvent(card)),
                     results().antagonistic(card), card.name());
             assertEquals(NONE, AllyCardFollowups.rollResult(card, 5), card.name());
         }

@@ -23,9 +23,9 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
     void shouldRollForGalacticasAttack() {
         val raider = raiderAt(GALACTICA_SPACE_5_6);
 
-        execute(AttackCylonShipEvent.byGalactica(raider.id()));
+        execute(AttackCylonShipEvent.byGalactica(1, raider.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_RAIDER, List.of(3), null), new AttackCylonShipResultEvent(null, raider.id())));
+        assertFollowup(rollDie(1, new RollFor(ATTACK_ON_RAIDER, List.of(3), null), new AttackCylonShipResultEvent(null, raider.id())));
     }
 
     @Test
@@ -33,9 +33,20 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
         val viper = viperAt(GALACTICA_SPACE_2);
         val basestar = basestarAt(GALACTICA_SPACE_2);
 
-        execute(AttackCylonShipEvent.byFighter(viper.id(), basestar.id()));
+        execute(AttackCylonShipEvent.byFighter(1, viper.id(), basestar.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(8), null), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
+        assertFollowup(rollDie(1, new RollFor(ATTACK_ON_BASESTAR, List.of(8), null), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
+    }
+
+    // e.g. the current player's "Protect the Fleet" in a skill check of the player who acts
+    @Test
+    void whoeverActivatesTheViperRolls() {
+        val viper = viperAt(GALACTICA_SPACE_2);
+        val basestar = basestarAt(GALACTICA_SPACE_2);
+
+        execute(AttackCylonShipEvent.byFighter(3, viper.id(), basestar.id()));
+
+        assertFollowup(rollDie(3, new RollFor(ATTACK_ON_BASESTAR, List.of(8), null), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
     }
 
     // "Best of the Best": "Play before a piloted viper makes an attack."
@@ -46,9 +57,9 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
         ops.player(1).pilot(viper.id());
         val heavyRaider = heavyRaiderAt(GALACTICA_SPACE_2);
 
-        execute(AttackCylonShipEvent.byFighter(viper.id(), heavyRaider.id()));
+        execute(AttackCylonShipEvent.byFighter(1, viper.id(), heavyRaider.id()));
 
-        assertFollowup(rollDie(new BeforePilotedViperAttack(new RollFor(ATTACK_ON_HEAVY_RAIDER, List.of(7), null)), new AfterDieRoll(),
+        assertFollowup(rollDie(new BeforePilotedViperAttack(new RollFor(ATTACK_ON_HEAVY_RAIDER, List.of(7), null), 1), new AfterDieRoll(),
                 new AttackCylonShipResultEvent(viper.id(), heavyRaider.id())));
     }
 
@@ -58,18 +69,18 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
         val assaultRaptor = assaultRaptorAt(GALACTICA_SPACE_2);
         val basestar = basestarAt(GALACTICA_SPACE_2);
 
-        execute(AttackCylonShipEvent.byFighter(assaultRaptor.id(), basestar.id()));
+        execute(AttackCylonShipEvent.byFighter(1, assaultRaptor.id(), basestar.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(7), null), new AttackCylonShipResultEvent(assaultRaptor.id(), basestar.id())));
+        assertFollowup(rollDie(1, new RollFor(ATTACK_ON_BASESTAR, List.of(7), null), new AttackCylonShipResultEvent(assaultRaptor.id(), basestar.id())));
     }
 
     @Test
     void shouldLabelGalacticasAttackOnABasestar() {
         val basestar = basestarAt(GALACTICA_SPACE_2);
 
-        execute(AttackCylonShipEvent.byGalactica(basestar.id()));
+        execute(AttackCylonShipEvent.byGalactica(1, basestar.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(5), null), new AttackCylonShipResultEvent(null, basestar.id())));
+        assertFollowup(rollDie(1, new RollFor(ATTACK_ON_BASESTAR, List.of(5), null), new AttackCylonShipResultEvent(null, basestar.id())));
     }
 
     // "Structural Damage": "all attacks against the basestar gain +2 to their die rolls"
@@ -79,9 +90,9 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
         val basestar = basestarAt(GALACTICA_SPACE_2);
         basestar.damage(STRUCTURAL_DAMAGE);
 
-        execute(AttackCylonShipEvent.byFighter(viper.id(), basestar.id()));
+        execute(AttackCylonShipEvent.byFighter(1, viper.id(), basestar.id()));
 
-        assertFollowup(rollDie(new RollFor(ATTACK_ON_BASESTAR, List.of(6), null), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
+        assertFollowup(rollDie(1, new RollFor(ATTACK_ON_BASESTAR, List.of(6), null), new AttackCylonShipResultEvent(viper.id(), basestar.id())));
     }
 
     @Test
@@ -89,18 +100,18 @@ class AttackCylonShipEventProcessorTest extends EventTestHarness<AttackCylonShip
         val viper = viperAt(GALACTICA_SPACE_2);
         val raider = raiderAt(GALACTICA_SPACE_4);
 
-        assertInvalid(AttackCylonShipEvent.byFighter(viper.id(), raider.id()));
+        assertInvalid(AttackCylonShipEvent.byFighter(1, viper.id(), raider.id()));
     }
 
     @Test
     void shouldAttackOnlyCylonShips() {
-        assertInvalid(AttackCylonShipEvent.byGalactica(civilianShipAt(GALACTICA_SPACE_2).id()));
+        assertInvalid(AttackCylonShipEvent.byGalactica(1, civilianShipAt(GALACTICA_SPACE_2).id()));
     }
 
     @Test
     void shouldAttackWithAFighterInSpace() {
         val raider = raiderAt(GALACTICA_SPACE_2);
 
-        assertInvalid(AttackCylonShipEvent.byFighter(viper().id(), raider.id()));
+        assertInvalid(AttackCylonShipEvent.byFighter(1, viper().id(), raider.id()));
     }
 }

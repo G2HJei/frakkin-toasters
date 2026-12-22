@@ -15,7 +15,7 @@ class RollDieEventProcessorTest extends EventTestHarness<RollDieEvent> {
 
     @Test
     void shouldRollTheStartedDieRoll() {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.playOnDieRoll(STRATEGIC_PLANNING, 2);
         nextRoll(5);
 
@@ -40,7 +40,7 @@ class RollDieEventProcessorTest extends EventTestHarness<RollDieEvent> {
     // "Hotshot" or "Longshot" set the face instead of the die.
     @Test
     void shouldNotRollAFaceAnAbilitySet() {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         ops.replaceDieRoll(6, false);
 
         execute(new RollDieEvent());

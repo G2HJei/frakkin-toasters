@@ -19,6 +19,6 @@ public class ArmoryEventProcessor extends LocationActionProcessor<ArmoryEvent> {
 
     @Override
     protected Followup act() {
-        return rollDie(ArmoryResultEventProcessor.ROLL_FOR, new ArmoryResultEvent(event.centurionId()));
+        return rollDie(player.number(), ArmoryResultEventProcessor.ROLL_FOR, new ArmoryResultEvent(event.centurionId()));
     }
 }

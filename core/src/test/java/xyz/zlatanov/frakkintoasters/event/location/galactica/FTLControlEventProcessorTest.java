@@ -33,7 +33,7 @@ class FTLControlEventProcessorTest extends EventTestHarness<FTLControlEvent> {
         execute(new FTLControlEvent(1));
 
         // a 7 or more jumps safely: a roll that shows its steps, which "Calculations" changes only on a 6 or a 7
-        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RollKind.OTHER, List.of(7), RollSource.FTL_CONTROL)), new AfterFtlControlRoll(),
+        assertFollowup(rollDie(new BeforeDieRoll(new RollFor(RollKind.OTHER, List.of(7), RollSource.FTL_CONTROL), 1), new AfterFtlControlRoll(),
                 new FTLControlResultEvent()));
     }
 

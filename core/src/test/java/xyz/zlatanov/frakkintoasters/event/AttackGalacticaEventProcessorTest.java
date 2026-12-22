@@ -19,7 +19,7 @@ class AttackGalacticaEventProcessorTest extends EventTestHarness<AttackGalactica
 
         execute(new AttackGalacticaEvent(basestarId));
 
-        assertFollowup(rollDie(new RollFor(BASESTAR_ATTACK, List.of(4), null), new AttackGalacticaResultEvent(basestarId)));
+        assertFollowup(rollDie(1, new RollFor(BASESTAR_ATTACK, List.of(4), null), new AttackGalacticaResultEvent(basestarId)));
     }
 
     @Test
@@ -28,7 +28,18 @@ class AttackGalacticaEventProcessorTest extends EventTestHarness<AttackGalactica
 
         execute(new AttackGalacticaEvent(raiderId));
 
-        assertFollowup(rollDie(new RollFor(RAIDER_ATTACK, List.of(8), null), new AttackGalacticaResultEvent(raiderId)));
+        assertFollowup(rollDie(1, new RollFor(RAIDER_ATTACK, List.of(8), null), new AttackGalacticaResultEvent(raiderId)));
+    }
+
+    // The current player rolls for the Cylon ships, also while another player acts, e.g. after an "Executive Order".
+    @Test
+    void theCurrentPlayerRollsWhoeverActs() {
+        int raiderId = raiderAt(GALACTICA_SPACE_2).id();
+        ops.actingPlayer(2);
+
+        execute(new AttackGalacticaEvent(raiderId));
+
+        assertFollowup(rollDie(1, new RollFor(RAIDER_ATTACK, List.of(8), null), new AttackGalacticaResultEvent(raiderId)));
     }
 
     @Test

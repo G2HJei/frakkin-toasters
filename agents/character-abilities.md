@@ -60,7 +60,7 @@ character pauses where it did.
 - The die-roll abilities are answers in the interrupt windows (`RollAbilities`, `UseRollAbilityEvent`, see [Interrupt
   Cards](interrupts.md)): "ECO Officer" (Helo on his turn, once a turn) and "FTL Operator" (Gaeta, once on each "FTL Control" roll)
   reroll in a window after the roll, the current player picking who goes first when both would (`FirstRerollEvent`,
-  FAQ); "Longshot" (Anders on his turn, a miracle) chooses the result and "Hotshot" (Kat in her own Action step)
+  FAQ); "Longshot" (Anders on his turn, a miracle) chooses the result and "Hotshot" (Kat on a die she rolls in her own Action step, `DieRollView.roller()`)
   discards a card for its strength +2, in a window before it. Both faces are fixed: a "Strategic Planning" played with
   them goes back to the hand, and nothing modifies or rerolls them (rule A2.1.1.13).
 - Moving (`CharacterMoves`): "Clouded" refuses a destination with another character for every move Leoben chooses

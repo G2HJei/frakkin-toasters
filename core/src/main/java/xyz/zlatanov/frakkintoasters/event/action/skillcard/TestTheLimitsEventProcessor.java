@@ -38,6 +38,6 @@ public class TestTheLimitsEventProcessor extends SkillCardEventProcessor<TestThe
     @Override
     protected Followup resolve() {
         return all(single(new IncreaseJumpPreparationEvent()),
-                rollDie(TestTheLimitsResultEventProcessor.ROLL_FOR, new TestTheLimitsResultEvent()));
+                rollDie(player.number(), TestTheLimitsResultEventProcessor.ROLL_FOR, new TestTheLimitsResultEvent()));
     }
 }

@@ -357,8 +357,12 @@ public class GameOps extends AbstractOps {
         record(new GameEnded(winner, winners));
     }
 
-    public void startDieRoll(RollFor rollFor) {
-        record(new DieRollStarted(rollFor));
+    public void startDieRoll(RollFor rollFor, Integer roller) {
+        record(new DieRollStarted(rollFor, roller));
+    }
+
+    public void changeDieRoller(int playerNumber) {
+        record(new DieRollerChanged(playerNumber));
     }
 
     /**

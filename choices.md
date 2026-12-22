@@ -177,6 +177,13 @@ different answer changes only the code named. The Kobol and the Earth objective 
   pauses where it did. The negative abilities don't bind a Super Crisis Card's check either.
 - Die rolls: one reroll a window; "Longshot" and "Hotshot" fix the result (a "Strategic Planning" played with them goes
   back to the hand).
+- Who rolls a die ("Hotshot" is for Kat's own rolls in her Action step): whoever plays the Quorum, Mutiny or Skill Card,
+  "Major Victory" and "Best of the Best" too, which its player rolls instead of the one who attacks; whoever activates
+  the viper or the location, attacks the occupation forces or detains a human; the President for his "Detention" after a
+  Quorum Card; the Admiral for a destination, also one the Mission Specialist chose; and the current player for the Cylon
+  ships' attacks, the placement on the Cylon Fleet board, a Crisis Card and an ally, whoever acts. While a Crossroads
+  Card resolves, its player rolls the current player's dice.
+- Kat's "Hotshot" on an attack goes back to her hand when another player's "Best of the Best" takes the roll.
 - "Resolute" takes any undamaged location with an action, Cylon locations included; "Organized" 3 different ones, no
   Cylon location, never the "Brig". "Treatment" gives its 2 cards as fixed pairs, of colors in the target's skill set.
 - "Blind Jump": the Admiral draws 1 Destination Card and the Mission Specialist keeps his card, also as a game option's

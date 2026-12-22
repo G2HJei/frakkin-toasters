@@ -69,7 +69,7 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
         val bestOfTheBest = new SkillCard(5, BEST_OF_THE_BEST);
         player(2).skillCards().addOnTop(bestOfTheBest);
         ops.interrupts().closeWindow();
-        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER));
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER, 1));
 
         execute(PlayInterruptCardEvent.play(2, strategicPlanning, bestOfTheBest));
 
@@ -104,7 +104,7 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
     @Test
     void shouldPlayEachCardFromTheHand() {
         ops.interrupts().closeWindow();
-        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER));
+        ops.interrupts().openWindow(new BeforePilotedViperAttack(RollFor.OTHER, 1));
 
         assertInvalid(PlayInterruptCardEvent.play(2, strategicPlanning, strategicPlanning));
     }
@@ -211,7 +211,7 @@ class PlayInterruptCardEventProcessorTest extends EventTestHarness<PlayInterrupt
 
     private void rollForRaiderAttack(int value) {
         ops.interrupts().closeWindow();
-        ops.startDieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null));
+        ops.startDieRoll(new RollFor(RAIDER_ATTACK, List.of(8), null), 1);
         nextRoll(value);
         ops.rollDie();
         ops.interrupts().openWindow(new AfterDieRoll());

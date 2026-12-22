@@ -154,7 +154,7 @@ public abstract class TestHarness {
 
     // The die as a result event finds it: the window before the roll started it, and RollDieEvent rolled it.
     protected void rolled(int value) {
-        ops.startDieRoll(RollFor.OTHER);
+        ops.startDieRoll(RollFor.OTHER, 1);
         nextRoll(value);
         ops.rollDie();
     }

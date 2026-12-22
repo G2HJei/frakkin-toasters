@@ -328,8 +328,9 @@ public class Turn implements TurnView {
     }
 
     @Mutates
-    public void startDieRoll(RollFor rollFor) {
-        dieRoll = new DieRoll(rollFor);
+    public void startDieRoll(RollFor rollFor, Integer roller) {
+        // a journal from before the rolls named him: the acting player, as they went by then
+        dieRoll = new DieRoll(rollFor, roller != null ? roller : actingPlayerNumber());
     }
 
     @Override

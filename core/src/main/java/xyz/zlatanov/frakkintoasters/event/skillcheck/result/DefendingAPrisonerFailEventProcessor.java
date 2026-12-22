@@ -9,6 +9,6 @@ public class DefendingAPrisonerFailEventProcessor extends EventProcessor<Defendi
 
     @Override
     public Followup process() {
-        return rollDie(DefendingAPrisonerFailResultEventProcessor.ROLL_FOR, new DefendingAPrisonerFailResultEvent());
+        return rollDie(game.decidingPlayerNumber(), DefendingAPrisonerFailResultEventProcessor.ROLL_FOR, new DefendingAPrisonerFailResultEvent());
     }
 }

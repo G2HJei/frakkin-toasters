@@ -275,10 +275,10 @@ class CrisisCardFollowupsTest extends TestHarness {
 
     @Test
     void shouldRollForTheSectionThatSaysSo() {
-        assertEquals(rollDie(STARVATION, new ResolveCrisisRollEvent(STARVATION_IN_DOGSVILLE, TOP)), followup(STARVATION_IN_DOGSVILLE, TOP));
-        assertEquals(rollDie(STARVATION, new ResolveCrisisRollEvent(STARVATION_IN_DOGSVILLE, BOTTOM)),
+        assertEquals(rollDie(1, STARVATION, new ResolveCrisisRollEvent(STARVATION_IN_DOGSVILLE, TOP)), followup(STARVATION_IN_DOGSVILLE, TOP));
+        assertEquals(rollDie(1, STARVATION, new ResolveCrisisRollEvent(STARVATION_IN_DOGSVILLE, BOTTOM)),
                 followup(STARVATION_IN_DOGSVILLE, BOTTOM));
-        assertEquals(all(single(lose(FOOD, 1)), rollDie(REQUISITION, new ResolveCrisisRollEvent(REQUISITION_FOR_DEMETRIUS, TOP))),
+        assertEquals(all(single(lose(FOOD, 1)), rollDie(1, REQUISITION, new ResolveCrisisRollEvent(REQUISITION_FOR_DEMETRIUS, TOP))),
                 followup(REQUISITION_FOR_DEMETRIUS, TOP));
     }
 

@@ -1653,7 +1653,8 @@ function interruptCardParts(kind: string, fact: Record<string, unknown>, context
     case 'InterruptFact.RollAbilityUsed':
       return [who, { text: ' uses ' }, ...ability(), { text: ' on the roll' }];
     case 'InterruptFact.RollAbilityWithdrawn':
-      return [who, { text: ' uses ' }, ...ability()];
+      // a reroll waits for the next roll; "Hotshot" keeps its card when another's "Best of the Best" takes the roll
+      return [who, { text: ' uses ' }, ...ability(), ...(played.card ? [{ text: ' with ' }, ...card(), { text: ', which goes back to the hand' }] : [])];
     case 'InterruptFact.RollAbilityResolved':
       return [who, { text: ' uses ' }, ...ability()];
     default:

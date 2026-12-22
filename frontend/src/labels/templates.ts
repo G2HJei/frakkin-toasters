@@ -780,6 +780,7 @@ export const FACT_TEMPLATES: Record<string, string> = {
   'ShipFact.PilotChanged': '[{pilot} pilots {shipId}|Nobody pilots {shipId}]',
   'ShipFact.BasestarDamageAttached': '{shipId} <+suffers> {card}',
   'GameFact.DieRolled': 'The die shows {value|die}[, and is modified to {$result}][: {$outcome}]',
+  'GameFact.DieRollerChanged': '{playerNumber} rolls the die instead',
   'GameFact.DieRollCardPlayed': '{card} changes the roll by {modifier|signed}',
   'GameFact.DieRollAbilityUsed': '{ability} acts on the roll',
   'GameFact.DieRollReplaced': 'The roll counts as {value|die}[, and is modified to {$result}][: {$outcome}]',

@@ -76,7 +76,7 @@ public class ActivateViperEventProcessor extends EventProcessor<ActivateViperEve
             return NONE;
         }
         if (activation.attackCylonShipId() != null) {
-            return single(AttackCylonShipEvent.byFighter(activation.humanFighterId(), activation.attackCylonShipId()));
+            return single(AttackCylonShipEvent.byFighter(playerNumber, activation.humanFighterId(), activation.attackCylonShipId()));
         }
         ops.ship(activation.escortCivilianShipId()).escort();
         return NONE;

@@ -25,7 +25,7 @@ public class AttackOccupationForcesEventProcessor extends EventProcessor<AttackO
 
     @Override
     public Followup process() {
-        return rollDie(new BeforeDieRoll(ROLL_FOR), new AfterOccupationForcesAttacked(),
+        return rollDie(new BeforeDieRoll(ROLL_FOR, player.number()), new AfterOccupationForcesAttacked(),
                 new AttackOccupationForcesResultEvent(player.number(), game.locate(player.character()).orElseThrow()));
     }
 }

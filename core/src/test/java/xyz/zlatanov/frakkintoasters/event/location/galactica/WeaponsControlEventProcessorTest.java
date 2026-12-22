@@ -23,7 +23,7 @@ class WeaponsControlEventProcessorTest extends EventTestHarness<WeaponsControlEv
 
         execute(new WeaponsControlEvent(1, heavyRaider.id()));
 
-        assertFollowup(AttackCylonShipEvent.byGalactica(heavyRaider.id()));
+        assertFollowup(AttackCylonShipEvent.byGalactica(1, heavyRaider.id()));
     }
 
     @Test

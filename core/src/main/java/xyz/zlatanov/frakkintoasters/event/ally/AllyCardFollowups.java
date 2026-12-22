@@ -207,8 +207,8 @@ public class AllyCardFollowups {
         };
     }
 
-    private static Followup roll(AllyCard card) {
-        return rollDie(rollFor(card), new ResolveAllyRollEvent(card));
+    private Followup roll(AllyCard card) {
+        return rollDie(you, rollFor(card), new ResolveAllyRollEvent(card));
     }
 
     public static RollFor rollFor(AllyCard card) {
