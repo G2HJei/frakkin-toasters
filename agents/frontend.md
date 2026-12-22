@@ -407,7 +407,7 @@ page opened at an anchor scrolls to it itself. The home page and the roadmap sho
   `admin` line, its welcome after a deploy, by the site's mark, in dradis blue with an "admin" badge, its name no
   link), with who is online over it (the list's `online`: how many in its head, then each by a green dot and his name,
   the user's own in amber, three lines before it scrolls), `UsersPage` (`/users`, `GET /api/users`), `PlayerPage` (`/users/:id`, `GET
-  /api/users/{id}`: his name with the day he joined and the count of his games and wins beside it, the games he plays (`OngoingGameItem`:
+  /api/users/{id}`: his name with the day he joined, the count of his games and wins and, once he has one, his "Average PBEM response time" beside it, the games he plays (`OngoingGameItem`:
   the character his seat plays, nothing the table hides), then his finished games, the last first, each a
   `FinishedGameItem` (`pages/FinishedGames.tsx`): how it ended, his seat's character with its token (ringed in
   red for a Cylon) and side, and how the seat ended, won (with the trophy), lost or left before the end

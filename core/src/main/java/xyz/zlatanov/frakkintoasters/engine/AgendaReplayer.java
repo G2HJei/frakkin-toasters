@@ -2,6 +2,7 @@ package xyz.zlatanov.frakkintoasters.engine;
 
 import lombok.NoArgsConstructor;
 import lombok.val;
+import xyz.zlatanov.frakkintoasters.engine.PendingInput.AwaitingDecisions;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.AutoPassed;
@@ -22,6 +23,7 @@ import xyz.zlatanov.frakkintoasters.event.placeholder.PlayerDecisionEvent;
 import xyz.zlatanov.frakkintoasters.event.placeholder.SimultaneousDecisionsEvent;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -39,8 +41,23 @@ public final class AgendaReplayer {
     public record Replay(Agenda agenda, List<Integer> inputStarts) {
     }
 
+    /**
+     * An input the game stood at, and what the journal goes on with there.
+     *
+     * @param index    of the entry it goes on with
+     * @param answerer who answers it: {@code null} where a trace or an event that runs ahead of it comes first
+     * @param byEngine whether the engine answered for him: it didn't pause then, unless a change of his toggles at the
+     *                 pause made it answer
+     */
+    public record Pause(int index, List<Integer> asked, Integer answerer, boolean byEngine) {
+    }
+
+    private record Stop(int index, Agenda.Frame frame, Integer answerer, boolean byEngine) {
+    }
+
     private final Agenda        agenda      = new Agenda();
     private final List<Integer> inputStarts = new ArrayList<>();
+    private final List<Stop>    stops       = new ArrayList<>();
     private       int           openScope   = ROOT_SCOPE;
     private       int           lastScope   = ROOT_SCOPE;
     private       boolean       ended;
@@ -53,6 +70,26 @@ public final class AgendaReplayer {
     }
 
     public static Replay replayWithInputs(Journal journal) {
+        val replayer = walk(journal);
+        return new Replay(replayer.agenda, List.copyOf(replayer.inputStarts));
+    }
+
+    public static List<Pause> pauses(Journal journal) {
+        val stops = walk(journal).stops;
+        // only the game knows whom a choice asks, so the journal tells once he chooses
+        val choosers = new IdentityHashMap<Agenda.Frame, List<Integer>>();
+        stops.stream().filter(stop -> stop.answerer() != null)
+                .forEach(stop -> choosers.put(stop.frame(), List.of(stop.answerer())));
+        return stops.stream()
+                .map(stop -> new Pause(stop.index(), switch (stop.frame().followup()) {
+                    case Single(PlayerDecisionEvent<?> decision) -> List.of(decision.playerNumber());
+                    case Single(SimultaneousDecisionsEvent set) -> new AwaitingDecisions(set.decisions()).players();
+                    default -> choosers.getOrDefault(stop.frame(), List.of());
+                }, stop.answerer(), stop.byEngine()))
+                .toList();
+    }
+
+    private static AgendaReplayer walk(Journal journal) {
         val replayer = new AgendaReplayer();
         val entries = journal.entries();
         for (int index = 0; index < entries.size(); index++) {
@@ -66,13 +103,25 @@ public final class AgendaReplayer {
                 case EventInjected injected -> replayer.inject(injected, index);
                 case OnlyAnswerTaken taken -> replayer.takeOnlyAnswer(taken);
                 case AutoPassed passed -> replayer.autoPass(passed);
-                case Undone undone -> replayer.trace(undone);
-                case WaitRevealed revealed -> replayer.trace(revealed);
-                case TimeAdded added -> replayer.trace(added);
+                case Undone undone -> replayer.trace(undone, index);
+                case WaitRevealed revealed -> replayer.trace(revealed, index);
+                case TimeAdded added -> replayer.trace(added, index);
             }
         }
         replayer.requirePaused();
-        return new Replay(replayer.agenda, List.copyOf(replayer.inputStarts));
+        return replayer;
+    }
+
+    private void answered(int index, Agenda.Frame frame, int answerer) {
+        if (taken == null) {
+            inputStarts.add(index);
+        }
+        // the engine's answer begins with its mark
+        stops.add(new Stop(taken == null ? index : index - 1, frame, answerer, taken != null));
+    }
+
+    private void interrupted(int index) {
+        agenda.top().ifPresent(frame -> stops.add(new Stop(index, frame, null, false)));
     }
 
     private void open(ScopeOpened opened, int index) {
@@ -84,8 +133,8 @@ public final class AgendaReplayer {
             val frame = agenda.top().orElseThrow(() -> new IllegalArgumentException("Nothing was pending for " + opened));
             require(frame.parentScope() == opened.parentId() && runs(frame, opened),
                     () -> opened + " doesn't run " + frame);
-            if (isDecision(frame) && taken == null && !skips(opened)) {
-                inputStarts.add(index);
+            if (isDecision(frame) && !skips(opened)) {
+                answered(index, frame, opened.actor());
             }
             if (frame.followup() instanceof Single(SimultaneousDecisionsEvent ignored)) {
                 agenda.answer(opened.actor());
@@ -146,9 +195,7 @@ public final class AgendaReplayer {
                         && frame.parentScope() == choice.scopeId()
                         && oneOf.options().contains(choice.option()),
                 () -> choice + " doesn't answer " + frame);
-        if (taken == null) {
-            inputStarts.add(index);
-        }
+        answered(index, frame, choice.chooser());
         taken = null;
         agenda.select(choice.option());
     }
@@ -160,6 +207,7 @@ public final class AgendaReplayer {
         require(lastScope != ROOT_SCOPE, () -> injected + " is injected before the game started");
         require(taken == null, () -> injected + " is injected instead of the engine's answer");
         inputStarts.add(index);
+        interrupted(index);
         agenda.push(single(injected.event()), ROOT_SCOPE);
     }
 
@@ -183,9 +231,10 @@ public final class AgendaReplayer {
     }
 
     // An undo stops at a pause, a reveal and added time come at one, so each leaves its trace between events.
-    private void trace(JournalEntry trace) {
+    private void trace(JournalEntry trace, int index) {
         require(openScope == ROOT_SCOPE && taken == null, () -> trace + " is left inside scope " + openScope);
         require(lastScope != ROOT_SCOPE, () -> trace + " is left before the game started");
+        interrupted(index);
     }
 
     private void requirePaused() {

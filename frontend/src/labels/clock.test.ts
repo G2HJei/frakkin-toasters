@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { timeAgo, timeOfDay } from './clock';
+import { responseTime, timeAgo, timeOfDay } from './clock';
 
 const MINUTE = 60_000;
 
@@ -15,6 +15,17 @@ describe('how long ago', () => {
 
   it('says "just now" for a time ahead of the browser\'s clock', () => {
     expect(timeAgo(-5 * MINUTE)).toBe('just now');
+  });
+});
+
+describe('how long someone takes to respond', () => {
+  it('gives the two largest units, without an empty one', () => {
+    expect(responseTime(59_999)).toBe('less than a minute');
+    expect(responseTime(12 * MINUTE)).toBe('12 minutes');
+    expect(responseTime(61 * MINUTE)).toBe('1 hour 1 minute');
+    expect(responseTime(120 * MINUTE)).toBe('2 hours');
+    expect(responseTime((28 * 60 + 40) * MINUTE)).toBe('1 day 4 hours');
+    expect(responseTime(48 * 60 * MINUTE)).toBe('2 days');
   });
 });
 

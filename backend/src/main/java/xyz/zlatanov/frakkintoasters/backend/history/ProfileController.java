@@ -24,7 +24,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProfileController {
 
-    static final int GAMES = 200;
+    static final int GAMES          = 200;
+    static final int RESPONSE_GAMES = 10;
 
     private final Users         users;
     private final PlayerHistory history;
@@ -33,13 +34,17 @@ public class ProfileController {
      * @param createdAt when he joined the site
      * @param ongoing   the running games he holds a seat of
      * @param games     the finished ones, the last first
+     * @param averagePbemResponseSeconds over his last {@link #RESPONSE_GAMES} play-by-email games played to their end,
+     *                                   none before the first
      */
-    public record Profile(UUID id, String name, Instant createdAt, List<OngoingGame> ongoing, List<FinishedGame> games) {
+    public record Profile(UUID id, String name, Instant createdAt, List<OngoingGame> ongoing, List<FinishedGame> games,
+                          Long averagePbemResponseSeconds) {
     }
 
     @GetMapping("/{id}")
     public Profile profile(@PathVariable UUID id) {
         var user = users.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such user"));
-        return new Profile(user.id(), user.name(), user.createdAt(), history.ongoing(id), history.finished(id, GAMES));
+        return new Profile(user.id(), user.name(), user.createdAt(), history.ongoing(id), history.finished(id, GAMES),
+                history.averageResponseSeconds(id, RESPONSE_GAMES).orElse(null));
     }
 }

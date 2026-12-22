@@ -82,6 +82,8 @@ class LiveClockTest extends BackendTest {
     @Autowired
     SeatResults         results;
     @Autowired
+    ResponseTimes       responseTimes;
+    @Autowired
     JournalStore        store;
     @Autowired
     PassSettings        settings;
@@ -131,8 +133,8 @@ class LiveClockTest extends BackendTest {
             }
         });
         val sinks = beans.getBeanProvider(ProjectionSink.class);
-        sessions = new GameSessions(bundles, results, store, settings, notices, codec, tokens, randomness, transaction,
-                sinks, event -> {
+        sessions = new GameSessions(bundles, results, responseTimes, store, settings, notices, codec, tokens, randomness,
+                transaction, sinks, event -> {
         }, false, true, time);
         lobby = new Lobby(bundles, botUsers, participants, seats, limit, new Presence(sinks, event -> {
         }, participants), onlineUsers, sessions, history, chat, transaction, jdbc, event -> {

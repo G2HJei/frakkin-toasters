@@ -80,6 +80,16 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   written in the transaction of the command that ends it (from the `GameReport`: the character at the end, whether the
   seat won, whether it was a Cylon: an unrevealed one and a Cylon Leader too), so a history never replays a game. Nothing records them afterwards: a game from
   before `V11` has no character, and `V12` gave the seats of the games then running a row with nothing in it.
+  `ResponseTimes` (`response_time`, `V59`): how often each person responded in a play-by-email game and how long it
+  waited for him in all, written in the transaction of the command that ends it, for the average on his page: not for a
+  live, practice or abandoned game, nor for a bot. `V60__Response_times_of_ended_games`, a Java
+  migration (a bean Spring hands to Flyway), filled it once for the games that ended before, those of a format this
+  version reads, and skipped a journal it couldn't read; a wait since before the entries had times counts for nothing.
+  `Response.of` reads
+  them from the journal (`AgendaReplayer.pauses`, see [Engine](engine.md#engine)) and its entries' times: a response
+  goes from when the game comes to a seat until it goes on without it, so the decisions a seat answers in a row are one,
+  each player of a set has his own, and what the engine answers without a pause is none. An undo begins the wait anew.
+  It counts for the seat's holder as he answers, from when he took the seat at the earliest.
   Every publish of a game that goes on also publishes the application event `GameAdvanced {sequence, asked, unasked,
   ahead}` (the asked players, those holding Motive Cards, who may reveal one unasked, and those who may choose their
   cards into the skill check ahead: not one without a card to put in, who chose them already, or who passes it with a
@@ -288,8 +298,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   character), and the finished games he played (held a seat of: the participant's seat at the end, or his last
   `seat_holder` row, so the games from before `V4` count too), won or abandoned, never a sandbox, the last first, each
   with its seat's `seat_result` (none for a game of an older format) and whether he held the seat to the end.
-  `GET /api/users/{id}` (`ProfileController`, anyone logged in): the user's name, when he was created, his running games and his last 200
-  finished games, never his email. `SiteHistory.lastGame`: the site's last game won by a side (an abandoned one wasn't played to its
+  `GET /api/users/{id}` (`ProfileController`, anyone logged in): the user's name, when he was created, his running games, his last 200
+  finished games and `averagePbemResponseSeconds` (`response_time` over the responses of his last 10 play-by-email games
+  played to their end, none before the first), never his email. `SiteHistory.lastGame`: the site's last game won by a side (an abandoned one wasn't played to its
   end, and a deploy abandons the running games of an older format), each seat with its holder at the end and its
   `seat_result`.
 - `chat/` - `Chat`: the public chat of a standard game, in `chat_message` (`V5__chat.sql`), apart from the journal.
@@ -425,7 +436,9 @@ stores its journal in Postgres and pushes to every viewer what he may see. It ad
   cleanup deletes and warns and what the start's cleanup retires and records, and `CleanupLiveTest` the warnings a
   lobby's and a running game's connections read and the connections it closes (the
   tests' `config/application.yaml` turns its schedule and the start's cleanup off: the contexts share the database, and
-  each sees only its own connections), `ProfileControllerTest` a user's page, `NotificationSettingsTest` the
+  each sees only its own connections), `ProfileControllerTest` a user's page, `ResponseTest` the
+  responses of a journal and `ResponseTimesTest` whose they are and their average on the page,
+  `ResponseTimesMigrationTest` `V60` on a schema of its own, `NotificationSettingsTest` the
   notification settings, `NotifierTest` who is told of a move and when, `LockedPhoneTest` who is told once
   a silent connection is given up, `WebPushTest` the encryption (the RFC's example) and the signature,
   `WebPushSenderTest`, `PushSubscriptionsTest` and `NotificationMailTest` the rest of `notify/`, `PresenceLiveTest` who is

@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router';
 import { useMe, useProfile } from '../api/queries';
+import { responseTime } from '../labels/clock';
 import { FinishedGameItem, OngoingGameItem } from './FinishedGames';
 
 /**
@@ -13,6 +14,7 @@ export function PlayerPage() {
   const mine = me.data?.id === id;
   const ongoing = profile.data?.ongoing ?? [];
   const games = profile.data?.games ?? [];
+  const response = profile.data?.averagePbemResponseSeconds ?? null;
   const won = games.filter((game) => game.heldToTheEnd && game.won).length;
 
   return (
@@ -34,6 +36,11 @@ export function PlayerPage() {
                   {' '}
                   <Link to="/settings">Change your name</Link>
                 </>
+              )}
+              {response !== null && (
+                <span className="response-time" title="How long a play-by-email game waits each time it comes to them, over the last 10 they completed">
+                  {`Average PBEM response time: ${responseTime(response * 1000)}`}
+                </span>
               )}
             </p>
           </header>

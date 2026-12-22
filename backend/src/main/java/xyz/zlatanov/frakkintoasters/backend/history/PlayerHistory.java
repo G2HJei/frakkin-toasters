@@ -12,6 +12,7 @@ import xyz.zlatanov.frakkintoasters.state.character.Character;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -69,6 +70,16 @@ public class PlayerHistory {
             ORDER BY g.ended_at DESC NULLS LAST, g.id
             LIMIT :limit""";
 
+    // Over the responses, not the games: a game he hardly answered in weighs little.
+    private static final String AVERAGE_RESPONSE = """
+            SELECT CAST(round(sum(waited_seconds) / sum(responses)) AS bigint)
+            FROM (SELECT t.waited_seconds, t.responses
+                  FROM response_time t JOIN game_bundle g ON g.id = t.game_bundle_id
+                  WHERE t.user_id = :user
+                  ORDER BY g.ended_at DESC, g.id
+                  LIMIT :games) played
+            HAVING count(*) > 0""";
+
     private final JdbcClient jdbc;
 
     /**
@@ -118,6 +129,17 @@ public class PlayerHistory {
                             (Boolean) row.getObject("cylon"));
                 })
                 .list();
+    }
+
+    /**
+     * @param games how many of his last play-by-email games count, those {@code response_time} has
+     */
+    public Optional<Long> averageResponseSeconds(UUID userId, int games) {
+        return jdbc.sql(AVERAGE_RESPONSE)
+                .param("user", userId)
+                .param("games", games)
+                .query(Long.class)
+                .optional();
     }
 
     private static Instant instant(Timestamp timestamp) {

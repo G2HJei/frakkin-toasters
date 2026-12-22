@@ -50,6 +50,8 @@ constructor takes any first event, and `GameEngineTest` uses the test-only `Scri
   event, `ScopeClosed` pushes its followup, `ChoiceMade` selects the option, and the scope with a `GameEnded` fact
   clears the agenda when it closes). The first event's `ScopeOpened` finds an empty agenda. A journal that doesn't match
   those moves, or ends neither at a pause nor with the end of the game, throws `IllegalArgumentException`.
+  `AgendaReplayer.pauses(journal)` lists the inputs the game stood at: whom each asked, who answered and whether the
+  engine did it for him (the backend's response times).
 - Seeds: `GameEngine.start(playerCount, seed)` and `restore(journal, seed)` make a seeded engine, which reseeds its
   `Randomness` (`reseed`) before each input from the seed mixed with the journal's size. So the same seed and inputs
   give the same game, also after a restore. A game started with a `Randomness`, or restored without a seed, gets fresh

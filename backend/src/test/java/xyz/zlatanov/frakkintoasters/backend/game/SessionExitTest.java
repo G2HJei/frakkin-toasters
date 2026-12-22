@@ -129,6 +129,8 @@ class SessionExitTest extends BackendTest {
         val votedOut = lastGame(users.get(1));
         assertEquals(2, votedOut.playerNumber());
         assertFalse(votedOut.heldToTheEnd(), "she left the seat before the end");
+        // not hers: the game runs in seconds, and an answer in the second her seat was taken counts for its next holder
+        holders.forEach(user -> assertTrue(history.averageResponseSeconds(user, 1).isPresent(), "each of them responded in it"));
     }
 
     private FinishedGame lastGame(UUID user) {

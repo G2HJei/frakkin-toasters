@@ -8743,6 +8743,10 @@ select:not([multiple]),
     color: var(--amber);
 }
 
+.player-page .response-time {
+    display: block;
+}
+
 .back-link + .page-head {
     margin-top: 12px;
 }

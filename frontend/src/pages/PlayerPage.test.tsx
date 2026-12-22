@@ -23,6 +23,7 @@ const played = (id: string, overrides: Partial<FinishedGame>): FinishedGame => (
 });
 
 const athena: Profile = {
+  averagePbemResponseSeconds: null,
   id: 'athena',
   name: 'Athena',
   createdAt: '2026-11-02T10:00:00Z',
@@ -46,12 +47,12 @@ const athena: Profile = {
   ],
 };
 
-function stubServer(me: string) {
+function stubServer(me: string, profile: Partial<Profile> = {}) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) => {
       if (path === '/api/users/athena') {
-        return new Response(JSON.stringify(athena), { status: 200 });
+        return new Response(JSON.stringify({ ...athena, ...profile }), { status: 200 });
       }
       if (path === '/api/me') {
         return new Response(JSON.stringify({ id: me, name: me, settings: {} }), { status: 200 });
@@ -115,6 +116,13 @@ describe("a user's page", () => {
     // a running game hides who is a Cylon and who wins
     expect(game.querySelector('.history-portrait')).not.toHaveClass('cylon');
     expect(game.querySelector('.outcome')).toBeNull();
+  });
+
+  it('tells how fast he responds by email, once he completed such a game', async () => {
+    stubServer('helo', { averagePbemResponseSeconds: 5 * 3600 + 12 * 60 + 30 });
+    renderPage();
+
+    expect(await screen.findByText('Average PBEM response time: 5 hours 12 minutes')).toBeVisible();
   });
 
   it('leads its own user to where he changes his name', async () => {

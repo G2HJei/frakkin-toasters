@@ -4,6 +4,7 @@ import java.util.List;
 import lombok.val;
 import org.junit.jupiter.api.Test;
 import xyz.zlatanov.frakkintoasters.engine.Agenda.Frame;
+import xyz.zlatanov.frakkintoasters.engine.AgendaReplayer.Pause;
 import xyz.zlatanov.frakkintoasters.engine.journal.Journal;
 import xyz.zlatanov.frakkintoasters.engine.journal.JournalEntry.TimeAdded;
 import xyz.zlatanov.frakkintoasters.engine.journal.fact.GameFact.GameEnded;
@@ -226,6 +227,32 @@ class AgendaReplayerTest {
         journal.record(new GameEnded(CYLONS, List.of()));
         journal.closeScope(NONE);
         assertDoesntFit();
+    }
+
+    // The choice names nobody, so whom it asks comes from the answer, also where an event runs ahead of it.
+    @Test
+    void thePausesSayWhomTheGameAskedAndWhoAnswered() {
+        val set = single(new SimultaneousDecisionsEvent(List.of(new PlayerDecisionEvent<>(2, SecretTestEvent.class),
+                new PlayerDecisionEvent<>(3, SecretTestEvent.class))));
+        val first = journal.openScope(new NoOpEvent(1), 1, ROOT_SCOPE);
+        journal.closeScope(all(one(event(2), NONE), set, single(new PlayerDecisionEvent<>(1, NoOpEvent.class))));
+        journal.recordInjection(new NoOpEvent(3));
+        journal.openScope(new NoOpEvent(3), 3, ROOT_SCOPE);
+        journal.closeScope(NONE);
+        journal.recordChoice(first, 4, NONE);
+        journal.openScope(new SecretTestEvent(3, false), 3, first);
+        journal.closeScope(NONE);
+        journal.recordWaitRevealed(1, List.of(2));
+        journal.recordAutoPass(first);
+        journal.openScope(new SecretTestEvent(2, false), 2, first);
+        journal.closeScope(NONE);
+
+        assertEquals(List.of(
+                new Pause(2, List.of(4), null, false),
+                new Pause(5, List.of(4), 4, false),
+                new Pause(6, List.of(2, 3), 3, false),
+                new Pause(8, List.of(2), null, false),
+                new Pause(9, List.of(2), 2, true)), AgendaReplayer.pauses(journal));
     }
 
     private void endTheGameWithEvent3Pending() {

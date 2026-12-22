@@ -150,6 +150,8 @@ export interface Profile {
   ongoing: OngoingGame[];
   // the last ones first
   games: FinishedGame[];
+  // over his last ten play-by-email games played to their end; null before the first
+  averagePbemResponseSeconds: number | null;
 }
 
 export interface Participant {

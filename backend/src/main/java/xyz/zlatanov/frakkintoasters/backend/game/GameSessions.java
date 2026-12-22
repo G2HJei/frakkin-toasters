@@ -81,6 +81,7 @@ public class GameSessions {
 
     private final GameBundles                         bundles;
     private final SeatResults                         results;
+    private final ResponseTimes                       responseTimes;
     private final JournalStore                        store;
     private final PassSettings                        settings;
     private final MoveNotices                         notices;
@@ -99,22 +100,23 @@ public class GameSessions {
     private final ConcurrentHashMap<UUID, ReentrantLock> locks = new ConcurrentHashMap<>();
 
     @Autowired
-    public GameSessions(GameBundles bundles, SeatResults results, JournalStore store, PassSettings settings,
-                        MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
-                        TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
-                        ApplicationEventPublisher events,
+    public GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes, JournalStore store,
+                        PassSettings settings, MoveNotices notices, JournalCodec codec, StateTokens tokens,
+                        RandomnessSource randomness, TransactionTemplate transaction,
+                        ObjectProvider<ProjectionSink> sinks, ApplicationEventPublisher events,
                         @Value("${frakkin.take-only-answers:true}") boolean takeOnlyAnswers,
                         @Value("${frakkin.clock.sweeping:true}") boolean loadLiveGames) {
-        this(bundles, results, store, settings, notices, codec, tokens, randomness, transaction, sinks, events,
-                takeOnlyAnswers, loadLiveGames, Clock.systemUTC());
+        this(bundles, results, responseTimes, store, settings, notices, codec, tokens, randomness, transaction, sinks,
+                events, takeOnlyAnswers, loadLiveGames, Clock.systemUTC());
     }
 
-    GameSessions(GameBundles bundles, SeatResults results, JournalStore store, PassSettings settings,
-                 MoveNotices notices, JournalCodec codec, StateTokens tokens, RandomnessSource randomness,
-                 TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
+    GameSessions(GameBundles bundles, SeatResults results, ResponseTimes responseTimes, JournalStore store,
+                 PassSettings settings, MoveNotices notices, JournalCodec codec, StateTokens tokens,
+                 RandomnessSource randomness, TransactionTemplate transaction, ObjectProvider<ProjectionSink> sinks,
                  ApplicationEventPublisher events, boolean takeOnlyAnswers, boolean loadLiveGames, Clock time) {
         this.bundles = bundles;
         this.results = results;
+        this.responseTimes = responseTimes;
         this.store = store;
         this.settings = settings;
         this.notices = notices;
@@ -756,6 +758,9 @@ public class GameSessions {
             transaction.executeWithoutResult(ignored -> {
                 store.append(id, before + 1, entries, at);
                 updateSummary(session);
+                if (!ended && ended(session)) {
+                    recordResponses(session, at);
+                }
                 // the toggles a pass used up are stored with it, so a restore doesn't give them back
                 passes.addAll(passChanges(session, modesBefore, expected));
                 passes.forEach(pass -> settings.save(id, pass.userId(), pass.modes()));
@@ -966,6 +971,32 @@ public class GameSessions {
         } else {
             recordCharacters(session);
         }
+    }
+
+    /**
+     * Only of a play-by-email game among people: nobody waits for the player of a practice game, and a live one has its
+     * clock. A fault in reading them never keeps the game from ending.
+     *
+     * @param endedAt when the entries of the command that ended it are stored
+     */
+    private void recordResponses(GameSession session, Instant endedAt) {
+        val id = session.gameBundleId();
+        val bundle = bundles.find(id).orElseThrow();
+        if (bundle.mode() != GameBundle.GameMode.STANDARD || bundle.pace() != Pace.PBEM || bundle.practice()) {
+            return;
+        }
+        val times = new ArrayList<>(session.times());
+        while (times.size() < session.sequence()) {
+            times.add(endedAt);
+        }
+        final List<Response> responses;
+        try {
+            responses = Response.of(session.journal(), times);
+        } catch (RuntimeException e) {
+            log.error("The response times of game {} couldn't be read", id, e);
+            return;
+        }
+        responseTimes.record(id, responses);
     }
 
     private void recordCharacters(GameSession session) {
