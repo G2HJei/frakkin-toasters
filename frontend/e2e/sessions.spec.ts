@@ -105,8 +105,8 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   await expect(host.page.getByRole('region', { name: 'chat' })).toContainText('Starbuck looks nervous');
   await expect(roslin.page.getByRole('region', { name: 'chat' })).toContainText('observer');
 
-  // Starbuck's notes: a drawer over the mats, as wide as they are and at most twice as high as wide, and saved ones are
-  // there after a reload
+  // Starbuck's notes: a drawer over the mats, as wide as they are and at most twice as high as wide, that closes once the
+  // server has them, and saved ones are there after a reload
   const notesOf = (someone: { page: Page }) => someone.page.locator('.player .notes-open');
   const notes = starbuck.page.getByRole('dialog', { name: 'notes' });
   const mat = (await starbuck.page.locator('.player[data-player="3"]').boundingBox())!;
@@ -117,10 +117,11 @@ test('a session: presence, chat, a seat handed over to an observer, and an aband
   expect(drawer.height).toBeLessThanOrEqual(2 * drawer.width);
   await notes.getByLabel('your notes').fill('Roslin knows\nsomething');
   await notes.getByRole('button', { name: 'Save' }).click();
-  await expect(notes.getByRole('status')).toHaveText('Saved');
+  await expect(notes).toBeHidden();
   await starbuck.page.reload();
   await notesOf(starbuck).click();
   await expect(notes.getByLabel('your notes')).toHaveValue('Roslin knows\nsomething');
+  await expect(notes.getByRole('status')).toHaveText('Saved');
   await expect(notesOf(dualla)).toHaveCount(0);
 
   // Starbuck looks at her other games: an envelope says that the chat of this one has something new, which is marked as
