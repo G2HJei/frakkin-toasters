@@ -1,7 +1,7 @@
 # Frontend
 
 `frontend/` is React 19 + TypeScript (strict) + Vite, built by Gradle through node-gradle (its own Node 24, `npm ci`):
-`./gradlew build` type checks, builds and tests it, and the backend's `bootJar` packs `frontend/dist` under `static/`,
+`./gradlew build` type checks, lints, builds and tests it, and `bootJar` packs `frontend/dist` under `static/`,
 with `AppRoutesController` forwarding the app's routes to `index.html`. The images and rulebooks aren't in it: the pages
 load them from GitHub Pages ([assets.md](assets.md)). `StaticResources` serves them: `assets/` (Vite's
 hashed names) cached for a year as immutable, the rest (`index.html`, `public/`) `no-cache` with an ETag of the content,
@@ -18,8 +18,9 @@ The browser holds no game rules: a picker only narrows to plausible answers, the
 ## Commands
 
 `npm run dev` (Vite on 5173, proxying `/api`, `/ws`, `/oauth2` to 8080; the `dev` profile allows its origin), `npm test`
-(Vitest), `npm run gen`, `npm run e2e` (Playwright, against the running app with the `dev` profile, `E2E_BASE_URL` to
-point elsewhere).
+(Vitest), `npm run lint` (ESLint, `eslint.config.js`; a warning fails it too; `npm run lint -- --fix` fixes what it
+can), `npm run gen`, `npm run e2e` (Playwright, against the running app with the `dev` profile, `E2E_BASE_URL` to point
+elsewhere).
 
 ## Wire schema
 

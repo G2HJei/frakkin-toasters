@@ -53,6 +53,7 @@ The real logins and the settings of a deployment are listed in the `Dockerfile`'
 | `core`: rules, engine, journal, projections, bots, architecture | `./gradlew :core:test`       |                                                                               |
 | `backend`: sessions, sockets, lobby, codec, migrations          | `./gradlew :backend:test`    | Docker                                                                        |
 | frontend unit tests (Vitest)                                    | `npm test` in `frontend/`    |                                                                               |
+| frontend lint (ESLint)                                          | `npm run lint` in `frontend/` |                                                                              |
 | e2e (Playwright)                                                | `npm run e2e` in `frontend/` | the app running with the`dev` profile, `npx playwright install chromium` once |
 
 The e2e specs run against http://localhost:8080 (`E2E_BASE_URL` for another address). `playthrough.spec.ts` plays a

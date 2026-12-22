@@ -369,7 +369,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     } else {
       store.setIntent(null);
     }
-  }, [version, game]);
+  }, [version, game, send]);
 
   // what the toggles pass the server passes itself: the viewer is never asked it
   const yourMove = game?.input?.kind === 'Decide' || game?.input?.kind === 'Choose';
@@ -386,7 +386,7 @@ function LiveTable({ gameId, room, myId, userNames, seatStates, send, reconnect 
     if (icon) {
       icon.href = yourMove ? '/favicon-move.svg' : '/logo.svg';
     }
-  }, [game, name]);
+  }, [yourMove, name]);
 
   const say = (text: string) => send({ type: 'say', text });
   const toggle = switches ? <ChatToggle chat={chat} unread={unread} /> : null;

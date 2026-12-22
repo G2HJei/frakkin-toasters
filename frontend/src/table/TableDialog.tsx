@@ -55,10 +55,11 @@ export function TableDialog({ open, label, title, note, className, onClose, onKe
       return;
     }
     const opener = document.activeElement;
-    dialog.current?.focus();
+    const section = dialog.current;
+    section?.focus();
     return () => {
       const focused = document.activeElement;
-      if (opener instanceof HTMLElement && (focused === document.body || dialog.current?.contains(focused))) {
+      if (opener instanceof HTMLElement && (focused === document.body || section?.contains(focused))) {
         opener.focus();
       }
     };

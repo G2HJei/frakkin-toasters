@@ -36,10 +36,16 @@ tasks.register('npmTest', NpmTask) {
     outputs.upToDateWhen { false }
 }
 
+tasks.register('npmLint', NpmTask) {
+    description = 'Lints the sources, the scripts and the e2e specs with ESLint'
+    dependsOn tasks.named('npmInstall')
+    args = ['run', 'lint']
+}
+
 tasks.named('assemble') {
     dependsOn tasks.named('npmBuild')
 }
 
 tasks.named('check') {
-    dependsOn tasks.named('npmTest')
+    dependsOn tasks.named('npmLint'), tasks.named('npmTest')
 }
